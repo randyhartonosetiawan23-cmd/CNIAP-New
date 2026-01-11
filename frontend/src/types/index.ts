@@ -1,0 +1,329 @@
+// User Types (Admin)
+export interface User {
+    id: number;
+    public_id: string;
+    username: string;
+    email: string;
+    full_name: string | null;
+    department: string | null;
+    is_active: boolean;
+    mfa_enabled: boolean;
+    role_id: string | null;
+    is_superuser: boolean;
+    role_slug: string | null;
+    role_name: string | null;
+    last_login_at: string | null;
+    last_login_ip: string | null;
+    created_at: string;
+    updated_at: string | null;
+}
+
+export interface UserCreate {
+    username: string;
+    email: string;
+    password?: string;
+    full_name?: string;
+    department?: string;
+    is_active?: boolean;
+    mfa_enabled?: boolean;
+    role_id?: string;
+}
+
+export type UserUpdate = Partial<UserCreate>;
+
+// Radius User Types (End Users)
+export interface RadiusAttribute {
+    kind: 'check' | 'reply';
+    attribute: string;
+    op: string;
+    value: string;
+    is_sensitive?: boolean;
+}
+
+export interface RadiusUser {
+    id: number;
+    username: string;
+    comment: string | null;
+    is_active: boolean;
+    groups: string[];
+    custom_attributes: RadiusAttribute[];
+    created_at: string | null;
+    created_by: string | null;
+}
+
+export interface RadiusUserCreate {
+    username: string;
+    password: string;
+    comment?: string | null;
+    groups: string[];
+    custom_attributes: RadiusAttribute[];
+}
+
+export interface RadiusUserUpdate {
+    password?: string;
+    comment?: string;
+    groups?: string[];
+    is_active?: boolean;
+}
+
+// NAS Types
+export interface Nas {
+    id: number;
+    nasname: string;
+    shortname: string | null;
+    type: string;
+    ports: number | null;
+    server: string | null;
+    community: string | null;
+    snmp_version: string;
+    snmp_port: number;
+    zabbix_host_id: string | null;
+    is_monitored: boolean;
+    description: string | null;
+    comment: string | null;
+    tags: string[];
+    extra_data: Record<string, unknown>;
+    site_id: number | null;
+    rack_id: number | null;
+    room_id: number | null;
+    rack_position: number | null;
+    rack_face: string | null;
+    secret: string; // Will be masked '********' from API
+    created_at: string | null;
+    created_by: string | null;
+}
+
+export interface NasCreate extends Omit<Nas, 'id' | 'created_at' | 'created_by' | 'secret'> {
+    secret: string;
+}
+
+export type NasUpdate = Partial<NasCreate>;
+
+// Billing Types
+export enum PlanType {
+    POSTPAID = 'postpaid',
+    PREPAID_QUOTA = 'prepaid_quota',
+    PREPAID_TIME = 'prepaid_time'
+}
+
+export interface BandwidthProfile {
+    id: number;
+    name: string;
+    upload_limit_kbps: number;
+    download_limit_kbps: number;
+    allow_burst: boolean;
+    burst_upload_kbps: number | null;
+    burst_download_kbps: number | null;
+    burst_threshold_upload_kbps: number | null;
+    burst_threshold_download_kbps: number | null;
+    burst_time_seconds: number | null;
+    priority: number;
+    description: string | null;
+    version: number;
+    created_at: string;
+    updated_at: string | null;
+}
+
+export type BandwidthProfileCreate = Omit<BandwidthProfile, 'id' | 'version' | 'created_at' | 'updated_at'>;
+export type BandwidthProfileUpdate = Partial<BandwidthProfileCreate>;
+
+export interface InternetPlan {
+    id: number;
+    name: string;
+    slug: string;
+    type: PlanType;
+    price: number;
+    currency: string;
+    max_total_octets: number | null;
+    max_daily_octets: number | null;
+    validity_days: number;
+    max_session_seconds: number | null;
+    simultaneous_use: number;
+    bandwidth_profile_id: number | null;
+    is_active: boolean;
+    bandwidth_profile: BandwidthProfile | null;
+    created_at: string;
+    updated_at: string | null;
+}
+
+export type InternetPlanCreate = Omit<InternetPlan, 'id' | 'created_at' | 'updated_at' | 'bandwidth_profile'>;
+export type InternetPlanUpdate = Partial<InternetPlanCreate>;
+
+// Analytics Types
+export interface UsageBySite {
+    site_name: string;
+    upload_bytes: number;
+    download_bytes: number;
+    total_bytes: number;
+    site_id?: number;
+}
+
+export interface UsageTrend {
+    time_bucket: string;
+    upload_bytes: number;
+    download_bytes: number;
+    total_bytes: number;
+}
+
+export interface TopUser {
+    username: string;
+    upload_bytes: number;
+    download_bytes: number;
+    total_bytes: number;
+}
+
+// RADIUS Session Types
+export interface RadiusSession {
+    username: string;
+    nas_ip_address: string | null;
+    framed_ip_address: string | null;
+    acct_session_id: string | null;
+    acct_start_time: string | null;
+    acct_input_octets: number;
+    acct_output_octets: number;
+    duration_seconds: number | null;
+}
+
+export interface SessionCounts {
+    active_sessions: number;
+    today_sessions: number;
+    unique_users_today: number;
+}
+
+export interface UsageSummary {
+    username: string;
+    total_bytes_in: number;
+    total_bytes_out: number;
+    total_sessions: number;
+    total_duration_seconds: number;
+}
+
+export interface DisconnectRequest {
+    nas_ip: string;
+    nas_secret: string;
+    username?: string;
+    session_id?: string;
+}
+
+// Topology Types
+export interface Site {
+    id: number;
+    name: string;
+    code: string;
+    address: string | null;
+    latitude: number | null;
+    longitude: number | null;
+    description: string | null;
+    is_active: boolean;
+    created_at: string;
+    updated_at: string | null;
+}
+
+export type SiteCreate = Omit<Site, 'id' | 'created_at' | 'updated_at'>;
+export type SiteUpdate = Partial<SiteCreate>;
+
+export interface Building {
+    id: number;
+    site_id: number;
+    name: string;
+    code: string;
+    floors: number;
+    description: string | null;
+    is_active: boolean;
+    created_at: string;
+    updated_at: string | null;
+    site?: Site;
+}
+
+export type BuildingCreate = Omit<Building, 'id' | 'created_at' | 'updated_at' | 'site'>;
+export type BuildingUpdate = Partial<BuildingCreate>;
+
+export interface Room {
+    id: number;
+    building_id: number;
+    name: string;
+    code: string;
+    floor: number;
+    room_type: string;
+    capacity: number | null;
+    description: string | null;
+    created_at: string;
+    updated_at: string | null;
+    building?: Building;
+}
+
+export type RoomCreate = Omit<Room, 'id' | 'created_at' | 'updated_at' | 'building'>;
+export type RoomUpdate = Partial<RoomCreate>;
+
+export interface Rack {
+    id: number;
+    room_id: number;
+    name: string;
+    total_units: number;
+    description: string | null;
+    created_at: string;
+    updated_at: string | null;
+    room?: Room;
+}
+
+export type RackCreate = Omit<Rack, 'id' | 'created_at' | 'updated_at' | 'room'>;
+export type RackUpdate = Partial<RackCreate>;
+
+// IPAM Types
+export interface Vlan {
+    id: number;
+    vlan_id: number;
+    name: string;
+    description: string | null;
+    site_id: number | null;
+    is_active: boolean;
+    created_at: string;
+    updated_at: string | null;
+}
+
+export type VlanCreate = Omit<Vlan, 'id' | 'created_at' | 'updated_at'>;
+export type VlanUpdate = Partial<VlanCreate>;
+
+export interface Subnet {
+    id: number;
+    cidr: string;
+    vlan_id: number | null;
+    gateway: string | null;
+    dns_primary: string | null;
+    dns_secondary: string | null;
+    description: string | null;
+    is_active: boolean;
+    created_at: string;
+    updated_at: string | null;
+}
+
+export type SubnetCreate = Omit<Subnet, 'id' | 'created_at' | 'updated_at'>;
+export type SubnetUpdate = Partial<SubnetCreate>;
+
+// Audit Types
+export interface AuditLog {
+    id: number;
+    timestamp: string;
+    user_id: number | null;
+    username: string | null;
+    action: string;
+    resource_type: string;
+    resource_id: string | null;
+    ip_address: string | null;
+    user_agent: string | null;
+    details: Record<string, unknown> | null;
+    status: 'success' | 'failure';
+}
+
+export interface IpAccessRule {
+    id: number;
+    ip_address: string;
+    rule_type: 'allow' | 'deny';
+    description: string | null;
+    is_active: boolean;
+    created_at: string;
+    updated_at: string | null;
+}
+
+export type IpAccessRuleCreate = Omit<IpAccessRule, 'id' | 'created_at' | 'updated_at'>;
+export type IpAccessRuleUpdate = Partial<IpAccessRuleCreate>;

@@ -1,0 +1,577 @@
+'use client';
+
+import { GlassCard } from '@/components/ui/GlassCard';
+import { useToast } from '@/context/ToastContext';
+import { apiFetch } from '@/utils/api';
+import {
+    Activity,
+    AlertTriangle,
+    CheckCircle2,
+    ExternalLink,
+    Filter,
+    RefreshCw,
+    Server,
+    Power,
+    Search,
+    History as HistoryIcon
+} from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { AnimatePresence, motion } from 'framer-motion';
+
+// =============================================================================
+// TYPES
+// =============================================================================
+
+interface ZabbixProblem {
+    eventid: string;
+    objectid: string;
+    name: string;
+    severity: string;
+    clock: string;
+    hosts: { hostid: string; host: string; name: string }[];
+}
+
+interface ZabbixHostInterface {
+    ip?: string;
+    dns?: string;
+    port?: string;
+}
+
+interface ZabbixHost {
+    hostid: string;
+    host: string;
+    name: string;
+    status: string; // "0" (Monitored) or "1" (Unmonitored)
+    available: string; // "1" (Available), "2" (Unavailable)
+    interfaces?: ZabbixHostInterface[];
+}
+
+interface MonitoringAlert {
+    id: number;
+    title: string;
+    severity: string;
+    status: string;
+    host: string;
+    triggered_at: string;
+    description?: string;
+}
+
+// =============================================================================
+// ZABBIX PAGE
+// =============================================================================
+
+export default function ZabbixPage() {
+    const [problems, setProblems] = useState<ZabbixProblem[]>([]);
+    const [hosts, setHosts] = useState<ZabbixHost[]>([]);
+    const [historyAlerts, setHistoryAlerts] = useState<MonitoringAlert[]>([]);
+    const [, setLoading] = useState(true);
+    const [isRefreshing, setIsRefreshing] = useState(false);
+    const [isFullscreen, setIsFullscreen] = useState(false);
+    const [zabbixUrl, setZabbixUrl] = useState('');
+    const { showError, showSuccess } = useToast();
+
+    // View Mode: 'problems' | 'hosts' | 'history'
+    const [activeTab, setActiveTab] = useState<'problems' | 'hosts' | 'history'>('problems');
+
+    // Filters
+    const [severityFilter, setSeverityFilter] = useState<string>('all');
+    const [hostSearch, setHostSearch] = useState('');
+
+    // Acknowledge Modal
+    const [ackEventId, setAckEventId] = useState<string | null>(null);
+    const [ackMessage, setAckMessage] = useState('');
+    const [isAckSubmitting, setIsAckSubmitting] = useState(false);
+
+    // Host Action State
+    const [processingHostId, setProcessingHostId] = useState<string | null>(null);
+
+    const fetchData = useCallback(async (silent = false) => {
+        if (!silent) setLoading(true);
+        setIsRefreshing(true);
+        try {
+            const [problemsData, hostsData, historyData] = await Promise.all([
+                apiFetch<ZabbixProblem[]>('/zabbix/problems').catch(() => []),
+                apiFetch<ZabbixHost[]>('/zabbix/hosts').catch(() => []),
+                apiFetch<{ data: MonitoringAlert[] }>('/monitoring/alerts?limit=50').then(res => res.data).catch(() => [])
+            ]);
+            setProblems(problemsData);
+            setHosts(hostsData);
+            setHistoryAlerts(historyData);
+        } catch (err) {
+            if (!silent) showError('Failed to fetch Zabbix data', (err as Error).message);
+        } finally {
+            setLoading(false);
+            setIsRefreshing(false);
+        }
+    }, [showError]);
+
+    useEffect(() => {
+        setZabbixUrl(process.env.NEXT_PUBLIC_ZABBIX_URL || 'http://localhost:8080');
+        fetchData();
+        const interval = setInterval(() => fetchData(true), 30000); // Faster refresh for Ops
+        return () => clearInterval(interval);
+    }, [fetchData]);
+
+    // Actions
+    const handleAcknowledge = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!ackEventId || !ackMessage.trim()) return;
+        setIsAckSubmitting(true);
+        try {
+            await apiFetch(`/zabbix/problems/${ackEventId}/acknowledge`, {
+                method: 'POST',
+                body: JSON.stringify({ message: ackMessage, close: false }),
+            });
+            showSuccess('Problem acknowledged', 'The action has been recorded in Zabbix audit log.');
+            setAckEventId(null);
+            setAckMessage('');
+            fetchData(true);
+        } catch (err) {
+            showError('Failed to acknowledge', (err as Error).message);
+        } finally {
+            setIsAckSubmitting(false);
+        }
+    };
+
+    const toggleHostStatus = async (host: ZabbixHost) => {
+        const newStatus = host.status === '0' ? 1 : 0; // Toggle 0 <-> 1
+        const action = newStatus === 0 ? 'Enable' : 'Disable';
+
+        if (!confirm(`Are you sure you want to ${action} monitoring for ${host.name}?`)) return;
+
+        setProcessingHostId(host.hostid);
+        try {
+            await apiFetch(`/zabbix/hosts/${host.hostid}/status`, {
+                method: 'POST',
+                body: JSON.stringify({ status: newStatus }),
+            });
+            showSuccess(`Host ${action}d`, `Monitoring for ${host.name} updated.`);
+            // Optimistic update
+            setHosts(prev => prev.map(h => h.hostid === host.hostid ? { ...h, status: String(newStatus) } : h));
+        } catch (err) {
+            showError('Action Failed', (err as Error).message);
+        } finally {
+            setProcessingHostId(null);
+        }
+    };
+
+    // Derived Data
+    const filteredProblems = problems.filter(p =>
+        severityFilter === 'all' || p.severity === severityFilter
+    );
+
+    const filteredHosts = hosts.filter(h =>
+        h.name.toLowerCase().includes(hostSearch.toLowerCase()) ||
+        h.host.includes(hostSearch)
+    );
+
+    const onlineHosts = hosts.filter(h => h.available === '1').length;
+    const offlineHosts = hosts.filter(h => h.available === '2').length;
+
+    // Constants
+    const severityColors: Record<string, string> = {
+        '0': 'bg-slate-500/10 text-slate-400 border-slate-500/20',
+        '1': 'bg-blue-500/10 text-blue-400 border-blue-500/20',
+        '2': 'bg-amber-500/10 text-amber-400 border-amber-500/20',
+        '3': 'bg-orange-500/10 text-orange-400 border-orange-500/20',
+        '4': 'bg-red-500/10 text-red-400 border-red-500/20',
+        '5': 'bg-red-500/20 text-red-500 border-red-500/30 animate-pulse',
+    };
+
+    const severityLabels: Record<string, string> = {
+        '0': 'Not classified', '1': 'Information', '2': 'Warning',
+        '3': 'Average', '4': 'High', '5': 'Disaster',
+    };
+
+    return (
+        <div className="space-y-6 animate-fade-in pb-20">
+            {/* Enterprise Header */}
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div>
+                    <h1 className="text-2xl font-bold text-white flex items-center gap-2">
+                        <Activity className="w-7 h-7 text-indigo-400" />
+                        Infrastructure Intelligence
+                    </h1>
+                    <p className="text-muted-foreground mt-1 text-sm">
+                        Unified observability plane via Zabbix Engine
+                    </p>
+                </div>
+                <div className="flex items-center gap-2">
+                    <div className="bg-white/5 p-1 rounded-xl border border-white/10 flex items-center">
+                        <button
+                            onClick={() => setActiveTab('problems')}
+                            className={`px-4 py-1.5 rounded-lg text-sm font-medium transition-all ${activeTab === 'problems' ? 'bg-indigo-600 text-white shadow-lg' : 'text-gray-400 hover:text-white'}`}
+                        >
+                            Alerts
+                        </button>
+                        <button
+                            onClick={() => setActiveTab('hosts')}
+                            className={`px-4 py-1.5 rounded-lg text-sm font-medium transition-all ${activeTab === 'hosts' ? 'bg-indigo-600 text-white shadow-lg' : 'text-gray-400 hover:text-white'}`}
+                        >
+                            Hosts ({hosts.length})
+                        </button>
+                        <button
+                            onClick={() => setActiveTab('history')}
+                            className={`px-4 py-1.5 rounded-lg text-sm font-medium transition-all ${activeTab === 'history' ? 'bg-indigo-600 text-white shadow-lg' : 'text-gray-400 hover:text-white'}`}
+                        >
+                            History
+                        </button>
+                    </div>
+
+                    <button
+                        onClick={() => fetchData()}
+                        disabled={isRefreshing}
+                        className="p-2 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl text-gray-300 transition-all hover:scale-105"
+                        title="Refresh Data"
+                    >
+                        <RefreshCw className={`w-5 h-5 ${isRefreshing ? 'animate-spin' : ''}`} />
+                    </button>
+                </div>
+            </div>
+
+            {/* KPI Overlay */}
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <GlassCard className="p-5 flex flex-col justify-between group hover:border-emerald-500/30">
+                    <div className="flex justify-between items-start">
+                        <div className="p-2.5 rounded-lg bg-emerald-500/10 text-emerald-400 group-hover:bg-emerald-500/20 transition-colors">
+                            <CheckCircle2 className="w-6 h-6" />
+                        </div>
+                        <span className="text-xs font-mono text-emerald-400">ONLINE</span>
+                    </div>
+                    <div className="mt-4">
+                        <h3 className="text-3xl font-bold text-white tracking-tight">{onlineHosts}</h3>
+                        <p className="text-sm text-muted-foreground">Available Hosts</p>
+                    </div>
+                </GlassCard>
+
+                <GlassCard className="p-5 flex flex-col justify-between group hover:border-rose-500/30">
+                    <div className="flex justify-between items-start">
+                        <div className="p-2.5 rounded-lg bg-rose-500/10 text-rose-400 group-hover:bg-rose-500/20 transition-colors">
+                            <Server className="w-6 h-6" />
+                        </div>
+                        <span className="text-xs font-mono text-rose-400">OFFLINE</span>
+                    </div>
+                    <div className="mt-4">
+                        <h3 className="text-3xl font-bold text-white tracking-tight">{offlineHosts}</h3>
+                        <p className="text-sm text-muted-foreground">Unreachable</p>
+                    </div>
+                </GlassCard>
+
+                <GlassCard className="p-5 flex flex-col justify-between group hover:border-amber-500/30">
+                    <div className="flex justify-between items-start">
+                        <div className="p-2.5 rounded-lg bg-amber-500/10 text-amber-400 group-hover:bg-amber-500/20 transition-colors">
+                            <AlertTriangle className="w-6 h-6" />
+                        </div>
+                        <span className="text-xs font-mono text-amber-400">ACTIVE</span>
+                    </div>
+                    <div className="mt-4">
+                        <h3 className="text-3xl font-bold text-white tracking-tight">{filteredProblems.length}</h3>
+                        <p className="text-sm text-muted-foreground">Critical Events</p>
+                    </div>
+                </GlassCard>
+
+                <GlassCard className="p-5 flex flex-col justify-between group hover:border-indigo-500/30">
+                    <div className="flex justify-between items-start">
+                        <div className="p-2.5 rounded-lg bg-indigo-500/10 text-indigo-400 group-hover:bg-indigo-500/20 transition-colors">
+                            <ExternalLink className="w-6 h-6" />
+                        </div>
+                    </div>
+                    <div className="mt-4">
+                        <a href={zabbixUrl} target="_blank" className="text-sm font-medium text-indigo-400 hover:text-indigo-300 flex items-center gap-1">
+                            Open Console <ExternalLink className="w-3 h-3" />
+                        </a>
+                        <p className="text-sm text-muted-foreground">Advanced Mgmt</p>
+                    </div>
+                </GlassCard>
+            </div>
+
+            {/* TAB CONTENT: ALERTS */}
+            {activeTab === 'problems' && (
+                <GlassCard className="overflow-hidden flex flex-col h-[600px] animate-in slide-in-from-bottom-2 fade-in duration-300">
+                    <div className="p-4 border-b border-white/10 flex items-center justify-between bg-white/5">
+                        <h2 className="text-lg font-semibold text-white flex items-center gap-2">
+                            <AlertTriangle className="w-5 h-5 text-amber-400" />
+                            Problem Stream
+                        </h2>
+                        <div className="flex items-center gap-3">
+                            <div className="relative">
+                                <Filter className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
+                                <select
+                                    value={severityFilter}
+                                    onChange={(e) => setSeverityFilter(e.target.value)}
+                                    className="bg-black/20 border border-white/10 rounded-lg text-sm text-gray-300 pl-9 pr-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                                >
+                                    <option value="all">All Severities</option>
+                                    <option value="5">Disaster</option>
+                                    <option value="4">High</option>
+                                    <option value="3">Average</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    <div className="flex-1 overflow-auto custom-scrollbar">
+                        {filteredProblems.length > 0 ? (
+                            <table className="w-full">
+                                <thead className="sticky top-0 bg-surface z-10">
+                                    <tr>
+                                        <th className="text-left text-[11px] font-semibold text-gray-500 uppercase py-3 px-4 w-[120px]">Severity</th>
+                                        <th className="text-left text-[11px] font-semibold text-gray-500 uppercase py-3 px-4">Description</th>
+                                        <th className="text-left text-[11px] font-semibold text-gray-500 uppercase py-3 px-4 w-[200px]">Host</th>
+                                        <th className="text-left text-[11px] font-semibold text-gray-500 uppercase py-3 px-4 w-[150px]">Time</th>
+                                        <th className="text-right text-[11px] font-semibold text-gray-500 uppercase py-3 px-4 w-[120px]">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-white/5">
+                                    {filteredProblems.map((problem) => (
+                                        <tr key={problem.eventid} className="hover:bg-white/5 transition-colors group">
+                                            <td className="py-3 px-4">
+                                                <span className={`inline-flex items-center px-2 py-1 rounded border text-[10px] font-bold uppercase tracking-wide ${severityColors[problem.severity]}`}>
+                                                    {severityLabels[problem.severity]}
+                                                </span>
+                                            </td>
+                                            <td className="py-3 px-4">
+                                                <span className="text-sm text-gray-200 font-medium block">{problem.name}</span>
+                                            </td>
+                                            <td className="py-3 px-4">
+                                                <div className="flex items-center gap-2">
+                                                    <Server className="w-3.5 h-3.5 text-gray-500" />
+                                                    <span className="text-sm text-indigo-400">{problem.hosts?.[0]?.name}</span>
+                                                </div>
+                                            </td>
+                                            <td className="py-3 px-4 text-xs text-gray-500 font-mono">
+                                                {new Date(parseInt(problem.clock) * 1000).toLocaleTimeString()}
+                                            </td>
+                                            <td className="py-3 px-4 text-right">
+                                                <button
+                                                    onClick={() => setAckEventId(problem.eventid)}
+                                                    className="px-3 py-1.5 rounded bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-400 text-xs font-medium border border-indigo-500/20 transition-all opacity-0 group-hover:opacity-100 focus:opacity-100"
+                                                >
+                                                    ACK
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        ) : (
+                            <div className="h-full flex items-center justify-center">
+                                <EmptyState type="no-alerts" title="All Clear" description="No active problems match your filter." />
+                            </div>
+                        )}
+                    </div>
+                </GlassCard>
+            )}
+
+            {/* TAB CONTENT: HOSTS (Console) */}
+            {activeTab === 'hosts' && (
+                <GlassCard className="overflow-hidden flex flex-col h-[600px] animate-in slide-in-from-bottom-2 fade-in duration-300">
+                    <div className="p-4 border-b border-white/10 flex items-center justify-between bg-white/5">
+                        <h2 className="text-lg font-semibold text-white flex items-center gap-2">
+                            <Server className="w-5 h-5 text-indigo-400" />
+                            Managed Assets
+                        </h2>
+                        <div className="relative w-64">
+                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
+                            <input
+                                type="text"
+                                placeholder="Search hosts..."
+                                value={hostSearch}
+                                onChange={(e) => setHostSearch(e.target.value)}
+                                className="w-full bg-black/20 border border-white/10 rounded-lg text-sm text-gray-300 pl-9 pr-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                            />
+                        </div>
+                    </div>
+                    <div className="flex-1 overflow-auto custom-scrollbar">
+                        <table className="w-full">
+                            <thead className="sticky top-0 bg-surface z-10">
+                                <tr>
+                                    <th className="text-left text-[11px] font-semibold text-gray-500 uppercase py-3 px-4 w-[60px]">Status</th>
+                                    <th className="text-left text-[11px] font-semibold text-gray-500 uppercase py-3 px-4">Hostname</th>
+                                    <th className="text-left text-[11px] font-semibold text-gray-500 uppercase py-3 px-4">IP / DNS</th>
+                                    <th className="text-left text-[11px] font-semibold text-gray-500 uppercase py-3 px-4">Avail</th>
+                                    <th className="text-right text-[11px] font-semibold text-gray-500 uppercase py-3 px-4">Control</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-white/5">
+                                {filteredHosts.map((host) => (
+                                    <tr key={host.hostid} className="hover:bg-white/5 transition-colors">
+                                        <td className="py-3 px-4">
+                                            {host.available === '1' ? (
+                                                <div className="w-3 h-3 rounded-full bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.5)]" />
+                                            ) : host.available === '2' ? (
+                                                <div className="w-3 h-3 rounded-full bg-rose-500 shadow-[0_0_10px_rgba(244,63,94,0.5)]" />
+                                            ) : (
+                                                <div className="w-3 h-3 rounded-full bg-gray-600" />
+                                            )}
+                                        </td>
+                                        <td className="py-3 px-4 font-medium text-white">{host.name}</td>
+                                        <td className="py-3 px-4 text-sm text-gray-400 font-mono">{host.host}</td>
+                                        <td className="py-3 px-4">
+                                            {host.available === '1' ? <span className="text-xs text-emerald-400">Available</span> :
+                                                host.available === '2' ? <span className="text-xs text-rose-400 font-bold">Unreachable</span> :
+                                                    <span className="text-xs text-gray-500">Unknown</span>}
+                                        </td>
+                                        <td className="py-3 px-4 text-right">
+                                            <button
+                                                onClick={() => toggleHostStatus(host)}
+                                                disabled={processingHostId === host.hostid}
+                                                className={`
+                                                    inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-medium transition-all
+                                                    ${host.status === '0'
+                                                        ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20 hover:bg-rose-500/10 hover:text-rose-400 hover:border-rose-500/20'
+                                                        : 'bg-gray-800 text-gray-400 border-gray-700 hover:bg-emerald-500/10 hover:text-emerald-400'}
+                                                `}
+                                            >
+                                                {processingHostId === host.hostid ? (
+                                                    <RefreshCw className="w-3 h-3 animate-spin" />
+                                                ) : (
+                                                    <Power className="w-3 h-3" />
+                                                )}
+                                                {host.status === '0' ? 'Enabled' : 'Disabled'}
+                                            </button>
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                </GlassCard>
+            )}
+
+            {/* TAB CONTENT: HISTORY - NEW */}
+            {activeTab === 'history' && (
+                <GlassCard className="overflow-hidden flex flex-col h-[600px] animate-in slide-in-from-bottom-2 fade-in duration-300">
+                    <div className="p-4 border-b border-white/10 flex items-center justify-between bg-white/5">
+                        <h2 className="text-lg font-semibold text-white flex items-center gap-2">
+                            <HistoryIcon className="w-5 h-5 text-indigo-400" />
+                            Incident History
+                        </h2>
+                    </div>
+                    <div className="flex-1 overflow-auto custom-scrollbar">
+                        <table className="w-full">
+                            <thead className="sticky top-0 bg-surface z-10">
+                                <tr>
+                                    <th className="text-left text-[11px] font-semibold text-gray-500 uppercase py-3 px-4 w-[120px]">Severity</th>
+                                    <th className="text-left text-[11px] font-semibold text-gray-500 uppercase py-3 px-4">Title</th>
+                                    <th className="text-left text-[11px] font-semibold text-gray-500 uppercase py-3 px-4 w-[200px]">Host</th>
+                                    <th className="text-left text-[11px] font-semibold text-gray-500 uppercase py-3 px-4 w-[150px]">Time</th>
+                                    <th className="text-left text-[11px] font-semibold text-gray-500 uppercase py-3 px-4 w-[120px]">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-white/5">
+                                {historyAlerts.length > 0 ? (
+                                    historyAlerts.map((alert) => (
+                                        <tr key={alert.id} className="hover:bg-white/5 transition-colors">
+                                            <td className="py-3 px-4">
+                                                <span className={`inline-flex items-center px-2 py-1 rounded border text-[10px] font-bold uppercase tracking-wide
+                                                    ${alert.severity === 'Critical' || alert.severity === 'Disaster' ? 'bg-red-500/10 text-red-400 border-red-500/20' :
+                                                        alert.severity === 'High' ? 'bg-orange-500/10 text-orange-400 border-orange-500/20' :
+                                                            alert.severity === 'Warning' ? 'bg-amber-500/10 text-amber-400 border-amber-500/20' :
+                                                                'bg-blue-500/10 text-blue-400 border-blue-500/20'
+                                                    }
+                                                `}>
+                                                    {alert.severity}
+                                                </span>
+                                            </td>
+                                            <td className="py-3 px-4">
+                                                <span className="text-sm text-gray-200 font-medium block">{alert.title}</span>
+                                                {alert.description && <span className="text-xs text-gray-500 truncate max-w-md block">{alert.description}</span>}
+                                            </td>
+                                            <td className="py-3 px-4">
+                                                <div className="flex items-center gap-2">
+                                                    <Server className="w-3.5 h-3.5 text-gray-500" />
+                                                    <span className="text-sm text-indigo-400">{alert.host}</span>
+                                                </div>
+                                            </td>
+                                            <td className="py-3 px-4 text-xs text-gray-500 font-mono">
+                                                {new Date(alert.triggered_at).toLocaleString()}
+                                            </td>
+                                            <td className="py-3 px-4">
+                                                <span className={`text-xs ${alert.status === 'resolved' ? 'text-emerald-400' : 'text-rose-400'}`}>
+                                                    {alert.status.toUpperCase()}
+                                                </span>
+                                            </td>
+                                        </tr>
+                                    ))
+                                ) : (
+                                    <tr>
+                                        <td colSpan={5} className="py-8 text-center text-gray-500">
+                                            No history records found.
+                                        </td>
+                                    </tr>
+                                )}
+                            </tbody>
+                        </table>
+                    </div>
+                </GlassCard>
+            )}
+
+            {/* Acknowledge Modal */}
+            <AnimatePresence>
+                {ackEventId && (
+                    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+                        <motion.div
+                            initial={{ opacity: 0, scale: 0.95 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                            exit={{ opacity: 0, scale: 0.95 }}
+                            className="w-full max-w-md bg-surface border border-white/10 rounded-2xl shadow-2xl overflow-hidden"
+                            onClick={(e) => e.stopPropagation()}
+                        >
+                            <div className="p-6 border-b border-white/10">
+                                <h3 className="text-lg font-bold text-white flex items-center gap-2">
+                                    <CheckCircle2 className="w-5 h-5 text-indigo-400" />
+                                    Acknowledge Problem
+                                </h3>
+                                <p className="text-sm text-gray-400 mt-1">
+                                    Confirm that you are investigating this issue.
+                                </p>
+                            </div>
+                            <form onSubmit={handleAcknowledge} className="p-6 space-y-4">
+                                <div>
+                                    <label className="block text-xs font-medium text-gray-400 mb-1.5 uppercase">Audit Message</label>
+                                    <textarea
+                                        value={ackMessage}
+                                        onChange={(e) => setAckMessage(e.target.value)}
+                                        className="w-full h-24 px-3 py-2 bg-black/20 border border-white/10 rounded-xl text-sm text-white focus:ring-2 focus:ring-indigo-500/50 resize-none"
+                                        placeholder="e.g. Investigating..."
+                                        autoFocus
+                                        required
+                                    />
+                                </div>
+                                <div className="flex items-center justify-end gap-3 pt-2">
+                                    <button type="button" onClick={() => setAckEventId(null)} className="px-4 py-2 rounded-xl text-sm font-medium text-gray-400 hover:text-white">Cancel</button>
+                                    <button type="submit" disabled={isAckSubmitting || !ackMessage.trim()} className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold shadow-lg shadow-indigo-500/20">
+                                        {isAckSubmitting ? 'Saving...' : 'Confirm'}
+                                    </button>
+                                </div>
+                            </form>
+                        </motion.div>
+                    </div>
+                )}
+            </AnimatePresence>
+
+            {/* Legacy/Detailed View */}
+            <div className={`mt-8 ${isFullscreen ? 'fixed inset-0 z-40 bg-black' : ''}`}>
+                <div className="flex items-center justify-between p-2">
+                    <p className="text-xs text-muted-foreground uppercase tracking-widest font-bold">Zabbix Dashboard View</p>
+                    <button onClick={() => setIsFullscreen(!isFullscreen)} className="text-xs text-indigo-400 hover:text-white transition-colors">
+                        {isFullscreen ? 'Exit Fullscreen' : 'Maximize'}
+                    </button>
+                </div>
+                <div className={`${isFullscreen ? 'h-screen' : 'h-[0px] overflow-hidden'} transition-all bg-black border border-white/10 rounded-xl`}>
+                    {/* Hidden by default unless maximized or we can keep it as a footer */}
+                    {/* The user requested frontend management, so the iframe is less relevant now. Keeping it tucked away logic-wise */}
+                    {/* Actually, let's keep it visible but small, or valid only on demand. */}
+                    {/* Reverting to standard view for bottom */}
+                    <iframe
+                        src={`${zabbixUrl}/zabbix.php?action=dashboard.view&kiosk=1`}
+                        className="w-full h-full"
+                        title="Zabbix Dashboard"
+                        sandbox="allow-same-origin allow-scripts allow-forms allow-popups"
+                    />
+                </div>
+            </div>
+        </div>
+    );
+}

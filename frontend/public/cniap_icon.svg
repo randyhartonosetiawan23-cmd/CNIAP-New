@@ -1,0 +1,17 @@
+<svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- CNIAP Logo v17: "The Core" -->
+  <!-- 3 Elements Only: Central hexagon + 2 orbital dots -->
+  <!-- Clean, balanced, memorable -->
+  <!-- Color: Deep Navy #1e3a5f -->
+  
+  <!-- Element 1: Central Hexagon (Bold, prominent) -->
+  <polygon points="256,100 370,178 370,334 256,412 142,334 142,178" 
+           fill="#1e3a5f"/>
+  
+  <!-- Element 2: Orbital Dot - Top Right -->
+  <circle cx="420" cy="140" r="40" fill="#1e3a5f"/>
+  
+  <!-- Element 3: Orbital Dot - Bottom Left -->
+  <circle cx="92" cy="372" r="40" fill="#1e3a5f"/>
+
+</svg>

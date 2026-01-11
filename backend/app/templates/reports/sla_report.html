@@ -1,0 +1,67 @@
+{% extends "reports/base_report.html" %}
+
+{% block title %}SLA & System Health Report{% endblock %}
+{% block header_title %}SLA & System Health Report{% endblock %}
+
+{% block content %}
+<div class="summary-box">
+    <h3>Service Level Overview</h3>
+    <p>Performance metrics indicating system availability, authentication latency, and operational health against
+        defined SLAs.</p>
+</div>
+
+<h2>Key Performance Indicators (KPIs)</h2>
+
+<table style="border: none;">
+    <tr style="background: none;">
+        <td style="border: none; padding: 20px; text-align: center;">
+            <div style="font-size: 14px; color: #7f8c8d; text-transform: uppercase;">System Uptime</div>
+            <div
+                style="font-size: 36px; font-weight: bold; color: {% if uptime_percent > 99.9 %}#27ae60{% else %}#e67e22{% endif %}">
+                {{ uptime_percent }}%
+            </div>
+            <div style="font-size: 10px; color: #95a5a6;">Target: 99.9%</div>
+        </td>
+        <td style="border: none; padding: 20px; text-align: center;">
+            <div style="font-size: 14px; color: #7f8c8d; text-transform: uppercase;">Auth Success Rate</div>
+            <div
+                style="font-size: 36px; font-weight: bold; color: {% if auth_success_rate > 98 %}#27ae60{% else %}#c0392b{% endif %}">
+                {{ auth_success_rate }}%
+            </div>
+            <div style="font-size: 10px; color: #95a5a6;">Target: 98.0%</div>
+        </td>
+        <td style="border: none; padding: 20px; text-align: center;">
+            <div style="font-size: 14px; color: #7f8c8d; text-transform: uppercase;">Avg Latency</div>
+            <div style="font-size: 36px; font-weight: bold; color: #2c3e50;">
+                {{ avg_latency_ms }} <span style="font-size: 16px;">ms</span>
+            </div>
+            <div style="font-size: 10px; color: #95a5a6;">Target: < 50ms</div>
+        </td>
+    </tr>
+</table>
+
+<h2>Incident Summary</h2>
+<table>
+    <thead>
+        <tr>
+            <th>Metric Category</th>
+            <th>Value</th>
+            <th>Status</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td>Total Reported Incidents</td>
+            <td>{{ total_incidents }}</td>
+            <td>
+                {% if total_incidents == 0 %}
+                <span class="badge badge-success">Excellent</span>
+                {% else %}
+                <span class="badge badge-warning">Review Needed</span>
+                {% endif %}
+            </td>
+        </tr>
+    </tbody>
+</table>
+
+{% endblock %}

@@ -1,0 +1,341 @@
+"""
+RADIUS User Context Service - CNIAP Policy Engine.
+
+Enriches policy evaluation context with RADIUS user attributes.
+Provides domain, group, and session information for fine-grained access control.
+
+Standards:
+- RFC 2865 (RADIUS)
+- OWASP ASVS V4.1 (Access Control)
+- Zero Trust Architecture (NIST SP 800-207)
+"""
+
+from __future__ import annotations
+
+import re
+from typing import Any
+
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+from structlog import get_logger
+
+from app.core.cache import cache
+
+logger = get_logger("service.radius_context")
+
+
+class RadiusContextService:
+    """
+    Service for injecting RADIUS user-related context into policy evaluation.
+
+    This enables policies like:
+    - "Block guest users after midnight"
+    - "Allow only university domain users to access lab network"
+    - "Limit users with more than 3 active sessions"
+    """
+
+    @staticmethod
+    def extract_domain(username: str) -> str:
+        """
+        Extract domain from User-Name attribute.
+
+        Examples:
+        - "john@university.ac.id" -> "university.ac.id"
+        - "student\\john" -> "student"  (NT-Domain format)
+        - "john" -> "local"
+        """
+        if not username:
+            return "unknown"
+
+        # Email format: user@domain
+        if "@" in username:
+            parts = username.split("@")
+            return parts[1].lower() if len(parts) > 1 else "local"
+
+        # NT-Domain format: DOMAIN\user
+        if "\\" in username:
+            parts = username.split("\\")
+            return parts[0].lower() if len(parts) > 1 else "local"
+
+        # Plain username
+        return "local"
+
+    @staticmethod
+    def extract_username_part(username: str) -> str:
+        """
+        Extract just the username part (without domain).
+        """
+        if not username:
+            return "unknown"
+
+        if "@" in username:
+            return username.split("@")[0].lower()
+
+        if "\\" in username:
+            parts = username.split("\\")
+            return parts[1].lower() if len(parts) > 1 else username.lower()
+
+        return username.lower()
+
+    @staticmethod
+    def detect_user_type(username: str) -> str:
+        """
+        Heuristically detect user type based on username pattern.
+
+        Returns: 'student', 'staff', 'guest', 'admin', 'service', 'unknown'
+        """
+        if not username:
+            return "unknown"
+
+        username_lower = username.lower()
+
+        # Guest patterns
+        guest_patterns = [
+            r"^guest",
+            r"^hotspot_",
+            r"^visitor",
+            r"^tamu",  # Indonesian: guest
+            r"@guest\.",
+            r"@hotspot\.",
+        ]
+        for pattern in guest_patterns:
+            if re.search(pattern, username_lower):
+                return "guest"
+
+        # Student patterns (Indonesian university common patterns)
+        student_patterns = [
+            r"^[0-9]{8,12}@",  # NIM format: 2021001234@
+            r"@mhs\.",  # @mhs.university.ac.id
+            r"@student\.",
+            r"^mhs",
+            r"@mahasiswa\.",
+        ]
+        for pattern in student_patterns:
+            if re.search(pattern, username_lower):
+                return "student"
+
+        # Staff patterns
+        staff_patterns = [
+            r"^nip[0-9]",  # NIP format: nip199301...
+            r"@dosen\.",  # Indonesian: lecturer
+            r"@staff\.",
+            r"@pegawai\.",  # Indonesian: employee
+            r"@tendik\.",  # Indonesian: education staff
+        ]
+        for pattern in staff_patterns:
+            if re.search(pattern, username_lower):
+                return "staff"
+
+        # Admin patterns
+        admin_patterns = [
+            r"^admin",
+            r"^root",
+            r"^superuser",
+            r"^noc",
+            r"^helpdesk",
+        ]
+        for pattern in admin_patterns:
+            if re.search(pattern, username_lower):
+                return "admin"
+
+        # Service account patterns
+        service_patterns = [
+            r"^svc_",
+            r"^service_",
+            r"^radius_",
+            r"^api_",
+            r"^system",
+        ]
+        for pattern in service_patterns:
+            if re.search(pattern, username_lower):
+                return "service"
+
+        return "unknown"
+
+    async def get_active_session_count(
+        self,
+        session: AsyncSession,
+        username: str,
+    ) -> int:
+        """
+        Count active RADIUS sessions for a user.
+
+        Used to detect session sharing/abuse.
+        """
+        try:
+            from app.domains.radius.models.accounting import RadAcct
+
+            stmt = select(func.count(RadAcct.radacctid)).where(
+                RadAcct.username == username,
+                RadAcct.acctstoptime.is_(None),  # Active sessions have no stop time
+            )
+            result = await session.execute(stmt)
+            count = result.scalar() or 0
+
+            logger.debug(
+                "radius.session_count",
+                username=username,
+                active_sessions=count,
+            )
+            return count
+
+        except Exception as e:
+            logger.warning("radius.session_count.error", error=str(e))
+            return 0
+
+    async def get_user_status(
+        self,
+        session: AsyncSession,
+        username: str,
+    ) -> str:
+        """
+        Get user account status from internal database.
+
+        Returns: 'active', 'suspended', 'expired', 'unknown'
+        """
+        try:
+            from app.domains.radius.models.check import RadCheck
+
+            # Check for Auth-Type := Reject (suspended)
+            stmt = select(RadCheck).where(
+                RadCheck.username == username,
+                RadCheck.attribute == "Auth-Type",
+                RadCheck.value == "Reject",
+            )
+            result = await session.execute(stmt)
+            if result.scalars().first():
+                return "suspended"
+
+            # Check for disabled account
+            stmt = select(RadCheck).where(
+                RadCheck.username == username,
+                RadCheck.attribute == "User-Profile",
+                RadCheck.value == "disabled",
+            )
+            result = await session.execute(stmt)
+            if result.scalars().first():
+                return "suspended"
+
+            # Check for expiration
+            stmt = select(RadCheck).where(
+                RadCheck.username == username,
+                RadCheck.attribute == "Expiration",
+            )
+            result = await session.execute(stmt)
+            expiration_check = result.scalars().first()
+            if expiration_check:
+                # Parse FreeRADIUS Expiration format (e.g., "Jan 01 2026 00:00:00")
+                from datetime import UTC, datetime
+
+                try:
+                    exp_date = datetime.strptime(
+                        expiration_check.value, "%b %d %Y %H:%M:%S"
+                    ).replace(tzinfo=UTC)
+                    if datetime.now(UTC) > exp_date:
+                        return "expired"
+                except ValueError:
+                    pass  # Invalid format, assume active
+                return "active"
+
+            return "active"
+
+        except Exception as e:
+            logger.warning("radius.user_status.error", error=str(e))
+            return "unknown"
+
+    async def get_user_group(
+        self,
+        session: AsyncSession,
+        username: str,
+    ) -> str:
+        """
+        Get user's RADIUS group membership.
+
+        Priority: Cache -> RadUserGroup table
+        """
+        try:
+            # Try cache first
+            cache_key = f"radius:user_group:{username}"
+            if cache.redis:
+                cached = await cache.redis.get(cache_key)
+                if cached:
+                    return cached.decode() if isinstance(cached, bytes) else cached
+
+            from app.domains.radius.models.group import RadUserGroup
+
+            stmt = (
+                select(RadUserGroup.groupname)
+                .where(RadUserGroup.username == username)
+                .limit(1)
+            )
+            result = await session.execute(stmt)
+            group = result.scalar()
+
+            if group:
+                # Cache for 5 minutes
+                if cache.redis:
+                    await cache.redis.set(cache_key, group, ex=300)
+                return group
+
+            return "default"
+
+        except Exception as e:
+            logger.warning("radius.user_group.error", error=str(e))
+            return "default"
+
+
+# Singleton instance
+radius_context_service = RadiusContextService()
+
+
+async def inject_radius_user_context(
+    context: dict[str, Any],
+    session: AsyncSession | None = None,
+) -> dict[str, Any]:
+    """
+    Inject RADIUS user context into policy evaluation context.
+
+    Injected keys:
+    - User-Domain: Extracted domain from User-Name
+    - User-Part: Username without domain
+    - User-Type: Detected user type (student, staff, guest, etc.)
+    - User-Group: RADIUS group membership (if session provided)
+    - Session-Count: Active session count (if session provided)
+    - Account-Status: User account status (if session provided)
+    - Is-Guest: Boolean flag for guest users
+    """
+    username = context.get("User-Name", "")
+
+    if not username:
+        return context
+
+    # Static extractions (no DB needed)
+    context["User-Domain"] = radius_context_service.extract_domain(username)
+    context["User-Part"] = radius_context_service.extract_username_part(username)
+    context["User-Type"] = radius_context_service.detect_user_type(username)
+    context["Is-Guest"] = context["User-Type"] == "guest"
+
+    # DB-dependent extractions
+    if session:
+        context["User-Group"] = await radius_context_service.get_user_group(
+            session, username
+        )
+        context[
+            "Session-Count"
+        ] = await radius_context_service.get_active_session_count(session, username)
+        context["Account-Status"] = await radius_context_service.get_user_status(
+            session, username
+        )
+    else:
+        context["User-Group"] = "default"
+        context["Session-Count"] = 0
+        context["Account-Status"] = "unknown"
+
+    logger.debug(
+        "radius.context.injected",
+        username=username,
+        domain=context.get("User-Domain"),
+        user_type=context.get("User-Type"),
+    )
+
+    return context

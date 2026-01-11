@@ -1,0 +1,17 @@
+# Go Engine Build Artifacts
+# Compiled binary
+/main
+/campus-nms-go-engine
+
+# Test binaries
+*.test
+
+# Debug files
+*.exe
+*.exe~
+*.dll
+*.so
+
+# IDE
+.idea/
+*.iml

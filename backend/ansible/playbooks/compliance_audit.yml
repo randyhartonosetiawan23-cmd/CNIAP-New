@@ -1,0 +1,40 @@
+---
+- name: Compliance Audit (CIS Benchmarks)
+  hosts: all
+  connection: network_cli
+  gather_facts: no
+  vars:
+    compliance_report: []
+
+  tasks:
+    - name: CHECK-01 - Ensure password encryption service is enabled
+      cisco.ios.ios_command:
+        commands:
+          - show running-config | include service password-encryption
+      register: check_01
+      ignore_errors: yes
+
+    - name: CHECK-02 - Ensure domain name is configured
+      cisco.ios.ios_command:
+        commands:
+          - show running-config | include ip domain-name
+      register: check_02
+      ignore_errors: yes
+
+    - name: REPORT - Generate Compliance Result
+      set_fact:
+        compliance_report: "{{ compliance_report + [{
+            'control': 'CHECK-01',
+            'description': 'Service Password Encryption',
+            'status': 'PASS' if 'service password-encryption' in check_01.stdout[0] else 'FAIL'
+          }, {
+            'control': 'CHECK-02',
+            'description': 'Domain Name Configured',
+            'status': 'PASS' if 'ip domain-name' in check_02.stdout[0] else 'FAIL'
+          }] }}"
+
+    - name: SAVE - Save report to JSON
+      copy:
+        content: "{{ compliance_report | to_nice_json }}"
+        dest: "{{ output_dir }}/{{ inventory_hostname }}_compliance.json"
+      delegate_to: localhost

@@ -1,0 +1,248 @@
+"""
+[PERF] TaskIQ Broker Configuration - Asynchronous Task Queue System.
+
+* Architecture (CNIAP Role Separation):
+    ┌──────────────────────────────────────────────────────────────────────────┐
+    │  [FastAPI]  --submit task-->  [RabbitMQ]  --consume-->  [TaskIQ Worker]  │
+    │       │                                                        │         │
+    │       │                                        write result    │         │
+    │       └── query result/status <------- [Redis (taskiq-redis)] ◄┘         │
+    └──────────────────────────────────────────────────────────────────────────┘
+
+* Component Roles:
+    - RabbitMQ (taskiq-aio-pika): Primary broker for job distribution
+        * Durable queues, reliable delivery, cross-language ready
+        * Handles retry, ack, routing (exchange, routing key)
+    - Redis (taskiq-redis): Result backend for status/results
+        * Stores: PENDING/RUNNING/FAILED/SUCCESS status
+        * Stores: Return values, metadata, timing
+        * Enables: Job Dashboard, progress tracking API
+    - FastAPI: Control-plane API, submits tasks
+    - Worker: Executes async jobs
+
+* Redis DB Isolation:
+    - DB0: General cache (app, rate limit)
+    - DB1: TaskIQ result backend (taskiq:*)
+    - DB2: MAC cache hotspot (hotspot:mac:*)
+
+[OWASP A09] Audit logging untuk task execution tracking.
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
+import taskiq_fastapi
+from structlog import get_logger
+from taskiq import InMemoryBroker
+from taskiq_aio_pika import AioPikaBroker
+from taskiq_redis import RedisAsyncResultBackend
+
+from app.core.config import settings
+
+if TYPE_CHECKING:
+    from taskiq import TaskiqScheduler
+
+logger = get_logger("app.taskiq")
+
+# ==============================================================================
+# RESULT BACKEND INITIALIZATION (Redis)
+# ==============================================================================
+
+# [PERF] Redis result backend for job status & results
+# NOTE Using Redis DB=1 for isolation (DB0=cache, DB2=hotspot MAC cache)
+try:
+    result_backend: RedisAsyncResultBackend[Any] | None = None
+
+    if settings.REDIS_TYPE == "sentinel":
+        from redis.asyncio.sentinel import SentinelConnectionPool
+
+        sentinel_nodes = []
+        for node in settings.REDIS_SENTINELS:
+            host, port = node.split(":")
+            sentinel_nodes.append((host, int(port)))
+
+        # Create Sentinel pool for DB=1
+        pool = SentinelConnectionPool(
+            settings.REDIS_MASTER_NAME,
+            sentinel_nodes,
+            db=1,
+            password=settings.REDIS_PASSWORD.get_secret_value() if settings.REDIS_PASSWORD else None,
+            decode_responses=True,
+        )
+        result_backend = RedisAsyncResultBackend(
+            connection_pool=pool,
+            result_ex_time=86400,
+            keep_results=True,
+        )
+    else:
+        # Build Redis URL with DB=1 for TaskIQ isolation
+        redis_taskiq_url = (
+            settings.redis_url.replace("/0", "/1")
+            if "/0" in settings.redis_url
+            else f"{settings.redis_url}/1"
+        )
+        result_backend = RedisAsyncResultBackend(
+            redis_url=redis_taskiq_url,
+            result_ex_time=86400,  # [PERF] Result TTL: 1 day (24h)
+            keep_results=True,  # [AUDIT] Keep results for job history
+        )
+    logger.info(
+        "taskiq.result_backend.initialized",
+        backend_type="RedisAsyncResultBackend",
+        redis_db=1,
+    )
+except Exception as e:
+    logger.warning(
+        "taskiq.result_backend.failed",
+        reason=str(e),
+    )
+    result_backend = None
+
+# ==============================================================================
+# BROKER INITIALIZATION WITH RESULT BACKEND
+# ==============================================================================
+
+try:
+    # [PROD] RabbitMQ-based broker untuk production
+    # NOTE RabbitMQ = primary broker for job distribution (durable, cross-language)
+
+    # [PERF] Environment-aware settings for dev vs prod
+    is_dev = settings.is_dev
+
+    # [FIX] RabbitMQ 4.x: Use durable queues to avoid deprecated transient_nonexcl_queues
+    # Reference: https://www.rabbitmq.com/docs/deprecated-features
+    # Alternative to transient non-exclusive queues: durable queues with TTL
+    # [FIX] Use consistent x-expires to avoid queue declaration conflicts
+    # Queue TTL: 24h for all environments to ensure consistency
+    declare_queues_kwargs = {
+        "durable": True,  # [RABBITMQ 4.x] Use durable queues (recommended)
+        "arguments": {
+            # Fixed 24h TTL to avoid x-expires mismatch on queue redeclaration
+            "x-expires": 86400000,  # 24 hours in milliseconds
+        },
+    }
+
+    broker = AioPikaBroker(
+        url=settings.rabbitmq_url,
+        max_channel_number=10 if is_dev else 100,  # [PERF] Lower in dev
+        declare_exchange=True,  # [SECURITY] Explicit exchange declaration
+        declare_queues=True,  # [RABBITMQ 4.x] Explicitly declare queues
+        declare_queues_kwargs=declare_queues_kwargs,
+    )
+
+    # [PERF] Attach Redis result backend untuk status/result storage
+    if result_backend is not None:
+        broker = broker.with_result_backend(result_backend)
+        logger.info(
+            "taskiq.broker.with_result_backend",
+            note="Redis result backend attached",
+        )
+
+    logger.info(
+        "taskiq.broker.initialized",
+        broker_type="AioPikaBroker",
+        url_host=settings.RABBITMQ_HOST,
+        has_result_backend=result_backend is not None,
+        is_dev_mode=is_dev,
+    )
+except (ValueError, Exception) as e:
+    # [RISK] Fallback to InMemoryBroker for development/testing
+    logger.warning(
+        "taskiq.broker.fallback_to_memory",
+        reason=str(e),
+        rabbitmq_url=settings.RABBITMQ_HOST,
+    )
+    broker = InMemoryBroker()
+
+    # Attach result backend even for InMemoryBroker
+    if result_backend is not None:
+        broker = broker.with_result_backend(result_backend)
+
+    logger.info(
+        "taskiq.broker.initialized",
+        broker_type="InMemoryBroker",
+        note="NOT for production use",
+    )
+
+# [ZERO-TRUST] Middleware untuk dependency injection di worker
+# * Allows FastAPI dependencies (DB session, auth, etc.) in task functions
+taskiq_fastapi.init(
+    broker,
+    "app.main:app",
+)
+
+# ==============================================================================
+# SCHEDULER CONFIGURATION (OPTIONAL)
+# ==============================================================================
+
+scheduler: TaskiqScheduler | None = None
+
+if settings.ENABLE_SCHEDULER:
+    try:
+        # [PERF] Periodic task scheduler
+        from taskiq import TaskiqScheduler
+        from taskiq.schedule_sources import LabelScheduleSource
+
+        scheduler = TaskiqScheduler(
+            broker=broker,
+            sources=[LabelScheduleSource(broker)],
+        )
+        logger.info("taskiq.scheduler.initialized")
+    except (ImportError, ValueError) as e:
+        logger.exception(
+            "taskiq.scheduler.failed",
+            error=str(e),
+        )
+        scheduler = None
+
+# ==============================================================================
+# LIFECYCLE HOOKS - DISABLED
+# ==============================================================================
+# NOTE: on_broker_startup/shutdown not supported in taskiq-aio-pika >= 0.4.0
+# The broker handles connection lifecycle internally.
+# If you need startup/shutdown hooks, use FastAPI lifespan events instead.
+
+
+# ==============================================================================
+# TASK DECORATOR FACTORY
+# ==============================================================================
+
+
+def create_task(
+    *,
+    task_name: str,
+    max_retries: int = 3,
+    retry_delay: float = 60.0,
+    priority: int = 5,
+    **kwargs: Any,
+) -> Any:
+    """
+    [PERF] Factory untuk task decorator dengan retry logic.
+
+    Args:
+        task_name: Unique task identifier
+        max_retries: Maximum retry attempts (default: 3)
+        retry_delay: Delay between retries in seconds (default: 60)
+        priority: Task priority 0-10 (default: 5)
+        **kwargs: Additional arguments for broker.task (e.g., schedule)
+
+    Example:
+        @create_task(task_name="sync_radius_sessions", max_retries=5)
+        async def sync_sessions():
+            pass
+    """
+    return broker.task(
+        task_name=task_name,
+        max_retries=max_retries,
+        retry_delay=retry_delay,
+        priority=priority,
+        **kwargs,
+    )
+
+
+# ==============================================================================
+# TASK IMPORTS
+# ==============================================================================
+# [AUDIT] Import semua tasks di sini untuk registration
+# * Example: from app.tasks import process_telemetry, sync_radius_sessions

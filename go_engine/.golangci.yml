@@ -1,0 +1,90 @@
+# golangci-lint configuration
+# https://golangci-lint.run/usage/configuration/
+
+run:
+  timeout: 5m
+  concurrency: 4
+  go: "1.23"
+
+linters:
+  enable:
+    # Essential linters
+    - errcheck       # Check for unchecked errors
+    - gosimple       # Simplify Go code
+    - govet          # Examines Go source code
+    - ineffassign    # Detects ineffective assignments
+    - staticcheck    # Advanced static analysis
+    - unused         # Check for unused code
+
+    # Security linters
+    - gosec          # Security checker
+
+    # Style linters
+    - gofmt          # Format checker
+    - goimports      # Import organization
+    - misspell       # Spelling mistakes
+
+    # Performance
+    - prealloc       # Slice preallocation
+
+    # Best practices
+    - gocritic       # Opinionated best practices
+    - revive         # Golint replacement
+
+linters-settings:
+  govet:
+    enable-all: true
+    disable:
+      - fieldalignment  # Too strict for most cases
+
+  gosec:
+    excludes:
+      - G104  # Audit errors not checked (too noisy for internal tools)
+
+  gocritic:
+    enabled-tags:
+      - diagnostic
+      - style
+      - performance
+
+  revive:
+    rules:
+      - name: blank-imports
+      - name: context-as-argument
+      - name: context-keys-type
+      - name: error-return
+      - name: error-strings
+      - name: error-naming
+      - name: exported
+      - name: increment-decrement
+      - name: var-naming
+      - name: package-comments
+        disabled: true  # Not always needed
+      - name: range
+      - name: receiver-naming
+      - name: time-naming
+      - name: unexported-return
+      - name: indent-error-flow
+      - name: errorf
+
+issues:
+  exclude-rules:
+    # Exclude some linters for test files
+    - path: _test\.go
+      linters:
+        - gosec
+        - errcheck
+
+    # Exclude some linters for generated files
+    - path: \.gen\.go
+      linters:
+        - all
+
+  max-issues-per-linter: 50
+  max-same-issues: 10
+
+output:
+  formats:
+    - format: colored-line-number
+  print-issued-lines: true
+  print-linter-name: true

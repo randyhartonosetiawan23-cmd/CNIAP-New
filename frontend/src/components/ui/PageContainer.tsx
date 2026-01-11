@@ -1,0 +1,51 @@
+import React from "react";
+import { cn } from "@/lib/utils";
+
+interface PageContainerProps extends React.HTMLAttributes<HTMLDivElement> {
+    fullWidth?: boolean;
+}
+
+export const PageContainer: React.FC<PageContainerProps> = ({
+    fullWidth = false,
+    className,
+    children,
+    ...props
+}) => {
+    return (
+        <div
+            className={cn(
+                "flex flex-col gap-6 p-4 md:p-8 w-full mx-auto animate-fade-in",
+                !fullWidth && "max-w-7xl",
+                className
+            )}
+            {...props}
+        >
+            {children}
+        </div>
+    );
+};
+
+export const PageHeader: React.FC<{
+    title: string;
+    description?: string;
+    actions?: React.ReactNode;
+    className?: string;
+}> = ({ title, description, actions, className }) => (
+    <div className={cn("flex flex-col md:flex-row md:items-center justify-between gap-4 mb-2", className)}>
+        <div className="space-y-1">
+            <h1 className="text-2xl md:text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-foreground to-foreground-muted">
+                {title}
+            </h1>
+            {description && (
+                <p className="text-sm text-foreground-muted max-w-2xl">
+                    {description}
+                </p>
+            )}
+        </div>
+        {actions && (
+            <div className="flex items-center gap-2">
+                {actions}
+            </div>
+        )}
+    </div>
+);

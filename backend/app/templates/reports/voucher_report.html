@@ -1,0 +1,37 @@
+{% extends "reports/base_report.html" %}
+
+{% block title %}Voucher Usage Report{% endblock %}
+{% block header_title %}Voucher Usage Report{% endblock %}
+
+{% block content %}
+<div class="summary-box" style="border-left-color: #27ae60;">
+    <h3>Billing & Usage Summary</h3>
+    <p>Status of generated voucher batches, including activation rates and data consumption.</p>
+</div>
+
+<h2>Batch Performance</h2>
+<table>
+    <thead>
+        <tr>
+            <th>Batch ID</th>
+            <th>Total Created</th>
+            <th>Active</th>
+            <th>Expired</th>
+            <th>Exhausted</th>
+            <th>Data Consumed (GB)</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for row in data %}
+        <tr>
+            <td><strong>{{ row.batch_id }}</strong></td>
+            <td>{{ row.total }}</td>
+            <td>{{ row.active }}</td>
+            <td>{{ row.expired }}</td>
+            <td>{{ row.exhausted }}</td>
+            <td>{{ row.total_gb }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

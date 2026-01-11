@@ -1,0 +1,873 @@
+"""
+Configuration Module - Campus NMS vNext
+Standard: OWASP ASVS, Zero Trust Architecture
+Refactored for Ruff Compliance (ANN101, ANN102, N802, TRY003) & Strict Typing
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Literal
+
+from pydantic import (
+    Field,
+    PostgresDsn,
+    RedisDsn,
+    SecretStr,
+    computed_field,
+    field_validator,
+    model_validator,
+)
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# --- SETUP PATH ---
+# backend/app/core/config.py -> backend/
+BASE_DIR = Path(__file__).resolve().parent.parent.parent
+ENV_PATH = BASE_DIR / ".env"
+
+
+class Settings(BaseSettings):
+    """
+    Konfigurasi Global Aplikasi (Single Source of Truth).
+    Menerapkan validasi ketat untuk keamanan Enterprise & Zero Trust.
+    """
+
+    # ------------------------------------------------------------------
+    # 1. GENERAL APP INFO
+    # ------------------------------------------------------------------
+    PROJECT_NAME: str = "Campus NMS vNext"
+    API_V1_STR: str = "/api/v1"
+    API_VERSION: str = "vNext-dev"
+
+    # Context environment (Critical for security toggles)
+    ENVIRONMENT: Literal["development", "production", "testing"] = "development"
+
+    # [SECURITY] Debug Mode must be FALSE in production
+    DEBUG: bool = False
+
+    # Timezone
+    TZ: str = "Asia/Makassar"
+
+    # Infrastructure Capacity (Displayed on Public Login)
+    CORE_UPLINK_CAPACITY: str = "10.0 Gbps"
+
+    # [REQUIRED] Initial superuser credentials - must be set via environment
+    FIRST_SUPERUSER_USERNAME: str  # Required - no default
+    FIRST_SUPERUSER_PASSWORD: SecretStr  # Required - no default
+    FIRST_SUPERUSER_EMAIL: str  # Required - no default
+
+    # ------------------------------------------------------------------
+    # 2. SECURITY & AUTH (OWASP & Zero Trust)
+    # ------------------------------------------------------------------
+    # [SECURITY] Use SecretStr to prevent leakage in logs/tracebacks
+    SECRET_KEY: SecretStr
+
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
+    REFRESH_TOKEN_EXPIRE_DAYS: int = 7
+
+    # Algorithm: HS256 (Symmetric) - RS256 recommended for future federation
+    ALGORITHM: str = "HS256"
+
+    # [OWASP] CORS & Host Protection
+    BACKEND_CORS_ORIGINS: list[str] = Field(default_factory=list)
+    CORS_ALLOW_CREDENTIALS: bool = True
+    TRUSTED_HOSTS: list[str] = Field(default_factory=lambda: ["localhost", "127.0.0.1"])
+
+    # [OWASP] HTTPS / HSTS Configuration (Production Only)
+    # Force HTTP to HTTPS redirect and enable HSTS Header
+    SECURE_SSL_REDIRECT: bool = False
+    SECURE_HSTS_SECONDS: int = 31536000  # 1 Year
+    SECURE_HSTS_INCLUDE_SUBDOMAINS: bool = True
+    SECURE_HSTS_PRELOAD: bool = True
+
+    # ------------------------------------------------------------------
+    # 2B. GLOBAL SSL/TLS TOGGLE (Master Switch for Production)
+    # ------------------------------------------------------------------
+    # [SECURITY] Set SSL_ENABLED=true for production to enable all SSL at once
+    # This simplifies deployment: just change one env var when going to prod
+    SSL_ENABLED: bool = False
+
+    # [COMPUTED] Effective SSL settings based on SSL_ENABLED toggle
+    @property
+    def effective_ssl_redirect(self: Settings) -> bool:
+        """
+        Check if SSL redirect should be enabled.
+
+        Returns:
+            bool: True if either SSL_ENABLED or SECURE_SSL_REDIRECT is True.
+        """
+        return self.SSL_ENABLED or self.SECURE_SSL_REDIRECT
+
+    @property
+    def effective_postgres_ssl(self: Settings) -> str:
+        """
+        Get the effective PostgreSQL SSL mode.
+
+        Upgrades to 'require' if SSL_ENABLED is True and mode was 'disable'.
+
+        Returns:
+            str: The effective SSL mode string.
+        """
+        if self.SSL_ENABLED and self.POSTGRES_SSL_MODE == "disable":
+            return "require"
+        return self.POSTGRES_SSL_MODE
+
+    @property
+    def effective_redis_ssl(self: Settings) -> bool:
+        """Returns True if Redis SSL should be enabled."""
+        return self.SSL_ENABLED or self.REDIS_SSL
+
+    @property
+    def effective_rabbitmq_ssl(self: Settings) -> bool:
+        """Returns True if RabbitMQ SSL should be enabled."""
+        # Check for RABBITMQ_USE_SSL attribute (may not exist in all configs)
+        rabbitmq_ssl = getattr(self, "RABBITMQ_USE_SSL", False)
+        return self.SSL_ENABLED or rabbitmq_ssl
+
+    @property
+    def is_dev(self) -> bool:
+        """Check if environment is development."""
+        return self.ENVIRONMENT == "development"
+
+    @property
+    def is_prod(self) -> bool:
+        """Check if environment is production."""
+        return self.ENVIRONMENT == "production"
+
+    # ------------------------------------------------------------------
+    # 3. DATABASE (PostgreSQL / TimescaleDB)
+    # ------------------------------------------------------------------
+    POSTGRES_SERVER: str
+    POSTGRES_PORT: int = 5432
+    POSTGRES_USER: str
+    POSTGRES_DB: str
+    POSTGRES_PASSWORD: SecretStr
+
+    # [ZERO TRUST] SSL Mode: 'require' atau 'verify-full' di Production
+    POSTGRES_SSL_MODE: Literal[
+        "disable", "allow", "prefer", "require", "verify-ca", "verify-full"
+    ] = "prefer"
+
+    # [PERFORMANCE] Connection Pooling
+    DB_POOL_SIZE: int = 20
+    DB_MAX_OVERFLOW: int = 10
+    DB_POOL_TIMEOUT: int = 30  # Seconds to wait for connection from pool
+
+    # [FIX N802] Function names converted to lowercase (snake_case)
+    # [FIX ANN101] Added explicit type for 'self'
+    @computed_field  # type: ignore[misc]
+    @property
+    def sqlalchemy_database_uri(self: Settings) -> str:
+        """URL Async untuk SQLModel + AsyncPG."""
+        query = {}
+        if self.POSTGRES_SSL_MODE != "disable":
+            query["ssl"] = self.POSTGRES_SSL_MODE
+
+        return str(
+            PostgresDsn.build(
+                scheme="postgresql+asyncpg",
+                username=self.POSTGRES_USER,
+                password=self.POSTGRES_PASSWORD.get_secret_value(),
+                host=self.POSTGRES_SERVER,
+                port=self.POSTGRES_PORT,
+                path=f"{self.POSTGRES_DB}",
+                query=(
+                    f"ssl={self.POSTGRES_SSL_MODE}"
+                    if self.POSTGRES_SSL_MODE != "disable"
+                    else None
+                ),
+            )
+        )
+
+    # [FIX N802]
+    # [FIX ANN101] Added explicit type for 'self'
+    @computed_field  # type: ignore[misc]
+    @property
+    def sqlalchemy_sync_uri(self: Settings) -> str:
+        """URL Sync untuk Alembic (Migrations)."""
+        return str(
+            PostgresDsn.build(
+                scheme="postgresql",
+                username=self.POSTGRES_USER,
+                password=self.POSTGRES_PASSWORD.get_secret_value(),
+                host=self.POSTGRES_SERVER,
+                port=self.POSTGRES_PORT,
+                path=f"{self.POSTGRES_DB}",
+                query=(
+                    f"sslmode={self.POSTGRES_SSL_MODE}"
+                    if self.POSTGRES_SSL_MODE != "disable"
+                    else None
+                ),
+            )
+        )
+
+    # ======================================================================
+    # 3B. SENTRY ERROR TRACKING
+    # ======================================================================
+    SENTRY_DSN: str | None = None
+    SENTRY_TRACES_SAMPLE_RATE: float = 0.5
+    SENTRY_PROFILING_SAMPLE_RATE: float = 0.5
+
+    # ------------------------------------------------------------------
+    # 4. REDIS (Cache & Rate Limiter)
+    # ------------------------------------------------------------------
+    REDIS_HOST: str
+    REDIS_PORT: int = 6379
+    REDIS_DB: int = 0
+    REDIS_PASSWORD: SecretStr | None = None
+    REDIS_SSL: bool = False
+
+    # [RESILIENCE] Redis Sentinel for High Availability
+    # REDIS_TYPE: Literal["standalone", "sentinel"]
+    REDIS_TYPE: str = "standalone"
+    # List of nodes: ["sentinel1:26379", "sentinel2:26379"]
+    REDIS_SENTINELS: list[str] = Field(default_factory=list)
+    REDIS_MASTER_NAME: str = "mymaster"
+
+    # [PERF] Redis Connection Pool Tuning
+    REDIS_POOL_SIZE: int = 50  # Max connections in pool
+    REDIS_POOL_TIMEOUT: float = 5.0  # Seconds to wait for connection
+
+    # [FIX N802]
+    # [FIX ANN101] Added explicit type for 'self'
+    @computed_field  # type: ignore[misc]
+    @property
+    def redis_url(self: Settings) -> str:
+        """
+        URL Redis valid (redis:// atau rediss://).
+        Supports redis+sentinel:// for clusters (Rust/Go Engine compatibility).
+        """
+        if self.REDIS_TYPE == "sentinel" and self.REDIS_SENTINELS:
+            # Build sentinel URL format for engines (Rust/Go compatible)
+            # Format: redis+sentinel://host1:port1,host2:port2/master_name/db
+            nodes = ",".join(self.REDIS_SENTINELS)
+            scheme = "rediss+sentinel" if self.REDIS_SSL else "redis+sentinel"
+            return f"{scheme}://{nodes}/{self.REDIS_MASTER_NAME}/{self.REDIS_DB}"
+
+        scheme = "rediss" if self.REDIS_SSL else "redis"
+        password = (
+            self.REDIS_PASSWORD.get_secret_value() if self.REDIS_PASSWORD else None
+        )
+
+        return str(
+            RedisDsn.build(
+                scheme=scheme,
+                password=password,
+                host=self.REDIS_HOST,
+                port=self.REDIS_PORT,
+                path=f"/{self.REDIS_DB}",
+            )
+        )
+
+    # [OWASP] Lowercase property name untuk PEP 8 compliance (N802 fix)
+    @property
+    def redis_uri(self) -> str:
+        """Alias for redis_url to satisfy legacy/cache code."""
+        return self.redis_url
+
+    # ------------------------------------------------------------------
+    # 5. RABBITMQ (Task Broker)
+    # ------------------------------------------------------------------
+    RABBITMQ_HOST: str
+    RABBITMQ_PORT: int = 5672
+    RABBITMQ_USER: str = "guest"
+    RABBITMQ_PASS: SecretStr = SecretStr("")
+    RABBITMQ_VHOST: str = "/"
+
+    # [FIX N802]
+    # [FIX ANN101] Added explicit type for 'self'
+    @computed_field  # type: ignore[misc]
+    @property
+    def rabbitmq_url(self: Settings) -> str:
+        """URL AMQP untuk TaskIQ."""
+        from urllib.parse import quote
+
+        vhost = (
+            self.RABBITMQ_VHOST
+            if self.RABBITMQ_VHOST.startswith("/")
+            else f"/{self.RABBITMQ_VHOST}"
+        )
+
+        # [SECURITY] URL-encode password to handle special characters
+        password = quote(self.RABBITMQ_PASS.get_secret_value(), safe="")
+        username = quote(self.RABBITMQ_USER, safe="")
+
+        return f"amqp://{username}:{password}@{self.RABBITMQ_HOST}:{self.RABBITMQ_PORT}{vhost}"
+
+    # ======================================================================
+    # 6. FREERADIUS SECURITY CONFIGURATION (MVP FEATURE)
+    # ======================================================================
+    # !! CRITICAL: FreeRADIUS adalah fitur MVP utama sistem
+    # !! Semua konfigurasi harus berfungsi perfect tanpa error
+
+    # [SECURITY] Shared secret untuk komunikasi Backend <-> NAS
+    # * Minimal 16 karakter (enforced via validator)
+    RADIUS_SECRET: SecretStr = SecretStr("")
+
+    # [SECURITY] Password untuk private key sertifikat EAP
+    RADIUS_CERT_PASS: SecretStr = SecretStr("")
+
+    # * Lokasi FreeRADIUS server untuk API calls
+    RADIUS_API_HOST: str = "http://radius:1812"
+
+    # [OWASP A05] Change of Authorization (RFC 5176) - Dynamic session control
+    RADIUS_COA_ENABLED: bool = True
+    RADIUS_COA_PORT: int = 3799
+    # [SECURITY] BlastRADIUS mitigation - require Message-Authenticator
+    RADIUS_COA_REQUIRE_MESSAGE_AUTH: bool = True
+
+    # [AUDIT] RADIUS Accounting (RFC 2866) - Session tracking
+    RADIUS_ACCOUNTING_ENABLED: bool = True
+    RADIUS_ACCOUNTING_PORT: int = 1813
+    RADIUS_INTERIM_INTERVAL: int = 300  # 5 minutes - update interval
+
+    # [SECURITY] EAP/TLS Configuration (WPA2/WPA3-Enterprise 802.1X)
+    # * Supported methods: PEAP, TTLS, TLS, FAST
+    RADIUS_EAP_TYPE: Literal["PEAP", "TTLS", "TLS", "FAST"] = "PEAP"
+    RADIUS_CA_CERT: str = "/etc/raddb/certs/ca.pem"
+    RADIUS_SERVER_CERT: str = "/etc/raddb/certs/server.pem"
+    RADIUS_SERVER_KEY: str = "/etc/raddb/certs/server.key"
+    RADIUS_DH_FILE: str = "/etc/raddb/certs/dh"
+    RADIUS_CERT_VERIFY_MODE: Literal["none", "client-and-server"] = "client-and-server"
+
+    # [AUDIT] Session management limits
+    RADIUS_SESSION_TIMEOUT: int = 86400  # 24 hours max session
+    RADIUS_IDLE_TIMEOUT: int = 3600  # 1 hour idle timeout
+    RADIUS_MAX_CONCURRENT_SESSIONS: int = 2  # Per user limit
+
+    # [SECURITY] FreeRADIUS 3.2 hardening (sesuai best practices)
+    # * Anti brute-force: delay reject responses
+    RADIUS_REJECT_DELAY: float = 1.0  # seconds
+    # * DoS protection: max processing time
+    RADIUS_MAX_REQUEST_TIME: int = 30  # seconds
+    # * Duplicate detection window
+    RADIUS_CLEANUP_DELAY: int = 5  # seconds
+    # * Response validity window
+    RADIUS_RESPONSE_WINDOW: int = 300  # 5 minutes
+
+    # [RISK] Shared secret policy
+    RADIUS_SECRET_MIN_LENGTH: int = 16  # Enforce strong secrets
+    RADIUS_SECRET_ROTATION_DAYS: int = 90  # Rotation recommendation
+
+    # ======================================================================
+    # 6B. CAPTIVE PORTAL & OAUTH CONFIGURATION
+    # ======================================================================
+
+    # [OAUTH] Google OAuth credentials
+    # Get from: https://console.cloud.google.com/apis/credentials
+    GOOGLE_CLIENT_ID: str | None = None
+    GOOGLE_CLIENT_SECRET: SecretStr | None = None
+    GOOGLE_REDIRECT_URI: str | None = (
+        None  # https://portal.domain/api/public/portal/sso/google/complete
+    )
+
+    # [PORTAL] Captive Portal settings
+    PORTAL_HMAC_SECRET: SecretStr = SecretStr("")
+    PORTAL_SESSION_DURATION: int = 3600  # 1 hour default
+    PORTAL_SUCCESS_REDIRECT: str = "https://www.google.com"
+    PORTAL_MAX_DEVICES_PER_USER: int = 5
+    PORTAL_AUTO_LOGIN_DAYS: int = 30  # How long MAC auto-login is valid
+
+    # ------------------------------------------------------------------
+    # 6C. SAML SSO CONFIGURATION (Enterprise)
+    # ------------------------------------------------------------------
+    SAML_ENABLED: bool = False
+    SAML_STRICT_MODE: bool = True  # Reject unsigned responses
+    SAML_DEBUG: bool = False
+
+    # Service Provider (SP) Settings
+    SAML_SP_ENTITY_ID: str = "https://campus-nms.politala.ac.id/metadata"
+    SAML_SP_ACS_URL: str = "https://campus-nms.politala.ac.id/api/v1/auth/saml/callback"
+    SAML_SP_SLS_URL: str = "https://campus-nms.politala.ac.id/api/v1/auth/saml/logout"
+
+    # Identity Provider (IdP) Settings
+    SAML_IDP_ENTITY_ID: str | None = None
+    SAML_IDP_SSO_URL: str | None = None
+    SAML_IDP_SLO_URL: str | None = None
+    SAML_IDP_CERT_FINGERPRINT: str | None = None
+    SAML_IDP_CERT: str | None = None
+
+    # Attribute Mapping (IdP -> App)
+    SAML_ATTR_EMAIL: str = "email"
+    SAML_ATTR_FIRSTNAME: str = "firstname"
+    SAML_ATTR_LASTNAME: str = "lastname"
+    SAML_ATTR_USERNAME: str = "username"
+    SAML_ATTR_GROUPS: str = "groups"
+
+    # ------------------------------------------------------------------
+    # 6D. NOTIFICATION SERVICES (Multi-Channel)
+    # ------------------------------------------------------------------
+    # [TELEGRAM] Bot notifications
+    TELEGRAM_BOT_TOKEN: str | None = None
+    TELEGRAM_DEFAULT_CHAT_ID: str | None = None
+
+    # [WEBHOOK] External integrations (Slack, Discord, PagerDuty, etc.)
+    WEBHOOK_QUOTA_URL: str | None = None  # Quota warning events
+    WEBHOOK_ALERT_URL: str | None = None  # Monitoring alerts
+    WEBHOOK_REPORT_URL: str | None = None  # Report completion
+
+    # ======================================================================
+    # 6E. REPORTING & SMTP ENDPOINTS
+    # ======================================================================
+
+    # [REPORTING] Automated PDF Report
+    # Default: Weekly Monday at 08:00 AM (Cron Syntax)
+    REPORTING_ENABLED: bool = True
+    REPORTING_SCHEDULE: str = "0 8 * * 1"
+    REPORTING_RECIPIENTS: list[str] = []  # Set via environment
+    REPORTING_LOGO_PATH: str = "/app/static/logo.png"
+
+    # [SMTP] Email Service
+    SMTP_HOST: str | None = None
+    SMTP_PORT: int = 587
+    SMTP_USER: str | None = None
+    SMTP_PASSWORD: SecretStr | None = None
+    SMTP_TLS: bool = True
+    SMTP_FROM_EMAIL: str = "noreply@campus-nms.local"
+    SMTP_FROM_NAME: str = "Campus NMS Notifications"
+
+    # ======================================================================
+    # 7. OWASP TOP 10 SECURITY CONTROLS
+    # ======================================================================
+
+    # [OWASP] A01:2021 - Broken Access Control
+    # * Inter-service authentication
+    API_KEY_HEADER: str = "X-API-Key"
+    # [ZERO-TRUST] Internal Service Key (Must be set in .env)
+    # Generated with: openssl rand -hex 32
+    INTERNAL_API_KEY: SecretStr | None = None
+
+    # [OWASP] A02:2021 - Cryptographic Failures
+    # * Data encryption at-rest (AES-256-GCM)
+    ENCRYPTION_KEY: SecretStr | None = None
+    DATA_ENCRYPTION_ENABLED: bool = False
+
+    # [OWASP] A03:2021 - Injection Prevention
+    # * Database safety limits
+    DB_QUERY_TIMEOUT: int = 30  # seconds
+    DB_STATEMENT_TIMEOUT: int = 60000  # milliseconds
+    MAX_QUERY_RESULTS: int = 10000
+    DB_PARAMETERIZED_ONLY: bool = True  # Enforce prepared statements
+
+    # [OWASP] A05:2021 - Security Misconfiguration
+    # * Security headers (middleware already exists, add config)
+    SECURITY_HEADERS_ENABLED: bool = False
+    CSP_POLICY: str = (
+        "default-src 'self'; "
+        "img-src 'self' data: https://fastapi.tiangolo.com; "
+        "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net; "
+        "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
+        "object-src 'none'; "
+        "base-uri 'self'; "
+        "frame-ancestors 'none';"
+    )
+    HSTS_MAX_AGE: int = 31536000  # 1 year
+    # * GZip Compression
+    GZIP_ENABLED: bool = True
+    GZIP_MIN_SIZE: int = 1000  # bytes
+
+    # * Session cookie security
+    SESSION_COOKIE_SECURE: bool = True
+    SESSION_COOKIE_HTTPONLY: bool = True
+    SESSION_COOKIE_SAMESITE: Literal["lax", "strict", "none"] = "lax"
+    SESSION_COOKIE_MAX_AGE: int = 86400  # 24 hours
+
+    # [OWASP] A07:2021 - Identification and Authentication Failures
+    # * JWT Security (enhance existing config)
+    JWT_ISSUER: str = "campus-nms"
+    JWT_AUDIENCE: list[str] = ["nms-frontend", "nms-mobile"]
+    JWT_LEEWAY_SECONDS: int = 30
+    JWT_REQUIRE_CLAIMS: list[str] = ["exp", "iat", "sub", "type", "jti"]
+
+    # * Login attempt protection (anti brute-force)
+    MAX_LOGIN_ATTEMPTS: int = 5
+    ACCOUNT_LOCKOUT_DURATION: int = 900  # 15 minutes
+    LOGIN_HISTORY_RETENTION_DAYS: int = 90
+
+    # * Password policy (for validation)
+    PASSWORD_MIN_LENGTH: int = 12
+    PASSWORD_REQUIRE_UPPERCASE: bool = True
+    PASSWORD_REQUIRE_LOWERCASE: bool = True
+    PASSWORD_REQUIRE_DIGIT: bool = True
+    PASSWORD_REQUIRE_SPECIAL: bool = True
+    PASSWORD_REJECT_COMMON: bool = True  # Check common passwords list
+
+    # [SECURITY] Periodic Password Rotation (NIST says No, but Enterprise Policy may say Yes)
+    # Default: False (Optional per user request)
+    PASSWORD_ROTATION_ENABLED: bool = False
+    PASSWORD_ROTATION_DAYS: int = 90
+
+    # [ZERO-TRUST] MFA/2FA Configuration (OPTIONAL - tidak wajib login)
+    # ? User bisa login tanpa MFA tapi akan ditandai dan direkomendasikan
+    # NOTE MFA TIDAK berlaku untuk RADIUS (menggunakan EAP-TLS/PEAP)
+    MFA_ENABLED: bool = True  # Enable MFA feature globally
+    MFA_REQUIRED: bool = False  # Jika True, semua user WAJIB MFA
+    MFA_ISSUER: str = "Campus NMS"
+    MFA_TOKEN_VALIDITY: int = 300  # 5 minutes
+    MFA_BACKUP_CODES_COUNT: int = 10
+    # [AUDIT] Flag users tanpa MFA in audit log
+    MFA_WARNING_NON_ACTIVATED: bool = True
+
+    # [OWASP] A08:2021 - Software and Data Integrity Failures
+    ENABLE_REQUEST_SIGNING: bool = False
+    WEBHOOK_SECRET: SecretStr | None = None
+
+    # [OWASP] A09:2021 - Security Logging and Monitoring Failures
+    # [AUDIT] Comprehensive audit logging
+    AUDIT_LOG_ENABLED: bool = True
+    AUDIT_LOG_RETENTION_DAYS: int = 365  # 1 year minimum
+    # [PII] Sensitive parameters to filter from logs
+    SENSITIVE_PARAM_FILTER: list[str] = Field(
+        default_factory=lambda: [
+            "password",
+            "token",
+            "secret",
+            "key",
+            "authorization",
+            "mfa_secret",
+            "backup_codes",
+            "cert_pass",
+            "db_pass",
+        ]
+    )
+    LOG_LEVEL: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
+    LOG_STRUCTURED: bool = True  # JSON logs via structlog
+    # * Alert webhook for critical security events
+    SECURITY_EVENT_WEBHOOK: str | None = None
+
+    # ======================================================================
+    # 8. ZERO TRUST ARCHITECTURE
+    # ======================================================================
+
+    # [ZERO-TRUST] Mutual TLS for service-to-service communication
+    ENABLE_MTLS: bool = False
+    MTLS_CLIENT_CERT: str | None = None
+    MTLS_CLIENT_KEY: str | None = None
+    MTLS_CA_BUNDLE: str | None = None
+    MTLS_VERIFY_MODE: Literal["none", "optional", "required"] = "required"
+
+    # [ZERO-TRUST] IP-based Access Control (Geo-aware)
+    # INFO System sudah punya GeoIPProvider untuk tracking
+    ENABLE_IP_WHITELIST: bool = False
+    ALLOWED_IP_RANGES: list[str] = []  # CIDR: ["10.0.0.0/8"]
+    BLOCKED_IP_RANGES: list[str] = []
+    ENABLE_GEO_BLOCKING: bool = False
+    BLOCKED_COUNTRIES: list[str] = []  # ISO codes: ["CN", "RU"]
+    ALLOWED_COUNTRIES: list[str] = []  # If set, only these allowed
+
+    # [ZERO-TRUST] Service Mesh Integration (future-ready)
+    SERVICE_MESH_ENABLED: bool = False
+    SERVICE_NAME: str = "campus-nms-backend"
+    SERVICE_NAMESPACE: str = "default"
+
+    # ======================================================================
+    # 9. RATE LIMITING & DDOS PROTECTION
+    # ======================================================================
+
+    # [SECURITY] Rate limiting dengan Redis backend
+    RATE_LIMIT_ENABLED: bool = True
+    RATE_LIMIT_STRATEGY: Literal["fixed-window", "sliding-window", "token-bucket"] = (
+        "sliding-window"
+    )
+
+    # * Global limits
+    RATE_LIMIT_PER_MINUTE: int = 60
+    RATE_LIMIT_PER_HOUR: int = 1000
+    RATE_LIMIT_BURST: int = 10
+
+    # * Endpoint-specific limits (digunakan via decorator)
+    LOGIN_RATE_LIMIT_PER_MINUTE: int = 5  # Anti brute-force
+    SIGNUP_RATE_LIMIT_PER_HOUR: int = 3
+    API_READ_RATE_LIMIT_PER_MINUTE: int = 100
+    API_WRITE_RATE_LIMIT_PER_MINUTE: int = 30
+    ADMIN_RATE_LIMIT_PER_MINUTE: int = 200
+
+    # * Rate limit exemptions
+    # * Rate limit exemptions
+    RATE_LIMIT_EXEMPT_IPS: list[str] = Field(default_factory=lambda: ["127.0.0.1"])
+
+    # ======================================================================
+    # 10. ENHANCED DATABASE SECURITY
+    # ======================================================================
+
+    # [SECURITY] Connection encryption (TLS/SSL)
+    DB_SSL_CERT: str | None = None
+    DB_SSL_KEY: str | None = None
+    DB_SSL_ROOT_CERT: str | None = None
+    DB_SSL_CRL: str | None = None  # Certificate Revocation List
+
+    # [PII] Column-level encryption untuk data sensitif
+    DB_ENCRYPT_SENSITIVE_COLUMNS: bool = False
+    DB_ENCRYPTION_KEY_ID: str | None = None  # KMS key ID
+
+    # [PERF] Query safety & monitoring
+    DB_ENABLE_QUERY_LOG: bool = False  # Expensive, audit only
+    DB_SLOW_QUERY_THRESHOLD: float = 1.0  # seconds
+    DB_EXPLAIN_ANALYZE_SLOW_QUERIES: bool = False
+
+    # [PERF] Connection pool monitoring
+    DB_POOL_LOGGING: bool = False
+    DB_POOL_PRE_PING: bool = True  # Test connections before use
+    DB_POOL_RECYCLE: int = 3600  # Recycle after 1 hour
+
+    # ======================================================================
+    # 11. GEO-LOCATION SERVICES (Security Context)
+    # ======================================================================
+
+    # INFO System sudah punya GeoIPProvider interface
+    # * Tambahkan real provider configuration
+    GEOIP_PROVIDER: Literal["stub", "maxmind", "ipapi", "ipstack"] = "stub"
+    GEOIP_DATABASE_PATH: str | None = None  # MaxMind GeoLite2
+    GEOIP_API_KEY: SecretStr | None = None  # Cloud providers
+    GEOIP_CACHE_TTL: int = 86400  # Cache 24 hours
+    GEOIP_TIMEOUT: float = 2.0  # API timeout
+
+    # ======================================================================
+    # 12. ZABBIX MONITORING INTEGRATION
+    # ======================================================================
+
+    # [MONITORING] Zabbix API Configuration
+    ZABBIX_URL: str | None = None  # http://zabbix-web:8080/api_jsonrpc.php
+    ZABBIX_USER: str = "Admin"
+    ZABBIX_PASSWORD: SecretStr = SecretStr("")
+    ZABBIX_TIMEOUT: int = 30  # API request timeout in seconds
+
+    # [SYNC] Auto-sync NAS devices to Zabbix hosts
+    ZABBIX_AUTO_SYNC_ENABLED: bool = True
+    ZABBIX_SYNC_INTERVAL_SECONDS: int = 300  # 5 minutes
+
+    # [TEMPLATES] Default templates to apply to synced hosts
+    ZABBIX_DEFAULT_TEMPLATE_IDS: list[str] = []  # e.g., ["10001", "10002"]
+    ZABBIX_DEFAULT_HOST_GROUP_ID: str | None = None  # Default group for new hosts
+
+    # [WEBHOOK] Incoming webhook settings
+    ZABBIX_WEBHOOK_SECRET: SecretStr | None = None  # Optional HMAC verification
+
+    # [PERF] Connection settings
+    ZABBIX_MAX_RETRIES: int = 3
+    ZABBIX_RETRY_DELAY: float = 1.0  # seconds between retries
+
+    # ======================================================================
+    # 12B. GRAFANA INTEGRATION (Dashboards & Visualization)
+    # ======================================================================
+
+    # [MONITORING] Grafana API Configuration
+    # Grafana runs as separate server - configure when ready
+    GRAFANA_URL: str | None = None  # e.g., http://grafana:3000
+    GRAFANA_API_KEY: SecretStr | None = None  # Service account token
+    GRAFANA_ORG_ID: int = 1  # Organization ID
+
+    # [EMBED] Dashboard embedding settings
+    GRAFANA_EMBED_ENABLED: bool = True  # Allow iframe embedding
+    GRAFANA_DEFAULT_DASHBOARD_UID: str = "campus-overview"
+
+    # [TIMEOUT] Connection settings
+    GRAFANA_TIMEOUT: int = 30  # API request timeout in seconds
+
+    # ======================================================================
+    # 12C. AWX/ANSIBLE TOWER INTEGRATION (Network Automation)
+    # ======================================================================
+
+    # [AUTOMATION] AWX REST API Configuration
+    # AWX provides enterprise Ansible execution and orchestration
+    AWX_URL: str = "http://awx:8052"  # AWX API endpoint
+    AWX_TOKEN: SecretStr | None = None  # Bearer token (generate from AWX UI)
+
+    # [WEBHOOK] Callback authentication
+    AWX_CALLBACK_SECRET: SecretStr | None = None  # HMAC signature verification
+
+    # [TIMEOUT] Connection settings
+    AWX_TIMEOUT: int = 30  # API request timeout in seconds
+    AWX_MAX_RETRIES: int = 3  # Retry attempts for failed requests
+
+    # [TEMPLATES] Predefined job template IDs (configure after AWX setup)
+    AWX_TEMPLATE_BACKUP: int = 1  # Config backup template
+    AWX_TEMPLATE_UPGRADE: int = 2  # Firmware upgrade template
+    AWX_TEMPLATE_COMPLIANCE: int = 3  # Compliance audit template
+    AWX_TEMPLATE_DISASTER_RECOVERY: int = 4  # DR playbook template
+
+    # ======================================================================
+    # 13. PRIVACY & PII RETENTION (GDPR/UU PDP Compliance)
+    # ======================================================================
+
+    # [PRIVACY] Data Retention Settings
+    # Determines how long PII (IP, MAC, Username) is kept before anonymization
+    PII_RETENTION_ENABLED: bool = True
+    PII_RETENTION_DAYS: int = 90  # Default 90 days (recommended for compliance)
+
+    # [PRIVACY] Action after retention period expires
+    # True = Anonymize (hash IPs, remove MACs), False = Delete records
+    PII_ANONYMIZE_AFTER_RETENTION: bool = True
+
+    # [WARNING] Retention > 365 days may conflict with GDPR/UU PDP guidelines
+    # unless there's a documented legitimate purpose
+    PII_RETENTION_WARNING_THRESHOLD_DAYS: int = 365
+
+    # ======================================================================
+    # 14. SECURITY HARDENING (OWASP Top 10 / ASVS Level 2)
+    # ======================================================================
+
+    # [OWASP A07] Account Lockout (Brute Force Protection)
+    ACCOUNT_LOCKOUT_ENABLED: bool = True
+    ACCOUNT_LOCKOUT_THRESHOLD: int = 5  # Failed attempts before lockout
+    ACCOUNT_LOCKOUT_DURATION_MINUTES: int = 30  # Lockout duration
+    ACCOUNT_LOCKOUT_RESET_ON_SUCCESS: bool = True  # Reset counter on success
+
+    # [OWASP A07] Additional Password Policy Settings (extends Section 10)
+    PASSWORD_MAX_LENGTH: int = 128  # Prevent DoS via bcrypt
+    PASSWORD_SPECIAL_CHARS: str = "!@#$%^&*()_+-=[]{}|;:,.<>?"
+
+    # [ZERO-TRUST] Request ID Correlation
+    REQUEST_ID_HEADER: str = "X-Request-ID"  # Header name for correlation
+    REQUEST_ID_INCLUDE_IN_RESPONSE: bool = True  # Echo back to client
+
+    # NOTE: GZIP settings defined above in HTTP Security section (lines 417-418)
+
+    # [ZERO-TRUST] Secret Key Rotation Support
+    SECRET_KEY_PREVIOUS: SecretStr | None = None  # Old key for rotation
+
+    # ======================================================================
+    # 15. RADIUS SECURITY ALERTING
+    # ======================================================================
+
+    # [SECURITY] RADIUS brute force detection and alerting
+    RADIUS_ALERT_ENABLED: bool = True
+    RADIUS_ALERT_THRESHOLD: int = 10  # Failed auths before alert
+    RADIUS_ALERT_WINDOW_MINUTES: int = 5  # Time window for counting
+    RADIUS_ALERT_COOLDOWN_MINUTES: int = 15  # Cooldown between alerts
+    RADIUS_ALERT_WEBHOOK_URL: str | None = None  # Optional webhook endpoint
+
+    # Scheduler config
+    ENABLE_SCHEDULER: bool = False
+
+    # NOTE: is_dev and is_prod properties defined above at lines 127-134
+
+    # ======================================================================
+    # 16. AI/ML ENGINE INTEGRATION (Rust Engine)
+    # ======================================================================
+
+    # [INTEGRATION] Rust Engine API Endpoint
+    # Used for offloading heavy ML computation (Holt-Winters, Forecasting)
+    RUST_ENGINE_URL: str = "http://rust_engine:8090"
+
+    # ------------------------------------------------------------------
+    # VALIDATORS (Logic Guardrails)
+    # ------------------------------------------------------------------
+
+    # ======================================================================
+    # VALIDATORS (Security Guardrails)
+    # ======================================================================
+
+    # [OWASP] CORS origins validator
+    @field_validator("BACKEND_CORS_ORIGINS", "REDIS_SENTINELS", mode="before")
+    @classmethod
+    def assemble_list_strings(
+        cls: type[Settings], v: str | list[str]
+    ) -> list[str] | str:
+        if isinstance(v, str) and not v.startswith("["):
+            return [i.strip() for i in v.split(",")]
+        elif isinstance(v, list | str):
+            return v
+        raise ValueError(v)
+
+    # [SECURITY] Password policy validator
+    @field_validator("PASSWORD_MIN_LENGTH")
+    @classmethod
+    def validate_password_min_length(cls: type[Settings], v: int) -> int:
+        if v < 8:
+            msg = "PASSWORD_MIN_LENGTH must be at least 8 characters"
+            raise ValueError(msg)
+        return v
+
+    # [ZERO-TRUST] IP ranges validator (CIDR notation)
+    @field_validator("ALLOWED_IP_RANGES", "BLOCKED_IP_RANGES")
+    @classmethod
+    def validate_ip_ranges(cls: type[Settings], v: list[str]) -> list[str]:
+        import ipaddress
+
+        for cidr in v:
+            try:
+                ipaddress.ip_network(cidr)
+            except ValueError as exc:
+                msg = f"Invalid CIDR notation: {cidr}"
+                raise ValueError(msg) from exc
+        return v
+
+    # !! CRITICAL: FreeRADIUS secret length enforcement (MVP security)
+    @field_validator("RADIUS_SECRET")
+    @classmethod
+    def validate_radius_secret(cls: type[Settings], v: SecretStr) -> SecretStr:
+        secret_val = v.get_secret_value()
+        if len(secret_val) < 16:
+            msg = (
+                "RADIUS_SECRET too short! Minimum 16 characters required. "
+                "Use 'openssl rand -hex 16' to generate strong secret."
+            )
+            raise ValueError(msg)
+        return v
+
+    # !! CRITICAL: Production security validator - ZERO errors/warnings allowed
+    @model_validator(mode="after")
+    def validate_production_security(self: Settings) -> Settings:
+        """
+        [ASVS] Production Safety Checks - Comprehensive validation.
+        """
+        if self.ENVIRONMENT == "production":
+            # 1. [SECURITY] Debug mode validation
+            if self.DEBUG:
+                msg = "DEBUG mode MUST be False in production!"
+                raise ValueError(msg)
+
+            # 2. [SECURITY] Secret key strength (ASVS V2.2.1)
+            secret_val = self.SECRET_KEY.get_secret_value()
+            if len(secret_val) < 32:
+                msg = (
+                    "SECRET_KEY too short for production! Minimum 32 characters. "
+                    "Use 'openssl rand -hex 32' to generate."
+                )
+                raise ValueError(msg)
+
+            # 3. [ZERO-TRUST] Database SSL enforcement
+            if self.POSTGRES_SSL_MODE == "disable":
+                msg = "Database SSL cannot be disabled in production!"
+                raise ValueError(msg)
+
+            # 4. [OWASP] SSL/TLS redirect validation
+            if not self.effective_ssl_redirect:
+                msg = (
+                    "SECURE_SSL_REDIRECT must be True in production "
+                    "or globally enabled via SSL_ENABLED!"
+                )
+                raise ValueError(msg)
+
+            # 5. [OWASP] Rate limiting validation
+            if not self.RATE_LIMIT_ENABLED:
+                msg = "Rate limiting MUST be enabled in production!"
+                raise ValueError(msg)
+
+            # 6. [AUDIT] Audit logging enforcement
+            if not self.AUDIT_LOG_ENABLED:
+                msg = "Audit logging MUST be enabled in production!"
+                raise ValueError(msg)
+
+            # 7. [ZERO-TRUST] Generic CORS Check
+            if "*" in self.BACKEND_CORS_ORIGINS:
+                msg = "Wildcard '*' origin in CORS is forbidden in production!"
+                raise ValueError(msg)
+
+        return self
+
+    # ------------------------------------------------------------------
+    # MODEL CONFIG
+    # ------------------------------------------------------------------
+    model_config = SettingsConfigDict(
+        env_file=str(ENV_PATH),
+        env_file_encoding="utf-8",
+        case_sensitive=True,
+        extra="ignore",
+    )
+
+
+# Inisialisasi Settings (Fail Fast)
+# Note: Settings values are loaded from environment file, not passed as arguments
+settings = Settings()  # type: ignore[call-arg]

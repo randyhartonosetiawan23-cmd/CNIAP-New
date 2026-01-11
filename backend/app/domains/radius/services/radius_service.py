@@ -1,0 +1,786 @@
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Any, Literal
+
+from sqlalchemy import func, text
+from sqlalchemy.exc import SQLAlchemyError as SAError
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlmodel import delete, select
+from structlog import get_logger
+
+from app.domains.analytics.models.analytics_models import (
+    AnalyticsDailyUsage,
+    AnalyticsHourlyUsage,
+)
+from app.domains.radius.models import RadCheck, RadReply, RadUserGroup
+from app.domains.radius.schemas.radius_common import (
+    RadiusAttribute,
+    RadiusAttributeKind,
+)
+from app.domains.radius.schemas.radius_usage import (
+    RadiusUsageBucket,
+    RadiusUsageSummary,
+)
+from app.domains.radius.schemas.radius_user import (
+    RadiusUserCreate,
+    RadiusUserRead,
+    RadiusUserUpdate,
+)
+
+logger = get_logger("service.radius")
+
+# Constants to avoid typos & facilitate schema changes
+# NOTE: This is a RADIUS attribute name, not a secret password -> safe.
+RADCHECK_PASSWORD_ATTR = "Cleartext-Password"  # nosec B105
+UsageGranularity = Literal["hour", "day", "week", "month"]
+
+
+class RadiusService:
+    """
+    Service specific for complex FreeRADIUS logic.
+
+    Why not use CRUDBase?
+    - A single "user" is scattered across multiple tables (radcheck, radreply, radusergroup).
+    - Operations must be atomic: if one fails -> all are rolled back.
+    - Includes usage audit features (radacct) which are read-heavy.
+    """
+
+    # ------------------------------------------------------------------
+    # HELPER INTERNAL
+    # ------------------------------------------------------------------
+    async def _get_radchecks_for_user(
+        self,
+        session: AsyncSession,
+        username: str,
+    ) -> list[RadCheck]:
+        """
+        Get all RadCheck entries for a specific username.
+
+        Usually there is at least 1:
+        - Cleartext-Password (primary)
+        - Can also have other attributes (Simultaneous-Use, etc.).
+        """
+        stmt = select(RadCheck).where(RadCheck.username == username)
+        res = await session.execute(stmt)
+        return list(res.scalars().all())
+
+    async def user_exists(self, session: AsyncSession, username: str) -> bool:
+        """
+        Quick check if RADIUS user exists (based on Cleartext-Password).
+        """
+        stmt = select(RadCheck).where(
+            RadCheck.username == username,
+            RadCheck.attribute == RADCHECK_PASSWORD_ATTR,
+        )
+        res = await session.execute(stmt)
+        return res.scalars().first() is not None
+
+    # ------------------------------------------------------------------
+    # CREATE USER (Atomic)
+    # ------------------------------------------------------------------
+    async def create_user(
+        self,
+        session: AsyncSession,
+        user_in: RadiusUserCreate,
+        created_by: str,
+    ) -> RadCheck:
+        """
+        [ATOMIC TRANSACTION]
+        Create Complete RADIUS User:
+        1. RadCheck (Username & Password)
+        2. RadUserGroup (Assign Profile)
+        3. RadCheck / RadReply additionals (custom_attributes)
+
+        Secure SDLC Notes:
+        - Never log password / sensitive attributes.
+        - Check username duplication before insertion.
+        """
+        logger.info("radius.create_user.start", username=user_in.username)
+
+        try:
+            # Check if username already exists (at least in Cleartext-Password)
+            if await self.user_exists(session, user_in.username):
+                logger.warning(
+                    "radius.create_user.duplicate",
+                    username=user_in.username,
+                )
+                raise ValueError("RADIUS username already registered.")
+
+            # 1. Primary Entry: Password (RadCheck)
+            # [SECURITY] Ideally use NT-Password if FreeRADIUS supports it,
+            # but for broad compatibility, Cleartext is often used.
+            # We only store what user_in sends (already validated by Pydantic).
+            db_user = RadCheck(
+                username=user_in.username,
+                attribute=RADCHECK_PASSWORD_ATTR,
+                op=":=",
+                value=user_in.password.get_secret_value(),
+                comment=user_in.comment,
+                created_by=created_by,
+            )
+            session.add(db_user)
+
+            # 2. Assign Groups (RadUserGroup)
+            for idx, group in enumerate(user_in.groups):
+                db_group = RadUserGroup(
+                    username=user_in.username,
+                    groupname=group,
+                    priority=idx + 1,  # Priority matches list order
+                    created_by=created_by,
+                    comment=f"Assigned via NMS by {created_by}",
+                )
+                session.add(db_group)
+
+            # 3. Custom Attributes (RadCheck / RadReply) - check vs reply
+            for attr in user_in.custom_attributes:
+                # Guard: do not allow overriding Cleartext-Password from custom_attributes
+                if (
+                    attr.kind == RadiusAttributeKind.CHECK
+                    and attr.attribute == RADCHECK_PASSWORD_ATTR
+                ):
+                    logger.warning(
+                        "radius.create_user.custom_attr_conflict",
+                        username=user_in.username,
+                        attribute=attr.attribute,
+                    )
+                    raise ValueError(
+                        "Custom attribute cannot modify Cleartext-Password."
+                    )
+
+                if attr.kind == RadiusAttributeKind.CHECK:
+                    db_check = RadCheck(
+                        username=user_in.username,
+                        attribute=attr.attribute,
+                        op=attr.op,
+                        value=attr.value,
+                        created_by=created_by,
+                    )
+                    session.add(db_check)
+                else:
+                    # REPLY
+                    db_reply = RadReply(
+                        username=user_in.username,
+                        attribute=attr.attribute,
+                        op=attr.op,
+                        value=attr.value,
+                        created_by=created_by,
+                    )
+                    session.add(db_reply)
+
+            # Commit ONCE for all operations (Atomic)
+            await session.commit()
+            await session.refresh(db_user)
+
+            logger.info("radius.create_user.success", username=user_in.username)
+            return db_user
+
+        except ValueError:
+            # Business error (duplicate, etc.) -> rollback & re-raise
+            await session.rollback()
+            raise
+        except SAError as exc:
+            await session.rollback()
+            logger.exception("radius.create_user.db_error")
+            raise RuntimeError("Failed to save RADIUS user to database.") from exc
+        except Exception:
+            await session.rollback()
+            logger.exception("radius.create_user.failed")
+            raise
+
+    # ------------------------------------------------------------------
+    # READ DETAIL USER (gabungkan beberapa tabel)
+    # ------------------------------------------------------------------
+    async def get_user_details(
+        self,
+        session: AsyncSession,
+        username: str,
+    ) -> RadiusUserRead | None:
+        """
+        Get full user data (Check, Reply, Group) for UI display.
+        Uses Redis Cache (TTL 5 mins).
+        """
+        from app.core.cache import cache
+
+        cache_key = f"radius:user:{username}"
+
+        # 1. Check Cache
+        cached_data = await cache.get(cache_key)
+        if cached_data:
+            logger.debug("radius.get_user_details.cache_hit", username=username)
+            # Deserialize dict back to Pydantic model
+            return RadiusUserRead(**cached_data)
+
+        logger.info("radius.get_user_details.db_fetch", username=username)
+
+        checks = await self._get_radchecks_for_user(session, username=username)
+        if not checks:
+            logger.info("radius.get_user_details.not_found", username=username)
+            return None
+
+        # Take one as "primary record" (prioritize Cleartext-Password)
+        primary = next(
+            (c for c in checks if c.attribute == RADCHECK_PASSWORD_ATTR),
+            checks[0],
+        )
+
+        # 2. Get RadUserGroup (profile)
+        stmt_groups = select(RadUserGroup).where(RadUserGroup.username == username)
+        res_groups = await session.execute(stmt_groups)
+        groups = res_groups.scalars().all()
+        group_names = [g.groupname for g in groups]
+
+        # 3. Get RadReply (custom reply attributes)
+        stmt_reply = select(RadReply).where(RadReply.username == username)
+        res_reply = await session.execute(stmt_reply)
+        replies = res_reply.scalars().all()
+
+        # 4. Convert to RadiusAttribute (CHECK & REPLY)
+        custom_attrs: list[RadiusAttribute] = []
+
+        # All RadChecks except Cleartext-Password are considered custom CHECK
+        for c in checks:
+            if c.attribute == RADCHECK_PASSWORD_ATTR:
+                continue
+            # Cast op to Literal (Assuming valid in DB)
+            op_literal: Any = c.op
+            custom_attrs.append(
+                RadiusAttribute(
+                    kind=RadiusAttributeKind.CHECK,
+                    attribute=c.attribute,
+                    op=op_literal,
+                    value=c.value,
+                    # Can be hardened further if we want is_sensitive per-attribute flag
+                    is_sensitive=False,
+                )
+            )
+
+        # All RadReply -> custom REPLY
+        for r in replies:
+            # Cast op to Literal
+            op_literal_reply: Any = r.op
+            custom_attrs.append(
+                RadiusAttribute(
+                    kind=RadiusAttributeKind.REPLY,
+                    attribute=r.attribute,
+                    op=op_literal_reply,
+                    value=r.value,
+                    is_sensitive=False,
+                )
+            )
+
+        # 5. Form RadiusUserRead schema
+        user_read = RadiusUserRead(
+            id=primary.id or 0,
+            username=primary.username,
+            comment=primary.comment,
+            groups=group_names,
+            custom_attributes=custom_attrs,
+            # audit columns from RadCheck (if present in model)
+            created_at=getattr(primary, "created_at", None),
+            created_by=getattr(primary, "created_by", None),
+        )
+
+        # 6. Save to Cache (TTL 300s)
+        # model_dump(mode='json') so datetime is serialized correctly
+        await cache.set(cache_key, user_read.model_dump(mode="json"), ttl=300)
+
+        logger.info("radius.get_user_details.success", username=username)
+        return user_read
+
+    # ------------------------------------------------------------------
+    # UPDATE USER
+    # ------------------------------------------------------------------
+    async def get_users_details_bulk(
+        self,
+        session: AsyncSession,
+        usernames: list[str],
+    ) -> list[RadiusUserRead]:
+        """
+        Get details for multiple users at once (Bulk Fetch).
+        Reduces N+1 Query issues when listing users.
+        """
+        if not usernames:
+            return []
+
+        logger.info("radius.get_users_details_bulk.start", count=len(usernames))
+
+        # 1. Fetch RadChecks (Credentials & Attributes)
+        stmt_checks = select(RadCheck).where(RadCheck.username.in_(usernames))
+        res_checks = await session.execute(stmt_checks)
+        all_checks = res_checks.scalars().all()
+
+        # 2. Fetch RadUserGroups (Profiles)
+        stmt_groups = select(RadUserGroup).where(RadUserGroup.username.in_(usernames))
+        res_groups = await session.execute(stmt_groups)
+        all_groups = res_groups.scalars().all()
+
+        # 3. Fetch RadReply (Reply Attributes)
+        stmt_replies = select(RadReply).where(RadReply.username.in_(usernames))
+        res_replies = await session.execute(stmt_replies)
+        all_replies = res_replies.scalars().all()
+
+        # Grouping by username
+        checks_map: dict[str, list[RadCheck]] = {u: [] for u in usernames}
+        for c in all_checks:
+            checks_map[c.username].append(c)
+
+        groups_map: dict[str, list[str]] = {u: [] for u in usernames}
+        for g in all_groups:
+            groups_map[g.username].append(g.groupname)
+
+        replies_map: dict[str, list[RadReply]] = {u: [] for u in usernames}
+        for r in all_replies:
+            replies_map[r.username].append(r)
+
+        results: list[RadiusUserRead] = []
+
+        for username in usernames:
+            checks = checks_map.get(username, [])
+            # Skip if user exists in other tables but not in RadCheck (inconsistent state)
+            if not checks:
+                continue
+
+            # Primary record (Cleartext-Password)
+            primary = next(
+                (c for c in checks if c.attribute == RADCHECK_PASSWORD_ATTR),
+                checks[0],
+            )
+
+            # Convert Attributes
+            custom_attrs: list[RadiusAttribute] = []
+
+            # Checks
+            for c in checks:
+                if c.attribute == RADCHECK_PASSWORD_ATTR:
+                    continue
+                custom_attrs.append(
+                    RadiusAttribute(
+                        kind=RadiusAttributeKind.CHECK,
+                        attribute=c.attribute,
+                        op=c.op,  # type: ignore
+                        value=c.value,
+                        is_sensitive=False,
+                    )
+                )
+
+            # Replies
+            for r in replies_map.get(username, []):
+                custom_attrs.append(
+                    RadiusAttribute(
+                        kind=RadiusAttributeKind.REPLY,
+                        attribute=r.attribute,
+                        op=r.op,  # type: ignore
+                        value=r.value,
+                        is_sensitive=False,
+                    )
+                )
+
+            results.append(
+                RadiusUserRead(
+                    id=primary.id or 0,
+                    username=username,
+                    comment=primary.comment,
+                    groups=groups_map.get(username, []),
+                    custom_attributes=custom_attrs,
+                    created_at=getattr(primary, "created_at", None),
+                    created_by=getattr(primary, "created_by", None),
+                )
+            )
+
+        logger.info("radius.get_users_details_bulk.success", count=len(results))
+        return results
+
+    # ------------------------------------------------------------------
+    # UPDATE USER
+    # ------------------------------------------------------------------
+    async def update_user(
+        self,
+        session: AsyncSession,
+        username: str,
+        user_in: RadiusUserUpdate,
+        updated_by: str,
+    ) -> RadCheck | None:
+        """
+        Update radius user.
+        Since this is FreeRADIUS, update = overwrite specific record.
+
+        - Password: update RadCheck attribute Cleartext-Password
+        - Groups: delete old RadUserGroup + insert new
+        - Comment: update RadCheck comment (optional)
+        """
+        logger.info("radius.update_user.start", username=username)
+
+        # 1. Ensure user exists
+        checks = await self._get_radchecks_for_user(session, username)
+        if not checks:
+            logger.warning("radius.update_user.not_found", username=username)
+            return None
+
+        primary = next(
+            (c for c in checks if c.attribute == RADCHECK_PASSWORD_ATTR), None
+        )
+
+        try:
+            # 2. Update Password if provided
+            if user_in.password and primary:
+                primary.value = user_in.password.get_secret_value()
+                primary.op = ":="  # Ensure op is set
+                session.add(primary)
+
+            # 3. Update Comment if provided
+            if user_in.comment is not None and primary:
+                primary.comment = user_in.comment
+                session.add(primary)
+
+            # 4. Update Groups if provided
+            if user_in.groups is not None:
+                # Delete existing groups
+                await session.execute(
+                    delete(RadUserGroup).where(RadUserGroup.username == username)
+                )
+                # Add new groups
+                for idx, group in enumerate(user_in.groups):
+                    db_group = RadUserGroup(
+                        username=username,
+                        groupname=group,
+                        priority=idx + 1,
+                        created_by=updated_by,
+                        comment=f"Updated via NMS by {updated_by}",
+                    )
+                    session.add(db_group)
+
+            await session.commit()
+            # Invalidate cache
+            from app.core.cache import cache
+
+            await cache.delete(f"radius:user:{username}")
+
+            # Return updated object (re-fetch details logic might be better but basic return is fine)
+            return primary
+
+        except Exception:
+            await session.rollback()
+            logger.exception("radius.update_user.failed", username=username)
+            raise
+
+    # ------------------------------------------------------------------
+    # UPDATE PASSWORD ONLY (Helper for Portal)
+    # ------------------------------------------------------------------
+    async def update_user_password(
+        self,
+        session: AsyncSession,
+        username: str,
+        new_password: str,
+        encryption: str = "nt-hash",
+    ) -> bool:
+        """
+        Update user password specifically for Portal / Self-service.
+        """
+        logger.info("radius.update_password.start", username=username)
+
+        # 1. Ensure user exists
+        checks = await self._get_radchecks_for_user(session, username)
+        if not checks:
+            logger.warning("radius.update_password.not_found", username=username)
+            raise ValueError("User not found")
+
+        primary = next(
+            (c for c in checks if c.attribute == RADCHECK_PASSWORD_ATTR), None
+        )
+
+        try:
+            if not primary:
+                # Create if missing (edge case)
+                primary = RadCheck(
+                    username=username,
+                    attribute=RADCHECK_PASSWORD_ATTR,
+                    op=":=",
+                    value=new_password,
+                    created_by="portal",
+                )
+                session.add(primary)
+            else:
+                primary.value = new_password
+
+            await session.commit()
+
+            # Invalidate cache
+            from app.core.cache import cache
+
+            await cache.delete(f"radius:user:{username}")
+            return True
+
+        except Exception:
+            await session.rollback()
+            logger.exception("radius.update_password.failed", username=username)
+            raise
+
+    # ------------------------------------------------------------------
+    # DELETE USER (bersih di semua tabel)
+    # ------------------------------------------------------------------
+    async def delete_user(
+        self,
+        session: AsyncSession,
+        username: str,
+    ) -> None:
+        """
+        Delete RADIUS user from all related tables:
+
+        - radcheck
+        - radreply
+        - radusergroup
+
+        Notes:
+        - There is no soft delete in this FreeRADIUS schema level, so be careful.
+        - For campus, can add own audit log before calling this.
+        """
+        logger.info("radius.delete_user.start", username=username)
+
+        try:
+            # Delete in 3 tables
+            await session.execute(delete(RadReply).where(RadReply.username == username))
+            await session.execute(
+                delete(RadUserGroup).where(RadUserGroup.username == username)
+            )
+            result = await session.execute(
+                delete(RadCheck).where(RadCheck.username == username)
+            )
+
+            deleted_count: int | None = getattr(result, "rowcount", None)
+            await session.commit()
+
+            # Invalidate Cache
+            from app.core.cache import cache
+
+            await cache.delete(f"radius:user:{username}")
+
+            logger.info(
+                "radius.delete_user.success",
+                username=username,
+                deleted_radcheck=deleted_count,
+            )
+
+        except SAError as exc:
+            await session.rollback()
+            logger.exception("radius.delete_user.db_error", username=username)
+            raise RuntimeError("Failed to delete RADIUS user from database.") from exc
+        except Exception:
+            await session.rollback()
+            logger.exception("radius.delete_user.failed", username=username)
+            raise
+
+    # ------------------------------------------------------------------
+    # USAGE ANALYTICS (radacct) - kecepatan / bandwidth per rentang waktu
+    # ------------------------------------------------------------------
+    async def get_user_usage_timeseries(
+        self,
+        session: AsyncSession,
+        *,
+        username: str,
+        start: datetime,
+        end: datetime,
+        granularity: UsageGranularity = "day",
+        nas_ip: str | None = None,
+    ) -> RadiusUsageSummary:
+        """
+        Get user usage (download/upload) in time-series format.
+
+        - Data fetched from radacct (acctinputoctets, acctoutputoctets)
+        - Aggregated using date_trunc(granularity, acctstarttime)
+        - Suitable for 'per hour/day/week/month' charts
+
+        Notes:
+        - Ensure index exists on (username, acctstarttime) in radacct table.
+        - start & end expected in UTC (or consistent timezone).
+        """
+        if start >= end:
+            raise ValueError("Parameter start must be < end.")
+
+        logger.info(
+            "radius.usage.timeseries.start",
+            username=username,
+            start=str(start),
+            end=str(end),
+            granularity=granularity,
+            nas_ip=nas_ip,
+        )
+
+        # [OPTIMIZATION] Use Materialized Views ("Model is Truth")
+        # Direct aggregation on RadAcct is too slow for large datasets.
+        # We accept a ~30m (hourly) or ~24h (daily) lag for instant results.
+
+        if granularity == "hour":
+            # Use Hourly View
+            stmt = select(
+                AnalyticsHourlyUsage.bucket.label("bucket_start"),
+                AnalyticsHourlyUsage.total_upload.label(
+                    "bytes_in"
+                ),  # Upload = Input to NAS
+                AnalyticsHourlyUsage.total_download.label(
+                    "bytes_out"
+                ),  # Download = Output from NAS
+            ).where(
+                AnalyticsHourlyUsage.username == username,
+                AnalyticsHourlyUsage.bucket >= start,
+                AnalyticsHourlyUsage.bucket < end,
+            )
+            if nas_ip:
+                stmt = stmt.where(AnalyticsHourlyUsage.nas_ip == nas_ip)
+
+            stmt = stmt.order_by(AnalyticsHourlyUsage.bucket)
+
+        elif granularity == "day":
+            # Use Daily View
+            stmt = select(
+                AnalyticsDailyUsage.day_bucket.label("bucket_start"),
+                AnalyticsDailyUsage.total_upload.label("bytes_in"),
+                AnalyticsDailyUsage.total_download.label("bytes_out"),
+            ).where(
+                AnalyticsDailyUsage.username == username,
+                AnalyticsDailyUsage.day_bucket >= start,
+                AnalyticsDailyUsage.day_bucket < end,
+            )
+            if nas_ip:
+                stmt = stmt.where(AnalyticsDailyUsage.nas_ip == nas_ip)
+
+            stmt = stmt.order_by(AnalyticsDailyUsage.day_bucket)
+
+        else:
+            # Fallback for week/month: Aggregate Daily View (Fast!)
+            # Much faster than aggregating raw RadAcct
+            stmt = select(
+                func.date_trunc(granularity, AnalyticsDailyUsage.day_bucket).label(
+                    "bucket_start"
+                ),
+                func.sum(AnalyticsDailyUsage.total_upload).label("bytes_in"),
+                func.sum(AnalyticsDailyUsage.total_download).label("bytes_out"),
+            ).where(
+                AnalyticsDailyUsage.username == username,
+                AnalyticsDailyUsage.day_bucket >= start,
+                AnalyticsDailyUsage.day_bucket < end,
+            )
+            if nas_ip:
+                stmt = stmt.where(AnalyticsDailyUsage.nas_ip == nas_ip)
+
+            stmt = stmt.group_by(text("bucket_start")).order_by(text("bucket_start"))
+
+        try:
+            res = await session.execute(stmt)
+            rows = res.all()
+        except SAError as exc:
+            logger.exception("radius.usage.timeseries.db_error", username=username)
+            raise RuntimeError("Failed to read accounting data from database.") from exc
+
+        buckets: list[RadiusUsageBucket] = []
+        for bucket_start, bytes_in, bytes_out in rows:
+            buckets.append(
+                RadiusUsageBucket(
+                    bucket_start=bucket_start,
+                    bytes_in=int(bytes_in or 0),
+                    bytes_out=int(bytes_out or 0),
+                )
+            )
+
+        summary = RadiusUsageSummary(
+            username=username,
+            granularity=granularity,
+            start=start,
+            end=end,
+            buckets=buckets,
+        )
+
+        logger.info(
+            "radius.usage.timeseries.success",
+            username=username,
+            bucket_count=len(buckets),
+            total_mib=summary.total_mib,
+        )
+        return summary
+
+    async def get_user_usage_total(
+        self,
+        session: AsyncSession,
+        *,
+        username: str,
+        start: datetime,
+        end: datetime,
+        nas_ip: str | None = None,
+    ) -> dict[str, Any]:
+        """
+        User usage summary for a specific time range.
+
+        Output suitable for dashboard card:
+        - total_bytes_in / total_bytes_out / total_mib
+        """
+        if start >= end:
+            raise ValueError("Parameter start must be < end.")
+
+        logger.info(
+            "radius.usage.total.start",
+            username=username,
+            start=str(start),
+            end=str(end),
+            nas_ip=nas_ip,
+        )
+
+        stmt = select(
+            func.coalesce(func.sum(AnalyticsDailyUsage.total_upload), 0),
+            func.coalesce(func.sum(AnalyticsDailyUsage.total_download), 0),
+            func.coalesce(func.sum(AnalyticsDailyUsage.total_sessions), 0),
+            # Calculate total duration: sum(sessions * avg_duration)
+            func.coalesce(
+                func.sum(
+                    AnalyticsDailyUsage.total_sessions
+                    * AnalyticsDailyUsage.avg_duration
+                ),
+                0,
+            ),
+        ).where(
+            AnalyticsDailyUsage.username == username,
+            AnalyticsDailyUsage.day_bucket >= start,
+            AnalyticsDailyUsage.day_bucket < end,
+        )
+
+        if nas_ip:
+            stmt = stmt.where(AnalyticsDailyUsage.nas_ip == nas_ip)
+
+        try:
+            res = await session.execute(stmt)
+            bytes_in, bytes_out, total_sessions, total_duration = res.one()
+        except SAError as exc:
+            logger.exception("radius.usage.total.db_error", username=username)
+            raise RuntimeError(
+                "Failed to read accounting summary from database."
+            ) from exc
+
+        bytes_in = int(bytes_in or 0)
+        bytes_out = int(bytes_out or 0)
+        total_sessions = int(total_sessions or 0)
+        total_duration = int(total_duration or 0)
+
+        total_bytes = bytes_in + bytes_out
+        total_mib = round(total_bytes / (1024 * 1024), 2)
+
+        logger.info(
+            "radius.usage.total.success",
+            username=username,
+            total_mib=total_mib,
+            total_sessions=total_sessions,
+        )
+
+        return {
+            "username": username,
+            "start": start,
+            "end": end,
+            "bytes_in": bytes_in,
+            "bytes_out": bytes_out,
+            "total_bytes": total_bytes,
+            "total_mib": total_mib,
+            "total_sessions": total_sessions,
+            "total_duration_seconds": total_duration,
+        }
+
+
+# Singleton Instance
+radius_service = RadiusService()

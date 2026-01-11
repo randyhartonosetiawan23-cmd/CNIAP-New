@@ -1,0 +1,1267 @@
+"""
+Enhanced Zabbix Integration Service.
+
+[OWASP A09] All API calls logged for audit.
+[ZERO TRUST] All requests authenticated and validated.
+
+This service provides a secure proxy to Zabbix API.
+"""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime
+from typing import Any
+
+import httpx
+from structlog import get_logger
+
+from app.core.config import settings
+
+logger = get_logger("service.zabbix")
+
+
+class ZabbixAPIError(Exception):
+    """Zabbix API error."""
+
+    def __init__(self, code: int, message: str):
+        self.code = code
+        self.message = message
+        super().__init__(f"Zabbix API Error [{code}]: {message}")
+
+
+class ZabbixClient:
+    """
+    Secure Zabbix API client with Zero Trust principles.
+
+    [SECURITY] All calls are authenticated and logged.
+    [PERF] Uses connection pooling via httpx.AsyncClient.
+    [RELIABILITY] Retry logic with exponential backoff.
+    """
+
+    def __init__(
+        self,
+        url: str | None = None,
+        user: str | None = None,
+        password: str | None = None,
+    ):
+        self.url = url or settings.ZABBIX_URL
+        self.user = user or settings.ZABBIX_USER
+        self.password = password or settings.ZABBIX_PASSWORD.get_secret_value()
+        self.timeout = getattr(settings, "ZABBIX_TIMEOUT", 30)
+        self.max_retries = getattr(settings, "ZABBIX_MAX_RETRIES", 3)
+        self.retry_delay = getattr(settings, "ZABBIX_RETRY_DELAY", 1.0)
+        self._auth_token: str | None = None
+        self._client: httpx.AsyncClient | None = None
+
+    async def _get_client(self) -> httpx.AsyncClient:
+        if self._client is None:
+            self._client = httpx.AsyncClient(timeout=float(self.timeout))
+        return self._client
+
+    async def close(self):
+        if self._client:
+            await self._client.aclose()
+            self._client = None
+
+    async def health_check(self) -> dict[str, Any]:
+        """
+        [MONITORING] Check Zabbix API connectivity.
+
+        Returns:
+            Dict with connected status, version, and latency.
+        """
+        import time
+
+        if not self.url:
+            return {"connected": False, "error": "ZABBIX_URL not configured"}
+
+        start = time.monotonic()
+        try:
+            result = await self._call("apiinfo.version", {})
+            latency = (time.monotonic() - start) * 1000  # ms
+
+            return {
+                "connected": True,
+                "version": result,
+                "latency_ms": round(latency, 2),
+                "url": self.url,
+            }
+        except ZabbixAPIError as e:
+            return {
+                "connected": False,
+                "error": e.message,
+                "url": self.url,
+            }
+        except Exception as e:
+            return {
+                "connected": False,
+                "error": str(e),
+                "url": self.url,
+            }
+
+    async def _call(self, method: str, params: dict[str, Any] | None = None) -> Any:
+        """
+        [AUDIT] Execute Zabbix JSON-RPC call with retry logic.
+        """
+        import asyncio
+
+        if not self.url:
+            logger.warning("zabbix.api.no_url")
+            return None
+
+        client = await self._get_client()
+
+        payload = {
+            "jsonrpc": "2.0",
+            "method": method,
+            "params": params or {},
+            "id": 1,
+        }
+
+        # Add auth token for non-login calls
+        if method != "user.login" and method != "apiinfo.version" and self._auth_token:
+            payload["auth"] = self._auth_token
+
+        last_error: Exception | None = None
+
+        for attempt in range(self.max_retries):
+            try:
+                logger.info(
+                    "zabbix.api.call",
+                    method=method,
+                    attempt=attempt + 1,
+                    has_auth=bool(self._auth_token),
+                )
+
+                response = await client.post(self.url, json=payload)
+                response.raise_for_status()
+                data = response.json()
+
+                if "error" in data:
+                    err = data["error"]
+                    raise ZabbixAPIError(
+                        err.get("code", -1), err.get("message", "Unknown")
+                    )
+
+                return data.get("result")
+
+            except httpx.HTTPError as e:
+                last_error = e
+                logger.warning(
+                    "zabbix.api.retry",
+                    method=method,
+                    attempt=attempt + 1,
+                    error=str(e),
+                )
+                if attempt < self.max_retries - 1:
+                    await asyncio.sleep(self.retry_delay * (attempt + 1))
+            except ZabbixAPIError:
+                raise  # Don't retry API errors
+
+        logger.exception("zabbix.api.http_error", method=method)
+        raise ZabbixAPIError(-1, str(last_error)) from last_error
+
+    async def authenticate(self) -> str | None:
+        """
+        [SECURITY] Authenticate with Zabbix API.
+        """
+        if not self.url or not self.user:
+            return None
+
+        try:
+            # Zabbix 6.0+ uses user.login
+            self._auth_token = await self._call(
+                "user.login",
+                {"user": self.user, "password": self.password},
+            )
+            logger.info("zabbix.api.authenticated", user=self.user)
+            return self._auth_token
+        except ZabbixAPIError:
+            logger.exception("zabbix.api.auth_failed")
+            return None
+
+    # ==========================================================================
+    # HOST OPERATIONS
+    # ==========================================================================
+
+    async def get_hosts(
+        self,
+        group_ids: list[str] | None = None,
+        limit: int = 100,
+    ) -> list[dict[str, Any]]:
+        """Get monitored hosts with status."""
+        if not self._auth_token:
+            await self.authenticate()
+
+        params: dict[str, Any] = {
+            "output": ["hostid", "host", "name", "status", "available"],
+            "selectInterfaces": ["ip", "port", "type"],
+            "selectGroups": ["groupid", "name"],
+            "limit": limit,
+        }
+
+        if group_ids:
+            params["groupids"] = group_ids
+
+        result = await self._call("host.get", params)
+        return result or []
+
+    async def get_hosts_extended(
+        self,
+        group_ids: list[str] | None = None,
+        limit: int = 1000,
+    ) -> list[dict[str, Any]]:
+        """
+        [TOPOLOGY] Get hosts with full inventory and interface details.
+        """
+        if not self._auth_token:
+            await self.authenticate()
+
+        params: dict[str, Any] = {
+            "output": ["hostid", "host", "name", "status", "available", "error"],
+            "selectInterfaces": ["ip", "dns", "port", "type", "main"],
+            "selectInventory": ["os", "hardware", "serialno_a", "location", "vendor"],
+            "selectTags": "extend",
+            "limit": limit,
+        }
+
+        if group_ids:
+            params["groupids"] = group_ids
+
+        result = await self._call("host.get", params)
+        return result or []
+
+    async def get_host_by_ip(self, ip: str) -> dict[str, Any] | None:
+        """Find host by IP address."""
+        if not self._auth_token:
+            await self.authenticate()
+
+        result = await self._call(
+            "host.get",
+            {
+                "output": ["hostid", "host", "name", "status"],
+                "filter": {"ip": ip},
+                "selectInterfaces": ["ip"],
+            },
+        )
+
+        return result[0] if result else None
+
+    # ==========================================================================
+    # PROBLEMS & ALERTS
+    # ==========================================================================
+
+    async def get_problems(
+        self,
+        severity_min: int = 2,  # Average and above
+        limit: int = 100,
+    ) -> list[dict[str, Any]]:
+        """Get active problems/alerts."""
+        if not self._auth_token:
+            await self.authenticate()
+
+        result = await self._call(
+            "problem.get",
+            {
+                "output": "extend",
+                "selectHosts": ["hostid", "host", "name"],
+                "selectTags": "extend",
+                "severities": list(range(severity_min, 6)),
+                "sortfield": ["eventid"],
+                "sortorder": "DESC",
+                "limit": limit,
+            },
+        )
+
+        return result or []
+
+    async def acknowledge_problem(
+        self,
+        event_ids: list[str],
+        message: str,
+        close: bool = False,
+    ) -> bool:
+        """
+        [AUDIT] Acknowledge problem with message.
+        """
+        if not self._auth_token:
+            await self.authenticate()
+
+        params: dict[str, Any] = {
+            "eventids": event_ids,
+            "message": message,
+            "action": 6 if close else 2,  # 6 = ack + close, 2 = ack only
+        }
+
+        logger.info(
+            "zabbix.api.acknowledge",
+            event_ids=event_ids,
+            close=close,
+        )
+
+        result = await self._call("event.acknowledge", params)
+        return bool(result)
+
+    # ==========================================================================
+    # METRICS & HISTORY
+    # ==========================================================================
+
+    async def get_item_history(
+        self,
+        host_id: str,
+        item_keys: list[str],
+        period_hours: int = 24,
+    ) -> list[dict[str, Any]]:
+        """Get metric history for a host."""
+        if not self._auth_token:
+            await self.authenticate()
+
+        # First get item IDs
+        items = await self._call(
+            "item.get",
+            {
+                "hostids": [host_id],
+                "filter": {"key_": item_keys},
+                "output": ["itemid", "key_", "name", "value_type"],
+            },
+        )
+
+        if not items:
+            return []
+
+        # Get history for each item
+        time_from = int((datetime.now(UTC).timestamp()) - (period_hours * 3600))
+        history_data = []
+
+        for item in items:
+            history = await self._call(
+                "history.get",
+                {
+                    "itemids": [item["itemid"]],
+                    "time_from": time_from,
+                    "output": "extend",
+                    "sortfield": "clock",
+                    "sortorder": "DESC",
+                    "limit": 1000,
+                },
+            )
+
+            history_data.append(
+                {
+                    "item": item,
+                    "history": history or [],
+                }
+            )
+
+        return history_data
+
+    async def get_trends(
+        self,
+        host_id: str,
+        item_keys: list[str],
+        period_days: int = 7,
+    ) -> list[dict[str, Any]]:
+        """
+        Get long-term trend data for a host.
+
+        Zabbix trend.get returns aggregated data (hourly averages for data older than 24h).
+        Useful for weekly/monthly views.
+        """
+        if not self._auth_token:
+            await self.authenticate()
+
+        # First get item IDs
+        items = await self._call(
+            "item.get",
+            {
+                "hostids": [host_id],
+                "filter": {"key_": item_keys},
+                "output": ["itemid", "key_", "name", "value_type"],
+            },
+        )
+
+        if not items:
+            return []
+
+        # Get trends for each item
+        time_from = int((datetime.now(UTC).timestamp()) - (period_days * 86400))
+        trend_data = []
+
+        for item in items:
+            trends = await self._call(
+                "trend.get",
+                {
+                    "itemids": [item["itemid"]],
+                    "time_from": time_from,
+                    "output": "extend",
+                },
+            )
+
+            trend_data.append(
+                {
+                    "item": item,
+                    "trends": trends or [],
+                    "period_days": period_days,
+                }
+            )
+
+        return trend_data
+
+    async def get_maps(self, limit: int = 50) -> list[dict[str, Any]]:
+        """
+        Get available network maps.
+
+        Returns list of maps with basic info.
+        """
+        if not self._auth_token:
+            await self.authenticate()
+
+        result = await self._call(
+            "map.get",
+            {
+                "output": ["sysmapid", "name", "width", "height"],
+                "selectLinks": "extend",
+                "selectSelements": ["selementid", "elementtype", "label", "x", "y"],
+                "limit": limit,
+            },
+        )
+
+        return result or []
+
+    async def get_map_by_id(self, map_id: str) -> dict[str, Any] | None:
+        """
+        Get detailed map with elements and links.
+
+        Returns map topology for visualization.
+        """
+        if not self._auth_token:
+            await self.authenticate()
+
+        result = await self._call(
+            "map.get",
+            {
+                "sysmapids": [map_id],
+                "output": "extend",
+                "selectLinks": "extend",
+                "selectSelements": "extend",
+            },
+        )
+
+        if result:
+            map_data = result[0]
+            # Enrich elements with host data
+            for element in map_data.get("selements", []):
+                if element.get("elementtype") == "0":  # Host
+                    element_id = element.get("elements", [{}])[0].get("hostid")
+                    if element_id:
+                        hosts = await self._call(
+                            "host.get",
+                            {
+                                "hostids": [element_id],
+                                "output": [
+                                    "hostid",
+                                    "host",
+                                    "name",
+                                    "status",
+                                    "available",
+                                ],
+                                "selectInterfaces": ["ip"],
+                            },
+                        )
+                        if hosts:
+                            element["host_data"] = hosts[0]
+            return map_data
+
+        return None
+
+    async def get_graph_data(
+        self,
+        host_id: str,
+        item_keys: list[str] | None = None,
+        period_hours: int = 24,
+    ) -> dict[str, Any]:
+        """
+        Get chart-ready time series data.
+
+        Returns data formatted for frontend chart libraries (Recharts).
+        Default keys: CPU load, memory utilization.
+        """
+        if not self._auth_token:
+            await self.authenticate()
+
+        if item_keys is None:
+            item_keys = [
+                "system.cpu.load[percpu,avg1]",
+                "vm.memory.utilization",
+                "net.if.in[eth0]",
+                "net.if.out[eth0]",
+            ]
+
+        history = await self.get_item_history(host_id, item_keys, period_hours)
+
+        # Transform to chart-friendly format
+        series = []
+        for item_data in history:
+            item = item_data["item"]
+            points = []
+            for h in item_data["history"]:
+                points.append(
+                    {
+                        "timestamp": int(h["clock"]) * 1000,  # JS timestamp
+                        "value": float(h["value"]),
+                    }
+                )
+
+            series.append(
+                {
+                    "key": item["key_"],
+                    "name": item["name"],
+                    "data": sorted(points, key=lambda x: x["timestamp"]),
+                }
+            )
+
+        return {
+            "host_id": host_id,
+            "period_hours": period_hours,
+            "series": series,
+            "generated_at": datetime.now(UTC).isoformat(),
+        }
+
+    # ==========================================================================
+    # HOST GROUPS
+    # ==========================================================================
+
+    async def get_host_groups(self) -> list[dict[str, Any]]:
+        """Get all host groups."""
+        if not self._auth_token:
+            await self.authenticate()
+
+        result = await self._call(
+            "hostgroup.get",
+            {
+                "output": ["groupid", "name"],
+                "sortfield": "name",
+            },
+        )
+        return result or []
+
+    # ==========================================================================
+    # TEMPLATES
+    # ==========================================================================
+
+    async def get_templates(self) -> list[dict[str, Any]]:
+        """Get available templates."""
+        if not self._auth_token:
+            await self.authenticate()
+
+        result = await self._call(
+            "template.get",
+            {
+                "output": ["templateid", "name", "description"],
+                "sortfield": "name",
+            },
+        )
+        return result or []
+
+    # ==========================================================================
+    # TRIGGERS
+    # ==========================================================================
+
+    async def get_triggers(
+        self,
+        host_ids: list[str] | None = None,
+        only_active: bool = True,
+        limit: int = 100,
+    ) -> list[dict[str, Any]]:
+        """Get triggers with optional host filter."""
+        if not self._auth_token:
+            await self.authenticate()
+
+        params: dict[str, Any] = {
+            "output": ["triggerid", "description", "priority", "value", "lastchange"],
+            "selectHosts": ["hostid", "host", "name"],
+            "sortfield": ["priority", "lastchange"],
+            "sortorder": "DESC",
+            "limit": limit,
+        }
+
+        if host_ids:
+            params["hostids"] = host_ids
+
+        if only_active:
+            params["filter"] = {"value": 1}  # value=1 means problem state
+
+        result = await self._call("trigger.get", params)
+        return result or []
+
+    # ==========================================================================
+    # HOST MANAGEMENT
+    # ==========================================================================
+
+    async def create_host(
+        self,
+        host: str,
+        name: str,
+        ip_address: str,
+        group_ids: list[str],
+        template_ids: list[str] | None = None,
+        snmp_community: str | None = None,
+    ) -> dict[str, Any] | None:
+        """
+        Create a new host in Zabbix.
+
+        [SYNC] Used by auto-sync to create hosts from NAS devices.
+        """
+        if not self._auth_token:
+            await self.authenticate()
+
+        # Build interface (SNMP or Agent)
+        interface = {
+            "type": 2 if snmp_community else 1,  # 2=SNMP, 1=Agent
+            "main": 1,
+            "useip": 1,
+            "ip": ip_address,
+            "dns": "",
+            "port": "161" if snmp_community else "10050",
+        }
+
+        if snmp_community:
+            interface["details"] = {
+                "version": 2,
+                "community": snmp_community,
+            }
+
+        params = {
+            "host": host,
+            "name": name,
+            "interfaces": [interface],
+            "groups": [{"groupid": gid} for gid in group_ids],
+        }
+
+        if template_ids:
+            params["templates"] = [{"templateid": tid} for tid in template_ids]
+
+        try:
+            result = await self._call("host.create", params)
+            logger.info("zabbix.host.created", host=host, result=result)
+            return result
+        except ZabbixAPIError as e:
+            logger.warning("zabbix.host.create_failed", host=host, error=e.message)
+            return None
+
+    async def update_host(
+        self,
+        host_id: str,
+        name: str | None = None,
+        template_ids: list[str] | None = None,
+    ) -> bool:
+        """Update an existing host."""
+        if not self._auth_token:
+            await self.authenticate()
+
+        params: dict[str, Any] = {"hostid": host_id}
+
+        if name:
+            params["name"] = name
+
+        if template_ids is not None:
+            params["templates"] = [{"templateid": tid} for tid in template_ids]
+
+        try:
+            await self._call("host.update", params)
+            logger.info("zabbix.host.updated", host_id=host_id)
+            return True
+        except ZabbixAPIError as e:
+            logger.warning(
+                "zabbix.host.update_failed", host_id=host_id, error=e.message
+            )
+            return False
+
+    async def delete_host(self, host_id: str) -> bool:
+        """
+        Delete a host from Zabbix.
+
+        [SYNC] Used when NAS device is removed.
+        """
+        if not self._auth_token:
+            await self.authenticate()
+
+        try:
+            await self._call("host.delete", [host_id])
+            logger.info("zabbix.host.deleted", host_id=host_id)
+            return True
+        except ZabbixAPIError as e:
+            logger.warning(
+                "zabbix.host.delete_failed", host_id=host_id, error=e.message
+            )
+            return False
+
+    # ==========================================================================
+    # DASHBOARD DATA
+    # ==========================================================================
+
+    async def get_dashboard_summary(self) -> dict[str, Any]:
+        """Get summary data for CNIAP dashboard."""
+        if not self._auth_token:
+            await self.authenticate()
+
+        # Get host counts
+        hosts = await self.get_hosts(limit=1000)
+        online = sum(1 for h in hosts if h.get("available") == "1")
+        offline = len(hosts) - online
+
+        # Get problem counts by severity
+        problems = await self.get_problems(severity_min=0, limit=500)
+        severity_counts = {0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0}
+        for p in problems:
+            sev = int(p.get("severity", 0))
+            severity_counts[sev] = severity_counts.get(sev, 0) + 1
+
+        return {
+            "hosts": {
+                "total": len(hosts),
+                "online": online,
+                "offline": offline,
+                "availability": (online / len(hosts) * 100) if hosts else 0,
+            },
+            "problems": {
+                "total": len(problems),
+                "by_severity": {
+                    "disaster": severity_counts.get(5, 0),
+                    "high": severity_counts.get(4, 0),
+                    "average": severity_counts.get(3, 0),
+                    "warning": severity_counts.get(2, 0),
+                    "info": severity_counts.get(1, 0),
+                    "not_classified": severity_counts.get(0, 0),
+                },
+            },
+            "last_updated": datetime.now(UTC).isoformat(),
+        }
+
+
+# Singleton instance
+zabbix_client = ZabbixClient()
+
+
+class ZabbixIntegrationService:
+    """
+    Service Layer untuk Integrasi Zabbix (Via Go Engine + Direct API).
+
+    [OWASP A04] Uses proxy pattern - never exposes Zabbix directly.
+    """
+
+    def __init__(self) -> None:
+        self.queue_name = "go.zabbix.sync"
+        self.client = zabbix_client
+
+    async def get_hosts(
+        self,
+        group_ids: list[str] | None = None,
+        limit: int = 100,
+    ) -> list[dict[str, Any]]:
+        """Get monitored hosts for dashboard."""
+        return await self.client.get_hosts(group_ids, limit)
+
+    async def get_problems(
+        self,
+        severity_min: int = 2,
+        limit: int = 100,
+    ) -> list[dict[str, Any]]:
+        """Get active problems for dashboard."""
+        return await self.client.get_problems(severity_min, limit)
+
+    async def acknowledge_problem(
+        self,
+        event_id: str,
+        message: str,
+        acknowledged_by: str,
+    ) -> bool:
+        """
+        [AUDIT] Acknowledge problem with user tracking.
+        """
+        logger.info(
+            "zabbix.acknowledge",
+            event_id=event_id,
+            by=acknowledged_by,
+        )
+
+        return await self.client.acknowledge_problem(
+            event_ids=[event_id],
+            message=f"Acknowledged by {acknowledged_by}: {message}",
+        )
+
+    async def get_dashboard_data(self) -> dict[str, Any]:
+        """Get unified dashboard data."""
+        return await self.client.get_dashboard_summary()
+
+    async def sync_host(self, nas_id: int, nas_data: dict[str, Any]) -> None:
+        """
+        [SYNC] Send host sync to Go Engine via RabbitMQ.
+        """
+        import json
+        from uuid import uuid4
+
+        from aio_pika import Message, connect_robust
+
+        from app.core.config import settings
+
+        logger.info("Syncing host to Go Engine", nas_id=nas_id)
+
+        try:
+            # Connect to RabbitMQ
+            connection = await connect_robust(settings.rabbitmq_url)
+            async with connection:
+                channel = await connection.channel()
+
+                # Ensure queue exists
+                queue_name = "go.zabbix.sync"
+                await channel.declare_queue(queue_name, durable=True)
+
+                # Construct Payload
+                payload = {"action": "sync_host", "nas_id": nas_id, "data": nas_data}
+
+                # Construct Envelope (Required by Go Engine Consumer)
+                envelope = {
+                    "message_id": str(uuid4()),
+                    "source": "backend.zabbix_service",
+                    "destination": "go_engine",
+                    "message_type": "host_sync_event",
+                    "timestamp": datetime.now(UTC).isoformat(),
+                    "payload": payload,
+                }
+
+                message = Message(
+                    body=json.dumps(envelope).encode(),
+                    content_type="application/json",
+                    delivery_mode=2,  # Persistent
+                )
+
+                await channel.default_exchange.publish(
+                    message,
+                    routing_key=queue_name,
+                )
+                logger.info("Successfully synced host to Go Engine", nas_id=nas_id)
+
+        except Exception as e:
+            logger.exception(
+                "Failed to sync host to Go Engine", nas_id=nas_id, error=str(e)
+            )
+            # Non-blocking, just log error
+            pass
+
+    # ==========================================================================
+    # BIDIRECTIONAL SYNC: ZABBIX → NAS
+    # ==========================================================================
+
+    async def import_hosts_to_nas(
+        self,
+        group_ids: list[str] | None = None,
+        dry_run: bool = False,
+    ) -> dict[str, Any]:
+        """
+        [SYNC] Import hosts from Zabbix to NAS database.
+
+        Enables bidirectional sync by discovering hosts in Zabbix
+        and creating corresponding NAS entries if they don't exist.
+
+        Args:
+            group_ids: Optional list of Zabbix host group IDs to import from
+            dry_run: If True, only return what would be imported
+
+        Returns:
+            Dict with import statistics and results
+        """
+        if not settings.ZABBIX_URL:
+            return {"status": "skipped", "reason": "ZABBIX_URL not configured"}
+
+        # Get hosts from Zabbix
+        hosts = await self.client.get_hosts_extended(group_ids=group_ids, limit=500)
+
+        results = {
+            "total_zabbix_hosts": len(hosts),
+            "imported": [],
+            "skipped": [],
+            "errors": [],
+            "dry_run": dry_run,
+        }
+
+        # Import each host (lazy import to avoid circular deps)
+        from sqlalchemy import select
+
+        from app.db.session import async_session_factory
+        from app.domains.radius.models.radius_models import Nas
+
+        async with async_session_factory() as db:
+            for host in hosts:
+                host_name = host.get("host", "")
+                host_display = host.get("name", host_name)
+
+                # Get IP from interfaces
+                interfaces = host.get("interfaces", [])
+                ip_address = None
+                for iface in interfaces:
+                    if iface.get("main") == "1" and iface.get("ip"):
+                        ip_address = iface.get("ip")
+                        break
+
+                if not ip_address:
+                    results["skipped"].append(
+                        {
+                            "host": host_name,
+                            "reason": "No IP address found",
+                        }
+                    )
+                    continue
+
+                # Check if NAS already exists
+                existing = await db.execute(
+                    select(Nas).where(Nas.nasname == ip_address)
+                )
+                existing_nas = existing.scalar_one_or_none()
+
+                if existing_nas:
+                    results["skipped"].append(
+                        {
+                            "host": host_name,
+                            "ip": ip_address,
+                            "reason": "Already exists in NAS",
+                            "nas_id": existing_nas.id,
+                        }
+                    )
+                    continue
+
+                if dry_run:
+                    results["imported"].append(
+                        {
+                            "host": host_name,
+                            "name": host_display,
+                            "ip": ip_address,
+                            "zabbix_host_id": host.get("hostid"),
+                            "action": "would_import",
+                        }
+                    )
+                    continue
+
+                # Create NAS entry
+                try:
+                    new_nas = Nas(
+                        nasname=ip_address,
+                        shortname=host_name[:32],  # Max 32 chars
+                        type="other",
+                        secret="imported_from_zabbix",  # nosec B106
+                        is_monitored=True,
+                        description=f"Imported from Zabbix: {host_display}",
+                        zabbix_host_id=host.get("hostid"),
+                    )
+                    db.add(new_nas)
+                    await db.commit()
+                    await db.refresh(new_nas)
+
+                    results["imported"].append(
+                        {
+                            "host": host_name,
+                            "name": host_display,
+                            "ip": ip_address,
+                            "nas_id": new_nas.id,
+                            "zabbix_host_id": host.get("hostid"),
+                        }
+                    )
+
+                    logger.info(
+                        "zabbix.import.created_nas",
+                        ip=ip_address,
+                        nas_id=new_nas.id,
+                        zabbix_host_id=host.get("hostid"),
+                    )
+
+                except Exception as e:
+                    await db.rollback()
+                    results["errors"].append(
+                        {
+                            "host": host_name,
+                            "ip": ip_address,
+                            "error": str(e),
+                        }
+                    )
+                    logger.warning(
+                        "zabbix.import.failed",
+                        host=host_name,
+                        error=str(e),
+                    )
+
+        results["summary"] = {
+            "imported_count": len(results["imported"]),
+            "skipped_count": len(results["skipped"]),
+            "error_count": len(results["errors"]),
+        }
+
+        return results
+
+    async def sync_status_from_zabbix(
+        self,
+        nas_ids: list[int] | None = None,
+    ) -> dict[str, Any]:
+        """
+        [SYNC] Update NAS status from Zabbix host availability.
+
+        Fetches current host status from Zabbix and updates
+        corresponding NAS entries in the database.
+        """
+        if not settings.ZABBIX_URL:
+            return {"status": "skipped", "reason": "ZABBIX_URL not configured"}
+
+        from sqlalchemy import select
+
+        from app.db.session import async_session_factory
+        from app.domains.radius.models.radius_models import Nas
+
+        results = {"updated": [], "not_found": [], "errors": []}
+
+        async with async_session_factory() as db:
+            # Get NAS entries with Zabbix host IDs
+            query = select(Nas).where(Nas.zabbix_host_id.isnot(None))
+            if nas_ids:
+                query = query.where(Nas.id.in_(nas_ids))
+
+            result = await db.execute(query)
+            nas_list = result.scalars().all()
+
+            for nas in nas_list:
+                try:
+                    # Get Zabbix host status
+                    hosts = await self.client._call(
+                        "host.get",
+                        {
+                            "hostids": [nas.zabbix_host_id],
+                            "output": ["hostid", "available", "error"],
+                        },
+                    )
+
+                    if not hosts:
+                        results["not_found"].append(
+                            {
+                                "nas_id": nas.id,
+                                "zabbix_host_id": nas.zabbix_host_id,
+                            }
+                        )
+                        continue
+
+                    host = hosts[0]
+                    available = host.get("available", "0")
+
+                    # Update NAS monitoring status based on Zabbix availability
+                    # available: 0=unknown, 1=available, 2=unavailable
+                    nas.is_monitored = available == "1"
+
+                    results["updated"].append(
+                        {
+                            "nas_id": nas.id,
+                            "nasname": nas.nasname,
+                            "zabbix_available": available,
+                            "zabbix_error": host.get("error", ""),
+                        }
+                    )
+
+                except Exception as e:
+                    results["errors"].append(
+                        {
+                            "nas_id": nas.id,
+                            "error": str(e),
+                        }
+                    )
+
+            await db.commit()
+
+        return results
+
+    # ==========================================================================
+    # ZABBIX 7.4 FEATURES: VISUALIZATION & BROWSER
+    # ==========================================================================
+
+    async def get_honeycomb_data(
+        self,
+        group_ids: list[str] | None = None,
+        item_key: str = "system.cpu.load[percpu,avg1]",
+    ) -> dict[str, Any]:
+        """
+        [VISUALIZATION] Get data formatted for Zabbix 7-style Honeycomb view.
+        Aggregates metrics by host and tags.
+        """
+        # 1. Get Hosts
+        hosts = await self.client.get_hosts_extended(group_ids=group_ids, limit=200)
+        host_map = {h["hostid"]: h for h in hosts}
+        host_ids = list(host_map.keys())
+
+        if not host_ids:
+            return {"items": []}
+
+        # 2. Get Items (Metrics)
+        # In Zabbix 7, we can use item.get with 'selectTags'
+        items = await self.client._call(
+            "item.get",
+            {
+                "hostids": host_ids,
+                "search": {"key_": item_key},
+                "output": [
+                    "itemid",
+                    "hostid",
+                    "lastvalue",
+                    "prevvalue",
+                    "lastclock",
+                    "units",
+                ],
+                "selectTags": "extend",
+                "sortfield": "itemid",
+            },
+        )
+
+        result = []
+        for item in items or []:
+            host = host_map.get(item["hostid"])
+            if not host:
+                continue
+
+            # Calculate trend/color based on threshold (simple logic for now)
+            val = float(item["lastvalue"])
+            status = "ok"
+            if val > 80:
+                status = "critical"
+            elif val > 50:
+                status = "warning"
+
+            result.append(
+                {
+                    "host": host["name"],
+                    "value": val,
+                    "units": item.get("units", ""),
+                    "status": status,
+                    "tags": {t["tag"]: t["value"] for t in item.get("tags", [])},
+                    "last_updated": item["lastclock"],
+                }
+            )
+
+        return {
+            "metric": item_key,
+            "items": result,
+            "total_hosts": len(hosts),
+        }
+
+    async def create_browser_check(
+        self,
+        name: str,
+        url: str,
+        script: str | None = None,
+        host_id: str | None = None,
+    ) -> bool:
+        """
+        [SYNTHETIC] Create a Zabbix Browser Item (Zabbix 7.4+).
+        Uses simple 'web.page.get' or specialized browser script items depending on complexity.
+        """
+        if not host_id:
+            # Use specific "Synthetic Monitors" host or create one
+            # For now, require host_id
+            return False
+
+        # Zabbix 7.4 Browser Item Type is '19' (Browser)
+        # But commonly we use '3' (Simple Check) or '10' (External) if using wrapper.
+        # Native Browser item requires Zabbix Web Service.
+        # ItemType 19 = Browser item.
+
+        params = {
+            "hostid": host_id,
+            "name": name,
+            "key_": f"browser.get[{url}]",
+            "type": 19,  # Browser Item
+            "value_type": 4,  # Text
+            "delay": "1m",
+            "params": script
+            or f"""
+                browser = new Browser();
+                browser.navigate("{url}");
+                return browser.getTitle();
+            """,
+        }
+
+        try:
+            await self.client._call("item.create", params)
+            logger.info("zabbix.synthetic.created", name=name, url=url)
+            return True
+        except ZabbixAPIError as e:
+            logger.exception("zabbix.synthetic.error", error=e.message)
+            return False
+
+    async def ensure_host_registered(self, nas: Any) -> bool:
+        """
+        Ensure NAS is registered as a Host in Zabbix.
+        Creates or Updates based on IP.
+        """
+        if not settings.ZABBIX_URL:
+            logger.info("zabbix.sync.skipped", reason="no_url")
+            return False
+
+        try:
+            # Check if host exists
+            existing = await self.client.get_host_by_ip(nas.nasname)
+
+            groups = await self.client.get_host_groups()
+            if groups:
+                group_id = groups[0]["groupid"]
+            else:
+                group_id = "2"  # Fallback
+
+            if existing:
+                await self.client.update_host(
+                    host_id=existing["hostid"], name=nas.name or nas.nasname
+                )
+                return True
+            else:
+                result = await self.client.create_host(
+                    host=nas.nasname,
+                    name=nas.name or nas.nasname,
+                    ip_address=nas.nasname,
+                    group_ids=[group_id],
+                    snmp_community=nas.secret if nas.type.value == "mikrotik" else None,
+                )
+                return bool(result)
+        except Exception as e:
+            logger.warning("zabbix.sync.failed", error=str(e), nas=nas.nasname)
+            return False
+
+    async def delete_host_if_exists(self, nas: Any) -> bool:
+        """
+        Delete NAS host from Zabbix if it exists.
+
+        [SYNC] Called when NAS device is removed from the system.
+        """
+        if not settings.ZABBIX_URL:
+            logger.info("zabbix.delete.skipped", reason="no_url")
+            return False
+
+        try:
+            existing = await self.client.get_host_by_ip(nas.nasname)
+            if existing:
+                result = await self.client.delete_host(existing["hostid"])
+                logger.info(
+                    "zabbix.host.delete.success",
+                    nas=nas.nasname,
+                    host_id=existing["hostid"],
+                )
+                return result
+            else:
+                logger.info(
+                    "zabbix.delete.skipped", reason="host_not_found", nas=nas.nasname
+                )
+                return True  # Not an error if host doesn't exist
+        except Exception as e:
+            logger.warning("zabbix.delete.failed", error=str(e), nas=nas.nasname)
+            return False
+
+
+def import_uuid4():
+    from uuid import uuid4
+
+    return uuid4()
+
+
+# Singleton
+zabbix_service = ZabbixIntegrationService()

@@ -1,0 +1,268 @@
+'use client';
+
+/**
+ * ═══════════════════════════════════════════════════════════════════════════
+ * CNIAP - NAS Device Management
+ * ═══════════════════════════════════════════════════════════════════════════
+ * 
+ * Network Access Server (NAS) device registry with:
+ * - Device registration and configuration
+ * - SNMP monitoring integration
+ * - Zabbix host linking
+ * - Multi-vendor support (MikroTik, Cisco, Ubiquiti)
+ * 
+ * @module pages/nas
+ * @author CNIAP Team
+ */
+
+import React, { useEffect, useState, useCallback } from 'react';
+import { apiFetch } from '@/utils/api';
+import type { Nas, NasCreate, NasUpdate } from '@/types';
+import { PageContainer, PageHeader } from '@/components/ui/PageContainer';
+import { GlassCard } from '@/components/ui/GlassCard';
+import type { Column } from '@/components/ui/DataTable';
+import { DataTable } from '@/components/ui/DataTable';
+import { Modal } from '@/components/ui/Modal';
+import { GlassButton } from '@/components/ui/GlassButton';
+import { PremiumInput } from '@/components/ui/PremiumInput';
+import { StatusBadge } from '@/components/ui/StatusBadge';
+import { Server, Settings, Plus, Lock, Globe, Router } from 'lucide-react';
+import { useToast } from '@/context/ToastContext';
+
+// Enum-like options
+const NAS_TYPES = [
+    { label: 'MikroTik RouterOS', value: 'mikrotik' },
+    { label: 'Cisco IOS', value: 'cisco' },
+    { label: 'Ubiquiti UniFi', value: 'ubiquiti' },
+    { label: 'Other/Generic', value: 'other' }
+];
+
+const SNMP_VERSIONS = [
+    { label: 'v1', value: '1' },
+    { label: 'v2c', value: '2c' },
+    { label: 'v3', value: '3' }
+];
+
+export default function NasPage() {
+    const [nasList, setNasList] = useState<Nas[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [isModalOpen, setIsModalOpen] = useState(false);
+    const [editingNas, setEditingNas] = useState<Nas | null>(null);
+    const { showSuccess, showError } = useToast();
+
+    // Form
+    const initialForm: NasCreate = {
+        nasname: '', shortname: '', type: 'mikrotik', secret: '',
+        is_monitored: true, snmp_version: '2c', snmp_port: 161,
+        ports: 0, server: null, community: 'public', zabbix_host_id: null,
+        description: null, comment: null, tags: [], extra_data: {},
+        site_id: null, rack_id: null, room_id: null, rack_position: null, rack_face: 'front'
+    };
+    const [formData, setFormData] = useState<NasCreate>(initialForm);
+
+    const fetchNas = useCallback(async () => {
+        setLoading(true);
+        try {
+            const data = await apiFetch<Nas[]>('/radius/nas');
+            setNasList(data);
+        } catch {
+            showError("Load Failed", "Could not fetch NAS list.");
+        } finally {
+            setLoading(false);
+        }
+    }, [showError]);
+
+    useEffect(() => { fetchNas(); }, [fetchNas]);
+
+    const handleSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        try {
+            if (editingNas) {
+                const payload: NasUpdate = { ...formData };
+                if (!payload.secret) delete payload.secret;
+                await apiFetch(`/radius/nas/${editingNas.id}`, { method: 'PATCH', body: JSON.stringify(payload) });
+                showSuccess("Updated", `NAS ${formData.shortname} updated.`);
+            } else {
+                await apiFetch('/radius/nas', { method: 'POST', body: JSON.stringify(formData) });
+                showSuccess("Registered", `NAS ${formData.shortname} created.`);
+            }
+            setIsModalOpen(false);
+            fetchNas();
+        } catch (error) {
+            showError("Operation Failed", (error as Error).message);
+        }
+    };
+
+    const handleDelete = async (nas: Nas) => {
+        if (!confirm(`Delete NAS ${nas.nasname}?`)) return;
+        try {
+            await apiFetch(`/radius/nas/${nas.id}`, { method: 'DELETE' });
+            showSuccess("Deleted", "NAS removed.");
+            fetchNas();
+        } catch {
+            showError("Delete Failed", "Could not remove NAS.");
+        }
+    };
+
+    const openEdit = (nas: Nas) => {
+        setEditingNas(nas);
+        setFormData({ ...nas, secret: '' }); // Don't show existing secret
+        setIsModalOpen(true);
+    };
+
+    const columns: Column<Nas>[] = [
+        {
+            header: 'Device Identity',
+            cell: (n) => (
+                <div className="flex items-center gap-3">
+                    <div className="bg-surface-highlight p-2 rounded-lg border border-white/5">
+                        <Router className="w-5 h-5 text-primary" />
+                    </div>
+                    <div>
+                        <div className="font-bold text-foreground">{n.shortname || n.nasname}</div>
+                        <div className="text-sm text-gray-400">Radius &amp; SNMP Status</div>
+                        <div className="text-xs text-foreground-muted font-mono">{n.nasname}</div>
+                    </div>
+                </div>
+            )
+        },
+        { header: 'Type', accessorKey: 'type', cell: (n) => <span className="capitalize text-sm">{n.type}</span> },
+        {
+            header: 'Monitoring',
+            cell: (n) => <StatusBadge status={n.is_monitored ? 'success' : 'neutral'} label={n.is_monitored ? 'Active' : 'Ignored'} />
+        },
+        { header: 'Community', accessorKey: 'community', cell: (n) => <span className="font-mono text-xs text-foreground-muted">{n.community}</span> }
+    ];
+
+    return (
+        <PageContainer>
+            <PageHeader
+                title="NAS Inventory"
+                description="Manage Network Access Servers (Routers/Switches) for RADIUS Authentication."
+                actions={
+                    <GlassButton variant="primary" onClick={() => { setEditingNas(null); setFormData(initialForm); setIsModalOpen(true); }}>
+                        <Plus className="w-4 h-4 mr-2" /> Register NAS
+                    </GlassButton>
+                }
+            />
+
+            <GlassCard className="p-0 overflow-hidden">
+                <DataTable
+                    title="Registered Devices"
+                    data={nasList}
+                    columns={columns}
+                    loading={loading}
+                    onRefresh={fetchNas}
+                    enableSearch
+                    searchPlaceholder="Search IP or Name..."
+                    onEdit={openEdit}
+                    onDelete={handleDelete}
+                />
+            </GlassCard>
+
+            <Modal
+                isOpen={isModalOpen}
+                onClose={() => setIsModalOpen(false)}
+                title={editingNas ? 'Edit Device' : 'Register New Device'}
+                size="lg"
+            >
+                <form onSubmit={handleSubmit} className="space-y-6">
+                    <div className="grid grid-cols-2 gap-4">
+                        <PremiumInput
+                            label="IP Address / Hostname"
+                            value={formData.nasname}
+                            onChange={(e) => setFormData({ ...formData, nasname: e.target.value })}
+                            icon={<Globe className="w-4 h-4" />}
+                            placeholder="192.168.88.1"
+                            required
+                        />
+                        <PremiumInput
+                            label="Short Identifier"
+                            value={formData.shortname || ''}
+                            onChange={(e) => setFormData({ ...formData, shortname: e.target.value })}
+                            icon={<Server className="w-4 h-4" />}
+                            placeholder="gw-main-01"
+                        />
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                            <label className="text-sm font-medium text-foreground-muted ml-1">Device Vendor</label>
+                            <div className="grid grid-cols-2 gap-2">
+                                {NAS_TYPES.map(t => (
+                                    <button
+                                        type="button"
+                                        key={t.value}
+                                        onClick={() => setFormData({ ...formData, type: t.value })}
+                                        className={`px-3 py-2 text-xs rounded-lg border transition-all ${formData.type === t.value ? 'bg-primary/20 border-primary text-primary' : 'bg-surface border-white/5 hover:bg-surface-highlight'}`}
+                                    >
+                                        {t.label}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+
+                        <PremiumInput
+                            label="RADIUS Secret"
+                            type="password"
+                            value={formData.secret || ''}
+                            onChange={(e) => setFormData({ ...formData, secret: e.target.value })}
+                            icon={<Lock className="w-4 h-4" />}
+                            placeholder={editingNas ? "Unchanged" : "Secret Key"}
+                            required={!editingNas}
+                        />
+                    </div>
+
+                    {/* Advanced Params */}
+                    <div className="p-4 rounded-xl bg-surface/50 border border-white/5 space-y-4">
+                        <h4 className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-primary">
+                            <Settings className="w-3 h-3" /> Management &amp; SNMP
+                        </h4>
+
+                        <div className="grid grid-cols-3 gap-4">
+                            <PremiumInput
+                                label="SNMP Community"
+                                value={formData.community || ''}
+                                onChange={(e) => setFormData({ ...formData, community: e.target.value })}
+                                placeholder="public"
+                            />
+                            <PremiumInput
+                                label="SNMP Port"
+                                type="number"
+                                value={formData.snmp_port}
+                                onChange={(e) => setFormData({ ...formData, snmp_port: parseInt(e.target.value) })}
+                            />
+                            {/* Fake Select for Version - simplified */}
+                            <div className="space-y-1">
+                                <label className="text-xs font-medium text-foreground-muted">SNMP Ver</label>
+                                <select
+                                    className="w-full bg-black/20 border border-white/10 rounded-lg h-10 px-3 text-sm focus:border-primary outline-none"
+                                    value={formData.snmp_version}
+                                    onChange={(e) => setFormData({ ...formData, snmp_version: e.target.value })}
+                                >
+                                    {SNMP_VERSIONS.map(v => <option key={v.value} value={v.value}>{v.label}</option>)}
+                                </select>
+                            </div>
+                        </div>
+
+                        <div className="flex items-center gap-3 pt-2">
+                            <input
+                                type="checkbox"
+                                id="monitor"
+                                checked={formData.is_monitored}
+                                onChange={(e) => setFormData({ ...formData, is_monitored: e.target.checked })}
+                                className="accent-primary w-4 h-4"
+                            />
+                            <label htmlFor="monitor" className="text-sm font-medium cursor-pointer select-none">Enable Availability Monitoring</label>
+                        </div>
+                    </div>
+
+                    <div className="flex justify-end gap-3">
+                        <GlassButton type="button" variant="ghost" onClick={() => setIsModalOpen(false)}>Cancel</GlassButton>
+                        <GlassButton type="submit" variant="primary">Save Configuration</GlassButton>
+                    </div>
+                </form>
+            </Modal>
+        </PageContainer>
+    );
+}

@@ -1,0 +1,55 @@
+# ==============================================================================
+# FRONTEND .dockerignore (Production Build)
+# ==============================================================================
+
+# 1. Dependencies (will be reinstalled in Docker)
+node_modules
+.pnpm-store
+
+# 2. Build Artifacts
+.next
+out
+build
+dist
+
+# 3. Version Control & IDE
+.git
+.gitignore
+.vscode
+.idea
+
+# 4. Environment Variables (CRITICAL - Use Docker secrets/env)
+.env
+.env.*
+*.env
+
+# 5. Testing & Development (NOT needed in production image)
+tests/
+__tests__/
+*.test.ts
+*.test.tsx
+*.spec.ts
+*.spec.tsx
+vitest.config.ts
+vitest.setup.ts
+vitest.d.ts
+playwright.config.ts
+playwright-report/
+test-results/
+coverage/
+.nyc_output/
+
+# 6. Documentation (not needed in runtime)
+README.md
+CONTRIBUTING.md
+CHANGELOG.md
+docs/
+
+# 7. OS & Editor
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+
+# 8. Mock Data
+public/mock

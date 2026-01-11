@@ -1,0 +1,263 @@
+{
+    "rabbit_version": "4.2.0",
+    "rabbitmq_version": "4.2.0",
+    "product_name": "RabbitMQ",
+    "users": [
+        {
+            "name": "campus_nms_backend",
+            "password_hash": "[REDACTED_RABBITMQ_PASSWORD_HASH]",
+            "hashing_algorithm": "rabbit_password_hashing_sha256",
+            "tags": [
+                "management"
+            ],
+            "limits": {}
+        },
+        {
+            "name": "campus_nms_go",
+            "password_hash": "[REDACTED_RABBITMQ_PASSWORD_HASH]",
+            "hashing_algorithm": "rabbit_password_hashing_sha256",
+            "tags": [],
+            "limits": {}
+        },
+        {
+            "name": "campus_nms_rust",
+            "password_hash": "[REDACTED_RABBITMQ_PASSWORD_HASH]",
+            "hashing_algorithm": "rabbit_password_hashing_sha256",
+            "tags": [],
+            "limits": {}
+        }
+    ],
+    "vhosts": [
+        {
+            "name": "/"
+        }
+    ],
+    "permissions": [
+        {
+            "user": "campus_nms_backend",
+            "vhost": "/",
+            "configure": ".*",
+            "write": ".*",
+            "read": ".*"
+        },
+        {
+            "user": "campus_nms_go",
+            "vhost": "/",
+            "configure": "^go\\..*",
+            "write": "^go\\..*",
+            "read": "^go\\..*"
+        },
+        {
+            "user": "campus_nms_rust",
+            "vhost": "/",
+            "configure": "^rust\\..*",
+            "write": "^rust\\..*",
+            "read": "^rust\\..*"
+        }
+    ],
+    "topic_permissions": [],
+    "parameters": [],
+    "global_parameters": [
+        {
+            "name": "internal_cluster_id",
+            "value": "rabbitmq-cluster-id-Campus-NIAP"
+        }
+    ],
+    "policies": [
+        {
+            "vhost": "/",
+            "name": "DLX-Policy",
+            "pattern": "^(go|rust|taskiq)\\.",
+            "apply-to": "queues",
+            "definition": {
+                "dead-letter-exchange": "cniap.dlq",
+                "dead-letter-routing-key": "dlq"
+            },
+            "priority": 1
+        },
+        {
+            "vhost": "/",
+            "name": "HA-Policy",
+            "pattern": ".*",
+            "apply-to": "queues",
+            "definition": {
+                "ha-mode": "exactly",
+                "ha-params": 2,
+                "ha-sync-mode": "automatic"
+            },
+            "priority": 0
+        }
+    ],
+    "queues": [
+        {
+            "name": "go.coa.requests",
+            "vhost": "/",
+            "durable": true,
+            "auto_delete": false,
+            "arguments": {
+                "x-message-ttl": 300000,
+                "x-max-length": 10000
+            }
+        },
+        {
+            "name": "go.coa.results",
+            "vhost": "/",
+            "durable": true,
+            "auto_delete": false,
+            "arguments": {
+                "x-message-ttl": 300000
+            }
+        },
+        {
+            "name": "go.snmp.requests",
+            "vhost": "/",
+            "durable": true,
+            "auto_delete": false,
+            "arguments": {
+                "x-message-ttl": 600000
+            }
+        },
+        {
+            "name": "go.snmp.results",
+            "vhost": "/",
+            "durable": true,
+            "auto_delete": false,
+            "arguments": {
+                "x-message-ttl": 600000
+            }
+        },
+        {
+            "name": "go.zabbix.sync",
+            "vhost": "/",
+            "durable": true,
+            "auto_delete": false,
+            "arguments": {}
+        },
+        {
+            "name": "go.zabbix.alerts",
+            "vhost": "/",
+            "durable": true,
+            "auto_delete": false,
+            "arguments": {}
+        },
+        {
+            "name": "rust.flow.control",
+            "vhost": "/",
+            "durable": true,
+            "auto_delete": false,
+            "arguments": {}
+        },
+        {
+            "name": "rust.flow.stats",
+            "vhost": "/",
+            "durable": true,
+            "auto_delete": false,
+            "arguments": {
+                "x-message-ttl": 60000
+            }
+        },
+        {
+            "name": "rust.toptalkers",
+            "vhost": "/",
+            "durable": true,
+            "auto_delete": false,
+            "arguments": {
+                "x-message-ttl": 300000
+            }
+        }
+    ],
+    "exchanges": [
+        {
+            "name": "cniap.direct",
+            "vhost": "/",
+            "type": "direct",
+            "durable": true,
+            "auto_delete": false,
+            "internal": false,
+            "arguments": {}
+        },
+        {
+            "name": "cniap.dlq",
+            "vhost": "/",
+            "type": "fanout",
+            "durable": true,
+            "auto_delete": false,
+            "internal": false,
+            "arguments": {}
+        }
+    ],
+    "bindings": [
+        {
+            "source": "cniap.direct",
+            "vhost": "/",
+            "destination": "go.coa.requests",
+            "destination_type": "queue",
+            "routing_key": "go.coa.requests",
+            "arguments": {}
+        },
+        {
+            "source": "cniap.direct",
+            "vhost": "/",
+            "destination": "go.coa.results",
+            "destination_type": "queue",
+            "routing_key": "go.coa.results",
+            "arguments": {}
+        },
+        {
+            "source": "cniap.direct",
+            "vhost": "/",
+            "destination": "go.snmp.requests",
+            "destination_type": "queue",
+            "routing_key": "go.snmp.requests",
+            "arguments": {}
+        },
+        {
+            "source": "cniap.direct",
+            "vhost": "/",
+            "destination": "go.snmp.results",
+            "destination_type": "queue",
+            "routing_key": "go.snmp.results",
+            "arguments": {}
+        },
+        {
+            "source": "cniap.direct",
+            "vhost": "/",
+            "destination": "go.zabbix.sync",
+            "destination_type": "queue",
+            "routing_key": "go.zabbix.sync",
+            "arguments": {}
+        },
+        {
+            "source": "cniap.direct",
+            "vhost": "/",
+            "destination": "go.zabbix.alerts",
+            "destination_type": "queue",
+            "routing_key": "go.zabbix.alerts",
+            "arguments": {}
+        },
+        {
+            "source": "cniap.direct",
+            "vhost": "/",
+            "destination": "rust.flow.control",
+            "destination_type": "queue",
+            "routing_key": "rust.flow.control",
+            "arguments": {}
+        },
+        {
+            "source": "cniap.direct",
+            "vhost": "/",
+            "destination": "rust.flow.stats",
+            "destination_type": "queue",
+            "routing_key": "rust.flow.stats",
+            "arguments": {}
+        },
+        {
+            "source": "cniap.direct",
+            "vhost": "/",
+            "destination": "rust.toptalkers",
+            "destination_type": "queue",
+            "routing_key": "rust.toptalkers",
+            "arguments": {}
+        }
+    ]
+}

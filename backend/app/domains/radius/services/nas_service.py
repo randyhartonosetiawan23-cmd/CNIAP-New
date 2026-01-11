@@ -1,0 +1,279 @@
+from __future__ import annotations
+
+import secrets
+import string
+from ipaddress import AddressValueError, ip_address
+from typing import Any
+
+from sqlalchemy.exc import SQLAlchemyError as SAError
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlmodel import select
+from structlog import get_logger
+
+from app.domains.observability.services.zabbix_service import zabbix_service
+from app.domains.radius.models import Nas
+from app.domains.radius.schemas.nas import NasCreate, NasUpdate
+from app.services.base import CRUDBase
+
+logger = get_logger("service.nas")
+
+
+class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
+    """
+    Service layer for NAS (Network Access Server).
+
+    Purpose:
+    - Additional guards & helpers on top of generic CRUD.
+    - Lightweight validation for nasname (consistent IP/hostname).
+    - Helper for finding NAS by nasname / site / rack.
+    - Special logging when secret is rotated (without leaking values).
+    - Zabbix integration for monitored NAS.
+
+    Secure SDLC Notes:
+    - Shared secret is NEVER logged.
+    - Secret complexity validation is done in Pydantic schema (NasCreate/NasUpdate),
+      this service only adds business logic protection.
+    """
+
+    # ------------------------------------------------------------------
+    # Lookup helpers
+    # ------------------------------------------------------------------
+
+    async def get_by_nasname(
+        self,
+        session: AsyncSession,
+        nasname: str,
+    ) -> Nas | None:
+        """
+        Get single NAS by nasname field.
+
+        Useful for:
+        - Duplicate validation at service level
+        - Fast lookup from router IP/hostname
+        """
+        stmt = select(Nas).where(Nas.nasname == nasname)
+        result = await session.execute(stmt)
+        return result.scalars().first()
+
+    async def get_by_ip(
+        self,
+        session: AsyncSession,
+        ip: str,
+    ) -> Nas | None:
+        """
+        Alias for get_by_nasname since we use IP as nasname key.
+        """
+        return await self.get_by_nasname(session, nasname=ip)
+
+    async def list_by_site(
+        self,
+        session: AsyncSession,
+        site_id: int,
+    ) -> list[Nas]:
+        """
+        Get all NAS in a site/building.
+        Sorted by nasname for consistent display.
+        """
+        stmt = select(Nas).where(Nas.site_id == site_id).order_by(Nas.nasname)
+        result = await session.execute(stmt)
+        return list(result.scalars().all())
+
+    async def list_by_rack(
+        self,
+        session: AsyncSession,
+        rack_id: int,
+    ) -> list[Nas]:
+        """
+        Get all NAS in a specific rack.
+        """
+        stmt = select(Nas).where(Nas.rack_id == rack_id).order_by(Nas.nasname)
+        result = await session.execute(stmt)
+        return list(result.scalars().all())
+
+    # ------------------------------------------------------------------
+    # Override CREATE dengan guard tambahan
+    # ------------------------------------------------------------------
+
+    async def create(  # type: ignore[override]
+        self,
+        session: AsyncSession,
+        *,
+        obj_in: NasCreate,
+        created_by: str | None = None,
+    ) -> Nas:
+        """
+        Create new NAS with extra guards:
+
+        - Normalize/lightweight validation of IP/hostname.
+        - Hard-fail if nasname is already taken (logically unique).
+        - Log event without leaking secret.
+        - Trigger Zabbix Registration if monitored.
+        """
+        # Normalize nasname at service level (strip)
+        nasname = obj_in.nasname.strip()
+
+        # Try validating as IP (optional, does not enforce IP)
+        try:
+            ip_address(nasname)
+            # If valid IP, at least we know no weird characters
+        except AddressValueError:
+            # Not IP -> treat as hostname, no problem
+            logger.debug("nas.create.nasname_not_ip", nasname=nasname)
+
+        # Inject back to schema so stored value is normalized
+        obj_in = obj_in.model_copy(update={"nasname": nasname})
+
+        # [SECURITY] Auto-generate secret if user does not provide one
+        if obj_in.secret is None:
+            # Generate 32 chars alphanumeric (High Entropy)
+            alphabet = string.ascii_letters + string.digits
+            secret_val = "".join(secrets.choice(alphabet) for _ in range(32))
+            from pydantic import (
+                SecretStr,  # Import local to avoid top-level clutter if preferred
+            )
+
+            # Update obj_in with generated secret
+            # Note: We need to reconstruct obj_in because it's pydantic model
+            obj_in = obj_in.model_copy(update={"secret": SecretStr(secret_val)})
+
+        # Check duplication
+        try:
+            existing = await self.get_by_nasname(session, nasname)
+        except SAError as e:
+            logger.exception(
+                "nas.create.dependency_query_error", nasname=nasname, error=str(e)
+            )
+            raise RuntimeError("Failed to read NAS data from database.") from e
+
+        if existing is not None:
+            logger.warning(
+                "nas.create.duplicate_nasname",
+                nasname=nasname,
+                existing_id=existing.id,
+            )
+            raise ValueError(f"NAS with nasname '{nasname}' is already registered.")
+
+        # Never log secret!
+        logger.info(
+            "nas.create.request",
+            nasname=nasname,
+            type=obj_in.type_.value,
+            site_id=obj_in.site_id,
+            rack_id=obj_in.rack_id,
+            created_by=created_by,
+        )
+
+        try:
+            nas = await super().create(session, obj_in=obj_in, created_by=created_by)
+        except SAError as e:
+            logger.exception("nas.create.failed", nasname=nasname, error=str(e))
+            raise RuntimeError("Failed to save NAS to database.") from e
+
+        logger.info(
+            "nas.create.success",
+            id=nas.id,
+            nasname=nas.nasname,
+            type=nas.type_.value,
+        )
+
+        # [ZABBIX INTEGRATION]
+        if nas.is_monitored:
+            await zabbix_service.ensure_host_registered(nas)
+
+        return nas
+
+    # ------------------------------------------------------------------
+    # Override UPDATE untuk deteksi rotate secret & rename nasname
+    # ------------------------------------------------------------------
+
+    async def update(  # type: ignore[override]
+        self,
+        session: AsyncSession,
+        *,
+        db_obj: Nas,
+        obj_in: NasUpdate | dict[str, Any],
+        updated_by: str | None = None,
+    ) -> Nas:
+        """
+        Update NAS with special detection for rotated secret.
+
+        - If `secret` changed -> log event `secret_rotated` (without value).
+        - If `nasname` changed -> log event `nasname_changed`.
+        - Trigger Zabbix Sync if config changed.
+        - Delegate rest to CRUDBase.update.
+        """
+        # Snapshot before update
+        old_secret_present = bool(db_obj.secret)
+        nasname_before = db_obj.nasname
+        monitored_before = db_obj.is_monitored
+
+        # Get new secret value (if in payload)
+        if isinstance(obj_in, dict):
+            payload: dict[str, Any] = obj_in
+        else:
+            payload = obj_in.model_dump(exclude_unset=True)
+
+        new_secret = payload.get("secret", None)
+
+        secret_rotated = new_secret is not None and new_secret != db_obj.secret
+
+        try:
+            nas = await super().update(
+                session,
+                db_obj=db_obj,
+                obj_in=obj_in,
+                updated_by=updated_by,
+            )
+        except SAError as e:
+            logger.exception(
+                "nas.update.db_error",
+                id=db_obj.id,
+                nasname=db_obj.nasname,
+                error=str(e),
+            )
+            raise RuntimeError("Failed to update NAS in database.") from e
+
+        if secret_rotated:
+            logger.info(
+                "nas.secret_rotated",
+                id=nas.id,
+                nasname=nas.nasname,
+                had_secret_before=old_secret_present,
+                updated_by=updated_by,
+            )
+
+        if nas.nasname != nasname_before:
+            logger.info(
+                "nas.nasname_changed",
+                id=nas.id,
+                old_nasname=nasname_before,
+                new_nasname=nas.nasname,
+                updated_by=updated_by,
+            )
+
+        # [ZABBIX INTEGRATION] Sync if monitored state or config changes
+        if nas.is_monitored:
+            await zabbix_service.ensure_host_registered(nas)
+        elif monitored_before and not nas.is_monitored:
+            # If monitoring was disabled, maybe remove from Zabbix or Disable host
+            # For now, let's keep it simple: just ensure sync if monitored.
+            # If we strictly want to remove:
+
+            pass
+
+        return nas
+
+    async def remove(
+        self, session: AsyncSession, *, id: Any, hard_delete: bool = False
+    ) -> Nas | None:
+        """Override remove to cleanup Zabbix host."""
+        obj = await session.get(self.model, id)
+        if obj and obj.is_monitored:
+            # Cleanup external monitoring *before* or *after* DB delete?
+            # Ideally via background job, but here inline for simplicity.
+            await zabbix_service.delete_host_if_exists(obj)
+
+        return await super().remove(session, id=id, hard_delete=hard_delete)
+
+
+nas_service = NasService(Nas)

@@ -1,0 +1,49 @@
+{% extends "reports/base_report.html" %}
+
+{% block title %}Security Threat Report{% endblock %}
+{% block header_title %}Security Threat Report{% endblock %}
+
+{% block content %}
+<div class="summary-box" style="border-left-color: #c0392b;">
+    <h3>Threat Intelligence Summary</h3>
+    <p>Overview of security incidents, failed authentication attempts, and network anomalies detected by the CNIAP
+        Intelligence Engine.</p>
+</div>
+
+<h2>Top Authentication Failures</h2>
+<table>
+    <thead>
+        <tr>
+            <th>Username</th>
+            <th>Failure Count</th>
+            <th>Last Attempt</th>
+            <th>Risk Level</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for row in top_failures %}
+        <tr>
+            <td>{{ row.username }}</td>
+            <td>{{ row.count }}</td>
+            <td>{{ row.last_attempt }}</td>
+            <td>
+                {% if row.count > 50 %}
+                <span class="badge badge-danger">High (Brute Force?)</span>
+                {% elif row.count > 10 %}
+                <span class="badge badge-warning">Medium</span>
+                {% else %}
+                <span class="badge">Low</span>
+                {% endif %}
+            </td>
+        </tr>
+        {% else %}
+        <tr>
+            <td colspan="4" style="text-align: center; color: #95a5a6;">No significant failures detected in this period.
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+<!-- Placeholder for ML Anomalies integration in future update -->
+{% endblock %}

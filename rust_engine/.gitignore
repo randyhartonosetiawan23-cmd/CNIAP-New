@@ -1,0 +1,10 @@
+# Rust Engine Build Artifacts
+/target/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# Debug files
+*.pdb

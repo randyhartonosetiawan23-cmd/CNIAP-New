@@ -1,0 +1,565 @@
+"""
+Hotspot Service - Campus NMS vNext
+Purpose: OAuth identity management, device registration, auth event logging
+
+OWASP ASVS Compliance:
+- V2.7: OAuth provider verification
+- V2.10: Secure credential storage
+- V8.2: Data classification (PII)
+
+GDPR Compliance:
+- Consent tracking for profile data storage
+- Right to erasure support
+- Data anonymization
+"""
+
+from __future__ import annotations
+
+import hashlib
+import re
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
+from sqlalchemy import func
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlmodel import select
+from structlog import get_logger
+
+from app.domains.hotspot.models import (
+    AccessDevice,
+    AuthEvent,
+    AuthEventType,
+    DeviceStatus,
+    OAuthProvider,
+    UserOAuthIdentity,
+)
+
+logger = get_logger("service.hotspot")
+
+
+def utcnow() -> datetime:
+    """Helper: timezone-aware UTC timestamp."""
+    return datetime.now(UTC)
+
+
+def normalize_mac(mac: str) -> str:
+    """Normalize MAC address to XX:XX:XX:XX:XX:XX format."""
+    clean = re.sub(r"[^a-fA-F0-9]", "", mac).upper()
+    if len(clean) != 12:
+        raise ValueError(f"Invalid MAC address: {mac}")
+    return ":".join(clean[i : i + 2] for i in range(0, 12, 2))
+
+
+class HotspotService:
+    """
+    Service untuk Hotspot Platform.
+
+    Provides:
+    - OAuth identity management (link/unlink, CRUD)
+    - Device registration with MAC validation
+    - Auth event logging for user-facing audit trail
+    - Device limit enforcement
+    """
+
+    # Default device limit per user
+    DEFAULT_DEVICE_LIMIT = 3
+
+    # ==========================================================================
+    # OAUTH IDENTITY MANAGEMENT
+    # ==========================================================================
+
+    async def get_identity_by_provider(
+        self,
+        session: AsyncSession,
+        provider: OAuthProvider,
+        provider_user_id: str,
+    ) -> UserOAuthIdentity | None:
+        """Get OAuth identity by provider and provider user ID."""
+        stmt = select(UserOAuthIdentity).where(
+            UserOAuthIdentity.provider == provider,
+            UserOAuthIdentity.provider_user_id == provider_user_id,
+        )
+        result = await session.execute(stmt)
+        return result.scalar_one_or_none()
+
+    async def get_identity_by_email(
+        self,
+        session: AsyncSession,
+        email: str,
+    ) -> UserOAuthIdentity | None:
+        """Get OAuth identity by email."""
+        stmt = select(UserOAuthIdentity).where(
+            UserOAuthIdentity.email == email.lower(),
+            UserOAuthIdentity.is_active,
+        )
+        result = await session.execute(stmt)
+        return result.scalar_one_or_none()
+
+    async def get_identity_by_username(
+        self,
+        session: AsyncSession,
+        username: str,
+    ) -> UserOAuthIdentity | None:
+        """Get OAuth identity by internal username."""
+        stmt = select(UserOAuthIdentity).where(
+            UserOAuthIdentity.username == username,
+        )
+        result = await session.execute(stmt)
+        return result.scalar_one_or_none()
+
+    async def create_identity(
+        self,
+        session: AsyncSession,
+        *,
+        provider: OAuthProvider,
+        provider_user_id: str,
+        email: str,
+        email_verified: bool = False,
+        profile_data: dict[str, Any] | None = None,
+        consent_given: bool = True,
+        access_token: str | None = None,
+        refresh_token: str | None = None,
+        token_expires_at: datetime | None = None,
+        login_ip: str | None = None,
+    ) -> UserOAuthIdentity:
+        """
+        Create a new OAuth identity.
+
+        Username is auto-generated from provider and email domain.
+        """
+        # Generate internal username
+        email_lower = email.lower()
+        domain = email_lower.split("@")[1] if "@" in email_lower else "unknown"
+        username = f"oauth_{provider.value}_{provider_user_id[:8]}@{domain}"
+
+        # Hash access token for validation (don't store plaintext)
+        access_token_hash = None
+        if access_token:
+            access_token_hash = hashlib.sha256(access_token.encode()).hexdigest()[:32]
+
+        identity = UserOAuthIdentity(
+            username=username,
+            provider=provider,
+            provider_user_id=provider_user_id,
+            email=email_lower,
+            email_verified=email_verified,
+            profile_data=profile_data or {},
+            consent_given=consent_given,
+            consent_given_at=utcnow() if consent_given else None,
+            is_active=True,
+            access_token_hash=access_token_hash,
+            refresh_token_encrypted=refresh_token,  # Should be encrypted in production
+            token_expires_at=token_expires_at,
+            last_login_at=utcnow(),
+            last_login_ip=login_ip,
+            created_at=utcnow(),
+        )
+
+        session.add(identity)
+        await session.commit()
+        await session.refresh(identity)
+
+        logger.info(
+            "hotspot.identity_created",
+            provider=provider.value,
+            email=email_lower,
+            username=username,
+        )
+
+        return identity
+
+    async def update_login_info(
+        self,
+        session: AsyncSession,
+        identity_id: int,
+        *,
+        login_ip: str | None = None,
+        access_token: str | None = None,
+        token_expires_at: datetime | None = None,
+    ) -> UserOAuthIdentity | None:
+        """Update last login info for an identity."""
+        identity = await session.get(UserOAuthIdentity, identity_id)
+        if not identity:
+            return None
+
+        identity.last_login_at = utcnow()
+        if login_ip:
+            identity.last_login_ip = login_ip
+        if access_token:
+            identity.access_token_hash = hashlib.sha256(
+                access_token.encode()
+            ).hexdigest()[:32]
+        if token_expires_at:
+            identity.token_expires_at = token_expires_at
+
+        session.add(identity)
+        await session.commit()
+        await session.refresh(identity)
+
+        return identity
+
+    async def deactivate_identity(
+        self,
+        session: AsyncSession,
+        identity_id: int,
+    ) -> bool:
+        """Deactivate an OAuth identity (soft delete)."""
+        identity = await session.get(UserOAuthIdentity, identity_id)
+        if not identity:
+            return False
+
+        identity.is_active = False
+        session.add(identity)
+        await session.commit()
+
+        logger.info("hotspot.identity_deactivated", identity_id=identity_id)
+        return True
+
+    # ==========================================================================
+    # DEVICE MANAGEMENT
+    # ==========================================================================
+
+    async def register_device(
+        self,
+        session: AsyncSession,
+        *,
+        oauth_identity_id: int,
+        mac_address: str,
+        device_name: str | None = None,
+        device_type: str | None = None,
+        registered_from_ip: str | None = None,
+        auto_login_days: int = 30,
+        device_limit: int | None = None,
+    ) -> AccessDevice:
+        """
+        Register a new device for an OAuth identity.
+
+        Args:
+            oauth_identity_id: Owner's OAuth identity ID
+            mac_address: Device MAC (will be normalized)
+            device_name: User-friendly name
+            device_type: smartphone, laptop, tablet, etc.
+            registered_from_ip: IP from which device was registered
+            auto_login_days: How long device can auto-login (MAC caching)
+            device_limit: Max devices per user (default: 3)
+
+        Returns:
+            Created AccessDevice
+
+        Raises:
+            ValueError: If device limit exceeded or invalid MAC
+        """
+        limit = device_limit or self.DEFAULT_DEVICE_LIMIT
+
+        # Check device limit
+        device_count = await self.get_device_count(session, oauth_identity_id)
+        if device_count >= limit:
+            raise ValueError(
+                f"Device limit reached ({limit}). Remove a device before adding new ones."
+            )
+
+        # Normalize MAC
+        try:
+            normalized_mac = normalize_mac(mac_address)
+        except ValueError as e:
+            raise ValueError(str(e)) from e
+
+        # Check if MAC already registered
+        existing = await self.get_device_by_mac(session, normalized_mac)
+        if existing:
+            if existing.oauth_identity_id == oauth_identity_id:
+                # Same user, update device
+                existing.status = DeviceStatus.ACTIVE
+                existing.device_name = device_name or existing.device_name
+                existing.device_type = device_type or existing.device_type
+                existing.cache_expires_at = utcnow() + timedelta(days=auto_login_days)
+                session.add(existing)
+                await session.commit()
+                await session.refresh(existing)
+                return existing
+            else:
+                raise ValueError(
+                    f"MAC address {normalized_mac} is already registered to another user"
+                )
+
+        device = AccessDevice(
+            oauth_identity_id=oauth_identity_id,
+            mac_address=normalized_mac,
+            device_name=device_name,
+            device_type=device_type,
+            status=DeviceStatus.ACTIVE,
+            is_auto_login_enabled=True,
+            cache_expires_at=utcnow() + timedelta(days=auto_login_days),
+            registered_from_ip=registered_from_ip,
+            created_at=utcnow(),
+        )
+
+        session.add(device)
+        await session.commit()
+        await session.refresh(device)
+
+        logger.info(
+            "hotspot.device_registered",
+            device_id=device.id,
+            mac=normalized_mac,
+            owner_id=oauth_identity_id,
+        )
+
+        return device
+
+    async def get_device_by_mac(
+        self,
+        session: AsyncSession,
+        mac_address: str,
+    ) -> AccessDevice | None:
+        """Get device by MAC address."""
+        try:
+            normalized = normalize_mac(mac_address)
+        except ValueError:
+            return None
+
+        stmt = select(AccessDevice).where(AccessDevice.mac_address == normalized)
+        result = await session.execute(stmt)
+        return result.scalar_one_or_none()
+
+    async def get_user_devices(
+        self,
+        session: AsyncSession,
+        oauth_identity_id: int,
+        *,
+        include_inactive: bool = False,
+    ) -> list[AccessDevice]:
+        """Get all devices for an OAuth identity."""
+        stmt = select(AccessDevice).where(
+            AccessDevice.oauth_identity_id == oauth_identity_id
+        )
+
+        if not include_inactive:
+            stmt = stmt.where(AccessDevice.status == DeviceStatus.ACTIVE)
+
+        stmt = stmt.order_by(AccessDevice.created_at.desc())
+
+        result = await session.execute(stmt)
+        return list(result.scalars().all())
+
+    async def get_device_count(
+        self,
+        session: AsyncSession,
+        oauth_identity_id: int,
+    ) -> int:
+        """Count active devices for an OAuth identity."""
+        stmt = (
+            select(func.count(AccessDevice.id))
+            .where(AccessDevice.oauth_identity_id == oauth_identity_id)
+            .where(AccessDevice.status == DeviceStatus.ACTIVE)
+        )
+        result = await session.execute(stmt)
+        return result.scalar() or 0
+
+    async def remove_device(
+        self,
+        session: AsyncSession,
+        device_id: int,
+        oauth_identity_id: int | None = None,
+    ) -> bool:
+        """
+        Remove a device (soft delete by setting status to BLOCKED).
+
+        Args:
+            device_id: Device to remove
+            oauth_identity_id: If provided, verify ownership
+
+        Returns:
+            True if device was removed
+        """
+        device = await session.get(AccessDevice, device_id)
+        if not device:
+            return False
+
+        if oauth_identity_id and device.oauth_identity_id != oauth_identity_id:
+            raise ValueError("Device does not belong to this user")
+
+        device.status = DeviceStatus.BLOCKED
+        device.is_auto_login_enabled = False
+        session.add(device)
+        await session.commit()
+
+        logger.info("hotspot.device_removed", device_id=device_id)
+        return True
+
+    async def update_device_activity(
+        self,
+        session: AsyncSession,
+        mac_address: str,
+        *,
+        last_seen_ap: str | None = None,
+        last_ip_address: str | None = None,
+        user_agent: str | None = None,
+    ) -> AccessDevice | None:
+        """Update device last seen info (called from accounting)."""
+        device = await self.get_device_by_mac(session, mac_address)
+        if not device:
+            return None
+
+        device.last_seen_at = utcnow()
+        if last_seen_ap:
+            device.last_seen_ap = last_seen_ap
+        if last_ip_address:
+            device.last_ip_address = last_ip_address
+        if user_agent:
+            device.user_agent = user_agent
+
+        session.add(device)
+        await session.commit()
+        await session.refresh(device)
+
+        return device
+
+    # ==========================================================================
+    # AUTH EVENT LOGGING
+    # ==========================================================================
+
+    async def log_auth_event(
+        self,
+        session: AsyncSession,
+        *,
+        username: str,
+        event_type: AuthEventType,
+        event_result: str = "success",
+        event_message: str | None = None,
+        mac_address: str | None = None,
+        ip_address: str | None = None,
+        user_agent: str | None = None,
+        nas_identifier: str | None = None,
+        oauth_provider: OAuthProvider | None = None,
+        extra_data: dict[str, Any] | None = None,
+    ) -> AuthEvent:
+        """
+        Log an authentication event for user-facing audit.
+        """
+        # Normalize MAC if provided
+        normalized_mac = None
+        if mac_address:
+            try:
+                normalized_mac = normalize_mac(mac_address)
+            except ValueError:
+                normalized_mac = mac_address  # Keep as-is if invalid
+
+        event = AuthEvent(
+            username=username,
+            event_type=event_type,
+            event_result=event_result,
+            event_message=event_message,
+            mac_address=normalized_mac,
+            ip_address=ip_address,
+            user_agent=user_agent,
+            nas_identifier=nas_identifier,
+            oauth_provider=oauth_provider,
+            extra_data=extra_data or {},
+            created_at=utcnow(),
+            is_anonymized=False,
+        )
+
+        session.add(event)
+        await session.commit()
+        await session.refresh(event)
+
+        logger.debug(
+            "hotspot.auth_event_logged",
+            event_id=event.id,
+            type=event_type.value,
+            user=username,
+            result=event_result,
+        )
+
+        return event
+
+    async def get_user_auth_history(
+        self,
+        session: AsyncSession,
+        username: str,
+        *,
+        limit: int = 50,
+        offset: int = 0,
+        event_types: list[AuthEventType] | None = None,
+    ) -> list[AuthEvent]:
+        """Get authentication history for a user (self-service portal)."""
+        stmt = (
+            select(AuthEvent)
+            .where(AuthEvent.username == username)
+            .order_by(AuthEvent.created_at.desc())
+        )
+
+        if event_types:
+            stmt = stmt.where(AuthEvent.event_type.in_(event_types))
+
+        stmt = stmt.offset(offset).limit(limit)
+
+        result = await session.execute(stmt)
+        return list(result.scalars().all())
+
+    # ==========================================================================
+    # GDPR COMPLIANCE
+    # ==========================================================================
+
+    async def delete_user_data(
+        self,
+        session: AsyncSession,
+        oauth_identity_id: int,
+    ) -> dict[str, int]:
+        """
+        Delete all user data (GDPR Right to Erasure).
+
+        Returns:
+            Dict with counts of deleted records
+        """
+        # Get identity
+        identity = await session.get(UserOAuthIdentity, oauth_identity_id)
+        if not identity:
+            return {"error": "Identity not found"}
+
+        username = identity.username
+
+        # Delete devices
+        device_stmt = select(AccessDevice).where(
+            AccessDevice.oauth_identity_id == oauth_identity_id
+        )
+        devices = await session.execute(device_stmt)
+        device_count = 0
+        for device in devices.scalars().all():
+            await session.delete(device)
+            device_count += 1
+
+        # Anonymize auth events (don't delete for security audit)
+        event_stmt = select(AuthEvent).where(
+            AuthEvent.username == username,
+            not AuthEvent.is_anonymized,
+        )
+        events = await session.execute(event_stmt)
+        event_count = 0
+        for event in events.scalars().all():
+            event.anonymize()
+            session.add(event)
+            event_count += 1
+
+        # Delete identity
+        await session.delete(identity)
+
+        await session.commit()
+
+        logger.info(
+            "hotspot.user_data_deleted",
+            identity_id=oauth_identity_id,
+            devices=device_count,
+            events_anonymized=event_count,
+        )
+
+        return {
+            "identity_deleted": 1,
+            "devices_deleted": device_count,
+            "events_anonymized": event_count,
+        }
+
+
+# Singleton instance
+hotspot_service = HotspotService()

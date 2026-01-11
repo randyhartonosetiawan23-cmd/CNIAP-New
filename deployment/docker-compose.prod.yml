@@ -1,0 +1,42 @@
+version: '3.8'
+
+services:
+  backend:
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 512M
+        reservations:
+          cpus: '0.2'
+          memory: 256M
+
+  rust_engine:
+    deploy:
+      resources:
+        limits:
+          cpus: '0.50'
+          memory: 256M
+    cap_add:
+      - NET_ADMIN
+
+  go_engine:
+    deploy:
+      resources:
+        limits:
+          cpus: '0.30'
+          memory: 128M
+
+  zabbix-web:
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
+
+  zabbix-server:
+    deploy:
+      resources:
+        limits:
+          cpus: '0.8'
+          memory: 512M

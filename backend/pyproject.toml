@@ -1,0 +1,426 @@
+# ============================================================================
+# CNIAP Enterprise - Campus Network Intelligence & Automation Platform
+# Package Manager : uv (PEP 621 compliant)
+# Architecture    : Zero Trust / NAC / Observability-first
+# Version         : 2.2.0
+# Last Updated    : 30 December 2025
+# ============================================================================
+# DESIGN PRINCIPLES:
+# - Control plane (auth/policy) MUST be deterministic & boring
+# - Intelligence plane (ML/analytics) MAY fail without system impact
+# - Core runtime minimal & auditable for compliance
+# - Tooling configured for FastAPI + Async + SQLAlchemy realism
+# ============================================================================
+# IMPORTANT: Do not downgrade versions without proper CVE/compatibility check.
+# All versions have been validated for Python 3.13+ compatibility.
+# ============================================================================
+
+[project]
+name = "cniap-enterprise"
+version = "2.2.0"
+description = "CNIAP Enterprise - Next-Gen Campus Network Intelligence & Automation Platform (Zero Trust Architecture)"
+license = { text = "Proprietary - All Rights Reserved" }
+keywords = [
+    "cniap", "enterprise", "nac", "zero-trust", "network",
+    "fastapi", "radius", "observability", "access-control",
+    "ai", "anomaly-detection", "campus-network"
+]
+authors = [
+    { name = "Randy Hartono Setiawan", email = "randyhartonosetiawan23@mhs.politala.ac.id" }
+]
+requires-python = ">=3.13.11"
+
+# ============================================================================
+# RUNTIME DEPENDENCIES (Control Plane - Must be stable)
+# ============================================================================
+
+dependencies = [
+    # =========================================================================
+    # GROUP 1: WEB FRAMEWORK & API LAYER
+    # =========================================================================
+    "fastapi>=0.128.0",                # Web framework (async-first)
+    "uvicorn[standard]>=0.40.0",       # ASGI server
+    "python-multipart>=0.0.21",        # Form/file upload support
+    "httpx>=0.28.1",                   # Async HTTP client
+    # =========================================================================
+    # GROUP 2: DATA VALIDATION & CONFIGURATION
+    # =========================================================================
+    "pydantic[email]>=2.12.5",         # Data validation (v2)
+    "pydantic-settings>=2.12.0",       # Settings management
+    "orjson>=3.11.5",                  # Fast JSON serialization
+    "python-dotenv>=1.2.1",            # Environment file loader
+    # =========================================================================
+    # GROUP 3: DATABASE & ORM (Async PostgreSQL)
+    # =========================================================================
+    "sqlmodel>=0.0.31",                # SQLAlchemy + Pydantic ORM
+    "sqlalchemy>=2.0.45",              # Core ORM engine
+    "asyncpg>=0.31.0",                 # PostgreSQL async driver
+    "alembic>=1.17.2",                 # Database migrations
+    "greenlet>=3.3.0",                 # Async context support
+    # =========================================================================
+    # GROUP 4: SECURITY & AUTHENTICATION
+    # =========================================================================
+    "pyjwt[crypto]>=2.10.1",           # JWT token handling
+    "pwdlib[argon2]>=0.3.0",           # Password hashing wrapper
+    "argon2-cffi>=25.1.0",             # Argon2 algorithm
+    "pyotp>=2.9.0",                    # TOTP/MFA support
+    # =========================================================================
+    # GROUP 5: CACHING & RATE LIMITING
+    # =========================================================================
+    "redis>=7.1.0",                    # Redis client (async)
+    "fastapi-limiter>=0.1.6",          # Rate limiting middleware
+    # =========================================================================
+    # GROUP 6: BACKGROUND JOBS & TASK QUEUE
+    # =========================================================================
+    "taskiq[reload]>=0.12.1",          # Task queue framework
+    "taskiq-aio-pika>=0.5.0",          # RabbitMQ backend
+    "taskiq-fastapi>=0.4.0",           # FastAPI integration
+    "taskiq-dependencies>=1.5.7",      # DI for tasks
+    "taskiq-redis>=1.2.1",             # Redis result backend
+    "apscheduler>=3.11.2",             # Scheduled jobs
+    # =========================================================================
+    # GROUP 7: NETWORK TELEMETRY
+    # =========================================================================
+    # NOTE: SNMP (gosnmp) and RADIUS CoA (layeh/radius) handled by Go Engine
+    # Python communicates via RabbitMQ task queues, not direct protocol
+    # =========================================================================
+    # =========================================================================
+    # GROUP 8: NETWORK AUTOMATION (Nornir + Ansible Stack)
+    # =========================================================================
+    # Orchestrator
+    "nornir>=3.5.0",                   # Network automation framework
+    # Drivers & Plugins
+    "napalm>=5.1.0",                   # Vendor-agnostic network API
+    "netmiko>=4.6.0",                  # SSH/Telnet for Ruijie, Netgear, etc.
+    # Nornir Bridges
+    "nornir-napalm>=0.5.0",            # Nornir <-> NAPALM
+    "nornir-netmiko>=1.0.1",           # Nornir <-> Netmiko (Ruijie/Netgear)
+    # Ansible Integration (Local Runner without AWX)
+    "ansible-runner>=2.4.0",           # Programmatic Ansible execution
+    # =========================================================================
+    # GROUP 9: GEOLOCATION & INTELLIGENCE
+    # =========================================================================
+    "geoip2>=5.2.0",                   # MaxMind GeoIP2 database
+    # =========================================================================
+    # GROUP 10: REPORTING & DOCUMENT GENERATION
+    # =========================================================================
+    "jinja2>=3.1.6",                   # Template engine
+    "qrcode[pil]>=8.2",                # QR code generation
+    "openpyxl>=3.1.5",                 # Excel file handling
+    # =========================================================================
+    # GROUP 11: OBSERVABILITY & MONITORING
+    # =========================================================================
+    "structlog>=25.5.0",               # Structured logging
+    "prometheus-fastapi-instrumentator>=7.1.0",  # Prometheus metrics
+    "sentry-sdk[fastapi]>=2.8.0",      # Error tracking (Sentry)
+    # =========================================================================
+    # GROUP 12: CORE UTILITIES
+    # =========================================================================
+    "typing-extensions>=4.15.0",       # Backported typing features
+    "dnspython>=2.8.0",
+    "weasyprint>=67.0",
+    # =========================================================================
+    # GROUP 13: EXPLICIT PINS (Transitive Security/Feature Updates)
+    # =========================================================================
+    "aiohttp>=3.13.3",                 # Async HTTP (Transitive)
+    "certifi>=2026.1.4",               # CA Bundle
+    "filelock>=3.20.2",                # File locking
+    "izulu>=0.50.0",                   # Date parser (Transitive - Pinned by user request)
+    "librt>=0.7.7",                    # Runtime lib
+    "netutils>=1.15.2",                # Network automation utils
+    "pillow>=12.1.0",                  # Image processing
+    "pynacl>=1.6.2",                   # Crypto
+    "ruamel-yaml>=0.19.1",             # YAML parser
+    "ruamel-yaml>=0.19.1",             # YAML parser
+    # "psutil>=7.0.0",                   # REDUNDANT: Handled by Zabbix Agent
+    "anyio>=4.12.1",                   # Async IO (Pinned by user request)
+    "pathspec>=1.0.1",                 # Gitignore matching (Pinned by user request)
+]
+
+# ============================================================================
+# OPTIONAL DEPENDENCIES (Intelligence Plane - May fail safely)
+# ============================================================================
+
+[project.optional-dependencies]
+
+# Analytics / ML - isolated, heavy, offline/batch processing
+# Used for: Anomaly Detection, Traffic Profiling, Predictive Forecasting
+analytics = [
+    "numpy>=2.4.0",                    # Numerical computing
+    "polars>=1.36.1",                  # Data analysis (Rust-based, high-perf)
+    "pyarrow>=14.0.0",                 # Arrow columnar format (zero-copy)
+    "scikit-learn>=1.6.0",             # Machine learning (Polars-compatible)
+    "scipy>=1.16.3",                   # Scientific computing
+    "joblib>=1.5.3",                   # Parallel processing
+    "statsmodels>=0.14.0",             # Time-series (ARIMA/SARIMAX)
+    "mac-vendor-lookup>=0.1.12",       # OUI device fingerprinting
+]
+
+# Reporting - Isolated, only for PDF generation workers
+reporting = [
+    "weasyprint>=63.0",                # Modern HTML->PDF engine
+]
+
+# Development / QA / Security tooling - never in production
+dev = [
+    # Code Quality
+    "black>=25.12.0",                  # Code formatter
+    "ruff>=0.14.10",                   # Fast linter
+    "mypy>=1.19.1",                    # Type checker
+    # Testing
+    "pytest>=9.0.2",                   # Test framework
+    "pytest-asyncio>=1.3.0",           # Async test support
+    "coverage>=7.13.1",                # Code coverage
+    "pytest-cov>=7.0.0",               # Coverage plugin
+    # Security
+    "bandit>=1.9.2",                   # Security linter
+    "pip-audit>=2.10.0",               # Vulnerability scanner
+    # Git Hooks
+    "pre-commit>=4.5.1",               # Pre-commit hooks
+]
+
+# ============================================================================
+# UV CONFIGURATION
+# ============================================================================
+
+[tool.uv]
+managed = true
+
+# ============================================================================
+# BLACK
+# ============================================================================
+
+[tool.black]
+line-length = 88
+target-version = ["py313"]
+
+# ============================================================================
+# RUFF - Comprehensive linting for CI/CD
+# ============================================================================
+
+[tool.ruff]
+line-length = 88
+target-version = "py313"
+src = ["app", "tests"]
+
+extend-exclude = [
+    "alembic",
+    "infra",
+    "scripts",
+    ".venv",
+    "venv",
+    "radius-config",
+    ".trash",
+]
+
+[tool.ruff.lint]
+select = [
+    "F",      # Pyflakes
+    "E", "W", # pycodestyle
+    "B",      # flake8-bugbear
+    "I",      # isort
+    "UP",     # pyupgrade
+    "S",      # flake8-bandit (security)
+    "C4",     # flake8-comprehensions
+    "PTH",    # flake8-use-pathlib
+    "T10",    # flake8-debugger
+    "T20",    # flake8-print
+    "TD",     # flake8-todos
+    "FIX",    # flake8-fixme
+    "G",      # flake8-logging-format
+    "LOG",    # flake8-logging
+    "FAST",   # FastAPI
+    "TRY",    # tryceratops
+    "DTZ",    # flake8-datetimez
+    "RUF",    # Ruff-specific
+    "PLE", "PLW", # Pylint errors/warnings
+]
+
+ignore = [
+    "E501",   # Line too long (handled by formatter)
+    "E203",   # Whitespace before ':'
+    "TD002", "TD003", # TODO author/link
+    "ANN",    # Annotations (mypy handles this)
+    "ARG",    # Unused arguments (FastAPI deps)
+    "FBT",    # Boolean trap
+    "BLE",    # Blind except
+    "A",      # Shadowing builtins
+    "SIM",    # Simplify (too aggressive)
+    "C901",   # Too complex
+    "TRY003", "TRY300", "TRY301", # Exception messages
+    "E712",   # SQLAlchemy == True pattern
+    "FIX",    # Fixme comments
+]
+
+fixable = ["ALL"]
+task-tags = ["TODO", "FIXME", "XXX", "HACK", "NOTE"]
+
+[tool.ruff.lint.per-file-ignores]
+"alembic/**" = ["E402", "INP001", "FA100"]
+"tests/**" = [
+    "S101", "S105", "S106", "S107", # Security in tests OK
+    "FBT", "ARG", "ANN",
+    "ERA", "PLR2004", "DTZ005", "E722",
+    "LOG015", "G004", "PLW0603",  # Test fixtures may use root logger and globals
+]
+"radius-config/**" = ["T20", "E722", "PLW", "INP001", "PTH"]
+"**/visual_service.py" = ["S311"]
+"**/widget_data_resolver.py" = ["S307"]
+"**/automation_service.py" = ["S701"]
+"**/request_validation.py" = ["S104"]
+"**/identity_api.py" = ["S106"]
+"**/anomaly_service.py" = ["S311"]
+"**/auth_types_model.py" = ["S105"]
+"**/owasp_audit.py" = ["S105"]
+"**/radius/security.py" = ["S105"]
+"**/radius_service.py" = ["S105"]
+"**/user_service.py" = ["S106"]
+"**/zabbix_service.py" = ["S106"]
+"**/vendor_templates/base.py" = ["S104"]
+"**/analytics_service.py" = ["S104"]
+"**/config.py" = ["S105"]
+"**/login.py" = ["S106"]
+"**/saml_api.py" = ["S106"]
+"**/sso.py" = ["S105"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+# ============================================================================
+# MYPY - Pragmatic type checking for FastAPI + SQLAlchemy
+# ============================================================================
+
+[tool.mypy]
+python_version = "3.13"
+mypy_path = ["app"]
+exclude = ["alembic", "radius-config", "scripts"]
+
+# --- Core strictness (safe for FastAPI) ---
+disallow_untyped_defs = true
+check_untyped_defs = true
+no_implicit_optional = true
+strict_equality = true              # Prevent int == str bugs
+
+# --- Disabled (too noisy for FastAPI/SQLAlchemy) ---
+warn_return_any = false             # Depends() returns Any
+warn_unused_ignores = false         # # type: ignore noise
+warn_unreachable = false            # Pydantic false positives
+disallow_any_generics = false       # list[Any] common
+disallow_subclassing_any = false    # SQLModel subclass
+
+# --- Third-party handling ---
+ignore_missing_imports = true       # Libraries without stubs
+show_error_codes = true             # Debug-friendly output
+
+# --- Plugins ---
+plugins = []
+
+# --- Pydantic plugin settings ---
+[tool.pydantic-mypy]
+init_forbid_extra = false
+init_typed = false
+warn_required_dynamic_aliases = false
+
+# --- ORM & migration: noisy stubs ---
+[[tool.mypy.overrides]]
+module = ["alembic.*", "sqlalchemy.*", "sqlmodel.*"]
+ignore_errors = true
+
+# --- Application: gradual typing ---
+[[tool.mypy.overrides]]
+module = ["app.*"]
+disallow_untyped_defs = false
+check_untyped_defs = false
+disable_error_code = [
+    "prop-decorator",  # Pydantic computed_field
+    "empty-body",      # Abstract methods
+    "arg-type",        # SQLAlchemy where() clauses
+    "call-overload",   # SQLAlchemy select() overloads
+    "attr-defined",    # SQLAlchemy column attributes
+    "index",           # Dynamic dict access
+    "assignment",      # IP address type unions
+    "var-annotated",   # List type inference
+    "return-value",    # Sequence vs list returns
+    "misc",            # SQLAlchemy union type complexity
+    "union-attr",      # SQLAlchemy column .desc(), .is_() methods
+    "operator",        # SQLAlchemy column comparisons (<=, >=)
+    "dict-item",       # Dynamic dict construction
+]
+
+# --- Tests: pragmatism > purity ---
+[[tool.mypy.overrides]]
+module = ["tests.*"]
+ignore_errors = true
+
+# --- Scripts: utility scripts ---
+[[tool.mypy.overrides]]
+module = ["scripts.*"]
+ignore_errors = true
+
+# ============================================================================
+# PYTEST - Async-first testing
+# ============================================================================
+
+[tool.pytest.ini_options]
+addopts = "-v --disable-warnings --tb=short"
+asyncio_mode = "auto"
+# Use function-level loop scope to avoid conflicts between session-scoped fixtures
+# and function-scoped tests. The db_engine fixture will create its own connections.
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+
+filterwarnings = [
+    "ignore::DeprecationWarning",
+    "ignore::RuntimeWarning",
+    "ignore::UserWarning",
+]
+
+# ============================================================================
+# COVERAGE - CI/CD reporting
+# ============================================================================
+
+[tool.coverage.run]
+source = ["app"]
+branch = true
+omit = [
+    "*/tests/*",
+    "*/__pycache__/*",
+    "*/alembic/*",
+    "*/radius-config/*",
+]
+
+[tool.coverage.report]
+exclude_lines = [
+    "pragma: no cover",
+    "def __repr__",
+    "raise NotImplementedError",
+    "if TYPE_CHECKING:",
+    "if __name__ == .__main__.:",
+]
+fail_under = 80
+
+[tool.coverage.html]
+directory = "htmlcov"
+
+# ============================================================================
+# BANDIT - Security scanning for CI/CD
+# ============================================================================
+
+[tool.bandit]
+exclude_dirs = ["tests", "alembic", "radius-config"]
+skips = []  # Strict: Do not skip B101 (asserts), B301 (pickle), etc.
+
+# ============================================================================
+# BUILD SYSTEM
+# ============================================================================
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["app"]

@@ -1,0 +1,165 @@
+---
+# CNIAP Cisco IOS Firmware Upgrade Playbook
+#
+# Performs firmware upgrade with pre/post checks:
+# 1. Pre-check (memory, storage, reachability)
+# 2. Upload firmware
+# 3. Verify MD5
+# 4. Schedule reload
+# 5. Verify post-upgrade
+#
+# Usage:
+#   ansible-playbook -i inventory/cniap_inventory.py upgrade_firmware.yml \
+#     -e "target_version=17.6.3" \
+#     --limit "core-sw-01"
+
+- name: Cisco IOS Firmware Upgrade
+  hosts: all
+  gather_facts: false
+  
+  vars:
+    target_version: "17.6.3"
+    tftp_server: "{{ lookup('env', 'TFTP_SERVER') | default('10.0.0.100') }}"
+    firmware_filename: "cat9k_iosxe.{{ target_version }}.SPA.bin"
+    pre_check: true
+    post_check: true
+    reload_delay_minutes: 5
+  
+  tasks:
+    # -------------------------------------------------------------------------
+    # Pre-Checks
+    # -------------------------------------------------------------------------
+    - name: Pre-Upgrade Checks
+      when: pre_check | bool
+      block:
+        - name: Get current version
+          cisco.ios.ios_command:
+            commands:
+              - show version | include Version
+          register: current_version
+        
+        - name: Display current version
+          ansible.builtin.debug:
+            msg: "Current: {{ current_version.stdout_lines[0] }}"
+        
+        - name: Check if already on target version
+          when: target_version in current_version.stdout[0]
+          ansible.builtin.fail:
+            msg: "Device already running {{ target_version }}"
+        
+        - name: Check available flash space
+          cisco.ios.ios_command:
+            commands:
+              - show flash: | include bytes
+          register: flash_space
+        
+        - name: Verify sufficient space (1GB minimum)
+          ansible.builtin.assert:
+            that:
+              - flash_space.stdout[0] | regex_search('(\d+) bytes free') | int > 1073741824
+            fail_msg: "Insufficient flash space"
+            success_msg: "Flash space OK"
+        
+        - name: Ping test (ensure connectivity)
+          cisco.ios.ios_ping:
+            dest: "{{ tftp_server }}"
+            count: 3
+          register: ping_result
+        
+        - name: Verify TFTP reachability
+          ansible.builtin.assert:
+            that: ping_result.packet_loss < 50
+            fail_msg: "Cannot reach TFTP server"
+
+    # -------------------------------------------------------------------------
+    # Firmware Upload
+    # -------------------------------------------------------------------------
+    - name: Upload Firmware
+      block:
+        - name: Copy firmware from TFTP
+          cisco.ios.ios_command:
+            commands:
+              - "copy tftp://{{ tftp_server }}/{{ firmware_filename }} flash:{{ firmware_filename }}"
+            wait_for:
+              - result[0] contains "copied"
+          register: copy_result
+          vars:
+            ansible_command_timeout: 3600  # 1 hour for large files
+        
+        - name: Verify MD5 checksum
+          cisco.ios.ios_command:
+            commands:
+              - "verify /md5 flash:{{ firmware_filename }}"
+          register: md5_result
+        
+        - name: Save configuration
+          cisco.ios.ios_config:
+            save_when: always
+
+    # -------------------------------------------------------------------------
+    # Install & Reload
+    # -------------------------------------------------------------------------
+    - name: Install and Schedule Reload
+      block:
+        - name: Set boot variable
+          cisco.ios.ios_config:
+            lines:
+              - "boot system flash:{{ firmware_filename }}"
+            save_when: always
+        
+        - name: Schedule reload
+          cisco.ios.ios_command:
+            commands:
+              - "reload in {{ reload_delay_minutes }}"
+            prompt:
+              - "confirm"
+            answer:
+              - "y"
+
+    # -------------------------------------------------------------------------
+    # Post-Checks (after reload)
+    # -------------------------------------------------------------------------
+    - name: Wait for device to come back
+      when: post_check | bool
+      block:
+        - name: Wait for device reboot
+          ansible.builtin.wait_for:
+            host: "{{ ansible_host }}"
+            port: 22
+            delay: 180  # Wait 3 minutes before checking
+            timeout: 900  # 15 minutes total
+          delegate_to: localhost
+        
+        - name: Wait additional time for full boot
+          ansible.builtin.pause:
+            seconds: 120
+        
+        - name: Verify new version
+          cisco.ios.ios_command:
+            commands:
+              - show version | include Version
+          register: new_version
+        
+        - name: Assert correct version
+          ansible.builtin.assert:
+            that: target_version in new_version.stdout[0]
+            fail_msg: "Upgrade failed! Version mismatch"
+            success_msg: "Upgrade successful! Now running {{ target_version }}"
+
+  post_tasks:
+    - name: Notify CNIAP of upgrade result
+      delegate_to: localhost
+      ansible.builtin.uri:
+        url: "{{ lookup('env', 'CNIAP_API_URL') }}/api/v1/automation/awx/callback"
+        method: POST
+        body_format: json
+        body:
+          job_id: "{{ awx_job_id | default(0) }}"
+          name: "upgrade_firmware"
+          status: "successful"
+          hosts:
+            "{{ inventory_hostname }}":
+              old_version: "{{ current_version.stdout[0] | default('unknown') }}"
+              new_version: "{{ new_version.stdout[0] | default('pending') }}"
+        status_code: [200, 201]
+      ignore_errors: true

@@ -1,0 +1,21 @@
+# cargo-audit configuration
+# https://rustsec.org/advisories/
+
+[advisories]
+# Advisories to ignore (acknowledged risks with justification)
+ignore = [
+    # instant v0.1.13 - unmaintained but still functional
+    # Used by: lapin (RabbitMQ client) via async-reactor-trait
+    # Risk: Low - library still works, just no new updates
+    "RUSTSEC-2024-0384",
+    
+    # rustls-pemfile v2.2.0 - unmaintained  
+    # Used by: lapin via tcp-stream -> amq-protocol-tcp
+    # Risk: Low - security-focused library, well-audited code
+    "RUSTSEC-2025-0134",
+
+    # rsa v0.9.9 - Marvin Attack (timing sidechannel)
+    # Used by: sqlx-mysql (transitive dependency of sqlx)
+    # Risk: None - We only use PostgreSQL, so sqlx-mysql code is never executed.
+    "RUSTSEC-2023-0071",
+]

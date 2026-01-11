@@ -1,0 +1,38 @@
+{
+    "recommendations": [
+        // --- PYTHON CORE (QUALITY & SECURITY) ---
+        // [SECURE SDLC] Ruff: Menggantikan Flake8/Bandit. Mendeteksi bug & security issue real-time.
+        "charliermarsh.ruff",
+        // [SECURE SDLC] Mypy: Static Type Checker. Mencegah bug tipe data yang krusial.
+        "ms-python.mypy-type-checker",
+        // [QUALITY] Black: Formatter code yang konsisten.
+        "ms-python.black-formatter",
+        // [CORE] Python support (IntelliSense, Debugging).
+        "ms-python.python",
+        // --- INFRASTRUCTURE & CONFIG ---
+        // [INFRA] Docker: Manage container, images, dan compose files.
+        "ms-azuretools.vscode-docker",
+        // [CONFIG] TOML: Highlighting untuk pyproject.toml
+        "tamasfe.even-better-toml",
+        // [CONFIG] YAML: Validasi docker-compose.yml dan CI/CD pipelines.
+        "redhat.vscode-yaml",
+        // [ENV] DotENV: Syntax highlighting untuk .env files.
+        "mikestead.dotenv",
+        // --- DOCUMENTATION ---
+        // [DOCS] Markdown All in One: Preview & editing markdown artifacts.
+        "yzhang.markdown-all-in-one",
+        // [UX] Better Comments: Highlight TODOs, Alerts, and Security Notes.
+        "aaron-bond.better-comments",
+        // --- FULL STACK & EXTRA ---
+        // [RUST] Rust Analyzer: Wajib untuk melihat error/type-hint di rust_engine.
+        "rust-lang.rust-analyzer",
+        // [FRONTEND] Tailwind CSS: Autocomplete class & color preview.
+        "bradlc.vscode-tailwindcss",
+        // [FRONTEND] ESLint: Linter untuk Next.js/React.
+        "dbaeumer.vscode-eslint",
+        // [FRONTEND] Prettier: Code formatter universal (JS/TS/CSS/JSON).
+        "esbenp.prettier-vscode",
+        // [FRONTEND] ES7+ React Snippets: Shortcut coding React (rafce, dll).
+        "dsznajder.es7-react-js-snippets"
+    ]
+}

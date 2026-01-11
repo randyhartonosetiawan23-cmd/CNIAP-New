@@ -1,0 +1,180 @@
+# ==============================================================================
+# GLOBAL (OS & IDEs)
+# ==============================================================================
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.swp
+*.swo
+*~
+.trash/
+
+# VS Code (Allow settings/extensions, ignore user workspace state)
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+.vscode/*.code-snippets
+.history/
+
+# JetBrains
+.idea/
+*.iml
+
+# ==============================================================================
+# SECURITY & SECRETS (ZERO TRUST - CRITICAL)
+# ==============================================================================
+# 1. Environment Variables
+.env
+.env.*
+*.env
+env/
+venv/
+.venv/
+
+# Specific Ignore for Infrastructure Environments
+infrastructure/environments/*.env
+# Allow Templates
+!infrastructure/environments/*.env.template
+!infrastructure/environments/*.env.example
+
+# Secrets Directory (Prod Keys)
+infrastructure/secrets/*
+!infrastructure/secrets/radius/README.txt
+!infrastructure/secrets/radius/.gitkeep
+
+# 2. Certificates & Keys
+*.pem
+*.key
+*.crt
+*.csr
+*.p12
+*.pfx
+id_rsa
+id_rsa.pub
+
+# ==============================================================================
+# BACKEND (Python / FastAPI / Poetry)
+# ==============================================================================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Distribution
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# Testing & Quality
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.safety-project.ini
+
+# Logs
+*.log
+backend/logs/
+
+# Database (SQLite/Dumps)
+*.sql
+*.sqlite3
+*.db
+backend/scripts/data_dump/
+
+# RADIUS Config (Ignore temporary files)
+backend/radius-config/*.bak
+backend/radius-config/*.tmp
+# Ignore ACTUAL certs if placed here (Codebase should assume /etc/freeradius certs)
+backend/radius-config/certs/*.pem
+backend/radius-config/certs/*.key
+
+# ==============================================================================
+# FRONTEND (Node.js / Next.js / React)
+# ==============================================================================
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Next.js
+.next/
+out/
+build/
+dist/
+
+# Testing
+frontend/coverage/
+
+# ==============================================================================
+# RUST ENGINE
+# ==============================================================================
+rust_engine/target/
+# Keep Cargo.lock committed for reproducible builds (Rust best practice for apps)
+
+# ==============================================================================
+# GO ENGINE
+# ==============================================================================
+go_engine/main
+go_engine/*.exe
+go_engine/*.test
+
+# ==============================================================================
+# INFRASTRUCTURE & DOCKER
+# ==============================================================================
+# Local Overrides
+docker-compose.override.yml
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.backup
+
+# Docker Volumes (Local Dev Data)
+*_data_dev/
+postgres_data/
+redis_data/
+rabbitmq_data/
+grafana_data/
+prometheus_data/
+
+# ==============================================================================
+# KNOWLEDGE BASE (Obsidian)
+# ==============================================================================
+# Ignore workspace state (user preferences) but keep vault config
+obsidian/.obsidian/workspace
+obsidian/.obsidian/workspace.json
+obsidian/.obsidian/appearance.json
+# Keep plugins/themes if you want them synced, otherwise ignore:
+# obsidian/.obsidian/plugins/
+# obsidian/.obsidian/themes/
+
+# ==============================================================================
+# AGENT / AI ARTIFACTS
+# ==============================================================================
+.gemini/
+.agent/
+# Playwright test artifacts
+playwright-report/
+test-results/
+frontend/.pnpm-store/
+
+# Global Cleanup
+*.bak
+*.tmp
+*.old
+
+# Global Cleanup
+*.bak
+*.tmp
+*.old
+
+# Global Cleanup
+*.bak
+*.tmp
+*.old

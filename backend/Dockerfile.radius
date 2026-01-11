@@ -1,0 +1,65 @@
+# ==============================================================================
+# CAMPUS NMS - FREERADIUS DOCKERFILE (Secure SDLC)
+# ==============================================================================
+# [OWASP] Security Hardening Applied:
+#   - Non-root user execution
+#   - Minimal attack surface
+#   - BlastRADIUS mitigation ready
+# [ASVS V3.3] Session Management via RADIUS
+# [Zero Trust] Network device authentication
+# ==============================================================================
+
+FROM freeradius/freeradius-server:3.2.8-alpine AS base
+
+# [Security] OCI Labels for traceability
+LABEL org.opencontainers.image.title="Campus NMS - FreeRADIUS Server"
+LABEL org.opencontainers.image.description="Enterprise RADIUS server for 802.1X authentication"
+LABEL org.opencontainers.image.vendor="CNIAP"
+LABEL org.opencontainers.image.version="3.2.6"
+LABEL org.opencontainers.image.licenses="MIT"
+LABEL security.owasp.compliance="Top10-2021"
+LABEL security.asvs.level="L2"
+LABEL security.zero-trust="enabled"
+LABEL security.blastradius.mitigation="message-authenticator-required"
+
+# [Security] Install PostgreSQL drivers and minimal utilities
+RUN apk update && apk add --no-cache \
+    freeradius-postgresql \
+    freeradius-eap \
+    freeradius-utils \
+    libpq \
+    tini \
+    && rm -rf /var/cache/apk/*
+
+# [Security] Ensure permission directories exist (handle user/group creation if missing)
+RUN set -x \
+    && if ! getent group freerad > /dev/null 2>&1; then addgroup -S freerad; fi \
+    && if ! getent passwd freerad > /dev/null 2>&1; then adduser -S -G freerad freerad; fi \
+    && mkdir -p /var/log/radius \
+    && chown freerad:freerad /var/log/radius \
+    && chmod 750 /var/log/radius
+
+# [Security] Create run directory
+RUN mkdir -p /var/run/radiusd \
+    && chown freerad:freerad /var/run/radiusd \
+    && chmod 750 /var/run/radiusd
+
+# [Zero Trust] Switch to non-root user (freerad is built-in)
+USER freerad
+
+# [Resilience] Healthcheck via radclient
+# NOTE: Uses $RADIUS_SECRET from environment (set in docker-compose)
+HEALTHCHECK --interval=30s --timeout=10s --start-period=10s --retries=3 \
+    CMD echo "Message-Authenticator = 0x00" | radclient -x 127.0.0.1:1812 status "$RADIUS_SECRET" 2>/dev/null | grep -q "Received" || exit 1
+
+# [Networking] RADIUS ports
+EXPOSE 1812/udp 1813/udp 3799/udp
+
+# [Resilience] Entrypoint via Tini
+ENTRYPOINT ["/sbin/tini", "--"]
+
+# [Production] Run FreeRADIUS in foreground (no debug mode)
+# -f: Foreground mode
+# -l stdout: Log to stdout for container logging
+# NOTE: Remove -X (debug) for production to reduce log verbosity
+CMD ["radiusd", "-f", "-l", "stdout"]

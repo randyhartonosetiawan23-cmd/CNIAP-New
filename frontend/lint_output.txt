@@ -1,0 +1,81 @@
+
+> cniap-frontend@0.1.0 lint /home/shin/deploy/campus-nms/frontend
+> eslint
+
+
+/home/shin/deploy/campus-nms/frontend/src/app/ClientRootLayout.tsx
+  9:24  warning  'useAuth' is defined but never used  @typescript-eslint/no-unused-vars
+
+/home/shin/deploy/campus-nms/frontend/src/app/ai/page.tsx
+  10:5  warning  'TrendingDown' is defined but never used  @typescript-eslint/no-unused-vars
+
+/home/shin/deploy/campus-nms/frontend/src/app/automation/page.tsx
+  13:5  warning  'Upload' is defined but never used  @typescript-eslint/no-unused-vars
+
+/home/shin/deploy/campus-nms/frontend/src/app/automation/ztp/page.tsx
+   4:43  warning  'Search' is defined but never used       @typescript-eslint/no-unused-vars
+   4:51  warning  'CheckCircle' is defined but never used  @typescript-eslint/no-unused-vars
+   4:64  warning  'XCircle' is defined but never used      @typescript-eslint/no-unused-vars
+  71:18  warning  'error' is defined but never used        @typescript-eslint/no-unused-vars
+
+/home/shin/deploy/campus-nms/frontend/src/app/discovery/page.tsx
+   3:27  warning  'useEffect' is defined but never used            @typescript-eslint/no-unused-vars
+  19:5   warning  'ArrowUpRight' is defined but never used         @typescript-eslint/no-unused-vars
+  25:8   warning  'discoveryService' is defined but never used     @typescript-eslint/no-unused-vars
+  42:21  warning  'setDevices' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+/home/shin/deploy/campus-nms/frontend/src/app/ipam/page.tsx
+   3:51  warning  'useMemo' is defined but never used    @typescript-eslint/no-unused-vars
+   8:10  warning  'GlassCard' is defined but never used  @typescript-eslint/no-unused-vars
+  15:33  warning  'RefreshCw' is defined but never used  @typescript-eslint/no-unused-vars
+  15:59  warning  'Info' is defined but never used       @typescript-eslint/no-unused-vars
+  37:18  warning  'err' is defined but never used        @typescript-eslint/no-unused-vars
+  69:18  warning  'err' is defined but never used        @typescript-eslint/no-unused-vars
+
+/home/shin/deploy/campus-nms/frontend/src/app/login/page.tsx
+  14:41  warning  'Lock' is defined but never used  @typescript-eslint/no-unused-vars
+
+/home/shin/deploy/campus-nms/frontend/src/app/plans/page.tsx
+  20:10  warning  'PageContainer' is defined but never used  @typescript-eslint/no-unused-vars
+  20:25  warning  'PageHeader' is defined but never used     @typescript-eslint/no-unused-vars
+  21:10  warning  'MetricCard' is defined but never used     @typescript-eslint/no-unused-vars
+  24:10  warning  'Globe' is defined but never used          @typescript-eslint/no-unused-vars
+  24:17  warning  'TrendingUp' is defined but never used     @typescript-eslint/no-unused-vars
+  24:29  warning  'DollarSign' is defined but never used     @typescript-eslint/no-unused-vars
+  24:41  warning  'Users' is defined but never used          @typescript-eslint/no-unused-vars
+
+/home/shin/deploy/campus-nms/frontend/src/app/policy/page.tsx
+  12:5   warning  'Clock' is defined but never used                                                                                   @typescript-eslint/no-unused-vars
+  37:12  warning  'isLoading' is assigned a value but never used                                                                      @typescript-eslint/no-unused-vars
+  59:8   warning  React Hook React.useEffect has a missing dependency: 'fetchData'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+/home/shin/deploy/campus-nms/frontend/src/app/portal/page.tsx
+  14:59  warning  'Wifi' is defined but never used  @typescript-eslint/no-unused-vars
+
+/home/shin/deploy/campus-nms/frontend/src/app/profiles/page.tsx
+  20:10  warning  'PageContainer' is defined but never used    @typescript-eslint/no-unused-vars
+  20:25  warning  'PageHeader' is defined but never used       @typescript-eslint/no-unused-vars
+  21:10  warning  'MetricCard' is defined but never used       @typescript-eslint/no-unused-vars
+  24:10  warning  'Radio' is defined but never used            @typescript-eslint/no-unused-vars
+  24:17  warning  'Gauge' is defined but never used            @typescript-eslint/no-unused-vars
+  24:24  warning  'ArrowUpFromLine' is defined but never used  @typescript-eslint/no-unused-vars
+  24:41  warning  'ArrowDownToLine' is defined but never used  @typescript-eslint/no-unused-vars
+
+/home/shin/deploy/campus-nms/frontend/src/app/radius-users/page.tsx
+  72:8  warning  React Hook useEffect has a missing dependency: 'fetchUsers'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+/home/shin/deploy/campus-nms/frontend/src/components/SidebarItem.tsx
+  3:23  warning  'ChevronRight' is defined but never used  @typescript-eslint/no-unused-vars
+
+/home/shin/deploy/campus-nms/frontend/src/components/features/vouchers/VoucherGenerator.tsx
+   8:32  warning  'Loader2' is defined but never used  @typescript-eslint/no-unused-vars
+  71:18  warning  'e' is defined but never used        @typescript-eslint/no-unused-vars
+
+/home/shin/deploy/campus-nms/frontend/src/components/features/vouchers/VoucherPreview.tsx
+  6:8  warning  'Image' is defined but never used  @typescript-eslint/no-unused-vars
+
+/home/shin/deploy/campus-nms/frontend/src/components/policy/ConditionBuilder.tsx
+  6:10  warning  'GlassCard' is defined but never used  @typescript-eslint/no-unused-vars
+
+✖ 42 problems (0 errors, 42 warnings)
+

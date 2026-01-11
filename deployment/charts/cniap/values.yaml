@@ -1,0 +1,157 @@
+# Default values for cniap-enterprise.
+# This is a YAML-formatted file.
+# Declare variables to be passed into your templates.
+
+global:
+  environment: "production"
+  domain: "cniap.internal"
+
+tags:
+  installPostgres: true
+  installRedis: true
+  installRabbitmq: true
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+# ============================================================================
+# BACKEND (FastAPI - Intelligence & Control Plane)
+# ============================================================================
+backend:
+  replicaCount: 2
+  image:
+    repository: cniap/backend
+    pullPolicy: IfNotPresent
+    tag: "2.2.0"
+  service:
+    type: ClusterIP
+    port: 8000
+  resources:
+    limits:
+      cpu: 1000m
+      memory: 1Gi
+    requests:
+      cpu: 500m
+      memory: 512Mi
+  
+# ============================================================================
+# WORKER (TaskIQ - Background Jobs)
+# ============================================================================
+worker:
+  replicaCount: 2
+  image:
+    repository: cniap/backend
+    pullPolicy: IfNotPresent
+    tag: "2.2.0"
+  command: ["/app/scripts/start_worker.sh"]
+  resources:
+    limits:
+      cpu: 1000m
+      memory: 1Gi
+    requests:
+      cpu: 200m
+      memory: 256Mi
+
+# ============================================================================
+# FRONTEND (Next.js - Visualization Plane)
+# ============================================================================
+frontend:
+  replicaCount: 2
+  image:
+    repository: cniap/frontend
+    pullPolicy: IfNotPresent
+    tag: "2.2.0"
+  service:
+    type: NodePort # Or LoadBalancer / Ingress
+    port: 3000
+    nodePort: 30080
+  resources:
+    limits:
+      cpu: 500m
+      memory: 512Mi
+    requests:
+      cpu: 200m
+      memory: 256Mi
+
+# ============================================================================
+# GO ENGINE (High Performance SNMP/ZTP)
+# ============================================================================
+goEngine:
+  replicaCount: 1
+  image:
+    repository: cniap/go-engine
+    pullPolicy: IfNotPresent
+    tag: "2.2.0"
+  service:
+    type: ClusterIP
+    port: 8080 # Health/Metrics
+  # Host networking might be needed for SNMP/DHCP listening
+  hostNetwork: true 
+  resources:
+    limits:
+      cpu: 500m
+      memory: 256Mi
+    requests:
+      cpu: 100m
+      memory: 64Mi
+
+# ============================================================================
+# RUST ENGINE (Policy Enforcement)
+# ============================================================================
+rustEngine:
+  replicaCount: 1
+  image:
+    repository: cniap/rust-engine
+    pullPolicy: IfNotPresent
+    tag: "2.2.0"
+  service:
+    type: ClusterIP
+    port: 8081
+  resources:
+    limits:
+      cpu: 1000m # Rust needs burst for comp/high load
+      memory: 128Mi # Very efficient memory usage
+    requests:
+      cpu: 100m
+      memory: 32Mi
+
+# ============================================================================
+# CONFIGURATION
+# ============================================================================
+config:
+  postgres:
+    host: "cniap-enterprise-postgresql"
+    port: 5432
+    db: "campus_nms_prod"
+    user: "postgres"
+    # Password should be in a secret
+  redis:
+    host: "cniap-enterprise-redis-master"
+    port: 6379
+  rabbitmq:
+    host: "cniap-enterprise-rabbitmq"
+    port: 5672
+    user: "user"
+
+ingress:
+  enabled: true
+  className: "nginx"
+  annotations:
+    cert-manager.io/cluster-issuer: "letsencrypt-prod"
+  hosts:
+    - host: dashboard.cniap.local
+      paths:
+        - path: /
+          pathType: Prefix
+          service: frontend
+    - host: api.cniap.local
+      paths:
+        - path: /
+          pathType: Prefix
+          service: backend
+  tls:
+   - secretName: cniap-tls
+     hosts:
+       - dashboard.cniap.local
+       - api.cniap.local

@@ -1,0 +1,72 @@
+# ==============================================================================
+# BACKEND .dockerignore (Production Build)
+# ==============================================================================
+
+# 1. Python Cache & Bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+*.pyd
+.Python
+
+# 2. Virtual Environments (will be created in Docker)
+env/
+venv/
+.venv/
+.python-version
+
+# 3. Environment Variables (CRITICAL - Use Docker secrets/env)
+.env
+.env.*
+*.env
+
+# 4. Version Control & IDE
+.git
+.gitignore
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# 5. Testing & Development (NOT needed in production image)
+tests/
+pytest.ini
+conftest.py
+.pytest_cache/
+.coverage
+htmlcov/
+coverage.xml
+*.cover
+.hypothesis/
+
+# 6. Type Checking & Linting Cache
+.mypy_cache/
+.ruff_cache/
+.pytype/
+
+# 7. Documentation (not needed in runtime)
+README.md
+CONTRIBUTING.md
+docs/
+*.md
+
+# 8. Build & Distribution
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# 9. Reports & Logs
+check_report.html
+*.log
+logs/
+
+# 10. Local Development
+.trash/
+scripts/
+start-dev.sh
+
+# 11. OS Files
+.DS_Store
+Thumbs.db

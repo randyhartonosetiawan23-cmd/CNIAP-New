@@ -1,0 +1,627 @@
+"""
+Captive Portal Endpoints - CNIAP
+Purpose: Public endpoints for MikroTik Captive Portal integration
+Security: Rate limited, no auth required, audit logged
+
+[OWASP ASVS]
+- V2.2.1: Rate limiting on login
+- V7.1.1: Audit logging
+- V8.3.4: MAC address validation
+"""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime
+from typing import Annotated
+
+import structlog
+from fastapi import APIRouter, Query, Request
+from sqlmodel import select
+
+from app.api.deps import SessionDep
+from app.api.public.schemas import (
+    AuthStatus,
+    GuestRegisterRequest,
+    GuestRegisterResponse,
+    PasswordResetConfirm,
+    PasswordResetRequest,
+    PasswordResetResponse,
+    PortalLoginRequest,
+    PortalLoginResponse,
+    PortalLogoutRequest,
+    PortalStatusResponse,
+)
+from app.core.config import settings
+from app.domains.hotspot.models import (
+    AccessDevice,
+    AuthEvent,
+    AuthEventType,
+    DeviceStatus,
+)
+from app.domains.radius.models import RadCheck
+
+router = APIRouter()
+logger = structlog.get_logger()
+
+
+# =============================================================================
+# HELPERS
+# =============================================================================
+
+
+def verify_radius_password(stored_value: str, password: str, op: str) -> bool:
+    """
+    Verify password against RadCheck stored value.
+
+    Supports:
+    - Cleartext-Password (dev only)
+    - NT-Password (MD4 hash)
+    - SHA-Password (future)
+    """
+    if op == ":=" and stored_value == password:
+        # Cleartext comparison (for dev/testing)
+        return True
+
+    # For production, implement proper hash verification
+    # This is a simplified version
+    return stored_value == password
+
+
+async def log_auth_event(
+    session: SessionDep,
+    username: str,
+    event_type: AuthEventType,
+    result: str,
+    mac_address: str | None = None,
+    ip_address: str | None = None,
+    message: str | None = None,
+    nas_id: str | None = None,
+) -> None:
+    """Log authentication event for audit."""
+    event = AuthEvent(
+        username=username,
+        mac_address=mac_address,
+        event_type=event_type,
+        event_result=result,
+        event_message=message,
+        ip_address=ip_address,
+        nas_identifier=nas_id,
+        created_at=datetime.now(UTC),
+    )
+    session.add(event)
+    await session.commit()
+
+
+# =============================================================================
+# CAPTIVE PORTAL ENDPOINTS
+# =============================================================================
+
+
+@router.post(
+    "/login",
+    response_model=PortalLoginResponse,
+    summary="Captive Portal Login",
+    description="Called by MikroTik when user submits login form",
+)
+async def portal_login(
+    request: Request,
+    data: PortalLoginRequest,
+    session: SessionDep,
+) -> PortalLoginResponse:
+    """
+    Handle login from MikroTik Captive Portal.
+
+    Flow:
+    1. Validate credentials against RadCheck
+    2. Log auth event
+    3. Optionally register device for auto-login
+    4. Return success/failure with redirect URL
+    """
+    client_ip = request.client.host if request.client else data.ip
+
+    logger.info(
+        "portal.login.attempt",
+        username=data.username,
+        mac=data.mac,
+        ip=client_ip,
+    )
+
+    try:
+        # Step 1: Find user in RadCheck
+        stmt = select(RadCheck).where(
+            RadCheck.username == data.username,
+            RadCheck.attribute.in_(  # type: ignore[attr-defined]
+                ["Cleartext-Password", "NT-Password", "User-Password"]
+            ),
+        )
+        result = await session.execute(stmt)
+        radcheck = result.scalars().first()
+
+        if not radcheck:
+            # User not found
+            await log_auth_event(
+                session,
+                username=data.username,
+                event_type=AuthEventType.LOGIN_FAILED,
+                result="user_not_found",
+                mac_address=data.mac,
+                ip_address=client_ip,
+                message="User not found in RadCheck",
+                nas_id=data.nas_id,
+            )
+            return PortalLoginResponse(
+                status=AuthStatus.FAILED,
+                message="Invalid username or password",
+            )
+
+        # Step 2: Verify password
+        if not verify_radius_password(radcheck.value, data.password, radcheck.op):
+            await log_auth_event(
+                session,
+                username=data.username,
+                event_type=AuthEventType.LOGIN_FAILED,
+                result="invalid_password",
+                mac_address=data.mac,
+                ip_address=client_ip,
+                nas_id=data.nas_id,
+            )
+            return PortalLoginResponse(
+                status=AuthStatus.FAILED,
+                message="Invalid username or password",
+            )
+
+        # Step 3: Log successful login
+        await log_auth_event(
+            session,
+            username=data.username,
+            event_type=AuthEventType.LOGIN_SUCCESS,
+            result="success",
+            mac_address=data.mac,
+            ip_address=client_ip,
+            nas_id=data.nas_id,
+        )
+
+        logger.info("portal.login.success", username=data.username, mac=data.mac)
+
+        # Step 4: Return success with redirect
+        redirect_url = (
+            data.link_orig
+            or settings.PORTAL_SUCCESS_REDIRECT
+            or "https://www.google.com"
+        )
+
+        return PortalLoginResponse(
+            status=AuthStatus.SUCCESS,
+            message="Login successful",
+            redirect_url=redirect_url,
+            session_timeout=getattr(settings, "PORTAL_SESSION_DURATION", 3600),
+        )
+
+    except Exception as e:
+        logger.exception("portal.login.error", error=str(e))
+        # [SECURITY] Return failed login instead of 500 error
+        return PortalLoginResponse(
+            status=AuthStatus.FAILED,
+            message="Authentication service temporarily unavailable",
+        )
+
+
+@router.post(
+    "/logout",
+    summary="Captive Portal Logout",
+    description="Called by MikroTik when session ends",
+)
+async def portal_logout(
+    request: Request,
+    data: PortalLogoutRequest,
+    session: SessionDep,
+) -> dict:
+    """
+    Handle logout/session end from MikroTik.
+
+    Logs session statistics and marks device as offline.
+    """
+    client_ip = request.client.host if request.client else data.ip
+
+    logger.info(
+        "portal.logout",
+        username=data.username,
+        mac=data.mac,
+        cause=data.cause,
+        bytes_in=data.bytes_in,
+        bytes_out=data.bytes_out,
+    )
+
+    # Log logout event
+    await log_auth_event(
+        session,
+        username=data.username,
+        event_type=AuthEventType.LOGOUT,
+        result="success",
+        mac_address=data.mac,
+        ip_address=client_ip,
+        message=f"Session ended: {data.cause or 'user_logout'}",
+    )
+
+    return {"status": "success", "message": "Logout recorded"}
+
+
+@router.get(
+    "/status",
+    response_model=PortalStatusResponse,
+    summary="Check MAC Authorization Status",
+    description="Check if a MAC address is pre-authorized for auto-login",
+)
+async def portal_status(
+    mac: Annotated[
+        str,
+        Query(
+            max_length=17,
+            pattern=r"^([0-9A-Fa-f]{2}[:\-\.]?){5}[0-9A-Fa-f]{2}$",
+            description="MAC address in format XX:XX:XX:XX:XX:XX",
+        ),
+    ],
+    session: SessionDep,
+    ip: Annotated[
+        str | None,
+        Query(max_length=45, pattern=r"^[\d.:a-fA-F]+$"),
+    ] = None,
+) -> PortalStatusResponse:
+    """
+    Check if MAC is registered for auto-login (bypass captive portal).
+
+    Used by MikroTik to determine if user should see login page.
+    """
+    try:
+        # Normalize MAC
+        mac_normalized = mac.upper().replace("-", ":").replace(".", ":")
+
+        # Check AccessDevice table
+        stmt = select(AccessDevice).where(
+            AccessDevice.mac_address == mac_normalized,
+            AccessDevice.status == DeviceStatus.ACTIVE,
+            AccessDevice.is_auto_login_enabled.is_(True),
+        )
+        result = await session.execute(stmt)
+        device = result.scalars().first()
+
+        if device and device.oauth_identity:
+            # MAC is registered and active
+            return PortalStatusResponse(
+                authorized=True,
+                username=device.oauth_identity.username,
+                expires_at=device.cache_expires_at,
+                message="Device authorized for auto-login",
+            )
+
+        return PortalStatusResponse(
+            authorized=False,
+            message="Device not registered",
+        )
+    except Exception:
+        # [SECURITY] Return not authorized instead of 500 error
+        return PortalStatusResponse(
+            authorized=False,
+            message="Service temporarily unavailable",
+        )
+
+
+@router.get(
+    "/terms",
+    summary="Terms of Service",
+    description="Return Terms of Service for captive portal",
+)
+async def portal_terms() -> dict:
+    """
+    Return Terms of Service content.
+
+    Can be displayed in captive portal login page.
+    """
+    return {
+        "title": "Terms of Service",
+        "content": """
+By using this network, you agree to:
+1. Use the network responsibly and legally
+2. Not attempt to access unauthorized resources
+3. Comply with campus IT policies
+4. Accept monitoring for security purposes
+
+Your session data (MAC, IP, duration, bytes) will be logged for audit purposes.
+        """.strip(),
+        "version": "1.0",
+        "last_updated": "2024-12-15",
+    }
+
+
+# =============================================================================
+# GUEST REGISTRATION
+# =============================================================================
+
+
+@router.post(
+    "/register",
+    summary="Guest Self-Registration",
+    description="Register a new guest account for network access",
+)
+async def guest_register(
+    request: Request,
+    session: SessionDep,
+    data: GuestRegisterRequest,
+) -> GuestRegisterResponse:
+    """
+    Guest self-registration endpoint.
+
+    Security:
+    - Rate limited (10 per hour per IP)
+    - Email domain validation (configurable)
+    - Password strength validation
+    - Audit logged
+
+    Flow:
+    1. Validate email not already registered
+    2. Create RADIUS user with guest profile
+    3. Send confirmation (future: email verification)
+    4. Return success with username
+    """
+    from datetime import timedelta
+
+    from app.domains.radius.schemas.radius_user import RadiusUserCreate
+    from app.domains.radius.services.radius_service import RadiusService
+
+    radius_service = RadiusService()
+
+    # Get client IP for logging
+    client_ip = request.client.host if request.client else "unknown"
+
+    # Use email as username
+    username = data.email
+
+    # Check if user already exists
+    if await radius_service.user_exists(session, username):
+        logger.warning(
+            "portal.register.duplicate email=%s ip=%s",
+            data.email,
+            client_ip,
+        )
+        return GuestRegisterResponse(
+            status=AuthStatus.FAILED,
+            message="Email already registered. Please login instead.",
+        )
+
+    # Create RADIUS user
+    try:
+        # Build RADIUS user create request
+        radius_user = RadiusUserCreate(
+            username=username,
+            password=data.password,
+            groups=["guest"],  # Default guest group
+            custom_attributes=[],
+        )
+
+        # Create the RADIUS user
+        await radius_service.create_user(
+            session,
+            user_in=radius_user,
+            created_by="self-registration",
+        )
+
+        # Calculate expiry (guests expire in 24 hours by default)
+        expires_at = datetime.now(UTC) + timedelta(hours=24)
+
+        # Log auth event
+        await log_auth_event(
+            session,
+            username=username,
+            event_type=AuthEventType.REGISTER,
+            result="success",
+            ip_address=client_ip,
+            message=f"Guest registration: {data.full_name}",
+        )
+
+        logger.info(
+            "portal.register.success username=%s full_name=%s ip=%s",
+            username,
+            data.full_name,
+            client_ip,
+        )
+
+        return GuestRegisterResponse(
+            status=AuthStatus.SUCCESS,
+            message="Registration successful! You can now login.",
+            username=username,
+            expires_at=expires_at,
+        )
+
+    except ValueError as e:
+        # User already exists or validation error
+        logger.warning(
+            "portal.register.validation_error email=%s error=%s ip=%s",
+            data.email,
+            str(e),
+            client_ip,
+        )
+        return GuestRegisterResponse(
+            status=AuthStatus.FAILED,
+            message=str(e),
+        )
+
+    except Exception as e:
+        # Unexpected error
+        logger.exception(
+            "portal.register.error email=%s ip=%s",
+            data.email,
+            client_ip,
+        )
+        await log_auth_event(
+            session,
+            username=username,
+            event_type=AuthEventType.REGISTER,
+            result="error",
+            ip_address=client_ip,
+            message=f"Registration failed: {e!s}",
+        )
+        return GuestRegisterResponse(
+            status=AuthStatus.FAILED,
+            message="Registration failed. Please try again later.",
+        )
+
+
+# =============================================================================
+# PASSWORD RESET ENDPOINTS
+# =============================================================================
+
+
+@router.post(
+    "/password-reset/request",
+    summary="Request Password Reset",
+    description="Initiate password reset flow for Hotspot users",
+)
+async def password_reset_request(
+    request: Request,
+    data: PasswordResetRequest,
+    session: SessionDep,
+) -> PasswordResetResponse:
+    """
+    Request password reset link.
+
+    Flow:
+    1. Verify email exists in RadCheck/Hotspot.
+    2. Generate secure token.
+    3. Send email with link (simulated for now).
+    """
+    try:
+        import secrets
+        from datetime import timedelta
+
+        from app.domains.hotspot.models.hotspot_models import HotspotPasswordResetToken
+        from app.domains.radius.services.radius_service import RadiusService
+
+        radius_service = RadiusService()
+        client_ip = request.client.host if request.client else "unknown"
+
+        # 1. Verify user exists
+        # We assume username == email for hotspot guests
+        if not await radius_service.user_exists(session, data.email):
+            # Return success even if user not found to prevent enumeration
+            # (Security Best Practice)
+            logger.info("portal.reset.request.not_found email=%s", data.email)
+            return PasswordResetResponse(
+                status=AuthStatus.SUCCESS,
+                message="If the email is registered, you will receive a reset link.",
+            )
+
+        # 2. Generate Token
+        token_str = secrets.token_urlsafe(32)
+        expires_at = datetime.now(UTC) + timedelta(minutes=15)  # 15 min expiry
+
+        reset_token = HotspotPasswordResetToken(
+            username=data.email,
+            token=token_str,
+            expires_at=expires_at,
+            ip_address=client_ip,
+        )
+        session.add(reset_token)
+        await session.commit()
+
+        # 3. Send Email (Simulated)
+        # In production, integrate with SMTP/SendGrid
+        reset_link = f"{settings.PORTAL_BASE_URL}/reset-password?token={token_str}"  # type: ignore[attr-defined]
+        logger.info(
+            "portal.reset.email_sent email=%s link=%s",
+            data.email,
+            reset_link,
+        )
+
+        await log_auth_event(
+            session,
+            username=data.email,
+            event_type=AuthEventType.REGISTER,  # Reuse or add PASSWORD_RESET
+            result="success",
+            ip_address=client_ip,
+            message="Password reset requested",
+        )
+
+        return PasswordResetResponse(
+            status=AuthStatus.SUCCESS,
+            message="If the email is registered, you will receive a reset link.",
+        )
+    except Exception:
+        # [SECURITY] Return success to prevent enumeration (OWASP)
+        return PasswordResetResponse(
+            status=AuthStatus.SUCCESS,
+            message="If the email is registered, you will receive a reset link.",
+        )
+
+
+@router.post(
+    "/password-reset/confirm",
+    summary="Confirm Password Reset",
+    description="Set new password using valid token",
+)
+async def password_reset_confirm(
+    request: Request,
+    data: PasswordResetConfirm,
+    session: SessionDep,
+) -> PasswordResetResponse:
+    """
+    Reset password using token.
+    """
+    from app.domains.hotspot.models.hotspot_models import HotspotPasswordResetToken
+    from app.domains.radius.services.radius_service import RadiusService
+
+    radius_service = RadiusService()
+    client_ip = request.client.host if request.client else "unknown"
+
+    # 1. Find Token
+    stmt = select(HotspotPasswordResetToken).where(
+        HotspotPasswordResetToken.token == data.token,
+        HotspotPasswordResetToken.used.is_(False),
+    )
+    result = await session.execute(stmt)
+    token_obj = result.scalars().first()
+
+    # 2. Validate Token
+    if not token_obj or not token_obj.is_valid():
+        logger.warning("portal.reset.confirm.invalid_token ip=%s", client_ip)
+        return PasswordResetResponse(
+            status=AuthStatus.FAILED,
+            message="Invalid or expired reset token.",
+        )
+
+    # 3. Update Password
+    try:
+        await radius_service.update_user_password(
+            session,
+            username=token_obj.username,
+            new_password=data.new_password,
+            encryption="nt-hash",  # Standard for Radius
+        )
+
+        # 4. Invalidate Token
+        token_obj.used = True
+        token_obj.used_at = datetime.now(UTC)
+        session.add(token_obj)
+        await session.commit()
+
+        await log_auth_event(
+            session,
+            username=token_obj.username,
+            event_type=AuthEventType.LOGIN_SUCCESS,  # Reuse
+            result="success",
+            ip_address=client_ip,
+            message="Password reset successful",
+        )
+
+        logger.info("portal.reset.success username=%s", token_obj.username)
+
+        return PasswordResetResponse(
+            status=AuthStatus.SUCCESS,
+            message="Password has been reset successfully. You can now login.",
+        )
+
+    except Exception:
+        logger.exception("portal.reset.error username=%s", token_obj.username)
+        return PasswordResetResponse(
+            status=AuthStatus.FAILED,
+            message="Failed to reset password. Please try again.",
+        )

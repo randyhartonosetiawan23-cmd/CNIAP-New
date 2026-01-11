@@ -1,0 +1,36 @@
+#!/bin/bash
+set -e
+
+# ==============================================================================
+# CAMPUS NMS - Development Entrypoint (Secure Boot)
+# ==============================================================================
+# 1. Run Migrations (Ensure Schema Exists)
+# 2. Seed Data (Ensure Super Admin Exists)
+# 3. Start Server (Uvicorn with Auto-Reload optional)
+# ==============================================================================
+
+echo "[start-dev] 🚀 Starting Campus NMS Backend (Dev Mode)..."
+export PYTHONUNBUFFERED=1
+
+# NOTE: Dependencies are baked into the Docker image during build.
+# uv sync is NOT run at startup because .venv is built by root in Dockerfile
+# and cannot be modified by the non-root runtime user (nms_api).
+# If you need to add a new dependency, rebuild the image with:
+#   docker compose up -d --build backend
+
+# 2. Database Migrations
+# 2. Database Migrations (Idempotent & Safe)
+echo "[start-dev] 📦 Running Database Migrations..."
+# Run safe migration script that handles 'already exists' errors
+python scripts/safe_migrate.py
+echo "[start-dev] ✅ Migrations Verified."
+
+# 2. Seed Super Admin (using app.core.init_superadmin)
+echo "[start-dev] 👤 Ensuring Super Admin Exists..."
+python -c "import asyncio; from app.core.init_superadmin import ensure_superadmin_exists; asyncio.run(ensure_superadmin_exists())"
+echo "[start-dev] ✅ Super Admin Check Complete."
+
+# 3. Start Application
+echo "[start-dev] 📡 Starting Uvicorn Server..."
+# Using exec to replace shell with uvicorn process (signal handling)
+exec python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 1 --reload

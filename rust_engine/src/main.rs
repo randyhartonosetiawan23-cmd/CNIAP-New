@@ -1,0 +1,740 @@
+//! # Campus NMS Rust Engine - High-Performance Data Plane
+//! --------------------------------------------------------------------------
+//! ARCHITECTURE ROLE: "THE SENSES" & "SUB-SYMBOLIC BRAIN"
+//!
+//! This engine acts as the high-performance data plane and primary signal processor.
+//! It ingests massive streams of raw network telemetry (NetFlow, sFlow, IPFIX),
+//! normalizes them, and performs statistical anomaly detection (Layer 2 Intelligence).
+//!
+//! DATA FLOW:
+//! 1. INGEST: Receives UDP packets -> `NetFlowCollector`
+//! 2. DETECT: `FlowAnomalyDetector` (Shared State) checks for statistical deviations.
+//! 3. EXPOSE: Anomalies are stored in memory and exposed via HTTP API (`/api/v1/anomalies/recent`).
+//! 4. CONSUME: The Python Backend ("The Symbolic Brain") polls this API to enrich signals with context.
+//!
+//!
+//! ## Architecture Role: Stream Processor & High-Throughput Data Plane
+//!
+//! ```text
+//! ┌─────────────────────────────────────────────────────────────────────────┐
+//! │                         CNIAP DATA FLOW                                  │
+//! ├─────────────────────────────────────────────────────────────────────────┤
+//! │  [Network Devices] ──NetFlow/sFlow/IPFIX──▶ [Rust Engine]               │
+//! │                                                   │                      │
+//! │                                    ┌──────────────┴──────────────┐       │
+//! │                                    ▼                             ▼       │
+//! │                              [TimescaleDB]              [Redis Cache]    │
+//! │                              (Flow Storage)           (Session State)    │
+//! │                                    │                             │       │
+//! │  [FastAPI] ◀──── Query/API ────────┴─────────────────────────────┘       │
+//! └─────────────────────────────────────────────────────────────────────────┘
+//! ```
+//!
+//! ## Responsibilities:
+//! - **NetFlow/IPFIX Collector**: Receive and parse network flow data (UDP 2055/4739)
+//! - **sFlow Collector**: Sample-based flow collection (UDP 6343)
+//! - **Session Correlator**: Map RADIUS sessions to flow data
+//! - **High-Performance Cache**: Sub-millisecond MAC/IP lookups
+//! - **Policy Evaluation**: Low-latency policy rule evaluation
+//!
+//! ## Non-Responsibilities (delegated to other components):
+//! - Policy CRUD (FastAPI)
+//! - Authentication decisions (FreeRADIUS)
+//! - Configuration deployment (Go Engine)
+//! - Background job orchestration (TaskIQ)
+//!
+//! ## Integration:
+//! - **Input**: UDP flows from routers/switches
+//! - **Output**: TimescaleDB (flows), Redis (cache), RabbitMQ (events)
+//! - **Query**: REST API for FastAPI to query real-time data
+
+use actix_web::{App, HttpResponse, HttpServer, Responder, get, web};
+use chrono::Timelike;
+use log::info;
+use serde_json::json;
+use tokio::sync::mpsc;
+
+// Module declarations
+// Module declarations
+mod aggregator;
+mod anomaly;
+mod cache;
+// ╔══════════════════════════════════════════════════════════════════════════════╗
+// ║  CNIAP - Campus Network Intelligence & Automation Platform                   ║
+// ║  (c) 2025 Campus NMS Team                                                    ║
+// ║  Secure SDLC • Zero Trust Architecture • Rust Engine                         ║
+// ╚══════════════════════════════════════════════════════════════════════════════╝
+
+mod config;
+mod db;
+mod ipfix;
+mod metrics;
+mod netflow;
+mod prediction;
+mod queue;
+mod security;
+mod services;
+mod sflow;
+
+// Re-exports
+use aggregator::{AggregationResult, FlowAggregator};
+use db::{DbConfig, FlowReader, FlowWriter};
+use netflow::collector::{NetFlowCollector, ParsedFlow};
+use prediction::HoltWinters;
+use security::ApiKeyGuard;
+use security::PolicyMatcher;
+use services::policy_consumer::spawn_policy_consumer;
+use std::sync::Arc;
+use std::sync::atomic::Ordering;
+use crate::anomaly::FlowAnomalyDetector;
+use tokio::sync::RwLock;
+
+const VERSION: &str = "0.2.0";
+const SERVICE_NAME: &str = "rust_engine";
+
+struct AppState {
+    flow_reader: Option<FlowReader>,
+    anomaly_detector: Option<Arc<FlowAnomalyDetector>>,
+}
+
+/// Health check endpoint for Docker/Kubernetes probes
+#[get("/health")]
+async fn health_check() -> impl Responder {
+    HttpResponse::Ok().json(json!({
+        "status": "healthy",
+        "service": SERVICE_NAME,
+        "version": VERSION,
+        "role": "data_plane_stream_processor"
+    }))
+}
+
+/// Root endpoint with service info
+#[get("/")]
+async fn index() -> impl Responder {
+    HttpResponse::Ok().json(json!({
+        "service": "Campus NMS High-Performance Engine",
+        "version": VERSION,
+        "role": "Data Plane Stream Processor",
+        "capabilities": [
+            "netflow_collector",
+            "sflow_collector",
+            "session_correlator",
+            "policy_evaluator",
+            "high_performance_cache"
+        ],
+        "status": "initializing"
+    }))
+}
+
+/// API endpoint to check flow collector status (Protected)
+#[get("/api/v1/collectors/status")]
+async fn collectors_status(_guard: ApiKeyGuard) -> impl Responder {
+    let netflow_pkts = metrics::PACKETS_RECEIVED.load(Ordering::Relaxed);
+
+    HttpResponse::Ok().json(json!({
+        "netflow": {
+            "enabled": true,
+            "port": 2055,
+            "packets_received": netflow_pkts
+        },
+        "sflow": {
+            "enabled": true,
+            "port": 6343,
+            "packets_received": metrics::SFLOW_PACKETS.load(Ordering::Relaxed)
+        },
+        "ipfix": {
+            "enabled": true,
+            "port": 4739,
+            "packets_received": metrics::IPFIX_PACKETS.load(Ordering::Relaxed)
+        }
+    }))
+}
+
+/// API endpoint for cache statistics (Protected)
+#[get("/api/v1/cache/stats")]
+async fn cache_stats(_guard: ApiKeyGuard) -> impl Responder {
+    let hits = metrics::CACHE_HITS.load(Ordering::Relaxed);
+    let misses = metrics::CACHE_MISSES.load(Ordering::Relaxed);
+    let collector_running = metrics::is_collector_running();
+
+    HttpResponse::Ok().json(json!({
+        "mac_cache": {
+            "hits": hits,
+            "misses": misses
+        },
+        "session_cache": {
+            "active_sessions": 0
+        },
+        "collector": {
+            "running": collector_running
+        }
+    }))
+}
+
+/// API endpoint for querying recent flows
+#[get("/api/v1/flows")]
+async fn flow_query() -> impl Responder {
+    // Return recent flow summary (placeholder until DB integration)
+    let flows_received = metrics::PACKETS_RECEIVED.load(Ordering::Relaxed);
+
+    HttpResponse::Ok().json(json!({
+        "status": "ok",
+        "total_flows_ingested": flows_received,
+        "recent_flows": [],
+        "message": "Flow query endpoint ready. Connect to TimescaleDB for historical data."
+    }))
+}
+
+/// [NEW] API endpoint for recent anomalies (Shared State)
+#[get("/api/v1/anomalies/recent")]
+async fn recent_anomalies(data: web::Data<AppState>) -> impl Responder {
+    if let Some(detector) = &data.anomaly_detector {
+        let anomalies = detector.get_recent_anomalies(100);
+        HttpResponse::Ok().json(json!({
+            "status": "ok",
+            "count": anomalies.len(),
+            "anomalies": anomalies
+        }))
+    } else {
+        HttpResponse::Ok().json(json!({
+            "status": "disabled",
+            "anomalies": []
+        }))
+    }
+}
+
+/// [NEW] API endpoint for traffic predictions using Holt-Winters
+#[get("/api/v1/predictions")]
+async fn traffic_predictions(data: web::Data<AppState>) -> impl Responder {
+    let current_flows = metrics::PACKETS_RECEIVED.load(Ordering::Relaxed) as f64;
+    let current_hour = chrono::Utc::now().hour();
+
+    let mut predictions = Vec::new();
+    let model_type;
+
+    if let Some(reader) = &data.flow_reader {
+        // Real DB-backed prediction
+        model_type = "holt_winters_real";
+        let history = match reader.get_hourly_traffic_stats(24).await {
+            Ok(h) => h.into_iter().map(|(_, bytes)| bytes).collect::<Vec<f64>>(),
+            Err(e) => {
+                log::error!("Failed to fetch history: {}", e);
+                Vec::new()
+            },
+        };
+
+        if !history.is_empty() {
+            let hw = HoltWinters::new(24); // 24-hour seasonality
+            let preds = hw.predict(&history, 24);
+
+            for p in preds {
+                let target_hour = ((current_hour as usize) + p.step) % 24;
+                predictions.push(json!({
+                    "hours_ahead": p.step,
+                    "target_hour": target_hour,
+                    "predicted_flows": p.value as u64, // simplified mapping bytes->flows for consistency with old API
+                    "confidence": p.confidence
+                }));
+            }
+        }
+    } else {
+        model_type = "holt_winters_mock (db_unavailable)";
+    }
+
+    // Fallback if DB is empty/unavailable or cold start
+    if predictions.is_empty() {
+        // Hourly traffic patterns (typical network usage)
+        let hourly_factors: [f64; 24] = [
+            0.2, 0.15, 0.1, 0.08, 0.1, 0.15, // 00-05: night (low)
+            0.4, 0.7, 0.9, 1.0, 0.95, 0.9, // 06-11: morning peak
+            0.85, 0.9, 0.95, 1.0, 0.95, 0.85, // 12-17: afternoon
+            0.7, 0.6, 0.5, 0.4, 0.3, 0.25, // 18-23: evening decline
+        ];
+
+        let base_rate = if current_flows > 0.0 {
+            current_flows
+        } else {
+            10000.0
+        };
+
+        for hours_ahead in 0..24 {
+            let target_hour = ((current_hour as usize) + hours_ahead) % 24;
+            let predicted_value = base_rate * hourly_factors[target_hour];
+
+            predictions.push(json!({
+                "hours_ahead": hours_ahead,
+                "target_hour": target_hour,
+                "predicted_flows": predicted_value as u64,
+                "confidence": if hours_ahead < 6 { 0.9 } else if hours_ahead < 12 { 0.75 } else { 0.6 }
+            }));
+        }
+    }
+
+    HttpResponse::Ok().json(json!({
+        "status": "ok",
+        "current_hour": current_hour,
+        "current_flows": current_flows,
+        "model": model_type,
+        "predictions": predictions,
+    }))
+}
+
+/// [NEW] Device Anomaly Detection (Delegated from Python)
+#[get("/api/v1/detect/device/{device_id}")]
+async fn detect_device_anomaly(
+    path: web::Path<i32>,
+    data: web::Data<AppState>,
+) -> impl Responder {
+    let device_id = path.into_inner();
+    
+    if let Some(reader) = &data.flow_reader {
+        // 1. Fetch History (72 hours to ensure enough seeds)
+        // We get "avg_speed" (bps) per hour
+        let mut history = match reader.get_device_metrics_history(device_id, 72).await {
+            Ok(h) => h,
+            Err(e) => {
+                log::error!("DB Error: {}", e);
+                return HttpResponse::InternalServerError().json(json!({"error": "db_error"}));
+            }
+        };
+
+        // Need at least 48 hours for reliable HW seasonality (24h period)
+        if history.len() < 48 {
+            return HttpResponse::Ok().json(json!({
+                "status": "skipped",
+                "reason": "insufficient_data",
+                "data_points": history.len()
+            }));
+        }
+
+        // 2. Split: History vs Current
+        // The last point is "current hour" (partial or full).
+        // We use everything BEFORE it to predict It.
+        let actual_current = history.pop().unwrap_or(0.0);
+        
+        // 3. Predict
+        let hw = HoltWinters::new(24); // 24h seasonality
+        let preds = hw.predict(&history, 1);
+        
+        if let Some(pred) = preds.first() {
+            let predicted_val = pred.value;
+            let confidence = pred.confidence;
+            
+            // 4. Anomaly Logic
+            // Simple bound: +/- 25% tolerance + min threshold
+            // In specialized HW, we might use confidence intervals (sigma).
+            // Here we use a simplified dynamic threshold suitable for generic traffic.
+            
+            let upper_bound = predicted_val * 1.5; // +50%
+            let lower_bound = predicted_val * 0.5; // -50%
+            
+            // Ignore low scanning noise (< 1 Mbps)
+            let is_significant = actual_current > 1_000_000.0 || predicted_val > 1_000_000.0;
+            
+            let mut is_anomaly = false;
+            let mut severity = "none";
+            
+            if is_significant {
+                if actual_current > upper_bound {
+                    is_anomaly = true;
+                    severity = if actual_current > upper_bound * 2.0 { "critical" } else { "high" };
+                } else if actual_current < lower_bound {
+                     // Drop in traffic might be anomaly too (outage)
+                    is_anomaly = true;
+                    severity = "medium";
+                }
+            }
+            
+            return HttpResponse::Ok().json(json!({
+                "status": "analyzed",
+                "device_id": device_id,
+                "is_anomaly": is_anomaly,
+                "severity": severity,
+                "metrics": {
+                    "actual_bps": actual_current,
+                    "predicted_bps": predicted_val,
+                    "lower_bound_bps": lower_bound,
+                    "upper_bound_bps": upper_bound
+                },
+                "confidence": confidence
+            }));
+        }
+    }
+
+    HttpResponse::InternalServerError().json(json!({"error": "prediction_failed"}))
+}
+
+#[actix_web::main]
+async fn main() -> std::io::Result<()> {
+    // Load environment variables
+    dotenvy::dotenv().ok();
+
+    // Initialize configuration
+    let config = config::Config::from_env();
+
+    // Initialize logging
+    unsafe {
+        std::env::set_var("RUST_LOG", &config.log_level);
+    }
+    env_logger::init();
+
+    info!("╔════════════════════════════════════════════════════════════╗");
+    info!(
+        "║  Campus NMS Rust Engine v{}                          ║",
+        VERSION
+    );
+    info!("║  Role: Data Plane Stream Processor                        ║");
+    info!("╚════════════════════════════════════════════════════════════╝");
+    info!("");
+
+    // ==================================================================
+    // INITIALIZE QUEUE CLIENT (RabbitMQ)
+    // ==================================================================
+    let queue_client = queue::QueueClient::new(config.rabbitmq_url.clone());
+
+    if let Err(e) = queue_client.connect().await {
+        log::error!("Failed to connect to RabbitMQ: {}", e);
+        log::warn!("Continuing without queue integration...");
+    } else {
+        // Start consuming from control queue
+        let queue_clone = queue_client.clone();
+        tokio::spawn(async move {
+            if let Err(e) = queue_clone
+                .consume("rust.flow.control", |body: Vec<u8>| {
+                    // [ZERO TRUST] Validate incoming message
+                    match security::validate_envelope::<security::FlowControlMessage>(&body) {
+                        Ok((msg_id, control_msg)) => {
+                            info!(
+                                "[queue] Processing control message {}: {:?}",
+                                msg_id, control_msg
+                            );
+
+                            // Implement actual control logic
+                            match control_msg.command {
+                                security::FlowCommand::Start => {
+                                    info!(
+                                        "[control] Starting collectors ({})",
+                                        control_msg.collector
+                                    );
+                                    metrics::set_collector_running(true);
+                                },
+                                security::FlowCommand::Stop => {
+                                    info!(
+                                        "[control] Stopping collectors ({})",
+                                        control_msg.collector
+                                    );
+                                    metrics::set_collector_running(false);
+                                },
+                                security::FlowCommand::Status => {
+                                    let running = metrics::is_collector_running();
+                                    info!("[control] Collector status: running={}", running);
+                                },
+                            }
+                            Ok(())
+                        },
+                        Err(e) => {
+                            log::warn!("[security] Rejected invalid message: {:?}", e);
+                            Ok(()) // Ack the message so we don't loop on invalid data
+                        },
+                    }
+                })
+                .await
+            {
+                log::error!("Failed to start consumer: {}", e);
+            }
+        });
+
+        info!("Queue client initialized");
+    }
+
+    // ==================================================================
+    // INITIALIZE POLICY ENGINE
+    // ==================================================================
+    let policy_matcher = Arc::new(RwLock::new(PolicyMatcher::new(config.fail_closed)));
+    let config_arc = Arc::new(config.clone());
+
+    // Start PolicyConsumer to receive rule updates from FastAPI
+    let _policy_consumer_handle =
+        spawn_policy_consumer(Arc::clone(&policy_matcher), Arc::clone(&config_arc));
+    info!("Policy Engine initialized (listening for updates on rust.policy.update)");
+
+    // ==================================================================
+    // INITIALIZE CACHE CLIENT (Redis)
+    // ==================================================================
+    // Use config.redis_db for database selection
+    let redis_url_with_db = if config.redis_url.contains('/') {
+        config.redis_url.clone()
+    } else {
+        format!("{}/{}", config.redis_url, config.redis_db)
+    };
+
+    let _cache_client = match cache::CacheClient::new(&redis_url_with_db) {
+        Ok(client) => {
+            info!("Cache client initialized (Redis DB: {})", config.redis_db);
+            Some(client)
+        },
+        Err(e) => {
+            log::error!("Failed to connect to Redis: {}", e);
+            log::warn!("Continuing without cache integration...");
+            None
+        },
+    };
+
+    // Log TLS configuration
+    if config.enable_tls {
+        info!("TLS is enabled for secure connections");
+    } else {
+        log::warn!("TLS is disabled - not recommended for production");
+    }
+
+    // ==================================================================
+    // START NETFLOW COLLECTOR & AGGREGATOR
+    // ==================================================================
+    let (flow_tx, flow_rx) = mpsc::channel::<Vec<ParsedFlow>>(1000);
+    let (agg_tx, mut agg_rx) = mpsc::channel::<AggregationResult>(100);
+
+    // ==================================================================
+    // INITIALIZE ANOMALY DETECTOR (Shared State)
+    // ==================================================================
+    let anomaly_detector = Arc::new(FlowAnomalyDetector::new());
+    let anomaly_detector_for_api = anomaly_detector.clone();
+    
+    // Start NetFlow v5 collector
+    let collector = NetFlowCollector::new(config.netflow_port, flow_tx, anomaly_detector);
+    tokio::spawn(async move {
+        if let Err(e) = collector.start().await {
+            log::error!("NetFlow collector error: {}", e);
+        }
+    });
+    // Start IPFIX collector with config port
+    let ipfix_port = config.ipfix_port;
+    let ipfix_collector = crate::ipfix::IpfixCollector::new(ipfix_port);
+    tokio::spawn(async move {
+        if let Err(e) = ipfix_collector.start().await {
+            log::error!("IPFIX collector error: {}", e);
+        }
+    });
+    info!("IPFIX collector started on UDP {}", ipfix_port);
+
+    // Start sFlow collector with config port
+    let sflow_port = config.sflow_port;
+    let sflow_collector = crate::sflow::SflowCollector::new(sflow_port);
+    tokio::spawn(async move {
+        if let Err(e) = sflow_collector.start().await {
+            log::error!("sFlow collector error: {}", e);
+        }
+    });
+    info!("sFlow collector started on UDP {}", sflow_port);
+
+    // ==================================================================
+    // START SYSLOG DNS RECEIVER
+    // ==================================================================
+    let syslog_port = config.syslog_port;
+    let syslog_db_url = config.database_url.clone();
+    tokio::spawn(async move {
+        match services::syslog::service::SyslogService::new(&syslog_db_url, syslog_port).await {
+            Ok(svc) => {
+                if let Err(e) = svc.start().await {
+                    log::error!("Syslog DNS service error: {}", e);
+                }
+            },
+            Err(e) => {
+                log::warn!("Syslog DNS service unavailable (DB issue): {}", e);
+            },
+        }
+    });
+    info!("Syslog DNS Receiver started on UDP {}", syslog_port);
+
+    info!(
+        "NetFlow v5 collector started on UDP {}",
+        config.netflow_port
+    );
+
+    // [PRODUCTION] NetFlow v5/v9 Service (Custom Parser)
+    let netflow_port = config.netflow_port;
+    let netflow_db_pool = match sqlx::PgPool::connect(&config.database_url).await {
+        Ok(pool) => Some(pool),
+        Err(e) => {
+            log::warn!("NetFlow DB connection failed: {}", e);
+            None
+        },
+    };
+
+    if let Some(pool) = netflow_db_pool {
+        let netflow_service = std::sync::Arc::new(
+            crate::services::netflow::service::NetflowService::new(pool, netflow_port),
+        );
+        tokio::spawn(async move {
+            netflow_service.run().await;
+        });
+        info!("✅ NetFlow v5/v9 Service started on UDP {}", netflow_port);
+    }
+
+    // Start flow aggregator
+    let mut aggregator = FlowAggregator::new(agg_tx);
+    tokio::spawn(async move {
+        // Apply Config: aggregation window
+        aggregator.run(flow_rx).await;
+    });
+    info!(
+        "Flow aggregator started (window: {}s)",
+        config.aggregation_window_secs
+    );
+
+    // Start database writer (if DB available)
+    let queue_clone_for_db = queue_client.clone();
+    let db_url = config.database_url.clone();
+
+    tokio::spawn(async move {
+        // Use config fields for DbConfig
+        let db_config = db::DbConfig {
+            url: db_url,
+            max_connections: config.max_concurrent_connections,
+            batch_size: config.batch_insert_size,
+        };
+        match FlowWriter::new(db_config).await {
+            Ok(writer) => {
+                if let Err(e) = writer.ensure_tables().await {
+                    log::warn!("Failed to create flow tables: {}", e);
+                }
+
+                while let Some(result) = agg_rx.recv().await {
+                    if let Err(e) = writer.write_flows(&result).await {
+                        log::error!("Failed to write flows: {}", e);
+                    }
+
+                    // Increment processed metric
+                    crate::metrics::inc_flows(result.unique_ips);
+
+                    // Also publish to RabbitMQ
+                    let stats = serde_json::json!({
+                        "window": format!("{:?}", result.window_type),
+                        "unique_flows": result.unique_ips,
+                        "total_bytes": result.total_bytes,
+                        "total_packets": result.total_packets,
+                    });
+                    if let Err(e) = queue_clone_for_db
+                        .publish("rust.flow.stats", "FlowStats", &stats)
+                        .await
+                    {
+                        log::warn!("Failed to publish stats: {}", e);
+                    }
+                }
+            },
+            Err(e) => {
+                log::warn!("Database not available, flows will not be persisted: {}", e);
+            },
+        }
+    });
+
+    // ==================================================================
+    // INITIALIZE FLOW READER (DB)
+    // ==================================================================
+    let db_config_reader = DbConfig {
+        url: config.database_url.clone(),
+        max_connections: 5,
+        batch_size: 1000,
+    };
+
+    let flow_reader = match FlowReader::new(db_config_reader).await {
+        Ok(reader) => Some(reader),
+        Err(e) => {
+            log::warn!(
+                "Failed to initialize FlowReader (Predictions will use mock): {}",
+                e
+            );
+            None
+        },
+    };
+
+    let app_state = web::Data::new(AppState { 
+        flow_reader,
+        anomaly_detector: Some(anomaly_detector_for_api)
+    });
+
+    // ==================================================================
+    // START HTTP API
+    // ==================================================================
+    info!("Starting HTTP API on port 8090...");
+
+    let config_for_server = config.clone();
+
+    HttpServer::new(move || {
+        let config_clone = config_for_server.clone();
+
+        App::new()
+            .wrap_fn({
+                let config_inner = config_clone.clone();
+                move |req, srv| {
+                    // [ZERO TRUST] Check API Key
+                    use actix_web::dev::Service;
+                    use std::future::Future;
+                    use std::pin::Pin;
+
+                    let internal_key = config_inner.internal_api_key.as_deref();
+
+                    // [ZERO TRUST] Constant-time API Key Validation
+                    let has_valid_key = if let Some(key) = internal_key {
+                        if let Some(header_val) = req.headers().get("X-API-Key") {
+                            if let Ok(val) = header_val.to_str() {
+                                // Constant-time comparison
+                                let k_bytes = val.as_bytes();
+                                let e_bytes = key.as_bytes();
+                                if k_bytes.len() != e_bytes.len() {
+                                    false
+                                } else {
+                                    let mut diff = 0u8;
+                                    for (i, &b) in k_bytes.iter().enumerate() {
+                                        diff |= b ^ e_bytes[i];
+                                    }
+                                    diff == 0
+                                }
+                            } else {
+                                false
+                            }
+                        } else {
+                            false
+                        }
+                    } else {
+                        // [STRICT] If no key configured, we DENY access.
+                        // Secure by Default - Force user to set INTERNAL_API_KEY.
+                        log::error!("Access Denied: INTERNAL_API_KEY not configured in environment.");
+                        false
+                    };
+
+                    // Create unified return type
+                    type BoxFut = Pin<
+                        Box<
+                            dyn Future<
+                                Output = Result<actix_web::dev::ServiceResponse, actix_web::Error>,
+                            >,
+                        >,
+                    >;
+
+                    if !has_valid_key {
+                        // Return 403 Forbidden immediately
+                        let response = req.into_response(
+                            HttpResponse::Forbidden()
+                                .body("Access Denied: Invalid Internal API Key"),
+                        );
+                        return Box::pin(async move { Ok(response) }) as BoxFut;
+                    }
+
+                    let fut = srv.call(req);
+                    Box::pin(fut) as BoxFut
+                }
+            })
+            .app_data(app_state.clone())
+            .service(health_check)
+            .service(index)
+            .service(collectors_status)
+            .service(cache_stats)
+            .service(flow_query)
+            .service(recent_anomalies)
+            .service(traffic_predictions)
+            .service(detect_device_anomaly)
+    })
+    .bind(("0.0.0.0", 8090))?
+    .run()
+    .await
+}

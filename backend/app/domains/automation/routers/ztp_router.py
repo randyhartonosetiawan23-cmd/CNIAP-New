@@ -1,0 +1,84 @@
+from typing import Annotated
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.db.session import get_session
+from app.domains.automation.models.ztp_model import (
+    ZtpProfile,
+    ZtpProfileCreate,
+    ZtpProfileUpdate,
+)
+from app.domains.automation.services.ztp_service import ztp_service
+
+router = APIRouter()
+
+
+@router.get("/", response_model=list[ZtpProfile])
+async def list_ztp_profiles(
+    session: Annotated[AsyncSession, Depends(get_session)],
+    skip: int = 0,
+    limit: int = 100,
+):
+    """
+    List all ZTP profiles.
+    """
+    return await ztp_service.get_all(session, skip, limit)
+
+
+@router.post("/", response_model=ZtpProfile)
+async def create_ztp_profile(
+    profile_in: ZtpProfileCreate, session: Annotated[AsyncSession, Depends(get_session)]
+):
+    """
+    Create a new ZTP profile.
+    """
+    # Check if exists
+    existing = await ztp_service.get_by_mac(session, profile_in.mac_address)
+    if existing:
+        raise HTTPException(
+            status_code=400, detail="ZTP Profile with this MAC address already exists"
+        )
+    return await ztp_service.create(session, profile_in)
+
+
+@router.get("/{profile_id}", response_model=ZtpProfile)
+async def get_ztp_profile(
+    profile_id: UUID, session: Annotated[AsyncSession, Depends(get_session)]
+):
+    """
+    Get a specific ZTP profile.
+    """
+    profile = await ztp_service.get_by_id(session, profile_id)
+    if not profile:
+        raise HTTPException(status_code=404, detail="ZTP Profile not found")
+    return profile
+
+
+@router.put("/{profile_id}", response_model=ZtpProfile)
+async def update_ztp_profile(
+    profile_id: UUID,
+    profile_in: ZtpProfileUpdate,
+    session: Annotated[AsyncSession, Depends(get_session)],
+):
+    """
+    Update a ZTP profile.
+    """
+    updated = await ztp_service.update(session, profile_id, profile_in)
+    if not updated:
+        raise HTTPException(status_code=404, detail="ZTP Profile not found")
+    return updated
+
+
+@router.delete("/{profile_id}")
+async def delete_ztp_profile(
+    profile_id: UUID, session: Annotated[AsyncSession, Depends(get_session)]
+):
+    """
+    Delete a ZTP profile.
+    """
+    success = await ztp_service.delete(session, profile_id)
+    if not success:
+        raise HTTPException(status_code=404, detail="ZTP Profile not found")
+    return {"status": "deleted"}

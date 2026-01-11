@@ -1,0 +1,33 @@
+{% extends "reports/base_report.html" %}
+
+{% block title %}Network Capacity Report{% endblock %}
+{% block header_title %}Network Capacity Report{% endblock %}
+
+{% block content %}
+<div class="summary-box" style="border-left-color: #8e44ad;">
+    <h3>Capacity Planning</h3>
+    <p>Trend analysis of network utilization to assist in infrastructure scaling and capacity planning.</p>
+</div>
+
+<h2>Daily Utilization Trends</h2>
+<table>
+    <thead>
+        <tr>
+            <th>Date</th>
+            <th>Total Sessions</th>
+            <th>Unique Users</th>
+            <th>Total Traffic (GB)</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for row in data %}
+        <tr>
+            <td>{{ row.date }}</td>
+            <td>{{ row.sessions }}</td>
+            <td>{{ row.users }}</td>
+            <td>{{ row.traffic_gb }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

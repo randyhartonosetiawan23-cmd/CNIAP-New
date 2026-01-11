@@ -1,0 +1,28 @@
+# rustfmt configuration (Stable features only)
+# https://rust-lang.github.io/rustfmt/
+
+# Use stable features only
+edition = "2021"
+
+# Line width
+max_width = 100
+
+# Use spaces
+tab_spaces = 4
+hard_tabs = false
+
+# Imports (stable options only)
+reorder_imports = true
+reorder_modules = true
+
+# Formatting
+newline_style = "Unix"
+use_small_heuristics = "Default"
+
+# Match
+match_block_trailing_comma = true
+match_arm_leading_pipes = "Never"
+
+# Use field shorthand
+use_field_init_shorthand = true
+use_try_shorthand = true

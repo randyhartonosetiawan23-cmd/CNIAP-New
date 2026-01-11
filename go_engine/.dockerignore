@@ -1,0 +1,38 @@
+# ==============================================================================
+# GO ENGINE .dockerignore (Production Build)
+# ==============================================================================
+
+# 1. Build Output (will be built in Docker)
+/main
+*.exe
+*.test
+*.out
+
+# 2. Version Control & IDE
+.git
+.gitignore
+.vscode/
+.idea/
+*.swp
+
+# 3. Environment Variables
+.env
+.env.*
+
+# 4. Testing (NOT needed in production image)
+*_test.go
+testdata/
+coverage.out
+coverage.html
+
+# 5. Documentation
+README.md
+docs/
+
+# 6. Docker Config (avoid recursion)
+Dockerfile
+docker-compose*.yml
+
+# 7. OS Files
+.DS_Store
+Thumbs.db

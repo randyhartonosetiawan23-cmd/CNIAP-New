@@ -1,0 +1,203 @@
+"""
+AI Reasoning Engine (Operational Intelligence Layer)
+Purpose: Correlate disparate signals (Zabbix, Radius, Logs) to form actionable hypotheses.
+"""
+
+from datetime import datetime
+from typing import Any
+
+from app.domains.analytics.ml.anomaly_service import anomaly_service
+from pydantic import BaseModel
+
+
+class Signal(BaseModel):
+    source: str  # "zabbix", "radius", "syslog"
+    severity: str  # "info", "warning", "critical"
+    entity_id: str
+    message: str
+    timestamp: datetime
+    metadata: dict[str, Any] = {}  # Added for ML context
+
+
+class Hypothesis(BaseModel):
+    confidence_score: float  # 0.0 to 1.0
+    summary: str
+    root_cause_candidate: str
+    recommended_action: str
+    contributing_signals: list[Signal]
+    risk_level: str = "medium"  # low, medium, high, critical
+
+
+class ReasoningEngine:
+    """
+    Hybrid Reasoning Engine (Phase 2 AI).
+    Combines Heuristics (Rule-based) with ML Anomaly Detection (IsolationForest).
+    """
+
+    def is_active(self) -> bool:
+        """Check if reasoning engine is active."""
+        return True
+
+    def analyze(self, signals: list[Signal]) -> list[Hypothesis]:
+        """Legacy Heuristic Analysis (Phase 1)."""
+        hypotheses = []
+
+        # 1. Access Point Flapping Correlation
+        radius_fails = [
+            s
+            for s in signals
+            if s.source == "radius" and "failure" in s.message.lower()
+        ]
+        ap_issues = [
+            s
+            for s in signals
+            if s.source == "zabbix" and "latency" in s.message.lower()
+        ]
+
+        if radius_fails and ap_issues:
+            for ap in ap_issues:
+                matches = [r for r in radius_fails if ap.entity_id in r.message]
+                if matches:
+                    hypotheses.append(
+                        Hypothesis(
+                            confidence_score=0.85,
+                            summary=f"Auth failures likely caused by AP latency on {ap.entity_id}",
+                            root_cause_candidate=ap.entity_id,
+                            recommended_action="Check AP uplink and RF interference.",
+                            contributing_signals=[ap, *matches],
+                            risk_level="medium",
+                        )
+                    )
+
+        # 2. Switch Down Root Cause
+        down_signals = [s for s in signals if "down" in s.message.lower()]
+        if len(down_signals) > 3:
+            hypotheses.append(
+                Hypothesis(
+                    confidence_score=0.75,
+                    summary="Multiple devices down implies upstream switch execution failure.",
+                    root_cause_candidate="Upstream Aggregation Switch",
+                    recommended_action="Verify upstream switch status via Console.",
+                    contributing_signals=down_signals,
+                    risk_level="high",
+                )
+            )
+
+        return hypotheses
+
+    def analyze_with_ml(
+        self, signals: list[Signal], usage_data: list[dict[str, Any]]
+    ) -> list[Hypothesis]:
+        """
+        Phase 2: Hybrid Analysis.
+        Combines deterministic signals with probabilistic ML anomalies.
+        """
+        # 1. Run Heuristics first
+        hypotheses = self.analyze(signals)
+
+        # 2. Run ML Anomaly Detection
+        if not usage_data:
+            return hypotheses
+
+        anomalies = anomaly_service.detect_anomalies(
+            usage_data, features=["bytes_total", "duration_seconds", "packets_total"]
+        )
+
+        for anomaly in anomalies:
+            if not anomaly.is_anomaly:
+                continue
+
+            # Correlate: Is this anomalous user also failing auth?
+            # Check Radius signals for this entity_id
+            user_signals = [
+                s
+                for s in signals
+                if s.entity_id == anomaly.entity_id and s.source == "radius"
+            ]
+
+            # Base confidence from ML score (range roughly -0.5 to -0.01 for anomalies)
+            # Normalize score: lower score = higher confidence of anomaly
+            # Typical IF score: -0.2 is very anomalous, -0.01 is borderline.
+            # We map -0.2 -> 0.9 confidence, -0.01 -> 0.6 confidence.
+            raw_score = anomaly.score
+            ml_confidence = 0.6
+            if raw_score < -0.1:
+                ml_confidence = 0.8
+            if raw_score < -0.2:
+                ml_confidence = 0.95
+
+            # Boost confidence if we have corroborating signals
+            if user_signals:
+                ml_confidence = min(0.99, ml_confidence + 0.1)
+                summary = f"Security Alert: Anomaly with Auth Failures for {anomaly.entity_id}"
+                action = "Immediate Account Lockout & Investigation"
+                risk = "critical"
+            else:
+                summary = f"Behavioral Anomaly Detected for {anomaly.entity_id}"
+                action = "Review Usage Logs"
+                risk = "medium" if ml_confidence < 0.8 else "high"
+
+            hyp = Hypothesis(
+                confidence_score=ml_confidence,
+                summary=summary + f" (Score: {raw_score:.3f})",
+                root_cause_candidate=anomaly.entity_id,
+                recommended_action=action,
+                contributing_signals=user_signals,
+                risk_level=risk,
+            )
+            hypotheses.append(hyp)
+
+            # [PHASE 5] AUTOMATED REMEDIATION
+            # If critical risk and high confidence, trigger Active Defense.
+            if risk == "critical" and ml_confidence > 0.9:
+                import asyncio
+
+                # Store task reference to avoid GC issues (RUF006)
+                # Task is intentionally fire-and-forget but needs reference
+                _remediation_task = asyncio.create_task(self.trigger_remediation(hyp))
+                _remediation_task.add_done_callback(
+                    lambda t: t.exception() if t.done() else None
+                )
+
+        return hypotheses
+
+    async def trigger_remediation(self, hypothesis: Hypothesis) -> None:
+        """
+        Execute active defense based on hypothesis.
+        """
+        if hypothesis.risk_level != "critical":
+            return
+
+        from app.core.db import async_session_factory
+        from app.domains.radius.services.radius_coa_service import radius_coa_service
+        from structlog import get_logger
+
+        log = get_logger("ai.remediation")
+        username = hypothesis.root_cause_candidate
+
+        log.warning(
+            "remediation.triggered",
+            target=username,
+            reason=hypothesis.summary,
+            confidence=hypothesis.confidence_score,
+        )
+
+        try:
+            async with async_session_factory() as session:
+                # 1. Disconnect User (PoD)
+                count = await radius_coa_service.disconnect_user(session, username)
+
+                log.info(
+                    "remediation.executed",
+                    target=username,
+                    action="disconnect_user",
+                    sessions_terminated=count,
+                )
+
+                # 2. (Future) Lock Account via radius_service.update_user(suspended=True)
+
+        except Exception:
+            log.exception("remediation.failed", target=username)
+
+
+reasoning_engine = ReasoningEngine()

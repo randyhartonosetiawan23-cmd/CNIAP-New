@@ -1,0 +1,41 @@
+# Clippy configuration for Rust engine
+# https://doc.rust-lang.org/clippy/
+
+# Note: clippy.toml only supports direct key-value pairs
+# The [lints.clippy] section should be in Cargo.toml
+
+# MSRV for lint compatibility
+msrv = "1.75"
+
+# Cognitive complexity threshold
+cognitive-complexity-threshold = 30
+
+# Type complexity threshold
+type-complexity-threshold = 350
+
+# Too many arguments threshold
+too-many-arguments-threshold = 8
+
+# Too many lines threshold
+too-many-lines-threshold = 150
+
+# Struct field name threshold
+struct-field-name-threshold = 3
+
+# Large enum variant size threshold
+enum-variant-size-threshold = 200
+
+# Single char binding names threshold
+single-char-binding-names-threshold = 5
+
+# Trivial copy size limit
+trivial-copy-size-limit = 16
+
+# Pass by value size limit
+pass-by-value-size-limit = 256
+
+# Allow these print macros in certain modules
+allow-print-in-tests = true
+
+# Disallow dangerous patterns
+arithmetic-side-effects-allowed = []

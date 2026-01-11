@@ -1,0 +1,28 @@
+# ==============================================================================
+# RUST ENGINE .dockerignore (Secure SDLC)
+# ==============================================================================
+
+# 1. Version Control
+.git
+.gitignore
+
+# 2. Build Artifacts (Local target folder is huge)
+target/
+
+# 3. Environment Variables (CRITICAL)
+.env
+.env.*
+*.env
+
+# 4. IDE & Editor
+.vscode/
+.idea/
+*.swp
+
+# 5. Docker & Config
+Dockerfile
+docker-compose*.yml
+
+# 6. Testing (NOT needed in production image)
+tests/
+*.test

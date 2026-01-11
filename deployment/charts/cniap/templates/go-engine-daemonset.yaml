@@ -1,0 +1,47 @@
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: {{ include "cniap.fullname" . }}-go-engine
+  labels:
+    {{- include "cniap.labels" . | nindent 4 }}
+    app.kubernetes.io/component: go-engine
+spec:
+  selector:
+    matchLabels:
+      {{- include "cniap.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: go-engine
+  template:
+    metadata:
+      labels:
+        {{- include "cniap.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: go-engine
+    spec:
+      hostNetwork: {{ .Values.goEngine.hostNetwork }}
+      dnsPolicy: ClusterFirstWithHostNet
+      imagePullSecrets:
+        {{- toYaml .Values.imagePullSecrets | nindent 8 }}
+      containers:
+        - name: go-engine
+          image: "{{ .Values.goEngine.image.repository }}:{{ .Values.goEngine.image.tag }}"
+          imagePullPolicy: {{ .Values.goEngine.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+            # SNMP Trap
+            - name: snmp-trap
+              containerPort: 162
+              protocol: UDP
+            # DHCP (if acting as server/relay)
+            - name: dhcp
+              containerPort: 67
+              protocol: UDP
+          envFrom:
+            - configMapRef:
+                name: {{ include "cniap.fullname" . }}-config
+          resources:
+            {{- toYaml .Values.goEngine.resources | nindent 12 }}
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http

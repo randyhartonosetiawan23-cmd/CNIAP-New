@@ -1,0 +1,225 @@
+"""
+NAS Health Check Service - Network Device Status Monitoring.
+
+[MONITORING] Ping-based health check for NAS devices.
+[AUDIT] Status changes logged.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import subprocess  # nosec B404
+from datetime import UTC, datetime
+from enum import Enum
+
+from pydantic import BaseModel
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlmodel import select
+from structlog import get_logger
+
+from app.domains.radius.models import Nas
+
+logger = get_logger("service.nas_health")
+
+
+# ==============================================================================
+# SCHEMAS
+# ==============================================================================
+
+
+class NasHealthStatus(str, Enum):
+    """NAS health status."""
+
+    ONLINE = "online"
+    OFFLINE = "offline"
+    UNKNOWN = "unknown"
+
+
+class NasHealthResult(BaseModel):
+    """Health check result for a single NAS."""
+
+    nas_id: int
+    nasname: str
+    shortname: str | None
+    status: NasHealthStatus
+    latency_ms: float | None
+    last_check: datetime
+    error: str | None = None
+
+
+class NasHealthSummary(BaseModel):
+    """Summary of all NAS health checks."""
+
+    total: int
+    online: int
+    offline: int
+    unknown: int
+    results: list[NasHealthResult]
+    checked_at: datetime
+
+
+# ==============================================================================
+# SERVICE
+# ==============================================================================
+
+
+class NasHealthService:
+    """
+    NAS health monitoring service.
+
+    Uses ICMP ping to check device reachability.
+    """
+
+    async def ping_host(
+        self,
+        host: str,
+        timeout: int = 2,
+        count: int = 1,
+    ) -> tuple[bool, float | None]:
+        """
+        Ping a host and return status and latency.
+
+        Returns:
+            Tuple of (is_reachable, latency_ms)
+        """
+        try:
+            # Use subprocess for ping (platform-independent)
+            cmd = ["ping", "-c", str(count), "-W", str(timeout), host]
+
+            process = await asyncio.create_subprocess_exec(
+                *cmd,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+            )
+
+            stdout, _ = await asyncio.wait_for(
+                process.communicate(),
+                timeout=timeout + 2,
+            )
+
+            if process.returncode == 0:
+                # Parse latency from output
+                output = stdout.decode()
+                # Look for "time=X.XX ms"
+                import re
+
+                match = re.search(r"time[=<](\d+\.?\d*)", output)
+                latency = float(match.group(1)) if match else None
+                return True, latency
+
+            return False, None
+
+        except (TimeoutError, Exception) as e:
+            logger.debug("nas_health.ping.failed", host=host, error=str(e))
+            return False, None
+
+    async def check_nas(self, nas: Nas) -> NasHealthResult:
+        """Check health of a single NAS."""
+        is_online, latency = await self.ping_host(nas.nasname)
+
+        status = NasHealthStatus.ONLINE if is_online else NasHealthStatus.OFFLINE
+
+        return NasHealthResult(
+            nas_id=nas.id,
+            nasname=nas.nasname,
+            shortname=nas.shortname,
+            status=status,
+            latency_ms=latency,
+            last_check=datetime.now(UTC),
+        )
+
+    async def check_all_nas(
+        self,
+        session: AsyncSession,
+        *,
+        concurrent_limit: int = 10,
+    ) -> NasHealthSummary:
+        """
+        Check health of all active NAS devices.
+
+        Args:
+            session: Database session
+            concurrent_limit: Max concurrent ping operations
+
+        Returns:
+            NasHealthSummary with all results
+        """
+        logger.info("nas_health.check_all.start")
+
+        # Fetch active NAS devices
+        stmt = select(Nas).where(not Nas.is_deleted)
+        result = await session.execute(stmt)
+        nas_list = list(result.scalars().all())
+
+        if not nas_list:
+            return NasHealthSummary(
+                total=0,
+                online=0,
+                offline=0,
+                unknown=0,
+                results=[],
+                checked_at=datetime.now(UTC),
+            )
+
+        # Check in batches with concurrency limit
+        semaphore = asyncio.Semaphore(concurrent_limit)
+
+        async def check_with_limit(nas: Nas) -> NasHealthResult:
+            async with semaphore:
+                return await self.check_nas(nas)
+
+        tasks = [check_with_limit(nas) for nas in nas_list]
+        results = await asyncio.gather(*tasks, return_exceptions=True)
+
+        # Process results
+        health_results: list[NasHealthResult] = []
+        online_count = 0
+        offline_count = 0
+        unknown_count = 0
+
+        for i, res in enumerate(results):
+            if isinstance(res, Exception):
+                # Handle exceptions
+                nas = nas_list[i]
+                health_results.append(
+                    NasHealthResult(
+                        nas_id=nas.id,
+                        nasname=nas.nasname,
+                        shortname=nas.shortname,
+                        status=NasHealthStatus.UNKNOWN,
+                        latency_ms=None,
+                        last_check=datetime.now(UTC),
+                        error=str(res),
+                    )
+                )
+                unknown_count += 1
+            else:
+                health_results.append(res)
+                if res.status == NasHealthStatus.ONLINE:
+                    online_count += 1
+                elif res.status == NasHealthStatus.OFFLINE:
+                    offline_count += 1
+                else:
+                    unknown_count += 1
+
+        summary = NasHealthSummary(
+            total=len(nas_list),
+            online=online_count,
+            offline=offline_count,
+            unknown=unknown_count,
+            results=health_results,
+            checked_at=datetime.now(UTC),
+        )
+
+        logger.info(
+            "nas_health.check_all.complete",
+            total=summary.total,
+            online=online_count,
+            offline=offline_count,
+        )
+
+        return summary
+
+
+# Singleton
+nas_health_service = NasHealthService()

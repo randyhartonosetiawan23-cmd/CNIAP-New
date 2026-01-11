@@ -1,0 +1,40 @@
+{% extends "reports/base_report.html" %}
+
+{% block title %}User Usage Report{% endblock %}
+{% block header_title %}User Usage Report{% endblock %}
+
+{% block content %}
+<div class="summary-box">
+    <h3>Executive Summary</h3>
+    <p>This report details bandwidth consumption and session duration for the top users. Use this data to identify
+        high-bandwidth consumers or potential policy violations.</p>
+</div>
+
+<h2>Top 100 Users by Traffic</h2>
+<table>
+    <thead>
+        <tr>
+            <th style="width: 5%">#</th>
+            <th style="width: 25%">Username</th>
+            <th style="width: 10%">Sessions</th>
+            <th style="width: 15%">Duration (h)</th>
+            <th style="width: 15%">Download (MB)</th>
+            <th style="width: 15%">Upload (MB)</th>
+            <th style="width: 15%">Total (MB)</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for row in data %}
+        <tr>
+            <td>{{ loop.index }}</td>
+            <td><strong>{{ row.username }}</strong></td>
+            <td>{{ row.sessions }}</td>
+            <td>{{ row.duration }}</td>
+            <td>{{ row.download_mb }}</td>
+            <td>{{ row.upload_mb }}</td>
+            <td>{{ row.total_mb }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

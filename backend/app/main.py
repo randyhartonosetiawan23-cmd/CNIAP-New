@@ -1,0 +1,481 @@
+"""
+Campus NMS Backend - The Symbolic Brain
+---------------------------------------
+ARCHITECTURE ROLE: "THE SYMBOLIC BRAIN" & "ORCHESTRATOR"
+
+This backend performs high-level reasoning, decision making, and orchestration.
+It consumes signals from the Rust Engine ("The Senses") and applies context-aware
+logic (Time, Identity, Location) to make actionable decisions.
+
+DATA FLOW:
+1. CONSUME: Polls Rust Engine for anomalies (`/api/v1/anomalies/recent`).
+2. CONTEXT: Enriches anomalies with `TimeEngine` (Holidays, Exams) and `Topology` (Location).
+3. DECIDE: `PolicyService` applies rules based on enriched context.
+4. ACT: Triggers automation or alerts via `LogicReporter`.
+"""
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
+from datetime import UTC, datetime
+from typing import Any
+
+import structlog
+
+try:
+    import uvloop
+    uvloop.install()
+except ImportError:
+    pass  # Fallback to standard asyncio loop (should not happen in prod)
+
+from fastapi import Depends, FastAPI
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
+from fastapi.responses import ORJSONResponse
+from fastapi_limiter import FastAPILimiter
+from fastapi_limiter.depends import RateLimiter
+from starlette.exceptions import HTTPException
+
+from app.api.public import portal as public_portal
+from app.api.public import sso as public_sso
+from app.api.v1.router import api_router
+from app.core._sentry import setup_sentry
+from app.core.config import settings
+from app.core.exceptions import (
+    global_exception_handler,
+    http_exception_handler,
+    validation_exception_handler,
+)
+from app.core.logging_utils import setup_logging
+from app.core.middleware import SecurityHeadersMiddleware
+from app.core.scheduler.service import system_scheduler
+from app.core.security_internal import verify_internal_api_key
+from app.core.security_middleware import RequestIDMiddleware
+from app.core.taskiq_broker import broker
+
+# [PRIVACY] Initialize Logging - IPs visible, cleanup via scheduled task
+setup_logging()
+
+# [OBSERVABILITY] Initialize Sentry (if DSN set)
+setup_sentry()
+
+logger = structlog.get_logger()
+
+
+# ==============================================================================
+# 1. LIFESPAN (Resource Management)
+# ==============================================================================
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
+    """
+    Mengelola siklus hidup aplikasi (Startup & Shutdown).
+    - Init Redis (rate limiting)
+    - Init TaskIQ broker (RabbitMQ)
+    - Init System Scheduler (Maintenance)
+    - Graceful shutdown semua resource
+    """
+    logger.info(
+        "startup.init",
+        project=settings.PROJECT_NAME,
+        env=settings.ENVIRONMENT,
+    )
+
+    # 1) Start System Scheduler (Maintenance Jobs)
+    await system_scheduler.start()
+
+    # 2) Redis untuk rate limiter & caching global
+    try:
+        from app.core.cache import cache
+
+        await cache.init_cache()
+        if cache.redis:
+            await FastAPILimiter.init(cache.redis)
+        logger.info("startup.redis.success")
+    except Exception as e:
+        logger.critical("startup.redis.failed", error=str(e))
+        if settings.is_prod:
+            # Fail fast di production
+            raise
+
+    # 2) TaskIQ broker (RabbitMQ) - hanya di main process
+    if not broker.is_worker_process:
+        try:
+            await broker.startup()
+            logger.info("startup.broker.success")
+        except Exception as e:
+            logger.exception("startup.broker.failed", error=str(e))
+
+    # 3) [PERF] Database connection pool warmup
+    try:
+        from app.db.session import check_database_connection, verify_database_version
+
+        # Verify Version First (Audit Requirement)
+        await verify_database_version()
+
+        if await check_database_connection():
+            logger.info("startup.database.pool_warmup.success")
+        else:
+            logger.warning("startup.database.pool_warmup.failed")
+    except Exception as e:
+        logger.exception("startup.database.pool_warmup.error", error=str(e))
+
+    # 4) [SECURITY] Auto-create super admin if none exists
+    try:
+        from app.core.init_superadmin import ensure_superadmin_exists
+
+        created = await ensure_superadmin_exists()
+        if created:
+            logger.info("startup.superadmin.created")
+        else:
+            logger.debug("startup.superadmin.exists")
+    except Exception as e:
+        logger.exception("startup.superadmin.error", error=str(e))
+
+    # 5) [INTEGRATION] Start ZTP Event Listener (Background)
+    # Listens for 'device boot' events from Go allocator
+    ztp_task = None
+    try:
+        if not broker.is_worker_process and not settings.is_test:
+            import asyncio
+
+            from app.domains.automation.services.ztp_listener import start_ztp_listener
+
+            ztp_task = asyncio.create_task(start_ztp_listener())
+            logger.info("startup.ztp_listener.started")
+    except Exception:
+        logger.exception("startup.ztp_listener.failed")
+
+    # === Aplikasi jalan ===
+    yield
+
+    # === Shutdown ===
+    logger.info("shutdown.init")
+
+    if ztp_task:
+        ztp_task.cancel()
+        try:
+            await ztp_task
+        except asyncio.CancelledError:
+            pass
+        logger.info("shutdown.ztp_listener.cancelled")
+
+    if not broker.is_worker_process:
+        await broker.shutdown()
+        logger.info("shutdown.broker.closed")
+
+    await system_scheduler.stop()
+
+    from app.core.cache import cache
+
+    await cache.close()
+    logger.info("shutdown.redis.closed")
+
+
+# ==============================================================================
+# 2. APP SETUP
+# ==============================================================================
+# [PERF] Use ORJSON for faster serialization (10x vs std json)
+
+app = FastAPI(
+    title=settings.PROJECT_NAME,
+    version=settings.API_VERSION,  # contoh: "vNext-dev"
+    description="Campus NMS API (Zero Trust)",
+    openapi_url=f"{settings.API_V1_STR}/openapi.json",
+    lifespan=lifespan,
+    docs_url="/docs" if settings.is_dev else None,
+    redoc_url=None,
+    default_response_class=ORJSONResponse,
+)
+
+# [SECURITY] 3. Global Exception Handling (Secure SDLC)
+# Prevent stack trace leakage and standardize error formats
+
+app.add_exception_handler(HTTPException, http_exception_handler)
+app.add_exception_handler(RequestValidationError, validation_exception_handler)
+app.add_exception_handler(Exception, global_exception_handler)
+
+
+# [SECURITY] CORS Origins - In development, allow common local IPs
+allowed_origins = settings.BACKEND_CORS_ORIGINS or ["*"]
+if settings.is_dev and "*" not in allowed_origins:
+    # Add common development origins
+    dev_origins = [
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+        "http://0.0.0.0:3000",
+    ]
+    # Add common Docker/WSL network ranges
+    for ip_prefix in ["172.20.", "172.18.", "10.20.", "192.168."]:
+        for port in [3000, 8080]:
+            for i in range(1, 255):
+                # Only add a sample, not all 255
+                if i in [1, 95, 240, 229]:
+                    dev_origins.append(f"http://{ip_prefix}{i}:{port}")
+    allowed_origins = list(set(allowed_origins + dev_origins))
+
+# [SECURITY] 1. Headers Hardening (OWASP)
+app.add_middleware(SecurityHeadersMiddleware)
+
+# [ZERO-TRUST] Request ID Correlation for distributed tracing
+app.add_middleware(RequestIDMiddleware)
+
+# [SECURITY] 2. CORS (Restrictive)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=allowed_origins,
+    allow_credentials=settings.CORS_ALLOW_CREDENTIALS,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+trusted_hosts = settings.TRUSTED_HOSTS or ["*"]
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=trusted_hosts)
+
+# [PERF] 3. GZip Compression
+if settings.GZIP_ENABLED:
+    from fastapi.middleware.gzip import GZipMiddleware
+
+    app.add_middleware(GZipMiddleware, minimum_size=settings.GZIP_MIN_SIZE)
+
+
+# ==============================================================================
+# 4. OBSERVABILITY
+# ==============================================================================
+
+
+# ==============================================================================
+# 5. ROUTING
+# ==============================================================================
+# V1 API (authenticated)
+# [SECURITY] Rate limiting is disabled in testing environment to allow API integration tests
+if settings.ENVIRONMENT in ("testing", "development"):
+    app.include_router(api_router, prefix=settings.API_V1_STR)
+else:
+    # [SECURITY] Global Rate Limit (300 req/min) for production
+    app.include_router(
+        api_router,
+        prefix=settings.API_V1_STR,
+        dependencies=[Depends(RateLimiter(times=300, seconds=60))],
+    )
+
+# Public API (no auth - Captive Portal, OAuth)
+
+app.include_router(
+    public_portal.router,
+    prefix="/api/public/portal",
+    tags=["Captive Portal"],
+)
+app.include_router(
+    public_sso.router,
+    prefix="/api/public/portal/sso",
+    tags=["OAuth SSO"],
+)
+
+
+# ==============================================================================
+# 6. SYSTEM ENDPOINTS
+# ==============================================================================
+@app.get("/health", tags=["System"])
+async def health_check() -> dict[str, str]:
+    """
+    Basic health check endpoint.
+    Used by Kubernetes/Docker liveness probes.
+    """
+    return {
+        "status": "healthy",
+        "env": settings.ENVIRONMENT,
+        "version": settings.API_VERSION,
+    }
+
+
+@app.get(
+    "/health/engines",
+    tags=["System"],
+    dependencies=[Depends(verify_internal_api_key)],
+)
+async def engine_health_check() -> dict[str, Any]:
+    """
+    Check health status of Go and Rust engines.
+
+    Returns status of each engine and overall health.
+    """
+    import time
+
+    import httpx
+
+    engines: dict[str, dict[str, Any]] = {
+        "go_engine": {
+            "url": "http://go_engine:8091/health",
+            "status": "unknown",
+            "latency_ms": None,
+            "error": None,
+        },
+        "rust_engine": {
+            "url": "http://rust_engine:8090/health",
+            "status": "unknown",
+            "latency_ms": None,
+            "error": None,
+        },
+    }
+
+    async with httpx.AsyncClient(timeout=5.0) as client:
+        headers = {"X-API-Key": settings.INTERNAL_API_KEY.get_secret_value()}
+        for engine_info in engines.values():
+            try:
+                start = time.time()
+                response = await client.get(engine_info["url"], headers=headers)
+                latency = (time.time() - start) * 1000
+
+                if response.status_code == 200:
+                    engine_info["status"] = "healthy"
+                    engine_info["latency_ms"] = round(latency, 2)
+                else:
+                    engine_info["status"] = "unhealthy"
+                    engine_info["error"] = f"HTTP {response.status_code}"
+            except httpx.ConnectError:
+                engine_info["status"] = "unavailable"
+                engine_info["error"] = "Connection refused"
+            except httpx.TimeoutException:
+                engine_info["status"] = "timeout"
+                engine_info["error"] = "Request timeout"
+            except Exception as e:
+                engine_info["status"] = "error"
+                engine_info["error"] = str(e)
+
+    # Overall status
+    all_healthy = all(e["status"] == "healthy" for e in engines.values())
+
+    return {
+        "overall": "healthy" if all_healthy else "degraded",
+        "engines": engines,
+    }
+
+
+@app.get(
+    "/health/deep",
+    tags=["System"],
+    dependencies=[Depends(verify_internal_api_key)],
+)
+async def deep_health_check() -> dict[str, Any]:
+    """
+    Deep health check - verifies all infrastructure dependencies.
+
+    Checks:
+    - PostgreSQL/TimescaleDB connection
+    - Redis connection
+    - RabbitMQ connection
+    - Go Engine health
+    - Rust Engine health
+
+    Used for readiness probes and SRE monitoring.
+    """
+    import time
+
+    import httpx
+
+    health: dict[str, dict[str, Any]] = {}
+
+    # 1. Database check
+    try:
+        from app.db.session import check_database_connection
+
+        start = time.time()
+        db_ok = await check_database_connection()
+        latency = (time.time() - start) * 1000
+        health["database"] = {
+            "status": "healthy" if db_ok else "unhealthy",
+            "latency_ms": round(latency, 2),
+        }
+    except Exception as e:
+        health["database"] = {"status": "error", "error": str(e)}
+
+    # 2. Redis check
+    try:
+        from app.core.cache import cache
+
+        start = time.time()
+        if cache.redis:
+            await cache.redis.ping()
+            latency = (time.time() - start) * 1000
+            health["redis"] = {"status": "healthy", "latency_ms": round(latency, 2)}
+        else:
+            health["redis"] = {"status": "not_configured"}
+    except Exception as e:
+        health["redis"] = {"status": "error", "error": str(e)}
+
+    # 3. RabbitMQ check (Deep connection test)
+    try:
+        from aio_pika import connect_robust
+
+        from app.core.config import settings
+        from app.core.taskiq_broker import broker
+
+        start = time.time()
+        # Create a transient connection just for check
+        connection = await connect_robust(settings.rabbitmq_url, timeout=5)
+        await connection.close()
+
+        latency = (time.time() - start) * 1000
+        health["rabbitmq"] = {
+            "status": "healthy",
+            "latency_ms": round(latency, 2),
+            "mode": (
+                "broker"
+                if hasattr(broker, "is_worker_process") and not broker.is_worker_process
+                else "worker"
+            ),
+        }
+    except Exception as e:
+        health["rabbitmq"] = {"status": "error", "error": str(e)}
+
+    # 4. Engine health checks
+    engines_urls = {
+        "go_engine": "http://go_engine:8091/health",
+        "rust_engine": "http://rust_engine:8090/health",
+    }
+
+    async with httpx.AsyncClient(timeout=3.0) as client:
+        headers = {"X-API-Key": settings.INTERNAL_API_KEY.get_secret_value()}
+        for engine_name, url in engines_urls.items():
+            try:
+                start = time.time()
+                response = await client.get(url, headers=headers)
+                latency = (time.time() - start) * 1000
+                if response.status_code == 200:
+                    health[engine_name] = {
+                        "status": "healthy",
+                        "latency_ms": round(latency, 2),
+                    }
+                else:
+                    health[engine_name] = {
+                        "status": "unhealthy",
+                        "error": f"HTTP {response.status_code}",
+                    }
+            except httpx.ConnectError:
+                health[engine_name] = {"status": "unavailable"}
+            except httpx.TimeoutException:
+                health[engine_name] = {"status": "timeout"}
+            except Exception as e:
+                health[engine_name] = {"status": "error", "error": str(e)}
+
+    # Overall status
+    statuses = [v.get("status") for v in health.values()]
+    if all(s == "healthy" for s in statuses):
+        overall = "healthy"
+    elif any(s in ("error", "unhealthy") for s in statuses):
+        overall = "unhealthy"
+    else:
+        overall = "degraded"
+
+    return {
+        "overall": overall,
+        "timestamp": datetime.now(UTC).isoformat(),
+        "dependencies": health,
+    }
+
+
+@app.get("/", tags=["System"])
+async def root() -> dict[str, str | None]:
+    return {
+        "message": f"Welcome to {settings.PROJECT_NAME}",
+        "docs": "/docs" if settings.is_dev else None,
+    }

@@ -1,0 +1,56 @@
+# Analytics Domain Models
+# Registers all analytics-related models for Alembic autogenerate
+
+from .analytics_meta_model import (
+    AnalyticsApAnomaly,
+    AnalyticsApHealth,
+    AnalyticsApHourlyStats,
+    AnalyticsApScore,
+    AnalyticsAuthFailures,
+    AnalyticsCapacityForecast,
+    AnalyticsConfigImpact,
+    AnalyticsDeviceAvailability,
+    AnalyticsDeviceBehavior,
+    AnalyticsEventCorrelations,
+    AnalyticsLocationGrowth,
+    AnalyticsModelRegistry,
+    AnalyticsPeakPatterns,
+    AnalyticsSecurityAlerts,
+    AnalyticsSlaMetrics,
+    AnalyticsSuspiciousTraffic,
+    AnalyticsTrainingJob,
+    AnalyticsUserAnomaly,
+    AnalyticsUserDailyUsage,
+    AnalyticsUserProfile,
+    AnalyticsUxScore,
+    AnalyticsVlanDailyStats,
+)
+from .analytics_model import UserSessionEvent
+from .dashboard_model import DashboardConfig
+
+__all__ = [
+    "AnalyticsApAnomaly",
+    "AnalyticsApHealth",
+    "AnalyticsApHourlyStats",
+    "AnalyticsApScore",
+    "AnalyticsAuthFailures",
+    "AnalyticsCapacityForecast",
+    "AnalyticsConfigImpact",
+    "AnalyticsDeviceAvailability",
+    "AnalyticsDeviceBehavior",
+    "AnalyticsEventCorrelations",
+    "AnalyticsLocationGrowth",
+    "AnalyticsModelRegistry",
+    "AnalyticsPeakPatterns",
+    "AnalyticsSecurityAlerts",
+    "AnalyticsSlaMetrics",
+    "AnalyticsSuspiciousTraffic",
+    "AnalyticsTrainingJob",
+    "AnalyticsUserAnomaly",
+    "AnalyticsUserDailyUsage",
+    "AnalyticsUserProfile",
+    "AnalyticsUxScore",
+    "AnalyticsVlanDailyStats",
+    "DashboardConfig",
+    "UserSessionEvent",
+]

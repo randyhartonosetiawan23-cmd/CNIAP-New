@@ -1,0 +1,113 @@
+---
+# CNIAP Network Config Backup Playbook
+# 
+# Backs up running config from all network devices.
+# Stores backups in /backup/<hostname>/<date>.cfg
+#
+# Usage:
+#   ansible-playbook -i inventory/cniap_inventory.py backup_config.yml
+#   ansible-playbook -i inventory/cniap_inventory.py backup_config.yml --limit "vendor_cisco"
+
+- name: Backup Network Device Configurations
+  hosts: network_devices
+  gather_facts: false
+  
+  vars:
+    backup_dir: "/backup"
+    backup_type: "running"  # running or startup
+    timestamp: "{{ lookup('pipe', 'date +%Y%m%d_%H%M%S') }}"
+  
+  tasks:
+    - name: Create backup directory
+      delegate_to: localhost
+      ansible.builtin.file:
+        path: "{{ backup_dir }}/{{ inventory_hostname }}"
+        state: directory
+        mode: '0755'
+      run_once: false
+
+    # Cisco IOS
+    - name: Backup Cisco IOS config
+      when: "'cisco.ios.ios' in ansible_network_os"
+      block:
+        - name: Get Cisco running config
+          cisco.ios.ios_command:
+            commands:
+              - show running-config
+          register: cisco_config
+        
+        - name: Save Cisco config
+          delegate_to: localhost
+          ansible.builtin.copy:
+            content: "{{ cisco_config.stdout[0] }}"
+            dest: "{{ backup_dir }}/{{ inventory_hostname }}/{{ timestamp }}.cfg"
+            mode: '0644'
+
+    # Juniper JunOS
+    - name: Backup Juniper config
+      when: "'junos' in ansible_network_os"
+      block:
+        - name: Get Juniper config
+          junipernetworks.junos.junos_command:
+            commands:
+              - show configuration | display set
+          register: junos_config
+        
+        - name: Save Juniper config
+          delegate_to: localhost
+          ansible.builtin.copy:
+            content: "{{ junos_config.stdout[0] }}"
+            dest: "{{ backup_dir }}/{{ inventory_hostname }}/{{ timestamp }}.cfg"
+            mode: '0644'
+
+    # MikroTik RouterOS
+    - name: Backup MikroTik config
+      when: "'routeros' in ansible_network_os"
+      block:
+        - name: Get MikroTik config
+          community.routeros.command:
+            commands:
+              - /export
+          register: mikrotik_config
+        
+        - name: Save MikroTik config
+          delegate_to: localhost
+          ansible.builtin.copy:
+            content: "{{ mikrotik_config.stdout[0] }}"
+            dest: "{{ backup_dir }}/{{ inventory_hostname }}/{{ timestamp }}.rsc"
+            mode: '0644'
+
+    # Generic fallback
+    - name: Backup generic device (CLI)
+      when: ansible_network_os not in ['cisco.ios.ios', 'junipernetworks.junos.junos', 'community.routeros.routeros']
+      block:
+        - name: Get generic config
+          ansible.netcommon.cli_command:
+            command: show running-config
+          register: generic_config
+          ignore_errors: true
+        
+        - name: Save generic config
+          when: generic_config is succeeded
+          delegate_to: localhost
+          ansible.builtin.copy:
+            content: "{{ generic_config.stdout }}"
+            dest: "{{ backup_dir }}/{{ inventory_hostname }}/{{ timestamp }}.txt"
+            mode: '0644'
+
+  post_tasks:
+    - name: Notify CNIAP of backup completion
+      delegate_to: localhost
+      ansible.builtin.uri:
+        url: "{{ lookup('env', 'CNIAP_API_URL') }}/api/v1/automation/awx/callback"
+        method: POST
+        body_format: json
+        body:
+          job_id: "{{ awx_job_id | default(0) }}"
+          name: "backup_config"
+          status: "successful"
+          hosts:
+            "{{ inventory_hostname }}": "ok"
+        status_code: [200, 201]
+      ignore_errors: true
+      run_once: true

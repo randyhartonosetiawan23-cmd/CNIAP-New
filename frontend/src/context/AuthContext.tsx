@@ -1,0 +1,286 @@
+"use client";
+
+/**
+ * [SECURITY] Enhanced Authentication Context - Campus NMS
+ * [OWASP ASVS V3] Session Management
+ * [ZERO-TRUST] Token validation on mount + 2-Step MFA Flow
+ */
+
+import {
+  apiFetch,
+  getToken,
+  isTokenExpired,
+  removeToken,
+  setToken,
+} from "@/utils/api";
+import { useRouter } from "next/navigation";
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
+
+// ============================================================================
+// Types
+// ============================================================================
+
+export interface User {
+  id: number;
+  public_id: string;
+  username: string;
+  email: string;
+  is_active: boolean;
+  is_superuser: boolean;
+  full_name?: string;
+  department?: string;
+  role_name?: string;
+  role?: string;
+  avatar_url?: string;
+  mfa_enabled?: boolean;
+  require_password_change?: boolean;
+}
+
+export interface MFAChallenge {
+  mfa_required: boolean;
+  mfa_type: string;
+  session_token: string;
+  expires_at: string;
+}
+
+interface AuthContextType {
+  user: User | null;
+  loading: boolean;
+  mfaChallenge: MFAChallenge | null;
+  login: (username: string, password: string) => Promise<void>;
+  submitMfaCode: (otpCode: string) => Promise<void>;
+  cancelMfa: () => void;
+  logout: () => Promise<void>;
+  isAuthenticated: boolean;
+  validateSession: () => Promise<boolean>;
+}
+
+const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+// ============================================================================
+// Provider
+// ============================================================================
+
+export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [mfaChallenge, setMfaChallenge] = useState<MFAChallenge | null>(null);
+  const [pendingCredentials, setPendingCredentials] = useState<{
+    username: string;
+    password: string;
+  } | null>(null);
+  const router = useRouter();
+
+  /**
+   * [OWASP ASVS V3.3] Validate current session against server
+   */
+  const validateSession = useCallback(async (): Promise<boolean> => {
+    const token = getToken();
+
+    if (!token) {
+      setUser(null);
+      return false;
+    }
+
+    // [SECURITY] Client-side expiry check first
+    if (isTokenExpired(token)) {
+      removeToken();
+      setUser(null);
+      return false;
+    }
+
+    try {
+      // [ZERO-TRUST] Server-side validation
+      const data = await apiFetch<{ user: User }>("/auth/me");
+      setUser(data.user);
+      return true;
+    } catch {
+      removeToken();
+      setUser(null);
+      return false;
+    }
+  }, []);
+
+  /**
+   * [OWASP ASVS V3.1] Validate session on mount
+   */
+  useEffect(() => {
+    const initAuth = async () => {
+      await validateSession();
+      setLoading(false);
+    };
+    initAuth();
+  }, [validateSession]);
+
+  /**
+   * [ZERO-TRUST] Auto-logout on idle (15 minutes)
+   */
+  useEffect(() => {
+    if (!user) return;
+
+    const IDLE_TIMEOUT_MS = 15 * 60 * 1000; // 15 minutes
+    let timeoutId: NodeJS.Timeout;
+
+    const resetTimer = () => {
+      clearTimeout(timeoutId);
+      timeoutId = setTimeout(() => {
+        // [SECURITY] Force logout on idle
+        console.warn('User idle for 15 minutes. Logging out.');
+        logout();
+      }, IDLE_TIMEOUT_MS);
+    };
+
+    // Listen for user activity
+    const events = ['mousedown', 'keydown', 'scroll', 'touchstart'];
+    const handleActivity = () => resetTimer();
+
+    events.forEach(event => window.addEventListener(event, handleActivity));
+
+    // Initial start
+    resetTimer();
+
+    return () => {
+      clearTimeout(timeoutId);
+      events.forEach(event => window.removeEventListener(event, handleActivity));
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user]); // Re-run when user changes (logout defined below)
+
+
+  /**
+   * [OWASP ASVS V2.1] Secure login - Step 1
+   */
+  /**
+   * [OWASP ASVS V2.1] Secure login - Step 1
+   */
+  const login = useCallback(async (username: string, password: string) => {
+    const data = await apiFetch<
+      | { access_token: string; user: User }
+      | MFAChallenge
+    >("/auth/login", {
+      method: "POST",
+      body: JSON.stringify({
+        username,
+        password,
+        otp_code: null,
+      }),
+    });
+
+    // Check if MFA is required (2-step flow)
+    if ("mfa_required" in data && data.mfa_required) {
+      setMfaChallenge(data as MFAChallenge);
+      setPendingCredentials({ username, password });
+      return; // Don't redirect yet, wait for OTP
+    }
+
+    // No MFA - direct login success
+    const loginData = data as { access_token: string; user: User };
+    setToken(loginData.access_token);
+    setUser(loginData.user);
+
+    // [SECURITY] Force password change if required
+    if (loginData.user.require_password_change) {
+      router.push("/settings/password?force=true");
+    } else {
+      router.push("/dashboard");
+    }
+  }, [router]);
+
+  /**
+   * [OWASP ASVS V2.8] Submit MFA code - Step 2
+   */
+  const submitMfaCode = useCallback(async (otpCode: string) => {
+    if (!pendingCredentials || !mfaChallenge) {
+      throw new Error("No pending MFA challenge");
+    }
+
+    const data = await apiFetch<{ access_token: string; user: User }>(
+      "/auth/login",
+      {
+        method: "POST",
+        body: JSON.stringify({
+          username: pendingCredentials.username,
+          password: pendingCredentials.password,
+          otp_code: otpCode,
+        }),
+      }
+    );
+
+    // MFA verified - complete login
+    setToken(data.access_token);
+    setUser(data.user);
+    setMfaChallenge(null);
+    setPendingCredentials(null);
+
+    // [SECURITY] Force password change if required
+    if (data.user.require_password_change) {
+      router.push("/settings/password?force=true");
+    } else {
+      router.push("/dashboard");
+    }
+  }, [pendingCredentials, mfaChallenge, router]);
+
+  /**
+   * Cancel MFA flow and return to login
+   */
+  const cancelMfa = useCallback(() => {
+    setMfaChallenge(null);
+    setPendingCredentials(null);
+  }, []);
+
+  /**
+   * [OWASP ASVS V3.3] Secure logout with server invalidation
+   */
+  const logout = useCallback(async () => {
+    try {
+      // [SECURITY] Notify server to invalidate token
+      await apiFetch("/auth/logout", { method: "POST" });
+    } catch {
+      // Proceed with client-side logout even if server fails
+    } finally {
+      removeToken();
+      setUser(null);
+      setMfaChallenge(null);
+      setPendingCredentials(null);
+      router.push("/login");
+    }
+  }, [router]);
+
+  const value = React.useMemo(() => ({
+    user,
+    loading,
+    mfaChallenge,
+    login,
+    submitMfaCode,
+    cancelMfa,
+    logout,
+    isAuthenticated: !!user,
+    validateSession,
+  }), [user, loading, mfaChallenge, login, submitMfaCode, cancelMfa, logout, validateSession]);
+
+  return (
+    <AuthContext.Provider
+      value={value}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
+// ============================================================================
+// Hook
+// ============================================================================
+
+export function useAuth() {
+  const context = useContext(AuthContext);
+  if (context === undefined) {
+    throw new Error("useAuth must be used within an AuthProvider");
+  }
+  return context;
+}

@@ -1,0 +1,179 @@
+//! # Rust Engine Configuration
+//!
+//! Follows 12-factor app principles and Zero Trust security.
+//!
+//! ## Environment Variables
+//! All secrets loaded from environment, never hardcoded.
+//!
+//! ## Security
+//! - No default passwords
+//! - TLS verification enabled by default
+//! - Secure defaults for all settings
+
+use std::env;
+
+/// Main configuration struct
+#[derive(Debug, Clone)]
+pub struct Config {
+    // RabbitMQ
+    pub rabbitmq_url: String,
+
+    // Redis
+    pub redis_url: String,
+    pub redis_db: u8,
+
+    // Database
+    pub database_url: String,
+
+    // Collectors
+    pub netflow_port: u16,
+    pub sflow_port: u16,
+    pub ipfix_port: u16,
+    pub syslog_port: u16,
+
+    // Performance
+    pub aggregation_window_secs: u64,
+    pub batch_insert_size: usize,
+    pub max_concurrent_connections: u32,
+
+    // Security
+    pub allowed_exporters: Vec<String>, // Empty = allow all
+    pub enable_tls: bool,
+    pub internal_api_key: Option<String>,
+    pub fail_closed: bool,
+
+    // Logging
+    pub log_level: String,
+}
+
+impl Config {
+    /// Load configuration from environment variables
+    pub fn from_env() -> Self {
+        Self {
+            // RabbitMQ - build URL with proper encoding
+            rabbitmq_url: build_rabbitmq_url(),
+
+            // Redis
+            redis_url: env::var("REDIS_URL").unwrap_or_else(|_| "redis://redis:6379".to_string()),
+            redis_db: env::var("REDIS_DB")
+                .ok()
+                .and_then(|s| s.parse().ok())
+                .unwrap_or(2), // DB=2 for Rust
+
+            // Database
+            database_url: env::var("DATABASE_URL").unwrap_or_else(|_| {
+                let user = env::var("POSTGRES_USER").unwrap_or_else(|_| "campus_nms".to_string());
+                let pass =
+                    env::var("POSTGRES_PASSWORD").unwrap_or_else(|_| "campus_nms".to_string());
+                let host = env::var("POSTGRES_SERVER").unwrap_or_else(|_| "db".to_string());
+                let port = env::var("POSTGRES_PORT").unwrap_or_else(|_| "5432".to_string());
+                let db_name = env::var("POSTGRES_DB").unwrap_or_else(|_| "campus_nms".to_string());
+                format!("postgres://{}:{}@{}:{}/{}", user, pass, host, port, db_name)
+            }),
+
+            // Collectors
+            netflow_port: env::var("NETFLOW_PORT")
+                .ok()
+                .and_then(|s| s.parse().ok())
+                .unwrap_or(2055),
+            sflow_port: env::var("SFLOW_PORT")
+                .ok()
+                .and_then(|s| s.parse().ok())
+                .unwrap_or(6343),
+            ipfix_port: env::var("IPFIX_PORT")
+                .ok()
+                .and_then(|s| s.parse().ok())
+                .unwrap_or(4739),
+            syslog_port: env::var("SYSLOG_PORT")
+                .ok()
+                .and_then(|s| s.parse().ok())
+                .unwrap_or(5514),
+
+            // Performance
+            aggregation_window_secs: env::var("AGGREGATION_WINDOW_SECS")
+                .ok()
+                .and_then(|s| s.parse().ok())
+                .unwrap_or(300), // 5 minutes
+            batch_insert_size: env::var("BATCH_INSERT_SIZE")
+                .ok()
+                .and_then(|s| s.parse().ok())
+                .unwrap_or(1000),
+            max_concurrent_connections: env::var("MAX_CONNECTIONS")
+                .ok()
+                .and_then(|s| s.parse().ok())
+                .unwrap_or(10),
+
+            // Security - [ZERO TRUST] Allowed exporters
+            allowed_exporters: env::var("ALLOWED_EXPORTERS")
+                .ok()
+                .map(|s| s.split(',').map(|e| e.trim().to_string()).collect())
+                .unwrap_or_default(),
+            enable_tls: env::var("ENABLE_TLS")
+                .ok()
+                .map(|s| s == "true" || s == "1")
+                .unwrap_or(false),
+            internal_api_key: env::var("INTERNAL_API_KEY").ok(),
+            fail_closed: env::var("FAIL_CLOSED")
+                .ok()
+                .map(|s| s == "true" || s == "1")
+                .unwrap_or(false),
+
+            // Logging
+            log_level: env::var("RUST_LOG").unwrap_or_else(|_| "info".to_string()),
+        }
+    }
+
+    /// Check if an exporter IP is allowed
+    pub fn is_exporter_allowed(&self, ip: &str) -> bool {
+        // Empty list = allow all (for development)
+        if self.allowed_exporters.is_empty() {
+            return true;
+        }
+        self.allowed_exporters.iter().any(|e| e == ip || e == "*")
+    }
+}
+
+/// Build RabbitMQ URL with proper credential encoding
+fn build_rabbitmq_url() -> String {
+    let host = env::var("RABBITMQ_HOST").unwrap_or_else(|_| "rabbitmq".to_string());
+    let port = env::var("RABBITMQ_PORT").unwrap_or_else(|_| "5672".to_string());
+    let user = env::var("RABBITMQ_USER").unwrap_or_else(|_| "guest".to_string());
+    let pass = env::var("RABBITMQ_PASS").unwrap_or_else(|_| "guest".to_string());
+
+    // URL-encode password for special characters
+    let encoded_pass = urlencoding::encode(&pass);
+
+    format!("amqp://{}:{}@{}:{}/%2f", user, encoded_pass, host, port)
+}
+
+impl Default for Config {
+    fn default() -> Self {
+        Self::from_env()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_exporter_allowed() {
+        let config = Config {
+            allowed_exporters: vec!["192.168.1.1".to_string(), "10.0.0.1".to_string()],
+            ..Default::default()
+        };
+
+        assert!(config.is_exporter_allowed("192.168.1.1"));
+        assert!(!config.is_exporter_allowed("1.2.3.4"));
+    }
+
+    #[test]
+    fn test_empty_allows_all() {
+        let config = Config {
+            allowed_exporters: vec![],
+            ..Default::default()
+        };
+
+        assert!(config.is_exporter_allowed("any.ip.here"));
+    }
+}

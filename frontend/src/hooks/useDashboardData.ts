@@ -1,0 +1,119 @@
+import { useState, useEffect, useCallback } from 'react';
+import type { ActionItem } from '@/components/widgets/ActionCenter';
+import { apiFetch } from '@/utils/api';
+
+interface DashboardData {
+    loading: boolean;
+    metrics: {
+        activeUsers: number;
+        bandwidth: string | number;
+        threats: number;
+        nasHealth: string | number;
+    };
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    trafficData: any;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    infrastructure: any[];
+    actions: ActionItem[];
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    aiContext?: any;
+}
+
+export function useDashboardData() {
+    const [data, setData] = useState<DashboardData>({
+        loading: true,
+        metrics: { activeUsers: 0, bandwidth: 0, threats: 0, nasHealth: 0 },
+        trafficData: {
+            // Keep mock traffic data structure for initial render until we have a real endpoint
+            tooltip: { trigger: 'axis' },
+            grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
+            xAxis: {
+                type: 'category',
+                boundaryGap: false,
+                data: ['00:00', '04:00', '08:00', '12:00', '16:00', '20:00', '24:00'],
+                axisLine: { lineStyle: { color: 'rgba(255,255,255,0.1)' } }
+            },
+            yAxis: {
+                type: 'value',
+                splitLine: { lineStyle: { color: 'rgba(255,255,255,0.05)' } },
+                axisLine: { lineStyle: { color: 'rgba(255,255,255,0.1)' } }
+            },
+            series: [{ name: 'Inbound', type: 'line', data: [] }]
+        },
+        infrastructure: [],
+        actions: []
+    });
+
+
+
+    interface DashboardSummaryResponse {
+        active_users: number;
+        bandwidth_usage: number;
+        threats_count: number;
+        nas_health: string;
+        engines?: { rust_engine: string; go_engine: string };
+    }
+    interface TrafficResponse { series: { timestamp: string; inbound_mbps: number; outbound_mbps: number }[]; }
+
+    const refresh = useCallback(async () => {
+        setData(prev => ({ ...prev, loading: true }));
+
+        try {
+            // [CACHE-HIT] This endpoint uses the new Redis caching layer
+            const [summaryRes, trafficRes] = await Promise.all([
+                apiFetch<DashboardSummaryResponse>("/dashboard/data/summary"),
+                apiFetch<TrafficResponse>("/dashboard/data/traffic")
+            ]);
+
+            const summary = summaryRes;
+            const trafficSeries = trafficRes.series || [];
+
+            // Transform traffic data for ECharts
+            const timestamps = trafficSeries.map(p => p.timestamp);
+            const inbound = trafficSeries.map(p => p.inbound_mbps);
+            const outbound = trafficSeries.map(p => p.outbound_mbps);
+
+            setData(prev => ({
+                loading: false,
+                metrics: {
+                    activeUsers: summary.active_users || 0,
+                    bandwidth: summary.bandwidth_usage || 0,
+                    threats: summary.threats_count || 0,
+                    nasHealth: summary.nas_health || 0
+                },
+                trafficData: {
+                    ...prev.trafficData,
+                    xAxis: {
+                        ...prev.trafficData.xAxis,
+                        data: timestamps.length > 0 ? timestamps : prev.trafficData.xAxis.data
+                    },
+                    series: [
+                        { name: 'Inbound', type: 'line', smooth: true, data: inbound, itemStyle: { color: '#10b981' }, areaStyle: { opacity: 0.1, color: '#10b981' } },
+                        { name: 'Outbound', type: 'line', smooth: true, data: outbound, itemStyle: { color: '#3b82f6' }, areaStyle: { opacity: 0.1, color: '#3b82f6' } }
+                    ]
+                },
+                infrastructure: [
+                    { name: "Rust Engine", status: summary.engines?.rust_engine === "ok" ? "operational" : "degraded", version: "v1.2.0" },
+                    { name: "Go Engine", status: summary.engines?.go_engine === "ok" ? "operational" : "degraded", version: "v1.1.5" },
+                    { name: "Database", status: "operational", version: "Postgres 16" }, // Inferred from successful summary fetch
+                    { name: "Redis", status: "operational", version: "7.0" }
+                ],
+                actions: prev.actions,
+                aiContext: prev.aiContext
+            }));
+
+        } catch (error) {
+            console.error("Dashboard refresh failed:", error);
+            setData(prev => ({ ...prev, loading: false }));
+        }
+    }, []);
+
+    useEffect(() => {
+        refresh();
+        const interval = setInterval(refresh, 30000); // Auto-refresh every 30s
+        return () => clearInterval(interval);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
+    return { ...data, refresh };
+}

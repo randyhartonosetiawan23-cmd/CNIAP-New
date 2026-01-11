@@ -1,0 +1,229 @@
+'use client';
+
+import { motion } from 'framer-motion';
+import { AlertCircle, Database, RefreshCw, Wifi, WifiOff } from 'lucide-react';
+import React from 'react';
+
+// =============================================================================
+// EMPTY STATE TYPES
+// =============================================================================
+
+export type EmptyStateType =
+    | 'no-data'           // Default no data
+    | 'no-traffic'        // No traffic/bandwidth data
+    | 'no-sessions'       // No active sessions
+    | 'no-alerts'         // No alerts (good state!)
+    | 'no-devices'        // No devices connected
+    | 'loading-data'      // Data is being loaded
+    | 'connection-error'  // Failed to connect
+    | 'awaiting-ingestion' // Waiting for data source
+    | 'no-results'        // Search returned nothing
+    | 'maintenance';      // System maintenance
+
+interface EmptyStateConfig {
+    icon: React.ReactNode;
+    title: string;
+    description: string;
+    hint?: string;
+    action?: {
+        label: string;
+        onClick?: () => void;
+    };
+    isPositive?: boolean; // For states like "no alerts" which is good
+}
+
+// =============================================================================
+// EMPTY STATE CONFIGURATIONS
+// =============================================================================
+
+const emptyStateConfigs: Record<EmptyStateType, EmptyStateConfig> = {
+    'no-data': {
+        icon: <Database className="w-12 h-12" />,
+        title: 'No Data Available',
+        description: 'There is no data to display for this time range.',
+        hint: 'Try selecting a different time range or check the data source.',
+    },
+    'no-traffic': {
+        icon: <Wifi className="w-12 h-12" />,
+        title: 'No Traffic Recorded',
+        description: 'No network traffic has been captured for this period.',
+        hint: 'Waiting for NetFlow/SNMP data ingestion from NAS devices.',
+        action: { label: 'Refresh Data' },
+    },
+    'no-sessions': {
+        icon: <Wifi className="w-12 h-12" />,
+        title: 'No Active Sessions',
+        description: 'There are currently no active user sessions.',
+        hint: 'Sessions will appear when users authenticate via RADIUS.',
+    },
+    'no-alerts': {
+        icon: <AlertCircle className="w-12 h-12" />,
+        title: 'All Systems Operational',
+        description: 'No active alerts or warnings at this time.',
+        hint: 'Last checked just now. Monitoring continues in real-time.',
+        isPositive: true,
+    },
+    'no-devices': {
+        icon: <WifiOff className="w-12 h-12" />,
+        title: 'No Devices Connected',
+        description: 'No network devices are currently registered.',
+        hint: 'Add NAS devices to start monitoring.',
+        action: { label: 'Add Device' },
+    },
+    'loading-data': {
+        icon: <RefreshCw className="w-12 h-12 animate-spin" />,
+        title: 'Loading Data...',
+        description: 'Fetching the latest information from all sources.',
+        hint: 'This usually takes a few seconds.',
+    },
+    'connection-error': {
+        icon: <WifiOff className="w-12 h-12" />,
+        title: 'Connection Error',
+        description: 'Unable to reach the data source.',
+        hint: 'Check network connectivity or API status.',
+        action: { label: 'Retry Connection' },
+    },
+    'awaiting-ingestion': {
+        icon: <Database className="w-12 h-12" />,
+        title: 'Awaiting Data Ingestion',
+        description: 'No accounting data received from NAS yet.',
+        hint: 'Configure RADIUS accounting on your network devices.',
+        action: { label: 'View Setup Guide' },
+    },
+    'no-results': {
+        icon: <Database className="w-12 h-12" />,
+        title: 'No Results Found',
+        description: 'Your search did not match any records.',
+        hint: 'Try adjusting your filters or search terms.',
+    },
+    'maintenance': {
+        icon: <AlertCircle className="w-12 h-12" />,
+        title: 'Scheduled Maintenance',
+        description: 'This feature is temporarily unavailable.',
+        hint: 'Expected to be back online shortly.',
+    },
+};
+
+// =============================================================================
+// EMPTY STATE COMPONENT
+// =============================================================================
+
+interface EmptyStateProps {
+    type?: EmptyStateType;
+    title?: string;
+    description?: string;
+    hint?: string;
+    icon?: React.ReactNode;
+    action?: {
+        label: string;
+        onClick?: () => void;
+    };
+    lastChecked?: Date;
+    className?: string;
+}
+
+// =============================================================================
+// EMPTY STATE COMPONENT
+// =============================================================================
+
+/**
+ * EmptyState Component.
+ *
+ * Displayed when no data is available or an error occurred.
+ */
+export function EmptyState({
+    type = 'no-data',
+    title,
+    description,
+    hint,
+    icon,
+    action,
+    lastChecked,
+    className = '',
+}: EmptyStateProps) {
+    const config = emptyStateConfigs[type];
+
+    const displayTitle = title || config.title;
+    const displayDescription = description || config.description;
+    const displayHint = hint || config.hint;
+    const displayIcon = icon || config.icon;
+    const displayAction = action || config.action;
+    const isPositive = config.isPositive;
+
+    const formatLastChecked = () => {
+        if (!lastChecked) return null;
+        const now = new Date();
+        const diffSec = Math.floor((now.getTime() - lastChecked.getTime()) / 1000);
+
+        if (diffSec < 5) return 'Just now';
+        if (diffSec < 60) return `${diffSec} seconds ago`;
+        if (diffSec < 3600) return `${Math.floor(diffSec / 60)} minutes ago`;
+        return lastChecked.toLocaleTimeString();
+    };
+
+    return (
+        <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className={`flex flex-col items-center justify-center py-16 px-6 text-center ${className}`}
+        >
+            {/* Icon */}
+            <div className={`mb-6 ${isPositive ? 'text-success/60' : 'text-foreground-muted/60'}`}>
+                {displayIcon}
+            </div>
+
+            {/* Title */}
+            <h3 className={`text-lg font-semibold mb-2 ${isPositive ? 'text-success' : 'text-foreground'}`}>
+                {displayTitle}
+            </h3>
+
+            {/* Description */}
+            <p className="text-sm text-foreground-muted max-w-md mb-3">
+                {displayDescription}
+            </p>
+
+            {/* Hint */}
+            {displayHint && (
+                <p className="text-xs text-foreground-muted/80 max-w-sm flex items-center gap-2">
+                    <span className="text-accent">💡</span>
+                    {displayHint}
+                </p>
+            )}
+
+            {/* Last Checked */}
+            {lastChecked && (
+                <p className="text-xs text-foreground-muted mt-3">
+                    Last checked: {formatLastChecked()}
+                </p>
+            )}
+
+            {/* Action Button */}
+            {displayAction && (
+                <button
+                    onClick={displayAction.onClick}
+                    className="mt-6 px-4 py-2 bg-primary/10 hover:bg-primary/20 border border-primary/20 text-primary text-sm font-medium rounded-xl transition-all flex items-center gap-2"
+                >
+                    {displayAction.label}
+                </button>
+            )}
+        </motion.div>
+    );
+}
+
+// =============================================================================
+// METRIC CARD EMPTY STATE
+// =============================================================================
+
+interface MetricEmptyProps {
+    label: string;
+    reason?: string;
+}
+
+export function MetricEmpty({ label, reason = 'No data' }: MetricEmptyProps) {
+    return (
+        <div className="flex flex-col" title={label}>
+            <span className="text-2xl font-bold text-gray-600">—</span>
+            <span className="text-xs text-gray-500">{reason}</span>
+        </div>
+    );
+}

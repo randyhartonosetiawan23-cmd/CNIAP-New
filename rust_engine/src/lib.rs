@@ -1,0 +1,21 @@
+//! Campus NMS Engine Library
+//!
+//! High-performance data plane for NetFlow, sFlow, and flow aggregation.
+//!
+//! This lib.rs file enables the crate to be imported in integration tests
+//! via `use cniap_engine::...` syntax.
+
+pub mod aggregator;
+pub mod anomaly;
+pub mod cache;
+pub mod config;
+pub mod db;
+pub mod ipfix;
+pub mod metrics;
+pub mod models;
+pub mod netflow;
+pub mod prediction;
+pub mod queue;
+pub mod security;
+pub mod services;
+pub mod sflow;

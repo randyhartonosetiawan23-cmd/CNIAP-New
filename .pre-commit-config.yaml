@@ -1,0 +1,60 @@
+# ==============================================================================
+# SECURE SDLC: Pre-Commit Hooks
+# ==============================================================================
+# Enforces quality & security checks SEBELUM code boleh di-commit.
+# Install:      pip install pre-commit && pre-commit install
+# Manual run:   pre-commit run --all-files
+# Autoupdate:   pre-commit autoupdate
+# ==============================================================================
+
+repos:
+  # 1. BASICS & HYGIENE
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0  # versi terbaru pre-commit-hooks :contentReference[oaicite:0]{index=0}
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-added-large-files
+        args: ["--maxkb=1024"]  # blok file raksasa yang nggak sengaja ke-add
+      - id: check-yaml
+      - id: check-toml
+      - id: detect-private-key      # CRITICAL: cegah private key ikut ke repo
+      - id: check-merge-conflict    # cegah commit yang masih ada <<<<<< HEAD
+      - id: debug-statements        # cegah print() / pdb di production code
+
+  # 2. SECURITY (SAST - Bandit)
+  - repo: https://github.com/PyCQA/bandit
+    rev: 1.9.2  # latest Bandit di PyPI :contentReference[oaicite:1]{index=1}
+    hooks:
+      - id: bandit
+        name: bandit (app security scan)
+        args:
+          # SESUAIKAN path ini dengan struktur repo-mu:
+          # - Kalau .pre-commit-config.yaml ada di ROOT monorepo
+          #     "-c", "backend/pyproject.toml", "-r", "backend/app"
+          # - Kalau file ini ada di dalam folder backend (bareng pyproject)
+          #     "-c", "pyproject.toml", "-r", "app"
+          - "-c"
+          - "pyproject.toml"
+          - "-r"
+          - "app"
+        additional_dependencies:
+          - "bandit[toml]"    # biar Bandit bisa baca [tool.bandit] di pyproject.toml :contentReference[oaicite:2]{index=2}
+
+  # 3. LINTING & QUALITY (Ruff)
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.14.8  # ruff-pre-commit terbaru :contentReference[oaicite:3]{index=3}
+    hooks:
+      # Linter (Ruff) – aturan sudah kamu set di [tool.ruff] di pyproject.toml
+      - id: ruff-check
+        args: ["--fix"]  # auto-fix yang aman
+      # Formatter (opsional) – kalau suatu hari mau migrasi dari Black ke Ruff format
+      - id: ruff-format
+
+  # 4. SECRET SCANNING (“Gitleaks replacement” beneran)
+  #    detect-private-key itu minimal, Gitleaks buat nyapu API key/token/password.
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.18.0  # contoh versi; bisa di-update pakai `pre-commit autoupdate` :contentReference[oaicite:4]{index=4}
+    hooks:
+      - id: gitleaks
+        # Config bisa pakai .gitleaks.toml kalau mau aturan custom
