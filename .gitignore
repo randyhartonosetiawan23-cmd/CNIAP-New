@@ -178,3 +178,8 @@ frontend/.pnpm-store/
 *.bak
 *.tmp
 *.old
+
+# Global Cleanup
+*.bak
+*.tmp
+*.old
