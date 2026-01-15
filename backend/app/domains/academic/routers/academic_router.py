@@ -30,7 +30,7 @@ from sqlalchemy import select
 router = APIRouter()
 
 
-@router.post("/years", response_model=AcademicYearRead)
+@router.post("/years")
 async def create_academic_year(
     data: AcademicYearCreate,
     session: deps.SessionDep,
@@ -46,7 +46,7 @@ async def create_academic_year(
     return await service.create_year(data.name, data.start_date, data.end_date)
 
 
-@router.get("/years", response_model=list[AcademicYearRead])
+@router.get("/years")
 async def get_academic_years(
     session: deps.SessionDep,
     skip: int = 0,
@@ -61,7 +61,7 @@ async def get_academic_years(
         return []
 
 
-@router.post("/semesters", response_model=SemesterRead)
+@router.post("/semesters")
 async def create_semester(
     data: SemesterCreate,
     session: deps.SessionDep,
@@ -71,7 +71,7 @@ async def create_semester(
     return await service.create_semester(data.name, data.academic_year_id)
 
 
-@router.get("/exams", response_model=list[ExamScheduleRead])
+@router.get("/exams")
 async def get_exams(
     session: deps.SessionDep,
     skip: int = 0,

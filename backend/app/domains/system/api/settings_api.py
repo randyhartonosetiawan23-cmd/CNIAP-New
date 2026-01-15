@@ -12,7 +12,7 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 router = APIRouter(tags=["System Configuration"])
 
 
-@router.get("/settings/{group}", response_model=list[SystemSettingRead])
+@router.get("/settings/{group}")
 async def get_settings_by_group(
     group: str,
     session: Annotated[AsyncSession, Depends(deps.get_session)],
@@ -41,7 +41,7 @@ async def get_settings_by_group(
     return result
 
 
-@router.put("/settings/{group}", response_model=list[SystemSettingRead])
+@router.put("/settings/{group}")
 async def update_settings_group(
     group: str,
     update: SettingsGroupUpdate,

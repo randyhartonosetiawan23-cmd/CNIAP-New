@@ -85,7 +85,7 @@ async def delete_bandwidth_profile(
 # ==============================================================================
 
 
-@router.get("/dictionary/attributes", response_model=list[RadiusDictionaryAttribute])
+@router.get("/dictionary/attributes")
 async def list_dictionary_attributes(
     session: Annotated[AsyncSession, Depends(get_session)], vendor: str | None = None
 ) -> list[RadiusDictionaryAttribute]:

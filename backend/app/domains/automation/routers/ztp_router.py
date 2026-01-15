@@ -15,7 +15,7 @@ from app.domains.automation.services.ztp_service import ztp_service
 router = APIRouter()
 
 
-@router.get("/", response_model=list[ZtpProfile])
+@router.get("/")
 async def list_ztp_profiles(
     session: Annotated[AsyncSession, Depends(get_session)],
     skip: int = 0,
@@ -27,7 +27,7 @@ async def list_ztp_profiles(
     return await ztp_service.get_all(session, skip, limit)
 
 
-@router.post("/", response_model=ZtpProfile)
+@router.post("/")
 async def create_ztp_profile(
     profile_in: ZtpProfileCreate, session: Annotated[AsyncSession, Depends(get_session)]
 ) -> ZtpProfile:
@@ -43,7 +43,7 @@ async def create_ztp_profile(
     return await ztp_service.create(session, profile_in)
 
 
-@router.get("/{profile_id}", response_model=ZtpProfile)
+@router.get("/{profile_id}")
 async def get_ztp_profile(
     profile_id: UUID, session: Annotated[AsyncSession, Depends(get_session)]
 ) -> ZtpProfile:
@@ -56,7 +56,7 @@ async def get_ztp_profile(
     return profile
 
 
-@router.put("/{profile_id}", response_model=ZtpProfile)
+@router.put("/{profile_id}")
 async def update_ztp_profile(
     profile_id: UUID,
     profile_in: ZtpProfileUpdate,

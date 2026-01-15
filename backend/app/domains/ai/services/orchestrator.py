@@ -65,7 +65,7 @@ except ImportError:
             pass
 
     class DummyLimiter:
-        async def __aenter__(self) -> "DummyLimiter":
+        async def __aenter__(self) -> DummyLimiter:
             return self
 
         async def __aexit__(self, *args: Any) -> None:

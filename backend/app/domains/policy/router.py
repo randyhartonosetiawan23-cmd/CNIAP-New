@@ -92,7 +92,6 @@ async def get_policy_stats(session: deps.SessionDep) -> dict[str, Any]:
 
 @router.get(
     "/objects",
-    response_model=list[PolicyObjectRead],
     dependencies=[Depends(deps.PermissionChecker(Permission.POLICY_READ))],
 )
 async def read_policy_objects(
@@ -107,7 +106,6 @@ async def read_policy_objects(
 
 @router.post(
     "/objects",
-    response_model=PolicyObjectRead,
     dependencies=[Depends(deps.PermissionChecker(Permission.POLICY_WRITE))],
 )
 async def create_policy_object(
@@ -122,7 +120,6 @@ async def create_policy_object(
 
 @router.patch(
     "/objects/{obj_id}",
-    response_model=PolicyObjectRead,
     dependencies=[Depends(deps.PermissionChecker(Permission.POLICY_WRITE))],
 )
 async def update_policy_object(
@@ -141,7 +138,6 @@ async def update_policy_object(
 
 @router.delete(
     "/objects/{obj_id}",
-    response_model=PolicyObjectRead,
     dependencies=[Depends(deps.PermissionChecker(Permission.POLICY_WRITE))],
 )
 async def delete_policy_object(
