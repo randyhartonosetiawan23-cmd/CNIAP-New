@@ -21,7 +21,7 @@ describe('NetFlowLogViewer Component', () => {
     });
 
     it('loads and displays logs', async () => {
-        (apiFetch as unknown as { mockResolvedValue: Function }).mockResolvedValue([
+        (apiFetch as unknown as { mockResolvedValue: () => void }).mockResolvedValue([
             { src_ip: '10.0.0.1', dst_ip: '8.8.8.8', protocol: 6, bytes: 500, timestamp: new Date().toISOString() },
             { src_ip: '192.168.1.5', dst_ip: '10.0.0.2', protocol: 17, bytes: 120, timestamp: new Date().toISOString() }
         ]);
@@ -35,14 +35,14 @@ describe('NetFlowLogViewer Component', () => {
     });
 
     it('handles empty state', async () => {
-        (apiFetch as unknown as { mockResolvedValue: Function }).mockResolvedValue([]);
+        (apiFetch as unknown as { mockResolvedValue: () => void }).mockResolvedValue([]);
 
         render(<NetFlowLogViewer />);
         expect(await screen.findByText('No logs captured')).toBeInTheDocument();
     });
 
     it('refreshes on click', async () => {
-        (apiFetch as unknown as { mockResolvedValue: Function }).mockResolvedValue([]);
+        (apiFetch as unknown as { mockResolvedValue: () => void }).mockResolvedValue([]);
         render(<NetFlowLogViewer />);
 
         // Initial call

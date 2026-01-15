@@ -72,6 +72,7 @@ mod tests {
             "Context matches rule conditions, should return TRUE"
         );
         assert_eq!(rule.action, "ALLOW");
+        assert_eq!(rule.id, "rule-1");
     }
 
     #[test]
@@ -93,5 +94,6 @@ mod tests {
 
         let matched = evaluate_policy(&ctx, &rule);
         assert!(!matched, "Context mismatch, should return FALSE");
+        assert_eq!(rule.id, "rule-2");
     }
 }

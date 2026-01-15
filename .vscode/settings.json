@@ -42,7 +42,9 @@
     "**/.venv": true,
     "**/.pytest_cache": true,
     "**/.mypy_cache": true,
-    "**/.ruff_cache": true
+    "**/.ruff_cache": true,
+    "**/.trash": true,
+    "**/*.mmdb": true
   },
   "search.exclude": {
     "**/node_modules": true,
@@ -50,7 +52,8 @@
     "**/build": true,
     "**/.next": true,
     "**/.ruff_cache": true,
-    "**/.mypy_cache": true
+    "**/.mypy_cache": true,
+    "**/.trash": true
   },
   // =========================================================
   // BETTER COMMENTS (aaron-bond v3.0.2)
@@ -394,7 +397,8 @@
     "**/target/**": true,
     "**/.mypy_cache/**": true,
     "**/.ruff_cache/**": true,
-    "**/.pytest_cache/**": true
+    "**/.pytest_cache/**": true,
+    "**/.trash/**": true
   },
   // --- Reduce Background Activity ---
   "extensions.autoUpdate": false,

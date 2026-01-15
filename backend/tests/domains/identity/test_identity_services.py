@@ -11,6 +11,11 @@ from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from app.domains.identity.services.account_security_service import AccountSecurityService
+from app.domains.identity.services.import_service import ImportService
+from app.domains.identity.services.mfa_service import MFAService
+from app.domains.identity.services.password_service import PasswordService
+from app.domains.identity.services.session_service import SessionService
 
 
 # =============================================================================
@@ -23,7 +28,6 @@ class TestAccountSecurityService:
 
     @pytest.fixture
     def security_service(self):
-        from app.domains.identity.services.account_security_service import AccountSecurityService
         return AccountSecurityService()
 
     @pytest.fixture
@@ -106,7 +110,6 @@ class TestMFAService:
 
     @pytest.fixture
     def mfa_service(self):
-        from app.domains.identity.services.mfa_service import MFAService
         return MFAService()
 
     @pytest.fixture
@@ -200,7 +203,6 @@ class TestPasswordService:
 
     @pytest.fixture
     def password_service(self):
-        from app.domains.identity.services.password_service import PasswordService
         return PasswordService()
 
     @pytest.fixture
@@ -283,7 +285,6 @@ class TestSessionService:
 
     @pytest.fixture
     def session_service(self):
-        from app.domains.identity.services.session_service import SessionService
         return SessionService()
 
     @pytest.fixture
@@ -381,7 +382,6 @@ class TestImportService:
 
     @pytest.fixture
     def import_service(self):
-        from app.domains.identity.services.import_service import ImportService
         return ImportService()
 
     @pytest.fixture

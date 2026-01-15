@@ -7,11 +7,23 @@ Backend Unit Tests for Core Functions.
 - Rate Limiting
 """
 
+import ipaddress
+import re
+import uuid
+import zoneinfo
 from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, MagicMock, patch
+from zoneinfo import ZoneInfo
 
 import jwt
 import pytest
+from pydantic import EmailStr, ValidationError, validate_email
+from pwdlib import PasswordHash
+from sqlalchemy.exc import IntegrityError
+
+from app.domains.academic.services.time_engine import TimeEngine
+from app.domains.identity.models.user_model import AdminUser
+from app.services.base import CRUDBase
 
 
 # =============================================================================
@@ -24,8 +36,6 @@ class TestCRUDBase:
 
     @pytest.fixture
     def crud_service(self):
-        from app.services.base import CRUDBase
-        from app.domains.identity.models.user_model import AdminUser
         return CRUDBase(AdminUser)
 
     @pytest.fixture
@@ -58,8 +68,6 @@ class TestCRUDBase:
     @pytest.mark.asyncio
     async def test_create_integrity_error(self, crud_service, mock_session):
         """Test handling duplicate key constraint violation."""
-        from sqlalchemy.exc import IntegrityError
-
         mock_session.commit.side_effect = IntegrityError(
             "Duplicate key", None, Exception("Unique constraint")
         )
@@ -140,15 +148,11 @@ class TestTimeEngine:
     @pytest.fixture
     def time_engine(self, mock_session):
         with patch('app.domains.academic.services.time_engine.CalendarService'):
-            from app.domains.academic.services.time_engine import TimeEngine
             return TimeEngine(mock_session)
 
     @pytest.mark.asyncio
     async def test_is_working_hours_weekday_morning(self, time_engine):
         """Test detecting working hours on weekday morning."""
-        from datetime import datetime
-        from zoneinfo import ZoneInfo
-
         # Create a weekday morning timestamp
         tz = ZoneInfo("Asia/Jakarta")
         test_time = datetime(2026, 1, 15, 9, 0, 0, tzinfo=tz)  # Thursday 9 AM
@@ -160,9 +164,6 @@ class TestTimeEngine:
     @pytest.mark.asyncio
     async def test_is_working_hours_weekend(self, time_engine):
         """Test detecting non-working hours on weekend."""
-        from datetime import datetime
-        from zoneinfo import ZoneInfo
-
         tz = ZoneInfo("Asia/Jakarta")
         test_time = datetime(2026, 1, 18, 10, 0, 0, tzinfo=tz)  # Sunday
 
@@ -174,9 +175,6 @@ class TestTimeEngine:
     @pytest.mark.asyncio
     async def test_is_night_shift(self, time_engine):
         """Test detecting night shift hours."""
-        from datetime import datetime
-        from zoneinfo import ZoneInfo
-
         tz = ZoneInfo("Asia/Jakarta")
         test_time = datetime(2026, 1, 15, 23, 0, 0, tzinfo=tz)  # 11 PM
 
@@ -268,7 +266,6 @@ class TestPasswordHashing:
 
     @pytest.fixture
     def hasher(self):
-        from pwdlib import PasswordHash
         return PasswordHash.recommended()
 
     def test_hash_password(self, hasher):
@@ -388,22 +385,18 @@ class TestInputValidation:
 
     def test_validate_email_valid(self):
         """Test validating correct email format."""
-        from pydantic import validate_email
-
         result = validate_email("test@example.com")
         assert result is not None
 
     def test_validate_email_invalid(self):
         """Test validating invalid email format."""
-        from pydantic import ValidationError
+
 
         with pytest.raises(ValidationError):
-            from pydantic import EmailStr
             EmailStr._validate("not-an-email", None)
 
     def test_validate_uuid_valid(self):
         """Test validating correct UUID format."""
-        import uuid
         valid_uuid = str(uuid.uuid4())
 
         parsed = uuid.UUID(valid_uuid)
@@ -412,29 +405,22 @@ class TestInputValidation:
 
     def test_validate_uuid_invalid(self):
         """Test validating invalid UUID format."""
-        import uuid
-
         with pytest.raises(ValueError):
-            uuid.UUID("not-a-uuid")
+             uuid.UUID("not-a-uuid")
 
     def test_validate_ip_address_valid(self):
         """Test validating correct IP address."""
-        import ipaddress
-
         ip = ipaddress.ip_address("10.0.0.1")
 
         assert str(ip) == "10.0.0.1"
 
     def test_validate_ip_address_invalid(self):
         """Test validating invalid IP address."""
-        import ipaddress
-
         with pytest.raises(ValueError):
             ipaddress.ip_address("not.an.ip")
 
     def test_validate_mac_address_valid(self):
         """Test validating correct MAC address."""
-        import re
         mac_pattern = r'^([0-9A-Fa-f]{2}[:-]){5}([0-9A-Fa-f]{2})$'
         mac = "AA:BB:CC:DD:EE:FF"
 
@@ -442,7 +428,6 @@ class TestInputValidation:
 
     def test_validate_mac_address_invalid(self):
         """Test validating invalid MAC address."""
-        import re
         mac_pattern = r'^([0-9A-Fa-f]{2}[:-]){5}([0-9A-Fa-f]{2})$'
         mac = "not-a-mac"
 

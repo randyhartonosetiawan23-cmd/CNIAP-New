@@ -23,7 +23,8 @@ export default function AWXController() {
     }, []);
 
     useEffect(() => {
-        loadTemplates();
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        void loadTemplates();
     }, [loadTemplates]);
 
     // Polling for active job
@@ -61,7 +62,7 @@ export default function AWXController() {
             let vars = {};
             try {
                 vars = JSON.parse(extraVars);
-            } catch (_e) {
+            } catch {
                 toast.error('Invalid JSON variables');
                 setIsRunning(false);
                 return;
@@ -70,7 +71,7 @@ export default function AWXController() {
             const res = await awxApi.launchJob(selectedTemplate.id, vars);
             toast.success(`Job launched: ID ${res.job_id}`);
             setActiveJobId(res.job_id);
-        } catch (_err) {
+        } catch {
             toast.error('Failed to launch job');
             setIsRunning(false);
         }

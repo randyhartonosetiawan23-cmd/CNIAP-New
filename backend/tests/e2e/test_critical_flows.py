@@ -7,9 +7,9 @@ E2E Tests for Critical User Flows (Playwright-style tests).
 - Setting: Enable MFA -> Setup -> Login with MFA
 """
 
+import os
 import pytest
 from playwright.async_api import async_playwright, expect
-import os
 
 
 # Skip if not running E2E

@@ -11,7 +11,8 @@ const inter = Inter({ subsets: ["latin"] });
  * Root Error Boundary (Next.js App Router)
  * Catches errors in the root layout itself (rare but critical).
  */
-error,
+export default function GlobalError({
+    error,
     reset,
 }: {
     error: Error & { digest?: string };

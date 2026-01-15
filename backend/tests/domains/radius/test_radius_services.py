@@ -15,6 +15,15 @@ from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from app.domains.radius.services.dynamic_nas_service import dynamic_nas_service
+from app.domains.radius.services.endpoint_service import endpoint_service
+from app.domains.radius.services.nas_health_service import NASHealthService
+from app.domains.radius.services.nas_service import NASService
+from app.domains.radius.services.radius_coa_service import RadiusCoAService
+from app.domains.radius.services.radius_log_service import RadiusLogService
+from app.domains.radius.services.radius_profile_service import RadiusProfileService
+from app.domains.radius.services.radius_qos_service import RadiusQoSService
+from app.domains.radius.services.radius_stats_service import RadiusStatsService
 
 
 # =============================================================================
@@ -27,7 +36,6 @@ class TestNASService:
 
     @pytest.fixture
     def nas_service(self):
-        from app.domains.radius.services.nas_service import NASService
         return NASService()
 
     @pytest.fixture
@@ -88,7 +96,6 @@ class TestNASHealthService:
 
     @pytest.fixture
     def health_service(self):
-        from app.domains.radius.services.nas_health_service import NASHealthService
         return NASHealthService()
 
     @pytest.fixture
@@ -139,7 +146,6 @@ class TestRadiusCoAService:
 
     @pytest.fixture
     def coa_service(self):
-        from app.domains.radius.services.radius_coa_service import RadiusCoAService
         return RadiusCoAService()
 
     @pytest.fixture
@@ -193,7 +199,6 @@ class TestRadiusLogService:
 
     @pytest.fixture
     def log_service(self):
-        from app.domains.radius.services.radius_log_service import RadiusLogService
         return RadiusLogService()
 
     @pytest.fixture
@@ -244,7 +249,6 @@ class TestRadiusProfileService:
 
     @pytest.fixture
     def profile_service(self):
-        from app.domains.radius.services.radius_profile_service import RadiusProfileService
         return RadiusProfileService()
 
     @pytest.fixture
@@ -300,7 +304,6 @@ class TestRadiusQoSService:
 
     @pytest.fixture
     def qos_service(self):
-        from app.domains.radius.services.radius_qos_service import RadiusQoSService
         return RadiusQoSService()
 
     @pytest.fixture
@@ -340,7 +343,6 @@ class TestRadiusStatsService:
 
     @pytest.fixture
     def stats_service(self):
-        from app.domains.radius.services.radius_stats_service import RadiusStatsService
         return RadiusStatsService()
 
     @pytest.fixture
@@ -386,7 +388,6 @@ class TestDynamicNASService:
 
     @pytest.fixture
     def dynamic_nas_service(self):
-        from app.domains.radius.services.dynamic_nas_service import dynamic_nas_service
         return dynamic_nas_service
 
     @pytest.fixture
@@ -426,7 +427,6 @@ class TestEndpointService:
 
     @pytest.fixture
     def endpoint_service(self):
-        from app.domains.radius.services.endpoint_service import endpoint_service
         return endpoint_service
 
     @pytest.fixture

@@ -2,10 +2,9 @@
 
 import React, { useState } from 'react';
 import Editor from '@monaco-editor/react';
-import { Play, Terminal, FileJson, Server } from 'lucide-react';
+import { Play, Terminal, FileJson, Server, AlertTriangle } from 'lucide-react';
 import { ansibleApi, type JobResponse } from '@/services/ansibleApi';
 import { toast } from 'react-hot-toast';
-import { motion, AnimatePresence } from 'framer-motion';
 
 export default function PlaybookRunner() {
     const [playbookName, setPlaybookName] = useState('site.yml');
@@ -22,7 +21,7 @@ export default function PlaybookRunner() {
             let vars = {};
             try {
                 vars = JSON.parse(extraVars);
-            } catch (_e) {
+            } catch {
                 toast.error('Invalid JSON variables');
                 setIsRunning(false);
                 return;
@@ -168,7 +167,7 @@ export function FirmwareUpgradeWidget() {
             const res = await ansibleApi.upgradeFirmware(device, version);
             if (res.status === 'successful') toast.success('Upgrade started');
             else toast.error(res.message);
-        } catch (err) {
+        } catch {
             toast.error('Upgrade failed to start');
         } finally {
             setIsLoading(false);

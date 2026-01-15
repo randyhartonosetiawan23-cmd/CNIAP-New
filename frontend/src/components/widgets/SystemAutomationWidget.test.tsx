@@ -11,7 +11,7 @@ describe('SystemAutomationWidget', () => {
     });
 
     it('checks health on mount', async () => {
-        (global.fetch as unknown as { mockResolvedValue: Function }).mockResolvedValue({ ok: true });
+        (global.fetch as unknown as { mockResolvedValue: () => void }).mockResolvedValue({ ok: true });
         render(<SystemAutomationWidget />);
 
         await waitFor(() => {

@@ -11,6 +11,20 @@ from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from app.domains.ai.services.anomaly_service import AnomalyService
+from app.domains.automation.services.backup_service import BackupService
+from app.domains.automation.services.rollback_service import RollbackService
+from app.domains.billing.services.quota_service import QuotaService
+from app.domains.identity.services.auth_service import auth_service
+from app.domains.identity.services.mfa_service import MFAService
+from app.domains.identity.services.session_service import SessionService
+from app.domains.identity.services.user_service import user_service
+from app.domains.policy.services.policy_service import policy_service
+from app.domains.policy.services.rust_policy_service import rust_policy_service
+from app.domains.radius.services.nas_health_service import NASHealthService
+from app.domains.radius.services.nas_import_service import NASImportService
+from app.domains.radius.services.radius_coa_service import RadiusCoAService
+from app.tasks.maintenance_tasks import cleanup_expired_tokens_task, sync_policy_engine_task
 
 
 # =============================================================================
@@ -28,9 +42,6 @@ class TestUserLifecycleWorkflow:
     @pytest.mark.asyncio
     async def test_full_user_registration_flow(self, mock_session):
         """Test complete user registration workflow."""
-        from app.domains.identity.services.user_service import user_service
-        from app.domains.identity.services.auth_service import auth_service
-
         # Step 1: Create User
         with patch.object(user_service, 'create') as mock_create:
             mock_user = MagicMock(id=1, username="newuser", email="new@test.com")
@@ -73,7 +84,6 @@ class TestUserLifecycleWorkflow:
     @pytest.mark.asyncio
     async def test_mfa_setup_and_verify_flow(self, mock_session):
         """Test MFA setup and verification workflow."""
-        from app.domains.identity.services.mfa_service import MFAService
         mfa_service = MFAService()
 
         # Step 1: Generate MFA Secret
@@ -102,7 +112,6 @@ class TestUserLifecycleWorkflow:
     @pytest.mark.asyncio
     async def test_user_logout_terminates_sessions(self, mock_session):
         """Test logout terminates all user sessions."""
-        from app.domains.identity.services.session_service import SessionService
         session_service = SessionService()
 
         with patch.object(session_service, 'terminate_all_sessions') as mock_term:
@@ -131,8 +140,6 @@ class TestDeviceImportWorkflow:
     @pytest.mark.asyncio
     async def test_csv_import_creates_nas_devices(self, mock_session):
         """Test CSV import creates NAS devices correctly."""
-        from app.domains.radius.services.nas_import_service import NASImportService
-
         import_service = NASImportService()
         csv_content = b"nasname,shortname,secret\n10.0.0.1,switch1,secret123\n10.0.0.2,switch2,secret456"
 
@@ -149,8 +156,6 @@ class TestDeviceImportWorkflow:
     @pytest.mark.asyncio
     async def test_imported_nas_health_check(self, mock_session):
         """Test health check on imported NAS devices."""
-        from app.domains.radius.services.nas_health_service import NASHealthService
-
         health_service = NASHealthService()
 
         with patch.object(health_service, 'check_all') as mock_check:
@@ -180,9 +185,6 @@ class TestPolicyDeploymentWorkflow:
     @pytest.mark.asyncio
     async def test_policy_creation_triggers_sync(self, mock_session):
         """Test policy creation triggers Rust engine sync."""
-        from app.domains.policy.services.policy_service import policy_service
-        from app.domains.policy.services.rust_policy_service import rust_policy_service
-
         with patch.object(policy_service, 'create') as mock_create:
             mock_policy = MagicMock(id=1, name="Student Policy", is_active=True)
             mock_create.return_value = mock_policy
@@ -204,7 +206,7 @@ class TestPolicyDeploymentWorkflow:
     @pytest.mark.asyncio
     async def test_policy_evaluation_returns_decision(self, mock_session):
         """Test policy evaluation returns correct decision."""
-        from app.domains.policy.services.policy_service import policy_service
+
 
         context = {
             "User-Name": "student1",
@@ -238,9 +240,6 @@ class TestBackupRollbackWorkflow:
     @pytest.mark.asyncio
     async def test_backup_and_rollback_cycle(self, mock_session):
         """Test complete backup and rollback cycle."""
-        from app.domains.automation.services.backup_service import BackupService
-        from app.domains.automation.services.rollback_service import RollbackService
-
         backup_service = BackupService()
         rollback_service = RollbackService()
 
@@ -288,9 +287,6 @@ class TestQuotaEnforcementWorkflow:
     @pytest.mark.asyncio
     async def test_quota_exceeded_triggers_coa(self, mock_session):
         """Test quota exceeded triggers CoA disconnect."""
-        from app.domains.billing.services.quota_service import QuotaService
-        from app.domains.radius.services.radius_coa_service import RadiusCoAService
-
         quota_service = QuotaService()
         coa_service = RadiusCoAService()
 
@@ -338,8 +334,7 @@ class TestRadiusAuthWorkflow:
     @pytest.mark.asyncio
     async def test_full_radius_auth_flow(self, mock_session):
         """Test complete RADIUS authentication flow."""
-        from app.domains.policy.services.policy_service import policy_service
-        from app.domains.identity.services.auth_service import auth_service
+
 
         # Step 1: Validate Credentials
         with patch.object(auth_service, 'authenticate') as mock_auth:
@@ -389,8 +384,6 @@ class TestAnomalyDetectionWorkflow:
     @pytest.mark.asyncio
     async def test_anomaly_detection_pipeline(self, mock_session):
         """Test complete anomaly detection pipeline."""
-        from app.domains.ai.services.anomaly_service import AnomalyService
-
         anomaly_service = AnomalyService()
 
         # Step 1: Analyze Traffic Sample
@@ -441,7 +434,7 @@ class TestScheduledTaskWorkflow:
     @pytest.mark.asyncio
     async def test_maintenance_cleanup_task(self, mock_session):
         """Test maintenance cleanup scheduled task."""
-        from app.tasks.maintenance_tasks import cleanup_expired_tokens_task
+
 
         with patch('app.core.db.session_scope') as mock_scope:
             mock_scope.return_value.__aenter__ = AsyncMock(return_value=mock_session)
@@ -455,7 +448,7 @@ class TestScheduledTaskWorkflow:
     @pytest.mark.asyncio
     async def test_policy_sync_task(self, mock_session):
         """Test policy sync scheduled task."""
-        from app.tasks.maintenance_tasks import sync_policy_engine_task
+
 
         with patch('app.core.db.session_scope') as mock_scope:
             mock_scope.return_value.__aenter__ = AsyncMock(return_value=mock_session)

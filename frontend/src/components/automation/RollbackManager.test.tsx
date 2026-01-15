@@ -28,8 +28,8 @@ describe('RollbackManager Component', () => {
 
     beforeEach(() => {
         vi.clearAllMocks();
-        (rollbackApi.getSnapshots as unknown as { mockResolvedValue: Function }).mockResolvedValue(mockSnapshots);
-        (rollbackApi.getRollbackHistory as unknown as { mockResolvedValue: Function }).mockResolvedValue([]);
+        (rollbackApi.getSnapshots as unknown as { mockResolvedValue: () => void }).mockResolvedValue(mockSnapshots);
+        (rollbackApi.getRollbackHistory as unknown as { mockResolvedValue: () => void }).mockResolvedValue([]);
     });
 
     it('renders snapshot list', async () => {
@@ -41,7 +41,7 @@ describe('RollbackManager Component', () => {
     });
 
     it('creates a new snapshot', async () => {
-        (rollbackApi.createSnapshot as unknown as { mockResolvedValue: Function }).mockResolvedValue({ id: 3, name: 'New Snap' });
+        (rollbackApi.createSnapshot as unknown as { mockResolvedValue: () => void }).mockResolvedValue({ id: 3, name: 'New Snap' });
 
         render(<RollbackManager />);
 
@@ -68,7 +68,7 @@ describe('RollbackManager Component', () => {
     });
 
     it('restores a snapshot', async () => {
-        (rollbackApi.restoreSnapshot as unknown as { mockResolvedValue: Function }).mockResolvedValue({ success: true });
+        (rollbackApi.restoreSnapshot as unknown as { mockResolvedValue: () => void }).mockResolvedValue({ success: true });
 
         render(<RollbackManager />);
 

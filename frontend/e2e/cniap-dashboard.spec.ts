@@ -28,7 +28,7 @@ test.describe('Dashboard & Widgets E2E', () => {
 
         // 2. Traffic Chart
         await expect(page.locator('text=Traffic Overview')).toBeVisible();
-        const trafficChart = page.locator('[data-testid="smart-graph"]'); // Assuming testid or specific selector
+        await expect(page.locator('[data-testid="smart-graph"]')).toBeVisible();
         // If no testid, usage generic class or text lookups
         // await expect(page.locator('canvas')).toBeVisible(); // Generic check
 

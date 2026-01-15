@@ -15,6 +15,14 @@ from datetime import UTC, datetime
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from app.domains.policy.services.deployment_service import DeploymentService
+from app.domains.policy.services.device_classifier import inject_device_context
+from app.domains.policy.services.dlq_service import DLQService
+from app.domains.policy.services.geoip_service import inject_geo_context
+from app.domains.policy.services.history_service import HistoryService
+from app.domains.policy.services.ml_risk_service import inject_risk_context
+from app.domains.policy.services.rust_policy_service import RustPolicyService
+from app.domains.policy.services.time_service import TimeService
 
 
 # =============================================================================
@@ -27,7 +35,6 @@ class TestRustPolicyService:
 
     @pytest.fixture
     def rust_service(self):
-        from app.domains.policy.services.rust_policy_service import RustPolicyService
         return RustPolicyService()
 
     @pytest.mark.asyncio
@@ -79,7 +86,6 @@ class TestDeviceClassifier:
 
     @pytest.fixture
     def classifier(self):
-        from app.domains.policy.services.device_classifier import inject_device_context
         return inject_device_context
 
     def test_classify_by_mac_apple(self, classifier):
@@ -118,7 +124,6 @@ class TestGeoIPService:
 
     @pytest.fixture
     def geoip_service(self):
-        from app.domains.policy.services.geoip_service import inject_geo_context
         return inject_geo_context
 
     def test_inject_geo_public_ip(self, geoip_service):
@@ -153,7 +158,6 @@ class TestHistoryService:
 
     @pytest.fixture
     def history_service(self):
-        from app.domains.policy.services.history_service import HistoryService
         return HistoryService()
 
     @pytest.fixture
@@ -196,7 +200,6 @@ class TestMLRiskService:
 
     @pytest.fixture
     def risk_service(self):
-        from app.domains.policy.services.ml_risk_service import inject_risk_context
         return inject_risk_context
 
     @pytest.mark.asyncio
@@ -235,7 +238,6 @@ class TestTimeService:
 
     @pytest.fixture
     def time_service(self):
-        from app.domains.policy.services.time_service import TimeService
         return TimeService()
 
     def test_is_working_hours_true(self, time_service):
@@ -276,7 +278,6 @@ class TestDeploymentService:
 
     @pytest.fixture
     def deployment_service(self):
-        from app.domains.policy.services.deployment_service import DeploymentService
         return DeploymentService()
 
     @pytest.fixture
@@ -315,7 +316,6 @@ class TestDLQService:
 
     @pytest.fixture
     def dlq_service(self):
-        from app.domains.policy.services.dlq_service import DLQService
         return DLQService()
 
     @pytest.fixture

@@ -14,6 +14,12 @@ Tests for Automation Domain Services.
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from app.domains.automation.services.ansible_runner_service import AnsibleRunnerService
+from app.domains.automation.services.backup_service import BackupService
+from app.domains.automation.services.compliance_service import ComplianceService
+from app.domains.automation.services.escalation_service import EscalationService
+from app.domains.automation.services.rollback_service import RollbackService
+from app.domains.automation.services.ztp_service import ZTPService
 
 # =============================================================================
 # BackupService Tests
@@ -25,7 +31,6 @@ class TestBackupService:
 
     @pytest.fixture
     def backup_service(self):
-        from app.domains.automation.services.backup_service import BackupService
         return BackupService()
 
     @pytest.fixture
@@ -119,7 +124,6 @@ class TestRollbackService:
 
     @pytest.fixture
     def rollback_service(self):
-        from app.domains.automation.services.rollback_service import RollbackService
         return RollbackService()
 
     @pytest.fixture
@@ -190,7 +194,6 @@ class TestComplianceService:
 
     @pytest.fixture
     def compliance_service(self):
-        from app.domains.automation.services.compliance_service import ComplianceService
         return ComplianceService()
 
     @pytest.fixture
@@ -264,7 +267,6 @@ class TestZTPService:
 
     @pytest.fixture
     def ztp_service(self):
-        from app.domains.automation.services.ztp_service import ZTPService
         return ZTPService()
 
     @pytest.fixture
@@ -338,7 +340,6 @@ class TestAnsibleRunnerService:
 
     @pytest.fixture
     def ansible_service(self):
-        from app.domains.automation.services.ansible_runner_service import AnsibleRunnerService
         return AnsibleRunnerService()
 
     @pytest.mark.asyncio
@@ -406,7 +407,6 @@ class TestEscalationService:
 
     @pytest.fixture
     def escalation_service(self):
-        from app.domains.automation.services.escalation_service import EscalationService
         return EscalationService()
 
     @pytest.fixture

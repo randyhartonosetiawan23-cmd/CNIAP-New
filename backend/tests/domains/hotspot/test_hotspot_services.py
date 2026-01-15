@@ -9,6 +9,9 @@ from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from app.domains.hotspot.services.event_service import EventService
+from app.domains.hotspot.services.hotspot_service import HotspotService
+from app.domains.hotspot.services.voucher_service import VoucherService
 
 
 # =============================================================================
@@ -21,7 +24,6 @@ class TestHotspotService:
 
     @pytest.fixture
     def hotspot_service(self):
-        from app.domains.hotspot.services.hotspot_service import HotspotService
         return HotspotService()
 
     @pytest.fixture
@@ -83,7 +85,6 @@ class TestVoucherService:
 
     @pytest.fixture
     def voucher_service(self):
-        from app.domains.hotspot.services.voucher_service import VoucherService
         return VoucherService()
 
     @pytest.fixture
@@ -169,7 +170,6 @@ class TestEventService:
 
     @pytest.fixture
     def event_service(self):
-        from app.domains.hotspot.services.event_service import EventService
         return EventService()
 
     @pytest.fixture

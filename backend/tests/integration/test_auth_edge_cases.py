@@ -2,9 +2,11 @@ from datetime import timedelta
 from unittest.mock import patch
 
 import pytest
-from app.domains.identity.services.auth_service import AuthService
-from app.core.security.jwt import create_access_token
 from fastapi import HTTPException
+
+from app.core.security.jwt import create_access_token
+from app.domains.identity.schemas.user import UserCreate
+from app.domains.identity.services.auth_service import AuthService
 
 
 # Mock dependencies
@@ -37,7 +39,7 @@ async def test_invalid_algorithm_attack():
 @pytest.mark.asyncio
 async def test_password_complexity():
     # Verify password policy enforcement
-    from app.domains.identity.schemas.user import UserCreate
+    # Verify password policy enforcement
     # Assuming validation is in Pydantic model
     try:
         UserCreate(username="u", password="123", email="e@e.com")

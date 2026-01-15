@@ -1,4 +1,4 @@
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import PlansPage from './page';
 import * as apiUtils from '@/utils/api';
@@ -20,14 +20,14 @@ describe('PlansPage', () => {
 
     it('renders loading state initially', async () => {
         // Mock infinite loading or slow response
-        // @ts-ignore
+        // @ts-expect-error
         vi.mocked(apiUtils.apiFetch).mockReturnValue(new Promise(() => { }));
         render(<PlansPage />);
         // expect(screen.getByText(/Loading plans/i)).toBeVisible(); // Depends on implementation
     });
 
     it('renders empty state correctly', async () => {
-        // @ts-ignore
+        // @ts-expect-error
         vi.mocked(apiUtils.apiFetch).mockResolvedValue([]);
         render(<PlansPage />);
         await waitFor(() => {
@@ -41,9 +41,9 @@ describe('PlansPage', () => {
         const mockPlans = [
             { id: 1, name: 'Gold', description: 'Premium', price: 50000, session_timeout_minutes: 60, simultaneous_use: 2 }
         ];
-        // @ts-ignore
+        // @ts-expect-error
         vi.mocked(apiUtils.apiFetch).mockReset();
-        // @ts-ignore
+        // @ts-expect-error
         vi.mocked(apiUtils.apiFetch).mockResolvedValue(mockPlans);
         render(<PlansPage />);
         await waitFor(() => {

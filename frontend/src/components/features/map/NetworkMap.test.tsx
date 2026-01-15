@@ -39,7 +39,7 @@ describe('NetworkMap', () => {
             { id: 3, name: 'Site C', latitude: 15, longitude: 25, health_score: 50, alerts_count: 2 },
         ];
 
-        (vi.mocked(topologyService.getSites) as unknown as { mockResolvedValue: Function }).mockResolvedValue(mockSites);
+        (vi.mocked(topologyService.getSites) as unknown as { mockResolvedValue: () => void }).mockResolvedValue(mockSites);
 
         render(<NetworkMap />);
 

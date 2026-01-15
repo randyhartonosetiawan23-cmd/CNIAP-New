@@ -39,6 +39,9 @@ mod tests {
 
         assert_eq!(rule.id, 101);
         assert_eq!(rule.action, "BLOCK");
+        assert_eq!(rule.priority, 1);
+        assert_eq!(rule.name, "Block SSH");
+        assert!(rule.is_active);
         assert_eq!(rule.conditions.get("dest_port"), Some(&"22".to_string()));
     }
 }

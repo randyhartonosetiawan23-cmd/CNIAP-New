@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import "leaflet/dist/leaflet.css";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { Maximize2, Minimize2, AlertCircle } from "lucide-react";
-import topologyService, { Site } from "@/services/topologyApi";
+import topologyService, { type Site } from "@/services/topologyApi";
 
 // Dynamically import Leaflet components to avoid SSR issues
 const MapContainer = dynamic(

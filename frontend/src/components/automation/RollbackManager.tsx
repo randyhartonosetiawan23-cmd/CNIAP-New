@@ -1,23 +1,21 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { History, RotateCcw, Camera, FileCode, CheckCircle, AlertTriangle } from 'lucide-react';
-import { rollbackApi, SnapshotResponse, RollbackResponse } from '@/services/rollbackApi';
+import { History, RotateCcw, FileCode } from 'lucide-react';
+import { rollbackApi, type SnapshotResponse } from '@/services/rollbackApi';
 import { toast } from 'react-hot-toast';
 import { motion } from 'framer-motion';
 
 export default function RollbackManager() {
     const [snapshots, setSnapshots] = useState<SnapshotResponse[]>([]);
     const [isLoading, setIsLoading] = useState(false);
-    const [selectedSnapshot, setSelectedSnapshot] = useState<string | null>(null);
 
     const loadData = async () => {
         setIsLoading(true);
         try {
             const data = await rollbackApi.listSnapshots();
             setSnapshots(data.items);
-        } catch (err) {
-            console.error(err);
+        } catch {
             toast.error('Failed to load snapshots');
         } finally {
             setIsLoading(false);
@@ -35,7 +33,7 @@ export default function RollbackManager() {
             await rollbackApi.executeRollback(snapshot.id, snapshot.device_name);
             toast.success('Rollback initiated successfully');
             loadData(); // Refresh to show history updates if we had a history view
-        } catch (err) {
+        } catch {
             toast.error('Failed to initiate rollback');
         }
     };

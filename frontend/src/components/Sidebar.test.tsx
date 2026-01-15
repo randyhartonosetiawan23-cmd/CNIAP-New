@@ -17,7 +17,7 @@ vi.mock('@/context/AuthContext', () => ({
 
 describe('Sidebar Integration', () => {
     it('renders all main navigation items', () => {
-        (usePathname as unknown as { mockReturnValue: Function }).mockReturnValue('/dashboard');
+        (usePathname as unknown as { mockReturnValue: () => void }).mockReturnValue('/dashboard');
         render(<Sidebar />);
 
         // Dashboard
@@ -37,7 +37,7 @@ describe('Sidebar Integration', () => {
     });
 
     it('highlights active route', () => {
-        (usePathname as unknown as { mockReturnValue: Function }).mockReturnValue('/automation/ansible');
+        (usePathname as unknown as { mockReturnValue: () => void }).mockReturnValue('/automation/ansible');
         render(<Sidebar />);
 
         const activeLink = screen.getByText('Ansible Engine').closest('a');

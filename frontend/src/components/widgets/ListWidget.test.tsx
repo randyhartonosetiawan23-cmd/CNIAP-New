@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 
 import React from 'react';
 import { render, screen } from '@testing-library/react';
@@ -31,9 +32,8 @@ describe('ListWidget', () => {
     });
 
     it('renders empty state', () => {
-        it('renders empty state', () => {
-            mockUseWidgetData.mockReturnValue({ loading: false, data: [], error: null });
-            render(<ListWidget definition={mockDef as unknown as any} instance={mockInst as unknown as any} />);
-            expect(screen.getByText('No data available')).toBeInTheDocument();
-        });
+        mockUseWidgetData.mockReturnValue({ loading: false, data: [], error: null });
+        render(<ListWidget definition={mockDef as unknown as any} instance={mockInst as unknown as any} />);
+        expect(screen.getByText('No data available')).toBeInTheDocument();
     });
+});

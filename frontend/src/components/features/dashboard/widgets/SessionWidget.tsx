@@ -17,21 +17,21 @@ export default function SessionWidget({ definition, context: _context, onInterac
     const [state, setState] = useState<OperationalState>('LOADING');
     const [lastUpdated, setLastUpdated] = useState<Date | undefined>(undefined);
 
-    const fetchData = async () => {
-        try {
-            // Correct endpoint matched with backend/app/domains/radius/router.py
-            const res = await apiFetch<SessionCounts>("/radius/sessions/count");
-            setData(res);
-            setLastUpdated(new Date());
-            setState('ACTIVE');
-        } catch (err) {
-            console.error("Failed to fetch session counts:", err);
-            setState('ERROR');
-        }
-    };
-
     useEffect(() => {
-        fetchData();
+        const fetchData = async () => {
+            try {
+                // Correct endpoint matched with backend/app/domains/radius/router.py
+                const res = await apiFetch<SessionCounts>("/radius/sessions/count");
+                setData(res);
+                setLastUpdated(new Date());
+                setState('ACTIVE');
+            } catch (err) {
+                console.error("Failed to fetch session counts:", err);
+                setState('ERROR');
+            }
+        };
+
+        void fetchData();
         const interval = setInterval(fetchData, 30000); // 30s refresh
         return () => clearInterval(interval);
     }, []);

@@ -25,7 +25,7 @@ vi.mock('@/components/ui/BentoCard', () => ({
 
 describe('AnsiblePage Integration', () => {
     it('renders page layout and checks engine status', async () => {
-        (ansibleApi.getStatus as unknown as { mockResolvedValue: Function }).mockResolvedValue({ available: true, message: 'Ready' });
+        (ansibleApi.getStatus as unknown as { mockResolvedValue: () => void }).mockResolvedValue({ available: true, message: 'Ready' });
 
         render(<AnsiblePage />);
 
@@ -35,7 +35,7 @@ describe('AnsiblePage Integration', () => {
     });
 
     it('handles offline engine status', async () => {
-        (ansibleApi.getStatus as unknown as { mockRejectedValue: Function }).mockRejectedValue(new Error('Network Error'));
+        (ansibleApi.getStatus as unknown as { mockRejectedValue: () => void }).mockRejectedValue(new Error('Network Error'));
 
         render(<AnsiblePage />);
 
@@ -43,7 +43,7 @@ describe('AnsiblePage Integration', () => {
     });
 
     it('switches between Local Engine and AWX Controller tabs', async () => {
-        (ansibleApi.getStatus as unknown as { mockResolvedValue: Function }).mockResolvedValue({ available: true, message: 'Ready' });
+        (ansibleApi.getStatus as unknown as { mockResolvedValue: () => void }).mockResolvedValue({ available: true, message: 'Ready' });
 
         render(<AnsiblePage />);
 

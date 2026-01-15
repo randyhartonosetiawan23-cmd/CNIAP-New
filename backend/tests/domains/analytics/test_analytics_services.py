@@ -14,6 +14,13 @@ from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from app.domains.analytics.services.aggregation_service import AggregationService
+from app.domains.analytics.services.enrichment_service import EnrichmentService
+from app.domains.analytics.services.export_service import ExportService
+from app.domains.analytics.services.flow_service import FlowService
+from app.domains.analytics.services.scoring_service import ScoringService
+from app.domains.analytics.services.traffic_aggregation_service import TrafficAggregationService
+from app.domains.analytics.services.widget_data_service import WidgetDataService
 
 
 # =============================================================================
@@ -26,7 +33,6 @@ class TestAggregationService:
 
     @pytest.fixture
     def aggregation_service(self):
-        from app.domains.analytics.services.aggregation_service import AggregationService
         return AggregationService()
 
     @pytest.fixture
@@ -96,7 +102,6 @@ class TestFlowService:
 
     @pytest.fixture
     def flow_service(self):
-        from app.domains.analytics.services.flow_service import FlowService
         return FlowService()
 
     @pytest.fixture
@@ -163,7 +168,6 @@ class TestScoringService:
 
     @pytest.fixture
     def scoring_service(self):
-        from app.domains.analytics.services.scoring_service import ScoringService
         return ScoringService()
 
     @pytest.mark.asyncio
@@ -221,7 +225,6 @@ class TestExportService:
 
     @pytest.fixture
     def export_service(self):
-        from app.domains.analytics.services.export_service import ExportService
         return ExportService()
 
     @pytest.fixture
@@ -276,7 +279,6 @@ class TestWidgetDataService:
 
     @pytest.fixture
     def widget_service(self):
-        from app.domains.analytics.services.widget_data_service import WidgetDataService
         return WidgetDataService()
 
     @pytest.fixture
@@ -329,7 +331,6 @@ class TestEnrichmentService:
 
     @pytest.fixture
     def enrichment_service(self):
-        from app.domains.analytics.services.enrichment_service import EnrichmentService
         return EnrichmentService()
 
     @pytest.mark.asyncio
@@ -370,7 +371,6 @@ class TestTrafficAggregationService:
 
     @pytest.fixture
     def traffic_agg_service(self):
-        from app.domains.analytics.services.traffic_aggregation_service import TrafficAggregationService
         return TrafficAggregationService()
 
     @pytest.fixture

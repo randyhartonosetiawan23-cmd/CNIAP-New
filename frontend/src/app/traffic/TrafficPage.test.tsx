@@ -16,17 +16,17 @@ vi.mock('@/services/trafficApi', () => ({
 describe('TrafficPage Integration', () => {
     beforeEach(() => {
         vi.clearAllMocks();
-        (trafficService.getCollectorStatus as unknown as { mockResolvedValue: Function }).mockResolvedValue({
+        (trafficService.getCollectorStatus as unknown as { mockResolvedValue: () => void }).mockResolvedValue({
             netflow: { packets_received: 1000, enabled: true, port: 2055 },
             sflow: { packets_received: 500, enabled: true, port: 6343 },
             ipfix: { packets_received: 200, enabled: true, port: 4739 },
         });
-        (trafficService.getCacheStats as unknown as { mockResolvedValue: Function }).mockResolvedValue({
+        (trafficService.getCacheStats as unknown as { mockResolvedValue: () => void }).mockResolvedValue({
             mac_cache: { hits: 80, misses: 20 },
             collector: { running: true }
         });
-        (trafficService.getFlows as unknown as { mockResolvedValue: Function }).mockResolvedValue({ total_flows_ingested: 1700 });
-        (trafficService.getTopTalkers as unknown as { mockResolvedValue: Function }).mockResolvedValue([
+        (trafficService.getFlows as unknown as { mockResolvedValue: () => void }).mockResolvedValue({ total_flows_ingested: 1700 });
+        (trafficService.getTopTalkers as unknown as { mockResolvedValue: () => void }).mockResolvedValue([
             { ip: '192.168.1.10', hostname: 'host-10', total_bytes: 5000000, flows: 100, bytes_in: 2000000, bytes_out: 3000000 },
         ]);
     });

@@ -169,17 +169,7 @@ frontend/.pnpm-store/
 *.tmp
 *.old
 
-# Global Cleanup
-*.bak
-*.tmp
-*.old
 
-# Global Cleanup
-*.bak
-*.tmp
-*.old
 
-# Global Cleanup
-*.bak
-*.tmp
-*.old
+# GeoIP Databases
+*.mmdb

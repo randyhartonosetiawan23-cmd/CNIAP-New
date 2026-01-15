@@ -56,8 +56,8 @@ describe('SettingsPage', () => {
     };
 
     beforeEach(() => {
-        (useAuth as unknown as { mockReturnValue: Function }).mockReturnValue({ user: mockUser });
-        (useTheme as unknown as { mockReturnValue: Function }).mockReturnValue({ theme: 'midnight', setTheme: mockSetTheme });
+        (useAuth as unknown as { mockReturnValue: () => void }).mockReturnValue({ user: mockUser });
+        (useTheme as unknown as { mockReturnValue: () => void }).mockReturnValue({ theme: 'midnight', setTheme: mockSetTheme });
         vi.clearAllMocks();
     });
 
@@ -80,7 +80,7 @@ describe('SettingsPage', () => {
     });
 
     it('hides admin sections for non-superuser', () => {
-        (useAuth as unknown as { mockReturnValue: Function }).mockReturnValue({
+        (useAuth as unknown as { mockReturnValue: () => void }).mockReturnValue({
             user: { ...mockUser, is_superuser: false }
         });
         render(<SettingsPage />);
@@ -101,7 +101,7 @@ describe('SettingsPage', () => {
     });
 
     it('shows regenerate option when MFA is enabled', () => {
-        (useAuth as unknown as { mockReturnValue: Function }).mockReturnValue({
+        (useAuth as unknown as { mockReturnValue: () => void }).mockReturnValue({
             user: { ...mockUser, mfa_enabled: true }
         });
 

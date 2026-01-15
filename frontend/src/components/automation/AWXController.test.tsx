@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import AWXController from '@/components/automation/AWXController';
@@ -16,6 +17,7 @@ vi.mock('@/services/awxApi', () => ({
 
 vi.mock('@monaco-editor/react', () => ({
     default: ({ onChange }: any) => (
+        // @ts-expect-error Mock props
         <textarea
             data-testid="monaco-editor"
             onChange={(e) => onChange(e.target.value)}

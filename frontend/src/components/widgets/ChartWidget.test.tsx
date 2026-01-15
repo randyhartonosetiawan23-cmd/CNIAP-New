@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 
 import React from 'react';
 import { render, screen } from '@testing-library/react';
@@ -58,10 +59,9 @@ describe('ChartWidget', () => {
             data: [{ time: '10:00', value: 100 }],
             error: null
         });
-        error: null
+
+        render(<ChartWidget definition={mockDefinition as unknown as any} instance={mockInstance as unknown as any} />);
+        expect(screen.getByTestId('responsive-container')).toBeInTheDocument();
+        expect(screen.getByText('Test Chart')).toBeInTheDocument();
     });
-    render(<ChartWidget definition={mockDefinition as unknown as any} instance={mockInstance as unknown as any} />);
-    expect(screen.getByTestId('responsive-container')).toBeInTheDocument();
-    expect(screen.getByText('Test Chart')).toBeInTheDocument();
-});
 });
