@@ -105,10 +105,8 @@ async def send_udp_traffic(host: str, port: int, packet: bytes):
 async def test_full_enterprise_pipeline():
     """
     THE 'NO-GAP' END-TO-END VERIFICATION
-    
-    Validates the entire pipeline: 
+    Validates the entire pipeline:
     External UDP -> Rust NetFlow Parser -> Anomaly Detector -> Internal API
-    
     Steps:
     1. Verify Zero-Trust Security (API Access)
     2. Inject Malicious Traffic (Volume Flood)

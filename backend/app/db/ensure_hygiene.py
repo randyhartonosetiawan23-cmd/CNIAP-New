@@ -25,12 +25,13 @@ async def verify_hygiene():
 
         for table in expected_hypertables:
             result = await session.execute(
-                text(f"SELECT 1 FROM timescaledb_information.hypertables WHERE hypertable_name = '{table}'")
+                text("SELECT 1 FROM timescaledb_information.hypertables WHERE hypertable_name = :table"),
+                {"table": table}
             )
             if not result.scalar():
                 issues.append(f"MISSING_HYPERTABLE: {table}")
             else:
-                logger.info(f"hygiene.check.hypertable.ok: {table}")
+                logger.info("hygiene.check.hypertable.ok", table=table)
 
         # 2. Check Compression Policies
         # ---------------------------------------------------------
@@ -44,19 +45,21 @@ async def verify_hygiene():
         for table in expected_compression:
              # Check if compression enabled
             result = await session.execute(
-                text(f"SELECT 1 FROM timescaledb_information.compression_settings WHERE hypertable_name = '{table}'")
+                text("SELECT 1 FROM timescaledb_information.compression_settings WHERE hypertable_name = :table"),
+                {"table": table}
             )
             if not result.scalar():
                  issues.append(f"COMPRESSION_DISABLED: {table}")
 
             # Check if policy exists
             job = await session.execute(
-                 text(f"SELECT 1 FROM timescaledb_information.jobs WHERE application_name LIKE '%Compression Policy%' AND hypertable_name = '{table}'")
+                 text("SELECT 1 FROM timescaledb_information.jobs WHERE application_name LIKE '%Compression Policy%' AND hypertable_name = :table"),
+                 {"table": table}
             )
             if not job.scalar():
                 issues.append(f"MISSING_COMPRESSION_POLICY: {table}")
             else:
-                logger.info(f"hygiene.check.compression.ok: {table}")
+                logger.info("hygiene.check.compression.ok", table=table)
 
         # 3. Check Retention Policies
         # ---------------------------------------------------------
@@ -69,12 +72,13 @@ async def verify_hygiene():
 
         for table in expected_retention:
              job = await session.execute(
-                 text(f"SELECT 1 FROM timescaledb_information.jobs WHERE application_name LIKE '%Retention Policy%' AND hypertable_name = '{table}'")
+                 text("SELECT 1 FROM timescaledb_information.jobs WHERE application_name LIKE '%Retention Policy%' AND hypertable_name = :table"),
+                 {"table": table}
             )
              if not job.scalar():
                  issues.append(f"MISSING_RETENTION_POLICY: {table}")
              else:
-                 logger.info(f"hygiene.check.retention.ok: {table}")
+                 logger.info("hygiene.check.retention.ok", table=table)
 
     if issues:
         logger.error("hygiene.check.failed", issues=issues)

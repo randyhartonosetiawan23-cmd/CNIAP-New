@@ -1,4 +1,4 @@
-from typing import Generic, TypeVar
+from typing import TypeVar
 
 from pydantic import BaseModel, ConfigDict
 
@@ -8,7 +8,7 @@ class BaseSchema(BaseModel):
     """Base Pydantic model for all schemas."""
     model_config = ConfigDict(from_attributes=True)
 
-class PaginatedResponse(BaseSchema, Generic[T]):
+class PaginatedResponse[T](BaseSchema):
     """Standard paginated response."""
     items: list[T]
     total: int

@@ -10,9 +10,10 @@ Tests for Analytics Domain Services.
 - WidgetDataService
 """
 
-import pytest
+from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, MagicMock, patch
-from datetime import datetime, timedelta, UTC
+
+import pytest
 
 
 # =============================================================================

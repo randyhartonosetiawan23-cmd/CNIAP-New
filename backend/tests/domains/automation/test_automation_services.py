@@ -10,9 +10,10 @@ Tests for Automation Domain Services.
 - EscalationService
 """
 
-import pytest
+
 from unittest.mock import AsyncMock, MagicMock, patch
-from datetime import datetime, UTC
+
+import pytest
 
 # =============================================================================
 # BackupService Tests

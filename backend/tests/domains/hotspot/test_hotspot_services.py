@@ -5,9 +5,10 @@ Tests for Hotspot Domain Services.
 - EventService
 """
 
-import pytest
+from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, MagicMock, patch
-from datetime import datetime, timedelta, UTC
+
+import pytest
 
 
 # =============================================================================

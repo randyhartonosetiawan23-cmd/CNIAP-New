@@ -152,10 +152,9 @@ class AnomalyDetectionService:
 
         # 1. Get Time Context (The "Clock")
         # Initialize TimeEngine on-the-fly (needs session)
-        time_context = None
         async for session in get_session():
             time_engine = TimeEngine(session)
-            time_context = time_engine.get_context()
+            time_engine.get_context()
             break  # Use first session and exit
 
         if rust_data and rust_data.get("collectors"):

@@ -7,10 +7,11 @@ Backend Unit Tests for Core Functions.
 - Rate Limiting
 """
 
-import pytest
+from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, MagicMock, patch
-from datetime import datetime, timedelta, UTC
+
 import jwt
+import pytest
 
 
 # =============================================================================
@@ -46,7 +47,7 @@ class TestCRUDBase:
         mock_session.add.return_value = None
 
         with patch.object(crud_service, 'model', return_value=mock_obj):
-            result = await crud_service.create(
+            await crud_service.create(
                 mock_session,
                 obj_in={"username": "testuser", "email": "test@test.com"}
             )
@@ -107,7 +108,7 @@ class TestCRUDBase:
     @pytest.mark.asyncio
     async def test_delete_soft_delete(self, crud_service, mock_session):
         """Test soft delete (is_deleted flag)."""
-        mock_obj = MagicMock(id=1, is_deleted=False)
+        MagicMock(id=1, is_deleted=False)
 
         await crud_service.remove(mock_session, id=1)
 
@@ -147,13 +148,13 @@ class TestTimeEngine:
         """Test detecting working hours on weekday morning."""
         from datetime import datetime
         from zoneinfo import ZoneInfo
-        
+
         # Create a weekday morning timestamp
         tz = ZoneInfo("Asia/Jakarta")
         test_time = datetime(2026, 1, 15, 9, 0, 0, tzinfo=tz)  # Thursday 9 AM
-        
+
         context = time_engine.get_context(test_time)
-        
+
         assert context.is_working_hours is True
 
     @pytest.mark.asyncio
@@ -161,12 +162,12 @@ class TestTimeEngine:
         """Test detecting non-working hours on weekend."""
         from datetime import datetime
         from zoneinfo import ZoneInfo
-        
+
         tz = ZoneInfo("Asia/Jakarta")
         test_time = datetime(2026, 1, 18, 10, 0, 0, tzinfo=tz)  # Sunday
-        
+
         context = time_engine.get_context(test_time)
-        
+
         assert context.is_weekend is True
         assert context.is_working_hours is False
 
@@ -175,12 +176,12 @@ class TestTimeEngine:
         """Test detecting night shift hours."""
         from datetime import datetime
         from zoneinfo import ZoneInfo
-        
+
         tz = ZoneInfo("Asia/Jakarta")
         test_time = datetime(2026, 1, 15, 23, 0, 0, tzinfo=tz)  # 11 PM
-        
+
         context = time_engine.get_context(test_time)
-        
+
         assert context.is_night_shift is True
 
     @pytest.mark.asyncio
@@ -387,7 +388,7 @@ class TestInputValidation:
 
     def test_validate_email_valid(self):
         """Test validating correct email format."""
-        from pydantic import EmailStr, validate_email
+        from pydantic import validate_email
 
         result = validate_email("test@example.com")
         assert result is not None

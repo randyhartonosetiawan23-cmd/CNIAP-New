@@ -59,7 +59,7 @@ async def proxy_request(method: str, path: str, request: Request | None = None) 
 
     except httpx.RequestError as exc:
         logger.critical("rust_engine.connection_failed", error=str(exc))
-        raise HTTPException(status_code=503, detail=f"Engine connection failed: {exc}")
+        raise HTTPException(status_code=503, detail=f"Engine connection failed: {exc}") from exc
 
 
 @router.get("/collectors/status", summary="Get NetFlow/sFlow collector status")

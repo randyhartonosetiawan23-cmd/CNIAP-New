@@ -109,10 +109,10 @@ class PolicyService(CRUDBase[PolicyRule, PolicyRuleCreate, PolicyRuleUpdate]):
         """
         try:
             await self.sync_all_active_policies(session)
-        except Exception:
+        except Exception as e:
             # Don't fail the transaction if sync fails, but log critical error
             # Background reconciliation task will fix this eventually.
-            pass
+            logger.warning("policy.sync_trigger_failed", error=str(e))
 
     # ==========================================================================
     # CRUD OVERRIDES (With Sync Trigger)

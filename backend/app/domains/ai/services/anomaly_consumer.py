@@ -91,7 +91,7 @@ class AnomalyConsumer:
             except asyncio.CancelledError:
                 break
             except Exception as e:
-                logger.error("anomaly_consumer.error", error=str(e))
+                logger.exception("anomaly_consumer.error", error=str(e))
                 await asyncio.sleep(5)  # Backoff before reconnect
 
     async def _process_message(self, body: bytes):
@@ -107,9 +107,12 @@ class AnomalyConsumer:
             anomaly_type_str = payload.get("anomaly_type", "Unknown")
             # Map string to Enum (simple mapping)
             atype = AnomalyType.GENERIC
-            if "Scan" in anomaly_type_str: atype = AnomalyType.PORT_SCAN
-            elif "Burst" in anomaly_type_str: atype = AnomalyType.TRAFFIC_SPIKE
-            elif "Brute" in anomaly_type_str: atype = AnomalyType.BRUTE_FORCE
+            if "Scan" in anomaly_type_str:
+                atype = AnomalyType.PORT_SCAN
+            elif "Burst" in anomaly_type_str:
+                atype = AnomalyType.TRAFFIC_SPIKE
+            elif "Brute" in anomaly_type_str:
+                atype = AnomalyType.BRUTE_FORCE
 
             ctx = ForensicContext(
                 incident_id=payload.get("event_id"), # Use Rust ID if available
@@ -155,7 +158,7 @@ class AnomalyConsumer:
     def _map_severity(self, level: str) -> AnomalySeverity:
         try:
             return AnomalySeverity(level)
-        except:
+        except Exception:
             return AnomalySeverity.MEDIUM
 
 anomaly_consumer = AnomalyConsumer()

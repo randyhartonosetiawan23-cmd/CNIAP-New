@@ -11,9 +11,10 @@ Tests for Policy Domain Services.
 - DLQService
 """
 
-import pytest
+from datetime import UTC, datetime
 from unittest.mock import AsyncMock, MagicMock, patch
-from datetime import datetime, UTC
+
+import pytest
 
 
 # =============================================================================
@@ -240,7 +241,7 @@ class TestTimeService:
     def test_is_working_hours_true(self, time_service):
         """Test detecting working hours."""
         with patch('datetime.datetime') as mock_dt:
-            mock_dt.now.return_value = datetime(2026, 1, 15, 10, 0, 0)  # 10 AM
+            mock_dt.now.return_value = datetime(2026, 1, 15, 10, 0, 0, tzinfo=UTC)  # 10 AM
 
             is_working = time_service.is_working_hours()
 
@@ -249,7 +250,7 @@ class TestTimeService:
     def test_is_working_hours_false(self, time_service):
         """Test detecting non-working hours."""
         with patch('datetime.datetime') as mock_dt:
-            mock_dt.now.return_value = datetime(2026, 1, 15, 22, 0, 0)  # 10 PM
+            mock_dt.now.return_value = datetime(2026, 1, 15, 22, 0, 0, tzinfo=UTC)  # 10 PM
 
             is_working = time_service.is_working_hours()
 
@@ -258,7 +259,7 @@ class TestTimeService:
     def test_is_weekend(self, time_service):
         """Test detecting weekend."""
         with patch('datetime.datetime') as mock_dt:
-            mock_dt.now.return_value = datetime(2026, 1, 18, 10, 0, 0)  # Sunday
+            mock_dt.now.return_value = datetime(2026, 1, 18, 10, 0, 0, tzinfo=UTC)  # Sunday
 
             is_weekend = time_service.is_weekend()
 

@@ -29,7 +29,7 @@ class ActionExecutor:
                 if success:
                     executed_count += 1
             except Exception as e:
-                logger.error("action.execution_failed", action=action, error=str(e))
+                logger.exception("action.execution_failed", action=action, error=str(e))
 
         return executed_count
 
