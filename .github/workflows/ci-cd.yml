@@ -41,6 +41,22 @@ env:
 
 jobs:
   # ===========================================================================
+  # 0. SECURITY AUDIT (Secrets & Compliance)
+  # ===========================================================================
+  security-audit:
+    name: 🔒 Security Audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # Required for secret history scan
+
+      - name: 🐽 TruffleHog Secret Scan
+        uses: trufflesecurity/trufflehog@main
+        with:
+          extra_args: --only-verified
+
+  # ===========================================================================
   # 1. BACKEND QUALITY GATE (Python 3.13 + FastAPI)
   # ===========================================================================
   backend-quality:
@@ -161,9 +177,9 @@ jobs:
           FIRST_SUPERUSER_PASSWORD: CiTestAdmin@2026!
           PORTAL_HMAC_SECRET: ci_portal_hmac_secret_for_testing
         run: |
-          # [FIX] Merge Base + Dev env files for Pydantic (simulating Docker env injection)
-          cat ../${{ env.ENV_FILE_BASE }} ../${{ env.ENV_FILE_DEV }} > .env
-          uv run python -m pytest --cov=app --cov-report=xml --cov-report=term-missing -q
+          # [NOTE] Env vars provided via 'env' block above override .env file settings.
+          # We skip manual .env creation as deployment files are gitignored.
+          uv run python -m pytest --cov=app --cov-report=xml --cov-report=term-missing --junitxml=test-results.xml -q
 
       - name: 📊 Upload Test Coverage
         uses: codecov/codecov-action@v4
@@ -173,6 +189,14 @@ jobs:
           flags: backend
           fail_ci_if_error: false
           verbose: true
+
+      - name: 📤 Upload Test Results (JUnit)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-test-results
+          path: backend/test-results.xml
+          retention-days: 7
 
       - name: 📋 Generate Test Summary
         if: always()
