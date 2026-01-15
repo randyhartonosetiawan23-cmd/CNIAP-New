@@ -11,12 +11,13 @@ from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from app.domains.identity.services.account_security_service import AccountSecurityService
+from app.domains.identity.services.account_security_service import (
+    AccountSecurityService,
+)
 from app.domains.identity.services.import_service import ImportService
 from app.domains.identity.services.mfa_service import MFAService
 from app.domains.identity.services.password_service import PasswordService
 from app.domains.identity.services.session_service import SessionService
-
 
 # =============================================================================
 # AccountSecurityService Tests

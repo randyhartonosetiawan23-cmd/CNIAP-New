@@ -25,7 +25,7 @@ describe('DeviceAccessPage', () => {
     });
 
     it('renders loading state initially', async () => {
-        // @ts-expect-error
+        // @ts-expect-error Mock data for test
         vi.mocked(apiUtils.apiFetch).mockReturnValue(new Promise(() => { }));
         render(<DeviceAccessPage />);
         // It might render PageContainer with children.
@@ -42,7 +42,7 @@ describe('DeviceAccessPage', () => {
         //     apiFetch<{ data: DeviceGroup[] }>("/topology/device-groups"),
         // ]);
 
-        // @ts-expect-error
+        // @ts-expect-error Mock data for test
         vi.mocked(apiUtils.apiFetch).mockResolvedValue({ data: [] });
 
         render(<DeviceAccessPage />);

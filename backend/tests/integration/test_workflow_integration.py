@@ -24,8 +24,10 @@ from app.domains.policy.services.rust_policy_service import rust_policy_service
 from app.domains.radius.services.nas_health_service import NASHealthService
 from app.domains.radius.services.nas_import_service import NASImportService
 from app.domains.radius.services.radius_coa_service import RadiusCoAService
-from app.tasks.maintenance_tasks import cleanup_expired_tokens_task, sync_policy_engine_task
-
+from app.tasks.maintenance_tasks import (
+    cleanup_expired_tokens_task,
+    sync_policy_engine_task,
+)
 
 # =============================================================================
 # User Lifecycle Workflow Tests

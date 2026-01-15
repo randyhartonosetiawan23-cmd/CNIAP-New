@@ -23,7 +23,7 @@ function XDPBlockControl() {
             setLastAction(res);
             if (res.success) toast.success(`Blocked IP: ${ip}`);
             else toast.error(res.message);
-        } catch (_err) {
+        } catch {
             toast.error('Failed to block IP');
         } finally {
             setIsLoading(false);
@@ -38,7 +38,7 @@ function XDPBlockControl() {
             setLastAction(res);
             if (res.success) toast.success(`Unblocked IP: ${ip}`);
             else toast.error(res.message);
-        } catch (_err) {
+        } catch {
             toast.error('Failed to unblock IP');
         } finally {
             setIsLoading(false);
@@ -108,7 +108,7 @@ function SpoofingScanner() {
             setAlerts(res);
             if (res.length === 0) toast.success('No spoofing detected');
             else toast.error(`${res.length} potential spoofing threats detected!`);
-        } catch (_err) {
+        } catch {
             toast.error('Scan failed');
         } finally {
             setIsScanning(false);

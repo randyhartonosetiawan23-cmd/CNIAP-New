@@ -45,8 +45,8 @@ describe('AutomationPage', () => {
 
     beforeEach(() => {
         vi.clearAllMocks();
-        (automationService.listVendors as unknown as { mockResolvedValue: Function }).mockResolvedValue({ vendors: mockVendors });
-        (apiFetch as unknown as { mockResolvedValue: Function }).mockResolvedValue(mockNasList);
+        (automationService.listVendors as unknown as { mockResolvedValue: (val: unknown) => void }).mockResolvedValue({ vendors: mockVendors });
+        (apiFetch as unknown as { mockResolvedValue: (val: unknown) => void }).mockResolvedValue(mockNasList);
     });
 
     it('renders and loads initial data', async () => {
@@ -79,7 +79,7 @@ describe('AutomationPage', () => {
     });
 
     it('selects device and runs command', async () => {
-        (automationService.runCommand as unknown as { mockResolvedValue: Function }).mockResolvedValue({
+        (automationService.runCommand as unknown as { mockResolvedValue: (val: unknown) => void }).mockResolvedValue({
             success: true,
             data: { output: 'Interface Ethernet0/0 is up' }
         });
@@ -106,7 +106,7 @@ describe('AutomationPage', () => {
     });
 
     it('handles backup action', async () => {
-        (automationService.backupDevice as unknown as { mockResolvedValue: Function }).mockResolvedValue({
+        (automationService.backupDevice as unknown as { mockResolvedValue: (val: unknown) => void }).mockResolvedValue({
             success: true,
             data: { config_length: 500 }
         });
@@ -144,7 +144,7 @@ describe('AutomationPage', () => {
         fireEvent.click(backupAllBtn);
 
         // Need to mock backupBatch
-        (automationService.backupBatch as unknown as { mockResolvedValue: Function }).mockResolvedValue({
+        (automationService.backupBatch as unknown as { mockResolvedValue: (val: unknown) => void }).mockResolvedValue({
             success: true,
             data: { total: 2, succeeded: 2, failed: 0 }
         });
@@ -155,7 +155,7 @@ describe('AutomationPage', () => {
     });
 
     it('displays error message when command fails', async () => {
-        (automationService.runCommand as unknown as { mockResolvedValue: Function }).mockResolvedValue({
+        (automationService.runCommand as unknown as { mockResolvedValue: (val: unknown) => void }).mockResolvedValue({
             success: false,
             error: 'Connection timed out'
         });

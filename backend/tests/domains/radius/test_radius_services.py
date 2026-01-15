@@ -25,7 +25,6 @@ from app.domains.radius.services.radius_profile_service import RadiusProfileServ
 from app.domains.radius.services.radius_qos_service import RadiusQoSService
 from app.domains.radius.services.radius_stats_service import RadiusStatsService
 
-
 # =============================================================================
 # NASService Tests
 # =============================================================================

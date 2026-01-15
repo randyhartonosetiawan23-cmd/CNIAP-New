@@ -19,9 +19,10 @@ from app.domains.analytics.services.enrichment_service import EnrichmentService
 from app.domains.analytics.services.export_service import ExportService
 from app.domains.analytics.services.flow_service import FlowService
 from app.domains.analytics.services.scoring_service import ScoringService
-from app.domains.analytics.services.traffic_aggregation_service import TrafficAggregationService
+from app.domains.analytics.services.traffic_aggregation_service import (
+    TrafficAggregationService,
+)
 from app.domains.analytics.services.widget_data_service import WidgetDataService
-
 
 # =============================================================================
 # AggregationService Tests

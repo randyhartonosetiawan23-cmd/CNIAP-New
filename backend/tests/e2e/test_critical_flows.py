@@ -8,9 +8,9 @@ E2E Tests for Critical User Flows (Playwright-style tests).
 """
 
 import os
+
 import pytest
 from playwright.async_api import async_playwright, expect
-
 
 # Skip if not running E2E
 pytestmark = pytest.mark.skipif(

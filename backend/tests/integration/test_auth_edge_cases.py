@@ -2,11 +2,10 @@ from datetime import timedelta
 from unittest.mock import patch
 
 import pytest
-from fastapi import HTTPException
-
 from app.core.security.jwt import create_access_token
 from app.domains.identity.schemas.user import UserCreate
 from app.domains.identity.services.auth_service import AuthService
+from fastapi import HTTPException
 
 
 # Mock dependencies

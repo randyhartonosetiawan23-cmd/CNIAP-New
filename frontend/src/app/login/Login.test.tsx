@@ -33,9 +33,11 @@ vi.mock("next/image", () => ({
     default: (props: React.ImgHTMLAttributes<HTMLImageElement>) => <img {...props} alt={props.alt || ''} />,
 }));
 
+import type * as LucideReact from "lucide-react";
+
 // Mock Lucide React to avoid ESM/Transpilation issues in Test Env
 vi.mock("lucide-react", async (importOriginal) => {
-    const actual = await importOriginal<typeof import("lucide-react")>();
+    const actual = await importOriginal<typeof LucideReact>();
     return {
         ...actual,
         Camera: () => <svg data-testid="icon-camera" />,

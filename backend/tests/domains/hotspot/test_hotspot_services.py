@@ -13,7 +13,6 @@ from app.domains.hotspot.services.event_service import EventService
 from app.domains.hotspot.services.hotspot_service import HotspotService
 from app.domains.hotspot.services.voucher_service import VoucherService
 
-
 # =============================================================================
 # HotspotService Tests
 # =============================================================================
