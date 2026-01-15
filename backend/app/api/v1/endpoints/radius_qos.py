@@ -98,7 +98,9 @@ async def list_dictionary_attributes(
 
 
 @router.post("/dictionary/seed")
-async def seed_dictionary(session: Annotated[AsyncSession, Depends(get_session)]) -> dict[str, str]:
+async def seed_dictionary(
+    session: Annotated[AsyncSession, Depends(get_session)],
+) -> dict[str, str]:
     """[ADMIN] Seed default dictionary attributes."""
     try:
         await dictionary_service.seed_defaults(session)
