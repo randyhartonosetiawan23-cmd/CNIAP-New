@@ -24,10 +24,11 @@ def test_adaptive_prediction_seasonality():
     expected = (0.5 * next_t) + (10 * math.sin((next_t * 2 * math.pi) / 24))
 
     # Prediction should be reasonably close to expected (within 10%)
-    assert abs(preds[0] - expected) < 5.0 # Tolerance
+    assert abs(preds[0] - expected) < 5.0  # Tolerance
 
     # Check bounds
     assert lowers[0] < preds[0] < uppers[0]
+
 
 def test_adaptive_anomaly_detection():
     """Test if a spike is detected as outside bounds."""
@@ -45,9 +46,10 @@ def test_adaptive_anomaly_detection():
 
     assert spike_val > upper, f"Spike {spike_val} should be > Upper Bound {upper}"
 
+
 def test_fallback_logic():
     """Test fallback to simple smoothing for short series."""
-    short_series = [10.0, 12.0, 11.0, 13.0] # < 48
+    short_series = [10.0, 12.0, 11.0, 13.0]  # < 48
 
     preds, _lowers, _uppers = forecaster.predict(short_series, n_preds=1)
 

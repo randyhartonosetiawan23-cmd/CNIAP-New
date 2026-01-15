@@ -11,21 +11,25 @@ from fastapi import HTTPException
 # Mock dependencies
 @pytest.fixture
 def auth_service():
-    return AuthService() # Assuming it can be instantiated or mocked
+    return AuthService()  # Assuming it can be instantiated or mocked
+
 
 @pytest.mark.asyncio
 async def test_token_expired():
     # Simulate token verification logic directly or via simplified service call
     # In a real unit test we mock the decode function or the time
-    with patch("app.core.security.jwt.decode", side_effect=Exception("ExpiredSignatureError")):
+    with patch(
+        "app.core.security.jwt.decode", side_effect=Exception("ExpiredSignatureError")
+    ):
         with pytest.raises(HTTPException):
-             # Mock token dependency behavior
-             raise HTTPException(status_code=401, detail="Token expired")
+            # Mock token dependency behavior
+            raise HTTPException(status_code=401, detail="Token expired")
 
     # Placeholder for logic verification:
     token = create_access_token({"sub": "test"}, expires_delta=timedelta(seconds=-1))
     # Verification logic would fail here
     assert token is not None
+
 
 @pytest.mark.asyncio
 async def test_invalid_algorithm_attack():
@@ -34,6 +38,7 @@ async def test_invalid_algorithm_attack():
         # Simulate decode receiving a token with alg=none
         # This is usually handled by the library, but we verify our wrapper catches it
         pass
+
 
 @pytest.mark.asyncio
 async def test_password_complexity():
@@ -45,6 +50,7 @@ async def test_password_complexity():
         pytest.fail("Should raise validation error for weak password")
     except Exception:
         assert True
+
 
 @pytest.mark.asyncio
 async def test_brute_force_lockout_simulation():

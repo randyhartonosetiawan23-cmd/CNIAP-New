@@ -10,20 +10,30 @@ async def test_detect_anomalies_outliers():
     # 1. Generate Synthetic Data
     # 95 Normal users: 10MB - 100MB
     normal_data = [
-        {"username": f"user_{i}", "bytes_total": 50_000_000 + (i * 100_000), "duration_seconds": 3600}
+        {
+            "username": f"user_{i}",
+            "bytes_total": 50_000_000 + (i * 100_000),
+            "duration_seconds": 3600,
+        }
         for i in range(95)
     ]
 
     # 5 Abnormal users: 10GB+ (Outliers)
     abnormal_data = [
-        {"username": f"hacker_{i}", "bytes_total": 10_000_000_000 + (i * 1_000_000), "duration_seconds": 3600}
+        {
+            "username": f"hacker_{i}",
+            "bytes_total": 10_000_000_000 + (i * 1_000_000),
+            "duration_seconds": 3600,
+        }
         for i in range(5)
     ]
 
     dataset = normal_data + abnormal_data
 
     # 2. Run Detection
-    results = anomaly_service.detect_anomalies(dataset, features=["bytes_total", "duration_seconds"])
+    results = anomaly_service.detect_anomalies(
+        dataset, features=["bytes_total", "duration_seconds"]
+    )
 
     # 3. Validation
     assert len(results) == 100
@@ -35,7 +45,6 @@ async def test_detect_anomalies_outliers():
     # Note: IF is heuristic, but with such extreme difference it should catch all
     [r.entity_id for r in anomalies if "hacker" in r.entity_id]
 
-
     # IsolationForest with 1% contamination on 100 samples expects ~1 anomaly
     # But since we have extremely distinct distribution, it might flag more or less depending on 'contamination' logic
     # In 'auto' mode or explicit contamination, it tries to fit.
@@ -46,10 +55,12 @@ async def test_detect_anomalies_outliers():
     assert len(anomalies) >= 1
     assert any("hacker" in r.entity_id for r in anomalies)
 
+
 @pytest.mark.asyncio
 async def test_detect_anomalies_empty():
     results = anomaly_service.detect_anomalies([], features=["bytes_total"])
     assert results == []
+
 
 @pytest.mark.asyncio
 async def test_detect_anomalies_missing_features():

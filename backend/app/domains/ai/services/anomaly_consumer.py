@@ -17,6 +17,7 @@ from app.domains.analytics.services.forensic_engine import (
 
 logger = get_logger("ai.consumer")
 
+
 class AnomalyConsumer:
     """
     Consumes anomalies from RabbitMQ (pushed by Rust Engine)
@@ -68,14 +69,11 @@ class AnomalyConsumer:
                     exchange = await channel.declare_exchange(
                         self.exchange_name,
                         type=aio_pika.ExchangeType.TOPIC,
-                        durable=True
+                        durable=True,
                     )
 
                     # Declare queue
-                    queue = await channel.declare_queue(
-                        self.queue_name,
-                        durable=True
-                    )
+                    queue = await channel.declare_queue(self.queue_name, durable=True)
 
                     # Bind queue
                     await queue.bind(exchange, routing_key=self.routing_key)
@@ -115,13 +113,13 @@ class AnomalyConsumer:
                 atype = AnomalyType.BRUTE_FORCE
 
             ctx = ForensicContext(
-                incident_id=payload.get("event_id"), # Use Rust ID if available
+                incident_id=payload.get("event_id"),  # Use Rust ID if available
                 username="System",
                 ip_address=payload.get("src_ip", "unknown"),
                 anomaly_type=atype,
                 activity_count=1,
                 data_volume_mb=float(payload.get("bytes", 0)) / 1_000_000,
-                timestamp=datetime.now(UTC)
+                timestamp=datetime.now(UTC),
             )
 
             # 2. Analyze (Get Logic + Narrative)
@@ -132,7 +130,7 @@ class AnomalyConsumer:
                 event = AnomalyEvent(
                     id=report.incident_id,
                     timestamp=report.timestamp,
-                    type=anomaly_type_str, # Store raw Rust type
+                    type=anomaly_type_str,  # Store raw Rust type
                     severity=self._map_severity(report.severity.level.value),
                     description=payload.get("description", report.summary),
                     affected_entity=payload.get("src_ip", "unknown"),
@@ -149,7 +147,10 @@ class AnomalyConsumer:
 
                 # 4. Execute Automated Actions (Policy Engine Integration)
                 from app.domains.ai.services.action_executor import action_executor
-                executed_count = await action_executor.execute_actions(report.actions, session)
+
+                executed_count = await action_executor.execute_actions(
+                    report.actions, session
+                )
                 logger.info("anomaly_consumer.actions_executed", count=executed_count)
 
         except Exception as e:
@@ -160,5 +161,6 @@ class AnomalyConsumer:
             return AnomalySeverity(level)
         except Exception:
             return AnomalySeverity.MEDIUM
+
 
 anomaly_consumer = AnomalyConsumer()

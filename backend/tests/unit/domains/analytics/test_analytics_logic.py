@@ -8,6 +8,7 @@ try:
 except ImportError:
     pl = None
 
+
 @pytest.mark.skipif(pl is None, reason="Polars not installed")
 def test_traffic_aggregation_logic():
     """
@@ -15,19 +16,23 @@ def test_traffic_aggregation_logic():
     Similar to TrafficAggregationService._aggregate_dataframe.
     """
     # Create dummy dataframe mimicking RadAcct
-    data = pl.DataFrame({
-        "username": ["user1", "user1", "user2"],
-        "acctinputoctets": [1000, 2000, 500],
-        "acctoutputoctets": [100, 200, 50],
-        "acctstarttime": [datetime.now(UTC), datetime.now(UTC), datetime.now(UTC)]
-    })
+    data = pl.DataFrame(
+        {
+            "username": ["user1", "user1", "user2"],
+            "acctinputoctets": [1000, 2000, 500],
+            "acctoutputoctets": [100, 200, 50],
+            "acctstarttime": [datetime.now(UTC), datetime.now(UTC), datetime.now(UTC)],
+        }
+    )
 
     # Aggregation Logic
-    agg = data.group_by("username").agg([
-        pl.sum("acctinputoctets").alias("total_upload"),
-        pl.sum("acctoutputoctets").alias("total_download"),
-        pl.count("username").alias("session_count")
-    ])
+    agg = data.group_by("username").agg(
+        [
+            pl.sum("acctinputoctets").alias("total_upload"),
+            pl.sum("acctoutputoctets").alias("total_download"),
+            pl.count("username").alias("session_count"),
+        ]
+    )
 
     # Verification
     user1_stats = agg.filter(pl.col("username") == "user1").head(1)

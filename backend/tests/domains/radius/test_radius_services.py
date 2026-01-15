@@ -48,26 +48,20 @@ class TestNASService:
             "nasname": "10.0.0.1",
             "shortname": "switch-floor1",
             "secret": "RadiusSecret123",
-            "type": "other"
+            "type": "other",
         }
 
-        result = await nas_service.create(
-            mock_session,
-            obj_in=nas_data
-        )
+        result = await nas_service.create(mock_session, obj_in=nas_data)
 
         assert result is not None
 
     @pytest.mark.asyncio
     async def test_get_nas_by_ip(self, nas_service, mock_session):
         """Test getting NAS by IP address."""
-        with patch.object(nas_service, 'get_by_ip') as mock_get:
+        with patch.object(nas_service, "get_by_ip") as mock_get:
             mock_get.return_value = MagicMock(nasname="10.0.0.1")
 
-            nas = await nas_service.get_by_ip(
-                mock_session,
-                ip="10.0.0.1"
-            )
+            nas = await nas_service.get_by_ip(mock_session, ip="10.0.0.1")
 
             assert nas.nasname == "10.0.0.1"
 
@@ -77,9 +71,7 @@ class TestNASService:
         mock_nas = MagicMock(id=1)
 
         result = await nas_service.update(
-            mock_session,
-            db_obj=mock_nas,
-            obj_in={"secret": "NewSecret456"}
+            mock_session, db_obj=mock_nas, obj_in={"secret": "NewSecret456"}
         )
 
         assert result is not None
@@ -104,26 +96,20 @@ class TestNASHealthService:
     @pytest.mark.asyncio
     async def test_check_single_nas(self, health_service, mock_session):
         """Test checking health of single NAS."""
-        with patch('asyncio.create_subprocess_exec') as mock_ping:
+        with patch("asyncio.create_subprocess_exec") as mock_ping:
             mock_ping.return_value.wait = AsyncMock(return_value=0)
 
-            result = await health_service.check_nas(
-                mock_session,
-                nas_id=1
-            )
+            result = await health_service.check_nas(mock_session, nas_id=1)
 
             assert result.get("status") == "online" or result is not None
 
     @pytest.mark.asyncio
     async def test_check_nas_offline(self, health_service, mock_session):
         """Test detecting offline NAS."""
-        with patch('asyncio.create_subprocess_exec') as mock_ping:
+        with patch("asyncio.create_subprocess_exec") as mock_ping:
             mock_ping.return_value.wait = AsyncMock(return_value=1)
 
-            result = await health_service.check_nas(
-                mock_session,
-                nas_id=1
-            )
+            result = await health_service.check_nas(mock_session, nas_id=1)
 
             assert result.get("status") == "offline" or result is not None
 
@@ -155,9 +141,7 @@ class TestRadiusCoAService:
     async def test_disconnect_user(self, coa_service, mock_session):
         """Test disconnecting user session."""
         result = await coa_service.disconnect_user(
-            mock_session,
-            username="testuser",
-            nas_ip="10.0.0.1"
+            mock_session, username="testuser", nas_ip="10.0.0.1"
         )
 
         assert result is not None
@@ -169,7 +153,7 @@ class TestRadiusCoAService:
             mock_session,
             username="testuser",
             nas_ip="10.0.0.1",
-            attributes={"Mikrotik-Rate-Limit": "10M/10M"}
+            attributes={"Mikrotik-Rate-Limit": "10M/10M"},
         )
 
         assert result is not None
@@ -177,14 +161,12 @@ class TestRadiusCoAService:
     @pytest.mark.asyncio
     async def test_coa_nas_unreachable(self, coa_service, mock_session):
         """Test handling unreachable NAS during CoA."""
-        with patch.object(coa_service, 'send_coa_packet') as mock_send:
+        with patch.object(coa_service, "send_coa_packet") as mock_send:
             mock_send.side_effect = TimeoutError("NAS unreachable")
 
             with pytest.raises(TimeoutError):
                 await coa_service.disconnect_user(
-                    mock_session,
-                    username="testuser",
-                    nas_ip="10.0.0.254"
+                    mock_session, username="testuser", nas_ip="10.0.0.254"
                 )
 
 
@@ -211,7 +193,7 @@ class TestRadiusLogService:
             mock_session,
             start_time=datetime.now(UTC) - timedelta(hours=24),
             end_time=datetime.now(UTC),
-            limit=100
+            limit=100,
         )
 
         assert isinstance(logs, list)
@@ -220,9 +202,7 @@ class TestRadiusLogService:
     async def test_get_logs_by_username(self, log_service, mock_session):
         """Test filtering logs by username."""
         logs = await log_service.get_logs_by_user(
-            mock_session,
-            username="testuser",
-            limit=50
+            mock_session, username="testuser", limit=50
         )
 
         assert isinstance(logs, list)
@@ -230,10 +210,7 @@ class TestRadiusLogService:
     @pytest.mark.asyncio
     async def test_get_failed_auths(self, log_service, mock_session):
         """Test getting failed authentication attempts."""
-        logs = await log_service.get_failed_auths(
-            mock_session,
-            hours=24
-        )
+        logs = await log_service.get_failed_auths(mock_session, hours=24)
 
         assert isinstance(logs, list)
 
@@ -261,12 +238,11 @@ class TestRadiusProfileService:
             "name": "Student Profile",
             "bandwidth_down": "5M",
             "bandwidth_up": "2M",
-            "session_timeout": 28800
+            "session_timeout": 28800,
         }
 
         result = await profile_service.create_profile(
-            mock_session,
-            profile_data=profile_data
+            mock_session, profile_data=profile_data
         )
 
         assert result is not None
@@ -275,9 +251,7 @@ class TestRadiusProfileService:
     async def test_assign_profile_to_user(self, profile_service, mock_session):
         """Test assigning profile to user."""
         result = await profile_service.assign_to_user(
-            mock_session,
-            username="testuser",
-            profile_id=1
+            mock_session, username="testuser", profile_id=1
         )
 
         assert result is True or result is not None
@@ -285,10 +259,7 @@ class TestRadiusProfileService:
     @pytest.mark.asyncio
     async def test_get_profile_attributes(self, profile_service, mock_session):
         """Test getting profile RADIUS attributes."""
-        attrs = await profile_service.get_attributes(
-            mock_session,
-            profile_id=1
-        )
+        attrs = await profile_service.get_attributes(mock_session, profile_id=1)
 
         assert isinstance(attrs, (list, dict))
 
@@ -313,9 +284,7 @@ class TestRadiusQoSService:
     async def test_apply_qos_policy(self, qos_service, mock_session):
         """Test applying QoS policy to user."""
         result = await qos_service.apply_policy(
-            mock_session,
-            username="testuser",
-            policy_name="premium"
+            mock_session, username="testuser", policy_name="premium"
         )
 
         assert result is not None
@@ -324,9 +293,7 @@ class TestRadiusQoSService:
     async def test_calculate_dynamic_bandwidth(self, qos_service, mock_session):
         """Test dynamic bandwidth calculation based on load."""
         bandwidth = await qos_service.calculate_bandwidth(
-            mock_session,
-            base_bandwidth="10M",
-            current_load=0.8
+            mock_session, base_bandwidth="10M", current_load=0.8
         )
 
         assert bandwidth is not None
@@ -359,20 +326,14 @@ class TestRadiusStatsService:
     @pytest.mark.asyncio
     async def test_get_bandwidth_usage(self, stats_service, mock_session):
         """Test getting total bandwidth usage."""
-        usage = await stats_service.get_bandwidth_usage(
-            mock_session,
-            period="1h"
-        )
+        usage = await stats_service.get_bandwidth_usage(mock_session, period="1h")
 
         assert "bytes_in" in usage or usage is not None
 
     @pytest.mark.asyncio
     async def test_get_auth_success_rate(self, stats_service, mock_session):
         """Test getting authentication success rate."""
-        rate = await stats_service.get_auth_success_rate(
-            mock_session,
-            hours=24
-        )
+        rate = await stats_service.get_auth_success_rate(mock_session, hours=24)
 
         assert 0 <= rate <= 100 or rate is not None
 
@@ -397,9 +358,7 @@ class TestDynamicNASService:
     async def test_auto_register_nas(self, dynamic_nas_service, mock_session):
         """Test auto-registering NAS from authentication request."""
         result = await dynamic_nas_service.auto_register(
-            mock_session,
-            nas_ip="10.0.5.100",
-            nas_port=1812
+            mock_session, nas_ip="10.0.5.100", nas_port=1812
         )
 
         assert result is not None
@@ -408,9 +367,7 @@ class TestDynamicNASService:
     async def test_validate_dynamic_secret(self, dynamic_nas_service, mock_session):
         """Test validating dynamically assigned secret."""
         is_valid = await dynamic_nas_service.validate_secret(
-            mock_session,
-            nas_ip="10.0.5.100",
-            secret="DynamicSecret123"
+            mock_session, nas_ip="10.0.5.100", secret="DynamicSecret123"
         )
 
         assert isinstance(is_valid, bool)
@@ -439,7 +396,7 @@ class TestEndpointService:
             mock_session,
             mac_address="AA:BB:CC:DD:EE:FF",
             device_type="laptop",
-            owner="testuser"
+            owner="testuser",
         )
 
         assert result is not None
@@ -448,8 +405,7 @@ class TestEndpointService:
     async def test_get_endpoint_by_mac(self, endpoint_service, mock_session):
         """Test getting endpoint by MAC address."""
         endpoint = await endpoint_service.get_by_mac(
-            mock_session,
-            mac_address="AA:BB:CC:DD:EE:FF"
+            mock_session, mac_address="AA:BB:CC:DD:EE:FF"
         )
 
         assert endpoint is not None or endpoint is None
@@ -458,9 +414,7 @@ class TestEndpointService:
     async def test_block_endpoint(self, endpoint_service, mock_session):
         """Test blocking an endpoint device."""
         result = await endpoint_service.block(
-            mock_session,
-            mac_address="AA:BB:CC:DD:EE:FF",
-            reason="Policy violation"
+            mock_session, mac_address="AA:BB:CC:DD:EE:FF", reason="Policy violation"
         )
 
         assert result is True or result is not None

@@ -200,16 +200,19 @@ class PolicyService(CRUDBase[PolicyRule, PolicyRuleCreate, PolicyRuleUpdate]):
         # [ENHANCEMENT] Device Type Context Injection
         # Classify device based on MAC (Calling-Station-Id)
         from app.domains.policy.services.device_classifier import inject_device_context
+
         context = inject_device_context(context)
 
         # [ENHANCEMENT] GeoIP Context Injection
         # Add country, ASN, VPN detection based on IP
         from app.domains.policy.services.geoip_service import inject_geo_context
+
         context = inject_geo_context(context)
 
         # [ENHANCEMENT] ML Risk Score Injection
         # Calculate risk score based on behavior analysis
         from app.domains.policy.services.ml_risk_service import inject_risk_context
+
         context = await inject_risk_context(context)
 
         # [ENHANCEMENT] RADIUS User Context Injection
@@ -217,6 +220,7 @@ class PolicyService(CRUDBase[PolicyRule, PolicyRuleCreate, PolicyRuleUpdate]):
         from app.domains.policy.services.radius_context_service import (
             inject_radius_user_context,
         )
+
         context = await inject_radius_user_context(context, session)
 
         # [STANDARD] Time Context Injection (Centralized via TimeEngine)

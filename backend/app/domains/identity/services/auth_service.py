@@ -158,7 +158,11 @@ class AuthService:
         # Create secure cache key: user.id + password hash + password_changed_at timestamp
         # This ensures cache is invalidated when password changes
         password_digest = hashlib.sha256(password.encode()).hexdigest()[:16]
-        pwd_timestamp = user.password_changed_at.isoformat() if user.password_changed_at else "never"
+        pwd_timestamp = (
+            user.password_changed_at.isoformat()
+            if user.password_changed_at
+            else "never"
+        )
         cache_key = f"login_verified:{user.id}:{password_digest}:{pwd_timestamp}"
 
         # Check cache first
@@ -171,7 +175,9 @@ class AuthService:
             # Cache miss or expired - verify with Argon2
             if not security.verify_password(password, user.hashed_password):
                 # [SECURITY] Register failure and Check for Lockout
-                user.register_login_failure(max_attempts=self.MAX_FAILED_ATTEMPTS_PER_USER)
+                user.register_login_failure(
+                    max_attempts=self.MAX_FAILED_ATTEMPTS_PER_USER
+                )
                 session.add(user)
                 await session.commit()
                 await session.refresh(user)
@@ -186,7 +192,9 @@ class AuthService:
                             "reason": "Too many failed attempts",
                         },
                     )
-                    logger.warning("auth.account_locked", username=username, ip=ip_address)
+                    logger.warning(
+                        "auth.account_locked", username=username, ip=ip_address
+                    )
                     await fail("Account locked due to too many failed attempts.", 403)
 
                 await fail("Invalid password")

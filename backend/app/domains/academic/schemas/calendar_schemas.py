@@ -13,12 +13,15 @@ class AcademicCalendarEventBase(BaseModel):
     end_date: date
     is_working_day: bool = True
 
+
 class AcademicCalendarEventCreate(AcademicCalendarEventBase):
     pass
+
 
 class AcademicCalendarEventRead(AcademicCalendarEventBase):
     id: uuid.UUID
     model_config = ConfigDict(from_attributes=True)
+
 
 class TimeContext(BaseModel):
     timestamp: str  # ISO Format
@@ -26,4 +29,4 @@ class TimeContext(BaseModel):
     is_night_shift: bool
     is_weekend: bool
     active_event: AcademicCalendarEventRead | None = None
-    day_type: str # "Normal", "Holiday", "Exam", "Weekend"
+    day_type: str  # "Normal", "Holiday", "Exam", "Weekend"

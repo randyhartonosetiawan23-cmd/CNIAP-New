@@ -1,4 +1,3 @@
-
 import asyncio
 import sys
 
@@ -7,6 +6,7 @@ from sqlalchemy import text
 from structlog import get_logger
 
 logger = get_logger("db.hygiene")
+
 
 async def verify_hygiene():
     """
@@ -25,8 +25,10 @@ async def verify_hygiene():
 
         for table in expected_hypertables:
             result = await session.execute(
-                text("SELECT 1 FROM timescaledb_information.hypertables WHERE hypertable_name = :table"),
-                {"table": table}
+                text(
+                    "SELECT 1 FROM timescaledb_information.hypertables WHERE hypertable_name = :table"
+                ),
+                {"table": table},
             )
             if not result.scalar():
                 issues.append(f"MISSING_HYPERTABLE: {table}")
@@ -38,23 +40,27 @@ async def verify_hygiene():
         expected_compression = [
             "radacct",
             "user_session_events",
-            "analytics_hourly_usage", # Materialized View
+            "analytics_hourly_usage",  # Materialized View
             "analytics_daily_usage",  # Materialized View
         ]
 
         for table in expected_compression:
-             # Check if compression enabled
+            # Check if compression enabled
             result = await session.execute(
-                text("SELECT 1 FROM timescaledb_information.compression_settings WHERE hypertable_name = :table"),
-                {"table": table}
+                text(
+                    "SELECT 1 FROM timescaledb_information.compression_settings WHERE hypertable_name = :table"
+                ),
+                {"table": table},
             )
             if not result.scalar():
-                 issues.append(f"COMPRESSION_DISABLED: {table}")
+                issues.append(f"COMPRESSION_DISABLED: {table}")
 
             # Check if policy exists
             job = await session.execute(
-                 text("SELECT 1 FROM timescaledb_information.jobs WHERE application_name LIKE '%Compression Policy%' AND hypertable_name = :table"),
-                 {"table": table}
+                text(
+                    "SELECT 1 FROM timescaledb_information.jobs WHERE application_name LIKE '%Compression Policy%' AND hypertable_name = :table"
+                ),
+                {"table": table},
             )
             if not job.scalar():
                 issues.append(f"MISSING_COMPRESSION_POLICY: {table}")
@@ -67,18 +73,20 @@ async def verify_hygiene():
             "radacct",
             "user_session_events",
             "analytics_hourly_usage",
-            "analytics_daily_usage"
+            "analytics_daily_usage",
         ]
 
         for table in expected_retention:
-             job = await session.execute(
-                 text("SELECT 1 FROM timescaledb_information.jobs WHERE application_name LIKE '%Retention Policy%' AND hypertable_name = :table"),
-                 {"table": table}
+            job = await session.execute(
+                text(
+                    "SELECT 1 FROM timescaledb_information.jobs WHERE application_name LIKE '%Retention Policy%' AND hypertable_name = :table"
+                ),
+                {"table": table},
             )
-             if not job.scalar():
-                 issues.append(f"MISSING_RETENTION_POLICY: {table}")
-             else:
-                 logger.info("hygiene.check.retention.ok", table=table)
+            if not job.scalar():
+                issues.append(f"MISSING_RETENTION_POLICY: {table}")
+            else:
+                logger.info("hygiene.check.retention.ok", table=table)
 
     if issues:
         logger.error("hygiene.check.failed", issues=issues)
@@ -89,6 +97,7 @@ async def verify_hygiene():
 
     logger.info("hygiene.check.passed")
     print("\n[+] Hygiene Check PASSED")  # noqa: T201
+
 
 if __name__ == "__main__":
     try:

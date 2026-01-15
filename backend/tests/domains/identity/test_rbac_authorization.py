@@ -323,7 +323,9 @@ async def admin_token_headers(async_client: AsyncClient, superuser) -> dict[str,
         f"{settings.API_V1_STR}/login/access-token", json=login_data
     )
     tokens = response.json()
-    return {"Authorization": f"Bearer {(tokens.get('access_token') or tokens.get('data', {}).get('access_token'))}"}
+    return {
+        "Authorization": f"Bearer {(tokens.get('access_token') or tokens.get('data', {}).get('access_token'))}"
+    }
 
 
 @pytest.fixture
@@ -378,7 +380,9 @@ async def regular_user_token_headers(
     # Ensure login successful
     assert response.status_code == 200, f"Login failed: {response.text}"
     tokens = response.json()
-    return {"Authorization": f"Bearer {(tokens.get('access_token') or tokens.get('data', {}).get('access_token'))}"}
+    return {
+        "Authorization": f"Bearer {(tokens.get('access_token') or tokens.get('data', {}).get('access_token'))}"
+    }
 
 
 @pytest.fixture
@@ -438,7 +442,9 @@ async def operator_user_headers(
     )
     assert response.status_code == 200
     tokens = response.json()
-    return {"Authorization": f"Bearer {(tokens.get('access_token') or tokens.get('data', {}).get('access_token'))}"}
+    return {
+        "Authorization": f"Bearer {(tokens.get('access_token') or tokens.get('data', {}).get('access_token'))}"
+    }
 
 
 @pytest.fixture

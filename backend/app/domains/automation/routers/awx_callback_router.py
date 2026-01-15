@@ -72,6 +72,7 @@ async def awx_job_callback(
 
     # [AUDIT] Log to centralized event table
     from app.domains.analytics.services.analytics_service import analytics_service
+
     await analytics_service.log_event(
         session=session,
         username="system",
@@ -82,8 +83,8 @@ async def awx_job_callback(
             "job_id": payload.id,
             "failed": payload.failed,
             "elapsed": payload.elapsed,
-            "hosts": payload.hosts
-        }
+            "hosts": payload.hosts,
+        },
     )
 
     return AWXCallbackResponse(

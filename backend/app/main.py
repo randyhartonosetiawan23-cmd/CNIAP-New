@@ -135,6 +135,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     # 6) [INTEGRATION] Start Background Services (ZTP, Anomaly Consumer)
     try:
         from app.core.background_services import background_services
+
         await background_services.start_all()
     except Exception as e:
         logger.exception("startup.background_services.failed", error=str(e))
@@ -146,6 +147,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     logger.info("shutdown.init")
 
     from app.core.background_services import background_services
+
     await background_services.stop_all()
 
     if not broker.is_worker_process:
@@ -242,7 +244,6 @@ instrumentator = Instrumentator(
     inprogress_labels=True,
 )
 instrumentator.instrument(app).expose(app)
-
 
 
 # ==============================================================================

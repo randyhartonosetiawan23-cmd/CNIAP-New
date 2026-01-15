@@ -44,9 +44,11 @@ class TestRustPolicyService:
             {"id": 2, "name": "Block Guests", "action": "deny"},
         ]
 
-        with patch('aio_pika.connect_robust') as mock_connect:
+        with patch("aio_pika.connect_robust") as mock_connect:
             mock_channel = AsyncMock()
-            mock_connect.return_value.__aenter__.return_value.channel = AsyncMock(return_value=mock_channel)
+            mock_connect.return_value.__aenter__.return_value.channel = AsyncMock(
+                return_value=mock_channel
+            )
 
             await rust_service.sync_policies(policies)
 
@@ -55,7 +57,7 @@ class TestRustPolicyService:
     @pytest.mark.asyncio
     async def test_sync_policies_connection_error(self, rust_service):
         """Test handling RabbitMQ connection error."""
-        with patch('aio_pika.connect_robust') as mock_connect:
+        with patch("aio_pika.connect_robust") as mock_connect:
             mock_connect.side_effect = ConnectionError("RabbitMQ unavailable")
 
             # Should not raise, just log error
@@ -64,11 +66,13 @@ class TestRustPolicyService:
     @pytest.mark.asyncio
     async def test_check_policy_status(self, rust_service):
         """Test checking Rust engine health."""
-        with patch('httpx.AsyncClient') as mock_client:
+        with patch("httpx.AsyncClient") as mock_client:
             mock_response = MagicMock()
             mock_response.status_code = 200
             mock_response.json.return_value = {"status": "healthy"}
-            mock_client.return_value.__aenter__.return_value.get = AsyncMock(return_value=mock_response)
+            mock_client.return_value.__aenter__.return_value.get = AsyncMock(
+                return_value=mock_response
+            )
 
             status = await rust_service.check_policy_status()
 
@@ -127,7 +131,7 @@ class TestGeoIPService:
 
     def test_inject_geo_public_ip(self, geoip_service):
         """Test injecting geo context for public IP."""
-        with patch('geoip2.database.Reader') as mock_reader:
+        with patch("geoip2.database.Reader") as mock_reader:
             mock_response = MagicMock()
             mock_response.country.iso_code = "ID"
             mock_reader.return_value.country.return_value = mock_response
@@ -172,7 +176,7 @@ class TestHistoryService:
             change_type="update",
             old_value={"priority": 1},
             new_value={"priority": 2},
-            changed_by="admin"
+            changed_by="admin",
         )
 
         assert result is not None
@@ -180,11 +184,7 @@ class TestHistoryService:
     @pytest.mark.asyncio
     async def test_get_policy_history(self, history_service, mock_session):
         """Test getting policy change history."""
-        history = await history_service.get_history(
-            mock_session,
-            policy_id=1,
-            limit=10
-        )
+        history = await history_service.get_history(mock_session, policy_id=1, limit=10)
 
         assert isinstance(history, list)
 
@@ -207,7 +207,7 @@ class TestMLRiskService:
         context = {
             "User-Name": "testuser",
             "NAS-IP-Address": "10.0.0.1",
-            "Calling-Station-Id": "AA:BB:CC:DD:EE:FF"
+            "Calling-Station-Id": "AA:BB:CC:DD:EE:FF",
         }
 
         enriched = await risk_service(context)
@@ -241,8 +241,10 @@ class TestTimeService:
 
     def test_is_working_hours_true(self, time_service):
         """Test detecting working hours."""
-        with patch('datetime.datetime') as mock_dt:
-            mock_dt.now.return_value = datetime(2026, 1, 15, 10, 0, 0, tzinfo=UTC)  # 10 AM
+        with patch("datetime.datetime") as mock_dt:
+            mock_dt.now.return_value = datetime(
+                2026, 1, 15, 10, 0, 0, tzinfo=UTC
+            )  # 10 AM
 
             is_working = time_service.is_working_hours()
 
@@ -250,8 +252,10 @@ class TestTimeService:
 
     def test_is_working_hours_false(self, time_service):
         """Test detecting non-working hours."""
-        with patch('datetime.datetime') as mock_dt:
-            mock_dt.now.return_value = datetime(2026, 1, 15, 22, 0, 0, tzinfo=UTC)  # 10 PM
+        with patch("datetime.datetime") as mock_dt:
+            mock_dt.now.return_value = datetime(
+                2026, 1, 15, 22, 0, 0, tzinfo=UTC
+            )  # 10 PM
 
             is_working = time_service.is_working_hours()
 
@@ -259,8 +263,10 @@ class TestTimeService:
 
     def test_is_weekend(self, time_service):
         """Test detecting weekend."""
-        with patch('datetime.datetime') as mock_dt:
-            mock_dt.now.return_value = datetime(2026, 1, 18, 10, 0, 0, tzinfo=UTC)  # Sunday
+        with patch("datetime.datetime") as mock_dt:
+            mock_dt.now.return_value = datetime(
+                2026, 1, 18, 10, 0, 0, tzinfo=UTC
+            )  # Sunday
 
             is_weekend = time_service.is_weekend()
 
@@ -287,9 +293,7 @@ class TestDeploymentService:
     async def test_deploy_policy_to_nas(self, deployment_service, mock_session):
         """Test deploying policy to NAS devices."""
         result = await deployment_service.deploy(
-            mock_session,
-            policy_id=1,
-            nas_ids=[1, 2, 3]
+            mock_session, policy_id=1, nas_ids=[1, 2, 3]
         )
 
         assert result.get("deployed") is not None
@@ -297,10 +301,7 @@ class TestDeploymentService:
     @pytest.mark.asyncio
     async def test_rollback_deployment(self, deployment_service, mock_session):
         """Test rolling back policy deployment."""
-        result = await deployment_service.rollback(
-            mock_session,
-            deployment_id=1
-        )
+        result = await deployment_service.rollback(mock_session, deployment_id=1)
 
         assert result is not None
 
@@ -328,13 +329,10 @@ class TestDLQService:
             "id": 1,
             "original_queue": "policy.sync",
             "error": "Connection timeout",
-            "payload": {"policy_id": 1}
+            "payload": {"policy_id": 1},
         }
 
-        result = await dlq_service.process_message(
-            mock_session,
-            message=message
-        )
+        result = await dlq_service.process_message(mock_session, message=message)
 
         assert result is not None
 
@@ -348,9 +346,6 @@ class TestDLQService:
     @pytest.mark.asyncio
     async def test_retry_dlq_message(self, dlq_service, mock_session):
         """Test retrying failed message."""
-        result = await dlq_service.retry(
-            mock_session,
-            message_id=1
-        )
+        result = await dlq_service.retry(mock_session, message_id=1)
 
         assert result is not None

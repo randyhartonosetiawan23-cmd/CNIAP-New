@@ -44,9 +44,9 @@ SubjectType = str | int | UUID
 password_hash = PasswordHash(
     (
         Argon2Hasher(
-            time_cost=2,       # OWASP recommended (was: 1 = too fast, 3 = too slow)
-            memory_cost=19456, # 19MB - OWASP ASVS Level 2 (was: 16384)
-            parallelism=2,     # Reduced thread overhead (was: 1)
+            time_cost=2,  # OWASP recommended (was: 1 = too fast, 3 = too slow)
+            memory_cost=19456,  # 19MB - OWASP ASVS Level 2 (was: 16384)
+            parallelism=2,  # Reduced thread overhead (was: 1)
         ),
     )
 )

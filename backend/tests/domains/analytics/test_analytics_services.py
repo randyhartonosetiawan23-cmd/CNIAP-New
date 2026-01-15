@@ -46,15 +46,14 @@ class TestAggregationService:
         now = datetime.now(UTC)
         hour_start = now.replace(minute=0, second=0, microsecond=0)
 
-        with patch.object(aggregation_service, 'get_raw_netflow') as mock_raw:
+        with patch.object(aggregation_service, "get_raw_netflow") as mock_raw:
             mock_raw.return_value = [
                 {"bytes_in": 1000, "bytes_out": 500, "timestamp": now},
                 {"bytes_in": 2000, "bytes_out": 1000, "timestamp": now},
             ]
 
             result = await aggregation_service.aggregate_hourly(
-                mock_session,
-                hour=hour_start
+                mock_session, hour=hour_start
             )
 
             assert result["total_bytes_in"] == 3000
@@ -65,17 +64,14 @@ class TestAggregationService:
         """Test daily traffic aggregation."""
         today = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
 
-        result = await aggregation_service.aggregate_daily(
-            mock_session,
-            date=today
-        )
+        result = await aggregation_service.aggregate_daily(mock_session, date=today)
 
         assert "total_bytes" in result or result is not None
 
     @pytest.mark.asyncio
     async def test_aggregate_by_source_ip(self, aggregation_service, mock_session):
         """Test aggregation grouped by source IP."""
-        with patch.object(aggregation_service, 'get_raw_netflow') as mock_raw:
+        with patch.object(aggregation_service, "get_raw_netflow") as mock_raw:
             mock_raw.return_value = [
                 {"src_ip": "10.0.0.1", "bytes": 1000},
                 {"src_ip": "10.0.0.1", "bytes": 2000},
@@ -86,7 +82,7 @@ class TestAggregationService:
                 mock_session,
                 field="src_ip",
                 start_time=datetime.now(UTC) - timedelta(hours=1),
-                end_time=datetime.now(UTC)
+                end_time=datetime.now(UTC),
             )
 
             assert result["10.0.0.1"] == 3000
@@ -112,7 +108,7 @@ class TestFlowService:
     @pytest.mark.asyncio
     async def test_get_top_talkers(self, flow_service, mock_session):
         """Test getting top talkers by bandwidth."""
-        with patch.object(flow_service, 'query_flows') as mock_query:
+        with patch.object(flow_service, "query_flows") as mock_query:
             mock_query.return_value = [
                 {"ip": "10.0.0.1", "total_bytes": 10000000},
                 {"ip": "10.0.0.2", "total_bytes": 5000000},
@@ -120,9 +116,7 @@ class TestFlowService:
             ]
 
             result = await flow_service.get_top_talkers(
-                mock_session,
-                limit=10,
-                period_hours=1
+                mock_session, limit=10, period_hours=1
             )
 
             assert len(result) == 3
@@ -131,17 +125,14 @@ class TestFlowService:
     @pytest.mark.asyncio
     async def test_get_top_applications(self, flow_service, mock_session):
         """Test getting top applications by traffic."""
-        with patch.object(flow_service, 'query_flows') as mock_query:
+        with patch.object(flow_service, "query_flows") as mock_query:
             mock_query.return_value = [
                 {"app": "HTTPS", "port": 443, "bytes": 50000000},
                 {"app": "HTTP", "port": 80, "bytes": 20000000},
                 {"app": "SSH", "port": 22, "bytes": 1000000},
             ]
 
-            result = await flow_service.get_top_applications(
-                mock_session,
-                limit=10
-            )
+            result = await flow_service.get_top_applications(mock_session, limit=10)
 
             assert len(result) == 3
             assert result[0]["app"] == "HTTPS"
@@ -153,7 +144,7 @@ class TestFlowService:
             mock_session,
             start_time=datetime.now(UTC) - timedelta(hours=24),
             end_time=datetime.now(UTC),
-            interval="1h"
+            interval="1h",
         )
 
         assert isinstance(result, list)
@@ -178,7 +169,7 @@ class TestScoringService:
             "uptime_percent": 99.9,
             "error_rate": 0.01,
             "latency_ms": 5,
-            "packet_loss": 0.001
+            "packet_loss": 0.001,
         }
 
         score = await scoring_service.calculate_health_score(metrics)
@@ -193,7 +184,7 @@ class TestScoringService:
             "os_version": "outdated",
             "open_ports": 25,
             "failed_logins": 10,
-            "config_age_days": 180
+            "config_age_days": 180,
         }
 
         score = await scoring_service.calculate_risk_score(device_data)
@@ -208,7 +199,7 @@ class TestScoringService:
             "uptime_percent": 0,
             "error_rate": 100,
             "latency_ms": 10000,
-            "packet_loss": 1.0
+            "packet_loss": 1.0,
         }
 
         score = await scoring_service.calculate_health_score(extreme_metrics)
@@ -257,7 +248,7 @@ class TestExportService:
 
         assert result is not None
         # Excel files start with PK (ZIP header)
-        assert result[:2] == b'PK'
+        assert result[:2] == b"PK"
 
     @pytest.mark.asyncio
     async def test_export_large_dataset(self, export_service, mock_session):
@@ -290,8 +281,7 @@ class TestWidgetDataService:
     async def test_get_kpi_data(self, widget_service, mock_session):
         """Test getting KPI widget data."""
         result = await widget_service.get_kpi_data(
-            mock_session,
-            kpi_type="active_users"
+            mock_session, kpi_type="active_users"
         )
 
         assert "value" in result or "current" in result
@@ -300,9 +290,7 @@ class TestWidgetDataService:
     async def test_get_chart_data(self, widget_service, mock_session):
         """Test getting chart widget data."""
         result = await widget_service.get_chart_data(
-            mock_session,
-            chart_type="bandwidth_trend",
-            period="24h"
+            mock_session, chart_type="bandwidth_trend", period="24h"
         )
 
         assert isinstance(result, (list, dict))
@@ -310,12 +298,11 @@ class TestWidgetDataService:
     @pytest.mark.asyncio
     async def test_widget_caching(self, widget_service, mock_session):
         """Test that widget data is properly cached."""
-        with patch('app.core.cache.cache.get') as mock_cache_get:
+        with patch("app.core.cache.cache.get") as mock_cache_get:
             mock_cache_get.return_value = {"cached": True, "value": 100}
 
             result = await widget_service.get_kpi_data(
-                mock_session,
-                kpi_type="active_users"
+                mock_session, kpi_type="active_users"
             )
 
             # Should return cached data
@@ -337,7 +324,7 @@ class TestEnrichmentService:
     @pytest.mark.asyncio
     async def test_enrich_ip_with_geoip(self, enrichment_service):
         """Test enriching IP address with GeoIP data."""
-        with patch('geoip2.database.Reader') as mock_reader:
+        with patch("geoip2.database.Reader") as mock_reader:
             mock_response = MagicMock()
             mock_response.country.iso_code = "ID"
             mock_response.country.name = "Indonesia"
@@ -385,7 +372,7 @@ class TestTrafficAggregationService:
             mock_session,
             aggregate_name="netflow_hourly_stats",
             start_time=datetime.now(UTC) - timedelta(hours=2),
-            end_time=datetime.now(UTC)
+            end_time=datetime.now(UTC),
         )
 
         assert result is not None
@@ -394,8 +381,7 @@ class TestTrafficAggregationService:
     async def test_get_aggregated_stats(self, traffic_agg_service, mock_session):
         """Test getting pre-aggregated statistics."""
         result = await traffic_agg_service.get_aggregated_stats(
-            mock_session,
-            period="1h"
+            mock_session, period="1h"
         )
 
         assert isinstance(result, (list, dict))

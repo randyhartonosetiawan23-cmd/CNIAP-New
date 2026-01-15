@@ -175,5 +175,7 @@ api_router.include_router(
 )
 api_router.include_router(security_router.router)
 api_router.include_router(
-    rust_proxy.router, prefix="/rust-proxy", tags=["Rust Engine Proxy (High Performance)"]
+    rust_proxy.router,
+    prefix="/rust-proxy",
+    tags=["Rust Engine Proxy (High Performance)"],
 )

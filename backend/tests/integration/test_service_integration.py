@@ -311,7 +311,9 @@ async def admin_token_headers(async_client: AsyncClient, superuser) -> dict[str,
     if response.status_code != 200:
         pytest.skip(f"Login failed: {response.status_code} - {response.text[:200]}")
     tokens = response.json()
-    access_token = tokens.get("access_token") or tokens.get("data", {}).get("access_token")
+    access_token = tokens.get("access_token") or tokens.get("data", {}).get(
+        "access_token"
+    )
     if not access_token:
         pytest.skip(f"No access_token in response: {tokens}")
     return {"Authorization": f"Bearer {access_token}"}

@@ -8,7 +8,9 @@ from app.domains.topology.schemas.credential import (
 
 
 class CredentialService:
-    async def create(self, session: Session, obj_in: DeviceCredentialCreate, created_by: str) -> DeviceCredential:
+    async def create(
+        self, session: Session, obj_in: DeviceCredentialCreate, created_by: str
+    ) -> DeviceCredential:
         # TODO: Implement Real Encryption here (AES-256)
         # For now, we simulate encryption by storing as is or prefixing
         db_obj = DeviceCredential(
@@ -42,7 +44,9 @@ class CredentialService:
         session.refresh(db_obj)
         return db_obj
 
-    async def get_multi(self, session: Session, skip: int = 0, limit: int = 100) -> list[DeviceCredential]:
+    async def get_multi(
+        self, session: Session, skip: int = 0, limit: int = 100
+    ) -> list[DeviceCredential]:
         statement = select(DeviceCredential).offset(skip).limit(limit)
         results = session.exec(statement)
         return list(results.all())
@@ -50,7 +54,9 @@ class CredentialService:
     async def get(self, session: Session, id: int) -> DeviceCredential | None:
         return session.get(DeviceCredential, id)
 
-    async def update(self, session: Session, db_obj: DeviceCredential, obj_in: DeviceCredentialUpdate) -> DeviceCredential:
+    async def update(
+        self, session: Session, db_obj: DeviceCredential, obj_in: DeviceCredentialUpdate
+    ) -> DeviceCredential:
         data = obj_in.model_dump(exclude_unset=True)
 
         # Handle Secrets
@@ -76,5 +82,6 @@ class CredentialService:
             session.delete(obj)
             session.commit()
         return obj
+
 
 credential_service = CredentialService()

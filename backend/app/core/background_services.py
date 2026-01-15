@@ -43,6 +43,7 @@ class BackgroundServiceManager:
         # 1. Start ZTP Listener (Task)
         try:
             from app.domains.automation.services.ztp_listener import start_ztp_listener
+
             self.ztp_task = asyncio.create_task(start_ztp_listener())
             logger.info("background_services.ztp_listener.started")
         except Exception as e:
@@ -51,10 +52,13 @@ class BackgroundServiceManager:
         # 2. Start Anomaly Consumer (Service Class)
         try:
             from app.domains.ai.services.anomaly_consumer import anomaly_consumer
+
             await anomaly_consumer.start()
             logger.info("background_services.anomaly_consumer.started")
         except Exception as e:
-            logger.exception("background_services.anomaly_consumer.failed", error=str(e))
+            logger.exception(
+                "background_services.anomaly_consumer.failed", error=str(e)
+            )
 
     async def stop_all(self) -> None:
         """Stop all background services."""
@@ -75,10 +79,13 @@ class BackgroundServiceManager:
         # 2. Stop Anomaly Consumer
         try:
             from app.domains.ai.services.anomaly_consumer import anomaly_consumer
+
             await anomaly_consumer.stop()
             logger.info("background_services.anomaly_consumer.stopped")
         except Exception as e:
-            logger.warning("background_services.anomaly_consumer.stop_error", error=str(e))
+            logger.warning(
+                "background_services.anomaly_consumer.stop_error", error=str(e)
+            )
 
 
 background_services = BackgroundServiceManager()

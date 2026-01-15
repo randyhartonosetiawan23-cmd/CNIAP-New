@@ -5,22 +5,22 @@ from httpx import AsyncClient
 
 
 @pytest.mark.asyncio
-async def test_high_concurrency_voucher_generation(client: AsyncClient, admin_token_headers):
+async def test_high_concurrency_voucher_generation(
+    client: AsyncClient, admin_token_headers
+):
     """
     Test generating 50 vouchers concurrently to ensure no race conditions
     or duplicate codes.
     """
-    CONCURRENT_REQUESTS = 20 # Reduced from 50 to avoid timeout in test env, but enough for race check
+    CONCURRENT_REQUESTS = (
+        20  # Reduced from 50 to avoid timeout in test env, but enough for race check
+    )
 
     async def create_voucher():
         return await client.post(
             "/api/v1/hotspot/vouchers/",
             headers=admin_token_headers,
-            json={
-                "plan_id": 1,
-                "count": 1,
-                "remark": "stress-test"
-            }
+            json={"plan_id": 1, "count": 1, "remark": "stress-test"},
         )
 
     # Launch requests concurrently

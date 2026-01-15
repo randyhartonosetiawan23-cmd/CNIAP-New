@@ -131,9 +131,7 @@ async def get_current_user_profile(
     current_user: CurrentUserGeneral,
 ) -> LoginResponse:
     """Get current user profile."""
-    return LoginResponse(
-        access_token="", user=current_user, token_type="bearer"
-    )  # nosec B106
+    return LoginResponse(access_token="", user=current_user, token_type="bearer")  # nosec B106
 
 
 @router.post("/logout")

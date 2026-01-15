@@ -534,27 +534,29 @@ class NornirService:
         elif "arista" in vendor.lower():
             initial_config = "hostname CNIAP-Switch\n"
         else:
-             logger.warning("nornir.ztp.unknown_vendor", vendor=vendor)
-             # Fallback or exit
+            logger.warning("nornir.ztp.unknown_vendor", vendor=vendor)
+            # Fallback or exit
 
         try:
-             # Add host dynamically to inventory
-             self._nr.inventory.add_host(
-                 name=temp_host_name,
-                 hostname=ip,
-                 username=os.getenv("ZTP_DEFAULT_USER", "admin"), # Default ZTP creds
-                 password=os.getenv("ZTP_DEFAULT_PASSWORD", "admin"),
-                 platform=VendorDriverFactory.get_netmiko_platform(vendor),
-                 data={"vendor": vendor}
-             )
+            # Add host dynamically to inventory
+            self._nr.inventory.add_host(
+                name=temp_host_name,
+                hostname=ip,
+                username=os.getenv("ZTP_DEFAULT_USER", "admin"),  # Default ZTP creds
+                password=os.getenv("ZTP_DEFAULT_PASSWORD", "admin"),
+                platform=VendorDriverFactory.get_netmiko_platform(vendor),
+                data={"vendor": vendor},
+            )
 
-             # Push Config
-             result = await self.push_config(temp_host_name, initial_config, dry_run=False)
+            # Push Config
+            result = await self.push_config(
+                temp_host_name, initial_config, dry_run=False
+            )
 
-             # Cleanup
-             # self._nr.inventory.hosts.pop(temp_host_name, None) # Optional, keeping might be useful for verification
+            # Cleanup
+            # self._nr.inventory.hosts.pop(temp_host_name, None) # Optional, keeping might be useful for verification
 
-             return result
+            return result
 
         except Exception as e:
             logger.exception("nornir.ztp.failed", error=str(e))

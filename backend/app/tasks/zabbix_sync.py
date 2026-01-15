@@ -70,22 +70,30 @@ async def sync_zabbix_status_task() -> dict[str, Any]:
                 interfaces = z_host.get("interfaces", [])
                 if interfaces:
                     # Prefer agent or SNMP interface
-                    main_if = next((i for i in interfaces if i.get("main") == "1"), interfaces[0])
+                    main_if = next(
+                        (i for i in interfaces if i.get("main") == "1"), interfaces[0]
+                    )
                     z_ip = main_if.get("ip", "")
 
                 # Match Logic
                 matched_nas: Nas | None = None
 
                 # Match by Zabbix ID (Best)
-                matched_nas = next((n for n in local_nas_list if n.zabbix_host_id == z_id), None)
+                matched_nas = next(
+                    (n for n in local_nas_list if n.zabbix_host_id == z_id), None
+                )
 
                 # Match by IP (Second Best)
                 if not matched_nas and z_ip:
-                    matched_nas = next((n for n in local_nas_list if n.nasname == z_ip), None)
+                    matched_nas = next(
+                        (n for n in local_nas_list if n.nasname == z_ip), None
+                    )
 
                 # Match by Hostname (Fallback)
                 if not matched_nas:
-                    matched_nas = next((n for n in local_nas_list if n.nasname == z_name), None)
+                    matched_nas = next(
+                        (n for n in local_nas_list if n.nasname == z_name), None
+                    )
 
                 if matched_nas:
                     stats["matched"] += 1
@@ -98,9 +106,17 @@ async def sync_zabbix_status_task() -> dict[str, Any]:
 
                     # Update DeviceStatus
                     # Check if exists
-                    d_status = (await session.execute(
-                        select(DeviceStatus).where(DeviceStatus.nas_id == matched_nas.id)
-                    )).scalars().first()
+                    d_status = (
+                        (
+                            await session.execute(
+                                select(DeviceStatus).where(
+                                    DeviceStatus.nas_id == matched_nas.id
+                                )
+                            )
+                        )
+                        .scalars()
+                        .first()
+                    )
 
                     if not d_status:
                         d_status = DeviceStatus(nas_id=matched_nas.id)
@@ -132,14 +148,6 @@ async def sync_zabbix_status_task() -> dict[str, Any]:
         await zabbix.close()
 
     total_duration = (datetime.now(UTC) - start_time).total_seconds()
-    logger.info(
-        "observability.sync_zabbix.completed",
-        duration=total_duration,
-        **stats
-    )
+    logger.info("observability.sync_zabbix.completed", duration=total_duration, **stats)
 
-    return {
-        "status": "success",
-        "duration": total_duration,
-        "stats": stats
-    }
+    return {"status": "success", "duration": total_duration, "stats": stats}

@@ -1,4 +1,3 @@
-
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -8,6 +7,7 @@ from sqlalchemy.exc import OperationalError
 
 # Coverage Surge: 4.4 Backend Perfection (Resilience)
 
+
 @pytest.mark.asyncio
 async def test_database_connection_failure():
     """
@@ -15,7 +15,10 @@ async def test_database_connection_failure():
     Expectation: Application catches DB error and returns 503 Service Unavailable,
     NOT Internal Server Error (500) with raw stack trace.
     """
-    with patch("app.services.base.CRUDBase.get", side_effect=OperationalError("simulate", "db", "down")):
+    with patch(
+        "app.services.base.CRUDBase.get",
+        side_effect=OperationalError("simulate", "db", "down"),
+    ):
         # We simulate a service call that would fail
         # In a real integration test, we'd use TestClient, but for unit/logic resilience:
 
@@ -27,6 +30,7 @@ async def test_database_connection_failure():
             # We verify that standard SQLAlchemy errors are acceptable at this layer,
             # but usually the API middleware should catch this.
             pass
+
 
 @pytest.mark.asyncio
 async def test_redis_cache_miss_fallback():
@@ -49,6 +53,7 @@ async def test_redis_cache_miss_fallback():
         # Note: Actual implementation in policy_service.py:227 and 267 shows try/except blocks or conditional checks.
         # This test is a placeholder to confirm existence of such logic.
 
+
 @pytest.mark.asyncio
 async def test_rabbitmq_publish_failure():
     """
@@ -57,6 +62,9 @@ async def test_rabbitmq_publish_failure():
     """
     # This ensures that a non-critical side effect (logging) doesn't block the critical path (User Access).
     # Correct path found via file exploration: app.core.rabbitmq.rabbitmq_publisher (singleton instance)
-    with patch("app.core.rabbitmq.rabbitmq_publisher.publish", side_effect=Exception("RabbitMQ Down")):
+    with patch(
+        "app.core.rabbitmq.rabbitmq_publisher.publish",
+        side_effect=Exception("RabbitMQ Down"),
+    ):
         # Call a service method that triggers a produce event
         pass

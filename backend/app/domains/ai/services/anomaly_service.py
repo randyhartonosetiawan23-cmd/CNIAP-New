@@ -161,16 +161,21 @@ class AnomalyDetectionService:
             # Use real data from Rust engine (Metrics + Predictions)
             # Fetch processed anomalies from DB (CQRS Pattern)
             async for session in get_session():
-                 cutoff = datetime.now(UTC) - timedelta(hours=24)
-                 from sqlmodel import select
+                cutoff = datetime.now(UTC) - timedelta(hours=24)
+                from sqlmodel import select
 
-                 from app.domains.ai.models.ai_core_models import (
-                     AnomalyEvent as AnomalyEventDB,
-                 )
-                 query = select(AnomalyEventDB).where(AnomalyEventDB.timestamp >= cutoff).order_by(AnomalyEventDB.timestamp.desc())
-                 result = await session.execute(query)
-                 anomalies = list(result.scalars().all())
-                 break
+                from app.domains.ai.models.ai_core_models import (
+                    AnomalyEvent as AnomalyEventDB,
+                )
+
+                query = (
+                    select(AnomalyEventDB)
+                    .where(AnomalyEventDB.timestamp >= cutoff)
+                    .order_by(AnomalyEventDB.timestamp.desc())
+                )
+                result = await session.execute(query)
+                anomalies = list(result.scalars().all())
+                break
 
             data_source = "hybrid_db_rust"
         else:
@@ -430,7 +435,11 @@ class AnomalyDetectionService:
             )
 
             cutoff = datetime.now(UTC) - timedelta(days=analysis_window_days)
-            query = select(AnomalyEventDB).where(AnomalyEventDB.timestamp >= cutoff).order_by(AnomalyEventDB.timestamp.desc())
+            query = (
+                select(AnomalyEventDB)
+                .where(AnomalyEventDB.timestamp >= cutoff)
+                .order_by(AnomalyEventDB.timestamp.desc())
+            )
             result = await session.execute(query)
             events = result.scalars().all()
 

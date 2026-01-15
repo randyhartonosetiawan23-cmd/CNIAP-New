@@ -1,4 +1,3 @@
-
 import pytest
 from app.domains.policy.models.policy import PolicyRule
 from app.domains.policy.services.policy_service import PolicyService
@@ -6,9 +5,11 @@ from sqlmodel import select
 
 # Enterprise QA: 3. Policy & Automation
 
+
 @pytest.fixture
 def policy_service():
     return PolicyService()
+
 
 @pytest.mark.asyncio
 async def test_policy_execution_priority(db_session):
@@ -25,18 +26,18 @@ async def test_policy_execution_priority(db_session):
     rule_high = PolicyRule(
         name="Block SSH High",
         slug="block_ssh_high",
-        priority=1, # 1 = Highest
+        priority=1,  # 1 = Highest
         is_active=True,
         conditions={"field": "protocol", "operator": "eq", "value": "ssh"},
-        actions=[{"type": "block"}]
+        actions=[{"type": "block"}],
     )
     rule_low = PolicyRule(
         name="Allow SSH Low",
         slug="allow_ssh_low",
-        priority=999, # Lower priority
+        priority=999,  # Lower priority
         is_active=True,
         conditions={"field": "protocol", "operator": "eq", "value": "ssh"},
-        actions=[{"type": "allow"}]
+        actions=[{"type": "allow"}],
     )
 
     db_session.add(rule_high)
@@ -50,7 +51,11 @@ async def test_policy_execution_priority(db_session):
     # Since we are mocking the service logic implementation for this test file example:
 
     # Fetch all matching rules sorted by priority desc
-    stmt = select(PolicyRule).where(PolicyRule.is_active == True).order_by(PolicyRule.priority.asc()) # 1=Highest in Model? Wait.
+    stmt = (
+        select(PolicyRule)
+        .where(PolicyRule.is_active == True)
+        .order_by(PolicyRule.priority.asc())
+    )  # 1=Highest in Model? Wait.
     # Model doc says: "1 = Tertinggi". So ASC is correct for Priority!
 
     result = await db_session.execute(stmt)
@@ -60,17 +65,18 @@ async def test_policy_execution_priority(db_session):
     final_decision = "pass"
     for rule in rules:
         # Check condition
-        cond = rule.conditions # is dict
+        cond = rule.conditions  # is dict
         if context.get(cond.get("field")) == cond.get("value"):
             action = rule.actions[0]
             if action["type"] == "block":
                 final_decision = "block"
-                break # Stop on first match (Highest priority)
+                break  # Stop on first match (Highest priority)
             elif action["type"] == "allow":
                 final_decision = "allow"
                 break
 
     assert final_decision == "block"
+
 
 @pytest.mark.asyncio
 async def test_audit_trail_trigger(db_session):
@@ -84,7 +90,7 @@ async def test_audit_trail_trigger(db_session):
         priority=50,
         is_active=True,
         conditions={"field": "protocol", "operator": "eq", "value": "ssh"},
-        actions=[{"type": "log"}]
+        actions=[{"type": "log"}],
     )
     db_session.add(rule)
     await db_session.commit()
@@ -101,6 +107,7 @@ async def test_audit_trail_trigger(db_session):
     assert fetched_rule is not None
     assert fetched_rule.actions[0]["type"] == "log"
     # Further assertion would test the Side Effect (AuditLog entry) if we had the full engine wired here.
+
 
 @pytest.mark.asyncio
 async def test_dynamic_enable_disable(db_session):
@@ -120,6 +127,10 @@ async def test_dynamic_enable_disable(db_session):
     assert rule.is_active is False
 
     # Verify it doesn't show up in active query
-    stmt = select(PolicyRule).where(PolicyRule.is_active == True).where(PolicyRule.name == "Temp Rule")
+    stmt = (
+        select(PolicyRule)
+        .where(PolicyRule.is_active == True)
+        .where(PolicyRule.name == "Temp Rule")
+    )
     res = await db_session.execute(stmt)
     assert res.scalars().first() is None

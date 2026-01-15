@@ -12,16 +12,19 @@ async def test_deep_health_check_degraded_when_engine_down(client: AsyncClient):
     This simulates 'Graceful Degradation'.
     """
     # Mock the internal check services to simulate failure
-    with patch("app.api.v1.endpoints.health.check_rust_engine", new_callable=AsyncMock) as mock_rust:
-        with patch("app.api.v1.endpoints.health.check_go_engine", new_callable=AsyncMock) as mock_go:
+    with patch(
+        "app.api.v1.endpoints.health.check_rust_engine", new_callable=AsyncMock
+    ) as mock_rust:
+        with patch(
+            "app.api.v1.endpoints.health.check_go_engine", new_callable=AsyncMock
+        ) as mock_go:
             # Simulate Engine failures
             mock_rust.return_value = False
             mock_go.return_value = False
 
             # We need a valid internal API key for deep health check
             response = await client.get(
-                "/health/deep",
-                headers={"X-API-Key": config.settings.INTERNAL_API_KEY}
+                "/health/deep", headers={"X-API-Key": config.settings.INTERNAL_API_KEY}
             )
 
             # Should be 200 OK (accessible) but with status 'degraded'
@@ -30,7 +33,8 @@ async def test_deep_health_check_degraded_when_engine_down(client: AsyncClient):
             assert data["status"] == "degraded"
             assert data["components"]["policy_engine"] == "down"
             assert data["components"]["automation_engine"] == "down"
-            assert data["components"]["database"] == "up" # Assumed DB is up
+            assert data["components"]["database"] == "up"  # Assumed DB is up
+
 
 @pytest.mark.asyncio
 async def test_metrics_endpoint_always_up(client: AsyncClient):

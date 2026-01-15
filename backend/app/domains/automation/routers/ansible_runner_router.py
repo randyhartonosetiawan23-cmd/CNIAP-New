@@ -30,21 +30,28 @@ router = APIRouter(prefix="/ansible-local", tags=["ansible-local"])
 # Request/Response Models
 class PlaybookRunRequest(BaseModel):
     """Request to run a playbook."""
+
     playbook: str = Field(..., description="Playbook filename", max_length=100)
-    extra_vars: dict[str, Any] | None = Field(default=None, description="Extra variables")
-    limit: str | None = Field(default=None, description="Limit hosts pattern", max_length=100)
+    extra_vars: dict[str, Any] | None = Field(
+        default=None, description="Extra variables"
+    )
+    limit: str | None = Field(
+        default=None, description="Limit hosts pattern", max_length=100
+    )
     tags: list[str] | None = Field(default=None, description="Tags to run")
     check_mode: bool = Field(default=False, description="Dry run mode")
 
 
 class BackupRequest(BaseModel):
     """Request for config backup."""
+
     device_pattern: str | None = Field(default=None, max_length=100)
     backup_type: str = Field(default="running", pattern="^(running|startup)$")
 
 
 class UpgradeRequest(BaseModel):
     """Request for firmware upgrade."""
+
     device_name: str = Field(..., max_length=100)
     firmware_version: str = Field(..., max_length=50)
     pre_check: bool = Field(default=True)
@@ -53,12 +60,14 @@ class UpgradeRequest(BaseModel):
 
 class ComplianceRequest(BaseModel):
     """Request for compliance audit."""
+
     vendor: str | None = Field(default=None, max_length=50)
     generate_report: bool = Field(default=True)
 
 
 class JobResponse(BaseModel):
     """Response from job execution."""
+
     job_id: str
     status: str
     message: str

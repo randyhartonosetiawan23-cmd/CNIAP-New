@@ -26,6 +26,7 @@ router = APIRouter()
 # DEVICE OPERATIONS (Nornir + Backup Service)
 # ==============================================================================
 
+
 @router.post(
     "/backup",
     dependencies=[Depends(deps.PermissionChecker(Permission.DEVICE_CONFIG))],
@@ -45,7 +46,10 @@ async def backup_device(
 
     if not nas:
         # [SECURITY] Don't reveal too much, but for ops, device missing is 404
-        raise HTTPException(status_code=404, detail=f"Device '{request.device_name}' not found in inventory")
+        raise HTTPException(
+            status_code=404,
+            detail=f"Device '{request.device_name}' not found in inventory",
+        )
 
     # 2. Call Backup Service (Encapsulates Nornir + Snapshotting)
     from app.domains.automation.services.backup_service import (
@@ -69,7 +73,9 @@ async def backup_device(
         status="success" if result.success else "failure",
         user=current_user,
         device_name=request.device_name,
-        details={"snapshot_id": str(result.snapshot_id) if result.snapshot_id else None},
+        details={
+            "snapshot_id": str(result.snapshot_id) if result.snapshot_id else None
+        },
     )
 
     if not result.success:
@@ -112,21 +118,17 @@ async def backup_batch(
         return AutomationResponse(
             success=True,
             message="No devices matching criteria found.",
-            data={"total": 0, "succeeded": 0, "failed": 0}
+            data={"total": 0, "succeeded": 0, "failed": 0},
         )
 
     # 2. Prepare Device List for Service
-    device_list = [
-        {"id": d.id, "name": d.nasname} for d in devices_db
-    ]
+    device_list = [{"id": d.id, "name": d.nasname} for d in devices_db]
 
     # 3. Execute Batch (Sequential for Safety + Snapshotting)
     from app.domains.automation.services.backup_service import backup_service
 
     result = await backup_service.backup_batch(
-        session,
-        devices=device_list,
-        triggered_by=current_user.username
+        session, devices=device_list, triggered_by=current_user.username
     )
 
     return AutomationResponse(
@@ -141,9 +143,10 @@ async def backup_batch(
                     "device": r.device_name,
                     "success": r.success,
                     "snapshot_id": str(r.snapshot_id) if r.snapshot_id else None,
-                    "error": r.error
-                } for r in result.results
-            ]
+                    "error": r.error,
+                }
+                for r in result.results
+            ],
         },
     )
 

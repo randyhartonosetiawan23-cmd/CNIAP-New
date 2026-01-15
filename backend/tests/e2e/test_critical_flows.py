@@ -15,7 +15,7 @@ from playwright.async_api import async_playwright, expect
 # Skip if not running E2E
 pytestmark = pytest.mark.skipif(
     os.environ.get("RUN_E2E_TESTS") != "true",
-    reason="E2E tests disabled. Set RUN_E2E_TESTS=true to run."
+    reason="E2E tests disabled. Set RUN_E2E_TESTS=true to run.",
 )
 
 BASE_URL = os.environ.get("E2E_BASE_URL", "http://localhost:3000")
@@ -75,7 +75,7 @@ class TestLoginAndNavigation:
                 "RADIUS",
                 "Traffic",
                 "Reports",
-                "Settings"
+                "Settings",
             ]
 
             for item in menu_items:
@@ -125,7 +125,7 @@ class TestPolicyFlow:
             await page.click('button:has-text("Save")')
 
             # Verify policy appears in list
-            await expect(page.locator('text=E2E Test Policy')).to_be_visible()
+            await expect(page.locator("text=E2E Test Policy")).to_be_visible()
 
             await browser.close()
 
@@ -163,7 +163,7 @@ class TestVoucherFlow:
             await page.click('button:has-text("Create")')
 
             # Wait for voucher to be created
-            await page.wait_for_selector('table tbody tr')
+            await page.wait_for_selector("table tbody tr")
 
             await browser.close()
 
@@ -207,7 +207,7 @@ class TestUserManagementFlow:
             await page.click('button:has-text("Save")')
 
             # Verify user appears
-            await expect(page.locator('text=e2e_testuser')).to_be_visible()
+            await expect(page.locator("text=e2e_testuser")).to_be_visible()
 
             await browser.close()
 
@@ -257,7 +257,9 @@ class TestMFAFlow:
             await page.click('a:has-text("Security")')
 
             # Enable MFA
-            mfa_toggle = page.locator('input[name="mfa_enabled"], button:has-text("Enable MFA")')
+            mfa_toggle = page.locator(
+                'input[name="mfa_enabled"], button:has-text("Enable MFA")'
+            )
             if await mfa_toggle.is_visible():
                 await mfa_toggle.click()
 
@@ -339,7 +341,9 @@ class TestDashboardWidgets:
             await page.wait_for_url("**/dashboard**")
 
             # Find refresh button and click
-            refresh_btn = page.locator('button:has-text("Refresh"), button[aria-label="Refresh"]')
+            refresh_btn = page.locator(
+                'button:has-text("Refresh"), button[aria-label="Refresh"]'
+            )
             if await refresh_btn.count() > 0:
                 await refresh_btn.first.click()
                 await page.wait_for_load_state("networkidle")

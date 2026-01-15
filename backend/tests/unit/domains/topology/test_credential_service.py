@@ -14,9 +14,11 @@ from sqlmodel import Session
 def mock_session():
     return AsyncMock(spec=Session)
 
+
 @pytest.fixture
 def credential_service():
     return CredentialService()
+
 
 @pytest.mark.asyncio
 async def test_create_credential(credential_service, mock_session):
@@ -25,7 +27,7 @@ async def test_create_credential(credential_service, mock_session):
         protocol="ssh",
         username="admin",
         password="securepassword",
-        description="Test Description"
+        description="Test Description",
     )
     created_by = "testuser"
 
@@ -38,22 +40,27 @@ async def test_create_credential(credential_service, mock_session):
 
     assert result.name == "Test Credential"
     assert result.protocol == "ssh"
-    assert result.password_enc == "enc:securepassword" # Verifying simulated encryption
+    assert result.password_enc == "enc:securepassword"  # Verifying simulated encryption
     assert result.created_by == created_by
     mock_session.add.assert_called_once()
     mock_session.commit.assert_called_once()
     mock_session.refresh.assert_called_once()
 
+
 @pytest.mark.asyncio
 async def test_get_multi(credential_service, mock_session):
     mock_exec = MagicMock()
-    mock_exec.all.return_value = [DeviceCredential(name="C1"), DeviceCredential(name="C2")]
+    mock_exec.all.return_value = [
+        DeviceCredential(name="C1"),
+        DeviceCredential(name="C2"),
+    ]
     mock_session.exec = MagicMock(return_value=mock_exec)
 
     results = await credential_service.get_multi(mock_session, skip=0, limit=10)
 
     assert len(results) == 2
     assert results[0].name == "C1"
+
 
 @pytest.mark.asyncio
 async def test_update_credential(credential_service, mock_session):
@@ -71,6 +78,7 @@ async def test_update_credential(credential_service, mock_session):
     mock_session.add.assert_called_once()
     mock_session.commit.assert_called_once()
 
+
 @pytest.mark.asyncio
 async def test_update_credential_secret(credential_service, mock_session):
     original = DeviceCredential(id=1, name="Original", password_enc="enc:old")
@@ -83,6 +91,7 @@ async def test_update_credential_secret(credential_service, mock_session):
     result = await credential_service.update(mock_session, original, update_data)
 
     assert result.password_enc == "enc:newsecret"
+
 
 @pytest.mark.asyncio
 async def test_remove_credential(credential_service, mock_session):

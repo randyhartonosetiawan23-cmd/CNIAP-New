@@ -1,4 +1,3 @@
-
 import pytest
 from app.domains.radius.schemas.radius_common import (
     RadiusAttribute,
@@ -9,9 +8,11 @@ from app.domains.radius.services.radius_service import RadiusService
 
 # Enterprise QA: 4. Integrations (Radius CRUD)
 
+
 @pytest.fixture
 def radius_service():
     return RadiusService()
+
 
 @pytest.mark.asyncio
 async def test_radius_user_lifecycle(radius_service, db_session):
@@ -29,10 +30,10 @@ async def test_radius_user_lifecycle(radius_service, db_session):
                 kind=RadiusAttributeKind.CHECK,
                 attribute="Simultaneous-Use",
                 op=":=",
-                value="1"
+                value="1",
             )
         ],
-        comment="Integration Test"
+        comment="Integration Test",
     )
 
     # We fake "created_by"
@@ -42,7 +43,10 @@ async def test_radius_user_lifecycle(radius_service, db_session):
     user = await radius_service.get_user_details(db_session, "test_auth_user")
     assert user is not None
     assert user.username == "test_auth_user"
-    assert any(a.attribute == "Simultaneous-Use" and a.value == "1" for a in user.custom_attributes)
+    assert any(
+        a.attribute == "Simultaneous-Use" and a.value == "1"
+        for a in user.custom_attributes
+    )
 
     # 3. Verify Auth Check (Simulate internal check)
     # The service has a helper _get_radchecks_for_user or user_exists
@@ -54,6 +58,7 @@ async def test_radius_user_lifecycle(radius_service, db_session):
     exists_after = await radius_service.user_exists(db_session, "test_auth_user")
     assert exists_after is False
 
+
 @pytest.mark.asyncio
 async def test_radius_bulk_fetch(radius_service, db_session):
     """
@@ -64,7 +69,7 @@ async def test_radius_bulk_fetch(radius_service, db_session):
         await radius_service.create_user(
             db_session,
             RadiusUserCreate(username=u, password="securePassword123!"),
-            created_by="tester"
+            created_by="tester",
         )
 
     results = await radius_service.get_users_details_bulk(db_session, users)

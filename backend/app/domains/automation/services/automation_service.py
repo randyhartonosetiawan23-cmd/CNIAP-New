@@ -120,6 +120,7 @@ class ConfigDeploymentService:
         5. Trigger Execution via TaskIQ.
         """
         from app.core.taskiq_broker import broker
+
         # 1. Fetch Template
         template = await session.get(ConfigTemplate, request.template_id)
         if not template:
@@ -180,10 +181,7 @@ class ConfigDeploymentService:
             # [EXECUTION] Trigger the background task via TaskIQ Broker
             # [ARCHITECTURAL_NOTE] Data Flow: Python API -> RabbitMQ -> Python Worker (Netmiko/Go)
             # This decouples the HTTP request from the long-running network operation.
-            await broker.publish(
-                "automation.deploy_config",
-                job_uid=job_uid
-            )
+            await broker.publish("automation.deploy_config", job_uid=job_uid)
 
             return job
         except SAError as e:

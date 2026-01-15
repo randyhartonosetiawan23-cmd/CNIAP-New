@@ -112,7 +112,6 @@ class TestConfigSnapshot:
         assert latest.version == 2
         assert latest.content == new_content
 
-
     @pytest.mark.asyncio
     async def test_snapshot_hashing(self, db_session: AsyncSession) -> None:
         """Test: Verify hash consistency."""
@@ -136,9 +135,7 @@ class TestConfigSnapshot:
         from app.domains.config.services.config_service import config_service
 
         # Current is "hostname Router-01\ninterface Gi0/0\n ip address 192.168.1.1 255.255.255.0"
-        target_config = (
-            "hostname Router-01\ninterface Gi0/0\n ip address 10.10.10.1 255.255.255.255"
-        )
+        target_config = "hostname Router-01\ninterface Gi0/0\n ip address 10.10.10.1 255.255.255.255"
 
         diff = await config_service.dry_run(
             db_session, sample_config_snapshot.device_id, target_config
@@ -156,4 +153,6 @@ class TestConfigSnapshot:
         from app.domains.config.services.config_service import config_service
 
         with pytest.raises(NotImplementedError):
-            await config_service.pull_config(db_session, device_id=99, device_ip="1.1.1.1")
+            await config_service.pull_config(
+                db_session, device_id=99, device_ip="1.1.1.1"
+            )

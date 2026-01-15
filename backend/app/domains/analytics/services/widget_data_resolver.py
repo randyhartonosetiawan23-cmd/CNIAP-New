@@ -195,7 +195,9 @@ class WidgetDataResolver:
                 "status": (
                     "success"
                     if auth_widget.success_rate >= 95
-                    else "warning" if auth_widget.success_rate >= 80 else "critical"
+                    else "warning"
+                    if auth_widget.success_rate >= 80
+                    else "critical"
                 ),
                 "trend": round(
                     auth_widget.success_rate - 95, 1

@@ -24,6 +24,7 @@ class DeviceCredentialBase(BaseModel):
     # API
     api_key: str | None = None
 
+
 # Create Schema (Input)
 class DeviceCredentialCreate(DeviceCredentialBase):
     password: str | None = None  # Plain text to be encrypted
@@ -33,6 +34,7 @@ class DeviceCredentialCreate(DeviceCredentialBase):
     priv_password: str | None = None
     api_secret: str | None = None
 
+
 # Update Schema
 class DeviceCredentialUpdate(BaseModel):
     name: str | None = None
@@ -41,7 +43,7 @@ class DeviceCredentialUpdate(BaseModel):
 
     port: int | None = None
     username: str | None = None
-    password: str | None = None # If provided, update. If None, keep existing.
+    password: str | None = None  # If provided, update. If None, keep existing.
     private_key: str | None = None
 
     community: str | None = None
@@ -55,13 +57,14 @@ class DeviceCredentialUpdate(BaseModel):
     api_key: str | None = None
     api_secret: str | None = None
 
+
 # Read Schema (Output)
 class DeviceCredentialRead(DeviceCredentialBase):
     id: int
-    device_count: int = 0 # Computed
+    device_count: int = 0  # Computed
     created_at: datetime
     updated_at: datetime | None = None
-    last_used: datetime | None = None # Placeholder
+    last_used: datetime | None = None  # Placeholder
 
     # Do NOT return actual secrets
     has_password: bool = False
@@ -69,6 +72,7 @@ class DeviceCredentialRead(DeviceCredentialBase):
 
     class Config:
         from_attributes = True
+
 
 # Group Schema (Simple placeholder as requested by Frontend)
 class DeviceGroupRead(BaseModel):

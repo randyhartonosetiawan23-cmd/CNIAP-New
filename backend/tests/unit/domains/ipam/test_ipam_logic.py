@@ -22,13 +22,15 @@ def test_ipam_subnet_overlap_logic():
     # A disjoint C
     assert not net_a.overlaps(net_c)
 
+
 def test_ipam_utilization_calculation():
     """Test calculation of subnet utilization."""
-    total_hosts = 254 # /24
+    total_hosts = 254  # /24
     used_ips = 50
 
     utilization_percent = (used_ips / total_hosts) * 100
     assert abs(utilization_percent - 19.68) < 0.1
+
 
 def test_validate_gateway_in_subnet():
     """Test gateway validation."""

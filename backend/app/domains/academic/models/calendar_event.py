@@ -12,6 +12,7 @@ class EventType(str, Enum):
     CLASS = "class"
     SPECIAL = "special"
 
+
 class AcademicCalendarEvent(SQLModel, table=True):
     __tablename__ = "academic_calendar_events"
 

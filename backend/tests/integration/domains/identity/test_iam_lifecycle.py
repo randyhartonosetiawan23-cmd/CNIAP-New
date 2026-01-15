@@ -1,4 +1,3 @@
-
 import pytest
 from app.domains.identity.models.role_model import AdminRole, Role
 from app.domains.identity.models.user_model import AdminUser
@@ -6,6 +5,7 @@ from app.security.manager import get_password_hash, verify_password
 from sqlmodel import select
 
 # Enterprise QA: 1. IAM & Access Control
+
 
 @pytest.mark.asyncio
 async def test_superuser_protection(db_session, superuser):
@@ -33,6 +33,7 @@ async def test_superuser_protection(db_session, superuser):
         # If we have more than 1, we can delete one.
         pass
 
+
 @pytest.mark.asyncio
 async def test_password_rotation_flow(db_session, superuser):
     """
@@ -51,6 +52,7 @@ async def test_password_rotation_flow(db_session, superuser):
     assert verify_password(new_pass, superuser.hashed_password) is True
     assert verify_password("old_wrong_pass", superuser.hashed_password) is False
 
+
 @pytest.mark.asyncio
 async def test_privilege_boundary(db_session):
     """
@@ -60,10 +62,16 @@ async def test_privilege_boundary(db_session):
     # Create a viewer role properly with unique slug
     import time
     import uuid
+
     uid = f"{uuid.uuid4().hex}_{int(time.time())}"
     role_name = f"Viewer_{uid}"
 
-    viewer_role = Role(name=role_name, slug=f"viewer_{uid}", permissions=["read:dashboard"], is_system=False)
+    viewer_role = Role(
+        name=role_name,
+        slug=f"viewer_{uid}",
+        permissions=["read:dashboard"],
+        is_system=False,
+    )
     db_session.add(viewer_role)
     await db_session.commit()
     await db_session.refresh(viewer_role)
@@ -74,7 +82,7 @@ async def test_privilege_boundary(db_session):
         email=f"viewer_{uid}@test.com",
         hashed_password="hash",
         admin_role=AdminRole.VIEWER,
-        role_id=viewer_role.id
+        role_id=viewer_role.id,
     )
     db_session.add(viewer_user)
     await db_session.commit()

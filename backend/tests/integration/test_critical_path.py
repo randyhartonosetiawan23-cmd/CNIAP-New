@@ -24,7 +24,9 @@ async def admin_token_headers(async_client: AsyncClient, superuser) -> dict[str,
         print(f"Login failed: {response.status_code} - {response.text}")  # noqa: T201
     assert response.status_code == 200
     tokens = response.json()
-    return {"Authorization": f"Bearer {(tokens.get('access_token') or tokens.get('data', {}).get('access_token'))}"}
+    return {
+        "Authorization": f"Bearer {(tokens.get('access_token') or tokens.get('data', {}).get('access_token'))}"
+    }
 
 
 @pytest.mark.asyncio

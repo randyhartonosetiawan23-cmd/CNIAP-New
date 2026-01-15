@@ -182,7 +182,8 @@ class ReportService:
 
             # Get incident count from Zabbix problems
             problems = await zabbix_service.get_problems(
-                severity_min=3, limit=1000  # Warning and above
+                severity_min=3,
+                limit=1000,  # Warning and above
             )
             # Filter by time range
             start_ts = int(start.timestamp())
@@ -270,9 +271,7 @@ class ReportService:
             func.sum(
                 func.coalesce(Voucher.total_download_bytes, 0)
                 + func.coalesce(Voucher.total_upload_bytes, 0)
-            ).label(
-                "traffic"
-            ),  # type: ignore
+            ).label("traffic"),  # type: ignore
         ).group_by(Voucher.batch_id)
 
         rows = (await session.execute(stmt)).all()
@@ -325,7 +324,6 @@ class ReportService:
     def _generate_pdf(
         self, data: dict | list, request: ReportRequest, template_name: str
     ) -> bytes:
-
         # Lazy import WeasyPrint to keep core lightweight
         try:
             from weasyprint import HTML

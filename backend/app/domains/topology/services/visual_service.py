@@ -213,7 +213,7 @@ class TopologyVisualService:
                 meta={
                     "is_demo": False,
                     "zabbix_status": "disconnected",
-                    "error": "Zabbix Unavailable - No Real-time Overlay"
+                    "error": "Zabbix Unavailable - No Real-time Overlay",
                 },
             )
 

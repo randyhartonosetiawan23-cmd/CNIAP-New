@@ -24,9 +24,14 @@ async def test_cache_bypass_bug():
     async def mock_set(key, value, ttl=None):
         mock_cache_store[key] = value
 
-    with patch("app.domains.identity.services.auth_service.cache.get", side_effect=mock_get), \
-         patch("app.domains.identity.services.auth_service.cache.set", side_effect=mock_set):
-
+    with (
+        patch(
+            "app.domains.identity.services.auth_service.cache.get", side_effect=mock_get
+        ),
+        patch(
+            "app.domains.identity.services.auth_service.cache.set", side_effect=mock_set
+        ),
+    ):
         # --- Mock Data ---
         mock_rule_admin = MagicMock(spec=IPAccessControl)
         mock_rule_admin.rule_type = "whitelist"
@@ -36,7 +41,7 @@ async def test_cache_bypass_bug():
 
         mock_rule_guest = MagicMock(spec=IPAccessControl)
         mock_rule_guest.rule_type = "whitelist"
-        mock_rule_guest.ip_address = "5.6.7.8" # Different IP
+        mock_rule_guest.ip_address = "5.6.7.8"  # Different IP
         mock_rule_guest.applies_to_role = "guest"
         mock_rule_guest.is_active = True
 
@@ -61,10 +66,9 @@ async def test_cache_bypass_bug():
         #   - Query 1: Blacklist -> Empty
         #   - Query 2: Whitelist -> Guest Result
 
-        results_sequence = iter([
-            mock_res_empty, mock_res_admin,
-            mock_res_empty, mock_res_guest
-        ])
+        results_sequence = iter(
+            [mock_res_empty, mock_res_admin, mock_res_empty, mock_res_guest]
+        )
 
         async def execute_side_effect(*args, **kwargs):
             return next(results_sequence)
@@ -80,4 +84,6 @@ async def test_cache_bypass_bug():
 
         # --- Step 2: Guest access (Should be Blocked) ---
         with pytest.raises(IPBlockedError, match="Access denied"):
-             await auth_service.check_ip_access(mock_session, ip_address, user_role="guest")
+            await auth_service.check_ip_access(
+                mock_session, ip_address, user_role="guest"
+            )

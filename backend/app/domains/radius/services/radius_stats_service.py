@@ -45,7 +45,9 @@ class RadiusStatsService:
                 hour=0, minute=0, second=0, microsecond=0
             )
 
-            today_stmt = select(func.count()).where(RadAcct.acctstarttime >= today_start)
+            today_stmt = select(func.count()).where(
+                RadAcct.acctstarttime >= today_start
+            )
             today_result = await session.execute(today_stmt)
             today_count = today_result.scalar() or 0
 

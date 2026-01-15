@@ -579,4 +579,3 @@ async def list_device_groups(
     """
     # TODO: Implement DeviceGroup Model
     return {"data": []}
-

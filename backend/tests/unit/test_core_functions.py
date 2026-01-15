@@ -53,10 +53,9 @@ class TestCRUDBase:
         mock_obj = MagicMock(id=1)
         mock_session.add.return_value = None
 
-        with patch.object(crud_service, 'model', return_value=mock_obj):
+        with patch.object(crud_service, "model", return_value=mock_obj):
             await crud_service.create(
-                mock_session,
-                obj_in={"username": "testuser", "email": "test@test.com"}
+                mock_session, obj_in={"username": "testuser", "email": "test@test.com"}
             )
 
         mock_session.add.assert_called()
@@ -71,8 +70,7 @@ class TestCRUDBase:
 
         with pytest.raises(ValueError, match="Constraint violation"):
             await crud_service.create(
-                mock_session,
-                obj_in={"username": "duplicate", "email": "dup@test.com"}
+                mock_session, obj_in={"username": "duplicate", "email": "dup@test.com"}
             )
 
         mock_session.rollback.assert_called()
@@ -81,7 +79,9 @@ class TestCRUDBase:
     async def test_get_by_id(self, crud_service, mock_session):
         """Test getting record by ID."""
         mock_obj = MagicMock(id=1, username="testuser")
-        mock_session.execute.return_value.scalars.return_value.first.return_value = mock_obj
+        mock_session.execute.return_value.scalars.return_value.first.return_value = (
+            mock_obj
+        )
 
         result = await crud_service.get(mock_session, id=1)
 
@@ -102,9 +102,7 @@ class TestCRUDBase:
         mock_obj = MagicMock(id=1, username="old")
 
         await crud_service.update(
-            mock_session,
-            db_obj=mock_obj,
-            obj_in={"username": "new"}
+            mock_session, db_obj=mock_obj, obj_in={"username": "new"}
         )
 
         assert mock_obj.username == "new"
@@ -123,7 +121,9 @@ class TestCRUDBase:
     async def test_get_multi_with_pagination(self, crud_service, mock_session):
         """Test listing records with pagination."""
         mock_objs = [MagicMock(id=i) for i in range(5)]
-        mock_session.execute.return_value.scalars.return_value.all.return_value = mock_objs
+        mock_session.execute.return_value.scalars.return_value.all.return_value = (
+            mock_objs
+        )
 
         result = await crud_service.get_multi(mock_session, skip=0, limit=5)
 
@@ -144,7 +144,7 @@ class TestTimeEngine:
 
     @pytest.fixture
     def time_engine(self, mock_session):
-        with patch('app.domains.academic.services.time_engine.CalendarService'):
+        with patch("app.domains.academic.services.time_engine.CalendarService"):
             return TimeEngine(mock_session)
 
     @pytest.mark.asyncio
@@ -184,9 +184,9 @@ class TestTimeEngine:
         """Test getting full time context returns valid structure."""
         context = time_engine.get_context()
 
-        assert hasattr(context, 'is_working_hours')
-        assert hasattr(context, 'is_weekend')
-        assert hasattr(context, 'day_type')
+        assert hasattr(context, "is_working_hours")
+        assert hasattr(context, "is_weekend")
+        assert hasattr(context, "day_type")
 
 
 # =============================================================================
@@ -203,10 +203,7 @@ class TestJWT:
 
     def test_encode_access_token(self, jwt_secret):
         """Test encoding access token."""
-        payload = {
-            "sub": "testuser",
-            "exp": datetime.now(UTC) + timedelta(hours=1)
-        }
+        payload = {"sub": "testuser", "exp": datetime.now(UTC) + timedelta(hours=1)}
 
         token = jwt.encode(payload, jwt_secret, algorithm="HS256")
 
@@ -215,10 +212,7 @@ class TestJWT:
 
     def test_decode_valid_token(self, jwt_secret):
         """Test decoding valid token."""
-        payload = {
-            "sub": "testuser",
-            "exp": datetime.now(UTC) + timedelta(hours=1)
-        }
+        payload = {"sub": "testuser", "exp": datetime.now(UTC) + timedelta(hours=1)}
         token = jwt.encode(payload, jwt_secret, algorithm="HS256")
 
         decoded = jwt.decode(token, jwt_secret, algorithms=["HS256"])
@@ -229,7 +223,7 @@ class TestJWT:
         """Test decoding expired token raises exception."""
         payload = {
             "sub": "testuser",
-            "exp": datetime.now(UTC) - timedelta(hours=1)  # Already expired
+            "exp": datetime.now(UTC) - timedelta(hours=1),  # Already expired
         }
         token = jwt.encode(payload, jwt_secret, algorithm="HS256")
 
@@ -238,10 +232,7 @@ class TestJWT:
 
     def test_decode_invalid_signature_raises(self, jwt_secret):
         """Test decoding with wrong secret raises exception."""
-        payload = {
-            "sub": "testuser",
-            "exp": datetime.now(UTC) + timedelta(hours=1)
-        }
+        payload = {"sub": "testuser", "exp": datetime.now(UTC) + timedelta(hours=1)}
         token = jwt.encode(payload, jwt_secret, algorithm="HS256")
 
         with pytest.raises(jwt.InvalidSignatureError):
@@ -388,7 +379,6 @@ class TestInputValidation:
     def test_validate_email_invalid(self):
         """Test validating invalid email format."""
 
-
         with pytest.raises(ValidationError):
             EmailStr._validate("not-an-email", None)
 
@@ -403,7 +393,7 @@ class TestInputValidation:
     def test_validate_uuid_invalid(self):
         """Test validating invalid UUID format."""
         with pytest.raises(ValueError):
-             uuid.UUID("not-a-uuid")
+            uuid.UUID("not-a-uuid")
 
     def test_validate_ip_address_valid(self):
         """Test validating correct IP address."""
@@ -418,14 +408,14 @@ class TestInputValidation:
 
     def test_validate_mac_address_valid(self):
         """Test validating correct MAC address."""
-        mac_pattern = r'^([0-9A-Fa-f]{2}[:-]){5}([0-9A-Fa-f]{2})$'
+        mac_pattern = r"^([0-9A-Fa-f]{2}[:-]){5}([0-9A-Fa-f]{2})$"
         mac = "AA:BB:CC:DD:EE:FF"
 
         assert re.match(mac_pattern, mac) is not None
 
     def test_validate_mac_address_invalid(self):
         """Test validating invalid MAC address."""
-        mac_pattern = r'^([0-9A-Fa-f]{2}[:-]){5}([0-9A-Fa-f]{2})$'
+        mac_pattern = r"^([0-9A-Fa-f]{2}[:-]){5}([0-9A-Fa-f]{2})$"
         mac = "not-a-mac"
 
         assert re.match(mac_pattern, mac) is None

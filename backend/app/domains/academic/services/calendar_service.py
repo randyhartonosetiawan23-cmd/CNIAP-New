@@ -9,6 +9,7 @@ class CalendarService:
     """
     Service for managing Academic Calendar Events.
     """
+
     def __init__(self, session: Session):
         self.session = session
 
@@ -19,10 +20,12 @@ class CalendarService:
         self.session.refresh(db_event)
         return db_event
 
-    def get_events_by_date_range(self, start: date, end: date) -> list[AcademicCalendarEvent]:
+    def get_events_by_date_range(
+        self, start: date, end: date
+    ) -> list[AcademicCalendarEvent]:
         statement = select(AcademicCalendarEvent).where(
             AcademicCalendarEvent.start_date <= end,
-            AcademicCalendarEvent.end_date >= start
+            AcademicCalendarEvent.end_date >= start,
         )
         return self.session.exec(statement).all()
 
@@ -33,7 +36,7 @@ class CalendarService:
         """
         statement = select(AcademicCalendarEvent).where(
             AcademicCalendarEvent.start_date <= target_date,
-            AcademicCalendarEvent.end_date >= target_date
+            AcademicCalendarEvent.end_date >= target_date,
         )
         events = self.session.exec(statement).all()
 
@@ -47,7 +50,7 @@ class CalendarService:
             EventType.HOLIDAY: 9,
             EventType.SPECIAL: 8,
             EventType.BREAK: 5,
-            EventType.CLASS: 1
+            EventType.CLASS: 1,
         }
 
         # Sort events by priority descending

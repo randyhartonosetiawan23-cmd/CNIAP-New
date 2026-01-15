@@ -48,16 +48,16 @@ async def ensure_optimization(session: AsyncSession) -> None:
             if pk_name:
                 logger.info("timescaledb.user_session_events.pk_drop", pk=pk_name)
                 await session.execute(
-                    text(f"ALTER TABLE user_session_events DROP CONSTRAINT IF EXISTS {pk_name} CASCADE")
+                    text(
+                        f"ALTER TABLE user_session_events DROP CONSTRAINT IF EXISTS {pk_name} CASCADE"
+                    )
                 )
 
             # Recreate PK (Composite: timestamp + id)
             # Note: The model already defines this composite PK, but if existing DB was standard,
             # we ensure it matches Timescale requirement.
             await session.execute(
-                text(
-                    "ALTER TABLE user_session_events ADD PRIMARY KEY (timestamp, id)"
-                )
+                text("ALTER TABLE user_session_events ADD PRIMARY KEY (timestamp, id)")
             )
 
             # Convert
@@ -93,7 +93,9 @@ async def ensure_optimization(session: AsyncSession) -> None:
             )
             if not job_check.scalar():
                 await session.execute(
-                    text("SELECT add_compression_policy('user_session_events', INTERVAL '3 days')")
+                    text(
+                        "SELECT add_compression_policy('user_session_events', INTERVAL '3 days')"
+                    )
                 )
 
         # Check retention policy for user_session_events
@@ -105,7 +107,9 @@ async def ensure_optimization(session: AsyncSession) -> None:
         if not policy_check.scalar():
             # Retain high-volume raw logs for 90 days (Compliance)
             await session.execute(
-                text("SELECT add_retention_policy('user_session_events', INTERVAL '90 days')")
+                text(
+                    "SELECT add_retention_policy('user_session_events', INTERVAL '90 days')"
+                )
             )
 
         # [EXISTING] RadAcct logic follows...

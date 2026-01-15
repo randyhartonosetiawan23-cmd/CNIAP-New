@@ -49,7 +49,9 @@ async def test_full_user_flow_integration(
         "max_up_kbps": 2000,
         "price": 0,
     }
-    resp = await auth_async_client.post("/api/v1/hotspot/templates", json=template_payload)
+    resp = await auth_async_client.post(
+        "/api/v1/hotspot/templates", json=template_payload
+    )
     assert resp.status_code in [200, 201]
     template_id = resp.json()["data"]["id"]
 
@@ -57,9 +59,11 @@ async def test_full_user_flow_integration(
     voucher_payload = {
         "template_id": template_id,
         "count": 1,
-        "batch_remark": "E2E Test Batch"
+        "batch_remark": "E2E Test Batch",
     }
-    resp = await auth_async_client.post("/api/v1/hotspot/vouchers/generate", json=voucher_payload)
+    resp = await auth_async_client.post(
+        "/api/v1/hotspot/vouchers/generate", json=voucher_payload
+    )
     assert resp.status_code == 200
     batch_id = resp.json()["batch_id"]
 
@@ -119,6 +123,6 @@ async def test_full_user_flow_integration(
         nas_ip="10.10.10.10",
         secret=SecretStr("SecureSecret123"),
         username=voucher_code,
-        session_id="test-session-123"
+        session_id="test-session-123",
     )
     assert success is True

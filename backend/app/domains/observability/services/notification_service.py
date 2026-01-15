@@ -45,10 +45,7 @@ class NotificationService:
         await session.refresh(notification)
 
         logger.info(
-            "notification.created",
-            id=str(notification.id),
-            user_id=user_id,
-            type=type
+            "notification.created", id=str(notification.id), user_id=user_id, type=type
         )
         return notification
 
@@ -90,8 +87,7 @@ class NotificationService:
                 return False
 
         stmt = select(Notification).where(
-            Notification.id == notification_id,
-            Notification.user_id == user_id
+            Notification.id == notification_id, Notification.user_id == user_id
         )
         result = await session.execute(stmt)
         notification = result.scalar_one_or_none()
@@ -115,8 +111,7 @@ class NotificationService:
         Mark all notifications for a user as read.
         """
         stmt = select(Notification).where(
-            Notification.user_id == user_id,
-            Notification.read == False
+            Notification.user_id == user_id, Notification.read == False
         )
         result = await session.execute(stmt)
         unread_notifications = result.scalars().all()

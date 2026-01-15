@@ -212,7 +212,7 @@ class RollbackService:
             result = await nornir.push_config(
                 device_name=snapshot.device_name,
                 config=snapshot.config_content,
-                dry_run=False
+                dry_run=False,
             )
 
             if not result["success"]:

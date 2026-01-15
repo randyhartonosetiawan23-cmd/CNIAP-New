@@ -453,7 +453,7 @@ export default function AnalyticsPage() {
                 <div className="mt-10 pt-6 border-t border-white/5 text-center">
                     <p className="text-sm text-gray-500">
                         <span className="font-bold text-indigo-400">CNIAP</span>
-                        {' '}– Campus Network Intelligence & Automation Platform
+                        {' '}- Campus Network Intelligence & Automation Platform
                     </p>
                     <p className="text-xs text-gray-600 mt-1">
                         Powered by Apache ECharts • Enterprise Dashboard

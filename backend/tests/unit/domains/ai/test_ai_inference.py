@@ -20,14 +20,13 @@ async def test_detect_cpu_anomaly():
     # We simulate the check.
     # Provided metric value is 95.0 (High)
     result = await service.analyze_realtime_metric(
-        device_id=1,
-        metric="cpu_usage",
-        value=95.0
+        device_id=1, metric="cpu_usage", value=95.0
     )
 
     # Assertions depend on real service, but assuming it returns dict with anomaly status
     if isinstance(result, dict):
         assert result.get("is_anomaly") is True or result.get("severity") == "critical"
+
 
 @pytest.mark.asyncio
 async def test_forecast_trend():
@@ -44,7 +43,4 @@ async def test_forecast_trend():
     # Should reject empty history
     # (Assuming method raises ValueError on empty list)
     with pytest.raises(ValueError):
-        await service.generate_forecast(
-            metric_data=[],
-            horizon_hours=24
-        )
+        await service.generate_forecast(metric_data=[], horizon_hours=24)

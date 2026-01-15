@@ -32,13 +32,16 @@ logger = get_logger("tasks.maintenance")
 # 1. SECURITY & AUTH MAINTENANCE
 # ==============================================================================
 
+
 @broker.task(
     task_name="maintenance.cleanup_tokens",
     schedule=[{"cron": "0 */6 * * *"}],  # Every 6 hours
 )
 async def cleanup_expired_tokens_task() -> dict[str, Any]:
     """Delete expired fresh tokens from database."""
-    async with cache.distributed_lock("maintenance:cleanup_tokens", ttl=600, blocking=False) as acquired:
+    async with cache.distributed_lock(
+        "maintenance:cleanup_tokens", ttl=600, blocking=False
+    ) as acquired:
         if not acquired:
             return {"status": "skipped", "reason": "lock_not_acquired"}
 
@@ -64,13 +67,16 @@ async def cleanup_expired_tokens_task() -> dict[str, Any]:
 # 2. DATABASE MAINTENANCE
 # ==============================================================================
 
+
 @broker.task(
     task_name="maintenance.optimize_db",
     schedule=[{"cron": "0 3 * * *"}],  # Daily at 3 AM
 )
 async def optimize_database_task() -> dict[str, Any]:
     """Run VACUUM ANALYZE on PostgreSQL tables."""
-    async with cache.distributed_lock("maintenance:optimize_db", ttl=1800, blocking=False) as acquired:
+    async with cache.distributed_lock(
+        "maintenance:optimize_db", ttl=1800, blocking=False
+    ) as acquired:
         if not acquired:
             return {"status": "skipped", "reason": "lock_not_acquired"}
 
@@ -78,7 +84,13 @@ async def optimize_database_task() -> dict[str, Any]:
         try:
             from app.core.db import engine
 
-            tables = ["audit_logs", "netflow_logs", "sflow_logs", "radacct", "radpostauth"]
+            tables = [
+                "audit_logs",
+                "netflow_logs",
+                "sflow_logs",
+                "radacct",
+                "radpostauth",
+            ]
             vacuumed = []
 
             async with engine.connect() as conn:
@@ -87,10 +99,16 @@ async def optimize_database_task() -> dict[str, Any]:
 
                 for table in tables:
                     try:
-                        await raw_conn.driver_connection.execute(f"VACUUM ANALYZE {table}")
+                        await raw_conn.driver_connection.execute(
+                            f"VACUUM ANALYZE {table}"
+                        )
                         vacuumed.append(table)
                     except Exception as te:
-                        logger.warning("maintenance.optimize_db.table_failed", table=table, error=str(te))
+                        logger.warning(
+                            "maintenance.optimize_db.table_failed",
+                            table=table,
+                            error=str(te),
+                        )
 
             logger.info("maintenance.optimize_db.success", tables=vacuumed)
             return {"status": "success", "vacuumed_tables": vacuumed}
@@ -105,7 +123,9 @@ async def optimize_database_task() -> dict[str, Any]:
 )
 async def aggregate_traffic_stats_task() -> dict[str, Any]:
     """Aggregate raw NetFlow/sFlow into hourly summaries via TimescaleDB."""
-    async with cache.distributed_lock("maintenance:traffic_stats", ttl=600, blocking=False) as acquired:
+    async with cache.distributed_lock(
+        "maintenance:traffic_stats", ttl=600, blocking=False
+    ) as acquired:
         if not acquired:
             return {"status": "skipped", "reason": "lock_not_acquired"}
 
@@ -113,7 +133,9 @@ async def aggregate_traffic_stats_task() -> dict[str, Any]:
         try:
             async with get_async_session() as session:
                 # Refresh continuous aggregate
-                sql = text("CALL refresh_continuous_aggregate('netflow_hourly_stats', now() - INTERVAL '2 hours', now());")
+                sql = text(
+                    "CALL refresh_continuous_aggregate('netflow_hourly_stats', now() - INTERVAL '2 hours', now());"
+                )
                 await session.execute(sql)
                 await session.commit()
 
@@ -130,7 +152,9 @@ async def aggregate_traffic_stats_task() -> dict[str, Any]:
 )
 async def cleanup_old_audit_logs_task() -> dict[str, Any]:
     """Delete audit logs older than 90 days."""
-    async with cache.distributed_lock("maintenance:audit_cleanup", ttl=600, blocking=False) as acquired:
+    async with cache.distributed_lock(
+        "maintenance:audit_cleanup", ttl=600, blocking=False
+    ) as acquired:
         if not acquired:
             return {"status": "skipped", "reason": "lock_not_acquired"}
 
@@ -158,7 +182,9 @@ async def cleanup_old_audit_logs_task() -> dict[str, Any]:
 )
 async def cleanup_stale_jobs_task() -> dict[str, Any]:
     """Mark jobs stuck in RUNNING > 2 hours as FAILED."""
-    async with cache.distributed_lock("maintenance:job_cleanup", ttl=300, blocking=False) as acquired:
+    async with cache.distributed_lock(
+        "maintenance:job_cleanup", ttl=300, blocking=False
+    ) as acquired:
         if not acquired:
             return {"status": "skipped", "reason": "lock_not_acquired"}
 
@@ -190,13 +216,16 @@ async def cleanup_stale_jobs_task() -> dict[str, Any]:
 # 3. DOMAIN SPECIFIC
 # ==============================================================================
 
+
 @broker.task(
     task_name="maintenance.sync_policy_engine",
     schedule=[{"cron": "*/5 * * * *"}],  # Every 5 mins
 )
 async def sync_policy_engine_task() -> dict[str, Any]:
     """Force sync active policies to Rust Engine (Self-Healing)."""
-    async with cache.distributed_lock("maintenance:sync_policy_engine", ttl=300, blocking=False) as acquired:
+    async with cache.distributed_lock(
+        "maintenance:sync_policy_engine", ttl=300, blocking=False
+    ) as acquired:
         if not acquired:
             return {"status": "skipped", "reason": "lock_not_acquired"}
 
@@ -220,7 +249,9 @@ async def sync_policy_engine_task() -> dict[str, Any]:
 )
 async def enforce_quotas_task() -> dict[str, Any]:
     """Enforce RADIUS quotas."""
-    async with cache.distributed_lock("maintenance:enforce_quotas", ttl=600, blocking=False) as acquired:
+    async with cache.distributed_lock(
+        "maintenance:enforce_quotas", ttl=600, blocking=False
+    ) as acquired:
         if not acquired:
             return {"status": "skipped", "reason": "lock_not_acquired"}
 
@@ -244,7 +275,9 @@ async def enforce_quotas_task() -> dict[str, Any]:
 )
 async def nas_health_check_task() -> dict[str, Any]:
     """Check health of all NAS devices via ping."""
-    async with cache.distributed_lock("maintenance:nas_health", ttl=300, blocking=False) as acquired:
+    async with cache.distributed_lock(
+        "maintenance:nas_health", ttl=300, blocking=False
+    ) as acquired:
         if not acquired:
             return {"status": "skipped", "reason": "lock_not_acquired"}
 
@@ -268,9 +301,14 @@ async def nas_health_check_task() -> dict[str, Any]:
                 for nas in nas_list:
                     try:
                         proc = await asyncio.create_subprocess_exec(
-                            "ping", "-c", "1", "-W", "2", nas.nasname,
+                            "ping",
+                            "-c",
+                            "1",
+                            "-W",
+                            "2",
+                            nas.nasname,
                             stdout=subprocess.DEVNULL,
-                            stderr=subprocess.DEVNULL
+                            stderr=subprocess.DEVNULL,
                         )
                         returncode = await proc.wait()
                         if returncode == 0:
@@ -286,7 +324,9 @@ async def nas_health_check_task() -> dict[str, Any]:
 
                 await session.commit()
 
-            logger.info("maintenance.nas_health.success", online=online, offline=offline)
+            logger.info(
+                "maintenance.nas_health.success", online=online, offline=offline
+            )
             return {"status": "success", "online": online, "offline": offline}
         except Exception as e:
             logger.exception("maintenance.nas_health.failed", error=str(e))
@@ -299,7 +339,9 @@ async def nas_health_check_task() -> dict[str, Any]:
 )
 async def run_ai_analysis_task() -> dict[str, Any]:
     """Run comprehensive AI analysis."""
-    async with cache.distributed_lock("maintenance:ai_analysis", ttl=600, blocking=False) as acquired:
+    async with cache.distributed_lock(
+        "maintenance:ai_analysis", ttl=600, blocking=False
+    ) as acquired:
         if not acquired:
             return {"status": "skipped", "reason": "lock_not_acquired"}
 
@@ -312,7 +354,7 @@ async def run_ai_analysis_task() -> dict[str, Any]:
             stats = {
                 "anomalies": len(report.security_posture.anomalies),
                 "recommendations": len(report.recommendations),
-                "risk": report.risk_level
+                "risk": report.risk_level,
             }
             logger.info("maintenance.ai_analysis.success", **stats)
             return {"status": "success", "stats": stats}

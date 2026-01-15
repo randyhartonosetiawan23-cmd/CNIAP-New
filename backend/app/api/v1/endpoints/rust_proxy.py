@@ -27,7 +27,9 @@ http_client = httpx.AsyncClient(
     base_url=settings.RUST_ENGINE_URL,
     timeout=5.0,
     limits=httpx.Limits(max_keepalive_connections=20, max_connections=100),
-    headers={"X-API-Key": settings.INTERNAL_API_KEY.get_secret_value()} if settings.INTERNAL_API_KEY else {}
+    headers={"X-API-Key": settings.INTERNAL_API_KEY.get_secret_value()}
+    if settings.INTERNAL_API_KEY
+    else {},
 )
 
 
@@ -47,19 +49,27 @@ async def proxy_request(method: str, path: str, request: Request | None = None) 
         response = await http_client.request(method, path, headers=headers)
 
         if response.status_code >= 500:
-             logger.error("rust_engine.proxy_error", status=response.status_code, path=path)
-             raise HTTPException(status_code=502, detail="Rust Engine Unavailable")
+            logger.error(
+                "rust_engine.proxy_error", status=response.status_code, path=path
+            )
+            raise HTTPException(status_code=502, detail="Rust Engine Unavailable")
 
         if response.status_code >= 400:
             # Pass through 4xx errors but log warning
-            logger.warning("rust_engine.client_error", status=response.status_code, path=path)
-            raise HTTPException(status_code=response.status_code, detail=response.json())
+            logger.warning(
+                "rust_engine.client_error", status=response.status_code, path=path
+            )
+            raise HTTPException(
+                status_code=response.status_code, detail=response.json()
+            )
 
         return response.json()
 
     except httpx.RequestError as exc:
         logger.critical("rust_engine.connection_failed", error=str(exc))
-        raise HTTPException(status_code=503, detail=f"Engine connection failed: {exc}") from exc
+        raise HTTPException(
+            status_code=503, detail=f"Engine connection failed: {exc}"
+        ) from exc
 
 
 @router.get("/collectors/status", summary="Get NetFlow/sFlow collector status")

@@ -805,9 +805,7 @@ class RadiusService:
         bandwidth_stmt = select(
             func.coalesce(func.sum(RadAcct.acctinputoctets), 0),
             func.coalesce(func.sum(RadAcct.acctoutputoctets), 0),
-        ).where(
-            RadAcct.acctstarttime >= today_start
-        )  # type: ignore[operator]
+        ).where(RadAcct.acctstarttime >= today_start)  # type: ignore[operator]
 
         try:
             total_users = (

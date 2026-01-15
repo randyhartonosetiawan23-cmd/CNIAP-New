@@ -1,4 +1,3 @@
-
 import pytest
 from app.core import config
 from app.db.session import async_session_factory
@@ -20,6 +19,7 @@ async def test_critical_env_vars_loaded():
     # System settings
     assert config.settings.ENVIRONMENT in ["development", "production", "staging"]
 
+
 @pytest.mark.asyncio
 async def test_database_connectivity_and_version():
     """Verify DB connection and PostgreSQL version."""
@@ -30,6 +30,7 @@ async def test_database_connectivity_and_version():
         # Optional: Assert version number if strict
         # assert "14." in version_str or "15." in version_str
 
+
 @pytest.mark.asyncio
 async def test_redis_connectivity():
     """Verify Redis connection."""
@@ -39,12 +40,14 @@ async def test_redis_connectivity():
     finally:
         await redis.close()
 
+
 # @pytest.mark.asyncio
 # async def test_rabbitmq_connectivity():
 #    """Verify RabbitMQ via URL check or library if available."""
 #    # If using a library like aio_pika, we could text connection here.
 #    # For now, we trust the health check endpoint coverage.
 #    pass
+
 
 def test_file_permissions_security():
     """

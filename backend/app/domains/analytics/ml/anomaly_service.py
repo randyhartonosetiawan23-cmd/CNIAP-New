@@ -71,7 +71,7 @@ class AnomalyDetectionService:
                 logger.warning(
                     "ml.anomaly.missing_features",
                     expected=features,
-                    found=valid_features
+                    found=valid_features,
                 )
 
             if not valid_features:
@@ -112,8 +112,8 @@ class AnomalyDetectionService:
                         score=float(score),
                         details={
                             "features": {f: row_data[f] for f in valid_features},
-                            "raw_score": float(score)  # Negative values are anomalies
-                        }
+                            "raw_score": float(score),  # Negative values are anomalies
+                        },
                     )
                 )
 
@@ -124,7 +124,7 @@ class AnomalyDetectionService:
                     "ml.anomaly.detected",
                     count=anomaly_count,
                     total=len(results),
-                    ratio=round(anomaly_count / len(results), 4)
+                    ratio=round(anomaly_count / len(results), 4),
                 )
 
             return results
