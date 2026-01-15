@@ -161,7 +161,7 @@ export default function VouchersPage() {
                                         </TableCell>
                                         <TableCell>{batch.template_name}</TableCell>
                                         <TableCell>{batch.count}</TableCell>
-                                        <TableCell className="font-mono text-xs text-muted-foreground truncate max-w-[100px]" title={batch.batch_id}>
+                                        <TableCell className="font-mono text-xs text-muted-foreground truncate max-w-25" title={batch.batch_id}>
                                             {batch.batch_id.substring(0, 8)}...
                                         </TableCell>
                                         <TableCell className="text-right">

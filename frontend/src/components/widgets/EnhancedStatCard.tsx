@@ -145,7 +145,7 @@ export function EnhancedStatCard({
             <div className={`
                 absolute inset-0 rounded-2xl opacity-0 
                 group-hover:opacity-100 transition-opacity duration-500
-                bg-gradient-to-br from-transparent via-transparent to-white/[0.02]
+                bg-linear-to-br from-transparent via-transparent to-white/[0.02]
                 pointer-events-none
             `} />
         </motion.div>

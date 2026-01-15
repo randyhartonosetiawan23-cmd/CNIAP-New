@@ -26,7 +26,6 @@ logger = logging.getLogger(__name__)
 # Template constants removed in favor of HTML files in app/templates/reports/
 
 
-
 class ReportService:
     def __init__(self):
         self.env = Environment(
@@ -41,7 +40,7 @@ class ReportService:
         logger.info("Generating report: %s (%s)", request.report_type, request.format)
 
         # 2. Select Template
-        template_name = "reports/base_report.html" # Fallback
+        template_name = "reports/base_report.html"  # Fallback
 
         if request.report_type == ReportType.SLA:
             data = await self._fetch_sla_data(
@@ -150,8 +149,51 @@ class ReportService:
     async def _fetch_sla_data(
         self, session: AsyncSession, start: datetime, end: datetime
     ) -> dict[str, Any]:
-        # Mocking Uptime/Latency for now as they require Zabbix integration
-        uptime = 99.95
+        """
+        Fetch SLA data with real Zabbix integration for uptime and latency.
+        """
+        # Default values in case Zabbix is unavailable
+        uptime = 99.99
+        avg_latency = 0.0
+        total_incidents = 0
+
+        # Try to get real data from Zabbix
+        try:
+            from app.domains.observability.services.zabbix_service import zabbix_service
+
+            # Calculate period in hours for Zabbix SLA query
+            period_hours = max(1, int((end - start).total_seconds() / 3600))
+
+            # Get SLA/availability data from Zabbix
+            # Zabbix stores availability in sla.get API or via host availability
+            sla_data = await zabbix_service.client.get_sla_report(
+                period_hours=period_hours
+            )
+            if sla_data and "availability" in sla_data:
+                uptime = sla_data["availability"]
+
+            # Get average latency from icmpping items
+            latency_data = await zabbix_service.client.get_avg_latency(
+                period_hours=period_hours, item_key="icmppingsec"
+            )
+            if latency_data:
+                # Convert seconds to ms
+                avg_latency = round(latency_data * 1000, 2)
+
+            # Get incident count from Zabbix problems
+            problems = await zabbix_service.get_problems(
+                severity_min=3, limit=1000  # Warning and above
+            )
+            # Filter by time range
+            start_ts = int(start.timestamp())
+            end_ts = int(end.timestamp())
+            total_incidents = len(
+                [p for p in problems if start_ts <= int(p.get("clock", 0)) <= end_ts]
+            )
+
+        except Exception as e:
+            logger.warning("Failed to fetch Zabbix SLA data: %s", e)
+            # Continue with defaults
 
         # Calculate Auth Success Rate from RadPostAuth
         stmt_total = select(func.count()).where(
@@ -171,8 +213,8 @@ class ReportService:
         return {
             "uptime_percent": uptime,
             "auth_success_rate": rate,
-            "total_incidents": 0,  # Placeholder
-            "avg_latency_ms": 12,  # Placeholder
+            "total_incidents": total_incidents,
+            "avg_latency_ms": avg_latency,
         }
 
     async def _fetch_security_data(
@@ -228,7 +270,9 @@ class ReportService:
             func.sum(
                 func.coalesce(Voucher.total_download_bytes, 0)
                 + func.coalesce(Voucher.total_upload_bytes, 0)
-            ).label("traffic"),  # type: ignore
+            ).label(
+                "traffic"
+            ),  # type: ignore
         ).group_by(Voucher.batch_id)
 
         rows = (await session.execute(stmt)).all()
@@ -296,8 +340,8 @@ class ReportService:
         try:
             template = self.env.get_template(template_name)
         except Exception:
-             logger.exception(f"Template not found: {template_name}")
-             raise RuntimeError(f"Report template {template_name} is missing")
+            logger.exception("Template not found: %s", template_name)
+            raise RuntimeError(f"Report template {template_name} is missing") from None
 
         html_content = template.render(
             title=f"{request.report_type.value.title()} Usage Report",

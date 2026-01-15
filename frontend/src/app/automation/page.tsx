@@ -1,10 +1,10 @@
-"use client";
+'use client';
 
 import React, { useState, useEffect, useCallback } from "react";
-import { Badge } from "@/components/ui/badge";
-import { EnhancedButton } from "@/components/ui/EnhancedButton";
+import { GlassButton } from "@/components/ui/GlassButton";
 import { GlassCard } from "@/components/ui/GlassCard";
-import { Input } from "@/components/ui/input";
+import { PremiumInput } from "@/components/ui/PremiumInput";
+import { PageContainer, PageHeader } from "@/components/ui/PageContainer";
 import {
     Server,
     Search,
@@ -21,6 +21,8 @@ import {
 import type { VendorInfo, AutomationResponse } from "@/services/automationApi";
 import automationService from "@/services/automationApi";
 import { apiFetch } from "@/utils/api";
+import RollbackManager from "@/components/automation/RollbackManager";
+import { Badge } from "@/components/ui/badge";
 
 // Types
 interface Device {
@@ -151,33 +153,31 @@ export default function AutomationPage() {
     };
 
     return (
-        <div className="flex-1 space-y-6 p-6">
-            {/* Header */}
-            <div className="flex items-center justify-between">
-                <div>
-                    <h1 className="text-3xl font-bold text-white">Network Automation</h1>
-                    <p className="text-gray-400">
-                        Device backup, configuration push, and ad-hoc commands
-                    </p>
-                </div>
-                <div className="flex gap-2">
-                    <EnhancedButton
-                        variant="secondary"
-                        leftIcon={<RefreshCw className="h-4 w-4" />}
-                        onClick={() => window.location.reload()}
-                    >
-                        Refresh
-                    </EnhancedButton>
-                    <EnhancedButton
-                        variant="primary"
-                        leftIcon={<Download className="h-4 w-4" />}
-                        onClick={handleBatchBackup}
-                        disabled={isLoading}
-                    >
-                        Backup All
-                    </EnhancedButton>
-                </div>
-            </div>
+        <PageContainer>
+            <PageHeader
+                title="Network Automation"
+                description="Device backup, configuration push, and ad-hoc commands."
+                actions={
+                    <div className="flex gap-2">
+                        <GlassButton
+                            variant="secondary"
+                            onClick={() => window.location.reload()}
+                            size="sm"
+                        >
+                            <RefreshCw className="h-4 w-4 mr-2" /> Refresh
+                        </GlassButton>
+                        <GlassButton
+                            variant="primary"
+                            onClick={handleBatchBackup}
+                            disabled={isLoading}
+                            isLoading={isLoading}
+                            size="sm"
+                        >
+                            <Download className="h-4 w-4 mr-2" /> Backup All
+                        </GlassButton>
+                    </div>
+                }
+            />
 
             {/* Stats */}
             <div className="grid gap-4 md:grid-cols-4">
@@ -228,21 +228,20 @@ export default function AutomationPage() {
 
             <div className="grid gap-6 lg:grid-cols-2">
                 {/* Device List */}
-                <GlassCard className="overflow-hidden">
+                <GlassCard className="overflow-hidden h-full flex flex-col">
                     <div className="p-4 border-b border-white/10">
                         <h3 className="text-lg font-semibold text-white">Devices</h3>
                         <p className="text-sm text-gray-400">Select a device to run commands</p>
                     </div>
                     <div className="p-4">
-                        <Input
+                        <PremiumInput
                             placeholder="Search devices..."
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
-                            leftIcon={<Search className="h-4 w-4" />}
-                            containerClassName="mb-4"
+                            icon={<Search className="h-4 w-4" />}
                         />
                     </div>
-                    <div className="max-h-96 overflow-y-auto">
+                    <div className="flex-1 overflow-y-auto max-h-[500px]">
                         {devicesLoading ? (
                             <div className="flex items-center justify-center py-8 text-gray-400">
                                 <Loader2 className="h-5 w-5 animate-spin mr-2" /> Loading devices...
@@ -270,9 +269,9 @@ export default function AutomationPage() {
                                     <Badge variant={getStatusColor(device.status) as "success" | "destructive" | "muted"}>
                                         {device.status}
                                     </Badge>
-                                    <EnhancedButton
+                                    <GlassButton
                                         variant="ghost"
-                                        size="sm"
+                                        size="icon-sm"
                                         onClick={(e) => {
                                             e.stopPropagation();
                                             handleBackup(device.name);
@@ -280,7 +279,7 @@ export default function AutomationPage() {
                                         disabled={isLoading || device.status === "offline"}
                                     >
                                         <Download className="h-4 w-4" />
-                                    </EnhancedButton>
+                                    </GlassButton>
                                 </div>
                             </div>
                         ))}
@@ -288,7 +287,7 @@ export default function AutomationPage() {
                 </GlassCard>
 
                 {/* Command Terminal */}
-                <GlassCard className="flex flex-col">
+                <GlassCard className="flex flex-col h-full">
                     <div className="p-4 border-b border-white/10">
                         <h3 className="text-lg font-semibold text-white flex items-center gap-2">
                             <Terminal className="h-5 w-5" />
@@ -299,7 +298,7 @@ export default function AutomationPage() {
                         </p>
                     </div>
 
-                    <div className="flex-1 p-4 bg-black/30 font-mono text-sm overflow-auto min-h-[200px]">
+                    <div className="flex-1 p-4 bg-black/30 font-mono text-sm overflow-auto min-h-50 max-h-[500px]">
                         {isLoading ? (
                             <div className="flex items-center gap-2 text-gray-400">
                                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -318,26 +317,32 @@ export default function AutomationPage() {
 
                     <div className="p-4 border-t border-white/10">
                         <div className="flex gap-2">
-                            <Input
-                                placeholder="show version, show interfaces status, etc."
-                                value={command}
-                                onChange={(e) => setCommand(e.target.value)}
-                                onKeyDown={(e) => e.key === "Enter" && handleRunCommand()}
-                                disabled={!selectedDevice || isLoading}
-                                containerClassName="flex-1"
-                            />
-                            <EnhancedButton
+                            <div className="flex-1">
+                                <PremiumInput
+                                    placeholder="show version, show interfaces status, etc."
+                                    value={command}
+                                    onChange={(e) => setCommand(e.target.value)}
+                                    // Handle enter manually since PremiumInput doesn't expose onKeyDown directly in some versions, 
+                                    // but assuming valid props. If not, Wrapper logic handles it.
+                                    // Wait, checking PremiumInput again. It forwards props.
+                                    onKeyDown={(e) => e.key === "Enter" && handleRunCommand()}
+                                    disabled={!selectedDevice || isLoading}
+                                />
+                            </div>
+                            <GlassButton
                                 variant="primary"
-                                leftIcon={<Play className="h-4 w-4" />}
                                 onClick={handleRunCommand}
                                 disabled={!selectedDevice || !command.trim() || isLoading}
                             >
-                                Run
-                            </EnhancedButton>
+                                <Play className="h-4 w-4 mr-2" /> Run
+                            </GlassButton>
                         </div>
                     </div>
                 </GlassCard>
             </div>
+
+            {/* Rollback Manager */}
+            <RollbackManager />
 
             {/* Vendor Support */}
             <GlassCard className="p-4">
@@ -350,6 +355,6 @@ export default function AutomationPage() {
                     ))}
                 </div>
             </GlassCard>
-        </div>
+        </PageContainer>
     );
 }

@@ -60,8 +60,8 @@ export const DashboardGrid = () => {
         );
     };
 
-    const handleLayoutChange = (newLayout: LayoutItem[]) => {
-        updateLayout(newLayout);
+    const handleLayoutChange = (newLayout: readonly LayoutItem[]) => {
+        updateLayout([...newLayout]);
     };
 
     // [UX] Show Skeleton Grid while initializing
@@ -77,7 +77,7 @@ export const DashboardGrid = () => {
     }
 
     return (
-        <div ref={containerRef as React.RefObject<HTMLDivElement>} className="w-full min-h-[500px]">
+        <div ref={containerRef as React.RefObject<HTMLDivElement>} className="w-full min-h-125">
             <ResponsiveGridLayout
                 className="layout"
                 layouts={{ lg: layout }}

@@ -4,23 +4,32 @@
 # IMPORTANT: Environment overrides MUST be set BEFORE importing app modules
 # to ensure settings are loaded with test-appropriate values.
 
+# Override Docker hostnames with localhost for local testing (OUTSIDE DOCKER)
+# If running inside Docker (e.g. via 'make test'), keep existing service names (db, redis, etc)
 import os
+from pathlib import Path
 
-# Override Docker hostnames with localhost for local testing
-# These ports are exposed by docker-compose.dev.yml:
-# - db:5432 -> localhost:5432
-# - redis:6379 -> localhost:6379
-# - rabbitmq:5672 -> localhost:5672
-os.environ["POSTGRES_SERVER"] = "localhost"
-os.environ["POSTGRES_PORT"] = "5432"
+IN_DOCKER = Path("/.dockerenv").exists()
+
+if not IN_DOCKER:
+    os.environ["POSTGRES_SERVER"] = "localhost"
+    os.environ["POSTGRES_PORT"] = "5432"
+    os.environ["REDIS_HOST"] = "localhost"
+    os.environ["RABBITMQ_HOST"] = "localhost"
+
+# Set defaults (will be used if not set by docker-compose)
 os.environ.setdefault("POSTGRES_USER", "nms_29_db_admin")
 os.environ.setdefault("POSTGRES_PASSWORD", "iwloyZdAH3S4Aoct7hgltsAulnyLvPuQ")
 os.environ.setdefault("POSTGRES_DB", "db_cniap")
 # Disable SSL for local testing as dev DB is usually non-SSL
 os.environ["POSTGRES_SSL_MODE"] = "disable"
-os.environ["REDIS_HOST"] = "localhost"
+
+if not IN_DOCKER:
+    # Only set password/user defaults if not in docker (docker uses env files)
+    # But actually, defaults are fine as fallback.
+    pass
+
 os.environ.setdefault("REDIS_PASSWORD", "dev_redis_pass_2025")
-os.environ["RABBITMQ_HOST"] = "localhost"
 os.environ.setdefault("RABBITMQ_USER", "cniap_user")
 os.environ.setdefault("RABBITMQ_PASS", "m/ID6bQ8o+juIcwSf//rwJjwrGW4ienD")
 os.environ.setdefault("ENVIRONMENT", "testing")
@@ -55,23 +64,28 @@ os.environ["BLOCKED_IP_RANGES"] = "[]"
 # ==============================================================================
 # Standard Imports
 # ==============================================================================
-from collections.abc import AsyncGenerator
-from typing import Any
+from collections.abc import AsyncGenerator  # noqa: E402
+from typing import Any  # noqa: E402
 
-import pytest
-import pytest_asyncio
-from app.core.config import settings
-from app.domains.identity.models.auth_types_model import Permission  # noqa: F401
-from app.domains.identity.models.role_model import AdminRole, Role
-from app.domains.identity.models.session_model import AdminSession
-from app.domains.identity.models.user_model import AdminUser
-from app.main import app
-from app.security.manager import get_password_hash
-from httpx import ASGITransport, AsyncClient
-from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
-from sqlalchemy.orm import sessionmaker
-from sqlmodel import SQLModel
+import pytest  # noqa: E402
+import pytest_asyncio  # noqa: E402
+from app.core.config import settings  # noqa: E402
+from app.domains.identity.models.auth_types_model import Permission  # noqa: F401, E402
+from app.domains.identity.models.role_model import AdminRole, Role  # noqa: E402
+from app.domains.identity.models.session_model import AdminSession  # noqa: E402
+from app.domains.identity.models.user_model import AdminUser  # noqa: E402
+
+# from app.main import app  # REMOVED: Lazy import in fixtures to avoid unrelated test overhead
+from app.security.manager import get_password_hash  # noqa: E402
+from httpx import ASGITransport, AsyncClient  # noqa: E402
+from sqlalchemy import text  # noqa: E402
+from sqlalchemy.ext.asyncio import (  # noqa: E402
+    AsyncEngine,
+    AsyncSession,
+    create_async_engine,
+)
+from sqlalchemy.orm import sessionmaker  # noqa: E402
+from sqlmodel import SQLModel  # noqa: E402
 
 # ==============================================================================
 # Global Fixtures
@@ -189,6 +203,8 @@ async def async_client(db_session: AsyncSession) -> AsyncGenerator[AsyncClient]:
 
     async def get_session_override():
         yield db_session
+
+    from app.main import app  # Lazy import here
 
     app.dependency_overrides[get_session] = get_session_override
 

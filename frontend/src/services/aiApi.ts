@@ -91,49 +91,99 @@ export interface AIInsight {
     timestamp: string;
 }
 
+// New types for recommendations
+export interface ActionStep {
+    order: number;
+    description: string;
+    command?: string;
+    estimated_time?: string;
+}
+
+export interface Recommendation {
+    id: string;
+    title: string;
+    description: string;
+    category: 'security' | 'performance' | 'capacity' | 'maintenance' | 'optimization';
+    priority: 'critical' | 'high' | 'medium' | 'low';
+    status: 'new' | 'acknowledged' | 'in_progress' | 'completed' | 'dismissed';
+    created_at: string;
+    action_steps: ActionStep[];
+    evidence: string[];
+    impact_score: number;
+}
+
+export interface RecommendationSummary {
+    total: number;
+    by_category: Record<string, number>;
+    by_priority: Record<string, number>;
+    by_status: Record<string, number>;
+    critical_count: number;
+    pending_count: number;
+}
+
+export interface AIStatus {
+    ai_active: boolean;
+    rust_connected: boolean;
+    active_anomalies: number;
+    pending_actions: number;
+    risk_score: number;
+    last_analysis: string | null;
+}
+
+export interface AISystemStatus {
+    is_healthy: boolean;
+    anomaly_detection_active: boolean;
+    forecasting_active: boolean;
+    recommendation_active: boolean;
+    correlation_active: boolean;
+    rust_engine_connected: boolean;
+    last_analysis: string | null;
+    active_anomalies: number;
+    pending_recommendations: number;
+    risk_score: number;
+}
+
+export interface ComprehensiveAIReport {
+    generated_at: string;
+    system_status: AISystemStatus;
+    security_posture: SecurityPosture;
+    forecasts: ForecastMetric[];
+    recommendations: Recommendation[];
+    insights: AIInsight[];
+    network_health_score: number;
+    risk_level: 'low' | 'medium' | 'high' | 'critical';
+}
+
 // ============================================================================
 // API Service
 // ============================================================================
 
-const RUST_ENGINE_URL = process.env.NEXT_PUBLIC_RUST_ENGINE_URL || 'http://localhost:8090';
+// === Backend Proxy APIs (Replacing Direct Rust Calls) ===
+// [SECURITY] All traffic now routed via Backend for RBAC/Audit
 
-// Cache for predictions (5 min TTL)
-let predictionCache: { data: PredictionResponse | null; timestamp: number } = {
-    data: null,
-    timestamp: 0,
-};
-const CACHE_TTL = 5 * 60 * 1000; // 5 minutes
+/**
+ * Get traffic predictions from Rust engine (cached, via Proxy)
+ */
+getPredictions: async (): Promise<PredictionResponse> => {
+    const now = Date.now();
 
-export const aiService = {
-    // === Rust Engine Direct APIs ===
+    // Return cached if valid
+    if (predictionCache.data && (now - predictionCache.timestamp) < CACHE_TTL) {
+        return predictionCache.data;
+    }
 
-    /**
-     * Get traffic predictions from Rust engine (cached)
-     */
-    getPredictions: async (): Promise<PredictionResponse> => {
-        const now = Date.now();
-
-        // Return cached if valid
-        if (predictionCache.data && (now - predictionCache.timestamp) < CACHE_TTL) {
-            return predictionCache.data;
-        }
-
-        try {
-            const response = await fetch(`${RUST_ENGINE_URL}/api/v1/predictions`, {
-                signal: AbortSignal.timeout(5000),
-            });
-
-            if (!response.ok) throw new Error('Rust engine unavailable');
-
-            const data = await response.json();
-            predictionCache = { data, timestamp: now };
-            return data;
-        } catch {
-            // Return cached data even if expired, or mock
-            if (predictionCache.data) return predictionCache.data;
-            return getMockPredictions();
-        }
-    },
+    try {
+        // [SECURE] Use Backend Proxy
+        const data = await apiFetch<PredictionResponse>('/rust-proxy/predictions');
+        predictionCache = { data, timestamp: now };
+        return data;
+    } catch (error) {
+        // [SECURE SDLC] Fail closed/loudly. No mocks allowed in production verification.
+        console.error("Rust Engine Unreachable via Proxy", error);
+        // Re-throw so UI can show error state
+        throw error;
+    }
+},
 
     // === Backend APIs (via FastAPI) ===
 
@@ -148,86 +198,236 @@ export const aiService = {
         }
     },
 
-    /**
-     * Get growth forecasts
-     */
-    getForecasts: async (): Promise<ForecastMetric[]> => {
-        try {
-            return await apiFetch<ForecastMetric[]>('/ai/forecasts');
-        } catch {
-            return [];
-        }
-    },
+        /**
+         * Get growth forecasts
+         */
+        getForecasts: async (): Promise<ForecastMetric[]> => {
+            try {
+                return await apiFetch<ForecastMetric[]>('/ai/forecasts');
+            } catch {
+                return [];
+            }
+        },
 
-    /**
-     * Get AI-generated insights
-     */
-    getInsights: async (): Promise<AIInsight[]> => {
-        try {
-            return await apiFetch<AIInsight[]>('/ai/insights');
-        } catch {
-            return [];
-        }
-    },
+            /**
+             * Get AI-generated insights
+             */
+            getInsights: async (): Promise<AIInsight[]> => {
+                try {
+                    return await apiFetch<AIInsight[]>('/ai/insights');
+                } catch {
+                    return [];
+                }
+            },
 
-    // === Helpers ===
+                // === New AI System APIs ===
 
-    /**
-     * Get severity color
-     */
-    getSeverityColor: (severity: string): string => {
-        const colors: Record<string, string> = {
-            'critical': 'text-red-500',
-            'high': 'text-orange-500',
-            'medium': 'text-yellow-500',
-            'low': 'text-blue-400',
-        };
-        return colors[severity] || 'text-gray-400';
-    },
+                /**
+                 * Get quick AI status for dashboard header
+                 */
+                getStatus: async (): Promise<AIStatus> => {
+                    try {
+                        return await apiFetch<AIStatus>('/ai/status');
+                    } catch {
+                        return {
+                            ai_active: false,
+                            rust_connected: false,
+                            active_anomalies: 0,
+                            pending_actions: 0,
+                            risk_score: 0,
+                            last_analysis: null,
+                        };
+                    }
+                },
 
-    /**
-     * Get severity badge variant
-     */
-    getSeverityVariant: (severity: string): 'destructive' | 'warning' | 'info' | 'muted' => {
-        const variants: Record<string, 'destructive' | 'warning' | 'info' | 'muted'> = {
-            'critical': 'destructive',
-            'high': 'destructive',
-            'medium': 'warning',
-            'low': 'info',
-        };
-        return variants[severity] || 'muted';
-    },
+                    /**
+                     * Get full AI analysis report
+                     */
+                    getFullAnalysis: async (): Promise<ComprehensiveAIReport | null> => {
+                        try {
+                            return await apiFetch<ComprehensiveAIReport>('/ai/analysis/full');
+                        } catch {
+                            return null;
+                        }
+                    },
 
-    /**
-     * Format confidence as percentage
-     */
-    formatConfidence: (confidence: number): string => {
-        return `${(confidence * 100).toFixed(0)}%`;
-    },
+                        /**
+                         * Get AI recommendations with optional filters
+                         */
+                        getRecommendations: async (params?: {
+                            category?: string;
+                            priority?: string;
+                            status?: string;
+                            limit?: number;
+                        }): Promise<Recommendation[]> => {
+                            try {
+                                const searchParams = new URLSearchParams();
+                                if (params?.category) searchParams.set('category', params.category);
+                                if (params?.priority) searchParams.set('priority', params.priority);
+                                if (params?.status) searchParams.set('status', params.status);
+                                if (params?.limit) searchParams.set('limit', params.limit.toString());
+
+                                const queryString = searchParams.toString();
+                                const url = queryString ? `/ai/recommendations?${queryString}` : '/ai/recommendations';
+                                return await apiFetch<Recommendation[]>(url);
+                            } catch {
+                                return [];
+                            }
+                        },
+
+                            /**
+                             * Get recommendations summary for widgets
+                             */
+                            getRecommendationsSummary: async (): Promise<RecommendationSummary> => {
+                                try {
+                                    return await apiFetch<RecommendationSummary>('/ai/recommendations/summary');
+                                } catch {
+                                    return {
+                                        total: 0,
+                                        by_category: {},
+                                        by_priority: {},
+                                        by_status: {},
+                                        critical_count: 0,
+                                        pending_count: 0,
+                                    };
+                                }
+                            },
+
+                                /**
+                                 * Update recommendation status
+                                 */
+                                updateRecommendationStatus: async (id: string, status: string): Promise<boolean> => {
+                                    try {
+                                        const result = await apiFetch<{ success: boolean }>(`/ai/recommendations/${id}/status`, {
+                                            method: 'PATCH',
+                                            body: JSON.stringify({ status }),
+                                        });
+                                        return result.success;
+                                    } catch {
+                                        return false;
+                                    }
+                                },
+
+                                    /**
+                                     * Manually trigger recommendation generation
+                                     */
+                                    generateRecommendations: async (): Promise<{ success: boolean; generated: number }> => {
+                                        try {
+                                            return await apiFetch<{ success: boolean; generated: number }>('/ai/recommendations/generate', {
+                                                method: 'POST',
+                                            });
+                                        } catch {
+                                            return { success: false, generated: 0 };
+                                        }
+                                    },
+
+                                        // === Helpers ===
+
+                                        // === Helpers ===
+
+                                        // ... helpers omitted for brevity if unchanged ...
+                                        // Actually I need to keep helpers or use replace carefully. 
+                                        // I will use replace for getPredictions specifically.
+
+                                        /**
+                                         * Get severity color
+                                         */
+                                        getSeverityColor: (severity: string): string => {
+                                            const colors: Record<string, string> = {
+                                                'critical': 'text-red-500',
+                                                'high': 'text-orange-500',
+                                                'medium': 'text-yellow-500',
+                                                'low': 'text-blue-400',
+                                            };
+                                            return colors[severity] || 'text-gray-400';
+                                        },
+
+                                            /**
+                                             * Get severity badge variant
+                                             */
+                                            getSeverityVariant: (severity: string): 'destructive' | 'warning' | 'info' | 'muted' => {
+                                                const variants: Record<string, 'destructive' | 'warning' | 'info' | 'muted'> = {
+                                                    'critical': 'destructive',
+                                                    'high': 'destructive',
+                                                    'medium': 'warning',
+                                                    'low': 'info',
+                                                };
+                                                return variants[severity] || 'muted';
+                                            },
+
+                                                /**
+                                                 * Format confidence as percentage
+                                                 */
+                                                formatConfidence: (confidence: number): string => {
+                                                    return `${(confidence * 100).toFixed(0)}%`;
+                                                },
+
+                                                    /**
+                                                     * Get priority color class
+                                                     */
+                                                    getPriorityColor: (priority: string): string => {
+                                                        const colors: Record<string, string> = {
+                                                            'critical': 'text-red-500',
+                                                            'high': 'text-orange-500',
+                                                            'medium': 'text-yellow-500',
+                                                            'low': 'text-blue-400',
+                                                        };
+                                                        return colors[priority] || 'text-gray-400';
+                                                    },
+
+                                                        /**
+                                                         * Get priority badge variant
+                                                         */
+                                                        getPriorityVariant: (priority: string): 'destructive' | 'warning' | 'info' | 'muted' => {
+                                                            const variants: Record<string, 'destructive' | 'warning' | 'info' | 'muted'> = {
+                                                                'critical': 'destructive',
+                                                                'high': 'destructive',
+                                                                'medium': 'warning',
+                                                                'low': 'info',
+                                                            };
+                                                            return variants[priority] || 'muted';
+                                                        },
+
+                                                            /**
+                                                             * Get category icon name
+                                                             */
+                                                            getCategoryIcon: (category: string): string => {
+                                                                const icons: Record<string, string> = {
+                                                                    'security': 'Shield',
+                                                                    'performance': 'Gauge',
+                                                                    'capacity': 'Database',
+                                                                    'maintenance': 'Wrench',
+                                                                    'optimization': 'Zap',
+                                                                };
+                                                                return icons[category] || 'Info';
+                                                            },
+
+                                                                /**
+                                                                 * Get risk level color
+                                                                 */
+                                                                getRiskLevelColor: (level: string): string => {
+                                                                    const colors: Record<string, string> = {
+                                                                        'critical': 'text-red-500 bg-red-500/10',
+                                                                        'high': 'text-orange-500 bg-orange-500/10',
+                                                                        'medium': 'text-yellow-500 bg-yellow-500/10',
+                                                                        'low': 'text-green-500 bg-green-500/10',
+                                                                    };
+                                                                    return colors[level] || 'text-gray-400 bg-gray-500/10';
+                                                                },
+
+                                                                    /**
+                                                                     * Format status for display
+                                                                     */
+                                                                    formatStatus: (status: string): string => {
+                                                                        const labels: Record<string, string> = {
+                                                                            'new': 'New',
+                                                                            'acknowledged': 'Acknowledged',
+                                                                            'in_progress': 'In Progress',
+                                                                            'completed': 'Completed',
+                                                                            'dismissed': 'Dismissed',
+                                                                        };
+                                                                        return labels[status] || status;
+                                                                    },
 };
-
-// Mock data for offline/error states
-function getMockPredictions(): PredictionResponse {
-    const currentHour = new Date().getHours();
-    const predictions: Prediction[] = [];
-
-    for (let i = 0; i < 24; i++) {
-        predictions.push({
-            hours_ahead: i,
-            target_hour: (currentHour + i) % 24,
-            predicted_flows: Math.floor(5000 + Math.random() * 10000),
-            confidence: i < 6 ? 0.9 : i < 12 ? 0.75 : 0.6,
-        });
-    }
-
-    return {
-        status: "mock",
-        current_hour: currentHour,
-        current_flows: 10000,
-        model: "mock_fallback",
-        predictions,
-        seasonal_factors: Array(24).fill(1),
-    };
-}
 
 export default aiService;

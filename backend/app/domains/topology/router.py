@@ -1,7 +1,21 @@
+from typing import Any
+
 from fastapi import APIRouter, Depends, HTTPException
 
 from app.api import deps
 from app.domains.identity.models.auth_types_model import Permission
+from app.domains.topology.schemas.credential import (
+    DeviceCredentialCreate,
+    DeviceCredentialRead,
+    DeviceCredentialUpdate,
+)
+from app.domains.topology.schemas.discovery import (
+    DevicePromoteRequest,
+    DiscoveryScanRequest,
+    DiscoveryScanResponse,
+    DiscoveryScanResult,
+    SNMPDeviceInfo,
+)
 from app.domains.topology.schemas.rack import (
     RackCreate,
     RackRead,
@@ -18,6 +32,8 @@ from app.domains.topology.schemas.site import (
     SiteUpdate,
 )
 from app.domains.topology.schemas.visual import TopologyGraph
+from app.domains.topology.services.credential_service import credential_service
+from app.domains.topology.services.discovery_service import discovery_service
 from app.domains.topology.services.topology_service import (
     rack_service,
     room_service,
@@ -357,3 +373,210 @@ async def get_location_dashboard(
         "users_by_site": sites_data,
         "top_rooms": rooms_data,
     }
+
+
+# ==============================================================================
+# NETWORK DISCOVERY (SNMP Scanning)
+# ==============================================================================
+@router.post(
+    "/discovery/scan",
+    summary="Start Network Discovery Scan",
+    dependencies=[Depends(deps.PermissionChecker(Permission.TOPOLOGY_WRITE))],
+)
+async def start_discovery_scan(
+    *,
+    session: deps.SessionDep,
+    scan_request: DiscoveryScanRequest,
+) -> DiscoveryScanResponse:
+    """
+    Start a network discovery scan using SNMP.
+
+    The scan is processed asynchronously by the Go Engine.
+    Use the returned request_id to check scan progress.
+    """
+    try:
+        request_id = await discovery_service.start_network_scan(
+            session=session,
+            cidr=scan_request.cidr,
+            snmp_community=scan_request.snmp_community,
+        )
+
+        return DiscoveryScanResponse(
+            request_id=request_id,
+            status="queued",
+            message=f"Network scan started for {scan_request.cidr}",
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
+    except Exception as e:
+        raise HTTPException(
+            status_code=500, detail=f"Failed to start scan: {e!s}"
+        ) from e
+
+
+@router.get(
+    "/discovery/scan/{request_id}",
+    summary="Get Discovery Scan Results",
+    dependencies=[Depends(deps.PermissionChecker(Permission.TOPOLOGY_READ))],
+)
+async def get_discovery_scan_result(
+    request_id: str,
+) -> DiscoveryScanResult:
+    """
+    Get the results of a discovery scan.
+
+    Returns the scan status and discovered devices with SNMP information.
+    """
+    result = await discovery_service.check_scan_result(request_id)
+
+    if not result:
+        raise HTTPException(
+            status_code=404,
+            detail="Scan results not found or expired",
+        )
+
+    # Parse results into structured format
+    devices = []
+    for device_result in result.get("results", []):
+        devices.append(
+            SNMPDeviceInfo(
+                ip=device_result.get("target", "unknown"),
+                status=device_result.get("status", "unknown"),
+                sys_descr=device_result.get("oids", {}).get("1.3.6.1.2.1.1.1.0"),
+                sys_name=device_result.get("oids", {}).get("1.3.6.1.2.1.1.5.0"),
+                sys_uptime=device_result.get("oids", {}).get("1.3.6.1.2.1.1.3.0"),
+                sys_contact=device_result.get("oids", {}).get("1.3.6.1.2.1.1.4.0"),
+                sys_location=device_result.get("oids", {}).get("1.3.6.1.2.1.1.6.0"),
+                error=device_result.get("error"),
+            )
+        )
+
+    return DiscoveryScanResult(
+        request_id=request_id,
+        status="completed",
+        total_hosts=len(devices),
+        discovered_devices=devices,
+    )
+
+
+@router.post(
+    "/discovery/promote",
+    summary="Promote Discovered Device to NAS",
+    dependencies=[Depends(deps.PermissionChecker(Permission.TOPOLOGY_WRITE))],
+)
+async def promote_device_to_nas(
+    *,
+    session: deps.SessionDep,
+    promote_request: DevicePromoteRequest,
+    current_user: deps.CurrentUserDep,
+) -> dict:
+    """
+    Promote a discovered device to a RADIUS NAS (Network Access Server).
+
+    This adds the device to the radnas table for RADIUS authentication.
+    """
+    try:
+        nas = await discovery_service.promote_to_nas(
+            session=session,
+            ip=promote_request.ip,
+            shortname=promote_request.shortname,
+            secret=promote_request.secret,
+            description=promote_request.description,
+            nas_type=promote_request.nas_type,
+            created_by=current_user.username,
+        )
+
+        return {
+            "success": True,
+            "message": f"Device {promote_request.ip} promoted to NAS",
+            "nas_id": nas.id,
+        }
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
+        raise HTTPException(
+            status_code=500, detail=f"Failed to promote device: {e!s}"
+        ) from e
+
+
+# ==============================================================================
+# DEVICE CREDENTIALS & GROUPS
+# ==============================================================================
+@router.get(
+    "/device-credentials",
+    dependencies=[Depends(deps.PermissionChecker(Permission.TOPOLOGY_READ))],
+)
+async def list_credentials(
+    session: deps.SessionDep,
+    skip: int = 0,
+    limit: int = 100,
+) -> dict[str, Any]:
+    """List all device credentials."""
+    creds = await credential_service.get_multi(session, skip=skip, limit=limit)
+    return {"data": [DeviceCredentialRead.model_validate(c) for c in creds]}
+
+
+@router.post(
+    "/device-credentials",
+    dependencies=[Depends(deps.PermissionChecker(Permission.TOPOLOGY_WRITE))],
+)
+async def create_credential(
+    *,
+    session: deps.SessionDep,
+    obj_in: DeviceCredentialCreate,
+    current_user: deps.CurrentUserDep,
+) -> DeviceCredentialRead:
+    """Create a new device credential."""
+    cred = await credential_service.create(
+        session, obj_in=obj_in, created_by=current_user.username
+    )
+    return DeviceCredentialRead.model_validate(cred)
+
+
+@router.put(
+    "/device-credentials/{cred_id}",
+    dependencies=[Depends(deps.PermissionChecker(Permission.TOPOLOGY_WRITE))],
+)
+async def update_credential(
+    *,
+    session: deps.SessionDep,
+    cred_id: int,
+    obj_in: DeviceCredentialUpdate,
+) -> DeviceCredentialRead:
+    """Update a device credential."""
+    cred = await credential_service.get(session, id=cred_id)
+    if not cred:
+        raise HTTPException(status_code=404, detail="Credential not found")
+    updated = await credential_service.update(session, db_obj=cred, obj_in=obj_in)
+    return DeviceCredentialRead.model_validate(updated)
+
+
+@router.delete(
+    "/device-credentials/{cred_id}",
+    dependencies=[Depends(deps.PermissionChecker(Permission.TOPOLOGY_WRITE))],
+)
+async def delete_credential(
+    *,
+    session: deps.SessionDep,
+    cred_id: int,
+) -> dict[str, Any]:
+    """Delete a device credential."""
+    cred = await credential_service.remove(session, id=cred_id)
+    if not cred:
+        raise HTTPException(status_code=404, detail="Credential not found")
+    return {"success": True, "id": cred_id}
+
+
+@router.get(
+    "/device-groups",
+    dependencies=[Depends(deps.PermissionChecker(Permission.TOPOLOGY_READ))],
+)
+async def list_device_groups(
+    session: deps.SessionDep,
+) -> dict[str, Any]:
+    """
+    List device groups (logical grouping).
+    Currently returns a placeholder list until Group Model is implemented.
+    """
+    # TODO: Implement DeviceGroup Model
+    return {"data": []}
+

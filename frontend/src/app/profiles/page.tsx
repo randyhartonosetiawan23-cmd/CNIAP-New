@@ -253,7 +253,7 @@ export default function ProfilesPage() {
                         </button>
                         <button
                             type="submit"
-                            className="px-6 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white rounded-xl shadow-lg shadow-blue-500/20 text-sm font-medium transition-all active:scale-95"
+                            className="px-6 py-2 bg-linear-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white rounded-xl shadow-lg shadow-blue-500/20 text-sm font-medium transition-all active:scale-95"
                         >
                             {editingProfile ? 'Update Profile' : 'Create Profile'}
                         </button>

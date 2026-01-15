@@ -138,7 +138,7 @@ export default function TopologyMapV2() {
     const onConnect = useCallback((params: Connection) => setEdges((eds) => addEdge(params, eds)), [setEdges]);
 
     return (
-        <div className="h-full w-full min-h-[600px] bg-background-secondary/50 rounded-xl border border-white/5 relative overflow-hidden">
+        <div className="h-full w-full min-h-150 bg-background-secondary/50 rounded-xl border border-white/5 relative overflow-hidden">
             {loading && (
                 <div className="absolute inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-sm">
                     <div className="flex flex-col items-center gap-2">

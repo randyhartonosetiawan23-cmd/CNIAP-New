@@ -18,7 +18,13 @@ export PYTHONUNBUFFERED=1
 # If you need to add a new dependency, rebuild the image with:
 #   docker compose up -d --build backend
 
-# 2. Database Migrations
+# 1. Wait for Critical Infrastructure (Strict Gate)
+echo "[start-dev] ⏳ Waiting for RabbitMQ (5672) and Postgres (5432)..."
+timeout 300 bash -c 'until echo > /dev/tcp/rabbitmq/5672; do sleep 1; done'
+echo "[start-dev] ✅ RabbitMQ is UP."
+timeout 300 bash -c 'until echo > /dev/tcp/db/5432; do sleep 1; done'
+echo "[start-dev] ✅ Postgres is UP."
+
 # 2. Database Migrations (Idempotent & Safe)
 echo "[start-dev] 📦 Running Database Migrations..."
 # Run safe migration script that handles 'already exists' errors

@@ -1,9 +1,9 @@
-/* eslint-disable no-console */
+ 
 "use client";
 
 /**
  * Captive Portal Editor - Admin Configuration
- * 
+ *
  * Allows administrators to customize the public portal:
  * - Logo and branding
  * - Color scheme
@@ -12,19 +12,26 @@
  * - OAuth providers
  */
 
-import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
-import { PageContainer, PageHeader } from "@/components/ui/PageContainer";
 import { GlassCard } from "@/components/ui/GlassCard";
+import { PageContainer, PageHeader } from "@/components/ui/PageContainer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/context/ToastContext";
 import { apiFetch, apiPut } from "@/utils/api";
 import {
-    ArrowLeft, Save, Palette, Image as ImageIcon, FileText, Shield,
-    Chrome, Eye, RefreshCw, Globe
+    ArrowLeft,
+    Chrome, Eye,
+    FileText,
+    Globe,
+    Image as ImageIcon,
+    Palette,
+    RefreshCw,
+    Save,
+    Shield
 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 
 interface PortalConfig {
     campus_name: string;
@@ -72,7 +79,7 @@ export default function PortalEditorPage() {
                 const res = await apiFetch<{ data: PortalConfig }>('/portal/config');
                 if (res.data) setConfig(res.data);
             } catch {
-                console.log("Using default config");
+                // Portal config might not exist yet - use defaults (expected on fresh install)
             } finally {
                 setIsLoading(false);
             }

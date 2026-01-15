@@ -5,10 +5,10 @@ import { GlassCard } from '@/components/ui/GlassCard';
 
 const VendorIcon = ({ vendor }: { vendor: string }) => {
     const v = (vendor || '').toLowerCase();
-    if (v.includes('cisco')) return <div className="text-[var(--color-info)] font-bold text-[10px] tracking-wide">CISCO</div>;
-    if (v.includes('mikrotik')) return <div className="text-[var(--color-danger)] font-bold text-[10px] tracking-wide">MKT</div>;
-    if (v.includes('ubiquiti') || v.includes('unifi')) return <div className="text-[var(--color-primary)] font-bold text-[10px] tracking-wide">UI</div>;
-    if (v.includes('hpe') || v.includes('aruba')) return <div className="text-[var(--color-success)] font-bold text-[10px] tracking-wide">HPE</div>;
+    if (v.includes('cisco')) return <div className="text-(--color-info) font-bold text-[10px] tracking-wide">CISCO</div>;
+    if (v.includes('mikrotik')) return <div className="text-(--color-danger) font-bold text-[10px] tracking-wide">MKT</div>;
+    if (v.includes('ubiquiti') || v.includes('unifi')) return <div className="text-(--color-primary) font-bold text-[10px] tracking-wide">UI</div>;
+    if (v.includes('hpe') || v.includes('aruba')) return <div className="text-(--color-success) font-bold text-[10px] tracking-wide">HPE</div>;
     return <Server className="w-4 h-4 text-foreground-muted" />;
 };
 
@@ -45,7 +45,7 @@ export default function DeviceNode({ data }: { data: { zabbix_status: string; ri
     const isOnline = data.zabbix_status === '1';
 
     return (
-        <div className="relative group min-w-[180px]">
+        <div className="relative group min-w-45">
             <StatusRing status={data.zabbix_status} riskScore={data.risk_score} />
 
             <GlassCard variant="glass" className="p-3 !bg-surface/90 !backdrop-blur-md">

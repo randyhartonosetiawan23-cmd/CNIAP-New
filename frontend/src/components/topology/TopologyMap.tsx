@@ -26,11 +26,11 @@ interface TopologyMapProps {
 }
 
 const initialNodes: Node[] = [
-    { id: '1', position: { x: 250, y: 0 }, data: { label: 'Core Router (Mikrotik)' }, className: 'bg-white border-2 border-stone-400 p-2 rounded w-[150px] text-center' },
-    { id: '2', position: { x: 100, y: 150 }, data: { label: 'Distribution Switch 1' }, className: 'bg-white border-2 border-stone-400 p-2 rounded w-[150px] text-center' },
-    { id: '3', position: { x: 400, y: 150 }, data: { label: 'Distribution Switch 2' }, className: 'bg-white border-2 border-stone-400 p-2 rounded w-[150px] text-center' },
-    { id: '4', position: { x: 50, y: 300 }, data: { label: 'AP Lab 1' }, className: 'bg-blue-100 border-2 border-blue-400 p-2 rounded w-[150px] text-center' },
-    { id: '5', position: { x: 200, y: 300 }, data: { label: 'AP Lab 2' }, className: 'bg-blue-100 border-2 border-blue-400 p-2 rounded w-[150px] text-center' },
+    { id: '1', position: { x: 250, y: 0 }, data: { label: 'Core Router (Mikrotik)' }, className: 'bg-white border-2 border-stone-400 p-2 rounded w-37.5 text-center' },
+    { id: '2', position: { x: 100, y: 150 }, data: { label: 'Distribution Switch 1' }, className: 'bg-white border-2 border-stone-400 p-2 rounded w-37.5 text-center' },
+    { id: '3', position: { x: 400, y: 150 }, data: { label: 'Distribution Switch 2' }, className: 'bg-white border-2 border-stone-400 p-2 rounded w-37.5 text-center' },
+    { id: '4', position: { x: 50, y: 300 }, data: { label: 'AP Lab 1' }, className: 'bg-blue-100 border-2 border-blue-400 p-2 rounded w-37.5 text-center' },
+    { id: '5', position: { x: 200, y: 300 }, data: { label: 'AP Lab 2' }, className: 'bg-blue-100 border-2 border-blue-400 p-2 rounded w-37.5 text-center' },
 ];
 
 const initialEdges: Edge[] = [
@@ -61,7 +61,7 @@ export default function TopologyMap({ hosts = [] }: TopologyMapProps) {
                     id: host.hostid,
                     position: { x: col * 200 + 50, y: row * 150 + 50 },
                     data: { label: host.name },
-                    className: `p-2 rounded w-[150px] text-center border-2 ${host.available === '1'
+                    className: `p-2 rounded w-37.5 text-center border-2 ${host.available === '1'
                         ? 'bg-emerald-500/20 border-emerald-500 text-white'
                         : host.available === '2'
                             ? 'bg-red-500/20 border-red-500 text-white'

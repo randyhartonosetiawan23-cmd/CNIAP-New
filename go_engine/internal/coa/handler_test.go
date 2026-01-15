@@ -106,9 +106,9 @@ func TestGenericCoARequestJSON(t *testing.T) {
 func TestRawAttribute_VSA(t *testing.T) {
 	// Mikrotik VSA example
 	attr := RawAttribute{
-		ID:         26, // VSA type
+		ID:         26,    // VSA type
 		VendorID:   14988, // Mikrotik
-		VendorType: 8, // Mikrotik-Rate-Limit
+		VendorType: 8,     // Mikrotik-Rate-Limit
 		Value:      "10M/10M",
 		DataType:   "string",
 	}

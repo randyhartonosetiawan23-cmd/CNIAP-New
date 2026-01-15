@@ -105,7 +105,7 @@ export default function Topology3D() {
     }, []);
 
     return (
-        <GlassCard className="h-[600px] w-full relative overflow-hidden">
+        <GlassCard className="h-150 w-full relative overflow-hidden">
             <div className="absolute top-4 left-4 z-10">
                 <h3 className="text-lg font-bold text-white mb-1">3D Topology</h3>
                 <p className="text-xs text-white/50">Interactive Force-Directed Graph</p>

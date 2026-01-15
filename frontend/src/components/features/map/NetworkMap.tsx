@@ -1,10 +1,11 @@
 "use client";
 
-import { useSyncExternalStore, useState } from "react";
+import { useSyncExternalStore, useState, useEffect } from "react";
 import dynamic from "next/dynamic";
 import "leaflet/dist/leaflet.css";
 import { GlassCard } from "@/components/ui/GlassCard";
-import { Maximize2, Minimize2 } from "lucide-react";
+import { Maximize2, Minimize2, AlertCircle } from "lucide-react";
+import topologyService, { Site } from "@/services/topologyApi";
 
 // Dynamically import Leaflet components to avoid SSR issues
 const MapContainer = dynamic(
@@ -24,35 +25,27 @@ const Popup = dynamic(
     { ssr: false }
 );
 
-// We need to import Leaflet CSS in the global layout ideally, but here works for component isolation
-// However, we also need L for icons. 
-// Since we are dynamic importing, we might need access to 'L' inside the component or use specific icon logic.
 import L from "leaflet";
 
-// Mock Data
-const BUILDINGS = [
-    { id: "b1", name: "Engineering Block", lat: -6.175110, lng: 106.865036, status: "online", devices: 45 },
-    { id: "b2", name: "Central Library", lat: -6.174500, lng: 106.864000, status: "warning", devices: 20 },
-    { id: "b3", name: "Admin Center", lat: -6.175500, lng: 106.866000, status: "online", devices: 15 },
-];
-
 const STATUS_COLORS = {
-    online: "var(--color-success)",
-    warning: "var(--color-warning)",
-    offline: "var(--color-danger)",
+    active: "var(--color-success)",
+    maintenance: "var(--color-warning)",
+    planned: "var(--color-info)",
+    decommissioned: "var(--color-muted)",
 };
 
 // Custom Icon Creator
-const createCustomIcon = (status: "online" | "warning" | "offline") => {
+const createCustomIcon = (status: keyof typeof STATUS_COLORS = 'active') => {
+    const color = STATUS_COLORS[status] || STATUS_COLORS.active;
     return L.divIcon({
         className: "custom-marker",
         html: `<div style="
-            background-color: ${STATUS_COLORS[status]};
+            background-color: ${color};
             width: 16px;
             height: 16px;
             border-radius: 50%;
             border: 2px solid white;
-            box-shadow: 0 0 10px ${STATUS_COLORS[status]};
+            box-shadow: 0 0 10px ${color};
             animation: pulse 2s infinite;
         "></div>`,
         iconSize: [16, 16],
@@ -78,17 +71,59 @@ function useIsClient() {
 export default function NetworkMap() {
     const isClient = useIsClient();
     const [isExpanded, setIsExpanded] = useState(false);
+    const [sites, setSites] = useState<Site[]>([]);
+    const [isLoading, setIsLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
+
+    // Fetch Sites
+    useEffect(() => {
+        const fetchSites = async () => {
+            try {
+                setIsLoading(true);
+                const data = await topologyService.getSites();
+                setSites(data.filter(s => s.latitude && s.longitude)); // Only show mapped sites
+                setError(null);
+            } catch (err) {
+                console.error("Failed to fetch topology sites", err);
+                setError("Failed to load map data");
+            } finally {
+                setIsLoading(false);
+            }
+        };
+        fetchSites();
+    }, []);
 
     if (!isClient) {
         return (
-            <GlassCard className="h-[400px] flex items-center justify-center">
+            <GlassCard className="h-100 flex items-center justify-center">
                 <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-primary"></div>
             </GlassCard>
         );
     }
 
+    // Loading State
+    if (isLoading) {
+        return (
+            <GlassCard className="h-100 flex items-center justify-center flex-col gap-4">
+                <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-primary"></div>
+                <p className="text-sm text-gray-400">Loading Network Topology...</p>
+            </GlassCard>
+        );
+    }
+
+    // Error State
+    if (error) {
+        return (
+            <GlassCard className="h-100 flex items-center justify-center flex-col gap-4">
+                <AlertCircle className="h-8 w-8 text-red-500" />
+                <p className="text-sm text-red-400">{error}</p>
+                <button onClick={() => window.location.reload()} className="text-xs underline text-gray-400">Retry</button>
+            </GlassCard>
+        );
+    }
+
     return (
-        <GlassCard className={`relative transition-all duration-500 ease-in-out ${isExpanded ? "fixed inset-4 z-50 h-[calc(100vh-2rem)]" : "h-[400px]"}`}>
+        <GlassCard className={`relative transition-all duration-500 ease-in-out ${isExpanded ? "fixed inset-4 z-50 h-[calc(100vh-2rem)]" : "h-100"}`}>
             {/* Header / Controls */}
             <div className="absolute top-4 right-4 z-[1000] flex gap-2">
                 <button
@@ -100,16 +135,15 @@ export default function NetworkMap() {
             </div>
 
             <div className="absolute top-4 left-4 z-[1000] bg-slate-900/80 backdrop-blur px-4 py-2 rounded-lg border border-white/10">
-                <h3 className="font-semibold text-white text-sm">Campus Topology</h3>
+                <h3 className="font-semibold text-white text-sm">Campus Topology ({sites.length} Sites)</h3>
                 <div className="flex gap-3 text-xs mt-1 text-slate-300">
-                    <span className="flex items-center gap-1"><div className="w-2 h-2 rounded-full bg-[var(--color-success)]" /> Online</span>
-                    <span className="flex items-center gap-1"><div className="w-2 h-2 rounded-full bg-[var(--color-warning)]" /> Warning</span>
-                    <span className="flex items-center gap-1"><div className="w-2 h-2 rounded-full bg-[var(--color-danger)]" /> Offline</span>
+                    <span className="flex items-center gap-1"><div className="w-2 h-2 rounded-full bg-(--color-success)" /> Active</span>
+                    <span className="flex items-center gap-1"><div className="w-2 h-2 rounded-full bg-(--color-warning)" /> Maint</span>
                 </div>
             </div>
 
             <MapContainer
-                center={[-6.175110, 106.865036]}
+                center={[-6.175110, 106.865036]} // Default center (Jakarta/User Loc)
                 zoom={16}
                 style={{ height: "100%", width: "100%", borderRadius: "0.75rem" }}
                 className="z-0"
@@ -120,25 +154,34 @@ export default function NetworkMap() {
                     url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
                 />
 
-                {BUILDINGS.map(b => (
+                {sites.map(site => (
                     <Marker
-                        key={b.id}
-                        position={[b.lat, b.lng]}
-                        icon={createCustomIcon(b.status as "online" | "warning" | "offline")}
+                        key={site.id}
+                        position={[site.latitude!, site.longitude!]}
+                        icon={createCustomIcon(site.status as any)}
                     >
                         <Popup className="glass-popup">
                             <div className="p-1">
-                                <h4 className="font-bold text-slate-900">{b.name}</h4>
-                                <p className="text-xs text-slate-600">Status: <span className="uppercase font-semibold" style={{ color: STATUS_COLORS[b.status as keyof typeof STATUS_COLORS] }}>{b.status}</span></p>
-                                <p className="text-xs text-slate-600">Devices: {b.devices}</p>
+                                <h4 className="font-bold text-slate-900">{site.name}</h4>
+                                <p className="text-xs text-slate-600">Code: {site.code}</p>
+                                <p className="text-xs text-slate-600">Status: <span className="uppercase font-semibold">{site.status}</span></p>
                                 <button className="mt-2 w-full text-xs bg-slate-900 text-white py-1 rounded hover:bg-slate-700 transition">
-                                    View Floor Plan
+                                    View Details
                                 </button>
                             </div>
                         </Popup>
                     </Marker>
                 ))}
+
+                {sites.length === 0 && (
+                    <div className="absolute inset-0 flex items-center justify-center z-[500] pointer-events-none">
+                        <div className="bg-black/50 p-4 rounded text-white backdrop-blur">
+                            No Sites Mapped. Add Sites with Coordinates.
+                        </div>
+                    </div>
+                )}
             </MapContainer>
         </GlassCard>
     );
 }
+

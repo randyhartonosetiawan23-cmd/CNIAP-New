@@ -10,12 +10,13 @@ Security Standards:
 
 from __future__ import annotations
 
+import json
 from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any
 
+import structlog
 from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, status
 from pydantic import BaseModel, SecretStr
-from sqlalchemy import func
 from sqlmodel import distinct, select
 
 from app.api import deps
@@ -33,6 +34,8 @@ from app.domains.radius.services.nas_import_service import NasImportResult
 from app.domains.radius.services.nas_service import nas_service
 from app.domains.radius.services.radius_coa_service import radius_coa_service
 from app.domains.radius.services.radius_service import radius_service
+
+logger = structlog.get_logger(__name__)
 
 router = APIRouter()
 
@@ -703,54 +706,10 @@ async def get_active_sessions(
 async def get_session_counts(
     session: deps.SessionDep,
 ) -> dict[str, int]:
-    """Get session count statistics."""
-    from structlog import get_logger
+    """Get session count statistics (Cached)."""
+    from app.domains.radius.services.radius_stats_service import radius_stats_service
 
-    logger = get_logger("api.radius.sessions")
-
-    try:
-        # Active sessions
-        active_stmt = select(func.count()).where(RadAcct.acctstoptime.is_(None))  # type: ignore[union-attr]
-        active_result = await session.execute(active_stmt)
-        active_count = active_result.scalar() or 0
-
-        # Today's sessions
-        # Ensure UTC timezone awareness for consistency
-        today_start = datetime.now(UTC).replace(
-            hour=0, minute=0, second=0, microsecond=0
-        )
-
-        today_stmt = select(func.count()).where(RadAcct.acctstarttime >= today_start)  # type: ignore[operator]
-        today_result = await session.execute(today_stmt)
-        today_count = today_result.scalar() or 0
-
-        # Unique users today
-        users_stmt = select(func.count(distinct(RadAcct.username))).where(
-            RadAcct.acctstarttime >= today_start  # type: ignore[operator]
-        )
-        users_result = await session.execute(users_stmt)
-        unique_users = users_result.scalar() or 0
-
-        logger.info(
-            "radius.sessions.counts",
-            active=active_count,
-            today=today_count,
-            unique=unique_users,
-        )
-
-        return {
-            "active_sessions": active_count,
-            "today_sessions": today_count,
-            "unique_users_today": unique_users,
-        }
-    except Exception:
-        logger.exception("radius.sessions.counts.failed")
-        # Return fallback zeros on error to prevent UI crash, but log heavily
-        return {
-            "active_sessions": 0,
-            "today_sessions": 0,
-            "unique_users_today": 0,
-        }
+    return await radius_stats_service.get_session_stats(session)
 
 
 # =============================================================================
@@ -976,3 +935,51 @@ async def get_user_usage(
         total_sessions=usage_data["total_sessions"],
         total_duration_seconds=usage_data["total_duration_seconds"],
     )
+
+
+# =============================================================================
+# STATS ENDPOINT (WITH REDIS CACHE)
+# =============================================================================
+
+
+@router.get(
+    "/stats",
+    summary="Get RADIUS Statistics",
+    dependencies=[Depends(deps.PermissionChecker(Permission.RADIUS_READ))],
+)
+async def get_radius_stats(
+    session: deps.SessionDep,
+) -> dict[str, int]:
+    """
+    Get aggregated RADIUS statistics for dashboard.
+
+    Returns:
+    - total_users: Number of RADIUS users (Cleartext-Password entries)
+    - active_sessions: Current active sessions (no acctstoptime)
+    - total_bandwidth_today: Sum of upload+download for today (bytes)
+
+    [OPTIMIZATION]: Redis cached with 60s TTL to reduce DB load.
+    """
+    from app.core.cache import cache
+
+    # Try cache first (TTL: 60s)
+    cache_key = "radius:stats:dashboard"
+    if cache.redis:
+        try:
+            cached = await cache.redis.get(cache_key)
+            if cached:
+                return dict(json.loads(cached))
+        except Exception as e:
+            logger.debug("Redis cache read failed", error=str(e))  # Non-critical
+
+    # Fetch from DB
+    stats = await radius_service.get_radius_stats(session)
+
+    # Cache result
+    if cache.redis:
+        try:
+            await cache.redis.setex(cache_key, 60, json.dumps(stats))  # 60s TTL
+        except Exception as e:
+            logger.debug("Redis cache write failed", error=str(e))  # Non-critical
+
+    return stats

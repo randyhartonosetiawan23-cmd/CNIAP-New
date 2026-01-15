@@ -1,15 +1,15 @@
-/* eslint-disable no-console */
+ 
 "use client";
 
-import { useState, useEffect } from "react";
-import { PageContainer, PageHeader } from "@/components/ui/PageContainer";
 import { GlassCard } from "@/components/ui/GlassCard";
+import { PageContainer, PageHeader } from "@/components/ui/PageContainer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/context/ToastContext";
 import { apiFetch, apiPut } from "@/utils/api";
-import { ArrowLeft, Save, Building2, Mail, Phone, Globe, Image as ImageIcon } from "lucide-react";
+import { ArrowLeft, Building2, Globe, Image as ImageIcon, Mail, Phone, Save } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 
 interface GeneralSettings {
     campus_name: string;
@@ -52,8 +52,7 @@ export default function GeneralSettingsPage() {
                     timezone: data.timezone?.value || 'Asia/Jakarta',
                 });
             } catch {
-                // Settings might not exist yet, use defaults
-                console.log("Using default settings");
+                // Settings might not exist yet - use defaults (expected on fresh install)
             } finally {
                 setIsLoading(false);
             }

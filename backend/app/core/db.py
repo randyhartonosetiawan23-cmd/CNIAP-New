@@ -25,8 +25,12 @@ get_db = get_session
 # Example: async with get_async_session() as session: ...
 get_async_session = session_scope
 
+# Alias for backward compatibility (some services expect async_session_maker)
+async_session_maker = AsyncSessionLocal
+
 __all__ = [
     "AsyncSessionLocal",
+    "async_session_maker",
     "get_async_session",
     "get_db",
 ]

@@ -1,67 +1,92 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
 import { Badge } from "@/components/ui/badge";
 import { EnhancedButton } from "@/components/ui/EnhancedButton";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { Input } from "@/components/ui/input";
+import type { ScanResult, SNMPDeviceInfo } from "@/services/discoveryApi";
+import discoveryService from "@/services/discoveryApi";
 import {
-    Search,
-    Radar,
-    Server,
-    Wifi,
-    Router,
+    CheckCircle,
+    Clock,
     Database,
     HelpCircle,
-    RefreshCw,
-    Plus,
-    Trash2,
-    Clock,
-    CheckCircle,
-    XCircle,
     Loader2,
+    Plus,
+    Radar,
+    RefreshCw,
+    Router,
+    Search,
+    Server,
+    Wifi,
+    XCircle
 } from "lucide-react";
-import type { DiscoveredDevice, DiscoveryScan } from "@/services/discoveryApi";
-import discoveryService from "@/services/discoveryApi";
+import { useEffect, useState } from "react";
+
+interface ActiveScan {
+    request_id: string;
+    cidr: string;
+    startedAt: Date;
+    status: 'scanning' | 'completed' | 'error';
+    result?: ScanResult;
+}
 
 export default function DiscoveryPage() {
-    const [devices, setDevices] = useState<DiscoveredDevice[]>([]);
-    const [scans, setScans] = useState<DiscoveryScan[]>([]);
+    const [devices, setDevices] = useState<SNMPDeviceInfo[]>([]);
+    const [activeScans, setActiveScans] = useState<ActiveScan[]>([]);
     const [searchQuery, setSearchQuery] = useState("");
-    const [filterType, setFilterType] = useState<string>("all");
+    const [filterStatus, setFilterStatus] = useState<string>("all");
     const [isScanning, setIsScanning] = useState(false);
     const [newNetwork, setNewNetwork] = useState("");
-    const [loading, setLoading] = useState(true);
+    const [snmpCommunity, setSnmpCommunity] = useState("public");
 
-    // Load data from API
-    const loadData = useCallback(async () => {
-        setLoading(true);
-        try {
-            const [devicesRes, scansRes] = await Promise.all([
-                discoveryService.getDevices(),
-                discoveryService.getScans({ limit: 10 })
-            ]);
-            setDevices(devicesRes || []);
-            setScans(scansRes || []);
-        } catch (err) {
-            console.error("Failed to load discovery data:", err);
-        } finally {
-            setLoading(false);
-        }
-    }, []);
-
+    // Poll for scan results
     useEffect(() => {
-        loadData();
-    }, [loadData]);
+        const pollScans = async () => {
+            for (const scan of activeScans) {
+                if (scan.status === 'scanning') {
+                    try {
+                        const result = await discoveryService.getScanResult(scan.request_id);
+                        if (result.status === 'completed') {
+                            // Update scan status
+                            setActiveScans(prev =>
+                                prev.map(s =>
+                                    s.request_id === scan.request_id
+                                        ? { ...s, status: 'completed', result }
+                                        : s
+                                )
+                            );
+                            // Add devices to list
+                            setDevices(prev => [...result.discovered_devices, ...prev]);
+                            setIsScanning(false);
+                        }
+                    } catch (err) {
+                        console.error(`Failed to poll scan ${scan.request_id}:`, err);
+                        setActiveScans(prev =>
+                            prev.map(s =>
+                                s.request_id === scan.request_id
+                                    ? { ...s, status: 'error' }
+                                    : s
+                            )
+                        );
+                        setIsScanning(false);
+                    }
+                }
+            }
+        };
+
+        const interval = setInterval(pollScans, 3000); // Poll every 3 seconds
+        return () => clearInterval(interval);
+    }, [activeScans]);
 
     // Filter devices
     const filteredDevices = devices.filter(d => {
         const matchesSearch =
-            d.ip_address.includes(searchQuery) ||
-            (d.hostname?.toLowerCase().includes(searchQuery.toLowerCase()) ?? false) ||
-            (d.vendor?.toLowerCase().includes(searchQuery.toLowerCase()) ?? false);
-        const matchesType = filterType === "all" || d.device_type === filterType;
-        return matchesSearch && matchesType;
+            d.ip.includes(searchQuery) ||
+            (d.sys_name?.toLowerCase().includes(searchQuery.toLowerCase()) ?? false) ||
+            (d.sys_descr?.toLowerCase().includes(searchQuery.toLowerCase()) ?? false);
+        const matchesStatus = filterStatus === "all" || d.status === filterStatus;
+        return matchesSearch && matchesStatus;
     });
 
     // Start scan using real API
@@ -70,34 +95,54 @@ export default function DiscoveryPage() {
         setIsScanning(true);
 
         try {
-            const newScan = await discoveryService.startScan({ network: newNetwork });
-            setScans(prev => [newScan, ...prev]);
+            const scanResponse = await discoveryService.startScan({
+                cidr: newNetwork,
+                snmp_community: snmpCommunity,
+            });
+
+            // Add to active scans
+            const newScan: ActiveScan = {
+                request_id: scanResponse.request_id,
+                cidr: newNetwork,
+                startedAt: new Date(),
+                status: 'scanning',
+            };
+            setActiveScans(prev => [newScan, ...prev]);
             setNewNetwork("");
-            // Poll for completion
-            const pollInterval = setInterval(async () => {
-                const updatedScans = await discoveryService.getScans({ limit: 10 });
-                setScans(updatedScans || []);
-                const scan = updatedScans?.find(s => s.id === newScan.id);
-                if (scan && (scan.status === "completed" || scan.status === "failed")) {
-                    clearInterval(pollInterval);
-                    setIsScanning(false);
-                    loadData(); // Refresh devices
-                }
-            }, 2000);
         } catch (err) {
             console.error("Scan failed:", err);
             setIsScanning(false);
         }
     };
 
-    // Get device type icon
-    const getDeviceIcon = (type: string) => {
-        switch (type) {
-            case "switch": return <Server className="h-4 w-4" />;
-            case "router": return <Router className="h-4 w-4" />;
-            case "ap": return <Wifi className="h-4 w-4" />;
-            case "server": return <Database className="h-4 w-4" />;
-            default: return <HelpCircle className="h-4 w-4" />;
+    // Get device type icon (infer from SNMP sysDescr)
+    const getDeviceIcon = (device: SNMPDeviceInfo) => {
+        const descr = device.sys_descr?.toLowerCase() || '';
+        if (descr.includes('switch') || descr.includes('catalyst')) return <Server className="h-4 w-4" />;
+        if (descr.includes('router') || descr.includes('ios')) return <Router className="h-4 w-4" />;
+        if (descr.includes('access point') || descr.includes('ap') || descr.includes('wifi')) return <Wifi className="h-4 w-4" />;
+        if (descr.includes('server') || descr.includes('linux') || descr.includes('windows')) return <Database className="h-4 w-4" />;
+        return <HelpCircle className="h-4 w-4" />;
+    };
+
+    // Handle promote to NAS
+    const handlePromoteToNAS = async (device: SNMPDeviceInfo) => {
+        const shortname = device.sys_name?.toLowerCase().replace(/\s+/g, '-') || `device-${device.ip.replace(/\./g, '-')}`;
+        const secret = prompt(`Enter RADIUS shared secret for ${device.ip}:`);
+        if (!secret) return;
+
+        try {
+            await discoveryService.promoteDevice({
+                ip: device.ip,
+                shortname,
+                secret,
+                description: device.sys_descr || undefined,
+                nas_type: 'other',
+            });
+            alert(`Device ${device.ip} promoted to NAS successfully!`);
+        } catch (err) {
+            console.error("Failed to promote device:", err);
+            alert(`Failed to promote device: ${err}`);
         }
     };
 
@@ -105,9 +150,9 @@ export default function DiscoveryPage() {
     const stats = {
         total: devices.length,
         online: devices.filter(d => d.status === "online").length,
-        switches: devices.filter(d => d.device_type === "switch").length,
-        routers: devices.filter(d => d.device_type === "router").length,
-        aps: devices.filter(d => d.device_type === "ap").length,
+        offline: devices.filter(d => d.status === "offline").length,
+        error: devices.filter(d => d.status === "error").length,
+        scansActive: activeScans.filter(s => s.status === 'scanning').length,
     };
 
     return (
@@ -117,7 +162,7 @@ export default function DiscoveryPage() {
                 <div>
                     <h1 className="text-3xl font-bold text-white">Network Discovery</h1>
                     <p className="text-gray-400">
-                        {loading ? "Loading..." : "Scan networks and discover devices via SNMP/SSH"}
+                        {isScanning ? "Scanning..." : "Scan networks and discover devices via SNMP/SSH"}
                     </p>
                 </div>
                 <EnhancedButton
@@ -142,34 +187,34 @@ export default function DiscoveryPage() {
 
                 <GlassCard className="p-4">
                     <div className="flex items-center justify-between mb-2">
-                        <span className="text-sm text-gray-400">Switches</span>
-                        <Server className="h-4 w-4 text-green-400" />
+                        <span className="text-sm text-gray-400">Online</span>
+                        <CheckCircle className="h-4 w-4 text-green-400" />
                     </div>
-                    <div className="text-2xl font-bold text-white">{stats.switches}</div>
+                    <div className="text-2xl font-bold text-white">{stats.online}</div>
                 </GlassCard>
 
                 <GlassCard className="p-4">
                     <div className="flex items-center justify-between mb-2">
-                        <span className="text-sm text-gray-400">Routers</span>
-                        <Router className="h-4 w-4 text-purple-400" />
+                        <span className="text-sm text-gray-400">Offline</span>
+                        <XCircle className="h-4 w-4 text-red-400" />
                     </div>
-                    <div className="text-2xl font-bold text-white">{stats.routers}</div>
+                    <div className="text-2xl font-bold text-white">{stats.offline}</div>
                 </GlassCard>
 
                 <GlassCard className="p-4">
                     <div className="flex items-center justify-between mb-2">
-                        <span className="text-sm text-gray-400">Access Points</span>
-                        <Wifi className="h-4 w-4 text-yellow-400" />
+                        <span className="text-sm text-gray-400">Errors</span>
+                        <HelpCircle className="h-4 w-4 text-yellow-400" />
                     </div>
-                    <div className="text-2xl font-bold text-white">{stats.aps}</div>
+                    <div className="text-2xl font-bold text-white">{stats.error}</div>
                 </GlassCard>
 
                 <GlassCard className="p-4">
                     <div className="flex items-center justify-between mb-2">
-                        <span className="text-sm text-gray-400">Scans Today</span>
+                        <span className="text-sm text-gray-400">Active Scans</span>
                         <Clock className="h-4 w-4 text-gray-400" />
                     </div>
-                    <div className="text-2xl font-bold text-white">{scans.length}</div>
+                    <div className="text-2xl font-bold text-white">{stats.scansActive}</div>
                 </GlassCard>
             </div>
 
@@ -183,6 +228,12 @@ export default function DiscoveryPage() {
                         onChange={(e) => setNewNetwork(e.target.value)}
                         containerClassName="flex-1"
                     />
+                    <Input
+                        placeholder="SNMP Community"
+                        value={snmpCommunity}
+                        onChange={(e) => setSnmpCommunity(e.target.value)}
+                        containerClassName="w-40"
+                    />
                     <EnhancedButton
                         variant="primary"
                         leftIcon={isScanning ? <Loader2 className="h-4 w-4 animate-spin" /> : <Radar className="h-4 w-4" />}
@@ -193,23 +244,27 @@ export default function DiscoveryPage() {
                     </EnhancedButton>
                 </div>
 
-                {/* Recent Scans */}
-                <div className="mt-4 space-y-2">
-                    {scans.slice(0, 3).map((scan) => (
-                        <div key={scan.id} className="flex items-center justify-between p-2 rounded bg-white/5">
-                            <div className="flex items-center gap-3">
-                                <Badge variant={scan.status === "completed" ? "success" : scan.status === "running" ? "info" : "muted"}>
-                                    {scan.status}
-                                </Badge>
-                                <span className="font-mono text-white text-sm">{scan.network}</span>
+                {/* Active Scans */}
+                {activeScans.length > 0 && (
+                    <div className="mt-4 space-y-2">
+                        <h4 className="text-sm font-medium text-gray-400">Active Scans</h4>
+                        {activeScans.slice(0, 5).map((scan) => (
+                            <div key={scan.request_id} className="flex items-center justify-between p-3 rounded bg-white/5">
+                                <div className="flex items-center gap-3">
+                                    {scan.status === 'scanning' && <Loader2 className="h-4 w-4 animate-spin text-blue-400" />}
+                                    {scan.status === 'completed' && <CheckCircle className="h-4 w-4 text-green-400" />}
+                                    {scan.status === 'error' && <XCircle className="h-4 w-4 text-red-400" />}
+                                    <span className="font-mono text-white text-sm">{scan.cidr}</span>
+                                </div>
+                                <div className="flex items-center gap-4 text-sm text-gray-400">
+                                    {scan.result && <span>{scan.result.total_hosts} hosts</span>}
+                                    {scan.result && <span>{scan.result.discovered_devices.filter(d => d.status === 'online').length} online</span>}
+                                    <span className="text-xs">{new Date(scan.startedAt).toLocaleTimeString()}</span>
+                                </div>
                             </div>
-                            <div className="flex items-center gap-4 text-sm text-gray-400">
-                                <span>{scan.devices_found} devices</span>
-                                {scan.duration_seconds && <span>{scan.duration_seconds}s</span>}
-                            </div>
-                        </div>
-                    ))}
-                </div>
+                        ))}
+                    </div>
+                )}
             </GlassCard>
 
             {/* Device List */}
@@ -218,106 +273,109 @@ export default function DiscoveryPage() {
                     <div className="flex items-center justify-between">
                         <div>
                             <h3 className="text-lg font-semibold text-white">Discovered Devices</h3>
-                            <p className="text-sm text-gray-400">Click to view details or promote to managed device</p>
+                            <p className="text-sm text-gray-400">Click &quot;+&quot; to promote device to RADIUS NAS</p>
                         </div>
                         <div className="flex gap-2">
                             <Input
-                                placeholder="Search..."
+                                placeholder="Search IP, hostname..."
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
                                 leftIcon={<Search className="h-4 w-4" />}
                                 containerClassName="w-64"
                             />
                             <select
-                                value={filterType}
-                                onChange={(e) => setFilterType(e.target.value)}
+                                value={filterStatus}
+                                onChange={(e) => setFilterStatus(e.target.value)}
                                 className="bg-white/10 border border-white/20 rounded-lg px-3 py-2 text-white text-sm"
                             >
-                                <option value="all">All Types</option>
-                                <option value="switch">Switches</option>
-                                <option value="router">Routers</option>
-                                <option value="ap">Access Points</option>
-                                <option value="unknown">Unknown</option>
+                                <option value="all">All Status</option>
+                                <option value="online">Online</option>
+                                <option value="offline">Offline</option>
+                                <option value="error">Error</option>
                             </select>
                         </div>
                     </div>
                 </div>
 
                 <div className="overflow-x-auto">
-                    <table className="w-full">
-                        <thead>
-                            <tr className="border-b border-white/10 bg-white/5">
-                                <th className="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase">Device</th>
-                                <th className="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase">IP / MAC</th>
-                                <th className="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase">Vendor / Model</th>
-                                <th className="px-4 py-3 text-center text-xs font-medium text-gray-400 uppercase">SNMP</th>
-                                <th className="px-4 py-3 text-center text-xs font-medium text-gray-400 uppercase">SSH</th>
-                                <th className="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase">Status</th>
-                                <th className="px-4 py-3 w-24"></th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {filteredDevices.map((device) => (
-                                <tr
-                                    key={device.id}
-                                    className="border-b border-white/5 hover:bg-white/5 transition-colors"
-                                >
-                                    <td className="px-4 py-3">
-                                        <div className="flex items-center gap-3">
-                                            <div className="p-2 rounded-lg bg-white/10">
-                                                {getDeviceIcon(device.device_type)}
-                                            </div>
-                                            <div>
-                                                <span className="font-medium text-white">
-                                                    {device.hostname || "Unknown"}
-                                                </span>
-                                                <p className="text-xs text-gray-500 capitalize">{device.device_type}</p>
-                                            </div>
-                                        </div>
-                                    </td>
-                                    <td className="px-4 py-3">
-                                        <span className="font-mono text-white">{device.ip_address}</span>
-                                        <p className="text-xs text-gray-500 font-mono">
-                                            {device.mac_address || "—"}
-                                        </p>
-                                    </td>
-                                    <td className="px-4 py-3">
-                                        <span className="text-white">{device.vendor || "—"}</span>
-                                        <p className="text-xs text-gray-500">{device.model || "—"}</p>
-                                    </td>
-                                    <td className="px-4 py-3 text-center">
-                                        {device.snmp_reachable ? (
-                                            <CheckCircle className="h-4 w-4 text-green-400 mx-auto" />
-                                        ) : (
-                                            <XCircle className="h-4 w-4 text-gray-500 mx-auto" />
-                                        )}
-                                    </td>
-                                    <td className="px-4 py-3 text-center">
-                                        {device.ssh_reachable ? (
-                                            <CheckCircle className="h-4 w-4 text-green-400 mx-auto" />
-                                        ) : (
-                                            <XCircle className="h-4 w-4 text-gray-500 mx-auto" />
-                                        )}
-                                    </td>
-                                    <td className="px-4 py-3">
-                                        <Badge variant={device.status === "online" ? "success" : "destructive"}>
-                                            {device.status}
-                                        </Badge>
-                                    </td>
-                                    <td className="px-4 py-3">
-                                        <div className="flex gap-1">
-                                            <EnhancedButton variant="ghost" size="sm" title="Add to NAS">
-                                                <Plus className="h-4 w-4" />
-                                            </EnhancedButton>
-                                            <EnhancedButton variant="ghost" size="sm" title="Delete">
-                                                <Trash2 className="h-4 w-4 text-red-400" />
-                                            </EnhancedButton>
-                                        </div>
-                                    </td>
+                    {filteredDevices.length === 0 ? (
+                        <div className="p-12 text-center">
+                            <Radar className="h-12 w-12 text-gray-600 mx-auto mb-4" />
+                            <p className="text-gray-400">No devices discovered yet</p>
+                            <p className="text-sm text-gray-500 mt-2">Start a network scan to discover devices</p>
+                        </div>
+                    ) : (
+                        <table className="w-full">
+                            <thead>
+                                <tr className="border-b border-white/10 bg-white/5">
+                                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase">Device</th>
+                                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase">IP Address</th>
+                                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase">System Description</th>
+                                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase">Location</th>
+                                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase">Uptime</th>
+                                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase">Status</th>
+                                    <th className="px-4 py-3 w-24"></th>
                                 </tr>
-                            ))}
-                        </tbody>
-                    </table>
+                            </thead>
+                            <tbody>
+                                {filteredDevices.map((device, idx) => (
+                                    <tr
+                                        key={`${device.ip}-${idx}`}
+                                        className="border-b border-white/5 hover:bg-white/5 transition-colors"
+                                    >
+                                        <td className="px-4 py-3">
+                                            <div className="flex items-center gap-3">
+                                                <div className="p-2 rounded-lg bg-white/10">
+                                                    {getDeviceIcon(device)}
+                                                </div>
+                                                <div>
+                                                    <span className="font-medium text-white">
+                                                        {device.sys_name || "Unknown"}
+                                                    </span>
+                                                    <p className="text-xs text-gray-500">{device.sys_contact || "—"}</p>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td className="px-4 py-3">
+                                            <span className="font-mono text-white">{device.ip}</span>
+                                        </td>
+                                        <td className="px-4 py-3">
+                                            <span className="text-white text-sm">{device.sys_descr || "—"}</span>
+                                        </td>
+                                        <td className="px-4 py-3">
+                                            <span className="text-gray-400 text-sm">{device.sys_location || "—"}</span>
+                                        </td>
+                                        <td className="px-4 py-3">
+                                            <span className="text-gray-400 text-sm">
+                                                {device.sys_uptime ? `${Math.floor(device.sys_uptime / 86400)}d ${Math.floor((device.sys_uptime % 86400) / 3600)}h` : "—"}
+                                            </span>
+                                        </td>
+                                        <td className="px-4 py-3">
+                                            <Badge variant={device.status === "online" ? "success" : device.status === "offline" ? "destructive" : "muted"}>
+                                                {device.status}
+                                            </Badge>
+                                            {device.error && (
+                                                <p className="text-xs text-red-400 mt-1">{device.error}</p>
+                                            )}
+                                        </td>
+                                        <td className="px-4 py-3">
+                                            <div className="flex gap-1">
+                                                <EnhancedButton
+                                                    variant="ghost"
+                                                    size="sm"
+                                                    title="Promote to NAS"
+                                                    onClick={() => handlePromoteToNAS(device)}
+                                                    disabled={device.status !== 'online'}
+                                                >
+                                                    <Plus className="h-4 w-4" />
+                                                </EnhancedButton>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    )}
                 </div>
             </GlassCard>
         </div>

@@ -12,6 +12,7 @@ from datetime import datetime, timedelta
 from secrets import token_urlsafe
 
 import pytest
+import pytest_asyncio
 from app.core.config import settings
 from httpx import AsyncClient
 
@@ -442,7 +443,10 @@ class TestPaginationValidation:
 # ==============================================================================
 
 
-@pytest.fixture
+
+
+
+@pytest_asyncio.fixture
 async def admin_token_headers(async_client: AsyncClient, superuser) -> dict[str, str]:
     """Get admin authentication headers."""
     login_data = {
@@ -453,4 +457,4 @@ async def admin_token_headers(async_client: AsyncClient, superuser) -> dict[str,
         f"{settings.API_V1_STR}/login/access-token", json=login_data
     )
     tokens = response.json()
-    return {"Authorization": f"Bearer {tokens['access_token']}"}
+    return {"Authorization": f"Bearer {(tokens.get('access_token') or tokens.get('data', {}).get('access_token'))}"}

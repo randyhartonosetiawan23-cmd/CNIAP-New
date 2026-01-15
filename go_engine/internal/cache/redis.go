@@ -154,6 +154,42 @@ func (c *Client) GetCache(key string, dest interface{}) error {
 	return nil
 }
 
+// GetCacheString retrieves a string value from Redis (for accounting handler)
+func (c *Client) GetCacheString(key string) (string, error) {
+	data, err := c.rdb.Get(c.ctx, key).Result()
+	if err == redis.Nil {
+		return "", nil
+	} else if err != nil {
+		return "", fmt.Errorf("failed to get cache: %w", err)
+	}
+	return data, nil
+}
+
+// SetAdd adds member(s) to a Redis set
+func (c *Client) SetAdd(key string, members ...interface{}) error {
+	if err := c.rdb.SAdd(c.ctx, key, members...).Err(); err != nil {
+		return fmt.Errorf("failed to add to set: %w", err)
+	}
+	return nil
+}
+
+// SetRemove removes member(s) from a Redis set
+func (c *Client) SetRemove(key string, members ...interface{}) error {
+	if err := c.rdb.SRem(c.ctx, key, members...).Err(); err != nil {
+		return fmt.Errorf("failed to remove from set: %w", err)
+	}
+	return nil
+}
+
+// Keys returns all keys matching a pattern
+func (c *Client) Keys(pattern string) ([]string, error) {
+	keys, err := c.rdb.Keys(c.ctx, pattern).Result()
+	if err != nil {
+		return nil, fmt.Errorf("failed to get keys: %w", err)
+	}
+	return keys, nil
+}
+
 // HealthCheck tests Redis connectivity
 func (c *Client) HealthCheck() error {
 	return c.rdb.Ping(c.ctx).Err()

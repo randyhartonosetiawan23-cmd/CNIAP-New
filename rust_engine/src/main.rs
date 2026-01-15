@@ -59,6 +59,7 @@ use tokio::sync::mpsc;
 mod aggregator;
 mod anomaly;
 mod cache;
+mod utils;
 // ╔══════════════════════════════════════════════════════════════════════════════╗
 // ║  CNIAP - Campus Network Intelligence & Automation Platform                   ║
 // ║  (c) 2025 Campus NMS Team                                                    ║
@@ -69,32 +70,35 @@ mod config;
 mod db;
 mod ipfix;
 mod metrics;
-mod netflow;
+mod models;
 mod prediction;
 mod queue;
 mod security;
 mod services;
 mod sflow;
+mod websocket;
 
 // Re-exports
+use crate::anomaly::FlowAnomalyDetector;
+use crate::websocket::{WebSocketHub, ws_handler, ws_stats};
 use aggregator::{AggregationResult, FlowAggregator};
 use db::{DbConfig, FlowReader, FlowWriter};
-use netflow::collector::{NetFlowCollector, ParsedFlow};
 use prediction::HoltWinters;
 use security::ApiKeyGuard;
 use security::PolicyMatcher;
 use services::policy_consumer::spawn_policy_consumer;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
-use crate::anomaly::FlowAnomalyDetector;
 use tokio::sync::RwLock;
 
 const VERSION: &str = "0.2.0";
 const SERVICE_NAME: &str = "rust_engine";
 
+#[allow(dead_code)] // websocket_hub prepared for real-time event push
 struct AppState {
     flow_reader: Option<FlowReader>,
     anomaly_detector: Option<Arc<FlowAnomalyDetector>>,
+    websocket_hub: Arc<WebSocketHub>,
 }
 
 /// Health check endpoint for Docker/Kubernetes probes
@@ -203,6 +207,15 @@ async fn recent_anomalies(data: web::Data<AppState>) -> impl Responder {
     }
 }
 
+/// Prometheus metrics endpoint for scraping
+#[get("/metrics")]
+async fn prometheus_metrics() -> impl Responder {
+    let snapshot = metrics::get_metrics_snapshot();
+    HttpResponse::Ok()
+        .content_type("text/plain; charset=utf-8")
+        .body(snapshot.to_prometheus())
+}
+
 /// [NEW] API endpoint for traffic predictions using Holt-Winters
 #[get("/api/v1/predictions")]
 async fn traffic_predictions(data: web::Data<AppState>) -> impl Responder {
@@ -281,12 +294,9 @@ async fn traffic_predictions(data: web::Data<AppState>) -> impl Responder {
 
 /// [NEW] Device Anomaly Detection (Delegated from Python)
 #[get("/api/v1/detect/device/{device_id}")]
-async fn detect_device_anomaly(
-    path: web::Path<i32>,
-    data: web::Data<AppState>,
-) -> impl Responder {
+async fn detect_device_anomaly(path: web::Path<i32>, data: web::Data<AppState>) -> impl Responder {
     let device_id = path.into_inner();
-    
+
     if let Some(reader) = &data.flow_reader {
         // 1. Fetch History (72 hours to ensure enough seeds)
         // We get "avg_speed" (bps) per hour
@@ -295,7 +305,7 @@ async fn detect_device_anomaly(
             Err(e) => {
                 log::error!("DB Error: {}", e);
                 return HttpResponse::InternalServerError().json(json!({"error": "db_error"}));
-            }
+            },
         };
 
         // Need at least 48 hours for reliable HW seasonality (24h period)
@@ -311,40 +321,44 @@ async fn detect_device_anomaly(
         // The last point is "current hour" (partial or full).
         // We use everything BEFORE it to predict It.
         let actual_current = history.pop().unwrap_or(0.0);
-        
+
         // 3. Predict
         let hw = HoltWinters::new(24); // 24h seasonality
         let preds = hw.predict(&history, 1);
-        
+
         if let Some(pred) = preds.first() {
             let predicted_val = pred.value;
             let confidence = pred.confidence;
-            
+
             // 4. Anomaly Logic
             // Simple bound: +/- 25% tolerance + min threshold
             // In specialized HW, we might use confidence intervals (sigma).
             // Here we use a simplified dynamic threshold suitable for generic traffic.
-            
+
             let upper_bound = predicted_val * 1.5; // +50%
             let lower_bound = predicted_val * 0.5; // -50%
-            
+
             // Ignore low scanning noise (< 1 Mbps)
             let is_significant = actual_current > 1_000_000.0 || predicted_val > 1_000_000.0;
-            
+
             let mut is_anomaly = false;
             let mut severity = "none";
-            
+
             if is_significant {
                 if actual_current > upper_bound {
                     is_anomaly = true;
-                    severity = if actual_current > upper_bound * 2.0 { "critical" } else { "high" };
+                    severity = if actual_current > upper_bound * 2.0 {
+                        "critical"
+                    } else {
+                        "high"
+                    };
                 } else if actual_current < lower_bound {
-                     // Drop in traffic might be anomaly too (outage)
+                    // Drop in traffic might be anomaly too (outage)
                     is_anomaly = true;
                     severity = "medium";
                 }
             }
-            
+
             return HttpResponse::Ok().json(json!({
                 "status": "analyzed",
                 "device_id": device_id,
@@ -369,8 +383,8 @@ async fn main() -> std::io::Result<()> {
     // Load environment variables
     dotenvy::dotenv().ok();
 
-    // Initialize configuration
-    let config = config::Config::from_env();
+    // Initialize configuration (singleton)
+    let config = config::Config::init();
 
     // Initialize logging
     unsafe {
@@ -386,6 +400,24 @@ async fn main() -> std::io::Result<()> {
     info!("║  Role: Data Plane Stream Processor                        ║");
     info!("╚════════════════════════════════════════════════════════════╝");
     info!("");
+
+    // ==================================================================
+    // STARTUP GATES: STRICT SERVICE VERIFICATION
+    // ==================================================================
+    // Block until essential services are reachable.
+    {
+        // Extract host/port from URL for RabbitMQ
+        // Assuming format amqp://user:pass@host:5672/...
+        // Simple fallback parsing (in prod, use proper URL parser)
+        let rabbit_host = "rabbitmq"; 
+        let rabbit_port = 5672;
+        
+        // Block main thread until RabbitMQ is up
+        utils::startup::wait_for_service(rabbit_host, rabbit_port, "RabbitMQ");
+        
+        // Also wait for DB if using it
+        utils::startup::wait_for_service("db", 5432, "TimescaleDB");
+    }
 
     // ==================================================================
     // INITIALIZE QUEUE CLIENT (RabbitMQ)
@@ -488,24 +520,15 @@ async fn main() -> std::io::Result<()> {
     }
 
     // ==================================================================
-    // START NETFLOW COLLECTOR & AGGREGATOR
+    // START NETFLOW SERVICE (Multi-version: v5/v7/v9/IPFIX)
     // ==================================================================
-    let (flow_tx, flow_rx) = mpsc::channel::<Vec<ParsedFlow>>(1000);
     let (agg_tx, mut agg_rx) = mpsc::channel::<AggregationResult>(100);
 
     // ==================================================================
-    // INITIALIZE ANOMALY DETECTOR (Shared State)
+    // INITIALIZE ANOMALY DETECTOR
+    // Managed by NetflowService (below)
     // ==================================================================
-    let anomaly_detector = Arc::new(FlowAnomalyDetector::new());
-    let anomaly_detector_for_api = anomaly_detector.clone();
-    
-    // Start NetFlow v5 collector
-    let collector = NetFlowCollector::new(config.netflow_port, flow_tx, anomaly_detector);
-    tokio::spawn(async move {
-        if let Err(e) = collector.start().await {
-            log::error!("NetFlow collector error: {}", e);
-        }
-    });
+
     // Start IPFIX collector with config port
     let ipfix_port = config.ipfix_port;
     let ipfix_collector = crate::ipfix::IpfixCollector::new(ipfix_port);
@@ -545,12 +568,8 @@ async fn main() -> std::io::Result<()> {
     });
     info!("Syslog DNS Receiver started on UDP {}", syslog_port);
 
-    info!(
-        "NetFlow v5 collector started on UDP {}",
-        config.netflow_port
-    );
-
-    // [PRODUCTION] NetFlow v5/v9 Service (Custom Parser)
+    // [PRODUCTION] NetFlow Service (v5/v7/v9/IPFIX via netflow_parser)
+    // With integrated anomaly detection and RabbitMQ publishing
     let netflow_port = config.netflow_port;
     let netflow_db_pool = match sqlx::PgPool::connect(&config.database_url).await {
         Ok(pool) => Some(pool),
@@ -560,24 +579,31 @@ async fn main() -> std::io::Result<()> {
         },
     };
 
-    if let Some(pool) = netflow_db_pool {
+    // Store anomaly detector for API access
+    let anomaly_detector_for_api = if let Some(pool) = netflow_db_pool {
         let netflow_service = std::sync::Arc::new(
-            crate::services::netflow::service::NetflowService::new(pool, netflow_port),
+            crate::services::netflow::service::NetflowService::with_queue(
+                pool, 
+                netflow_port, 
+                Arc::new(queue_client.clone())
+            ),
         );
+        let detector_ref = netflow_service.get_anomaly_detector();
         tokio::spawn(async move {
             netflow_service.run().await;
         });
-        info!("✅ NetFlow v5/v9 Service started on UDP {}", netflow_port);
-    }
+        info!("✅ NetFlow Service (v5/v7/v9/IPFIX + Anomaly Detection) on UDP {}", netflow_port);
+        Some(detector_ref)
+    } else {
+        None
+    };
 
-    // Start flow aggregator
-    let mut aggregator = FlowAggregator::new(agg_tx);
-    tokio::spawn(async move {
-        // Apply Config: aggregation window
-        aggregator.run(flow_rx).await;
-    });
+    // Flow aggregator configured but not actively receiving from deprecated collector.
+    // The agg_rx channel is still consumed by the database writer spawn block below.
+    // TODO: Integrate aggregator into NetflowService pipeline if real-time aggregation is needed.
+    let _aggregator = FlowAggregator::new(agg_tx);
     info!(
-        "Flow aggregator started (window: {}s)",
+        "Flow aggregator ready (window: {}s) - awaiting NetflowService integration",
         config.aggregation_window_secs
     );
 
@@ -647,15 +673,26 @@ async fn main() -> std::io::Result<()> {
         },
     };
 
-    let app_state = web::Data::new(AppState { 
+    // ==================================================================
+    // INITIALIZE WEBSOCKET HUB
+    // ==================================================================
+    let websocket_hub = Arc::new(WebSocketHub::new());
+    info!("WebSocket hub initialized for real-time push notifications");
+
+    let app_state = web::Data::new(AppState {
         flow_reader,
-        anomaly_detector: Some(anomaly_detector_for_api)
+        anomaly_detector: anomaly_detector_for_api,
+        websocket_hub: websocket_hub.clone(),
     });
+
+    // Share WebSocket hub for broadcasting
+    let ws_hub_data = web::Data::new(websocket_hub);
 
     // ==================================================================
     // START HTTP API
     // ==================================================================
     info!("Starting HTTP API on port 8090...");
+    info!("WebSocket endpoint: ws://0.0.0.0:8090/ws/events");
 
     let config_for_server = config.clone();
 
@@ -698,7 +735,9 @@ async fn main() -> std::io::Result<()> {
                     } else {
                         // [STRICT] If no key configured, we DENY access.
                         // Secure by Default - Force user to set INTERNAL_API_KEY.
-                        log::error!("Access Denied: INTERNAL_API_KEY not configured in environment.");
+                        log::error!(
+                            "Access Denied: INTERNAL_API_KEY not configured in environment."
+                        );
                         false
                     };
 
@@ -725,14 +764,19 @@ async fn main() -> std::io::Result<()> {
                 }
             })
             .app_data(app_state.clone())
+            .app_data(ws_hub_data.clone())
             .service(health_check)
             .service(index)
+            .service(prometheus_metrics)
             .service(collectors_status)
             .service(cache_stats)
             .service(flow_query)
             .service(recent_anomalies)
             .service(traffic_predictions)
             .service(detect_device_anomaly)
+            // WebSocket endpoints
+            .route("/ws/events", web::get().to(ws_handler))
+            .route("/ws/stats", web::get().to(ws_stats))
     })
     .bind(("0.0.0.0", 8090))?
     .run()

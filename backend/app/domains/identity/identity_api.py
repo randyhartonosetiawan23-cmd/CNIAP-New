@@ -21,6 +21,7 @@ from app.domains.identity.schemas.auth_flow_schema import (
     PasswordResetExpiredRequest,
 )
 from app.domains.identity.schemas.mfa_schema import (
+    MFADisableRequest,
     MFAEnableRequest,
     MFARecoveryCodesResponse,
     MFASetupResponse,
@@ -130,7 +131,9 @@ async def get_current_user_profile(
     current_user: CurrentUserGeneral,
 ) -> LoginResponse:
     """Get current user profile."""
-    return LoginResponse(access_token="", user=current_user, token_type="bearer")  # nosec B106
+    return LoginResponse(
+        access_token="", user=current_user, token_type="bearer"
+    )  # nosec B106
 
 
 @router.post("/logout")
@@ -550,3 +553,69 @@ async def generate_recovery_codes(
     await session.commit()
 
     return MFARecoveryCodesResponse(recovery_codes=plain_codes)
+
+
+@router.delete("/mfa")
+async def mfa_disable(
+    request: Request,
+    current_user: CurrentUserGeneral,
+    session: deps.SessionDep,
+    body: MFADisableRequest,
+) -> dict[str, Any]:
+    """
+    Disable MFA for Current User.
+
+    [SECURITY] Requirements (OWASP ASVS 2.8.4):
+    - Requires re-verification via TOTP code OR recovery code
+    - Invalidates all existing sessions (Zero Trust)
+    - Logged in audit trail
+
+    [ZERO TRUST] After successful MFA disable:
+    - All tokens are invalidated via token_version increment
+    - User must re-authenticate
+
+    HTTP 400: If MFA not enabled or verification fails
+    HTTP 200: Success with logout_required=True
+    """
+    ip_address = get_client_ip(request)
+
+    if not current_user.mfa_enabled:
+        raise HTTPException(status_code=400, detail="MFA is not enabled")
+
+    success = await mfa_service.disable_mfa(
+        session, current_user, body.verification_code
+    )
+
+    if not success:
+        await auth_service.log_audit(
+            session,
+            user_id=current_user.id,
+            username=current_user.username,
+            action="MFA_DISABLE_FAILED",
+            ip_address=ip_address,
+            success=False,
+            severity="warning",
+        )
+        await session.commit()
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid verification code. Please use your TOTP code or a recovery code.",
+        )
+
+    # Log successful MFA disable
+    await auth_service.log_audit(
+        session,
+        user_id=current_user.id,
+        username=current_user.username,
+        action="MFA_DISABLED",
+        ip_address=ip_address,
+        success=True,
+        severity="info",
+    )
+    await session.commit()
+
+    return {
+        "success": True,
+        "message": "MFA has been disabled. All sessions have been invalidated.",
+        "logout_required": True,
+    }

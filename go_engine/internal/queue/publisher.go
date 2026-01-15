@@ -138,6 +138,44 @@ func (p *Publisher) PublishResult(ctx context.Context, resultQueue string, taskI
 	return p.Publish(ctx, resultQueue, "GoEngineResult", payload, taskID)
 }
 
+// PublishRaw publishes raw JSON bytes to a specific exchange and routing key
+// Used for accounting records that don't need envelope wrapping
+func (p *Publisher) PublishRaw(ctx context.Context, exchange string, routingKey string, body []byte) error {
+	// Create publishing context with timeout
+	pubCtx, cancel := context.WithTimeout(ctx, publishTimeout)
+	defer cancel()
+
+	messageID := uuid.New().String()
+
+	// Publish with confirms
+	confirm, err := p.ch.PublishWithDeferredConfirmWithContext(
+		pubCtx,
+		exchange,   // exchange
+		routingKey, // routing key
+		false,      // mandatory
+		false,      // immediate
+		amqp.Publishing{
+			ContentType:     "application/json",
+			ContentEncoding: "utf-8",
+			DeliveryMode:    amqp.Persistent,
+			MessageId:       messageID,
+			Timestamp:       time.Now(),
+			Body:            body,
+		},
+	)
+	if err != nil {
+		return fmt.Errorf("failed to publish raw: %w", err)
+	}
+
+	// Wait for confirm
+	if !confirm.Wait() {
+		return fmt.Errorf("message not confirmed by broker")
+	}
+
+	log.Printf("[publisher] Published raw message %s to %s/%s", messageID, exchange, routingKey)
+	return nil
+}
+
 // Close closes the publisher channel
 func (p *Publisher) Close() error {
 	if p.ch != nil && !p.ch.IsClosed() {

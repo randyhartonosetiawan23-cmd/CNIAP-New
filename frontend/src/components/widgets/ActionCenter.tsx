@@ -93,7 +93,7 @@ const ActionItemCard = memo(function ActionItemCard({
 function ActionCenterComponent({ actions, onExecute, onDismiss }: ActionCenterProps) {
     if (actions.length === 0) {
         return (
-            <GlassCard className="p-6 flex flex-col items-center justify-center text-center h-full min-h-[200px]">
+            <GlassCard className="p-6 flex flex-col items-center justify-center text-center h-full min-h-50">
                 <div className="p-3 rounded-full bg-emerald-500/10 mb-3">
                     <Check className="w-6 h-6 text-emerald-400" />
                 </div>

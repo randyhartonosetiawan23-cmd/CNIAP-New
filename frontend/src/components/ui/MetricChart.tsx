@@ -13,6 +13,7 @@ import {
     YAxis,
 } from "recharts";
 import { GlassCard } from "./GlassCard";
+import { EmptyState } from "./EmptyState";
 
 // =============================================================================
 // TYPES
@@ -220,11 +221,14 @@ export function MetricChart({
                     </ResponsiveContainer>
                 </div>
             ) : (
-                <div
-                    className="flex items-center justify-center text-foreground-muted"
-                    style={{ height }}
-                >
-                    No data available
+                <div style={{ height }} className="flex items-center justify-center">
+                    <EmptyState
+                        type="no-data"
+                        title="No Metric Data"
+                        description="No metrics gathered for this period."
+                        hint="Check Zabbix agent status."
+                        className="p-0"
+                    />
                 </div>
             )}
 

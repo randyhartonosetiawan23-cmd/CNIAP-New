@@ -7,7 +7,7 @@ Tests for the scheduled PII cleanup functionality.
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from app.domains.analytics.models.analytics_model import UserSessionEvent
+from app.domains.analytics.models.event_models import UserSessionEvent
 
 
 class TestPrivacyCleanupTask:

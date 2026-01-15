@@ -1,0 +1,161 @@
+import asyncio
+import json
+from datetime import UTC, datetime
+
+import aio_pika
+from structlog import get_logger
+
+from app.core.config import settings
+from app.core.db import get_async_session
+from app.domains.ai.models.ai_core_models import AnomalyEvent
+from app.domains.ai.schemas import AnomalySeverity
+from app.domains.analytics.services.forensic_engine import (
+    AnomalyType,
+    ForensicContext,
+    ForensicIntelligenceEngine,
+)
+
+logger = get_logger("ai.consumer")
+
+class AnomalyConsumer:
+    """
+    Consumes anomalies from RabbitMQ (pushed by Rust Engine)
+    and processes them via Forensic Engine for persistence/action.
+    """
+
+    def __init__(self):
+        self.url = settings.rabbitmq_url
+        self._connection: aio_pika.RobustConnection | None = None
+        self._channel: aio_pika.RobustChannel | None = None
+        self.queue_name = "ai_anomaly_processor"
+        self.exchange_name = "campus.events"
+        self.routing_key = "rust.anomaly.detected"
+        self._is_running = False
+        self._consume_task = None
+        self.forensic_engine = ForensicIntelligenceEngine()
+
+    async def start(self):
+        """Start the background consumer."""
+        if self._is_running:
+            return
+
+        self._is_running = True
+        self._consume_task = asyncio.create_task(self._consume_loop())
+        logger.info("anomaly_consumer.started")
+
+    async def stop(self):
+        """Stop the background consumer."""
+        self._is_running = False
+        if self._connection:
+            await self._connection.close()
+        if self._consume_task:
+            self._consume_task.cancel()
+            try:
+                await self._consume_task
+            except asyncio.CancelledError:
+                pass
+        logger.info("anomaly_consumer.stopped")
+
+    async def _consume_loop(self):
+        """Main consumption loop with reconnection logic."""
+        while self._is_running:
+            try:
+                connection = await aio_pika.connect_robust(self.url)
+                async with connection:
+                    channel = await connection.channel()
+
+                    # Declare exchange (idempotent)
+                    exchange = await channel.declare_exchange(
+                        self.exchange_name,
+                        type=aio_pika.ExchangeType.TOPIC,
+                        durable=True
+                    )
+
+                    # Declare queue
+                    queue = await channel.declare_queue(
+                        self.queue_name,
+                        durable=True
+                    )
+
+                    # Bind queue
+                    await queue.bind(exchange, routing_key=self.routing_key)
+
+                    logger.info("anomaly_consumer.listening", queue=self.queue_name)
+
+                    # Process messages
+                    async with queue.iterator() as queue_iter:
+                        async for message in queue_iter:
+                            async with message.process():
+                                await self._process_message(message.body)
+
+            except asyncio.CancelledError:
+                break
+            except Exception as e:
+                logger.error("anomaly_consumer.error", error=str(e))
+                await asyncio.sleep(5)  # Backoff before reconnect
+
+    async def _process_message(self, body: bytes):
+        """Process a single anomaly message."""
+        try:
+            payload = json.loads(body)
+            logger.info("anomaly_consumer.received", payload=payload)
+
+            # 1. Map to ForensicContext
+            # Payload format from Rust:
+            # { "anomaly_type": "...", "src_ip": "...", "description": "...", "severity": int, ... }
+
+            anomaly_type_str = payload.get("anomaly_type", "Unknown")
+            # Map string to Enum (simple mapping)
+            atype = AnomalyType.GENERIC
+            if "Scan" in anomaly_type_str: atype = AnomalyType.PORT_SCAN
+            elif "Burst" in anomaly_type_str: atype = AnomalyType.TRAFFIC_SPIKE
+            elif "Brute" in anomaly_type_str: atype = AnomalyType.BRUTE_FORCE
+
+            ctx = ForensicContext(
+                incident_id=payload.get("event_id"), # Use Rust ID if available
+                username="System",
+                ip_address=payload.get("src_ip", "unknown"),
+                anomaly_type=atype,
+                activity_count=1,
+                data_volume_mb=float(payload.get("bytes", 0)) / 1_000_000,
+                timestamp=datetime.now(UTC)
+            )
+
+            # 2. Analyze (Get Logic + Narrative)
+            report = self.forensic_engine.analyze(ctx)
+
+            # 3. Persist to Postgres
+            async with get_async_session() as session:
+                event = AnomalyEvent(
+                    id=report.incident_id,
+                    timestamp=report.timestamp,
+                    type=anomaly_type_str, # Store raw Rust type
+                    severity=self._map_severity(report.severity.level.value),
+                    description=payload.get("description", report.summary),
+                    affected_entity=payload.get("src_ip", "unknown"),
+                    confidence_score=report.severity.confidence,
+                    narrative_report=report.narrative,
+                    source="rust_engine",
+                    raw_event_id=payload.get("event_id"),
+                    # Future: action_taken=...
+                )
+                session.add(event)
+                await session.commit()
+
+                logger.info("anomaly_consumer.persisted", id=str(event.id))
+
+                # 4. Execute Automated Actions (Policy Engine Integration)
+                from app.domains.ai.services.action_executor import action_executor
+                executed_count = await action_executor.execute_actions(report.actions, session)
+                logger.info("anomaly_consumer.actions_executed", count=executed_count)
+
+        except Exception as e:
+            logger.exception("anomaly_consumer.process_failed", error=str(e))
+
+    def _map_severity(self, level: str) -> AnomalySeverity:
+        try:
+            return AnomalySeverity(level)
+        except:
+            return AnomalySeverity.MEDIUM
+
+anomaly_consumer = AnomalyConsumer()

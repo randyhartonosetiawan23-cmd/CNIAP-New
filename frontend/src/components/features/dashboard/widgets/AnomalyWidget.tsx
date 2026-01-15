@@ -109,7 +109,7 @@ export default function AnomalyWidget(_props: EnterpriseWidgetProps) {
                     value: data.total,
                     isPositive: !hasAnomalies
                 }}
-                className="flex-shrink-0"
+                className="shrink-0"
             />
 
             {hasAnomalies && (
@@ -130,7 +130,7 @@ export default function AnomalyWidget(_props: EnterpriseWidgetProps) {
                                                 {styles.icon}
                                                 <span className="font-medium truncate">{a.username}</span>
                                             </div>
-                                            <div className="flex items-center gap-2 flex-shrink-0">
+                                            <div className="flex items-center gap-2 shrink-0">
                                                 <span className={`font-mono ${styles.text} text-[10px] uppercase`}>{a.severity}</span>
                                                 <span className="text-foreground-muted font-mono">Z:{a.z_score.toFixed(1)}</span>
                                             </div>
@@ -154,7 +154,7 @@ export default function AnomalyWidget(_props: EnterpriseWidgetProps) {
                                                 {styles.icon}
                                                 <span className="font-medium truncate">{a.device_name}</span>
                                             </div>
-                                            <div className="flex items-center gap-2 flex-shrink-0">
+                                            <div className="flex items-center gap-2 shrink-0">
                                                 <span className={`font-mono ${styles.text} text-[10px] uppercase`}>{a.severity}</span>
                                                 <span className="text-foreground-muted font-mono">↓{a.z_score_download.toFixed(1)}</span>
                                             </div>

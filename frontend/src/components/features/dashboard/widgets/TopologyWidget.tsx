@@ -20,10 +20,13 @@ import "reactflow/dist/style.css";
 import dagre from 'dagre';
 import type { Edge, Node } from 'reactflow';
 
+// Type for nodes before position assignment
+type NodeWithoutPosition = Omit<Node, 'position'> & { position?: Node['position'] };
+
 const dagreGraph = new dagre.graphlib.Graph();
 dagreGraph.setDefaultEdgeLabel(() => ({}));
 
-const getLayoutedElements = (nodes: Node[], edges: Edge[], direction = 'TB') => {
+const getLayoutedElements = (nodes: NodeWithoutPosition[], edges: Edge[], direction = 'TB') => {
     dagreGraph.setGraph({ rankdir: direction });
 
     nodes.forEach((node) => {
@@ -36,7 +39,7 @@ const getLayoutedElements = (nodes: Node[], edges: Edge[], direction = 'TB') => 
 
     dagre.layout(dagreGraph);
 
-    const layoutedNodes = nodes.map((node) => {
+    const layoutedNodes: Node[] = nodes.map((node) => {
         const nodeWithPosition = dagreGraph.node(node.id);
 
         // Offset to center
@@ -130,7 +133,7 @@ export default function TopologyWidget({ definition, context, onInteraction }: E
             lastUpdated={new Date()}
             className="h-full w-full"
         >
-            <div className="h-full w-full min-h-[300px] bg-slate-50/50 dark:bg-slate-900/50 rounded-lg">
+            <div className="h-full w-full min-h-75 bg-slate-50/50 dark:bg-slate-900/50 rounded-lg">
                 <ReactFlow
                     nodes={nodes}
                     edges={edges}

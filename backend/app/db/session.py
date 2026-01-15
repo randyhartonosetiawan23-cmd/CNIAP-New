@@ -168,8 +168,8 @@ try:
     else:
         # [PROD] Set pool size for default AsyncAdaptedQueuePool
         # [PERF] Increased pool size for high concurrency (Enterprise)
-        engine_kwargs["pool_size"] = 20  # Default 20 connections per worker
-        engine_kwargs["max_overflow"] = 20  # Allow burst up to 40 total
+        engine_kwargs["pool_size"] = POOL_SIZE
+        engine_kwargs["max_overflow"] = MAX_OVERFLOW
         engine_kwargs["pool_pre_ping"] = POOL_PRE_PING
         engine_kwargs["pool_recycle"] = POOL_RECYCLE
         engine_kwargs["pool_timeout"] = POOL_TIMEOUT

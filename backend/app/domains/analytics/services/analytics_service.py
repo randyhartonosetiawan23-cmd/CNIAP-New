@@ -19,7 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
 from structlog import get_logger
 
-from app.domains.analytics.models.analytics_model import LogSeverity, UserSessionEvent
+from app.domains.analytics.models.event_models import LogSeverity, UserSessionEvent
 
 logger = get_logger("service.analytics")
 
@@ -243,7 +243,7 @@ class AnalyticsService:
         """
         from sqlalchemy import func
 
-        from app.domains.analytics.models.analytics_models import (
+        from app.domains.analytics.models.aggregation_models import (
             AnalyticsDailyUsage,
             AnalyticsHourlyUsage,
         )
@@ -739,7 +739,9 @@ class AnalyticsService:
         Trigger anomaly detection for traffic spikes.
         (Wrapper around AnomalyService)
         """
-        from app.domains.ai.services.anomaly_service import ai_anomaly_service as anomaly_service
+        from app.domains.ai.services.anomaly_service import (
+            ai_anomaly_service as anomaly_service,
+        )
 
         return await anomaly_service.detect_traffic_anomalies(
             session,

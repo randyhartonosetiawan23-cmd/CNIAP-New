@@ -4,6 +4,9 @@
 //! [OWASP A09:2021] Security Logging - All anomalies are logged and forwarded.
 //! [ZERO TRUST] Continuous verification - all traffic patterns are analyzed.
 //!
+//! ## Status
+//! Reserved for future integration with NetflowService real-time pipeline.
+//!
 //! ## Architecture Role
 //!
 //! This module acts as the "Sensory System" of CNIAP - detecting threats
@@ -37,10 +40,9 @@
 //!                                    ↓
 //!                         Python ai.anomaly_service
 //!                                    ↓
-//!                         Dashboard + Notifications
 //! ```
 
-use crate::netflow::collector::ParsedFlow;
+use crate::models::ParsedFlow;
 use chrono::Timelike;
 use log::warn;
 use serde::Serialize;
@@ -754,5 +756,51 @@ mod tests {
 
         let anomalies = detector.check_flow(&flow);
         assert!(anomalies.is_empty());
+    }
+
+    #[test]
+    fn test_port_anomaly_detection() {
+        let detector = FlowAnomalyDetector::new();
+        // High port (22222) with large traffic (15MB)
+        let flow = create_test_flow(15_000_000, 22222, 6); 
+
+        let anomalies = detector.check_flow(&flow);
+        let port_anomaly = anomalies.iter().find(|a| a.anomaly_type == AnomalyType::PortAnomaly);
+        
+        assert!(port_anomaly.is_some(), "Should detect large traffic on high port");
+        assert_eq!(port_anomaly.unwrap().dst_port, 22222);
+    }
+
+    #[test]
+    fn test_protocol_anomaly_detection() {
+        let detector = FlowAnomalyDetector::new();
+        // GRE Protocol (47)
+        let flow = create_test_flow(1_000, 443, 47);
+
+        let anomalies = detector.check_flow(&flow);
+        let proto_anomaly = anomalies.iter().find(|a| a.anomaly_type == AnomalyType::ProtocolAnomaly);
+        
+        assert!(proto_anomaly.is_some(), "Should detect suspicious protocol (GRE)");
+        assert_eq!(proto_anomaly.unwrap().protocol, 47);
+    }
+
+    #[test]
+    fn test_scan_pattern_detection() {
+        let detector = FlowAnomalyDetector::new();
+        // Simulate scan: Single IP hitting 51 different ports/destinations
+        // The detector tracks by Source IP -> Count of unique flows (check_scan_pattern impl seems to just count packets/entries?)
+        // Let's check impl: `scan_tracker` maps src_ip -> (count, timestamp). 
+        // Logic: `entry.0 += 1`. If `entry.0 > 50` -> Scan.
+        
+        let mut last_anomalies = Vec::new();
+        for i in 0..55 {
+            let mut flow = create_test_flow(100, 80, 6);
+            flow.dst_port = 1000 + i as u16; // Different port to simulate scan intent logic (though tracker just counts flows)
+            last_anomalies = detector.check_flow(&flow);
+        }
+
+        let scan_anomaly = last_anomalies.iter().find(|a| a.anomaly_type == AnomalyType::ScanPattern);
+        assert!(scan_anomaly.is_some(), "Should detect scan pattern after 50 connections");
+        assert!(scan_anomaly.unwrap().description.contains("connections"), "Description should mention connections count");
     }
 }

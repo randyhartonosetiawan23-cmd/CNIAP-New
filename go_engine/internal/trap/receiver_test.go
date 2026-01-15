@@ -97,11 +97,12 @@ func TestOidToTrapName(t *testing.T) {
 }
 
 func TestTrapEvent_Struct(t *testing.T) {
+	now := time.Now()
 	event := TrapEvent{
 		SourceIP:   "192.168.1.1",
 		TrapType:   "linkDown",
 		Enterprise: "1.3.6.1.4.1.9",
-		Timestamp:  time.Now(),
+		Timestamp:  now,
 		Variables: map[string]string{
 			"ifIndex":  "1",
 			"ifDescr":  "GigabitEthernet0/1",
@@ -111,14 +112,27 @@ func TestTrapEvent_Struct(t *testing.T) {
 		AgentAddress: "192.168.1.1",
 	}
 
+	// Validate all struct fields are correctly assigned
 	if event.SourceIP != "192.168.1.1" {
 		t.Errorf("Unexpected SourceIP: %s", event.SourceIP)
 	}
 	if event.TrapType != "linkDown" {
 		t.Errorf("Unexpected TrapType: %s", event.TrapType)
 	}
+	if event.Enterprise != "1.3.6.1.4.1.9" {
+		t.Errorf("Unexpected Enterprise: %s", event.Enterprise)
+	}
+	if !event.Timestamp.Equal(now) {
+		t.Errorf("Unexpected Timestamp: %v", event.Timestamp)
+	}
 	if len(event.Variables) != 3 {
 		t.Errorf("Expected 3 variables, got %d", len(event.Variables))
+	}
+	if event.Community != "public" {
+		t.Errorf("Unexpected Community: %s", event.Community)
+	}
+	if event.AgentAddress != "192.168.1.1" {
+		t.Errorf("Unexpected AgentAddress: %s", event.AgentAddress)
 	}
 }
 
@@ -134,11 +148,18 @@ func TestReceiverConfig_Struct(t *testing.T) {
 		},
 	}
 
+	// Validate all config fields are correctly assigned
 	if cfg.Port != 162 {
 		t.Error("Port mismatch")
 	}
 	if cfg.RateLimit != 50 {
 		t.Error("RateLimit mismatch")
+	}
+	if len(cfg.AllowedSources) != 1 || cfg.AllowedSources[0] != "10.0.0.0/8" {
+		t.Error("AllowedSources mismatch")
+	}
+	if cfg.Community != "secure" {
+		t.Error("Community mismatch")
 	}
 
 	// Test handler

@@ -9,10 +9,11 @@
 from app.domains.academic.models import academic, graduate_model, organization, profile
 
 # Analytics Domain (26+ tables)
+from app.domains.ai.models.ai_core_models import AnomalyEvent
 from app.domains.analytics.models import (
     analytics_meta_model,
-    analytics_model,
     dashboard_model,
+    event_models,
 )
 
 # Automation & Config
@@ -22,7 +23,7 @@ from app.domains.automation.models import automation_model, escalation_model
 from app.domains.billing.models import billing, payment
 
 # Config Domain
-from app.domains.config import models as config_models
+from app.domains.config.models import config_models
 
 # Hotspot Domain
 from app.domains.hotspot.models import hotspot_models as hotspot
@@ -52,44 +53,38 @@ from app.domains.radius import models as radius_models
 from app.domains.security.models import consent_model
 
 # Topology Domain
-from app.domains.topology.models import device_access_model, location_model, topology
+from app.domains.topology.models import (
+    credential_model,
+    device_access_model,
+    location_model,
+    topology,
+)
 
 # [LINTING] F401: Mark all imports as intentional re-exports for Alembic
 __all__ = [
-    # Academic
+    "AnomalyEvent",
     "academic",
-    # Analytics
     "analytics_meta_model",
-    "analytics_model",
-    # Observability
     "audit_model",
-    # Automation
     "automation_model",
-    # Billing
     "billing",
-    # Config
     "config_models",
-    # Security
     "consent_model",
+    "credential_model",
     "dashboard_model",
-    # Topology
     "device_access_model",
     "escalation_model",
+    "event_models",
     "graduate_model",
-    # Hotspot
     "hotspot",
-    # IPAM
     "ipam",
     "location_model",
     "monitoring_model",
     "organization",
-    # Identity
     "password_model",
     "payment",
-    # Policy
     "policy_model",
     "profile",
-    # Radius
     "radius_models",
     "role_model",
     "session_model",

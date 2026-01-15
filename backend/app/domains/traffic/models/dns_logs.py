@@ -17,7 +17,7 @@ from sqlalchemy import (
 from sqlmodel import Field, SQLModel
 
 
-def utcnow():
+def utcnow() -> datetime:
     """Helper for default factory."""
     from datetime import UTC
 

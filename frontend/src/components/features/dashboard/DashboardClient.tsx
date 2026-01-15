@@ -136,7 +136,7 @@ export const DashboardClient = () => {
                         />
                     </div>
 
-                    <div className="min-h-[600px] relative">
+                    <div className="min-h-150 relative">
                         {/* Grid Component will consume DrillDownContext internally */}
                         <DashboardGrid />
                     </div>

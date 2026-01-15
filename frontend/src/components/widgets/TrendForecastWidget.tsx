@@ -22,7 +22,7 @@ export function TrendForecastWidget({ className = "" }: { className?: string }) 
     useEffect(() => {
         const fetchForecast = async () => {
             try {
-                const response = await apiFetch<ForecastMetric[]>("/api/v1/ai/forecast/growth");
+                const response = await apiFetch<ForecastMetric[]>("/ai/forecast/growth");
                 setMetrics(response);
             } catch (err) {
                 console.error(err);

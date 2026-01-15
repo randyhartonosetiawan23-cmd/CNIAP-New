@@ -67,11 +67,17 @@ try:
             settings.REDIS_MASTER_NAME,
             sentinel_nodes,
             db=1,
-            password=settings.REDIS_PASSWORD.get_secret_value() if settings.REDIS_PASSWORD else None,
+            password=(
+                settings.REDIS_PASSWORD.get_secret_value()
+                if settings.REDIS_PASSWORD
+                else None
+            ),
             decode_responses=True,
         )
+        # Build a sentinel URL for RedisAsyncResultBackend
+        sentinel_url = f"redis+sentinel://{sentinel_nodes[0][0]}:{sentinel_nodes[0][1]}/1?master={settings.REDIS_MASTER_NAME}"
         result_backend = RedisAsyncResultBackend(
-            connection_pool=pool,
+            redis_url=sentinel_url,
             result_ex_time=86400,
             keep_results=True,
         )
@@ -197,11 +203,10 @@ if settings.ENABLE_SCHEDULER:
         scheduler = None
 
 # ==============================================================================
-# LIFECYCLE HOOKS - DISABLED
+# LIFECYCLE MANAGEMENT
 # ==============================================================================
-# NOTE: on_broker_startup/shutdown not supported in taskiq-aio-pika >= 0.4.0
-# The broker handles connection lifecycle internally.
-# If you need startup/shutdown hooks, use FastAPI lifespan events instead.
+# NOTE: taskiq-aio-pika handles connection lifecycle internally.
+# For application startup/shutdown events, use FastAPI lifespan instead.
 
 
 # ==============================================================================
@@ -244,5 +249,10 @@ def create_task(
 # ==============================================================================
 # TASK IMPORTS
 # ==============================================================================
+# [AUDIT] Import semua tasks di sini untuk registration
+# * Example: from app.tasks import process_telemetry, sync_radius_sessions
+
+
+
 # [AUDIT] Import semua tasks di sini untuk registration
 # * Example: from app.tasks import process_telemetry, sync_radius_sessions

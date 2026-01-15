@@ -8,7 +8,7 @@ PASS = "DevAdmin@Cniap2025!"
 
 def verify():
     print(f"--- API VERIFICATION SCRIPT ---")
-    
+
     # 1. Health
     print(f"[1/2] Checking Health at {HEALTH_URL}...")
     try:
@@ -21,20 +21,20 @@ def verify():
     except Exception as e:
         print(f"      ❌ Connection Error: {e}")
         return False
-    
+
     # 2. Login
     payload = {
         "username": USER,
         "password": PASS
     }
-    
+
     print(f"[2/2] Attempting login to {URL}...")
     print(f"      User: {USER}")
-    
+
     try:
         r = requests.post(URL, json=payload, timeout=10)
         print(f"      Status: {r.status_code}")
-        
+
         if r.status_code == 200:
             data = r.json()
             token = data.get("access_token")
@@ -47,7 +47,7 @@ def verify():
         else:
             print(f"      ❌ FAILED! Response: {r.text}")
             return False
-            
+
     except Exception as e:
         print(f"      ❌ Login Connection Error: {e}")
         return False

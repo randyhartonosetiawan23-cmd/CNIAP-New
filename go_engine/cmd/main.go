@@ -49,6 +49,7 @@ import (
 	"github.com/randyhartonosetiawan23-cmd/campus-nms-go-engine/internal/xdp"
 	"github.com/randyhartonosetiawan23-cmd/campus-nms-go-engine/internal/zabbix"
 	"github.com/randyhartonosetiawan23-cmd/campus-nms-go-engine/internal/ztp"
+	"github.com/randyhartonosetiawan23-cmd/campus-nms-go-engine/internal/utils/startup"
 )
 
 const (
@@ -89,6 +90,13 @@ func main() {
 
 	// Load configuration
 	cfg := config.Load()
+
+	// ==================================================================
+	// STARTUP GATES: STRICT SERVICE VERIFICATION
+	// ==================================================================
+	// Block until infrastructure is ready using strict TCP probes.
+	startup.WaitForTCP("RabbitMQ", "rabbitmq:5672", 5*time.Minute)
+	startup.WaitForTCP("Redis", "redis:6379", 5*time.Minute)
 
 	// ==================================================================
 	// INITIALIZE QUEUE CONNECTION
@@ -202,7 +210,7 @@ func main() {
 	// ==================================================================
 	// START ZTP SERVICE (DHCP Layer)
 	// ==================================================================
-	ztpService := ztp.NewService(cacheClient, publisher)
+	ztpService := ztp.NewService(cacheClient, publisher, cfg)
 	go func() {
 		// Note: Requires CAP_NET_BIND_SERVICE or root for port 67
 		if err := ztpService.Start(ctx); err != nil {

@@ -27,15 +27,15 @@ func (c *Client) FetchActiveAlerts(ctx context.Context) ([]Alert, error) {
 	// NOTE: selectHosts is NOT a valid parameter for problem.get in Zabbix 7.0+
 	// Host information must be retrieved separately via event.get or trigger.get
 	params := map[string]interface{}{
-		"output":        "extend",
-		"selectTags":    "extend", // Get problem tags for context
-		"recent":        true,     // Include recently resolved (boolean, not string)
-		"sortfield":     []string{"eventid"},
-		"sortorder":     "DESC",
-		"limit":         1000,
-		"source":        0, // 0 = trigger-based problems only
-		"object":        0, // 0 = triggers
-		"suppressed":    false,
+		"output":     "extend",
+		"selectTags": "extend", // Get problem tags for context
+		"recent":     true,     // Include recently resolved (boolean, not string)
+		"sortfield":  []string{"eventid"},
+		"sortorder":  "DESC",
+		"limit":      1000,
+		"source":     0, // 0 = trigger-based problems only
+		"object":     0, // 0 = triggers
+		"suppressed": false,
 	}
 
 	result, err := c.GetProblems(params)

@@ -516,7 +516,7 @@ class NornirService:
     ) -> dict[str, Any]:
         """
         Dynamically provision a new device discovered via ZTP.
-        
+
         Since this device is not yet in the DB inventory, we create a
         temporary host in the Nornir inventory to run initial config.
         """

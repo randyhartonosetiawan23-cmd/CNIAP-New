@@ -1,0 +1,44 @@
+import { apiFetch } from '@/utils/api';
+
+export interface PlaybookRunRequest {
+    playbook: string;
+    extra_vars?: Record<string, any>;
+    limit?: string;
+    tags?: string[];
+    check_mode?: boolean;
+}
+
+export interface JobResponse {
+    job_id: string;
+    status: string;
+    message: string;
+    data?: any;
+}
+
+export const ansibleApi = {
+    getStatus: async () => {
+        return apiFetch<{ available: boolean; message: string }>('/ansible-local/status');
+    },
+
+    runPlaybook: async (request: PlaybookRunRequest) => {
+        return apiFetch<JobResponse>('/ansible-local/run', {
+            method: 'POST',
+            body: JSON.stringify(request)
+        });
+    },
+
+    upgradeFirmware: async (deviceName: string, version: string, preCheck: boolean = true) => {
+        return apiFetch<JobResponse>('/ansible-local/upgrade', {
+            method: 'POST',
+            body: JSON.stringify({
+                device_name: deviceName,
+                firmware_version: version,
+                pre_check: preCheck,
+                post_check: true
+            })
+        });
+    },
+
+    // For listing available playbooks (mocked or if endpoint existed) - we'll just allow typing for now
+    // or we could add a list endpoint if the backend supports it. Currently backend doesn't explicitly list files.
+};

@@ -110,6 +110,69 @@ POLICY_THROTTLE_ACTIVE = Gauge(
 
 
 # ==============================================================================
+# [H05-FIX] DEAD LETTER QUEUE (DLQ) METRICS
+# ==============================================================================
+
+DLQ_MESSAGES_TOTAL = Counter(
+    "policy_dlq_messages_total",
+    "Total messages sent to Dead Letter Queue",
+    ["queue", "reason"],  # Labels: original queue, failure reason
+)
+
+DLQ_MESSAGES_CURRENT = Gauge(
+    "policy_dlq_messages_current",
+    "Current number of messages in DLQ",
+    ["queue"],
+)
+
+DLQ_RETRIES_TOTAL = Counter(
+    "policy_dlq_retries_total",
+    "Total DLQ retry attempts",
+    ["queue", "status"],  # Labels: queue, status=success|failure
+)
+
+DLQ_MESSAGES_ACKNOWLEDGED = Counter(
+    "policy_dlq_acknowledged_total",
+    "Total DLQ messages manually acknowledged (removed without retry)",
+)
+
+DLQ_MAX_RETRIES_EXCEEDED = Counter(
+    "policy_dlq_max_retries_exceeded_total",
+    "Total messages that exceeded max retry attempts",
+    ["queue"],
+)
+
+
+# ==============================================================================
+# [L02-FIX] TASKIQ SCHEDULED TASK METRICS
+# ==============================================================================
+
+TASKIQ_TASKS_TOTAL = Counter(
+    "taskiq_tasks_total",
+    "Total TaskIQ tasks executed",
+    ["task_name", "status"],  # Labels: task name, status=success|failure|skipped
+)
+
+TASKIQ_TASK_DURATION = Histogram(
+    "taskiq_task_duration_seconds",
+    "TaskIQ task execution duration in seconds",
+    ["task_name"],
+    buckets=[0.1, 0.5, 1.0, 5.0, 10.0, 30.0, 60.0, 300.0, 600.0],
+)
+
+TASKIQ_TASKS_PENDING = Gauge(
+    "taskiq_tasks_pending",
+    "Number of pending TaskIQ tasks",
+)
+
+TASKIQ_RETRIES_TOTAL = Counter(
+    "taskiq_retries_total",
+    "Total TaskIQ task retries",
+    ["task_name"],
+)
+
+
+# ==============================================================================
 # HELPER FUNCTIONS
 # ==============================================================================
 
@@ -164,3 +227,68 @@ def update_active_rules(enforce: int, shadow: int, disabled: int) -> None:
 def record_rate_limited(source: str) -> None:
     """Record a rate-limited evaluation."""
     POLICY_RATE_LIMITED.labels(source=source).inc()
+
+
+# ==============================================================================
+# [H05-FIX] DLQ METRIC HELPERS
+# ==============================================================================
+
+
+def record_dlq_message(queue: str, reason: str) -> None:
+    """Record a message added to DLQ."""
+    DLQ_MESSAGES_TOTAL.labels(queue=queue, reason=reason).inc()
+
+
+def update_dlq_current(queue: str, count: int) -> None:
+    """Update current DLQ message count for a queue."""
+    DLQ_MESSAGES_CURRENT.labels(queue=queue).set(count)
+
+
+def record_dlq_retry(queue: str, success: bool) -> None:
+    """Record a DLQ retry attempt."""
+    DLQ_RETRIES_TOTAL.labels(
+        queue=queue,
+        status="success" if success else "failure",
+    ).inc()
+
+
+def record_dlq_acknowledged() -> None:
+    """Record a manually acknowledged DLQ message."""
+    DLQ_MESSAGES_ACKNOWLEDGED.inc()
+
+
+def record_dlq_max_retries(queue: str) -> None:
+    """Record when a message exceeds max retries."""
+    DLQ_MAX_RETRIES_EXCEEDED.labels(queue=queue).inc()
+
+
+# ==============================================================================
+# [L02-FIX] TASKIQ METRIC HELPERS
+# ==============================================================================
+
+
+def record_taskiq_execution(
+    task_name: str,
+    status: str,
+    duration: float,
+) -> None:
+    """
+    Record a TaskIQ task execution.
+
+    Args:
+        task_name: Name of the task
+        status: One of "success", "failure", "skipped"
+        duration: Execution time in seconds
+    """
+    TASKIQ_TASKS_TOTAL.labels(task_name=task_name, status=status).inc()
+    TASKIQ_TASK_DURATION.labels(task_name=task_name).observe(duration)
+
+
+def update_taskiq_pending(count: int) -> None:
+    """Update the count of pending TaskIQ tasks."""
+    TASKIQ_TASKS_PENDING.set(count)
+
+
+def record_taskiq_retry(task_name: str) -> None:
+    """Record a TaskIQ task retry."""
+    TASKIQ_RETRIES_TOTAL.labels(task_name=task_name).inc()

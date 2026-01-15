@@ -8,7 +8,7 @@ import { FeatureGuard } from '@/components/FeatureGuard';
 
 const NetworkMap = dynamic(() => import('@/components/features/map/NetworkMap'), {
     ssr: false,
-    loading: () => <div className="flex h-[600px] items-center justify-center"><Loader2 className="animate-spin text-primary" /></div>,
+    loading: () => <div className="flex h-150 items-center justify-center"><Loader2 className="animate-spin text-primary" /></div>,
 });
 
 export default function NetworkMapPage() {

@@ -23,11 +23,11 @@ export default function PortalLayout({
             {/* Ambient Background */}
             <div className="fixed inset-0 overflow-hidden pointer-events-none">
                 <div
-                    className="absolute top-[-20%] left-[-10%] w-[600px] h-[600px] rounded-full blur-[120px] animate-pulse-slow"
+                    className="absolute top-[-20%] left-[-10%] w-150 h-150 rounded-full blur-[120px] animate-pulse-slow"
                     style={{ background: "var(--gradient-glow)" }}
                 />
                 <div
-                    className="absolute bottom-[-20%] right-[-10%] w-[500px] h-[500px] rounded-full blur-[100px] animate-pulse-slow"
+                    className="absolute bottom-[-20%] right-[-10%] w-125 h-125 rounded-full blur-[100px] animate-pulse-slow"
                     style={{
                         background: "var(--gradient-glow)",
                         animationDelay: "1s",

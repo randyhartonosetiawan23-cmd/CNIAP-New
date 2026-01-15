@@ -21,7 +21,7 @@ export const ThroughputWidget = ({ data, title = "Network Throughput" }: Through
                 {title}
                 <span className="flex h-2 w-2 rounded-full bg-green-500 animate-pulse" />
             </h3>
-            <div className="flex-1 w-full min-h-[300px]">
+            <div className="flex-1 w-full min-h-75">
                 <ResponsiveContainer width="100%" height="100%">
                     <AreaChart
                         data={data}

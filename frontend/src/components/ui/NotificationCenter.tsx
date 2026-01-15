@@ -39,10 +39,10 @@ const NOTIFICATION_ICONS = {
 };
 
 const NOTIFICATION_COLORS = {
-    alert: 'text-[var(--color-danger)] bg-[var(--color-danger)]/10',
-    warning: 'text-[var(--color-warning)] bg-[var(--color-warning)]/10',
-    info: 'text-[var(--color-primary)] bg-[var(--color-primary)]/10',
-    success: 'text-[var(--color-success)] bg-[var(--color-success)]/10',
+    alert: 'text-(--color-danger) bg-(--color-danger)/10',
+    warning: 'text-(--color-warning) bg-(--color-warning)/10',
+    info: 'text-(--color-primary) bg-(--color-primary)/10',
+    success: 'text-(--color-success) bg-(--color-success)/10',
 };
 
 // SSR-safe client detection using useSyncExternalStore
@@ -140,12 +140,12 @@ export function NotificationCenter({ className = '' }: NotificationCenterProps) 
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={{ opacity: 0, y: -10, scale: 0.95 }}
                         transition={{ type: "spring", stiffness: 300, damping: 30 }}
-                        className="fixed right-2 top-16 md:right-4 z-[9999] w-[calc(100vw-1rem)] md:w-96 max-h-[70vh] bg-[var(--color-card)] backdrop-blur-3xl border border-[var(--color-card-border)] rounded-2xl shadow-2xl overflow-hidden glass-panel"
+                        className="fixed right-2 top-16 md:right-4 z-[9999] w-[calc(100vw-1rem)] md:w-96 max-h-[70vh] bg-(--color-card) backdrop-blur-3xl border border-(--color-card-border) rounded-2xl shadow-2xl overflow-hidden glass-panel"
                     >
                         {/* Header */}
                         <div className="flex items-center justify-between p-4 border-b border-white/10">
                             <h3 className="text-sm font-semibold text-white flex items-center gap-2">
-                                <Bell className="w-4 h-4 text-[var(--color-primary)]" />
+                                <Bell className="w-4 h-4 text-(--color-primary)" />
                                 Notifications
                                 {unreadCount > 0 && (
                                     <span className="px-2 py-0.5 text-xs bg-indigo-500/20 text-indigo-400 rounded-full">
@@ -190,7 +190,7 @@ export function NotificationCenter({ className = '' }: NotificationCenterProps) 
                                                 key={notification.id}
                                                 initial={{ opacity: 0 }}
                                                 animate={{ opacity: 1 }}
-                                                className={`p-4 hover:bg-white/5 transition-colors cursor-pointer ${!notification.read ? 'bg-white/[0.02]' : ''
+                                                className={`p-4 hover:bg-white/5 transition-colors cursor-pointer ${!notification.read ? 'bg-white/2' : ''
                                                     }`}
                                                 onClick={() => {
                                                     markAsRead(notification.id);
@@ -209,7 +209,7 @@ export function NotificationCenter({ className = '' }: NotificationCenterProps) 
                                                                 {notification.title}
                                                             </p>
                                                             {!notification.read && (
-                                                                <span className="w-2 h-2 rounded-full bg-indigo-500 flex-shrink-0" />
+                                                                <span className="w-2 h-2 rounded-full bg-indigo-500 shrink-0" />
                                                             )}
                                                         </div>
                                                         <p className="text-xs text-gray-400 mt-1 line-clamp-2">
@@ -228,7 +228,7 @@ export function NotificationCenter({ className = '' }: NotificationCenterProps) 
                         </div>
 
                         {/* Footer */}
-                        <div className="p-3 border-t border-white/10 bg-white/[0.02]">
+                        <div className="p-3 border-t border-white/10 bg-white/2">
                             <a
                                 href="/settings/notifications"
                                 className="flex items-center justify-center gap-2 text-xs text-gray-400 hover:text-white transition-colors"

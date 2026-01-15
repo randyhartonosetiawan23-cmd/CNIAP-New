@@ -11,7 +11,7 @@ from pydantic import (
     field_validator,
 )
 
-from app.domains.analytics.models.analytics_model import LogSeverity
+from app.domains.analytics.models.event_models import LogSeverity
 
 # ==============================================================================
 # USER SESSION EVENT SCHEMAS

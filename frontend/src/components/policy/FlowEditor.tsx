@@ -16,36 +16,37 @@
  * - Input sanitization before serialization
  */
 
-import React, { useState, useCallback } from "react";
-import type {
-    Node,
-    Edge,
-    Connection,
-    NodeTypes} from "reactflow";
-import ReactFlow, {
-    Controls,
-    Background,
-    MiniMap,
-    addEdge,
-    useNodesState,
-    useEdgesState,
-    MarkerType,
-    Panel,
-    Handle,
-    Position,
-} from "reactflow";
-import "reactflow/dist/style.css";
-import { GlassCard } from "@/components/ui/GlassCard";
 import { EnhancedButton } from "@/components/ui/EnhancedButton";
+import { GlassCard } from "@/components/ui/GlassCard";
 import {
+    AlertTriangle,
+    CheckCircle,
     Filter,
     GitBranch,
-    CheckCircle,
-    XCircle,
-    AlertTriangle,
     Save,
     Trash2,
+    XCircle,
 } from "lucide-react";
+import { useCallback, useState } from "react";
+import type {
+    Connection,
+    Edge,
+    Node,
+    NodeTypes
+} from "reactflow";
+import ReactFlow, {
+    Background,
+    Controls,
+    Handle,
+    MarkerType,
+    MiniMap,
+    Panel,
+    Position,
+    addEdge,
+    useEdgesState,
+    useNodesState,
+} from "reactflow";
+import "reactflow/dist/style.css";
 
 // =============================================================================
 // CUSTOM NODE TYPES
@@ -61,12 +62,12 @@ interface ConditionNodeData {
 const ConditionNode = ({ data, selected }: { data: ConditionNodeData; selected: boolean }) => {
     return (
         <div
-            className={`px-4 py-3 rounded-lg border-2 transition-all min-w-[180px] ${selected
+            className={`px-4 py-3 rounded-lg border-2 transition-all min-w-45 ${selected
                 ? "border-indigo-500 bg-indigo-950/80 shadow-lg shadow-indigo-500/20"
                 : "border-indigo-400/50 bg-indigo-950/60"
                 }`}
         >
-            <Handle type="target" position={Position.Top} className="!bg-indigo-400" />
+            <Handle type="target" position={Position.Top} className="bg-indigo-400!" />
             <div className="flex items-center gap-2 mb-2">
                 <Filter className="h-4 w-4 text-indigo-400" />
                 <span className="text-xs font-medium text-indigo-300">CONDITION</span>
@@ -77,7 +78,7 @@ const ConditionNode = ({ data, selected }: { data: ConditionNodeData; selected: 
                     {data.operator} <span className="text-indigo-300">{data.value}</span>
                 </div>
             </div>
-            <Handle type="source" position={Position.Bottom} className="!bg-indigo-400" />
+            <Handle type="source" position={Position.Bottom} className="bg-indigo-400!" />
         </div>
     );
 };
@@ -95,11 +96,11 @@ const LogicNode = ({ data, selected }: { data: LogicNodeData; selected: boolean 
                 : "border-purple-400/50 bg-purple-950/60"
                 }`}
         >
-            <Handle type="target" position={Position.Top} className="!bg-purple-400" id="a" />
+            <Handle type="target" position={Position.Top} className="bg-purple-400!" id="a" />
             <Handle
                 type="target"
                 position={Position.Left}
-                className="!bg-purple-400"
+                className="bg-purple-400!"
                 id="b"
                 style={{ top: "50%" }}
             />
@@ -112,7 +113,7 @@ const LogicNode = ({ data, selected }: { data: LogicNodeData; selected: boolean 
                     {data.operator}
                 </span>
             </div>
-            <Handle type="source" position={Position.Bottom} className="!bg-purple-400" />
+            <Handle type="source" position={Position.Bottom} className="bg-purple-400!" />
         </div>
     );
 };
@@ -128,7 +129,7 @@ const ActionNode = ({ data, selected }: { data: ActionNodeData; selected: boolea
 
     return (
         <div
-            className={`px-4 py-3 rounded-lg border-2 transition-all min-w-[140px] ${selected
+            className={`px-4 py-3 rounded-lg border-2 transition-all min-w-35 ${selected
                 ? isDeny
                     ? "border-red-500 bg-red-950/80 shadow-lg shadow-red-500/20"
                     : "border-green-500 bg-green-950/80 shadow-lg shadow-green-500/20"
@@ -137,7 +138,7 @@ const ActionNode = ({ data, selected }: { data: ActionNodeData; selected: boolea
                     : "border-green-400/50 bg-green-950/60"
                 }`}
         >
-            <Handle type="target" position={Position.Top} className={isDeny ? "!bg-red-400" : "!bg-green-400"} />
+            <Handle type="target" position={Position.Top} className={isDeny ? "bg-red-400!" : "bg-green-400!"} />
             <div className="flex items-center gap-2">
                 {isAllow && <CheckCircle className="h-5 w-5 text-green-400" />}
                 {isDeny && <XCircle className="h-5 w-5 text-red-400" />}
@@ -357,12 +358,15 @@ export function FlowEditor({ onSave }: FlowEditorProps) {
     // Save handler
     const handleSave = useCallback(() => {
         const data = serializePolicy();
-        console.log("Serialized Policy:", JSON.stringify(data, null, 2));
+        // [DEBUG] Policy serialization - only in development
+        if (process.env.NODE_ENV === 'development') {
+            console.debug('[FlowEditor] Serialized Policy:', data);
+        }
         onSave?.(data);
     }, [serializePolicy, onSave]);
 
     return (
-        <div className="h-[600px] w-full rounded-xl overflow-hidden border border-white/10">
+        <div className="h-150 w-full rounded-xl overflow-hidden border border-white/10">
             <ReactFlow
                 nodes={nodes}
                 edges={edges}
@@ -477,7 +481,7 @@ export function FlowEditor({ onSave }: FlowEditorProps) {
                 {/* Selected Node Editor */}
                 {selectedNode && selectedNode.type === "condition" && (
                     <Panel position="bottom-left">
-                        <GlassCard className="p-4 min-w-[280px]">
+                        <GlassCard className="p-4 min-w-70">
                             <div className="text-sm font-medium text-white mb-3">
                                 Edit Condition
                             </div>

@@ -2,7 +2,7 @@
 
 /**
  * [NOC] External System Status Widget
- * 
+ *
  * Shows health and connectivity status of integrated systems:
  * - Zabbix
  * - Grafana
@@ -11,19 +11,19 @@
  * - Go Engine
  */
 
-import { useState, useEffect, useCallback } from 'react';
-import { motion } from 'framer-motion';
-import {
-    Server,
-    Activity,
-    CheckCircle,
-    XCircle,
-    Clock,
-    RefreshCw,
-    ExternalLink,
-} from 'lucide-react';
 import { GlassCard } from '@/components/ui/GlassCard';
 import { apiFetch } from '@/utils/api';
+import { motion } from 'framer-motion';
+import {
+    Activity,
+    CheckCircle,
+    Clock,
+    ExternalLink,
+    RefreshCw,
+    Server,
+    XCircle,
+} from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
 
 interface SystemStatus {
     name: string;
@@ -100,11 +100,11 @@ export function ExternalSystemsStatus({ className = '' }: ExternalSystemsStatusP
             setSystems(statusMap);
         } catch (error) {
             console.error('Failed to fetch system status:', error);
-            // Set mock data on error
+            // Set unknown status when API is unavailable
             setSystems([
-                { name: 'Zabbix', status: 'online', latency: 45, lastCheck: new Date().toISOString() },
-                { name: 'Grafana', status: 'online', latency: 32, lastCheck: new Date().toISOString() },
-                { name: 'FreeRADIUS', status: 'online', latency: 12, lastCheck: new Date().toISOString() },
+                { name: 'Zabbix', status: 'unknown', lastCheck: new Date().toISOString() },
+                { name: 'Grafana', status: 'unknown', lastCheck: new Date().toISOString() },
+                { name: 'FreeRADIUS', status: 'unknown', lastCheck: new Date().toISOString() },
                 { name: 'Rust Engine', status: 'unknown', lastCheck: new Date().toISOString() },
                 { name: 'Go Engine', status: 'unknown', lastCheck: new Date().toISOString() },
             ]);
@@ -170,7 +170,7 @@ export function ExternalSystemsStatus({ className = '' }: ExternalSystemsStatusP
                             initial={{ opacity: 0, x: -10 }}
                             animate={{ opacity: 1, x: 0 }}
                             transition={{ delay: idx * 0.05 }}
-                            className="flex items-center justify-between p-2 rounded-lg bg-white/[0.02] hover:bg-white/[0.05] transition-colors"
+                            className="flex items-center justify-between p-2 rounded-lg bg-white/2 hover:bg-white/5 transition-colors"
                         >
                             <div className="flex items-center gap-2">
                                 <div className={`p-1.5 rounded-lg ${config.bg}`}>

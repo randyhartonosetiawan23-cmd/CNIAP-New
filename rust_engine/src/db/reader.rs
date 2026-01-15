@@ -96,7 +96,7 @@ impl FlowReader {
             // Note: DB type is int, so we get i64/i32. But AVG returns numeric/decimal.
             // Sqlx maps numeric to bigdecimal or we can cast in SQL.
             // Let's cast to float in SQL for safety.
-            let val: Option<f64> = row.get("avg_speed"); 
+            let val: Option<f64> = row.get("avg_speed");
             // Handle nulls as 0.0
             series.push(val.unwrap_or(0.0));
         }

@@ -48,7 +48,7 @@ export default function ListWidget({ definition, instance }: ListWidgetProps) {
                         <tbody className="divide-y divide-white/5">
                             {listData.map((item: ListItem, idx: number) => (
                                 <tr key={idx} className="hover:bg-white/5 transition-colors">
-                                    <td className="py-2 px-4 font-medium truncate max-w-[120px]" title={item.username || item.name}>
+                                    <td className="py-2 px-4 font-medium truncate max-w-30" title={item.username || item.name}>
                                         {item.username || item.name || "Unknown"}
                                     </td>
                                     <td className="py-2 px-4 text-right text-muted-foreground font-mono">

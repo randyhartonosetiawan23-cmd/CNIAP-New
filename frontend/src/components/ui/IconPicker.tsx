@@ -82,7 +82,7 @@ export function IconPicker({ value, onChange, className }: IconPickerProps) {
 
             {/* Dropdown */}
             {isOpen && (
-                <div className="absolute top-full left-0 mt-2 w-[300px] bg-[#0f172a] border border-white/10 rounded-xl shadow-2xl z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+                <div className="absolute top-full left-0 mt-2 w-75 bg-[#0f172a] border border-white/10 rounded-xl shadow-2xl z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-200">
                     {/* Search */}
                     <div className="p-3 border-b border-white/10 sticky top-0 bg-[#0f172a] z-10">
                         <div className="relative">
@@ -99,7 +99,7 @@ export function IconPicker({ value, onChange, className }: IconPickerProps) {
                     </div>
 
                     {/* Grid */}
-                    <div className="grid grid-cols-5 gap-1 p-2 max-h-[240px] overflow-y-auto custom-scrollbar">
+                    <div className="grid grid-cols-5 gap-1 p-2 max-h-60 overflow-y-auto custom-scrollbar">
                         {filteredIcons.map((iconName) => {
                             const Icon = iconMap[iconName];
                             if (!Icon) return null;

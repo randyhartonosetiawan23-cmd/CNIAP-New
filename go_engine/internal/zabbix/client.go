@@ -98,7 +98,7 @@ func (c *Client) call(method string, params interface{}) (interface{}, error) {
 	if err != nil {
 		return nil, fmt.Errorf("create request: %w", err)
 	}
-	
+
 	req.Header.Set("Content-Type", "application/json-rpc")
 	if c.authToken != "" {
 		req.Header.Set("Authorization", "Bearer "+c.authToken)

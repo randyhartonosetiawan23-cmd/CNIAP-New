@@ -14,7 +14,6 @@ import (
 func TestNewConsumer_Initialization(t *testing.T) {
 	// Create consumer without actual connection (for struct testing)
 	consumer := &Consumer{
-		conn:     nil,
 		handlers: make(map[string]MessageHandler),
 	}
 
@@ -139,7 +138,7 @@ func TestMessageEnvelope_InvalidJSON(t *testing.T) {
 // =============================================================================
 
 func TestHandler_Success(t *testing.T) {
-	successHandler := func(ctx context.Context, body []byte) error {
+	successHandler := func(_ context.Context, _ []byte) error {
 		return nil
 	}
 
@@ -150,7 +149,7 @@ func TestHandler_Success(t *testing.T) {
 }
 
 func TestHandler_Error(t *testing.T) {
-	errorHandler := func(ctx context.Context, body []byte) error {
+	errorHandler := func(_ context.Context, _ []byte) error {
 		return errors.New("processing failed")
 	}
 

@@ -31,6 +31,7 @@ RUN apt-get update && apt-get install -y \
     llvm \
     libbpf-dev \
     linux-libc-dev \
+    gcc-multilib \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /build

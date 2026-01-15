@@ -11,7 +11,7 @@ logger = logging.getLogger(__name__)
 
 async def main():
     logger.info("Starting manual superadmin creation...")
-    
+
     # Check count before
     async with async_session_factory() as s:
         r = await s.execute(text('SELECT count(*) FROM admin_users'))
@@ -20,7 +20,7 @@ async def main():
 
     # Run creation
     await ensure_superadmin_exists()
-    
+
     # Check count after
     async with async_session_factory() as s:
         r = await s.execute(text('SELECT count(*) FROM admin_users'))

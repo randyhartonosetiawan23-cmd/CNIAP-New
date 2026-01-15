@@ -4,30 +4,32 @@
  * ═══════════════════════════════════════════════════════════════════════════
  * CNIAP - RADIUS Users Management
  * ═══════════════════════════════════════════════════════════════════════════
- * 
+ *
  * Full CRUD management for FreeRADIUS users with:
  * - User creation/editing with group assignments
  * - Password management
  * - Custom RADIUS attributes
  * - Activity metrics and exports
- * 
+ *
  * @module pages/radius-users
  * @author CNIAP Team
  */
 
-import React, { useEffect, useState, useMemo } from 'react';
-import { apiFetch } from '@/utils/api';
-import type { RadiusUser, RadiusUserCreate, RadiusUserUpdate } from '@/types';
 import { DataTable } from '@/components/ui/DataTable';
+import { GlassButton } from '@/components/ui/GlassButton';
+import { MetricCard } from '@/components/ui/MetricCard';
 import { Modal } from '@/components/ui/Modal';
 import { PageContainer, PageHeader } from '@/components/ui/PageContainer';
-import { MetricCard } from '@/components/ui/MetricCard';
-import { GlassButton } from '@/components/ui/GlassButton';
 import { PremiumInput } from '@/components/ui/PremiumInput';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { Textarea } from '@/components/ui/textarea';
-import { User, Key, Plus, X, Users, Activity, ShieldCheck, Download } from 'lucide-react';
 import { useToast } from '@/context/ToastContext';
+import type { RadiusUser, RadiusUserCreate, RadiusUserUpdate } from '@/types';
+import { apiFetch } from '@/utils/api';
+import { Activity, ChevronRight, Download, Key, Plus, ShieldCheck, User, Users, X } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import React, { useEffect, useMemo, useState } from 'react';
+import exportService from '@/services/exportApi';
 
 // Usage Stats Type
 interface UsageStats {
@@ -38,6 +40,7 @@ interface UsageStats {
 }
 
 export default function RadiusUsersPage() {
+    const router = useRouter();
     const [users, setUsers] = useState<RadiusUser[]>([]);
     const [loading, setLoading] = useState(true);
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -157,8 +160,10 @@ export default function RadiusUsersPage() {
     const [isUsageModalOpen, setIsUsageModalOpen] = useState(false);
     const [usageStats, setUsageStats] = useState<UsageStats | null>(null);
     const [usageLoading, setUsageLoading] = useState(false);
+    const [selectedUsageUser, setSelectedUsageUser] = useState<string>('');
 
     const openUsageStats = async (username: string) => {
+        setSelectedUsageUser(username);
         setIsUsageModalOpen(true);
         setUsageLoading(true);
         setUsageStats(null);
@@ -187,24 +192,28 @@ export default function RadiusUsersPage() {
             header: 'Identity',
             accessorKey: 'username' as keyof RadiusUser,
             cell: (u: RadiusUser) => (
-                <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-xs uppercase">
+                <div
+                    className="flex items-center gap-3 cursor-pointer group"
+                    onClick={() => router.push(`/radius-users/${u.username}`)}
+                >
+                    <div className="w-9 h-9 rounded-full bg-linear-to-br from-primary/20 to-primary/10 flex items-center justify-center text-primary font-bold text-xs uppercase ring-1 ring-primary/20 group-hover:ring-primary/50 transition-all shadow-lg shadow-primary/5">
                         {u.username.substring(0, 2)}
                     </div>
-                    <div>
-                        <p className="font-medium text-foreground">{u.username}</p>
-                        <p className="text-xs text-foreground-muted">Cleartext-Password</p>
+                    <div className="flex-1">
+                        <p className="font-medium text-foreground group-hover:text-primary transition-colors">{u.username}</p>
+                        <p className="text-[10px] text-foreground-muted uppercase tracking-wider">Cleartext-Auth</p>
                     </div>
+                    <ChevronRight className="w-4 h-4 text-muted-foreground opacity-0 -translate-x-2 group-hover:translate-x-0 group-hover:opacity-100 transition-all duration-300" />
                 </div>
             )
         },
         {
             header: 'Profile / Groups',
             cell: (u: RadiusUser) => (
-                <div className="flex flex-wrap gap-1">
+                <div className="flex flex-wrap gap-1.5">
                     {u.groups.length > 0 ? u.groups.map(g => (
-                        <StatusBadge key={g} status="info" label={g} size="sm" />
-                    )) : <span className="text-xs text-foreground-muted italic">No Profile</span>}
+                        <StatusBadge key={g} status="info" label={g} size="sm" className="bg-blue-500/10 text-blue-400 border-blue-500/20" />
+                    )) : <span className="text-xs text-foreground-muted italic opacity-50">No Profile Assigned</span>}
                 </div>
             )
         },
@@ -215,20 +224,21 @@ export default function RadiusUsersPage() {
                     status={u.is_active === false ? 'destructive' : 'success'}
                     label={u.is_active === false ? 'Disabled' : 'Active'}
                     pulse={u.is_active !== false}
+                    className={u.is_active !== false ? "shadow-[0_0_10px_-3px_rgba(16,185,129,0.4)]" : ""}
                 />
             )
         },
         {
             header: 'Last Modified',
             accessorKey: 'comment' as keyof RadiusUser, // Using comment field for notes currently
-            cell: (u: RadiusUser) => <span className="text-sm text-foreground-muted truncate max-w-[150px] block">{u.comment || '-'}</span>
+            cell: (u: RadiusUser) => <span className="text-xs text-foreground-muted truncate max-w-40 block font-mono">{u.comment || '-'}</span>
         },
         {
             header: 'Actions',
             cell: (u: RadiusUser) => (
                 <div className="flex gap-2 justify-end">
-                    <GlassButton size="sm" variant="ghost" onClick={() => openUsageStats(u.username)}>
-                        <Activity className="w-4 h-4" />
+                    <GlassButton size="icon-sm" variant="ghost" onClick={() => openUsageStats(u.username)} title="View Usage">
+                        <Activity className="w-4 h-4 text-primary" />
                     </GlassButton>
                 </div>
             )
@@ -237,53 +247,75 @@ export default function RadiusUsersPage() {
 
     return (
         <PageContainer>
-            <PageHeader
-                title="RADIUS Users"
-                description="Manage network authentication identities, PPPoE accounts, and Hotspot vouchers."
-                actions={
-                    <div className="flex gap-2">
-                        <GlassButton variant="outline" size="sm">
-                            <Download className="w-4 h-4 mr-2" /> Export
-                        </GlassButton>
-                        <GlassButton variant="primary" size="sm" onClick={openCreate}>
-                            <Plus className="w-4 h-4 mr-2" /> Add User
-                        </GlassButton>
-                    </div>
-                }
-            />
+            <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.4 }}
+                className="space-y-6"
+            >
+                <PageHeader
+                    title="RADIUS Users"
+                    description="Manage network authentication identities, PPPoE accounts, and Hotspot vouchers."
+                    actions={
+                        <div className="flex gap-2">
+                            <GlassButton
+                                variant="outline"
+                                size="sm"
+                                onClick={async () => {
+                                    try {
+                                        await exportService.exportUsers({ format: 'csv' });
+                                        showSuccess('Export Started', 'Downloading user list...');
+                                    } catch {
+                                        showError('Export Failed', 'Could not export user data.');
+                                    }
+                                }}
+                            >
+                                <Download className="w-4 h-4 mr-2" /> Export
+                            </GlassButton>
+                            <GlassButton variant="primary" size="sm" onClick={openCreate} className="shadow-lg shadow-primary/20">
+                                <Plus className="w-4 h-4 mr-2" /> Add User
+                            </GlassButton>
+                        </div>
+                    }
+                />
 
-            {/* Metrics Row */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <MetricCard
-                    title="Total Identities"
-                    value={metrics.total.toString()}
-                    icon={<Users className="w-5 h-5" />}
-                    trend={{ value: 2.5, isPositive: true, label: "vs last week" }}
-                />
-                <MetricCard
-                    title="Active Accounts"
-                    value={metrics.active.toString()}
-                    icon={<Activity className="w-5 h-5" />}
-                />
-                <MetricCard
-                    title="Policy Compliant"
-                    value={`${Math.round((metrics.withGroups / metrics.total || 0) * 100)}%`}
-                    icon={<ShieldCheck className="w-5 h-5" />}
-                />
-            </div>
+                {/* Metrics Row */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <MetricCard
+                        title="Total Identities"
+                        value={metrics.total.toString()}
+                        icon={<Users className="w-5 h-5 text-indigo-400" />}
+                        trend={{ value: 2.5, isPositive: true, label: "vs last week" }}
+                        className="bg-linear-to-br from-surface to-surface/50 border-white/5 hover:border-indigo-500/30 transition-all"
+                    />
+                    <MetricCard
+                        title="Active Accounts"
+                        value={metrics.active.toString()}
+                        icon={<Activity className="w-5 h-5 text-emerald-400" />}
+                        className="bg-linear-to-br from-surface to-surface/50 border-white/5 hover:border-emerald-500/30 transition-all"
+                    />
+                    <MetricCard
+                        title="Policy Compliant"
+                        value={`${Math.round((metrics.withGroups / metrics.total || 0) * 100)}%`}
+                        icon={<ShieldCheck className="w-5 h-5 text-amber-400" />}
+                        className="bg-linear-to-br from-surface to-surface/50 border-white/5 hover:border-amber-500/30 transition-all"
+                    />
+                </div>
 
-            {/* Main Table */}
-            <DataTable
-                title="User Directory"
-                data={users}
-                columns={columns}
-                loading={loading}
-                onRefresh={fetchUsers}
-                enableSearch
-                searchPlaceholder="Search by username or group..."
-                onEdit={openEdit}
-                onDelete={handleDelete}
-            />
+                {/* Main Table */}
+                <DataTable
+                    title="User Directory"
+                    data={users}
+                    columns={columns}
+                    loading={loading}
+                    onRefresh={fetchUsers}
+                    enableSearch
+                    searchPlaceholder="Search by username or group..."
+                    onEdit={openEdit}
+                    onDelete={handleDelete}
+                    density="normal"
+                />
+            </motion.div>
 
             {/* Edit/Create Modal */}
             <Modal
@@ -329,9 +361,9 @@ export default function RadiusUsersPage() {
                                 <Plus className="w-4 h-4" />
                             </GlassButton>
                         </div>
-                        <div className="flex flex-wrap gap-2 min-h-[40px] p-2">
+                        <div className="flex flex-wrap gap-2 min-h-12 p-3 rounded-lg bg-black/20 border border-white/5">
                             {formData.groups.map(g => (
-                                <div key={g} className="flex items-center gap-1 pl-3 pr-1 py-1 rounded-full bg-primary/10 text-primary text-xs font-medium border border-primary/20">
+                                <div key={g} className="flex items-center gap-1 pl-3 pr-1 py-1 rounded-full bg-primary/10 text-primary text-xs font-medium border border-primary/20 animate-in zoom-in duration-200">
                                     {g}
                                     <button
                                         type="button"
@@ -343,7 +375,7 @@ export default function RadiusUsersPage() {
                                 </div>
                             ))}
                             {formData.groups.length === 0 && (
-                                <span className="text-foreground-muted text-xs italic px-2">No groups assigned</span>
+                                <span className="text-foreground-muted text-xs italic opacity-50 flex items-center h-full">No groups assigned</span>
                             )}
                         </div>
                     </div>
@@ -357,7 +389,7 @@ export default function RadiusUsersPage() {
                         className="bg-background/50 border-border focus:border-primary rounded-lg"
                     />
 
-                    <div className="flex justify-end gap-3 pt-4">
+                    <div className="flex justify-end gap-3 pt-4 border-t border-white/5">
                         <GlassButton type="button" variant="ghost" onClick={() => setIsModalOpen(false)}>
                             Cancel
                         </GlassButton>
@@ -372,46 +404,69 @@ export default function RadiusUsersPage() {
             <Modal
                 isOpen={isUsageModalOpen}
                 onClose={() => setIsUsageModalOpen(false)}
-                title="User Usage Analysis (30 Days)"
+                title={`Usage Analysis: ${selectedUsageUser}`}
+                description="Aggregated traffic and session data for the last 30 days."
                 size="md"
             >
-                <div className="space-y-4">
+                <div className="space-y-6">
                     {usageLoading ? (
-                        <div className="p-8 text-center text-foreground-muted animate-pulse">
-                            Loading analytics data...
+                        <div className="p-12 text-center flex flex-col items-center gap-4">
+                            <div className="w-8 h-8 rounded-full border-2 border-primary border-t-transparent animate-spin" />
+                            <p className="text-sm text-foreground-muted animate-pulse">Retrieving analytics from engine...</p>
                         </div>
                     ) : usageStats ? (
                         <div className="grid grid-cols-2 gap-4">
+                            <div className="col-span-2 p-4 rounded-xl bg-linear-to-r from-primary/10 to-transparent border border-primary/20">
+                                <span className="text-xs uppercase tracking-wider text-primary font-bold block mb-1">Total Data Transfer</span>
+                                <div className="text-2xl font-bold text-white">
+                                    {((usageStats.total_bytes_out + usageStats.total_bytes_in) / (1024 * 1024)).toFixed(2)} MB
+                                </div>
+                            </div>
+
                             <MetricCard
-                                title="Total Download"
+                                title="Download"
                                 value={(usageStats.total_bytes_out / (1024 * 1024)).toFixed(2) + " MB"}
-                                icon={<Download className="w-4 h-4" />}
+                                icon={<Download className="w-4 h-4 text-emerald-400" />}
+                                className="bg-surface/50"
                             />
                             <MetricCard
-                                title="Total Upload"
+                                title="Upload"
                                 value={(usageStats.total_bytes_in / (1024 * 1024)).toFixed(2) + " MB"}
-                                icon={<Activity className="w-4 h-4" />}
+                                icon={<Activity className="w-4 h-4 text-sky-400" />}
+                                className="bg-surface/50"
                             />
                             <MetricCard
                                 title="Total Sessions"
                                 value={usageStats.total_sessions.toString()}
-                                icon={<Users className="w-4 h-4" />}
+                                icon={<Users className="w-4 h-4 text-amber-400" />}
+                                className="bg-surface/50"
                             />
                             <MetricCard
-                                title="Total Duration"
-                                value={(usageStats.total_duration_seconds / 3600).toFixed(1) + " Hours"}
-                                icon={<Activity className="w-4 h-4" />}
+                                title="Duration"
+                                value={(usageStats.total_duration_seconds / 3600).toFixed(1) + " Hr"}
+                                icon={<HistoryIcon className="w-4 h-4 text-purple-400" />}
+                                className="bg-surface/50"
                             />
-                            <div className="col-span-2 text-xs text-foreground-muted text-center pt-2">
-                                Data sourced from Optimized Analytics Engine (Materialized Views)
+
+                            <div className="col-span-2 mt-2 p-3 rounded-lg bg-white/5 border border-white/5 flex items-start gap-2">
+                                <Activity className="w-4 h-4 text-muted-foreground mt-0.5 shrink-0" />
+                                <div className="text-xs text-muted-foreground">
+                                    <p className="font-semibold text-foreground">Data Clarity</p>
+                                    Data is sourced from optimized materialized views in the Analytics Engine.
+                                    Metrics refresh every 5 minutes.
+                                </div>
                             </div>
                         </div>
                     ) : (
-                        <div className="p-4 text-center text-destructive">
-                            No data available.
+                        <div className="p-8 text-center border border-dashed border-white/10 rounded-xl">
+                            <div className="inline-flex p-3 rounded-full bg-white/5 text-muted-foreground mb-3">
+                                <Activity className="w-6 h-6" />
+                            </div>
+                            <p className="text-foreground font-medium">No Activity Recorded</p>
+                            <p className="text-sm text-muted-foreground">This user has not established any sessions in the last 30 days.</p>
                         </div>
                     )}
-                    <div className="flex justify-end pt-2">
+                    <div className="flex justify-end pt-2 border-t border-white/5">
                         <GlassButton variant="ghost" onClick={() => setIsUsageModalOpen(false)}>
                             Close
                         </GlassButton>

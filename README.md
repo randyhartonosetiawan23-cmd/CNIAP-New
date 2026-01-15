@@ -11,7 +11,7 @@
 ![Security](https://img.shields.io/badge/Security-Zero%20Trust%20L2-red.svg)
 ![Audit](https://img.shields.io/badge/Audit-Passed-brightgreen.svg)
 ![License](https://img.shields.io/badge/License-MIT-green.svg)
-![Build Status](https://github.com/randyhartonosetiawan23-cmd/Campus-Network-Management-System/actions/workflows/ci-cd.yml/badge.svg?branch=production)
+![Build Status](https://github.com/randyhartonosetiawan23-cmd/CNIAP/actions/workflows/ci-cd.yml/badge.svg?branch=production)
 
 **CNIAP Enterprise (v2.2.0)** is the definitive standard for campus network management. It integrates **Hardware-Level Acceleration (eBPF)**, **Predictive AI Analytics**, and **ASVS Level 2 Compliance** into a unified, mission-critical platform.
 
@@ -269,8 +269,8 @@ flowchart TD
 ### 1. Clone Repository
 
 ```bash
-git clone https://github.com/your-org/campus-nms.git
-cd campus-nms
+git clone https://github.com/randyhartonosetiawan23-cmd/CNIAP.git
+cd CNIAP
 ```
 
 ### 2. Development Mode

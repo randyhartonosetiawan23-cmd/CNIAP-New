@@ -21,10 +21,18 @@ import (
 	"github.com/gosnmp/gosnmp"
 )
 
+// SNMPClient interface for strict dependency injection
+type SNMPClient interface {
+	Get(target string, oids []string) ([]Result, error)
+	Walk(target string, rootOid string) ([]Result, error)
+	GetBulk(targets []string, oids []string) map[string][]Result
+}
+
 // Client wraps gosnmp.GoSNMP with connection management
 type Client struct {
 	config *ClientConfig
 }
+
 
 // ClientConfig holds SNMP client configuration
 type ClientConfig struct {

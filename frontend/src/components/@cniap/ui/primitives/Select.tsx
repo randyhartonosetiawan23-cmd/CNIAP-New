@@ -170,7 +170,7 @@ export function Select({
                 <SelectPrimitive.Portal>
                     <SelectPrimitive.Content
                         className={cn(
-                            'relative z-50 min-w-[8rem] overflow-hidden',
+                            'relative z-50 min-w-32 overflow-hidden',
                             'rounded-lg border border-border',
                             'bg-surface shadow-lg',
                             'animate-in fade-in-0 zoom-in-95'

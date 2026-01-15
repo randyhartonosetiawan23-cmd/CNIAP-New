@@ -144,7 +144,7 @@ export function QuickActionsPanel({ className = '', selectedIncidentId }: QuickA
         <GlassCard className={`p-4 ${className}`}>
             {/* Header */}
             <div className="flex items-center gap-3 mb-4">
-                <div className="p-2 rounded-lg bg-gradient-to-br from-indigo-500/20 to-purple-500/20 border border-indigo-500/30">
+                <div className="p-2 rounded-lg bg-linear-to-br from-indigo-500/20 to-purple-500/20 border border-indigo-500/30">
                     <Zap className="w-5 h-5 text-indigo-400" />
                 </div>
                 <div>

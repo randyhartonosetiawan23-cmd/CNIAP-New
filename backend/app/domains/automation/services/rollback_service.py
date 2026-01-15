@@ -202,24 +202,26 @@ class RollbackService:
 
         try:
             # [ZERO TRUST] Use Nornir Service (The Muscle)
-            from app.domains.automation.services.nornir_service import get_nornir_service
-            
+            from app.domains.automation.services.nornir_service import (
+                get_nornir_service,
+            )
+
             nornir = await get_nornir_service(session)
-            
+
             # Execute push (this handles driver selection internally)
             result = await nornir.push_config(
                 device_name=snapshot.device_name,
                 config=snapshot.config_content,
                 dry_run=False
             )
-            
+
             if not result["success"]:
                 raise RuntimeError(f"Nornir Push Failed: {result.get('error')}")
-            
+
             # Log verify diff if available
             if result.get("diff"):
                 logger.info("rollback.diff_applied", diff=result["diff"])
-            
+
             # Update history
             rollback.status = RollbackStatus.SUCCESS
             rollback.finished_at = datetime.now(UTC)

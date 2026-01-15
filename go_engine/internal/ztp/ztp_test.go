@@ -3,11 +3,14 @@ package ztp
 import (
 	"strings"
 	"testing"
+
+	"github.com/randyhartonosetiawan23-cmd/campus-nms-go-engine/internal/config"
 )
 
 func TestNewService(t *testing.T) {
 	// Test with nil cache and publisher (allowed for basic creation)
-	s := NewService(nil, nil)
+	cfg := &config.Config{}
+	s := NewService(nil, nil, cfg)
 
 	if s == nil {
 		t.Fatal("NewService returned nil")

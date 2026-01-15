@@ -414,8 +414,8 @@ export default function DeviceAccessPage() {
                 <button
                     onClick={() => setActiveTab("ip")}
                     className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium transition-all ${activeTab === "ip"
-                            ? "bg-[var(--color-primary)] text-white shadow-lg"
-                            : "bg-[var(--color-background-secondary)] border border-[var(--color-border)] hover:border-[var(--color-primary)]"
+                            ? "bg-(--color-primary) text-white shadow-lg"
+                            : "bg-(--color-background-secondary) border border-(--color-border) hover:border-(--color-primary)"
                         }`}
                     style={{
                         color: activeTab === "ip" ? "white" : "var(--color-foreground)",
@@ -428,8 +428,8 @@ export default function DeviceAccessPage() {
                 <button
                     onClick={() => setActiveTab("mac")}
                     className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium transition-all ${activeTab === "mac"
-                            ? "bg-[var(--color-primary)] text-white shadow-lg"
-                            : "bg-[var(--color-background-secondary)] border border-[var(--color-border)] hover:border-[var(--color-primary)]"
+                            ? "bg-(--color-primary) text-white shadow-lg"
+                            : "bg-(--color-background-secondary) border border-(--color-border) hover:border-(--color-primary)"
                         }`}
                     style={{
                         color: activeTab === "mac" ? "white" : "var(--color-foreground)",
@@ -600,7 +600,7 @@ export default function DeviceAccessPage() {
                                 onClick={() => setFormData({ ...formData, rule_type: "blacklist" })}
                                 className={`flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border text-sm font-medium transition-all ${formData.rule_type === "blacklist"
                                         ? "border-rose-500 bg-rose-500/10 text-rose-400"
-                                        : "border-[var(--color-border)] hover:border-rose-500/50"
+                                        : "border-(--color-border) hover:border-rose-500/50"
                                     }`}
                                 style={{
                                     color: formData.rule_type === "blacklist" ? undefined : "var(--color-foreground-muted)",
@@ -614,7 +614,7 @@ export default function DeviceAccessPage() {
                                 onClick={() => setFormData({ ...formData, rule_type: "whitelist" })}
                                 className={`flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border text-sm font-medium transition-all ${formData.rule_type === "whitelist"
                                         ? "border-emerald-500 bg-emerald-500/10 text-emerald-400"
-                                        : "border-[var(--color-border)] hover:border-emerald-500/50"
+                                        : "border-(--color-border) hover:border-emerald-500/50"
                                     }`}
                                 style={{
                                     color: formData.rule_type === "whitelist" ? undefined : "var(--color-foreground-muted)",

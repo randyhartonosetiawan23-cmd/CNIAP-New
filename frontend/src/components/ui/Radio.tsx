@@ -40,7 +40,7 @@ export const Radio = forwardRef<HTMLInputElement, RadioProps>(
                     className
                 )}
             >
-                <div className="relative flex-shrink-0">
+                <div className="relative shrink-0">
                     <input
                         ref={ref}
                         type="radio"
@@ -54,9 +54,9 @@ export const Radio = forwardRef<HTMLInputElement, RadioProps>(
                         className={cn(
                             config.box,
                             'rounded-full border-2 transition-all duration-200',
-                            'border-[var(--color-border)] bg-[var(--color-input)]',
-                            'peer-checked:border-[var(--color-primary)]',
-                            'peer-focus-visible:ring-2 peer-focus-visible:ring-[var(--color-primary)]/50',
+                            'border-(--color-border) bg-(--color-input)',
+                            'peer-checked:border-(--color-primary)',
+                            'peer-focus-visible:ring-2 peer-focus-visible:ring-(--color-primary)/50',
                             'flex items-center justify-center'
                         )}
                         whileTap={{ scale: 0.95 }}
@@ -64,7 +64,7 @@ export const Radio = forwardRef<HTMLInputElement, RadioProps>(
                         <motion.div
                             className={cn(
                                 config.dot,
-                                'rounded-full bg-[var(--color-primary)]'
+                                'rounded-full bg-(--color-primary)'
                             )}
                             initial={false}
                             animate={{
@@ -82,12 +82,12 @@ export const Radio = forwardRef<HTMLInputElement, RadioProps>(
                 {(label || description) && (
                     <div className="flex flex-col">
                         {label && (
-                            <span className={cn(config.text, 'font-medium text-[var(--color-foreground)]')}>
+                            <span className={cn(config.text, 'font-medium text-(--color-foreground)')}>
                                 {label}
                             </span>
                         )}
                         {description && (
-                            <span className="text-sm text-[var(--color-foreground-muted)]">
+                            <span className="text-sm text-(--color-foreground-muted)">
                                 {description}
                             </span>
                         )}

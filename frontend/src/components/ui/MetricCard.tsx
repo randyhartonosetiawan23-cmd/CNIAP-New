@@ -25,7 +25,7 @@ export const MetricCard: React.FC<MetricCardProps> = ({
     sparkline,
 }) => {
     return (
-        <GlassCard className={cn("p-6 flex flex-col justify-between h-full min-h-[140px]", className)}>
+        <GlassCard className={cn("p-6 flex flex-col justify-between h-full min-h-35", className)}>
             <div className="flex justify-between items-start">
                 <div className="space-y-1">
                     <p className="text-sm font-medium text-foreground-muted uppercase tracking-wider">

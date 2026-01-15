@@ -2,7 +2,7 @@
 
 /**
  * [NOC] AI Insights Panel - Campus NMS
- * 
+ *
  * ML-powered recommendations and insights:
  * - Anomaly explanations
  * - Predictive alerts
@@ -10,21 +10,21 @@
  * - Confidence scores
  */
 
-import { useState, useEffect, useCallback } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import {
-    Brain,
-    Lightbulb,
-    TrendingUp,
-    AlertTriangle,
-    CheckCircle2,
-    RefreshCw,
-    Sparkles,
-    ArrowRight,
-    Zap,
-} from 'lucide-react';
 import { GlassCard } from '@/components/ui/GlassCard';
 import { apiFetch } from '@/utils/api';
+import { AnimatePresence, motion } from 'framer-motion';
+import {
+    AlertTriangle,
+    ArrowRight,
+    Brain,
+    CheckCircle2,
+    Lightbulb,
+    RefreshCw,
+    Sparkles,
+    TrendingUp,
+    Zap,
+} from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
 
 interface AIInsight {
     id: string;
@@ -72,19 +72,24 @@ export function AIInsightsPanel({ className = '', maxInsights = 5 }: AIInsightsP
     const [loading, setLoading] = useState(true);
     const [isRefreshing, setIsRefreshing] = useState(false);
     const [expandedId, setExpandedId] = useState<string | null>(null);
+    const [noData, setNoData] = useState(false);
 
     const fetchInsights = useCallback(async () => {
         setIsRefreshing(true);
         try {
             const response = await apiFetch<{ data: AIInsight[] }>('/analytics/insights');
-            if (response?.data) {
+            if (response?.data && response.data.length > 0) {
                 setInsights(response.data.slice(0, maxInsights));
+                setNoData(false);
             } else {
-                // Generate AI-like insights from existing data
-                setInsights(generateMockInsights());
+                // No insights available from API
+                setInsights([]);
+                setNoData(true);
             }
         } catch {
-            setInsights(generateMockInsights());
+            // API unavailable - show empty state
+            setInsights([]);
+            setNoData(true);
         } finally {
             setLoading(false);
             setIsRefreshing(false);
@@ -106,7 +111,7 @@ export function AIInsightsPanel({ className = '', maxInsights = 5 }: AIInsightsP
             {/* Header */}
             <div className="flex items-center justify-between mb-6">
                 <div className="flex items-center gap-3">
-                    <div className="p-2.5 rounded-xl bg-gradient-to-br from-purple-500/20 to-indigo-500/20 border border-purple-500/30">
+                    <div className="p-2.5 rounded-xl bg-linear-to-br from-purple-500/20 to-indigo-500/20 border border-purple-500/30">
                         <Brain className="w-6 h-6 text-purple-400" />
                     </div>
                     <div>
@@ -155,7 +160,7 @@ export function AIInsightsPanel({ className = '', maxInsights = 5 }: AIInsightsP
                                 animate={{ opacity: 1, y: 0 }}
                                 exit={{ opacity: 0, y: -10 }}
                                 transition={{ delay: idx * 0.05 }}
-                                className={`p-4 rounded-xl border cursor-pointer transition-all ${SEVERITY_COLORS[insight.severity]} hover:bg-white/[0.03]`}
+                                className={`p-4 rounded-xl border cursor-pointer transition-all ${SEVERITY_COLORS[insight.severity]} hover:bg-white/3`}
                                 onClick={() => setExpandedId(isExpanded ? null : insight.id)}
                             >
                                 <div className="flex items-start gap-3">
@@ -209,7 +214,7 @@ export function AIInsightsPanel({ className = '', maxInsights = 5 }: AIInsightsP
                                     </div>
 
                                     {/* Confidence Bar */}
-                                    <div className="w-16 flex-shrink-0">
+                                    <div className="w-16 shrink-0">
                                         <div className="h-1.5 bg-white/10 rounded-full overflow-hidden">
                                             <div
                                                 className={`h-full rounded-full transition-all ${insight.confidence >= 80 ? 'bg-emerald-400' :
@@ -229,60 +234,26 @@ export function AIInsightsPanel({ className = '', maxInsights = 5 }: AIInsightsP
                 </AnimatePresence>
             </div>
 
-            {/* Footer */}
-            {insights.length === 0 && !loading && (
+            {/* Empty State */}
+            {(insights.length === 0 || noData) && !loading && (
                 <div className="flex flex-col items-center justify-center py-8 text-gray-500">
-                    <CheckCircle2 className="w-10 h-10 mb-2 text-emerald-400" />
-                    <p className="text-sm">No anomalies detected</p>
-                    <p className="text-xs">System operating within normal parameters</p>
+                    {noData ? (
+                        <>
+                            <Brain className="w-10 h-10 mb-2 opacity-30" />
+                            <p className="text-sm">AI Engine Initializing</p>
+                            <p className="text-xs">Insights will appear when ML models are ready</p>
+                        </>
+                    ) : (
+                        <>
+                            <CheckCircle2 className="w-10 h-10 mb-2 text-emerald-400" />
+                            <p className="text-sm">No anomalies detected</p>
+                            <p className="text-xs">System operating within normal parameters</p>
+                        </>
+                    )}
                 </div>
             )}
         </GlassCard>
     );
-}
-
-function generateMockInsights(): AIInsight[] {
-    return [
-        {
-            id: '1',
-            type: 'anomaly',
-            title: 'Unusual Traffic Pattern Detected',
-            description: 'Traffic from subnet 10.0.1.0/24 is 3.2x higher than baseline. Possible DDoS or legitimate spike.',
-            confidence: 87,
-            severity: 'high',
-            action: { label: 'View Details', href: '/monitoring' },
-            timestamp: new Date().toLocaleTimeString(),
-        },
-        {
-            id: '2',
-            type: 'prediction',
-            title: 'Storage Capacity Warning',
-            description: 'Based on current growth rate, storage will reach 90% capacity in 14 days.',
-            confidence: 92,
-            severity: 'medium',
-            action: { label: 'Plan Expansion', href: '/settings' },
-            timestamp: new Date(Date.now() - 600000).toLocaleTimeString(),
-        },
-        {
-            id: '3',
-            type: 'recommendation',
-            title: 'Optimize Session Timeout',
-            description: 'Average session duration is 45min but timeout is 120min. Consider reducing to save resources.',
-            confidence: 78,
-            severity: 'low',
-            action: { label: 'Configure', href: '/settings/security' },
-            timestamp: new Date(Date.now() - 1800000).toLocaleTimeString(),
-        },
-        {
-            id: '4',
-            type: 'trend',
-            title: 'Peak Usage Shift Detected',
-            description: 'Network usage peak has shifted from 10AM to 2PM over the past week.',
-            confidence: 85,
-            severity: 'low',
-            timestamp: new Date(Date.now() - 3600000).toLocaleTimeString(),
-        },
-    ];
 }
 
 export default AIInsightsPanel;

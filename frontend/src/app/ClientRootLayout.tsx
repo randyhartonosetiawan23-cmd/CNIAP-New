@@ -42,7 +42,7 @@ function MobileHeader() {
             </div>
             <div className="flex items-center gap-3">
                 <NotificationCenter />
-                <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center shadow-lg shadow-purple-500/20">
+                <div className="w-8 h-8 rounded-lg bg-linear-to-br from-blue-500 to-purple-600 flex items-center justify-center shadow-lg shadow-purple-500/20">
                     <Wifi className="w-4 h-4 text-white" />
                 </div>
             </div>

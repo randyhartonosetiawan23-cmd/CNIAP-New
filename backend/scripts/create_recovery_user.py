@@ -10,9 +10,9 @@ async def main():
     username = "admin_recovery"
     password = "RecoveryPassword123!"
     email = "recovery@campus.nms"
-    
+
     hashed = get_password_hash(password)
-    
+
     async with async_session_factory() as s:
         # Create new user
         admin = AdminUser(

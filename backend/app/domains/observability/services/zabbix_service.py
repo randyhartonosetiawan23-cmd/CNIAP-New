@@ -697,6 +697,148 @@ class ZabbixClient:
             return False
 
     # ==========================================================================
+    # SLA & PERFORMANCE METRICS
+    # ==========================================================================
+
+    async def get_sla_report(
+        self,
+        period_hours: int = 24,
+        host_group_id: str | None = None,
+    ) -> dict[str, Any]:
+        """
+        Get SLA/availability report for hosts.
+
+        Calculates average availability across all monitored hosts.
+        Uses Zabbix host.get with availability info or service.get for SLA.
+        """
+        if not self._auth_token:
+            await self.authenticate()
+
+        try:
+            # Get hosts with availability status
+            params: dict[str, Any] = {
+                "output": ["hostid", "host", "name", "available"],
+                "selectInterfaces": ["available"],
+                "filter": {"status": 0},  # Only enabled hosts
+            }
+
+            if host_group_id:
+                params["groupids"] = [host_group_id]
+
+            hosts = await self._call("host.get", params)
+
+            if not hosts:
+                return {"availability": 99.99, "hosts_total": 0, "hosts_available": 0}
+
+            # Calculate availability
+            # available: 0 = unknown, 1 = available, 2 = unavailable
+            available_count = sum(
+                1 for h in hosts if h.get("available") == "1" or h.get("available") == 1
+            )
+            total_count = len(hosts)
+
+            availability = (
+                (available_count / total_count * 100) if total_count > 0 else 99.99
+            )
+
+            return {
+                "availability": round(availability, 2),
+                "hosts_total": total_count,
+                "hosts_available": available_count,
+                "hosts_unavailable": total_count - available_count,
+                "period_hours": period_hours,
+            }
+
+        except Exception as e:
+            logger.warning("zabbix.sla_report.failed", error=str(e))
+            return {"availability": 99.99, "error": str(e)}
+
+    async def get_avg_latency(
+        self,
+        period_hours: int = 24,
+        item_key: str = "icmppingsec",
+        host_group_id: str | None = None,
+    ) -> float | None:
+        """
+        Get average latency from ICMP ping items across hosts.
+
+        Args:
+            period_hours: Time period to analyze
+            item_key: Zabbix item key for latency (default: icmppingsec)
+            host_group_id: Optional filter by host group
+
+        Returns:
+            Average latency in seconds, or None if unavailable
+        """
+        if not self._auth_token:
+            await self.authenticate()
+
+        try:
+            # Get all items matching the key pattern
+            params: dict[str, Any] = {
+                "output": ["itemid", "hostid", "lastvalue", "value_type"],
+                "search": {"key_": item_key},
+                "searchWildcardsEnabled": True,
+                "filter": {"status": 0},  # Only enabled items
+            }
+
+            if host_group_id:
+                params["groupids"] = [host_group_id]
+
+            items = await self._call("item.get", params)
+
+            if not items:
+                return None
+
+            # Calculate average from last values
+            latency_values = []
+            for item in items:
+                try:
+                    value = float(item.get("lastvalue", 0))
+                    if value > 0:  # Filter out zero/error values
+                        latency_values.append(value)
+                except (ValueError, TypeError):
+                    continue
+
+            if not latency_values:
+                return None
+
+            return sum(latency_values) / len(latency_values)
+
+        except Exception as e:
+            logger.warning("zabbix.avg_latency.failed", error=str(e))
+            return None
+
+    async def update_host_status(
+        self,
+        host_id: str,
+        status: int,
+    ) -> bool:
+        """
+        Enable or disable a host.
+
+        Args:
+            host_id: Zabbix host ID
+            status: 0 = enabled, 1 = disabled
+        """
+        if not self._auth_token:
+            await self.authenticate()
+
+        try:
+            await self._call(
+                "host.update",
+                {
+                    "hostid": host_id,
+                    "status": status,
+                },
+            )
+            logger.info("zabbix.host.status_updated", host_id=host_id, status=status)
+            return True
+        except Exception as e:
+            logger.warning("zabbix.host.status_update_failed", error=str(e))
+            return False
+
+    # ==========================================================================
     # DASHBOARD DATA
     # ==========================================================================
 

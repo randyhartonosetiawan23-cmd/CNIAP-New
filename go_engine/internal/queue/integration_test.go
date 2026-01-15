@@ -4,7 +4,6 @@ import (
 	"context"
 	"testing"
 
-
 	"github.com/rabbitmq/amqp091-go"
 )
 
@@ -78,7 +77,7 @@ func TestIntegration_ConsumerWorkflow(t *testing.T) {
 
 	// 4. Verify Results
 	close(results)
-	
+
 	usageCount := 0
 	for res := range results {
 		if res == "policy_updated" || res == "scan_started" {

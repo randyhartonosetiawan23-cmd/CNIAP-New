@@ -6,8 +6,9 @@ Purpose: Correlate disparate signals (Zabbix, Radius, Logs) to form actionable h
 from datetime import datetime
 from typing import Any
 
-from app.domains.analytics.ml.anomaly_service import anomaly_service
 from pydantic import BaseModel
+
+from app.domains.analytics.ml.anomaly_service import anomaly_service
 
 
 class Signal(BaseModel):
@@ -168,9 +169,10 @@ class ReasoningEngine:
         if hypothesis.risk_level != "critical":
             return
 
+        from structlog import get_logger
+
         from app.core.db import async_session_factory
         from app.domains.radius.services.radius_coa_service import radius_coa_service
-        from structlog import get_logger
 
         log = get_logger("ai.remediation")
         username = hypothesis.root_cause_candidate

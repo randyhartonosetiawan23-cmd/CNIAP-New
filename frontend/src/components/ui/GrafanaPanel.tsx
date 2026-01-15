@@ -154,7 +154,7 @@ export function GrafanaPanel({
             {/* Iframe Container */}
             <div className="relative" style={{ height }}>
                 {isLoading && (
-                    <div className="absolute inset-0 flex items-center justify-center bg-[var(--color-background)]">
+                    <div className="absolute inset-0 flex items-center justify-center bg-(--color-background)">
                         <RefreshCw
                             className="w-6 h-6 animate-spin"
                             style={{ color: "var(--color-primary)" }}
@@ -163,7 +163,7 @@ export function GrafanaPanel({
                 )}
 
                 {hasError && (
-                    <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[var(--color-background)]">
+                    <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-(--color-background)">
                         <AlertTriangle
                             className="w-8 h-8"
                             style={{ color: "var(--color-warning)" }}

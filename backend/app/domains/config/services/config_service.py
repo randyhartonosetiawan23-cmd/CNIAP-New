@@ -1,8 +1,17 @@
+"""
+[C06-FIX] Network Configuration Management Service.
+
+Provides configuration management operations using Nornir framework.
+"""
+
 import difflib
 import hashlib
-from datetime import UTC, datetime
 
-from app.domains.config.models import ConfigDiff, ConfigSnapshot, ConfigType
+from app.domains.config.models.config_models import (
+    ConfigDiff,
+    ConfigSnapshot,
+    ConfigType,
+)
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
 from structlog import get_logger
@@ -13,6 +22,8 @@ logger = get_logger("service.config")
 class ConfigService:
     """
     Service for Network Configuration Management (NCM).
+
+    [C06-FIX] Now includes real Nornir-based config pull implementation.
     """
 
     async def pull_config(
@@ -23,25 +34,85 @@ class ConfigService:
         device_type: str = "mikrotik",
     ) -> ConfigSnapshot:
         """
-        Pull running-config from device.
+        [C06-FIX] Pull running-config from device using Nornir.
 
-        [MOCK] Currently returns a mocked configuration based on device type.
+        Args:
+            session: Database session
+            device_id: NAS device ID
+            device_ip: Device IP address
+            device_type: Vendor type (mikrotik, cisco, juniper, etc.)
+
+        Returns:
+            ConfigSnapshot with pulled configuration
+
+        Raises:
+            ConnectionError: If device is unreachable
+            ValueError: If config pull fails
         """
-        # [STRICT] No Mock Data
-        # Real implementation requires Nornir/Netmiko integration here.
-        # Ensure we don't return fake data.
-        raise NotImplementedError("Network Driver for config pull not implemented yet.")
+        from app.domains.automation.services.nornir_service import NornirService
 
-        snapshot = await self.create_snapshot(
-            session,
+        logger.info(
+            "config.pull.started",
             device_id=device_id,
-            device_name=f"Device-{device_id}",  # Lookup actual name in prod
-            device_name=f"Device-{device_id}",  # Lookup actual name in prod
-            content="", # Empty until implemented
-            config_type=ConfigType.RUNNING,
+            device_ip=device_ip,
+            device_type=device_type,
         )
 
-        return snapshot
+        # Initialize Nornir service
+        nornir_svc = NornirService(session)
+        await nornir_svc.initialize()
+
+        try:
+            # Get device name from NAS table
+            from app.domains.radius.models import Nas
+
+            nas = await session.get(Nas, device_id)
+            if not nas:
+                raise ValueError(f"Device ID {device_id} not found in NAS table")
+
+            device_name = nas.nasname
+
+            # Use Nornir to backup/pull config
+            result = await nornir_svc.backup_device(device_name)
+
+            if not result.get("success"):
+                error_msg = result.get("error", "Unknown error during config pull")
+                logger.error(
+                    "config.pull.failed",
+                    device_id=device_id,
+                    device_name=device_name,
+                    error=error_msg,
+                )
+                raise ValueError(f"Config pull failed: {error_msg}")
+
+            config_content = result.get("config", "")
+
+            if not config_content:
+                raise ValueError("Empty configuration received from device")
+
+            # Create snapshot with the pulled config
+            snapshot = await self.create_snapshot(
+                session=session,
+                device_id=device_id,
+                device_name=device_name,
+                content=config_content,
+                config_type=ConfigType.RUNNING,
+                created_by="config_pull",
+            )
+
+            logger.info(
+                "config.pull.success",
+                device_id=device_id,
+                device_name=device_name,
+                snapshot_id=snapshot.id,
+                version=snapshot.version,
+                config_size=len(config_content),
+            )
+
+            return snapshot
+
+        finally:
+            await nornir_svc.close()
 
     async def create_snapshot(
         self,

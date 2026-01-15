@@ -51,9 +51,9 @@ export default function PlansPage() {
             />
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {/* Create New Plan Card (Mock) */}
+                {/* Create New Plan Card */}
                 {/* Create New Plan Card / Form */}
-                <GlassCard className="flex flex-col items-center justify-center min-h-[200px] border-dashed border-2 bg-transparent hover:bg-white/5 transition-colors group relative overflow-hidden">
+                <GlassCard className="flex flex-col items-center justify-center min-h-50 border-dashed border-2 bg-transparent hover:bg-white/5 transition-colors group relative overflow-hidden">
                     <div className="absolute inset-0 p-4 flex flex-col justify-center">
                         <form
                             onSubmit={async (e) => {

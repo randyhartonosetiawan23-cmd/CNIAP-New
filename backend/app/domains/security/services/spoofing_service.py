@@ -19,10 +19,11 @@ from datetime import UTC, datetime, timedelta
 from enum import Enum
 from typing import TYPE_CHECKING, Final
 
-from app.domains.radius.models import RadAcct
-from app.utils.mac_vendor import get_device_type_hint, get_mac_vendor
 from sqlalchemy import func, select
 from structlog import get_logger
+
+from app.domains.radius.models import RadAcct
+from app.utils.mac_vendor import get_device_type_hint, get_mac_vendor
 
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession

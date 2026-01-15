@@ -159,7 +159,7 @@ export function TimeRangeSelector() {
             <div className="relative">
                 <button
                     onClick={() => setIsOpen(!isOpen)}
-                    className="flex items-center gap-2 px-3 py-2 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl text-sm text-gray-300 transition-all min-w-[140px] justify-between"
+                    className="flex items-center gap-2 px-3 py-2 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl text-sm text-gray-300 transition-all min-w-35 justify-between"
                 >
                     <div className="flex items-center gap-2 overflow-hidden">
                         <Calendar className="w-4 h-4 text-indigo-400 shrink-0" />

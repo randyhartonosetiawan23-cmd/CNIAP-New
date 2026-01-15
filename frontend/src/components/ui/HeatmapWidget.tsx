@@ -111,7 +111,7 @@ export function HeatmapWidget({
                     {yKeys.map(y => (
                         <div key={y} className="flex items-center" style={{ height: cellHeight }}>
                             {/* Y-axis Label */}
-                            <div className="w-12 text-[9px] text-gray-500 text-right pr-2 truncate flex-shrink-0">
+                            <div className="w-12 text-[9px] text-gray-500 text-right pr-2 truncate shrink-0">
                                 {y}
                             </div>
                             {/* Cells */}

@@ -2,7 +2,7 @@
 
 /**
  * [ENTERPRISE] Anomaly Trend Chart - Campus NMS
- * 
+ *
  * Features:
  * - Time-series visualization of ML anomalies
  * - Severity breakdown (traffic vs device)
@@ -10,22 +10,22 @@
  * - Auto-refresh with latest data
  */
 
-import { useEffect, useState, useCallback } from 'react';
 import { apiFetch } from '@/utils/api';
-import { GlassCard } from './GlassCard';
-import { Skeleton } from './skeleton';
-import { ErrorCard } from './ErrorBoundary';
 import { Activity, TrendingDown, TrendingUp } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
 import {
-    AreaChart,
     Area,
+    AreaChart,
+    CartesianGrid,
+    Legend,
+    ResponsiveContainer,
+    Tooltip,
     XAxis,
     YAxis,
-    CartesianGrid,
-    Tooltip,
-    ResponsiveContainer,
-    Legend,
 } from 'recharts';
+import { ErrorCard } from './ErrorBoundary';
+import { GlassCard } from './GlassCard';
+import { Skeleton } from './skeleton';
 
 interface AnomalyDataPoint {
     date: string;
@@ -50,28 +50,28 @@ export function AnomalyTrendChart({
     const [data, setData] = useState<AnomalyDataPoint[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+    const [noData, setNoData] = useState(false);
 
     const fetchData = useCallback(async () => {
         try {
             setLoading(true);
             setError(null);
+            setNoData(false);
 
             const response = await apiFetch<{ data: AnomalyDataPoint[] }>(
                 `/analytics/anomaly/trend?days=${days}`
             );
 
-            if (response?.data) {
+            if (response?.data && response.data.length > 0) {
                 setData(response.data);
             } else {
-                // Generate mock data if API not available
-                const mockData = generateMockData(days);
-                setData(mockData);
+                setNoData(true);
+                setData([]);
             }
         } catch (err) {
             console.error('Failed to fetch anomaly trend:', err);
-            // Fallback to mock data
-            const mockData = generateMockData(days);
-            setData(mockData);
+            setNoData(true);
+            setData([]);
         } finally {
             setLoading(false);
         }
@@ -101,6 +101,29 @@ export function AnomalyTrendChart({
 
     if (error) {
         return <ErrorCard message={error} onRetry={fetchData} />;
+    }
+
+    if (noData || data.length === 0) {
+        return (
+            <GlassCard className={`p-6 ${className}`}>
+                <div className="flex items-center gap-3 mb-6">
+                    <div className="p-2 rounded-lg bg-amber-500/10">
+                        <Activity className="w-5 h-5 text-amber-400" />
+                    </div>
+                    <div>
+                        <h3 className="text-sm font-semibold text-white">ML Anomaly Trend</h3>
+                        <p className="text-xs text-gray-500">Last {days} days</p>
+                    </div>
+                </div>
+                <div style={{ height }} className="flex items-center justify-center border border-white/5 rounded-lg bg-white/2">
+                    <div className="text-center text-gray-500">
+                        <Activity className="w-8 h-8 mx-auto mb-2 opacity-30" />
+                        <p className="text-sm">No anomaly data available</p>
+                        <p className="text-xs mt-1">ML engine may be initializing</p>
+                    </div>
+                </div>
+            </GlassCard>
+        );
     }
 
     return (
@@ -228,29 +251,6 @@ export function AnomalyTrendChart({
             </div>
         </GlassCard>
     );
-}
-
-// Helper to generate mock data for demo
-function generateMockData(days: number): AnomalyDataPoint[] {
-    const data: AnomalyDataPoint[] = [];
-    const now = new Date();
-
-    for (let i = days - 1; i >= 0; i--) {
-        const date = new Date(now);
-        date.setDate(date.getDate() - i);
-
-        const traffic = Math.floor(Math.random() * 5);
-        const device = Math.floor(Math.random() * 3);
-
-        data.push({
-            date: date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
-            traffic_anomalies: traffic,
-            device_anomalies: device,
-            total: traffic + device,
-        });
-    }
-
-    return data;
 }
 
 export default AnomalyTrendChart;

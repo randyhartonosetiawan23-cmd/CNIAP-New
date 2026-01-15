@@ -219,7 +219,7 @@ export default function SettingsPage() {
                         <div className="space-y-4">
                             <label className="block text-sm font-medium text-muted-foreground uppercase tracking-wider">Language & Region</label>
                             <select
-                                className="w-full px-3 py-2 rounded-xl border transition-all outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20 focus:border-[var(--color-primary)]"
+                                className="w-full px-3 py-2 rounded-xl border transition-all outline-none focus:ring-2 focus:ring-(--color-primary)/20 focus:border-(--color-primary)"
                                 style={{
                                     backgroundColor: "var(--color-input)",
                                     borderColor: "var(--color-border)",
@@ -233,7 +233,7 @@ export default function SettingsPage() {
                         <div className="space-y-4">
                             <label className="block text-sm font-medium text-muted-foreground uppercase tracking-wider">Timezone</label>
                             <select
-                                className="w-full px-3 py-2 rounded-xl border transition-all outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20 focus:border-[var(--color-primary)]"
+                                className="w-full px-3 py-2 rounded-xl border transition-all outline-none focus:ring-2 focus:ring-(--color-primary)/20 focus:border-(--color-primary)"
                                 style={{
                                     backgroundColor: "var(--color-input)",
                                     borderColor: "var(--color-border)",

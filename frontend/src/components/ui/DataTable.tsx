@@ -138,7 +138,7 @@ export function DataTable<T extends { id: number | string }>({
                             type="checkbox"
                             checked={table.getIsAllPageRowsSelected()}
                             onChange={table.getToggleAllPageRowsSelectedHandler()}
-                            className="appearance-none w-4 h-4 rounded border border-[var(--color-border)] bg-[var(--color-input)] checked:bg-[var(--color-primary)] checked:border-[var(--color-primary)] focus:ring-1 focus:ring-[var(--color-primary)]/50 transition-all cursor-pointer relative"
+                            className="appearance-none w-4 h-4 rounded border border-(--color-border) bg-(--color-input) checked:bg-(--color-primary) checked:border-(--color-primary) focus:ring-1 focus:ring-(--color-primary)/50 transition-all cursor-pointer relative"
                         />
                     </div>
                 ),
@@ -149,7 +149,7 @@ export function DataTable<T extends { id: number | string }>({
                             checked={row.getIsSelected()}
                             disabled={!row.getCanSelect()}
                             onChange={row.getToggleSelectedHandler()}
-                            className="appearance-none w-4 h-4 rounded border border-[var(--color-border)] bg-[var(--color-input)] checked:bg-[var(--color-primary)] checked:border-[var(--color-primary)] focus:ring-1 focus:ring-[var(--color-primary)]/50 transition-all cursor-pointer disabled:opacity-50"
+                            className="appearance-none w-4 h-4 rounded border border-(--color-border) bg-(--color-input) checked:bg-(--color-primary) checked:border-(--color-primary) focus:ring-1 focus:ring-(--color-primary)/50 transition-all cursor-pointer disabled:opacity-50"
                         />
                     </div>
                 ),
@@ -331,10 +331,10 @@ export function DataTable<T extends { id: number | string }>({
             )}
 
             {/* Table Container */}
-            <GlassCard className="p-0 overflow-hidden flex flex-col min-h-[400px]">
+            <GlassCard className="p-0 overflow-hidden flex flex-col min-h-100">
                 <div className="overflow-x-auto custom-scrollbar flex-1 relative">
                     <table className="w-full text-sm text-left border-collapse">
-                        <thead className={`text-xs uppercase font-semibold text-[var(--color-foreground-muted)] bg-[var(--color-background-secondary)]/80 border-b border-[var(--color-border)] ${stickyHeader ? 'sticky top-0 z-10 backdrop-blur-xl' : ''}`}>
+                        <thead className={`text-xs uppercase font-semibold text-(--color-foreground-muted) bg-(--color-background-secondary)/80 border-b border-(--color-border) ${stickyHeader ? 'sticky top-0 z-10 backdrop-blur-xl' : ''}`}>
                             {table.getHeaderGroups().map(headerGroup => (
                                 <tr key={headerGroup.id}>
                                     {headerGroup.headers.map(header => (
@@ -362,7 +362,7 @@ export function DataTable<T extends { id: number | string }>({
                                         {tableColumns.map((_, colIdx) => (
                                             <td key={`skeleton-${rowIdx}-${colIdx}`} className="px-4 py-3">
                                                 <div
-                                                    className="h-4 rounded-md bg-gradient-to-r from-white/5 via-white/10 to-white/5 animate-shimmer"
+                                                    className="h-4 rounded-md bg-linear-to-r from-white/5 via-white/10 to-white/5 animate-shimmer"
                                                     style={{
                                                         width: colIdx === 0 ? '70%' : colIdx === tableColumns.length - 1 ? '50%' : '85%',
                                                         animationDelay: `${rowIdx * 100}ms`
@@ -390,14 +390,14 @@ export function DataTable<T extends { id: number | string }>({
                                 table.getRowModel().rows.map(row => (
                                     <tr
                                         key={row.id}
-                                        className={`group hover:bg-white/5 transition-colors border-b border-white/5 last:border-0 ${row.getIsSelected() ? 'bg-[var(--color-primary)]/10' : ''}`}
+                                        className={`group hover:bg-white/5 transition-colors border-b border-white/5 last:border-0 ${row.getIsSelected() ? 'bg-(--color-primary)/10' : ''}`}
                                     >
                                         {row.getVisibleCells().map(cell => (
                                             <td key={cell.id} className={`
                                                 ${density === 'compact' ? 'px-2 py-1.5 text-xs' : ''}
                                                 ${density === 'normal' ? 'px-4 py-3 text-sm' : ''}
                                                 ${density === 'relaxed' ? 'px-6 py-4 text-base' : ''}
-                                                text-[var(--color-foreground-muted)] group-hover:text-[var(--color-foreground)] transition-colors overflow-hidden text-ellipsis
+                                                text-(--color-foreground-muted) group-hover:text-(--color-foreground) transition-colors overflow-hidden text-ellipsis
                                             `}>
                                                 {flexRender(cell.column.columnDef.cell, cell.getContext())}
                                             </td>
@@ -410,7 +410,7 @@ export function DataTable<T extends { id: number | string }>({
                 </div>
 
                 {/* Pagination Footer */}
-                <div className="p-4 border-t border-white/10 flex items-center justify-between text-xs text-muted-foreground bg-white/[0.02]">
+                <div className="p-4 border-t border-white/10 flex items-center justify-between text-xs text-muted-foreground bg-white/2">
                     <div className="flex items-center gap-4">
                         <span>
                             Page {table.getState().pagination.pageIndex + 1} of {table.getPageCount() === -1 ? 1 : table.getPageCount()}

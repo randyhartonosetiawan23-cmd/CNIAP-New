@@ -29,7 +29,7 @@ export function AnomalyAlertWidget({ className = "" }: { className?: string }) {
     useEffect(() => {
         const fetchData = async () => {
             try {
-                const response = await apiFetch<SecurityWarning>("/api/v1/ai/security/early-warning");
+                const response = await apiFetch<SecurityWarning>("/ai/security/early-warning");
                 setData(response);
                 setError(false);
             } catch (err) {
@@ -76,7 +76,7 @@ export function AnomalyAlertWidget({ className = "" }: { className?: string }) {
                 )}
             </div>
 
-            <div className="space-y-3 max-h-[300px] overflow-y-auto pr-1">
+            <div className="space-y-3 max-h-75 overflow-y-auto pr-1">
                 {error ? (
                     <div className="flex flex-col items-center justify-center py-8 text-red-400">
                         <AlertTriangle className="w-12 h-12 mb-3 opacity-50" />

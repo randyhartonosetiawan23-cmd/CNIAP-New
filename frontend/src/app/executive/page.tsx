@@ -60,7 +60,7 @@ export default function ExecutiveDashboard() {
             {/* Header */}
             <div className="flex justify-between items-center">
                 <div>
-                    <h1 className="text-4xl font-extrabold tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-400">
+                    <h1 className="text-4xl font-extrabold tracking-tight text-transparent bg-clip-text bg-linear-to-r from-blue-400 to-purple-400">
                         Executive Overview
                     </h1>
                     <p className="text-slate-400 mt-2 text-sm">
@@ -76,7 +76,7 @@ export default function ExecutiveDashboard() {
 
             {/* Hero: Health Score */}
             <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-                <GlassCard className="col-span-1 lg:col-span-1 p-6 flex flex-col items-center justify-center text-center bg-gradient-to-br from-blue-900/20 to-slate-900/50 border-blue-500/20">
+                <GlassCard className="col-span-1 lg:col-span-1 p-6 flex flex-col items-center justify-center text-center bg-linear-to-br from-blue-900/20 to-slate-900/50 border-blue-500/20">
                     <h3 className="text-gray-400 uppercase text-xs font-bold tracking-widest mb-4">Network Health</h3>
                     <div className="relative w-40 h-40 flex items-center justify-center rounded-full border-8 border-slate-800">
                         {/* Circular Progress Visualization */}
@@ -216,7 +216,7 @@ interface KpiCardProps {
 
 function KpiCard({ title, icon, value, sublabel, trend, trendIcon, trendColor }: KpiCardProps) {
     return (
-        <GlassCard className="p-5 flex flex-col justify-between h-[140px]">
+        <GlassCard className="p-5 flex flex-col justify-between h-35">
             <div className="flex justify-between items-start">
                 <span className="text-xs text-gray-400 font-bold uppercase tracking-wider">{title}</span>
                 <div className="p-2 bg-white/5 rounded-lg border border-white/5">

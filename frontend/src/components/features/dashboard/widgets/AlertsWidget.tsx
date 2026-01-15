@@ -1,13 +1,14 @@
 "use client";
 
 import React from "react";
-import { GlassCard } from "@/components/ui/GlassCard";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { AlertTriangle, Info, XCircle, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 import { apiFetch } from "@/utils/api";
 import { formatDistanceToNow } from "date-fns";
+import type { EnterpriseWidgetProps, OperationalState } from "@/types/widget-enterprise";
+import { EnterpriseWidgetWrapper } from "@/components/dashboard/core/EnterpriseWidgetWrapper";
 
 interface Alert {
     id: number;
@@ -32,17 +33,17 @@ const SEVERITY_MAP: Record<string, "danger" | "warning" | "info"> = {
     'Information': 'info'
 };
 
-import type { EnterpriseWidgetProps } from "@/types/widget-enterprise";
-
-const AlertsWidget = (_props: EnterpriseWidgetProps) => {
+const AlertsWidget = ({ definition, context }: EnterpriseWidgetProps) => {
+    const { title } = definition;
     const [alerts, setAlerts] = React.useState<Alert[]>([]);
-    const [, setLoading] = React.useState(true);
+    const [state, setState] = React.useState<OperationalState>('LOADING');
+    const [lastUpdated, setLastUpdated] = React.useState<Date | undefined>(undefined);
     const [count, setCount] = React.useState(0);
 
     const fetchAlerts = React.useCallback(async () => {
         try {
+            setState(prev => prev === 'ERROR' ? 'LOADING' : prev);
             const res = await apiFetch<ApiAlert[]>('/monitoring/alerts/active?limit=20');
-            // Defensive check: ensure res is an array
             const raw = Array.isArray(res) ? res : [];
             const mapped: Alert[] = raw.map((a: ApiAlert) => ({
                 id: a.id,
@@ -54,26 +55,38 @@ const AlertsWidget = (_props: EnterpriseWidgetProps) => {
             }));
             setAlerts(mapped);
             setCount(res.length);
+            setLastUpdated(new Date());
+            setState(mapped.length === 0 ? 'EMPTY' : 'IDLE');
         } catch (e) {
             console.error(e);
-        } finally {
-            setLoading(false);
+            setState('ERROR');
         }
     }, []);
 
     React.useEffect(() => {
         fetchAlerts();
-        const interval = setInterval(fetchAlerts, 60000);
-        return () => clearInterval(interval);
-    }, [fetchAlerts]);
+        const refreshSec = context.refreshInterval || 60;
+        if (refreshSec > 0) {
+            const interval = setInterval(fetchAlerts, refreshSec * 1000);
+            return () => clearInterval(interval);
+        }
+    }, [fetchAlerts, context.refreshInterval]);
+
+    const handleRetry = () => {
+        setState('LOADING');
+        fetchAlerts();
+    };
 
     return (
-        <GlassCard className="h-full w-full flex flex-col p-0 overflow-hidden">
-            <div className="p-4 border-b border-border bg-surface-highlight/20 flex justify-between items-center">
-                <h3 className="text-lg font-semibold text-foreground">Active Alerts</h3>
-                {count > 0 && <StatusBadge status="warning" label={`${count} Active`} size="sm" pulse />}
-            </div>
-
+        <EnterpriseWidgetWrapper
+            state={state}
+            title={title}
+            lastUpdated={lastUpdated}
+            onRetry={handleRetry}
+            headerAction={count > 0 ? <StatusBadge status="warning" label={`${count} Active`} size="sm" pulse /> : undefined}
+            className="flex flex-col h-full overflow-hidden"
+            contentClassName="p-0 flex flex-col h-full overflow-hidden" // Remove padding from wrapper content for full-bleed list
+        >
             <div className="flex-1 overflow-y-auto custom-scrollbar p-2 space-y-2">
                 {alerts.map((alert) => (
                     <div
@@ -105,12 +118,12 @@ const AlertsWidget = (_props: EnterpriseWidgetProps) => {
                 ))}
             </div>
 
-            <div className="p-2 border-t border-border bg-surface/50 text-center">
+            <div className="p-2 border-t border-border bg-surface/50 text-center shrink-0">
                 <button className="text-xs font-medium text-primary hover:underline">
                     View All Alerts
                 </button>
             </div>
-        </GlassCard>
+        </EnterpriseWidgetWrapper>
     );
 };
 

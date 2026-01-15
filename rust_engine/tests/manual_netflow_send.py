@@ -3,7 +3,9 @@ import struct
 import time
 
 
-def send_netflow_v5(dst_ip="127.0.0.1", dst_port=2055, count=1):
+def send_netflow_v5(
+    dst_ip: str = "127.0.0.1", dst_port: int = 2055, count: int = 1
+) -> None:
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 
     # Header Construction (24 bytes)

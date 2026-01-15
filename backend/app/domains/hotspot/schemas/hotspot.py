@@ -251,8 +251,20 @@ class VoucherRead(BaseModel):
     code: str
     status: VoucherStatus
     batch_id: str
+    template_id: int
+    template_name: str | None = None
     created_at: datetime
     expires_at: datetime | None = None
+    first_used_at: datetime | None = None
+    used_by_mac: str | None = None
+
+
+class VoucherUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    status: VoucherStatus | None = None
+    expires_at: datetime | None = None
+    used_by_mac: str | None = None
 
 
 class WifiEventBase(BaseModel):

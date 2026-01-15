@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/context/ToastContext";
 import { apiFetch, apiPut } from "@/utils/api";
-import { Loader2, Save, Server, Mail } from "lucide-react";
+import { Loader2, Save, Server, Mail, Cpu, Activity } from "lucide-react";
 
 interface SystemSetting {
     key: string;
@@ -47,6 +47,12 @@ export default function SystemConfigPage() {
                     <TabsTrigger value="zabbix" className="flex items-center gap-2">
                         <Server className="w-4 h-4" /> Zabbix Integration
                     </TabsTrigger>
+                    <TabsTrigger value="rust_engine" className="flex items-center gap-2">
+                        <Cpu className="w-4 h-4" /> Rust Engine
+                    </TabsTrigger>
+                    <TabsTrigger value="go_engine" className="flex items-center gap-2">
+                        <Activity className="w-4 h-4" /> Go Engine
+                    </TabsTrigger>
                 </TabsList>
 
                 <TabsContent value="smtp">
@@ -54,10 +60,185 @@ export default function SystemConfigPage() {
                 </TabsContent>
 
                 <TabsContent value="zabbix">
-                    <ConfigForm group="zabbix" title="Zabbix Integration" description="Connect to Zabbix API for infrastructure monitoring." />
+                    <ZabbixConfigForm />
+                </TabsContent>
+
+                <TabsContent value="rust_engine">
+                    <ConfigForm group="rust_engine" title="Rust Engine Configuration" description="Configure NetFlow/sFlow collectors, anomaly detection thresholds, and traffic prediction settings." />
+                </TabsContent>
+
+                <TabsContent value="go_engine">
+                    <ConfigForm group="go_engine" title="Go Engine Configuration" description="Configure SNMP polling, CoA settings, discovery parameters, and ZTP options." />
                 </TabsContent>
             </Tabs>
         </PageContainer>
+    );
+}
+
+// Special Zabbix Config Form with Sync functionality
+function ZabbixConfigForm() {
+    const { showSuccess, showError, showInfo } = useToast();
+    const [settings, setSettings] = useState<SystemSetting[]>([]);
+    const [formData, setFormData] = useState<Record<string, string | boolean | number>>({});
+    const [isLoading, setIsLoading] = useState(true);
+    const [isSaving, setIsSaving] = useState(false);
+    const [isSyncing, setIsSyncing] = useState(false);
+    const [healthStatus, setHealthStatus] = useState<{ connected: boolean; version?: string; latency_ms?: number } | null>(null);
+
+    useEffect(() => {
+        const fetchData = async () => {
+            try {
+                const [settingsRes, healthRes] = await Promise.all([
+                    apiFetch<SystemSetting[]>('/system/settings/zabbix'),
+                    apiFetch<{ connected: boolean; version?: string; latency_ms?: number }>('/zabbix/health').catch(() => null)
+                ]);
+                setSettings(settingsRes);
+                const initialData: Record<string, string | boolean | number> = {};
+                settingsRes.forEach(s => initialData[s.key] = s.value);
+                setFormData(initialData);
+                setHealthStatus(healthRes);
+            } catch (err) {
+                console.error(err);
+                showError("Error", "Failed to load settings");
+            } finally {
+                setIsLoading(false);
+            }
+        };
+        fetchData();
+    }, [showError]);
+
+    const handleChange = (key: string, value: string | boolean | number) => {
+        setFormData(prev => ({ ...prev, [key]: value }));
+    };
+
+    const handleSave = async () => {
+        setIsSaving(true);
+        try {
+            await apiPut('/system/settings/zabbix', { settings: formData });
+            showSuccess("Saved", "Zabbix settings updated successfully.");
+        } catch (err: unknown) {
+            const message = err instanceof Error ? err.message : "Could not save settings";
+            showError("Save Failed", message);
+        } finally {
+            setIsSaving(false);
+        }
+    };
+
+    const handleSync = async () => {
+        setIsSyncing(true);
+        showInfo("Sync Started", "Syncing NAS devices to Zabbix...");
+        try {
+            const result = await apiFetch<{
+                status: string;
+                created: number;
+                updated: number;
+                errors: number;
+                total_nas: number;
+            }>('/zabbix/sync', { method: 'POST' });
+
+            if (result.status === 'completed') {
+                showSuccess(
+                    "Sync Complete",
+                    `Created: ${result.created}, Updated: ${result.updated}, Errors: ${result.errors}`
+                );
+            } else {
+                showError("Sync Failed", result.status);
+            }
+        } catch (err: unknown) {
+            const message = err instanceof Error ? err.message : "Sync failed";
+            showError("Sync Error", message);
+        } finally {
+            setIsSyncing(false);
+        }
+    };
+
+    if (isLoading) return <div className="h-40 animate-pulse bg-muted/10 rounded-xl" />;
+
+    return (
+        <GlassCard className="p-6 space-y-6">
+            <div className="flex items-start justify-between">
+                <div>
+                    <h3 className="text-lg font-semibold">Zabbix Integration</h3>
+                    <p className="text-sm text-muted-foreground">Connect to Zabbix API for infrastructure monitoring.</p>
+                </div>
+                {healthStatus && (
+                    <div className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium ${healthStatus.connected
+                            ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
+                            : 'bg-red-500/10 text-red-400 border border-red-500/20'
+                        }`}>
+                        <div className={`w-2 h-2 rounded-full ${healthStatus.connected ? 'bg-emerald-500' : 'bg-red-500'}`} />
+                        {healthStatus.connected ? `Connected (v${healthStatus.version})` : 'Disconnected'}
+                        {healthStatus.latency_ms && <span className="text-muted-foreground ml-1">• {healthStatus.latency_ms}ms</span>}
+                    </div>
+                )}
+            </div>
+
+            <div className="space-y-4">
+                {settings.map((setting) => (
+                    <div key={setting.key} className="space-y-2">
+                        <Label htmlFor={setting.key}>
+                            {setting.description || setting.key}
+                            {setting.type === "bool" && <span className="ml-2 text-xs text-muted-foreground">(Toggle)</span>}
+                        </Label>
+
+                        {setting.type === "bool" ? (
+                            <div className="flex items-center gap-2">
+                                <Switch
+                                    checked={formData[setting.key] === "true" || formData[setting.key] === true}
+                                    onCheckedChange={(checked) => handleChange(setting.key, checked)}
+                                />
+                                <span className="text-sm text-muted-foreground">
+                                    {formData[setting.key] ? "Enabled" : "Disabled"}
+                                </span>
+                            </div>
+                        ) : (
+                            <Input
+                                id={setting.key}
+                                type={setting.is_secret ? "password" : (setting.type === "int" ? "number" : "text")}
+                                value={formData[setting.key]?.toString() || ""}
+                                onChange={(e) => handleChange(setting.key, e.target.value)}
+                                placeholder={setting.is_secret ? "********" : ""}
+                            />
+                        )}
+                    </div>
+                ))}
+            </div>
+
+            {/* Sync Section */}
+            <div className="border-t border-white/10 pt-4">
+                <div className="flex items-center justify-between">
+                    <div>
+                        <h4 className="text-sm font-medium">NAS → Zabbix Sync</h4>
+                        <p className="text-xs text-muted-foreground">Create/update Zabbix hosts from registered NAS devices.</p>
+                    </div>
+                    <Button variant="outline" onClick={handleSync} disabled={isSyncing}>
+                        {isSyncing ? (
+                            <>
+                                <Loader2 className="w-4 h-4 mr-2 animate-spin" /> Syncing...
+                            </>
+                        ) : (
+                            <>
+                                <Server className="w-4 h-4 mr-2" /> Sync Now
+                            </>
+                        )}
+                    </Button>
+                </div>
+            </div>
+
+            <div className="pt-4 flex justify-end">
+                <Button onClick={handleSave} disabled={isSaving}>
+                    {isSaving ? (
+                        <>
+                            <Loader2 className="w-4 h-4 mr-2 animate-spin" /> Saving...
+                        </>
+                    ) : (
+                        <>
+                            <Save className="w-4 h-4 mr-2" /> Save Changes
+                        </>
+                    )}
+                </Button>
+            </div>
+        </GlassCard>
     );
 }
 

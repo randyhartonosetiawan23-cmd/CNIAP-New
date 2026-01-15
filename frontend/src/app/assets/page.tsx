@@ -1,8 +1,9 @@
-/* eslint-disable no-console */
+
 'use client';
 
+import { OrgTree } from '@/components/features/tree/OrgTree';
 import { Badge, Status } from '@/components/ui/badge';
-import type { Column} from '@/components/ui/DataTable';
+import type { Column } from '@/components/ui/DataTable';
 import { DataTable } from '@/components/ui/DataTable';
 import { GlassCard } from '@/components/ui/GlassCard';
 import { Modal } from '@/components/ui/Modal';
@@ -12,7 +13,6 @@ import type { Rack, Room, Site, SiteCreate } from '@/types';
 import { apiFetch } from '@/utils/api';
 import { DoorOpen, MapPin, Server } from 'lucide-react';
 import React, { useCallback, useEffect, useState } from 'react';
-import { OrgTree } from '@/components/features/tree/OrgTree';
 
 // =============================================================================
 // SITE TAB
@@ -232,7 +232,7 @@ function SitesTab() {
                         <button type="button" onClick={() => setIsModalOpen(false)} className="px-4 py-2 text-gray-400 hover:text-white">
                             Cancel
                         </button>
-                        <button type="submit" className="px-6 py-2 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-xl font-medium">
+                        <button type="submit" className="px-6 py-2 bg-linear-to-r from-blue-600 to-purple-600 text-white rounded-xl font-medium">
                             {editingSite ? 'Update Site' : 'Create Site'}
                         </button>
                     </div>
@@ -354,13 +354,13 @@ export default function AssetsPage() {
 
             <div className="flex flex-col lg:flex-row gap-6">
                 {/* Sidebar Tree */}
-                <div className="lg:w-1/4 min-w-[250px]">
+                <div className="lg:w-1/4 min-w-62.5">
                     <GlassCard className="h-[calc(100vh-200px)] flex flex-col">
                         <div className="p-3 border-b border-white/10 font-semibold text-sm text-gray-300">
                             Asset Explorer
                         </div>
                         <div className="flex-1 overflow-hidden">
-                            <OrgTree onSelectNode={(node) => console.log('Selected:', node)} />
+                            <OrgTree onSelectNode={() => { /* Asset filter by node - planned */ }} />
                         </div>
                     </GlassCard>
                 </div>
@@ -368,7 +368,7 @@ export default function AssetsPage() {
                 {/* Main Content */}
                 <div className="flex-1 space-y-6 min-w-0">
                     <Tabs tabs={tabs} defaultTab="sites" onChange={setActiveTab} />
-                    <GlassCard className="min-h-[500px]">
+                    <GlassCard className="min-h-125">
                         <TabPanel value="sites" activeTab={activeTab}>
                             <SitesTab />
                         </TabPanel>

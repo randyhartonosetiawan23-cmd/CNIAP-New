@@ -45,9 +45,9 @@ COPY app/__init__.py ./app/__init__.py
 # [Build] Install dependencies based on environment
 ARG INSTALL_DEV=false
 RUN if [ "$INSTALL_DEV" = "true" ] ; then \
-    uv sync --frozen --extra dev ; \
+    uv sync --frozen --extra dev --extra analytics ; \
     else \
-    uv sync --frozen --no-dev ; \
+    uv sync --frozen --no-dev --extra analytics ; \
     fi
 
 # ==============================================================================

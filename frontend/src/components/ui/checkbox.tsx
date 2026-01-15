@@ -35,7 +35,7 @@ const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
                     className
                 )}
             >
-                <div className="relative flex-shrink-0">
+                <div className="relative shrink-0">
                     <input
                         ref={ref}
                         type="checkbox"

@@ -235,7 +235,7 @@ class TopologyIntegration:
         Returns:
             List of matching device summaries
         """
-        from app.domains.topology.models.nas import NAS
+        from app.domains.radius.models import Nas as NAS
 
         stmt = select(NAS).where(NAS.is_active)
 

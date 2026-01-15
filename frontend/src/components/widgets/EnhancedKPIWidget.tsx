@@ -134,7 +134,7 @@ export function EnhancedKPIWidget({
             className={`
                 widget-premium widget-glow hover-lift
                 ${sizeClasses[size]}
-                bg-gradient-to-br ${colorConfig.gradient}
+                bg-linear-to-br ${colorConfig.gradient}
                 ${className}
             `}
             onMouseEnter={() => setIsHovered(true)}
@@ -211,7 +211,7 @@ export function EnhancedKPIWidget({
                     </div>
                     <div className="h-1.5 bg-white/5 rounded-full overflow-hidden">
                         <motion.div
-                            className={`h-full rounded-full bg-gradient-to-r ${colorConfig.gradient.replace('/20', '/60').replace('/10', '/40')}`}
+                            className={`h-full rounded-full bg-linear-to-r ${colorConfig.gradient.replace('/20', '/60').replace('/10', '/40')}`}
                             initial={{ width: 0 }}
                             animate={{ width: `${Math.min(100, (value / target) * 100)}%` }}
                             transition={{ duration: 1, ease: 'easeOut' }}

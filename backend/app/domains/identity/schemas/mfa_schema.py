@@ -11,6 +11,22 @@ class MFAEnableRequest(BaseModel):
     secret: str = Field(..., description="The secret key being confirmed (stateless)")
 
 
+class MFADisableRequest(BaseModel):
+    """
+    Request to disable MFA.
+
+    [SECURITY] Requires verification via TOTP or recovery code to prevent
+    unauthorized MFA removal if session is compromised.
+    """
+
+    verification_code: str = Field(
+        ...,
+        min_length=6,
+        max_length=10,
+        description="TOTP code (6 digits) OR recovery code (xxxx-xxxx format)",
+    )
+
+
 class MFARecoveryCodesResponse(BaseModel):
     recovery_codes: list[str] = Field(
         ..., description="List of plaintext recovery codes. Shown ONLY ONCE."

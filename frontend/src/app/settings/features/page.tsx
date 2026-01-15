@@ -2,8 +2,8 @@
 
 import { GlassCard } from "@/components/ui/GlassCard";
 import { useAuth } from "@/context/AuthContext";
-import type { FeatureFlag} from "@/services/featureService";
-import { featureService } from "@/services/featureService";
+import { featureApi } from "@/services/featureApi";
+import type { FeatureFlag } from "@/services/featureApi";
 import { AlertCircle, Check, Lock, Settings, ToggleLeft, ToggleRight, Zap } from "lucide-react";
 import { useEffect, useState } from "react";
 
@@ -154,7 +154,7 @@ export default function FeaturesPage() {
     const loadFeatures = async () => {
         try {
             setLoading(true);
-            const grouped = await featureService.getByCategory();
+            const grouped = await featureApi.getByCategory();
             setFeatures(grouped);
             setError(null);
         } catch (err) {
@@ -167,7 +167,7 @@ export default function FeaturesPage() {
 
     const handleToggle = async (name: string, enabled: boolean) => {
         try {
-            await featureService.toggle(name, enabled);
+            await featureApi.toggle(name, enabled);
             setSuccessMessage(`Feature "${name}" ${enabled ? "enabled" : "disabled"}`);
             await loadFeatures(); // Refresh
             setTimeout(() => setSuccessMessage(null), 3000);
@@ -179,7 +179,7 @@ export default function FeaturesPage() {
 
     const handleSeed = async () => {
         try {
-            const result = await featureService.seed();
+            const result = await featureApi.seed();
             setSuccessMessage(`Seeded features: ${result.created} created, ${result.existing} existing`);
             await loadFeatures();
             setTimeout(() => setSuccessMessage(null), 3000);
@@ -190,7 +190,7 @@ export default function FeaturesPage() {
 
     if (loading) {
         return (
-            <div className="p-6 flex items-center justify-center min-h-[400px]">
+            <div className="p-6 flex items-center justify-center min-h-100">
                 <div className="w-10 h-10 animate-spin rounded-full border-4 border-white/20 border-t-indigo-500" />
             </div>
         );

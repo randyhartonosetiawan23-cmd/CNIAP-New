@@ -1,9 +1,8 @@
-/* eslint-disable no-console */
 'use client';
 
 /**
  * [NOC] Main Page - Campus NMS vNext
- * 
+ *
  * Unified Network Operations Center with:
  * - Multi-source incident aggregation (Zabbix, RADIUS, NetFlow)
  * - AI-powered insights and anomaly detection
@@ -12,20 +11,52 @@
  * - Real-time SLA tracking
  */
 
-import { useState } from 'react';
-import { AlertTicker } from '@/components/noc/AlertTicker';
 import { AIInsightsPanel } from '@/components/noc/AIInsightsPanel';
-import { SLAWidget } from '@/components/noc/SLAWidget';
+import { AlertTicker } from '@/components/noc/AlertTicker';
+import { ExternalSystemsStatus } from '@/components/noc/ExternalSystemsStatus';
 import { IncidentSummaryWidget } from '@/components/noc/IncidentSummaryWidget';
 import { QuickActionsPanel } from '@/components/noc/QuickActionsPanel';
-import { ExternalSystemsStatus } from '@/components/noc/ExternalSystemsStatus';
-import { HeatmapWidget, generateDemoHeatmapData } from '@/components/ui/HeatmapWidget';
+import { SLAWidget } from '@/components/noc/SLAWidget';
 import { AnomalyTrendChart } from '@/components/ui/AnomalyTrendChart';
+import { HeatmapWidget } from '@/components/ui/HeatmapWidget';
 import { ZabbixGraphWidget } from '@/components/ui/ZabbixGraphWidget';
-import { Activity, Shield, Layers, Clock } from 'lucide-react';
+import { apiFetch } from '@/utils/api';
+import { Activity, Clock, Layers, Shield } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
 
 export default function NOCPage() {
     const [selectedIncidentId, setSelectedIncidentId] = useState<string | undefined>();
+    const [heatmapData, setHeatmapData] = useState<{ x: string | number; y: string | number; value: number }[]>([]);
+
+    const fetchHeatmapData = useCallback(async () => {
+        try {
+            const response = await apiFetch<{ data: { x: number; y: number; value: number }[][] | { x: number; y: number; value: number }[] }>('/analytics/traffic-heatmap?days=7');
+            if (response?.data) {
+                // Handle both flat array and 2D array formats
+                if (Array.isArray(response.data) && response.data.length > 0) {
+                    if (Array.isArray(response.data[0])) {
+                        // 2D array format - flatten to HeatmapData[]
+                        const flatData = (response.data as { x: number; y: number; value: number }[][]).flat();
+                        setHeatmapData(flatData);
+                    } else {
+                        // Already flat array
+                        setHeatmapData(response.data as { x: number; y: number; value: number }[]);
+                    }
+                }
+            }
+        } catch {
+            // Keep empty - widget will show "No Data" state
+        }
+    }, []);
+
+    useEffect(() => {
+        // Initial fetch - this pattern is correct for data initialization
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        void fetchHeatmapData();
+        // Set up polling interval
+        const interval = setInterval(() => void fetchHeatmapData(), 60000);
+        return () => clearInterval(interval);
+    }, [fetchHeatmapData]);
 
     return (
         <div className="min-h-screen bg-background pb-20">
@@ -36,7 +67,7 @@ export default function NOCPage() {
             <div className="p-6">
                 <div className="flex items-center justify-between mb-6">
                     <div>
-                        <h1 className="text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-white to-slate-400 flex items-center gap-3 drop-shadow-sm">
+                        <h1 className="text-3xl font-bold text-transparent bg-clip-text bg-linear-to-r from-white to-slate-400 flex items-center gap-3 drop-shadow-sm">
                             <Shield className="w-8 h-8 text-indigo-400 drop-shadow-[0_0_8px_rgba(129,140,248,0.5)]" />
                             Network Operations Center
                         </h1>
@@ -96,12 +127,12 @@ export default function NOCPage() {
 
                     {/* Row 2: Main Content */}
                     {/* Left Column: Unified Incidents (Primary Focus) */}
-                    <div className="col-span-12 lg:col-span-5 h-[500px]">
+                    <div className="col-span-12 lg:col-span-5 h-125">
                         <IncidentSummaryWidget
                             maxIncidents={8}
                             className="h-full"
                             onAcknowledge={async (id) => {
-                                console.log('Acknowledge:', id);
+                                // Acknowledge incident and select for quick actions
                                 setSelectedIncidentId(id);
                             }}
                         />
@@ -112,7 +143,7 @@ export default function NOCPage() {
                         <AIInsightsPanel maxInsights={3} className="flex-1" />
                         <QuickActionsPanel
                             selectedIncidentId={selectedIncidentId}
-                            className="flex-shrink-0"
+                            className="shrink-0"
                         />
                     </div>
 
@@ -126,7 +157,7 @@ export default function NOCPage() {
                     <div className="col-span-12 lg:col-span-6">
                         <HeatmapWidget
                             title="Traffic Heatmap (Weekly)"
-                            data={generateDemoHeatmapData()}
+                            data={heatmapData}
                             xLabels={['00', '03', '06', '09', '12', '15', '18', '21']}
                             yLabels={['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']}
                             valueLabel="Traffic %"

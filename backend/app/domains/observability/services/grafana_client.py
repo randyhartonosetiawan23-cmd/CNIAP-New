@@ -33,7 +33,7 @@ class GrafanaClient:
     - Data source queries
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.base_url = getattr(settings, "GRAFANA_URL", "http://grafana:3000")
         self.api_key = getattr(settings, "GRAFANA_API_KEY", "")
         self.org_id = getattr(settings, "GRAFANA_ORG_ID", 1)

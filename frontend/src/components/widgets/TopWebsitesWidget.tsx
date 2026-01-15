@@ -106,7 +106,7 @@ export function TopWebsitesWidget({
                                     </p>
                                     <p className="text-[10px] text-gray-500">Unique Users</p>
                                 </div>
-                                <div className="min-w-[60px]">
+                                <div className="min-w-15">
                                     <p className="text-xs font-mono text-gray-300 flex items-center gap-1 justify-end">
                                         <Database className="w-3 h-3" /> {formatBytes(item.bytes)}
                                     </p>

@@ -4,18 +4,18 @@
  * [ENTERPRISE] Zabbix Graph Widget - Campus NMS
  */
 
-import { useState, useEffect, useCallback } from 'react';
-import { apiFetch } from '@/utils/api';
 import { EnterpriseWidgetWrapper } from '@/components/dashboard/core/EnterpriseWidgetWrapper';
 import type { EnterpriseWidgetProps, OperationalState } from '@/types/widget-enterprise';
+import { apiFetch } from '@/utils/api';
+import { useCallback, useEffect, useState } from 'react';
 import {
-    LineChart,
+    CartesianGrid,
     Line,
+    LineChart,
+    ResponsiveContainer,
+    Tooltip,
     XAxis,
     YAxis,
-    CartesianGrid,
-    Tooltip,
-    ResponsiveContainer,
 } from 'recharts';
 
 interface GraphDataPoint {
@@ -109,11 +109,8 @@ export function ZabbixGraphWidget({
                     setState('EMPTY');
                 }
             } else {
-                // [DEMO MODE] If no hostId provided
-                setData(generateDemoData());
-                setMetrics({ current: 45.2, avg: 32.1, max: 88.5 });
-                setLastUpdated(new Date());
-                setState('IDLE');
+                // No hostId configured - show empty state
+                setState('EMPTY');
             }
         } catch (err) {
             console.error('Failed to fetch Zabbix graph:', err);
@@ -238,20 +235,4 @@ export function ZabbixGraphWidget({
     );
 }
 
-function generateDemoData(): { time: string; value: number }[] {
-    // Basic demo data generator
-    const points = 24;
-    const data: { time: string; value: number }[] = [];
-    const now = new Date();
-
-    for (let i = points - 1; i >= 0; i--) {
-        const time = new Date(now.getTime() - i * 60000 * 60); // 1h intervals roughly
-        data.push({
-            time: time.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-            value: 20 + Math.random() * 60 + Math.sin(i / 5) * 10,
-        });
-    }
-
-    return data;
-}
 export default ZabbixGraphWidget;

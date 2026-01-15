@@ -20,8 +20,10 @@ path = "src/main.rs"
 
 [dependencies]
 # Web framework
+actix = "0.13"  # Actor framework for WebSocket
 actix-web = "4.12.1"
 actix-rt = "2.10"
+actix-web-actors = "4.3"  # WebSocket support
 
 # Async runtime
 tokio = { version = "1.49", features = ["full"] }
@@ -40,7 +42,7 @@ env_logger = "0.11"
 dotenvy = "0.15"
 
 # Database (async PostgreSQL only - no MySQL to avoid rsa vulnerability)
-sqlx = { version = "0.8.6", default-features = false, features = ["runtime-tokio", "postgres", "chrono", "tls-rustls"] }
+sqlx = { version = "0.8.6", default-features = false, features = ["runtime-tokio", "postgres", "chrono", "tls-rustls", "ipnetwork"] }
 
 # Message queue
 lapin = "2.5"  # RabbitMQ client

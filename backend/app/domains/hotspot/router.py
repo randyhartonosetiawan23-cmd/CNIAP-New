@@ -23,25 +23,28 @@ from fastapi import (
     status,
 )
 from pydantic import BaseModel, EmailStr
-from sqlmodel import select
+from sqlmodel import func, select
 
-from app.api.deps import CurrentUserDep, SessionDep
+from app.api.deps import CurrentUserDep, RequestContextDep, SessionDep
 from app.core.middleware.feature_guard import FeatureGuard
 from app.domains.hotspot.models.hotspot_models import (
     DeviceStatus,
     OAuthProvider,
+    VoucherStatus,
     VoucherTemplate,
     WifiEvent,
 )
 from app.domains.hotspot.schemas.hotspot import (
     VoucherGenerateRequest,
     VoucherTemplateCreate,
+    VoucherUpdate,
     WifiEventCreate,
 )
 from app.domains.hotspot.services.event_service import event_service
 from app.domains.hotspot.services.hotspot_service import hotspot_service
 from app.domains.hotspot.services.voucher_service import voucher_service
 from app.domains.identity.models.user_model import AdminRole
+from app.domains.observability.services.audit_service import audit_service
 
 router = APIRouter()
 
@@ -383,6 +386,127 @@ async def list_templates(
         return {"status": "success", "data": []}
 
 
+@router.get(
+    "/templates/{template_id}",
+    summary="Get Voucher Template Detail",
+    dependencies=[Depends(FeatureGuard("voucher"))],
+)
+async def get_template(
+    template_id: int,
+    session: SessionDep,
+    current_user: CurrentUserDep,
+) -> dict[str, Any]:
+    """Get voucher template by ID."""
+    if current_user.admin_role not in (AdminRole.SUPER_ADMIN, AdminRole.NET_OPS):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Admin required")
+
+    stmt = select(VoucherTemplate).where(VoucherTemplate.id == template_id)
+    template = (await session.execute(stmt)).scalar_one_or_none()
+
+    if not template:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Template not found")
+
+    return {"status": "success", "data": template}
+
+
+@router.patch(
+    "/templates/{template_id}",
+    summary="Update Voucher Template",
+    dependencies=[Depends(FeatureGuard("voucher"))],
+)
+async def update_template(
+    template_id: int,
+    data: VoucherTemplateCreate,
+    session: SessionDep,
+    current_user: CurrentUserDep,
+    request_context: RequestContextDep,
+) -> dict[str, Any]:
+    """Update existing voucher template."""
+    if current_user.admin_role not in (AdminRole.SUPER_ADMIN, AdminRole.NET_OPS):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Admin required")
+
+    stmt = select(VoucherTemplate).where(VoucherTemplate.id == template_id)
+    template = (await session.execute(stmt)).scalar_one_or_none()
+
+    if not template:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Template not found")
+
+    # Update fields
+    for field, value in data.model_dump(exclude_unset=True).items():
+        setattr(template, field, value)
+
+    await session.commit()
+    await session.refresh(template)
+
+    # Audit log
+    await audit_service.log_action(
+        session,
+        action="hotspot.voucher_template.update",
+        user_id=current_user.id,
+        username=current_user.username,
+        entity_type="VoucherTemplate",
+        entity_id=str(template_id),
+        ip_address=request_context.get("client_ip"),
+        details={"template_name": template.name},
+    )
+
+    return {"status": "success", "data": template}
+
+
+@router.delete(
+    "/templates/{template_id}",
+    summary="Delete Voucher Template",
+    dependencies=[Depends(FeatureGuard("voucher"))],
+)
+async def delete_template(
+    template_id: int,
+    session: SessionDep,
+    current_user: CurrentUserDep,
+    request_context: RequestContextDep,
+) -> dict[str, Any]:
+    """Delete voucher template (soft delete if has vouchers, hard delete otherwise)."""
+    if current_user.admin_role not in (AdminRole.SUPER_ADMIN, AdminRole.NET_OPS):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Admin required")
+
+    stmt = select(VoucherTemplate).where(VoucherTemplate.id == template_id)
+    template = (await session.execute(stmt)).scalar_one_or_none()
+
+    if not template:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Template not found")
+
+    # Check if template has vouchers
+    from app.domains.hotspot.models.hotspot_models import HotspotVoucher
+
+    voucher_count_stmt = select(func.count(HotspotVoucher.id)).where(
+        HotspotVoucher.template_id == template_id
+    )
+    voucher_count = (await session.execute(voucher_count_stmt)).scalar_one()
+
+    if voucher_count > 0:
+        raise HTTPException(
+            status.HTTP_400_BAD_REQUEST,
+            f"Cannot delete template with {voucher_count} existing vouchers. Please void vouchers first.",
+        )
+
+    # Hard delete (no vouchers)
+    await session.delete(template)
+    await session.commit()
+
+    # Audit log
+    await audit_service.log_action(
+        session,
+        action="hotspot.voucher_template.delete",
+        user_id=current_user.id,
+        username=current_user.username,
+        entity_type="VoucherTemplate",
+        entity_id=str(template_id),
+        ip_address=request_context.get("client_ip"),
+        details={"template_name": template.name},
+    )
+
+    return {"status": "success", "message": "Template deleted"}
+
+
 @router.post(
     "/vouchers/generate",
     summary="Generate Bulk Vouchers",
@@ -409,6 +533,141 @@ async def generate_vouchers(
     except Exception:
         # [SECURITY] Return graceful error instead of 500
         return {"status": "error", "message": "Voucher generation failed"}
+
+
+@router.get(
+    "/vouchers",
+    summary="List Vouchers",
+    dependencies=[Depends(FeatureGuard("voucher"))],
+)
+async def list_vouchers(
+    session: SessionDep,
+    current_user: CurrentUserDep,
+    response: Response,
+    status: VoucherStatus | None = None,
+    batch_id: str | None = None,
+    template_id: int | None = None,
+    unused_only: bool = False,
+    search: str | None = None,
+    limit: Annotated[int, Query(ge=1, le=200)] = 50,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> list[dict[str, Any]]:
+    """List vouchers with optional filters."""
+    if current_user.admin_role not in (AdminRole.SUPER_ADMIN, AdminRole.NET_OPS):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Admin required")
+
+    data = await voucher_service.list_vouchers(
+        session,
+        status=status,
+        batch_id=batch_id,
+        template_id=template_id,
+        unused_only=unused_only,
+        search=search,
+        limit=limit,
+        offset=offset,
+    )
+    response.headers["X-Total-Count"] = str(data["total"])
+    return data["items"]
+
+
+@router.get(
+    "/vouchers/{voucher_id}",
+    summary="Get Voucher Detail",
+    dependencies=[Depends(FeatureGuard("voucher"))],
+)
+async def get_voucher(
+    voucher_id: int,
+    session: SessionDep,
+    current_user: CurrentUserDep,
+) -> dict[str, Any]:
+    if current_user.admin_role not in (AdminRole.SUPER_ADMIN, AdminRole.NET_OPS):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Admin required")
+
+    voucher = await voucher_service.get_voucher(session, voucher_id)
+    if not voucher:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Voucher not found")
+
+    return voucher
+
+
+@router.patch(
+    "/vouchers/{voucher_id}",
+    summary="Update Voucher",
+    dependencies=[Depends(FeatureGuard("voucher"))],
+)
+async def update_voucher(
+    voucher_id: int,
+    data: VoucherUpdate,
+    session: SessionDep,
+    current_user: CurrentUserDep,
+    request_context: RequestContextDep,
+) -> dict[str, Any]:
+    if current_user.admin_role not in (AdminRole.SUPER_ADMIN, AdminRole.NET_OPS):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Admin required")
+
+    try:
+        await voucher_service.update_voucher(
+            session,
+            voucher_id,
+            status=data.status,
+            expires_at=data.expires_at,
+            used_by_mac=data.used_by_mac,
+        )
+    except ValueError as exc:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, str(exc)) from exc
+
+    # Audit log
+    await audit_service.log_action(
+        session,
+        action="voucher.update",
+        user_id=current_user.id,
+        username=current_user.username,
+        entity_type="Voucher",
+        entity_id=str(voucher_id),
+        ip_address=request_context.get("client_ip"),
+        details=data.model_dump(exclude_none=True),
+    )
+
+    refreshed = await voucher_service.get_voucher(session, voucher_id)
+    return {"status": "success", "data": refreshed}
+
+
+@router.delete(
+    "/vouchers/{voucher_id}",
+    summary="Void/Delete Voucher",
+    dependencies=[Depends(FeatureGuard("voucher"))],
+)
+async def delete_voucher(
+    voucher_id: int,
+    session: SessionDep,
+    current_user: CurrentUserDep,
+    request_context: RequestContextDep,
+) -> dict[str, Any]:
+    if current_user.admin_role not in (AdminRole.SUPER_ADMIN, AdminRole.NET_OPS):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Admin required")
+
+    try:
+        await voucher_service.void_voucher(session, voucher_id)
+    except ValueError as exc:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, str(exc)) from exc
+
+    await audit_service.log_action(
+        session,
+        action="voucher.void",
+        user_id=current_user.id,
+        username=current_user.username,
+        entity_type="Voucher",
+        entity_id=str(voucher_id),
+        ip_address=request_context.get("client_ip"),
+        details={"status": "void"},
+        severity="warning",
+    )
+
+    return {
+        "status": "success",
+        "message": "Voucher voided and access revoked",
+        "data": await voucher_service.get_voucher(session, voucher_id),
+    }
 
 
 @router.get(

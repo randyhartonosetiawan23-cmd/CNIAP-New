@@ -14,31 +14,57 @@ import {
     LineChart,
     Clock,
     Target,
+    Lightbulb,
+    CheckCircle,
+    Play,
+    XCircle,
 } from "lucide-react";
-import type { PredictionResponse, SecurityPosture, AnomalyEvent } from "@/services/aiApi";
+import type { PredictionResponse, SecurityPosture, AnomalyEvent, Recommendation, RecommendationSummary } from "@/services/aiApi";
 import aiService from "@/services/aiApi";
 
 export default function AIPage() {
     const [predictions, setPredictions] = useState<PredictionResponse | null>(null);
     const [security, setSecurity] = useState<SecurityPosture | null>(null);
+    const [recommendations, setRecommendations] = useState<Recommendation[]>([]);
+    const [recSummary, setRecSummary] = useState<RecommendationSummary | null>(null);
     const [isLoading, setIsLoading] = useState(true);
     const [lastRefresh, setLastRefresh] = useState<Date>(new Date());
+    const [error, setError] = useState<string | null>(null);
 
     // Load data
     const loadData = async () => {
         setIsLoading(true);
+        setError(null);
         try {
-            const [pred, sec] = await Promise.all([
+            const [pred, sec, recs, recSum] = await Promise.all([
                 aiService.getPredictions(),
                 aiService.getSecurityPosture(),
+                aiService.getRecommendations({ limit: 10 }),
+                aiService.getRecommendationsSummary(),
             ]);
             setPredictions(pred);
             setSecurity(sec);
+            setRecommendations(recs);
+            setRecSummary(recSum);
             setLastRefresh(new Date());
-        } catch (err) {
+        } catch (err: unknown) {
+            const errMsg = err instanceof Error ? err.message : "Failed to connect to AI Engine";
             console.error("Failed to load AI data:", err);
+            setError(errMsg);
         } finally {
             setIsLoading(false);
+        }
+    };
+
+    // Handle recommendation status update
+    const handleUpdateStatus = async (id: string, newStatus: string) => {
+        const success = await aiService.updateRecommendationStatus(id, newStatus);
+        if (success) {
+            // Refresh recommendations
+            const recs = await aiService.getRecommendations({ limit: 10 });
+            setRecommendations(recs);
+            const recSum = await aiService.getRecommendationsSummary();
+            setRecSummary(recSum);
         }
     };
 
@@ -68,6 +94,17 @@ export default function AIPage() {
     };
 
     const riskLevel = security ? getRiskLevel(security.risk_score) : getRiskLevel(0);
+
+    if (error) {
+        return (
+            <div className="flex-1 p-6 flex items-center justify-center flex-col gap-4">
+                <AlertTriangle className="h-12 w-12 text-red-500" />
+                <h2 className="text-xl font-bold text-white">AI Engine Connection Failed</h2>
+                <p className="text-gray-400">{error}</p>
+                <EnhancedButton variant="primary" onClick={loadData}>Retry Connection</EnhancedButton>
+            </div>
+        );
+    }
 
     return (
         <div className="flex-1 space-y-6 p-6">
@@ -285,6 +322,112 @@ export default function AIPage() {
                     </div>
                 </GlassCard>
             </div>
+
+            {/* AI Recommendations */}
+            <GlassCard className="p-4">
+                <div className="flex items-center justify-between mb-4">
+                    <div className="flex items-center gap-3">
+                        <Lightbulb className="h-5 w-5 text-amber-400" />
+                        <h3 className="text-lg font-semibold text-white">AI Recommendations</h3>
+                        {recSummary && recSummary.critical_count > 0 && (
+                            <Badge variant="destructive">{recSummary.critical_count} Critical</Badge>
+                        )}
+                    </div>
+                    {recSummary && (
+                        <div className="flex gap-4 text-sm text-gray-400">
+                            <span>Total: <span className="text-white font-medium">{recSummary.total}</span></span>
+                            <span>Pending: <span className="text-amber-400 font-medium">{recSummary.pending_count}</span></span>
+                        </div>
+                    )}
+                </div>
+
+                <div className="space-y-3 max-h-96 overflow-y-auto pr-1">
+                    {recommendations.length === 0 ? (
+                        <div className="text-center py-8 text-gray-500">
+                            <Lightbulb className="h-10 w-10 mx-auto mb-2 opacity-30" />
+                            <p>No active recommendations</p>
+                            <p className="text-xs">AI will generate recommendations based on system analysis</p>
+                        </div>
+                    ) : (
+                        recommendations.map((rec) => (
+                            <div
+                                key={rec.id}
+                                className={`p-4 rounded-lg bg-white/5 border-l-3 transition-all hover:bg-white/10 ${rec.priority === 'critical' ? 'border-red-500' :
+                                        rec.priority === 'high' ? 'border-orange-500' :
+                                            rec.priority === 'medium' ? 'border-yellow-500' : 'border-blue-500'
+                                    }`}
+                            >
+                                <div className="flex items-start justify-between gap-4">
+                                    <div className="flex-1">
+                                        <div className="flex items-center gap-2 mb-1">
+                                            <Badge variant={aiService.getPriorityVariant(rec.priority)}>
+                                                {rec.priority}
+                                            </Badge>
+                                            <Badge variant="muted" className="capitalize">
+                                                {rec.category}
+                                            </Badge>
+                                            <span className="text-xs text-gray-500">
+                                                {aiService.formatStatus(rec.status)}
+                                            </span>
+                                        </div>
+                                        <h4 className="text-white font-medium">{rec.title}</h4>
+                                        <p className="text-sm text-gray-400 mt-1">{rec.description}</p>
+
+                                        {rec.action_steps.length > 0 && (
+                                            <div className="mt-2 text-xs text-gray-500">
+                                                <span className="font-medium">Steps:</span> {rec.action_steps.length} action items
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    <div className="flex flex-col gap-1">
+                                        {rec.status === 'new' && (
+                                            <EnhancedButton
+                                                variant="ghost"
+                                                size="sm"
+                                                onClick={() => handleUpdateStatus(rec.id, 'acknowledged')}
+                                                title="Acknowledge"
+                                            >
+                                                <CheckCircle className="h-4 w-4 text-blue-400" />
+                                            </EnhancedButton>
+                                        )}
+                                        {(rec.status === 'new' || rec.status === 'acknowledged') && (
+                                            <EnhancedButton
+                                                variant="ghost"
+                                                size="sm"
+                                                onClick={() => handleUpdateStatus(rec.id, 'in_progress')}
+                                                title="Start"
+                                            >
+                                                <Play className="h-4 w-4 text-green-400" />
+                                            </EnhancedButton>
+                                        )}
+                                        {rec.status === 'in_progress' && (
+                                            <EnhancedButton
+                                                variant="ghost"
+                                                size="sm"
+                                                onClick={() => handleUpdateStatus(rec.id, 'completed')}
+                                                title="Mark Complete"
+                                            >
+                                                <CheckCircle className="h-4 w-4 text-emerald-400" />
+                                            </EnhancedButton>
+                                        )}
+                                        {rec.status !== 'completed' && rec.status !== 'dismissed' && (
+                                            <EnhancedButton
+                                                variant="ghost"
+                                                size="sm"
+                                                onClick={() => handleUpdateStatus(rec.id, 'dismissed')}
+                                                title="Dismiss"
+                                            >
+                                                <XCircle className="h-4 w-4 text-gray-400" />
+                                            </EnhancedButton>
+                                        )}
+                                    </div>
+                                </div>
+                            </div>
+                        ))
+                    )}
+                </div>
+            </GlassCard>
 
             {/* System Status */}
             <GlassCard className="p-4">

@@ -6,7 +6,14 @@ Rust Policy Integration Service.
 
 from __future__ import annotations
 
+import json
+import time
+
+import httpx
+from aio_pika import Message, connect_robust
 from structlog import get_logger
+
+from app.core.config import settings
 
 logger = get_logger("policy.rust")
 
@@ -20,13 +27,6 @@ class RustPolicyService:
         """
         Push active policies to Rust Engine via RabbitMQ.
         """
-        import json
-        import time
-
-        from aio_pika import Message, connect_robust
-
-        from app.core.config import settings
-
         logger.info("Syncing policies to Rust Engine", count=len(policies))
 
         try:
@@ -62,8 +62,6 @@ class RustPolicyService:
         """
         Query Rust Engine API for policy engine status.
         """
-        import httpx
-
         # Rust Engine running on port 8090 (per docker-compose)
         url = "http://rust_engine:8090/health"
 

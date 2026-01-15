@@ -1,7 +1,7 @@
 """clean_init
 
 Revision ID: 9788a6160bec
-Revises: 
+Revises:
 Create Date: 2026-01-10 10:30:30.261527+08:00
 
 [DATA INTEGRITY] Alembic Migration - Auto-generated Template
@@ -1909,7 +1909,8 @@ def upgrade() -> None:
     op.drop_table('flow_stats_5min')
     op.drop_table('nasreload')
     op.drop_table('flow_stats_1min')
-    op.add_column('nas', sa.Column('snmp_version', sa.Enum('V1', 'V2C', 'V3', name='snmpversion', native_enum=False), server_default='v2c', nullable=False))
+    # [HOTFIX] Column already exists in DB
+    # op.add_column('nas', sa.Column('snmp_version', sa.Enum('V1', 'V2C', 'V3', name='snmpversion', native_enum=False), server_default='v2c', nullable=False))
     op.add_column('nas', sa.Column('snmp_port', sa.Integer(), nullable=False))
     op.add_column('nas', sa.Column('zabbix_host_id', sqlmodel.sql.sqltypes.AutoString(length=64), nullable=True))
     op.add_column('nas', sa.Column('is_monitored', sa.Boolean(), nullable=False))

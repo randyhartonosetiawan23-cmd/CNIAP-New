@@ -1,4 +1,4 @@
-import { Activity, AlertTriangle, Cpu, Gauge, Globe, HardDrive, Server, Shield, Wifi, Zap } from "lucide-react";
+import { Activity, AlertTriangle, Brain, Cpu, Gauge, Globe, HardDrive, Server, Shield, Sparkles, Wifi, Zap } from "lucide-react";
 import React from 'react';
 
 // =============================================================================
@@ -143,6 +143,24 @@ export const WIDGET_REGISTRY: WidgetDefinition[] = [
         type: "custom",
         defaultSize: "medium",
         icon: Shield
+    },
+
+    // --- AI & INTELLIGENCE ---
+    {
+        id: "ai-recommendations",
+        name: "AI Recommendations",
+        description: "AI-generated actionable recommendations",
+        type: "custom",
+        defaultSize: "medium",
+        icon: Sparkles
+    },
+    {
+        id: "ai-status",
+        name: "AI System Status",
+        description: "ML model status and analysis summary",
+        type: "stat",
+        defaultSize: "small",
+        icon: Brain
     }
 ];
 

@@ -86,5 +86,87 @@ class MfaService:
         logger.info("mfa.recovery_codes.generated", user_id=user.id)
         return plain_codes
 
+    async def disable_mfa(
+        self,
+        session: AsyncSession,
+        user: AdminUser,
+        otp_or_recovery_code: str,
+    ) -> bool:
+        """
+        Disable MFA for a user.
+
+        [SECURITY] Requires verification via:
+        1. Valid TOTP code from current secret, OR
+        2. Valid recovery code
+
+        [ZERO TRUST] After disabling:
+        - Invalidate all existing sessions via token_version
+        - Clear MFA secret and recovery codes
+
+        Returns:
+            True if MFA disabled successfully, False if verification failed.
+        """
+        if not user.mfa_enabled or not user.mfa_secret:
+            logger.warning("mfa.disable.not_enabled", user_id=user.id)
+            return False
+
+        # Verify via TOTP
+        totp = pyotp.TOTP(user.mfa_secret)
+        totp_valid = totp.verify(otp_or_recovery_code, valid_window=1)
+
+        recovery_valid = False
+
+        # If TOTP failed, check recovery codes
+        if not totp_valid and user.recovery_codes:
+            for i, hashed_code in enumerate(user.recovery_codes):
+                if security.verify_password(otp_or_recovery_code, hashed_code):
+                    recovery_valid = True
+                    # Remove used recovery code (use-once policy)
+                    user.recovery_codes = [
+                        c for j, c in enumerate(user.recovery_codes) if j != i
+                    ]
+                    break
+
+        if not totp_valid and not recovery_valid:
+            logger.warning("mfa.disable.verify_failed", user_id=user.id)
+            return False
+
+        # Clear MFA data
+        user.mfa_enabled = False
+        user.mfa_secret = None
+        user.recovery_codes = []
+
+        # [ZERO TRUST] Invalidate all existing sessions
+        user.token_version += 1
+
+        session.add(user)
+        logger.info("mfa.disabled", user_id=user.id)
+        return True
+
+    def verify_totp(self, secret: str, otp_code: str) -> bool:
+        """
+        Verify a TOTP code against a secret.
+
+        [SECURITY] Uses valid_window=1 to allow for clock drift
+        (current period +/- 1 = 90 seconds total window).
+        """
+        totp = pyotp.TOTP(secret)
+        return totp.verify(otp_code, valid_window=1)
+
+    def verify_recovery_code(
+        self, recovery_codes: list[str], code: str
+    ) -> tuple[bool, int]:
+        """
+        Verify a recovery code against stored hashes.
+
+        Returns:
+            Tuple of (is_valid, index) where index is position of matched code.
+            If not valid, returns (False, -1).
+        """
+        for i, hashed_code in enumerate(recovery_codes):
+            if security.verify_password(code, hashed_code):
+                return True, i
+        return False, -1
+
 
 mfa_service = MfaService()

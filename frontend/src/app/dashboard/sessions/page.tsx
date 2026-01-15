@@ -1,9 +1,8 @@
 "use client";
 
+import { apiFetch } from "@/utils/api";
 import { Activity, Clock, Globe, Loader2, Monitor, RefreshCw, Search, Wifi, WifiOff } from "lucide-react";
 import { useEffect, useState } from "react";
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
 
 interface ActiveSession {
     username: string;
@@ -26,12 +25,8 @@ export default function SessionsPage() {
     const fetchSessions = async (isRefresh = false) => {
         if (isRefresh) setRefreshing(true);
         try {
-            // In production, add auth headers here
-            const res = await fetch(`${API_URL}/radius/sessions/active?limit=100`);
-            if (res.ok) {
-                const data = await res.json();
-                setSessions(data);
-            }
+            const data = await apiFetch<ActiveSession[]>('/radius/sessions/active?limit=100');
+            setSessions(data);
         } catch (error) {
             console.error("Failed to fetch sessions", error);
         } finally {
@@ -51,7 +46,7 @@ export default function SessionsPage() {
 
         setDisconnecting(session.acct_session_id);
         try {
-            const res = await fetch(`${API_URL}/radius/sessions/disconnect`, {
+            await apiFetch('/radius/sessions/disconnect', {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
@@ -61,12 +56,8 @@ export default function SessionsPage() {
                 }),
             });
 
-            if (res.ok) {
-                // Remove from list optimistically
-                setSessions(prev => prev.filter(s => s.acct_session_id !== session.acct_session_id));
-            } else {
-                alert("Failed to disconnect session");
-            }
+            // Remove from list optimistically
+            setSessions(prev => prev.filter(s => s.acct_session_id !== session.acct_session_id));
         } catch (error: unknown) {
             console.error("Disconnect error:", error);
             alert("Error disconnecting session");

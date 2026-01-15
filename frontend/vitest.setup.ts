@@ -1,20 +1,42 @@
 import '@testing-library/jest-dom';
-import '@testing-library/jest-dom/vitest';
-import React from 'react';
 import { vi } from 'vitest';
+import React from 'react';
 
-// Global Mock for next/image
-vi.mock('next/image', () => ({
-    default: ({ priority: _priority, ...props }: { priority?: boolean; src: string; alt: string;[key: string]: unknown }) => React.createElement('img', props),
-}));
-
-// Global Mock for next/navigation (default simple mock, can be overridden per test)
+// Global specific mocks
 vi.mock('next/navigation', () => ({
-    usePathname: vi.fn(() => '/'),
-    useRouter: vi.fn(() => ({
-        push: vi.fn(),
-        replace: vi.fn(),
-        prefetch: vi.fn(),
-    })),
+    useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
+    useSearchParams: () => ({ get: vi.fn() }),
+    usePathname: () => '/',
 }));
 
+vi.mock('lucide-react', async () => {
+    return new Proxy(
+        {},
+        {
+            get: (_, prop) => {
+                if (prop === '__esModule') return true;
+                if (prop === 'default') {
+                    // Default export is also a proxy (or object of icons)
+                    return new Proxy({}, {
+                        get: (_, p) => {
+                            const IconStub = (props: any) => React.createElement('svg', {
+                                ...props,
+                                'data-testid': `icon-${String(p).toLowerCase()}`
+                            });
+                            IconStub.displayName = String(p);
+                            return IconStub;
+                        }
+                    });
+                }
+
+                // Named exports
+                const IconStub = (props: any) => React.createElement('svg', {
+                    ...props,
+                    'data-testid': `icon-${String(prop).toLowerCase()}`
+                });
+                IconStub.displayName = String(prop);
+                return IconStub;
+            }
+        }
+    );
+});

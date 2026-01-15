@@ -19,6 +19,7 @@ from sqlalchemy.ext.asyncio import create_async_engine
 from sqlmodel import SQLModel
 
 from app.core.config import settings
+from app.db.session import session_scope
 
 # [CRITICAL] Import ALL models to register them with SQLModel.metadata
 import app.models  # noqa: F401
@@ -58,25 +59,16 @@ async def is_clean_database() -> bool:
 
     try:
         async with engine.connect() as conn:
-            # Check for any application tables (admin_users is core table)
+            # [FIX] Check for ANY tables in public schema
+            # This prevents partial DBs (e.g. only notifications table) from being treated as clean
             result = await conn.execute(
-                text("SELECT to_regclass('public.admin_users')")
+                text("SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public'")
             )
-            admin_table = result.scalar()
+            table_count = result.scalar()
 
-            # Check for alembic_version
-            result_ver = await conn.execute(
-                text("SELECT to_regclass('public.alembic_version')")
-            )
-            alembic_table = result_ver.scalar()
+            is_clean = table_count == 0
 
-            # Clean DB (or corrupted/partial) = no admin_users table
-            # If admin_users is missing, we MUST create the schema.
-            # We ignore alembic_version existence because if admin_users is gone, 
-            # the schema is effectively missing/broken for our needs.
-            is_clean = admin_table is None
-            
-            logger.info(f"📊 Database state: {'SCHEMA MISSING (will create)' if is_clean else 'SCHEMA EXISTS'}")
+            logger.info(f"📊 Database check: {table_count} tables found. State: {'CLEAN (will create)' if is_clean else 'EXISTING'}")
             return is_clean
     finally:
         await engine.dispose()
@@ -85,7 +77,7 @@ async def is_clean_database() -> bool:
 async def create_schema_from_models() -> None:
     """
     [CRITICAL] Create all tables from SQLModel metadata.
-    
+
     This is the ONLY way to initialize a clean database.
     After creation, we stamp alembic as 'head' to mark it as up-to-date.
     """
@@ -144,7 +136,13 @@ def run_alembic_upgrade() -> None:
                 logger.warning(f"⚠️ Alembic output: {result.stderr}")
     except subprocess.CalledProcessError as e:
         logger.error(f"❌ Alembic upgrade failed: {e}")
-        # Don't exit - schema might already be created
+        # Analyze stderr for "already exists" errors (idempotency check)
+        err_out = e.stderr if e.stderr else ""
+        if "relation" in err_out and "already exists" in err_out:
+             logger.warning("⚠️ Index or Table already exists - assuming DB is consistent.")
+        else:
+             # Just warn, don't crash - manual intervention might be needed for real failures
+             logger.warning("⚠️ Migration reported failure but continuing...")
 
 
 async def ensure_extensions() -> None:
@@ -169,28 +167,33 @@ async def main() -> None:
     # Always ensure extensions are present
     await ensure_extensions()
 
-    # Check if this is a clean database
-    if await is_clean_database():
-        logger.info("🆕 Clean database detected - initializing schema...")
-        # Create all tables from SQLModel metadata
-        await create_schema_from_models()
-        # Stamp as head so future migrations work correctly
-        await check_and_stamp_head()
-    else:
-        logger.info("📦 Existing database detected - running migrations...")
-        # Check and stamp if needed (for legacy DBs)
-        await check_and_stamp_head()
-        # Run incremental migrations
+    # [CRITICAL] ALWAYS Run Alembic Migrations
+    # We do NOT use SQLModel.metadata.create_all() anymore because:
+    # 1. It doesn't handle schema evolution (ALTER TABLE).
+    # 2. It confuses Alembic if mixed with migrations.
+    # 3. We have pre-existing tables from FreeRADIUS (nas, radcheck, etc.)
+    #    that need to be ALTERED by Alembic, not ignored.
+    logger.info("🔒 Acquiring migration lock (ID: 1000)...")
+    async with session_scope() as session:
+        # Acquire advisory lock (blocks until available)
+        # 1000 is an arbitrary integer ID for this lock
+        await session.execute(text("SELECT pg_advisory_lock(1000)"))
+    
+    try:
+        logger.info("📦 Running Alembic migrations to ensure schema consistency...")
         run_alembic_upgrade()
 
-    # [CRITICAL] Enforce TimescaleDB Optimization (Hypertable, Compression, Retention)
-    # This runs regardless of clean build or upgrade to guarantee optimal state.
-    from app.db.session import session_scope
-    from app.db.timescale import ensure_optimization
-    
-    logger.info("🔧 Enforcing TimescaleDB optimizations...")
-    async with session_scope() as session:
-        await ensure_optimization(session)
+        # [CRITICAL] Enforce TimescaleDB Optimization
+        from app.db.timescale import ensure_optimization
+
+        logger.info("🔧 Enforcing TimescaleDB optimizations...")
+        async with session_scope() as session:
+            await ensure_optimization(session)
+
+    finally:
+        logger.info("🔓 Releasing migration lock...")
+        async with session_scope() as session:
+            await session.execute(text("SELECT pg_advisory_unlock(1000)"))
 
     logger.info("✅ Database migration & optimization complete!")
 

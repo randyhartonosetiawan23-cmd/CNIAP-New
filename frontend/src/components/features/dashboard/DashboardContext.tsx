@@ -1,9 +1,9 @@
 "use client";
 
-import React, { createContext, useContext, useState, useCallback, useMemo } from "react";
+import type { WidgetDefinition } from "@/types/widget";
+import React, { createContext, useCallback, useContext, useMemo, useState } from "react";
 import type { WidgetInfo } from "./WidgetRegistry";
 import { WIDGET_CATALOG } from "./WidgetRegistry";
-import type { WidgetDefinition } from "@/types/widget";
 
 // Define Layout interface (compatible with react-grid-layout)
 export interface LayoutItem {
@@ -36,19 +36,21 @@ interface DashboardState {
 
 const DashboardContext = createContext<DashboardState | undefined>(undefined);
 
-// Default Enterprise Layout (NOC View)
+// Default Enterprise Layout (NOC View - State-First)
 const DEFAULT_LAYOUT: LayoutItem[] = [
-    // Row 1 - KPI Metrics (Live Data)
-    { i: "kpi-sessions", x: 0, y: 0, w: 3, h: 2, minW: 2, minH: 2 },
-    { i: "kpi-bandwidth", x: 3, y: 0, w: 3, h: 2, minW: 2, minH: 2 },
-    { i: "kpi-hosts", x: 6, y: 0, w: 3, h: 2, minW: 2, minH: 2 },
-    { i: "kpi-anomalies", x: 9, y: 0, w: 3, h: 2, minW: 2, minH: 2 },
-    // Row 2 - Secondary KPIs
-    { i: "kpi-auth", x: 0, y: 2, w: 3, h: 2, minW: 2, minH: 2 },
-    { i: "kpi-devices", x: 3, y: 2, w: 3, h: 2, minW: 2, minH: 2 },
-    // Row 3 - Charts
-    { i: "chart-traffic", x: 0, y: 4, w: 8, h: 4, minW: 4, minH: 3 },
-    { i: "list-alerts", x: 8, y: 4, w: 4, h: 4, minW: 3, minH: 3 },
+    // Row 0 - System Overview (State-First Enterprise Widget)
+    { i: "overview-system", x: 0, y: 0, w: 12, h: 6, minW: 8, minH: 4 },
+    // Row 6 - KPI Metrics (Live Data)
+    { i: "kpi-sessions", x: 0, y: 6, w: 3, h: 2, minW: 2, minH: 2 },
+    { i: "kpi-bandwidth", x: 3, y: 6, w: 3, h: 2, minW: 2, minH: 2 },
+    { i: "kpi-hosts", x: 6, y: 6, w: 3, h: 2, minW: 2, minH: 2 },
+    { i: "kpi-anomalies", x: 9, y: 6, w: 3, h: 2, minW: 2, minH: 2 },
+    // Row 8 - Secondary KPIs
+    { i: "kpi-auth", x: 0, y: 8, w: 3, h: 2, minW: 2, minH: 2 },
+    { i: "kpi-devices", x: 3, y: 8, w: 3, h: 2, minW: 2, minH: 2 },
+    // Row 10 - Charts
+    { i: "chart-traffic", x: 0, y: 10, w: 8, h: 4, minW: 4, minH: 3 },
+    { i: "list-alerts", x: 8, y: 10, w: 4, h: 4, minW: 3, minH: 3 },
 ];
 
 const STORAGE_KEY = "cniap-dashboard-layout";
@@ -104,7 +106,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     const toggleEditMode = useCallback(() => setIsEditMode((prev) => !prev), []);
 
     const updateLayout = useCallback((newLayout: LayoutItem[]) => {
-        // Preserve any extra properties that RGL might drop if we aren't careful, 
+        // Preserve any extra properties that RGL might drop if we aren't careful,
         // though RGL usually just sends x,y,w,h,i.
         setLayout(newLayout);
     }, []);

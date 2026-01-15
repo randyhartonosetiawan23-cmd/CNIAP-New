@@ -178,8 +178,9 @@ fn default_collector() -> String {
 // =============================================================================
 
 use ipnet::IpNet;
+use parking_lot::RwLock;
 use std::net::IpAddr;
-use std::sync::{Arc, RwLock};
+use std::sync::Arc; // [PERF] parking_lot::RwLock doesn't poison and is faster
 
 /// Policy action to take when a flow matches
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -273,8 +274,8 @@ impl PolicyMatcher {
 
     /// Update the ruleset (called when RabbitMQ message arrives)
     pub fn update_rules(&self, update: PolicyUpdateMessage) {
-        let mut rules = self.rules.write().unwrap();
-        let mut version = self.version.write().unwrap();
+        let mut rules = self.rules.write(); // parking_lot doesn't need unwrap()
+        let mut version = self.version.write(); // parking_lot doesn't need unwrap()
 
         // Sort by priority (lower number = higher priority)
         let mut new_rules = update.rules;
@@ -292,7 +293,7 @@ impl PolicyMatcher {
 
     /// Evaluate a flow against the loaded policies
     pub fn evaluate(&self, flow: &FlowRecord) -> PolicyDecision {
-        let rules = self.rules.read().unwrap();
+        let rules = self.rules.read(); // parking_lot doesn't need unwrap()
 
         // Default allow if no rules (Fallback Mode: Fail Open)
         // [ZERO TRUST ADVISORY]
@@ -428,12 +429,12 @@ impl PolicyMatcher {
 
     /// Get current policy version
     pub fn get_version(&self) -> i32 {
-        *self.version.read().unwrap()
+        *self.version.read() // parking_lot doesn't need unwrap()
     }
 
     /// Get number of loaded rules
     pub fn rule_count(&self) -> usize {
-        self.rules.read().unwrap().len()
+        self.rules.read().len() // parking_lot doesn't need unwrap()
     }
 }
 
@@ -462,7 +463,10 @@ mod tests {
 
         let decision = matcher.evaluate(&flow);
         assert_eq!(decision.action, PolicyAction::Deny);
-        assert_eq!(decision.matched_rule_name.unwrap(), "fail_closed_empty_rules");
+        assert_eq!(
+            decision.matched_rule_name.unwrap(),
+            "fail_closed_empty_rules"
+        );
     }
 
     #[test]

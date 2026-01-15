@@ -34,7 +34,7 @@ async def process_ztp_event(message: IncomingMessage):
                 mac=mac,
                 ip=ip,
                 vendor=vendor,
-                timestamp=data.get("timestamp")
+                timestamp=data.get("timestamp"),
             )
 
             # Persist event for Visualization
@@ -52,7 +52,7 @@ async def process_ztp_event(message: IncomingMessage):
             async with async_session_factory() as session:
                 # 1. Log Event
                 event = AuthEvent(
-                    username=f"ZTP:{mac}", # Virtual username for ZTP events
+                    username=f"ZTP:{mac}",  # Virtual username for ZTP events
                     event_type=AuthEventType.SYSTEM,
                     event_result="info",
                     event_message=f"New Device Booted: {ip} ({vendor})",
@@ -66,16 +66,16 @@ async def process_ztp_event(message: IncomingMessage):
                 logger.info("ztp.workflow.starting", target=ip)
                 nornir = await get_nornir_service(session)
                 result = await nornir.provision_new_device(
-                    ip=ip,
-                    vendor=vendor or "cisco_ios",
-                    mac=mac
+                    ip=ip, vendor=vendor or "cisco_ios", mac=mac
                 )
 
                 # 3. Log Result
                 if result.get("success"):
-                     logger.info("ztp.workflow.success", target=ip)
+                    logger.info("ztp.workflow.success", target=ip)
                 else:
-                     logger.error("ztp.workflow.failed", target=ip, error=result.get("error"))
+                    logger.error(
+                        "ztp.workflow.failed", target=ip, error=result.get("error")
+                    )
 
             logger.info("ztp.event.processed", mac=mac)
 
@@ -102,10 +102,7 @@ async def start_ztp_listener():
                 channel = await connection.channel()
 
                 # Declare queue (should match Go engine's declaration or be resilient)
-                queue = await channel.declare_queue(
-                    "go.ztp.boot_event",
-                    durable=True
-                )
+                queue = await channel.declare_queue("go.ztp.boot_event", durable=True)
 
                 logger.info("ztp.listener.connected", queue="go.ztp.boot_event")
 
@@ -118,10 +115,6 @@ async def start_ztp_listener():
         except asyncio.CancelledError:
             logger.info("ztp.listener.stopped")
             break
-        except Exception as e:
-            logger.error(
-                "ztp.listener.connection_error",
-                error=str(e),
-                retry_in=retry_delay
-            )
+        except Exception:
+            logger.exception("ztp.listener.connection_error", retry_in=retry_delay)
             await asyncio.sleep(retry_delay)

@@ -1,9 +1,9 @@
 "use client";
 
-import React from "react";
-import dynamic from "next/dynamic";
 import { GlassCard } from "@/components/ui/GlassCard";
 import type { EnterpriseWidgetProps } from "@/types/widget-enterprise";
+import dynamic from "next/dynamic";
+import React from "react";
 // ============================================================================
 // WIDGET LAZY LOADING - Performance Optimization
 // ============================================================================
@@ -28,7 +28,9 @@ const UsersWidget = dynamic(() => import("./widgets/UsersWidget"), { loading: ()
 // Map Widgets
 const TopologyWidget = dynamic(() => import("./widgets/TopologyWidget"), { loading: () => <WidgetSkeleton /> });
 
-// Placeholder for future widgets
+// Enterprise State-First Widgets
+const SystemOverviewWidget = dynamic(() => import("./widgets/SystemOverviewWidget"), { loading: () => <WidgetSkeleton /> });
+
 // Placeholder for future widgets
 // const WidgetPlaceholder = ... (Removed as unused)
 
@@ -38,6 +40,9 @@ const TopologyWidget = dynamic(() => import("./widgets/TopologyWidget"), { loadi
 // ============================================================================
 
 export const WIDGET_REGISTRY: Record<string, React.ComponentType<EnterpriseWidgetProps>> = {
+    // ─── State-First Overview (Enterprise) ─────────────────────────────
+    "overview-system": SystemOverviewWidget,
+
     // ─── KPI Widgets (Live Data) ───────────────────────────────────────
     "kpi-sessions": SessionWidget,
     "kpi-hosts": HostStatusWidget,
@@ -72,11 +77,13 @@ export interface WidgetInfo {
     id: string;
     name: string;
     description: string;
-    category: "kpi" | "chart" | "list" | "map";
+    category: "overview" | "kpi" | "chart" | "list" | "map";
     defaultSize: { w: number; h: number };
 }
 
 export const WIDGET_CATALOG: WidgetInfo[] = [
+    // State-First Overview (Enterprise)
+    { id: "overview-system", name: "System Overview", description: "Enterprise state-first operational dashboard", category: "overview" as const, defaultSize: { w: 12, h: 6 } },
     // KPIs
     { id: "kpi-sessions", name: "Active Sessions", description: "Live RADIUS session count", category: "kpi", defaultSize: { w: 3, h: 2 } },
     { id: "kpi-hosts", name: "Host Status", description: "Zabbix hosts online/offline", category: "kpi", defaultSize: { w: 3, h: 2 } },
@@ -97,7 +104,7 @@ export const WIDGET_CATALOG: WidgetInfo[] = [
 // WIDGET RENDERER - Dynamic Component Loading
 // ============================================================================
 
-import type { WidgetDefinition, WidgetContext, WidgetInteractionHandler, CustomizationConfig } from "@/types/widget-enterprise";
+import type { CustomizationConfig, WidgetContext, WidgetDefinition, WidgetInteractionHandler } from "@/types/widget-enterprise";
 
 interface WidgetWrapperProps {
     id: string;

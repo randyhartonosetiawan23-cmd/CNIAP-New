@@ -215,7 +215,7 @@ class ComplianceService:
     - Compliance scoring
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.rules = COMPLIANCE_RULES
 
     def get_rules_for_vendor(self, vendor: str) -> list[ComplianceRule]:

@@ -5,9 +5,11 @@ package config
 
 import (
 	"fmt"
+	"log/slog"
 	"net/url"
 	"os"
 	"strconv"
+	"strings"
 )
 
 // Config holds all configuration for the Go Engine
@@ -39,12 +41,23 @@ type Config struct {
 	SNMPv3PrivProtocol string // DES, AES
 	SNMPv3PrivPassword string
 
+	// RADIUS settings
+	RADIUSSecret string // Default shared secret for RADIUS accounting
+
 	// Zabbix settings
 	ZabbixURL      string
 	ZabbixUser     string
 	ZabbixPassword string
 	ZabbixToken    string // Alternative to User/Pass (Zero Trust)
 	ZabbixTimeout  int
+
+	// ZTP (Zero Touch Provisioning) settings
+	ZTPEnabled       bool
+	ZTPTFTPServer    string
+	ZTPSubnetMask    string
+	ZTPDefaultRouter string
+	ZTPDNSServers    string
+	ZTPBootFile      map[string]string // Vendor-specific boot files
 
 	// Logging
 	LogLevel string
@@ -83,6 +96,9 @@ func Load() *Config {
 		SNMPv3PrivProtocol: getEnv("SNMP_V3_PRIV_PROTO", "AES"),
 		SNMPv3PrivPassword: getEnv("SNMP_V3_PRIV_PASS", ""),
 
+		// RADIUS
+		RADIUSSecret: getEnv("RADIUS_SECRET", "testing123"),
+
 		// Zabbix
 		ZabbixURL:      getEnv("ZABBIX_URL", "http://zabbix:8080"),
 		ZabbixUser:     getEnv("ZABBIX_USER", "Admin"),
@@ -90,11 +106,40 @@ func Load() *Config {
 		ZabbixToken:    getEnv("ZABBIX_TOKEN", ""), // Optional: Pre-generated API token
 		ZabbixTimeout:  getEnvInt("ZABBIX_TIMEOUT", 30),
 
+		// ZTP (Zero Touch Provisioning)
+		ZTPEnabled:       getEnvBool("ZTP_ENABLED", false),
+		ZTPTFTPServer:    getEnv("ZTP_TFTP_SERVER", "192.168.1.100"),
+		ZTPSubnetMask:    getEnv("ZTP_SUBNET_MASK", "255.255.255.0"),
+		ZTPDefaultRouter: getEnv("ZTP_DEFAULT_ROUTER", ""),
+		ZTPDNSServers:    getEnv("ZTP_DNS_SERVERS", ""),
+		ZTPBootFile:      loadZTPBootFiles(),
+
 		// Logging
 		LogLevel: getEnv("LOG_LEVEL", "info"),
 
 		// Security
 		InternalAPIKey: getEnv("INTERNAL_API_KEY", ""),
+	}
+}
+
+// ValidateAndWarn logs warnings for insecure configurations
+func (c *Config) ValidateAndWarn() {
+	// [SECURITY] Critical security warnings
+	if c.InternalAPIKey == "" {
+		slog.Warn("⚠️  SECURITY WARNING: INTERNAL_API_KEY not set - API endpoints are UNAUTHENTICATED!")
+		slog.Warn("   Set INTERNAL_API_KEY environment variable for production deployments")
+	}
+
+	// Zabbix default credentials warning
+	if c.ZabbixUser == "Admin" && c.ZabbixPassword == "zabbix" {
+		slog.Warn("⚠️  SECURITY WARNING: Using default Zabbix credentials (Admin/zabbix)")
+		slog.Warn("   Change ZABBIX_USER and ZABBIX_PASSWORD for production")
+	}
+
+	// SNMP community string warning
+	if c.SNMPCommunity == "public" {
+		slog.Warn("⚠️  SECURITY WARNING: Using default SNMP community 'public'")
+		slog.Warn("   Configure SNMP_COMMUNITY for production networks")
 	}
 }
 
@@ -112,6 +157,39 @@ func getEnvInt(key string, defaultValue int) int {
 		}
 	}
 	return defaultValue
+}
+
+func getEnvBool(key string, defaultValue bool) bool {
+	if value := os.Getenv(key); value != "" {
+		if boolVal, err := strconv.ParseBool(value); err == nil {
+			return boolVal
+		}
+	}
+	return defaultValue
+}
+
+// loadZTPBootFiles loads vendor-specific boot file configuration
+// Format: ZTP_BOOTFILE_<VENDOR>=<filename>
+// Example: ZTP_BOOTFILE_NETGEAR=config.cfg
+// Default vendors: netgear, cisco, aruba, juniper
+func loadZTPBootFiles() map[string]string {
+	bootFiles := make(map[string]string)
+
+	// Default vendor mappings
+	defaultVendors := map[string]string{
+		"netgear": "config.cfg",
+		"cisco":   "network-confg",
+		"aruba":   "aruba-config.txt",
+		"juniper": "juniper.conf",
+		"generic": "boot.cfg",
+	}
+
+	for vendor, defaultFile := range defaultVendors {
+		envKey := fmt.Sprintf("ZTP_BOOTFILE_%s", strings.ToUpper(vendor))
+		bootFiles[vendor] = getEnv(envKey, defaultFile)
+	}
+
+	return bootFiles
 }
 
 // buildRabbitMQURL constructs RabbitMQ URL with proper encoding

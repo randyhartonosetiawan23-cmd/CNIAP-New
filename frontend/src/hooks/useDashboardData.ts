@@ -24,7 +24,7 @@ export function useDashboardData() {
         loading: true,
         metrics: { activeUsers: 0, bandwidth: 0, threats: 0, nasHealth: 0 },
         trafficData: {
-            // Keep mock traffic data structure for initial render until we have a real endpoint
+            // Initial empty structure for ECharts
             tooltip: { trigger: 'axis' },
             grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
             xAxis: {
@@ -93,9 +93,9 @@ export function useDashboardData() {
                     ]
                 },
                 infrastructure: [
-                    { name: "Rust Engine", status: summary.engines?.rust_engine === "ok" ? "operational" : "degraded", version: "v1.2.0" },
-                    { name: "Go Engine", status: summary.engines?.go_engine === "ok" ? "operational" : "degraded", version: "v1.1.5" },
-                    { name: "Database", status: "operational", version: "Postgres 16" }, // Inferred from successful summary fetch
+                    { name: "Rust Engine", status: summary.engines?.rust_engine === "ok" ? "operational" : "degraded", version: "Latest" },
+                    { name: "Go Engine", status: summary.engines?.go_engine === "ok" ? "operational" : "degraded", version: "Latest" },
+                    { name: "Database", status: "operational", version: "Postgres 16" },
                     { name: "Redis", status: "operational", version: "7.0" }
                 ],
                 actions: prev.actions,

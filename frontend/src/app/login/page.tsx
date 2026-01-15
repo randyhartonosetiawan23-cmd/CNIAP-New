@@ -171,7 +171,7 @@ export default function LoginPage() {
                                 transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
                                 className="absolute inset-0 flex items-center justify-center"
                             >
-                                <div className="w-12 h-12 rounded-full bg-gradient-to-br from-sky-400 to-indigo-500 shadow-lg shadow-sky-500/30" />
+                                <div className="w-12 h-12 rounded-full bg-linear-to-br from-sky-400 to-indigo-500 shadow-lg shadow-sky-500/30" />
                             </motion.div>
                             {/* Shield Icon */}
                             <div className="absolute inset-0 flex items-center justify-center">
@@ -207,7 +207,7 @@ export default function LoginPage() {
 
             <main className="min-h-screen w-full flex items-center justify-center relative overflow-hidden bg-background">
                 {/* === BACKGROUND (v4 Enterprise Ambient) === */}
-                <div className="fixed inset-0 bg-gradient-to-b from-background via-surface to-background" />
+                <div className="fixed inset-0 bg-linear-to-b from-background via-surface to-background" />
 
                 {/* Animated Blobs - Subtle & Mature */}
                 <motion.div
@@ -217,7 +217,7 @@ export default function LoginPage() {
                         rotate: [0, 5, 0]
                     }}
                     transition={{ duration: 15, repeat: Infinity, ease: "easeInOut" }}
-                    className="fixed top-[-10%] left-[5%] w-[600px] h-[600px] rounded-full blur-[120px] bg-cyan-500/20"
+                    className="fixed top-[-10%] left-[5%] w-150 h-150 rounded-full blur-[120px] bg-cyan-500/20"
                 />
 
                 <motion.div
@@ -227,7 +227,7 @@ export default function LoginPage() {
                         x: [0, -20, 0]
                     }}
                     transition={{ duration: 20, repeat: Infinity, ease: "easeInOut", delay: 2 }}
-                    className="fixed bottom-[-10%] right-[10%] w-[500px] h-[500px] rounded-full blur-[100px] bg-indigo-500/20"
+                    className="fixed bottom-[-10%] right-[10%] w-125 h-125 rounded-full blur-[100px] bg-indigo-500/20"
                 />
 
                 <div className="fixed inset-0 bg-[url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADIAAAAyBAMAAADsEZWCAAAAGFBMVEUAAAA5OTkAAABMTExERERmZmYzMzMyMjIxMTE3CN0CAAAABXLhQTMAAAAjSURBVDjLY2AYBaNgFIyCUTAKRsEoGAWjYBSMglEwCkYBCAAA85QAgb5kU+gAAAAASUVORK5CYII=')] opacity-[0.03] mix-blend-overlay pointer-events-none" />
@@ -237,7 +237,7 @@ export default function LoginPage() {
                     variants={containerVariants}
                     initial="hidden"
                     animate="show"
-                    className="relative w-full max-w-[400px] px-6 py-6 sm:pt-8 sm:pb-8 z-10"
+                    className="relative w-full max-w-100 px-6 py-6 sm:pt-8 sm:pb-8 z-10"
                 >
                     {/* HEADLINE */}
                     <motion.div variants={itemVariants} className="text-center mb-8">
@@ -257,7 +257,7 @@ export default function LoginPage() {
                         <h1 className="text-[28px] font-bold text-white tracking-tight mb-3">
                             {isMfaActive ? "Security Verification" : "Secure access to CNIAP"}
                         </h1>
-                        <p className="text-[15px] text-slate-400 font-medium leading-relaxed max-w-[320px] mx-auto">
+                        <p className="text-[15px] text-slate-400 font-medium leading-relaxed max-w-80 mx-auto">
                             {isMfaActive
                                 ? "Enter the code from your authenticator app"
                                 : "Campus Network Intelligence & Automation Platform"
@@ -361,26 +361,28 @@ export default function LoginPage() {
                                 {!isMfaActive && (
                                     <>
                                         {/* Username Field */}
-                                        <div className="space-y-2">
-                                            <label htmlFor="username" className="block text-[13px] font-semibold text-slate-400 ml-1">Username</label>
-                                            <input
-                                                id="username"
-                                                name="username"
-                                                type="text"
-                                                value={username}
-                                                onChange={(e) => setUsername(e.target.value)}
-                                                className="w-full h-12 px-4 bg-background border border-slate-800 rounded-xl text-white text-[15px] placeholder:text-slate-600 focus:outline-none focus:border-sky-500/50 focus:ring-4 focus:ring-sky-500/10 transition-all shadow-inner"
-                                                placeholder="name@organization.com"
-                                                autoFocus
-                                                autoComplete="username"
-                                            />
+                                        <div className="space-y-2 group">
+                                            <label htmlFor="username" className="block text-[13px] font-semibold text-slate-400 ml-1 transition-colors group-focus-within:text-sky-400">Username</label>
+                                            <div className="relative">
+                                                <input
+                                                    id="username"
+                                                    name="username"
+                                                    type="text"
+                                                    value={username}
+                                                    onChange={(e) => setUsername(e.target.value)}
+                                                    className="w-full h-12 px-4 bg-slate-900/50 backdrop-blur-sm border border-slate-800 rounded-xl text-white text-[15px] placeholder:text-slate-600 focus:outline-none focus:border-sky-500/50 focus:ring-4 focus:ring-sky-500/10 transition-all shadow-inner"
+                                                    placeholder="name@organization.com"
+                                                    autoFocus
+                                                    autoComplete="username"
+                                                />
+                                            </div>
                                             <p className="text-[11px] text-slate-500 ml-1">Use your admin username</p>
                                         </div>
 
                                         {/* Password Field */}
-                                        <div className="space-y-2">
+                                        <div className="space-y-2 group">
                                             <div className="flex justify-between items-center ml-1">
-                                                <label htmlFor="password" className="block text-[13px] font-semibold text-slate-400">Password</label>
+                                                <label htmlFor="password" className="block text-[13px] font-semibold text-slate-400 transition-colors group-focus-within:text-sky-400">Password</label>
                                                 <button
                                                     type="button"
                                                     onClick={() => setShowForgotModal(true)}
@@ -396,7 +398,7 @@ export default function LoginPage() {
                                                     type={showPassword ? "text" : "password"}
                                                     value={password}
                                                     onChange={(e) => setPassword(e.target.value)}
-                                                    className="w-full h-12 px-4 pr-12 bg-background border border-slate-800 rounded-xl text-white text-[15px] placeholder:text-slate-600 focus:outline-none focus:border-sky-500/50 focus:ring-4 focus:ring-sky-500/10 transition-all shadow-inner"
+                                                    className="w-full h-12 px-4 pr-12 bg-slate-900/50 backdrop-blur-sm border border-slate-800 rounded-xl text-white text-[15px] placeholder:text-slate-600 focus:outline-none focus:border-sky-500/50 focus:ring-4 focus:ring-sky-500/10 transition-all shadow-inner"
                                                     placeholder="••••••••••••"
                                                     autoComplete="current-password"
                                                 />
@@ -415,7 +417,7 @@ export default function LoginPage() {
                                                         initial={{ opacity: 0, height: 0 }}
                                                         animate={{ opacity: 1, height: 'auto' }}
                                                         exit={{ opacity: 0, height: 0 }}
-                                                        className="flex items-center gap-1.5 ml-1"
+                                                        className="flex items-center gap-1.5 ml-1 overflow-hidden"
                                                     >
                                                         <AlertCircle size={12} className="text-amber-400" />
                                                         <span className="text-[11px] text-amber-400">Caps Lock is on</span>
@@ -434,10 +436,16 @@ export default function LoginPage() {
                                     whileTap={{ scale: 0.99 }}
                                     type="submit"
                                     disabled={isSubmitting || loading}
-                                    className="w-full h-12 bg-gradient-to-b from-sky-400 to-sky-500 hover:from-sky-300 hover:to-sky-400 text-sky-950 font-bold text-[15px] rounded-xl shadow-[0_4px_20px_-4px_rgba(14,165,233,0.5)] hover:shadow-[0_4px_25px_-4px_rgba(14,165,233,0.6)] transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                                    className="w-full h-12 bg-linear-to-b from-sky-400 to-sky-500 hover:from-sky-300 hover:to-sky-400 text-sky-950 font-bold text-[15px] rounded-xl shadow-[0_4px_20px_-4px_rgba(14,165,233,0.5)] hover:shadow-[0_4px_25px_-4px_rgba(14,165,233,0.6)] transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed group"
                                 >
                                     {isSubmitting ? <Loader2 className="w-5 h-5 animate-spin" /> : (
-                                        <span>{isMfaActive ? "Verify" : "Sign in"}</span>
+                                        <>
+                                            <span>{isMfaActive ? "Verify" : "Sign in"}</span>
+                                            {/* Hover Arrow Effect */}
+                                            <svg className="w-4 h-4 transition-transform group-hover:translate-x-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
+                                            </svg>
+                                        </>
                                     )}
                                 </motion.button>
                             </form>
@@ -446,7 +454,7 @@ export default function LoginPage() {
 
                     {/* FOOTER */}
                     <motion.footer variants={itemVariants} className="mt-8 text-center space-y-4">
-                        <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/[0.03] border border-white/[0.05] shadow-lg backdrop-blur-md cursor-default hover:bg-white/[0.05] transition-colors group">
+                        <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/3 border border-white/[0.05] shadow-lg backdrop-blur-md cursor-default hover:bg-white/5 transition-colors group">
                             <Lock size={12} className={`${isSecure ? 'text-emerald-500/80 group-hover:text-emerald-400' : 'text-slate-500/80 group-hover:text-slate-400'} transition-colors`} />
                             <span className="text-[12px] font-medium text-slate-400 group-hover:text-slate-300 transition-colors">
                                 {isSecure ? 'Secure connection' : 'Internal network access'}
@@ -476,7 +484,7 @@ export default function LoginPage() {
                                 exit={{ opacity: 0, scale: 0.95, y: 10 }}
                                 className="relative w-full max-w-md bg-surface border border-slate-800 rounded-2xl p-6 shadow-2xl overflow-hidden"
                             >
-                                <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-red-500 to-orange-500" />
+                                <div className="absolute top-0 left-0 w-full h-1 bg-linear-to-r from-red-500 to-orange-500" />
 
                                 <div className="flex flex-col items-center text-center space-y-4">
                                     <div className="p-3 bg-red-500/10 rounded-full border border-red-500/20 mb-2">

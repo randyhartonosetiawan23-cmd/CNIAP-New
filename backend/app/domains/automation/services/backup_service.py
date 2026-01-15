@@ -1,7 +1,13 @@
 """
-Configuration Backup Service.
+Device Configuration Backup Service
+====================================
+Pre-deployment backup and backup management for network devices.
 
-Pre-deployment backup and backup management.
+This service handles device configuration backups, distinct from database
+backups handled by app.services.backup_service.DatabaseBackupService.
+
+For database backups, see:
+    app.services.backup_service.DatabaseBackupService
 
 Standards:
 - Automatic backup before any deployment
@@ -11,7 +17,6 @@ Standards:
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
@@ -231,14 +236,14 @@ class BackupService:
         Fetch configuration from device using Nornir.
         """
         from app.domains.automation.services.nornir_service import get_nornir_service
-        
+
         nornir = await get_nornir_service(session)
         result = await nornir.backup_device(device_name)
-        
+
         if not result["success"]:
             # If device is offline or unreachable, we propagate the error
             raise RuntimeError(f"Nornir Backup Failed: {result.get('error')}")
-            
+
         return result.get("config", "")
 
 

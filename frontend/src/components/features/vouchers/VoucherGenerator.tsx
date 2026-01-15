@@ -147,7 +147,7 @@ export const VoucherGenerator = () => {
                     </GlassButton>
                 </div>
 
-                <div className="flex flex-col items-center justify-center p-10 bg-black/20 rounded-2xl border border-white/5 min-h-[400px]">
+                <div className="flex flex-col items-center justify-center p-10 bg-black/20 rounded-2xl border border-white/5 min-h-100">
                     <VoucherPreview
                         template={template}
                         code={`${config.prefix ? config.prefix + '-' : ''}X7K9-M2N4`}

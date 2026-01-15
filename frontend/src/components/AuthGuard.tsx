@@ -1,10 +1,9 @@
-/* eslint-disable no-console */
 'use client';
 
 import { useAuth } from '@/context/AuthContext';
+import { Loader2 } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useMemo } from 'react';
-import { Loader2 } from 'lucide-react';
 
 export function AuthGuard({ children }: { children: React.ReactNode }) {
     const { user, loading } = useAuth();
@@ -23,14 +22,12 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
 
         if (!user && !isPublicRoute) {
             // Not logged in and trying to access protected route
-            console.log(`AuthGuard: Redirecting to login from ${pathname}`);
             router.replace('/login');
         } else if (user) {
             // [SECURITY] Check for forced password change
             if (user.require_password_change) {
                 // Allow access ONLY to password change page and logout
                 if (pathname !== '/settings/password' && pathname !== '/auth/logout') {
-                    console.log('AuthGuard: Force password change redirect');
                     router.replace('/settings/password?force=true');
                     return;
                 }
@@ -38,7 +35,6 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
 
             // Logged in but trying to access public route (like login page)
             else if (isPublicRoute) {
-                console.log('AuthGuard: Redirecting to dashboard');
                 router.replace('/dashboard');
             }
         }

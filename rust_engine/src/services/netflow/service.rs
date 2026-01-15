@@ -5,6 +5,10 @@
 /// - LRU template cache (2000 entries, 2h TTL)  
 /// - Batch database writes (1000 records)
 /// - Full field extraction for V9 and IPFIX
+/// - [NEW] Real-time anomaly detection with EWMA and Holt-Winters
+use crate::anomaly::{DetectedAnomaly, FlowAnomalyDetector};
+use crate::models::ParsedFlow;
+use crate::queue::QueueClient;
 use crate::services::netflow::models::NetFlowLog;
 use chrono::Utc;
 use netflow_parser::variable_versions::data_number::{DataNumber, FieldValue};
@@ -13,7 +17,7 @@ use netflow_parser::variable_versions::ttl::TtlConfig;
 use netflow_parser::variable_versions::v9_lookup::V9Field;
 use netflow_parser::{NetflowPacket, NetflowParser};
 use sqlx::{PgPool, QueryBuilder};
-use std::net::SocketAddr;
+use std::net::{Ipv4Addr, SocketAddr};
 use std::sync::Arc;
 use std::time::Duration;
 use tokio::net::UdpSocket;
@@ -29,11 +33,34 @@ const TEMPLATE_TTL_SECS: u64 = 7200;
 pub struct NetflowService {
     pool: PgPool,
     port: u16,
+    anomaly_detector: Arc<FlowAnomalyDetector>,
+    queue_client: Option<Arc<QueueClient>>,
 }
 
 impl NetflowService {
+    #[allow(dead_code)] // Used in tests/simple deployments
     pub fn new(pool: PgPool, port: u16) -> Self {
-        Self { pool, port }
+        Self { 
+            pool, 
+            port,
+            anomaly_detector: Arc::new(FlowAnomalyDetector::new()),
+            queue_client: None,
+        }
+    }
+
+    /// Create with queue client for anomaly publishing
+    pub fn with_queue(pool: PgPool, port: u16, queue_client: Arc<QueueClient>) -> Self {
+        Self { 
+            pool, 
+            port,
+            anomaly_detector: Arc::new(FlowAnomalyDetector::new()),
+            queue_client: Some(queue_client),
+        }
+    }
+
+    /// Get reference to anomaly detector (for API access)
+    pub fn get_anomaly_detector(&self) -> Arc<FlowAnomalyDetector> {
+        self.anomaly_detector.clone()
     }
 
     pub async fn run(self: Arc<Self>) {
@@ -93,20 +120,78 @@ impl NetflowService {
             }
         });
 
+        let anomaly_detector = self.anomaly_detector.clone();
+        let queue_client = self.queue_client.clone();
+
         let mut buf = [0u8; 4096];
         loop {
             match socket.recv_from(&mut buf).await {
                 Ok((size, source)) => {
                     let data = &buf[..size];
+                    
+                    // Update global metrics
+                    crate::metrics::inc_packets();
+                    crate::metrics::inc_bytes(size as u32);
+
                     let logs = Self::parse_netflow_with_parser(&parser, data, source);
 
                     for log in logs {
+                        // [NEW] Run anomaly detection on each flow
+                        let parsed = Self::netflow_log_to_parsed_flow(&log, source);
+                        let anomalies = anomaly_detector.check_flow(&parsed);
+                        
+                        // Publish anomalies to RabbitMQ if detected
+                        if !anomalies.is_empty() {
+                            if let Some(ref qc) = queue_client {
+                                Self::publish_anomalies(qc.clone(), &anomalies).await;
+                            }
+                        }
+
                         let _ = tx.try_send(log);
                     }
                 },
                 Err(e) => {
                     eprintln!("NetFlow UDP recv error: {}", e);
                 },
+            }
+        }
+    }
+
+    /// Convert NetFlowLog to ParsedFlow for anomaly detection
+    fn netflow_log_to_parsed_flow(log: &NetFlowLog, source: SocketAddr) -> ParsedFlow {
+        ParsedFlow {
+            src_ip: log.src_ip.parse().unwrap_or(Ipv4Addr::UNSPECIFIED),
+            dst_ip: log.dst_ip.parse().unwrap_or(Ipv4Addr::UNSPECIFIED),
+            src_port: log.src_port as u16,
+            dst_port: log.dst_port as u16,
+            protocol: log.protocol as u8,
+            packets: log.packet_count as u32,
+            bytes: log.byte_count as u32,
+            tcp_flags: log.tcp_flags as u8,
+            timestamp: log.timestamp.timestamp() as u32,
+            exporter: match source.ip() {
+                std::net::IpAddr::V4(ip) => ip,
+                std::net::IpAddr::V6(_) => Ipv4Addr::UNSPECIFIED,
+            },
+        }
+    }
+
+    /// Publish detected anomalies to RabbitMQ
+    async fn publish_anomalies(queue_client: Arc<QueueClient>, anomalies: &[DetectedAnomaly]) {
+        for anomaly in anomalies {
+            let payload = serde_json::json!({
+                "anomaly_type": format!("{:?}", anomaly.anomaly_type),
+                "src_ip": anomaly.src_ip,
+                "dst_ip": anomaly.dst_ip,
+                "dst_port": anomaly.dst_port,
+                "protocol": anomaly.protocol,
+                "bytes": anomaly.bytes,
+                "packets": anomaly.packets,
+                "severity": anomaly.severity,
+                "description": anomaly.description,
+            });
+            if let Err(e) = queue_client.publish("rust.anomaly.detected", "AnomalyDetected", &payload).await {
+                eprintln!("Failed to publish anomaly: {}", e);
             }
         }
     }
@@ -319,8 +404,16 @@ impl NetflowService {
 
         query_builder.push_values(batch, |mut b, log| {
             b.push_bind(log.timestamp)
-                .push_bind(&log.src_ip)
-                .push_bind(&log.dst_ip)
+                .push_bind(
+                    log.src_ip
+                        .parse::<std::net::IpAddr>()
+                        .unwrap_or(std::net::IpAddr::V4(std::net::Ipv4Addr::UNSPECIFIED)),
+                )
+                .push_bind(
+                    log.dst_ip
+                        .parse::<std::net::IpAddr>()
+                        .unwrap_or(std::net::IpAddr::V4(std::net::Ipv4Addr::UNSPECIFIED)),
+                )
                 .push_bind(log.src_port)
                 .push_bind(log.dst_port)
                 .push_bind(log.protocol)

@@ -10,7 +10,7 @@ from datetime import UTC, datetime
 
 import pytest
 import pytest_asyncio
-from app.domains.config.models import ConfigSnapshot, ConfigType
+from app.domains.config.models.config_models import ConfigSnapshot, ConfigType
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
 
@@ -112,6 +112,7 @@ class TestConfigSnapshot:
         assert latest.version == 2
         assert latest.content == new_content
 
+
     @pytest.mark.asyncio
     async def test_snapshot_hashing(self, db_session: AsyncSession) -> None:
         """Test: Verify hash consistency."""
@@ -126,3 +127,33 @@ class TestConfigSnapshot:
         )
 
         assert snapshot.hash == expected_hash
+
+    @pytest.mark.asyncio
+    async def test_dry_run(
+        self, db_session: AsyncSession, sample_config_snapshot: ConfigSnapshot
+    ) -> None:
+        """Test: Compare target config with latest running config (Dry Run)."""
+        from app.domains.config.services.config_service import config_service
+
+        # Current is "hostname Router-01\ninterface Gi0/0\n ip address 192.168.1.1 255.255.255.0"
+        target_config = (
+            "hostname Router-01\ninterface Gi0/0\n ip address 10.10.10.1 255.255.255.255"
+        )
+
+        diff = await config_service.dry_run(
+            db_session, sample_config_snapshot.device_id, target_config
+        )
+
+        # Expected: -ip address 192..., +ip address 10...
+        assert diff.lines_removed >= 1
+        assert diff.lines_added >= 1
+        assert "- ip address 192.168.1.1" in diff.diff_text
+        assert "+ ip address 10.10.10.1" in diff.diff_text
+
+    @pytest.mark.asyncio
+    async def test_pull_config_not_implemented(self, db_session: AsyncSession) -> None:
+        """Test: pull_config raises NotImplementedError (Mock check)."""
+        from app.domains.config.services.config_service import config_service
+
+        with pytest.raises(NotImplementedError):
+            await config_service.pull_config(db_session, device_id=99, device_ip="1.1.1.1")

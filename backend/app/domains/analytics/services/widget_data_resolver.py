@@ -178,25 +178,28 @@ class WidgetDataResolver:
 
         # [ENTERPRISE] FreeRADIUS Adapter
         elif target == "radius.auth_stats":
-            # [ENTERPRISE] Real Auth Stats from Analytics Service
-            # We use the dashboard summary which contains aggregations
-            summary = await self.analytics_service.get_dashboard_summary(session)
+            # [ENTERPRISE] Real Auth Stats from Widget Data Service
+            from app.domains.analytics.services.widget_data_service import (
+                widget_data_service,
+            )
 
-            # Calculate success rate from available metrics
-            # Note: Dashboard summary gives session counts, not explicit auth success/fail
-            # We might need a dedicated endpoint in AnalyticsService for explicit auth logs in Phase 2.
-            # For now, we infer health from active sessions vs errors.
-
-            active = summary.get("active_sessions", 0)
-            # Fetch recent auth failures to calculate "health"
-            # This would ideally come from a specific "get_auth_metrics" service method
+            auth_widget = await widget_data_service.get_auth_stats_widget(session)
+            total = auth_widget.success_today + auth_widget.failed_today
 
             return {
-                "success": 98,  # Still a placeholder until explicit auth log aggregation is added
-                "total": active,
-                "value": f"{active} Active",
-                "status": "success" if active > 0 else "warning",
-                "trend": 5,  # Placeholder trend
+                "success": auth_widget.success_rate,
+                "total": total,
+                "success_today": auth_widget.success_today,
+                "failed_today": auth_widget.failed_today,
+                "value": f"{total} Auth Attempts",
+                "status": (
+                    "success"
+                    if auth_widget.success_rate >= 95
+                    else "warning" if auth_widget.success_rate >= 80 else "critical"
+                ),
+                "trend": round(
+                    auth_widget.success_rate - 95, 1
+                ),  # Trend vs baseline of 95%
             }
 
         else:

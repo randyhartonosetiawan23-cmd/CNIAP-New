@@ -1,16 +1,16 @@
-/* eslint-disable no-console */
+ 
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
-import { PageContainer, PageHeader } from "@/components/ui/PageContainer";
-import { GlassCard } from "@/components/ui/GlassCard";
-import { Button } from "@/components/ui/button";
 import { IpGrid } from "@/components/features/ipam/IpGrid";
-import { apiFetch } from "@/utils/api";
-import { useParams, useRouter } from "next/navigation";
-import { useToast } from "@/context/ToastContext";
-import { ArrowLeft, RefreshCw, Settings, Trash2 } from "lucide-react";
+import { GlassCard } from "@/components/ui/GlassCard";
+import { PageContainer, PageHeader } from "@/components/ui/PageContainer";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { useToast } from "@/context/ToastContext";
+import { apiFetch } from "@/utils/api";
+import { ArrowLeft, RefreshCw, Settings, Trash2 } from "lucide-react";
+import { useParams, useRouter } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
 
 interface SubnetDetail {
     id: number;
@@ -102,7 +102,7 @@ export default function SubnetDetailPage() {
                                 cidr={subnet.cidr}
                                 gateway={subnet.gateway}
                                 allocatedIps={allocatedSet}
-                                onIpClick={(ip) => console.log("Clicked", ip)}
+                                onIpClick={() => { /* IP management modal - planned for v2 */ }}
                             />
                         </div>
                         <div className="flex gap-4 mt-4 text-xs justify-center">

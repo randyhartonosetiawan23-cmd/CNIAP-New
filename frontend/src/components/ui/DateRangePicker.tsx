@@ -111,7 +111,7 @@ export function DateRangePicker({ value, onChange, className = '' }: DateRangePi
             {/* Trigger Button */}
             <button
                 onClick={() => setIsOpen(!isOpen)}
-                className="flex items-center gap-2 px-4 py-2 rounded-xl border transition-all hover:border-[var(--color-primary)]"
+                className="flex items-center gap-2 px-4 py-2 rounded-xl border transition-all hover:border-(--color-primary)"
                 style={{
                     backgroundColor: 'var(--color-background-secondary)',
                     borderColor: isOpen ? 'var(--color-primary)' : 'var(--color-border)',
@@ -129,7 +129,7 @@ export function DateRangePicker({ value, onChange, className = '' }: DateRangePi
             {/* Dropdown */}
             {isOpen && (
                 <div
-                    className="absolute top-full left-0 mt-2 z-50 p-3 rounded-xl border shadow-xl min-w-[200px]"
+                    className="absolute top-full left-0 mt-2 z-50 p-3 rounded-xl border shadow-xl min-w-50"
                     style={{
                         backgroundColor: 'var(--color-card)',
                         borderColor: 'var(--color-border)',
@@ -188,7 +188,7 @@ export function DateRangePicker({ value, onChange, className = '' }: DateRangePi
                                     onChange({ from: startOfDay(from), to: value?.to || endOfDay(new Date()) });
                                     setSelectedPreset(null);
                                 }}
-                                className="px-2 py-1.5 rounded-lg text-xs border outline-none focus:border-[var(--color-primary)]"
+                                className="px-2 py-1.5 rounded-lg text-xs border outline-none focus:border-(--color-primary)"
                                 style={{
                                     backgroundColor: 'var(--color-background-secondary)',
                                     borderColor: 'var(--color-border)',
@@ -203,7 +203,7 @@ export function DateRangePicker({ value, onChange, className = '' }: DateRangePi
                                     onChange({ from: value?.from || startOfDay(new Date()), to: endOfDay(to) });
                                     setSelectedPreset(null);
                                 }}
-                                className="px-2 py-1.5 rounded-lg text-xs border outline-none focus:border-[var(--color-primary)]"
+                                className="px-2 py-1.5 rounded-lg text-xs border outline-none focus:border-(--color-primary)"
                                 style={{
                                     backgroundColor: 'var(--color-background-secondary)',
                                     borderColor: 'var(--color-border)',

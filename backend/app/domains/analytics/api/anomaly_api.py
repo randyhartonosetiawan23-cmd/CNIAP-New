@@ -25,7 +25,9 @@ async def get_anomaly_summary(
     """
     Get summary of recent network anomalies.
     """
-    from app.domains.ai.services.anomaly_service import ai_anomaly_service as anomaly_service
+    from app.domains.ai.services.anomaly_service import (
+        ai_anomaly_service as anomaly_service,
+    )
 
     stats = await anomaly_service.get_anomaly_summary(db)
     # Ensure list fields exist for strict schema
@@ -47,7 +49,9 @@ async def list_traffic_anomalies(
     """
     List detailed traffic anomalies.
     """
-    from app.domains.ai.services.anomaly_service import ai_anomaly_service as anomaly_service
+    from app.domains.ai.services.anomaly_service import (
+        ai_anomaly_service as anomaly_service,
+    )
 
     anomalies = await anomaly_service.detect_traffic_anomalies(
         db, analysis_window_days=window_days

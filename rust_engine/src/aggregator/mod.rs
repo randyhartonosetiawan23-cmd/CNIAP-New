@@ -2,6 +2,9 @@
 //!
 //! Time-window based aggregation for flow data.
 //! Supports 1-minute and 5-minute buckets.
+//!
+//! **Status**: Reserved for future integration with NetflowService
+#![allow(dead_code)]
 
 use std::collections::HashMap;
 use std::net::Ipv4Addr;
@@ -9,7 +12,7 @@ use std::time::{Duration, Instant};
 use tokio::sync::mpsc;
 use tracing::{debug, info};
 
-use crate::netflow::collector::ParsedFlow;
+use crate::models::ParsedFlow;
 
 /// Aggregation key for grouping flows
 #[derive(Debug, Clone, Hash, Eq, PartialEq)]

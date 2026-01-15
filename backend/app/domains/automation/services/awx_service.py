@@ -108,7 +108,7 @@ class AWXService:
     - Webhook signature verification
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.base_url = settings.AWX_URL
         # Handle SecretStr properly
         self.token = settings.AWX_TOKEN.get_secret_value() if settings.AWX_TOKEN else ""

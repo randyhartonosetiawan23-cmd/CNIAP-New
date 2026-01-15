@@ -24,13 +24,12 @@ from uuid import uuid4
 
 from structlog import get_logger
 
+from app.core.config import BASE_DIR
+
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger("automation.ansible_runner")
-
-# Paths
-from app.core.config import BASE_DIR
 
 # Paths
 ANSIBLE_BASE_DIR = BASE_DIR / "ansible"
@@ -92,10 +91,13 @@ class AnsibleRunnerService:
         """Check if ansible-runner is available."""
         try:
             import ansible_runner  # noqa: F401
+
             return True
         except ImportError:
-            logger.warning("ansible_runner.not_available",
-                          hint="Install with: pip install ansible-runner")
+            logger.warning(
+                "ansible_runner.not_available",
+                hint="Install with: pip install ansible-runner",
+            )
             return False
 
     @property

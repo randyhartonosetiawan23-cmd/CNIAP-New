@@ -21,11 +21,12 @@ from datetime import UTC, datetime
 from enum import Enum
 from typing import Final
 
+from pydantic import BaseModel, Field, field_validator
+from structlog import get_logger
+
 from app.common.schemas.messages_schema import XDPBlockIPRequest, XDPUnblockIPRequest
 from app.core.messaging import send_to_go_engine
 from app.security.zero_trust import validate_ip_address
-from pydantic import BaseModel, Field, field_validator
-from structlog import get_logger
 
 logger = get_logger("security.xdp")
 

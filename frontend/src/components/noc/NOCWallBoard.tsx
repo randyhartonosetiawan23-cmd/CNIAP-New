@@ -148,7 +148,7 @@ export function NOCWallBoard({
                 <div className="flex items-center gap-4">
                     <div className="flex items-center gap-2">
                         <Monitor className="w-6 h-6 text-indigo-400" />
-                        <span className="text-xl font-bold bg-gradient-to-r from-indigo-400 to-purple-400 bg-clip-text text-transparent">
+                        <span className="text-xl font-bold bg-linear-to-r from-indigo-400 to-purple-400 bg-clip-text text-transparent">
                             NOC WallBoard
                         </span>
                     </div>
@@ -212,7 +212,7 @@ export function NOCWallBoard({
                 <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-6 gap-6">
                     {/* Health Score - Large */}
                     <GlassCard className="col-span-2 p-8 flex flex-col items-center justify-center relative overflow-hidden">
-                        <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/10 to-purple-500/10" />
+                        <div className="absolute inset-0 bg-linear-to-br from-indigo-500/10 to-purple-500/10" />
                         <div className="relative">
                             <div className={`text-8xl font-black ${stats.healthScore >= 90 ? 'text-emerald-400' :
                                     stats.healthScore >= 70 ? 'text-amber-400' : 'text-red-400'
@@ -270,7 +270,7 @@ export function NOCWallBoard({
                         exit={{ opacity: 0, y: -20 }}
                         className="mt-8"
                     >
-                        <GlassCard className="p-6 min-h-[400px]">
+                        <GlassCard className="p-6 min-h-100">
                             <h2 className="text-xl font-bold mb-4">{views[activeView]} View</h2>
                             <p className="text-gray-400">
                                 Content for {views[activeView]} view will be displayed here.

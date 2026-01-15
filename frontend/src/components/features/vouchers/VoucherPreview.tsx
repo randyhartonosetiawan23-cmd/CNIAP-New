@@ -29,7 +29,7 @@ export const VoucherPreview: React.FC<VoucherPreviewProps> = ({
 }) => {
     return (
         <div className={cn(
-            "relative w-[320px] h-[160px] rounded-2xl overflow-hidden shadow-2xl transition-all duration-300 transform hover:scale-105",
+            "relative w-80 h-40 rounded-2xl overflow-hidden shadow-2xl transition-all duration-300 transform hover:scale-105",
             "border border-white/10 select-none",
             className
         )}>
@@ -74,7 +74,7 @@ export const VoucherPreview: React.FC<VoucherPreviewProps> = ({
 
                 {/* Right: QR or Decore */}
                 <div className={cn(
-                    "w-[100px] flex items-center justify-center relative",
+                    "w-25 flex items-center justify-center relative",
                     template.theme === 'classic' ? "border-l border-white/20 border-dashed" : ""
                 )}>
                     {/* Tear Line visual (Circles) */}

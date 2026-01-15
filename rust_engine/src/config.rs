@@ -9,8 +9,18 @@
 //! - No default passwords
 //! - TLS verification enabled by default
 //! - Secure defaults for all settings
+//!
+//! ## Performance
+//! - Configuration is loaded once at startup using `std::sync::OnceLock`
+//! - Subsequent calls to `Config::global()` return a cached reference
+//! - No per-packet environment variable reads
 
 use std::env;
+use std::sync::OnceLock;
+
+/// Global configuration singleton
+/// Loaded once at startup, accessible anywhere via Config::global()
+static CONFIG: OnceLock<Config> = OnceLock::new();
 
 /// Main configuration struct
 #[derive(Debug, Clone)]
@@ -37,6 +47,7 @@ pub struct Config {
     pub max_concurrent_connections: u32,
 
     // Security
+    #[allow(dead_code)] // Reserved for future exporter validation
     pub allowed_exporters: Vec<String>, // Empty = allow all
     pub enable_tls: bool,
     pub internal_api_key: Option<String>,
@@ -47,6 +58,22 @@ pub struct Config {
 }
 
 impl Config {
+    /// Initialize global configuration from environment
+    /// Should be called once at startup (main.rs)
+    /// Returns the initialized config reference
+    pub fn init() -> &'static Self {
+        CONFIG.get_or_init(Self::from_env)
+    }
+
+    /// Get global configuration reference
+    /// Panics if Config::init() was not called first
+    #[allow(dead_code)] // Reserved for future global config access pattern
+    pub fn global() -> &'static Self {
+        CONFIG.get().expect(
+            "Config not initialized! Call Config::init() in main() before using Config::global()",
+        )
+    }
+
     /// Load configuration from environment variables
     pub fn from_env() -> Self {
         Self {
@@ -124,6 +151,7 @@ impl Config {
     }
 
     /// Check if an exporter IP is allowed
+    #[allow(dead_code)] // Reserved for future exporter validation
     pub fn is_exporter_allowed(&self, ip: &str) -> bool {
         // Empty list = allow all (for development)
         if self.allowed_exporters.is_empty() {

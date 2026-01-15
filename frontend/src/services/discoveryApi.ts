@@ -1,6 +1,6 @@
 /**
  * Discovery API Service - Campus NMS Frontend
- * 
+ *
  * Connects to:
  * - Backend /api/v1/topology/* endpoints (device discovery)
  * - Go Engine for SNMP operations (via RabbitMQ/backend proxy)
@@ -29,13 +29,27 @@ export interface DiscoveredDevice {
 }
 
 export interface DiscoveryScan {
-    id: string;
-    network: string;
-    status: 'pending' | 'running' | 'completed' | 'failed';
-    devices_found: number;
-    started_at: string;
-    completed_at: string | null;
-    duration_seconds: number | null;
+    request_id: string;
+    cidr: string;
+    status: 'queued' | 'processing' | 'completed' | 'error';
+    message: string;
+}
+
+export interface ScanResult {
+    request_id: string;
+    status: string;
+    total_hosts: number;
+    discovered_devices: SNMPDeviceInfo[];
+}
+
+export interface SNMPDeviceInfo {
+    ip: string;
+    status: 'online' | 'offline' | 'error';
+    sys_descr: string | null;
+    sys_name: string | null;
+    sys_uptime: number | null;
+    sys_contact: string | null;
+    sys_location: string | null;
     error: string | null;
 }
 
@@ -86,8 +100,9 @@ export const discoveryService = {
      * Start a network discovery scan
      */
     startScan: async (params: {
-        network: string;  // CIDR notation, e.g. "192.168.1.0/24"
+        cidr: string;  // CIDR notation, e.g. "192.168.1.0/24"
         snmp_community?: string;
+        snmp_version?: string;
     }): Promise<DiscoveryScan> => {
         return apiFetch<DiscoveryScan>('/topology/discovery/scan', {
             method: 'POST',
@@ -96,17 +111,26 @@ export const discoveryService = {
     },
 
     /**
-     * Get scan status/history
+     * Get scan results
      */
-    getScans: async (params?: {
-        status?: string;
-        limit?: number;
-    }): Promise<DiscoveryScan[]> => {
-        const queryParams = new URLSearchParams();
-        if (params?.status) queryParams.set('status', params.status);
-        if (params?.limit) queryParams.set('limit', String(params.limit));
-        const query = queryParams.toString();
-        return apiFetch<DiscoveryScan[]>(`/topology/discovery/scans${query ? `?${query}` : ''}`);
+    getScanResult: async (requestId: string): Promise<ScanResult> => {
+        return apiFetch<ScanResult>(`/topology/discovery/scan/${requestId}`);
+    },
+
+    /**
+     * Promote discovered device to NAS
+     */
+    promoteDevice: async (params: {
+        ip: string;
+        shortname: string;
+        secret: string;
+        description?: string;
+        nas_type?: string;
+    }): Promise<{ success: boolean; message: string; nas_id: number }> => {
+        return apiFetch('/topology/discovery/promote', {
+            method: 'POST',
+            body: JSON.stringify(params),
+        });
     },
 
     // === Discovered Devices ===

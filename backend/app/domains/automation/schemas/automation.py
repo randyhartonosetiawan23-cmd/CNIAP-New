@@ -283,3 +283,24 @@ class ConfigDeploymentPublic(BaseModel):
     executed_by: str
 
     model_config = ConfigDict(from_attributes=True)
+
+
+# ==============================================================================
+# DEVICE OPS & BATCH SCHEMAS
+# ==============================================================================
+
+
+class BackupBatchRequest(BaseModel):
+    """Request to backup multiple devices."""
+
+    group: str | None = Field(None, max_length=64, description="Filter by group")
+    vendor: str | None = Field(None, max_length=64, description="Filter by vendor")
+
+
+class AutomationResponse(BaseModel):
+    """Standard automation response."""
+
+    success: bool
+    message: str | None = None
+    error: str | None = None
+    data: dict[str, Any] | None = None

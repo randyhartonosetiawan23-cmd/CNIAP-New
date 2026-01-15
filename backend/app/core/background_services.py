@@ -1,0 +1,84 @@
+"""
+Background Service Manager.
+
+Encapsulates lifecycle management for background consumers/listeners that run
+within the main FastAPI process (unlike TaskIQ workers).
+
+Services:
+1. ZTP Listener (RabbitMQ Consumer) - Listens for 'device boot' from Go Engine.
+2. Anomaly Consumer (Legacy Consumer) - Listens for anomalies.
+
+[C03-FIX] Centralized error handling and lifecycle management.
+"""
+
+import asyncio
+from typing import Any
+
+from structlog import get_logger
+
+from app.core.config import settings
+from app.core.taskiq_broker import broker
+
+logger = get_logger("core.background_services")
+
+
+class BackgroundServiceManager:
+    """
+    Manages startup/shutdown of background data consumers.
+    Ensures they don't block the main event loop and shut down gracefully.
+    """
+
+    def __init__(self) -> None:
+        self.ztp_task: asyncio.Task[Any] | None = None
+
+    async def start_all(self) -> None:
+        """Start all background services."""
+        # Only start in main process (not TaskIQ worker) and not in tests
+        if broker.is_worker_process or settings.is_test:
+            logger.debug("background_services.skipped", reason="worker_or_test_mode")
+            return
+
+        logger.info("background_services.starting")
+
+        # 1. Start ZTP Listener (Task)
+        try:
+            from app.domains.automation.services.ztp_listener import start_ztp_listener
+            self.ztp_task = asyncio.create_task(start_ztp_listener())
+            logger.info("background_services.ztp_listener.started")
+        except Exception as e:
+            logger.exception("background_services.ztp_listener.failed", error=str(e))
+
+        # 2. Start Anomaly Consumer (Service Class)
+        try:
+            from app.domains.ai.services.anomaly_consumer import anomaly_consumer
+            await anomaly_consumer.start()
+            logger.info("background_services.anomaly_consumer.started")
+        except Exception as e:
+            logger.exception("background_services.anomaly_consumer.failed", error=str(e))
+
+    async def stop_all(self) -> None:
+        """Stop all background services."""
+        if broker.is_worker_process or settings.is_test:
+            return
+
+        logger.info("background_services.stopping")
+
+        # 1. Stop ZTP Listener
+        if self.ztp_task:
+            self.ztp_task.cancel()
+            try:
+                await self.ztp_task
+            except asyncio.CancelledError:
+                pass
+            logger.info("background_services.ztp_listener.stopped")
+
+        # 2. Stop Anomaly Consumer
+        try:
+            from app.domains.ai.services.anomaly_consumer import anomaly_consumer
+            await anomaly_consumer.stop()
+            logger.info("background_services.anomaly_consumer.stopped")
+        except Exception as e:
+            logger.warning("background_services.anomaly_consumer.stop_error", error=str(e))
+
+
+background_services = BackgroundServiceManager()

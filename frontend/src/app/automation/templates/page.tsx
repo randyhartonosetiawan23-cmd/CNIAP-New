@@ -150,65 +150,12 @@ export default function TemplatesPage() {
             setTemplates(Array.isArray(data) ? data : []);
         } catch (error) {
             console.error('Failed to fetch templates', error);
-            // Use mock data for demo
-            setTemplates([
-                {
-                    id: 1,
-                    slug: 'cisco-base-config',
-                    name: 'Cisco Base Configuration',
-                    description: 'Standard base configuration for Cisco switches',
-                    vendor: 'cisco_ios',
-                    content: EXAMPLE_TEMPLATES.cisco_ios,
-                    variables: [
-                        { name: 'hostname', type: 'string', description: 'Device hostname' },
-                        { name: 'interfaces', type: 'list', description: 'List of interfaces' },
-                        { name: 'vlans', type: 'list', description: 'VLAN configuration' },
-                    ],
-                    status: 'APPROVED',
-                    version: 3,
-                    created_at: '2026-01-01T00:00:00Z',
-                    updated_at: '2026-01-08T00:00:00Z',
-                    created_by: 'admin',
-                },
-                {
-                    id: 2,
-                    slug: 'juniper-base-config',
-                    name: 'Juniper Base Configuration',
-                    description: 'Standard base configuration for Juniper routers',
-                    vendor: 'juniper',
-                    content: EXAMPLE_TEMPLATES.juniper,
-                    variables: [
-                        { name: 'hostname', type: 'string' },
-                        { name: 'interfaces', type: 'list' },
-                    ],
-                    status: 'APPROVED',
-                    version: 2,
-                    created_at: '2026-01-02T00:00:00Z',
-                    updated_at: '2026-01-07T00:00:00Z',
-                    created_by: 'admin',
-                },
-                {
-                    id: 3,
-                    slug: 'mikrotik-hotspot',
-                    name: 'MikroTik Hotspot Setup',
-                    description: 'Hotspot configuration template for MikroTik',
-                    vendor: 'mikrotik',
-                    content: EXAMPLE_TEMPLATES.mikrotik,
-                    variables: [
-                        { name: 'hostname', type: 'string' },
-                        { name: 'hotspot_interface', type: 'string' },
-                    ],
-                    status: 'DRAFT',
-                    version: 1,
-                    created_at: '2026-01-08T00:00:00Z',
-                    updated_at: '2026-01-08T00:00:00Z',
-                    created_by: 'admin',
-                },
-            ]);
+            showError('Failed to load templates', 'Could not retrieve configuration templates from server');
+            setTemplates([]);
         } finally {
             setLoading(false);
         }
-    }, []);
+    }, [showError]);
 
     useEffect(() => {
         fetchTemplates();
@@ -331,7 +278,7 @@ export default function TemplatesPage() {
             {/* Filters */}
             <GlassCard className="p-4 mb-6">
                 <div className="flex flex-wrap items-center gap-4">
-                    <div className="flex-1 min-w-[200px]">
+                    <div className="flex-1 min-w-50">
                         <PremiumInput
                             placeholder="Search templates..."
                             value={searchQuery}

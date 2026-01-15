@@ -1,8 +1,8 @@
 "use client";
 
 import { useAuth } from "@/context/AuthContext";
-import { useLayout } from "@/context/LayoutContext";
 import { useFeatures } from "@/context/FeatureContext";
+import { useLayout } from "@/context/LayoutContext";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Activity,
@@ -11,32 +11,45 @@ import {
   Bot,
   ChevronLeft,
   ChevronRight,
-  Cog,
   FileText,
   Globe,
   HardDrive,
   LayoutDashboard,
   LogOut,
-  Map,
   Network,
   Radio,
   Search,
   Server,
-  Settings,
+  Settings2,
   Shield,
   ShieldCheck,
-  Ticket,
+  ShieldAlert,
+  BellRing,
+  Share2,
+  Router,
+  Scan,
+  BookOpen,
+  Package,
+  Sliders,
+  TicketXY,
+  Sparkles,
+  Workflow,
+  Monitor,
+  ClipboardList,
+  UserCog,
+  LayoutDashboard,
+  LogOut,
+  Network,
   Users,
   Wifi,
   X,
-  Zap
+  Zap,
 } from "lucide-react";
-import React from "react";
-import { AppLogo } from "./branding/AppLogo";
 import Image from "next/image";
+import { AppLogo } from "./branding/AppLogo";
 import type { NavItem } from "./SidebarItem";
-import { ThemeSwitcher } from "./ui/ThemeSwitcher";
 import { SidebarItem } from "./SidebarItem";
+import { ThemeSwitcher } from "./ui/ThemeSwitcher";
 
 /**
  * Enterprise Sidebar Navigation
@@ -54,12 +67,12 @@ export default function Sidebar() {
   }
 
   // =========================================================================
-  // ENTERPRISE MENU STRUCTURE
-  // Organization: Big → Medium → Small (Hierarchical)
+  // ENTERPRISE MENU STRUCTURE - Domain-Based (Max 2 Levels)
+  // Organization: Operational → Configuration → Intelligence → System
   // =========================================================================
   const menuSections: MenuSection[] = [
     // ─────────────────────────────────────────────────────────────
-    // OVERVIEW (No Section Header)
+    // OPERATIONS (What's happening now)
     // ─────────────────────────────────────────────────────────────
     {
       name: null,
@@ -69,112 +82,119 @@ export default function Sidebar() {
           icon: LayoutDashboard,
           path: "/dashboard",
           allowedRoles: ["*"],
-          children: [
-            { name: "Main Dashboard", icon: LayoutDashboard, path: "/dashboard", allowedRoles: ["*"] },
-            { name: "Executive View", icon: BarChart3, path: "/executive", allowedRoles: ["admin", "executive"] },
-            { name: "NOC Wallboard", icon: Activity, path: "/noc/wallboard", allowedRoles: ["admin", "engineer", "operator"] },
-          ]
         },
       ],
     },
-    // ─────────────────────────────────────────────────────────────
-    // MONITORING
-    // ─────────────────────────────────────────────────────────────
     {
-      name: "Monitoring",
+      name: "Operations",
       items: [
         {
-          name: "Network",
-          icon: Network,
+          name: "Active Sessions",
+          icon: Wifi,
+          path: "/sessions",
+          allowedRoles: ["admin", "engineer", "operator"],
+        },
+        {
+          name: "Traffic Monitor",
+          icon: Activity,
           path: "/monitoring",
           allowedRoles: ["admin", "engineer", "operator"],
-          children: [
-            { name: "Traffic Analysis", icon: Activity, path: "/monitoring", allowedRoles: ["admin", "engineer", "operator"] },
-            { name: "Topology Map", icon: Network, path: "/topology", allowedRoles: ["admin", "engineer", "viewer"], featureFlag: "ui.3d_topology" },
-            { name: "Network Map", icon: Map, path: "/network-map", allowedRoles: ["admin", "engineer"], featureFlag: "ui.geo_map" },
-          ]
         },
         {
-          name: "System Health",
-          icon: Activity,
-          path: "/zabbix",
+          name: "Alerts Center",
+          icon: BellRing,
+          path: "/alerts",
+          allowedRoles: ["admin", "engineer", "operator"],
+        },
+        {
+          name: "Topology",
+          icon: Share2,
+          path: "/topology",
           allowedRoles: ["admin", "engineer"],
-          children: [
-            { name: "Zabbix Console", icon: Activity, path: "/zabbix", allowedRoles: ["admin", "engineer"] },
-            { name: "Alerts", icon: Bell, path: "/alerts", allowedRoles: ["admin", "engineer", "operator"] },
-          ]
+          featureFlag: "ui.3d_topology",
+        },
+        {
+          name: "Security Ops",
+          icon: ShieldAlert,
+          path: "/security",
+          allowedRoles: ["admin", "engineer"],
         },
       ],
     },
     // ─────────────────────────────────────────────────────────────
-    // IDENTITY & ACCESS
+    // AAA (Identity & Access Management)
     // ─────────────────────────────────────────────────────────────
     {
-      name: "Identity & Access",
+      name: "AAA",
       items: [
         {
-          name: "Users",
+          name: "RADIUS Users",
           icon: Users,
           path: "/radius-users",
           allowedRoles: ["admin", "engineer"],
-          children: [
-            { name: "RADIUS Users", icon: Users, path: "/radius-users", allowedRoles: ["admin", "engineer"] },
-            { name: "Active Sessions", icon: Wifi, path: "/sessions", allowedRoles: ["admin", "engineer", "operator"] },
-          ]
         },
+        {
+          name: "NAS Devices",
+          icon: Router,
+          path: "/nas",
+          allowedRoles: ["admin", "engineer"],
+        },
+        {
+          name: "Discovery",
+          icon: Scan,
+          path: "/discovery",
+          allowedRoles: ["admin", "engineer"],
+        },
+      ],
+    },
+    // ─────────────────────────────────────────────────────────────
+    // POLICY (Rules & Control)
+    // ─────────────────────────────────────────────────────────────
+    {
+      name: "Policy",
+      items: [
         {
           name: "Policy Engine",
           icon: ShieldCheck,
           path: "/policy",
           allowedRoles: ["admin", "engineer"],
         },
-      ],
-    },
-    // ─────────────────────────────────────────────────────────────
-    // BILLING & PLANS
-    // ─────────────────────────────────────────────────────────────
-    {
-      name: "Billing",
-      items: [
         {
-          name: "Plans & Vouchers",
-          icon: Ticket,
-          path: "/hotspot/vouchers",
-          allowedRoles: ["admin", "finance", "operator"],
-          children: [
-            { name: "Internet Plans", icon: Globe, path: "/hotspot/plans", allowedRoles: ["admin"] },
-            { name: "Bandwidth Profiles", icon: Radio, path: "/hotspot/profiles", allowedRoles: ["admin"] },
-            { name: "Vouchers", icon: Ticket, path: "/hotspot/vouchers", allowedRoles: ["admin", "finance", "operator"] },
-          ]
-        },
-      ],
-    },
-    // ─────────────────────────────────────────────────────────────
-    // NETWORK OPERATIONS
-    // ─────────────────────────────────────────────────────────────
-    {
-      name: "Net Ops",
-      items: [
-        {
-          name: "Devices",
-          icon: Server,
-          path: "/nas",
-          allowedRoles: ["admin", "engineer"],
-          children: [
-            { name: "NAS Devices", icon: Wifi, path: "/nas", allowedRoles: ["admin", "engineer"] },
-            { name: "Discovery", icon: Search, path: "/discovery", allowedRoles: ["admin", "engineer"] },
-          ]
-        },
-        {
-          name: "IP Management",
-          icon: HardDrive,
+          name: "IPAM",
+          icon: BookOpen,
           path: "/ipam",
           allowedRoles: ["admin", "engineer"],
         },
       ],
     },
     // ─────────────────────────────────────────────────────────────
-    // ANALYTICS & AUTOMATION
+    // BILLING (Commercial)
+    // ─────────────────────────────────────────────────────────────
+    {
+      name: "Billing",
+      items: [
+        {
+          name: "Plans",
+          icon: Package,
+          path: "/hotspot/plans",
+          allowedRoles: ["admin", "finance"],
+        },
+        {
+          name: "Profiles",
+          icon: Sliders,
+          path: "/hotspot/profiles",
+          allowedRoles: ["admin"],
+        },
+        {
+          name: "Vouchers",
+          icon: TicketXY,
+          path: "/hotspot/vouchers",
+          allowedRoles: ["admin", "finance", "operator"],
+        },
+      ],
+    },
+    // ─────────────────────────────────────────────────────────────
+    // INTELLIGENCE (Analytics & Automation)
     // ─────────────────────────────────────────────────────────────
     {
       name: "Intelligence",
@@ -184,49 +204,57 @@ export default function Sidebar() {
           icon: BarChart3,
           path: "/analytics",
           allowedRoles: ["admin", "engineer", "viewer"],
-          children: [
-            { name: "Overview", icon: BarChart3, path: "/analytics", allowedRoles: ["admin", "engineer", "viewer"] },
-            { name: "NetFlow Browser", icon: Activity, path: "/analytics/flows", allowedRoles: ["admin", "engineer"] },
-            { name: "Reports", icon: FileText, path: "/analytics/reports", allowedRoles: ["admin", "engineer"] },
-          ]
         },
         {
           name: "AI Insights",
-          icon: Bot,
+          icon: Sparkles,
           path: "/ai",
           allowedRoles: ["admin", "engineer"],
-          featureFlag: "ai.recommendations"
+          featureFlag: "ai.recommendations",
         },
         {
           name: "Automation",
-          icon: Zap,
+          icon: Workflow,
           path: "/automation",
           allowedRoles: ["admin", "engineer"],
-          children: [
-            { name: "Config Templates", icon: FileText, path: "/automation", allowedRoles: ["admin", "engineer"] },
-            { name: "ZTP", icon: Zap, path: "/automation/ztp", allowedRoles: ["admin", "engineer"] },
-          ]
+        },
+        {
+          name: "Ansible Engine",
+          icon: Terminal,
+          path: "/automation/ansible",
+          allowedRoles: ["admin", "engineer"],
         },
       ],
     },
     // ─────────────────────────────────────────────────────────────
-    // SYSTEM
+    // SYSTEM (Administration)
     // ─────────────────────────────────────────────────────────────
     {
       name: "System",
       items: [
-        { name: "Audit Logs", icon: FileText, path: "/audit", allowedRoles: ["admin"] },
-        { name: "Admin Users", icon: Shield, path: "/users", allowedRoles: ["admin"] },
+        {
+          name: "Zabbix",
+          icon: Monitor,
+          path: "/zabbix",
+          allowedRoles: ["admin", "engineer"],
+        },
+        {
+          name: "Audit Logs",
+          icon: ClipboardList,
+          path: "/audit",
+          allowedRoles: ["admin"],
+        },
+        {
+          name: "Admin Users",
+          icon: UserCog,
+          path: "/users",
+          allowedRoles: ["admin"],
+        },
         {
           name: "Settings",
-          icon: Settings,
+          icon: Settings2,
           path: "/settings",
           allowedRoles: ["*"],
-          children: [
-            { name: "General", icon: Cog, path: "/settings", allowedRoles: ["*"] },
-            { name: "Security", icon: Shield, path: "/settings/security", allowedRoles: ["admin"] },
-            { name: "Integrations", icon: Zap, path: "/settings/integrations", allowedRoles: ["admin"] },
-          ]
         },
       ],
     },

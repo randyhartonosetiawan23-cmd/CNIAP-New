@@ -133,7 +133,7 @@ export default function PrivacySettings({ onSave }: PrivacySettingsProps) {
             {/* Compliance Warning */}
             {showWarning && config.retentionEnabled && (
                 <div className="flex items-start gap-3 p-4 bg-amber-500/10 border border-amber-500/30 rounded-lg">
-                    <AlertTriangle className="w-5 h-5 text-amber-400 flex-shrink-0 mt-0.5" />
+                    <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
                     <div className="text-sm">
                         <p className="font-medium text-amber-400">Compliance Warning</p>
                         <p className="text-amber-300/80 mt-1">
@@ -192,7 +192,7 @@ export default function PrivacySettings({ onSave }: PrivacySettingsProps) {
 
             {/* Info Box */}
             <div className="flex items-start gap-3 p-4 bg-blue-500/10 border border-blue-500/30 rounded-lg">
-                <Info className="w-5 h-5 text-blue-400 flex-shrink-0 mt-0.5" />
+                <Info className="w-5 h-5 text-blue-400 shrink-0 mt-0.5" />
                 <div className="text-sm text-blue-300/80">
                     <p>
                         <strong>How it works:</strong> Raw IP addresses and locations are

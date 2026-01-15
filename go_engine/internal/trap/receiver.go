@@ -19,21 +19,20 @@ import (
 	"fmt"
 	"log/slog"
 	"net"
-	"sync"
 	"time"
 )
 
 // TrapEvent represents a parsed SNMP trap
 type TrapEvent struct {
-	SourceIP      string            `json:"source_ip"`
-	TrapType      string            `json:"trap_type"` // "linkDown", "linkUp", "coldStart", etc.
-	Enterprise    string            `json:"enterprise,omitempty"`
-	GenericTrap   int               `json:"generic_trap,omitempty"`
-	SpecificTrap  int               `json:"specific_trap,omitempty"`
-	Timestamp     time.Time         `json:"timestamp"`
-	Variables     map[string]string `json:"variables"`
-	Community     string            `json:"community,omitempty"`
-	AgentAddress  string            `json:"agent_address,omitempty"`
+	SourceIP     string            `json:"source_ip"`
+	TrapType     string            `json:"trap_type"` // "linkDown", "linkUp", "coldStart", etc.
+	Enterprise   string            `json:"enterprise,omitempty"`
+	GenericTrap  int               `json:"generic_trap,omitempty"`
+	SpecificTrap int               `json:"specific_trap,omitempty"`
+	Timestamp    time.Time         `json:"timestamp"`
+	Variables    map[string]string `json:"variables"`
+	Community    string            `json:"community,omitempty"`
+	AgentAddress string            `json:"agent_address,omitempty"`
 }
 
 // Receiver listens for SNMP traps on UDP port
@@ -42,7 +41,6 @@ type Receiver struct {
 	allowedSources []string // Empty = allow all
 	community      string   // Required community string (v1/v2c)
 	conn           *net.UDPConn
-	mu             sync.RWMutex
 	trapHandler    func(TrapEvent)
 	rateLimit      int           // Max traps per second (0 = unlimited)
 	rateLimiter    chan struct{} // Token bucket
@@ -82,14 +80,17 @@ func (r *Receiver) refillRateLimiter() {
 	defer ticker.Stop()
 
 	for range ticker.C {
-		// Drain and refill
+		// Refill tokens up to rate limit
 		for len(r.rateLimiter) < r.rateLimit {
 			select {
 			case r.rateLimiter <- struct{}{}:
+				// Token added
 			default:
-				break
+				// Channel full, stop refilling this tick
+				goto nextTick
 			}
 		}
+	nextTick:
 	}
 }
 
@@ -168,7 +169,7 @@ func (r *Receiver) processTrap(data []byte, sourceIP string) {
 	// Basic SNMP trap parsing
 	// Note: Full parsing requires proper ASN.1 BER decoding
 	// For now, we extract minimal info and log the event
-	
+
 	event := TrapEvent{
 		SourceIP:  sourceIP,
 		Timestamp: time.Now(),
@@ -186,7 +187,7 @@ func (r *Receiver) processTrap(data []byte, sourceIP string) {
 	if data[0] == 0x30 {
 		// SNMP message detected
 		event.TrapType = "snmpTrap"
-		
+
 		// Extract version from offset (simplified)
 		if len(data) > 4 {
 			version := data[4]

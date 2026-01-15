@@ -15,7 +15,7 @@ from sqlmodel import select
 from app.core.config import settings
 from app.core.taskiq_broker import broker
 from app.db.session import async_session_factory
-from app.domains.analytics.models.analytics_model import UserSessionEvent
+from app.domains.analytics.models.event_models import UserSessionEvent
 
 logger = structlog.get_logger("tasks.privacy_cleanup")
 

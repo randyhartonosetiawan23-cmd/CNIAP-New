@@ -43,7 +43,7 @@ export class WidgetErrorBoundary extends Component<Props, State> {
                 )}>
                     <AlertCircle className="w-8 h-8 text-red-500 mb-3" />
                     <h3 className="text-sm font-semibold text-foreground">Widget Error</h3>
-                    <p className="text-xs text-muted-foreground mb-4 max-w-[200px]">
+                    <p className="text-xs text-muted-foreground mb-4 max-w-50">
                         {this.props.widgetTitle || "Component"} failed to render.
                     </p>
                     <button

@@ -106,7 +106,7 @@ export function SearchFilter({
     return (
         <div className="flex flex-wrap items-center gap-3">
             {/* Search Input */}
-            <div className="relative flex-1 min-w-[200px] max-w-md">
+            <div className="relative flex-1 min-w-50 max-w-md">
                 <Search
                     className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4"
                     style={{ color: "var(--color-foreground-muted)" }}
@@ -116,7 +116,7 @@ export function SearchFilter({
                     value={localSearch}
                     onChange={(e) => setLocalSearch(e.target.value)}
                     placeholder={searchPlaceholder}
-                    className="w-full pl-10 pr-10 py-2.5 rounded-xl border outline-none transition-all text-sm focus:ring-2 focus:ring-[var(--color-primary)]/20 focus:border-[var(--color-primary)] placeholder-slate-400"
+                    className="w-full pl-10 pr-10 py-2.5 rounded-xl border outline-none transition-all text-sm focus:ring-2 focus:ring-(--color-primary)/20 focus:border-(--color-primary) placeholder-slate-400"
                     style={{
                         backgroundColor: "var(--color-input)",
                         borderColor: "var(--color-border)",
@@ -145,7 +145,7 @@ export function SearchFilter({
                             <div key={filter.key} className="relative">
                                 <button
                                     onClick={() => setOpenDropdown(isOpen ? null : filter.key)}
-                                    className="flex items-center gap-2 px-3 py-2.5 rounded-xl border text-sm transition-all hover:border-[var(--color-primary)]"
+                                    className="flex items-center gap-2 px-3 py-2.5 rounded-xl border text-sm transition-all hover:border-(--color-primary)"
                                     style={{
                                         backgroundColor: currentValue
                                             ? "var(--color-primary-glow)"
@@ -167,7 +167,7 @@ export function SearchFilter({
                                 {/* Dropdown Menu */}
                                 {isOpen && (
                                     <div
-                                        className="absolute top-full left-0 mt-1 min-w-[160px] rounded-xl border shadow-lg z-50 py-1 animate-fade-in"
+                                        className="absolute top-full left-0 mt-1 min-w-40 rounded-xl border shadow-lg z-50 py-1 animate-fade-in"
                                         style={{
                                             backgroundColor: "var(--color-card)",
                                             borderColor: "var(--color-border)",
@@ -242,8 +242,8 @@ export function StatusPills({ options, value, onChange }: StatusPillsProps) {
                     key={option.value}
                     onClick={() => onChange(option.value)}
                     className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all border ${value === option.value
-                        ? "border-[var(--color-primary)] bg-[var(--color-primary-glow)]"
-                        : "border-[var(--color-border)] hover:border-[var(--color-primary)]"
+                        ? "border-(--color-primary) bg-(--color-primary-glow)"
+                        : "border-(--color-border) hover:border-(--color-primary)"
                         }`}
                     style={{
                         color:

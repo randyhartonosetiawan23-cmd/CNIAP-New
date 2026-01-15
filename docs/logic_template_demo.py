@@ -11,19 +11,23 @@ Konsep:
 
 from typing import List
 
+
 class SecurityEvent:
-    def __init__(self, user, event_type, count, location, device):
+    def __init__(
+        self, user: str, event_type: str, count: int | float, location: str, device: str
+    ) -> None:
         self.user = user
         self.event_type = event_type
-        self.count = count          # Misal: 50 kali gagal
-        self.location = location    # Misal: Gedung A
-        self.device = device        # Misal: iPhone 13
+        self.count = count  # Misal: 50 kali gagal
+        self.location = location  # Misal: Gedung A
+        self.device = device  # Misal: iPhone 13
+
 
 class IncidentReporter:
-    
+
     def diagnose_and_report(self, events: List[SecurityEvent]) -> str:
         reports = []
-        
+
         for event in events:
             # -------------------------------------------------------------
             # RULE 1: Deteksi BRUTE FORCE
@@ -53,7 +57,7 @@ class IncidentReporter:
                     f"Saran: Suspend akun karena indikasi hack."
                 )
                 reports.append(msg)
-                
+
             # -------------------------------------------------------------
             # RULE 3: Deteksi TRAFFIC SPIKE (DDoS)
             # Logic: Trafik > 1GB dalam 1 menit
@@ -70,10 +74,11 @@ class IncidentReporter:
 
         return "\n\n".join(reports)
 
+
 # Simulasi Data Masuk
 events = [
     SecurityEvent("budi_123", "LOGIN_FAILED", 55, "Gedung Rektorat", "Windows PC"),
-    SecurityEvent("siti_456", "TRAFFIC_SPIKE", 2.5, "Asrama Putri", "Laptop HP")
+    SecurityEvent("siti_456", "TRAFFIC_SPIKE", 2.5, "Asrama Putri", "Laptop HP"),
 ]
 
 # Jalankan Reporter

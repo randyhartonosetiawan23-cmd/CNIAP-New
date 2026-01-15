@@ -11,8 +11,9 @@ DATA FLOW:
 1. CONSUME: Polls Rust Engine for anomalies (`/api/v1/anomalies/recent`).
 2. CONTEXT: Enriches anomalies with `TimeEngine` (Holidays, Exams) and `Topology` (Location).
 3. DECIDE: `PolicyService` applies rules based on enriched context.
-4. ACT: Triggers automation or alerts via `LogicReporter`.
+4. ACT: Triggers automation or alerts via `ForensicIntelligenceEngine`.
 """
+
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
@@ -22,6 +23,7 @@ import structlog
 
 try:
     import uvloop
+
     uvloop.install()
 except ImportError:
     pass  # Fallback to standard asyncio loop (should not happen in prod)
@@ -33,6 +35,7 @@ from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import ORJSONResponse
 from fastapi_limiter import FastAPILimiter
 from fastapi_limiter.depends import RateLimiter
+from prometheus_fastapi_instrumentator import Instrumentator
 from starlette.exceptions import HTTPException
 
 from app.api.public import portal as public_portal
@@ -47,7 +50,6 @@ from app.core.exceptions import (
 )
 from app.core.logging_utils import setup_logging
 from app.core.middleware import SecurityHeadersMiddleware
-from app.core.scheduler.service import system_scheduler
 from app.core.security_internal import verify_internal_api_key
 from app.core.security_middleware import RequestIDMiddleware
 from app.core.taskiq_broker import broker
@@ -80,7 +82,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     )
 
     # 1) Start System Scheduler (Maintenance Jobs)
-    await system_scheduler.start()
+    # (Moved to TaskIQ Workers)
 
     # 2) Redis untuk rate limiter & caching global
     try:
@@ -96,7 +98,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
             # Fail fast di production
             raise
 
-    # 2) TaskIQ broker (RabbitMQ) - hanya di main process
+    # 3) TaskIQ broker (RabbitMQ) - hanya di main process
     if not broker.is_worker_process:
         try:
             await broker.startup()
@@ -104,7 +106,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
         except Exception as e:
             logger.exception("startup.broker.failed", error=str(e))
 
-    # 3) [PERF] Database connection pool warmup
+    # 4) [PERF] Database connection pool warmup
     try:
         from app.db.session import check_database_connection, verify_database_version
 
@@ -118,7 +120,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     except Exception as e:
         logger.exception("startup.database.pool_warmup.error", error=str(e))
 
-    # 4) [SECURITY] Auto-create super admin if none exists
+    # 5) [SECURITY] Auto-create super admin if none exists
     try:
         from app.core.init_superadmin import ensure_superadmin_exists
 
@@ -130,19 +132,12 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     except Exception as e:
         logger.exception("startup.superadmin.error", error=str(e))
 
-    # 5) [INTEGRATION] Start ZTP Event Listener (Background)
-    # Listens for 'device boot' events from Go allocator
-    ztp_task = None
+    # 6) [INTEGRATION] Start Background Services (ZTP, Anomaly Consumer)
     try:
-        if not broker.is_worker_process and not settings.is_test:
-            import asyncio
-
-            from app.domains.automation.services.ztp_listener import start_ztp_listener
-
-            ztp_task = asyncio.create_task(start_ztp_listener())
-            logger.info("startup.ztp_listener.started")
-    except Exception:
-        logger.exception("startup.ztp_listener.failed")
+        from app.core.background_services import background_services
+        await background_services.start_all()
+    except Exception as e:
+        logger.exception("startup.background_services.failed", error=str(e))
 
     # === Aplikasi jalan ===
     yield
@@ -150,19 +145,12 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     # === Shutdown ===
     logger.info("shutdown.init")
 
-    if ztp_task:
-        ztp_task.cancel()
-        try:
-            await ztp_task
-        except asyncio.CancelledError:
-            pass
-        logger.info("shutdown.ztp_listener.cancelled")
+    from app.core.background_services import background_services
+    await background_services.stop_all()
 
     if not broker.is_worker_process:
         await broker.shutdown()
         logger.info("shutdown.broker.closed")
-
-    await system_scheduler.stop()
 
     from app.core.cache import cache
 
@@ -237,9 +225,24 @@ if settings.GZIP_ENABLED:
     app.add_middleware(GZipMiddleware, minimum_size=settings.GZIP_MIN_SIZE)
 
 
+# ... (imports)
+
 # ==============================================================================
 # 4. OBSERVABILITY
 # ==============================================================================
+
+# [OBSERVABILITY] Prometheus Metrics (Best Practice)
+# Expose /metrics endpoint for scraping by Zabbix/Prometheus
+instrumentator = Instrumentator(
+    should_group_status_codes=False,
+    should_ignore_untemplated=True,
+    should_instrument_requests_inprogress=True,
+    excluded_handlers=["/metrics", "/health", "/docs", "/openapi.json"],
+    inprogress_name="inprogress",
+    inprogress_labels=True,
+)
+instrumentator.instrument(app).expose(app)
+
 
 
 # ==============================================================================
@@ -304,13 +307,13 @@ async def engine_health_check() -> dict[str, Any]:
 
     engines: dict[str, dict[str, Any]] = {
         "go_engine": {
-            "url": "http://go_engine:8091/health",
+            "url": f"{settings.GO_ENGINE_URL}/health",
             "status": "unknown",
             "latency_ms": None,
             "error": None,
         },
         "rust_engine": {
-            "url": "http://rust_engine:8090/health",
+            "url": f"{settings.RUST_ENGINE_URL}/health",
             "status": "unknown",
             "latency_ms": None,
             "error": None,
@@ -429,8 +432,8 @@ async def deep_health_check() -> dict[str, Any]:
 
     # 4. Engine health checks
     engines_urls = {
-        "go_engine": "http://go_engine:8091/health",
-        "rust_engine": "http://rust_engine:8090/health",
+        "go_engine": f"{settings.GO_ENGINE_URL}/health",
+        "rust_engine": f"{settings.RUST_ENGINE_URL}/health",
     }
 
     async with httpx.AsyncClient(timeout=3.0) as client:

@@ -25,8 +25,8 @@ from .analytics_meta_model import (
     AnalyticsUxScore,
     AnalyticsVlanDailyStats,
 )
-from .analytics_model import UserSessionEvent
 from .dashboard_model import DashboardConfig
+from .event_models import UserSessionEvent
 
 __all__ = [
     "AnalyticsApAnomaly",

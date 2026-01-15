@@ -1,19 +1,19 @@
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any, Literal
 
-from sqlalchemy import func, text
+from sqlalchemy import distinct, func, text
 from sqlalchemy.exc import SQLAlchemyError as SAError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import delete, select
 from structlog import get_logger
 
-from app.domains.analytics.models.analytics_models import (
+from app.domains.analytics.models.aggregation_models import (
     AnalyticsDailyUsage,
     AnalyticsHourlyUsage,
 )
-from app.domains.radius.models import RadCheck, RadReply, RadUserGroup
+from app.domains.radius.models import RadAcct, RadCheck, RadReply, RadUserGroup
 from app.domains.radius.schemas.radius_common import (
     RadiusAttribute,
     RadiusAttributeKind,
@@ -779,6 +779,67 @@ class RadiusService:
             "total_mib": total_mib,
             "total_sessions": total_sessions,
             "total_duration_seconds": total_duration,
+        }
+
+    async def get_radius_stats(self, session: AsyncSession) -> dict[str, int]:
+        """
+        Aggregate stats for dashboard cards.
+
+        Returns:
+        - total_users: RADIUS users (based on Cleartext-Password entries)
+        - active_sessions: radacct rows without acctstoptime
+        - total_bandwidth_today: sum of upload+download for today (bytes)
+        """
+        today_start = datetime.now(UTC).replace(
+            hour=0, minute=0, second=0, microsecond=0
+        )
+
+        total_users_stmt = select(func.count(distinct(RadCheck.username))).where(
+            RadCheck.attribute == RADCHECK_PASSWORD_ATTR
+        )
+
+        active_sessions_stmt = select(func.count()).where(
+            RadAcct.acctstoptime.is_(None)
+        )  # type: ignore[union-attr]
+
+        bandwidth_stmt = select(
+            func.coalesce(func.sum(RadAcct.acctinputoctets), 0),
+            func.coalesce(func.sum(RadAcct.acctoutputoctets), 0),
+        ).where(
+            RadAcct.acctstarttime >= today_start
+        )  # type: ignore[operator]
+
+        try:
+            total_users = (
+                await session.execute(total_users_stmt)
+            ).scalar_one_or_none() or 0
+            active_sessions = (
+                await session.execute(active_sessions_stmt)
+            ).scalar_one_or_none() or 0
+            bandwidth_row = await session.execute(bandwidth_stmt)
+            bytes_in, bytes_out = bandwidth_row.one()
+        except SAError:
+            logger.exception("radius.stats.db_error")
+            # Graceful fallback: return zeros instead of raising
+            return {
+                "total_users": 0,
+                "active_sessions": 0,
+                "total_bandwidth_today": 0,
+            }
+
+        total_bandwidth_today = int((bytes_in or 0) + (bytes_out or 0))
+
+        logger.info(
+            "radius.stats.success",
+            total_users=total_users,
+            active_sessions=active_sessions,
+            total_bandwidth_today=total_bandwidth_today,
+        )
+
+        return {
+            "total_users": int(total_users),
+            "active_sessions": int(active_sessions),
+            "total_bandwidth_today": total_bandwidth_today,
         }
 
 

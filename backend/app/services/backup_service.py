@@ -1,12 +1,25 @@
+"""
+Database Backup Service
+=======================
+PostgreSQL database backup using pg_dump.
+
+This service handles database-level backups, distinct from device configuration
+backups handled by app.domains.automation.services.backup_service.
+
+For device configuration backups, see:
+    app.domains.automation.services.backup_service.DeviceConfigBackupService
+"""
+
 import asyncio
-import logging
 import tempfile
 from datetime import UTC, datetime
 from pathlib import Path
 
+from structlog import get_logger
+
 from app.core.config import settings
 
-logger = logging.getLogger("service.backup")
+logger = get_logger("service.database_backup")
 
 # [SEC] S108: Use configurable path instead of hardcoded /tmp
 BACKUP_DIR = (
@@ -17,7 +30,13 @@ BACKUP_DIR = (
 )
 
 
-class BackupService:
+class DatabaseBackupService:
+    """
+    PostgreSQL Database Backup Service.
+
+    Handles pg_dump based database snapshots for disaster recovery.
+    """
+
     def __init__(self):
         BACKUP_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -91,4 +110,6 @@ class BackupService:
         return sorted(backups, key=lambda x: x["created_at"], reverse=True)
 
 
-backup_service = BackupService()
+backup_service = DatabaseBackupService()
+# Alias for backward compatibility
+database_backup_service = backup_service

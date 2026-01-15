@@ -300,7 +300,7 @@ export default function MonitoringPage() {
 
                     {/* Problem Status & Quick Status */}
                     <BentoCard colSpan={8} title="Active Problems" icon={AlertCircle} noPadding>
-                        <div className="h-[400px]">
+                        <div className="h-100">
                             <ProblemStatusWidget problems={problems} />
                         </div>
                     </BentoCard>
@@ -328,7 +328,7 @@ export default function MonitoringPage() {
 
             {/* ======================= TOPOLOGY TAB ======================= */}
             <TabPanel value="topology" activeTab={activeTab}>
-                <BentoCard colSpan={12} title="Network Topology Map" icon={Wifi} noPadding className="h-[700px]">
+                <BentoCard colSpan={12} title="Network Topology Map" icon={Wifi} noPadding className="h-175">
                     <div className="w-full h-full bg-slate-950/50 relative">
                         {/* Legend / Overlay Controls can go here */}
                         <div className="absolute top-4 right-4 z-10 bg-black/40 backdrop-blur-md p-2 rounded-lg border border-white/10 text-xs text-white/70 space-y-1">
@@ -346,14 +346,14 @@ export default function MonitoringPage() {
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 auto-rows-[minmax(300px,auto)]">
                     {/* Network Throughput */}
                     <BentoCard colSpan={2} title="Real-time Throughput" icon={Activity} noPadding>
-                        <div className="w-full h-[350px] p-4">
+                        <div className="w-full h-87.5 p-4">
                             <ThroughputWidget data={throughputData} />
                         </div>
                     </BentoCard>
 
                     {/* CPU Trend */}
                     <BentoCard colSpan={1} title="CPU Utilization" icon={Activity} className="bg-indigo-500/5 border-indigo-500/20">
-                        <div className="h-full min-h-[250px] p-2">
+                        <div className="h-full min-h-62.5 p-2">
                             <ResourceTrendWidget
                                 data={throughputData.map(d => ({ ...d, value: Math.floor(Math.random() * 60) + 20, time: d.timestamp }))}
                                 type="cpu"
@@ -363,7 +363,7 @@ export default function MonitoringPage() {
 
                     {/* Memory Trend */}
                     <BentoCard colSpan={1} title="Memory Usage" icon={Server} className="bg-emerald-500/5 border-emerald-500/20">
-                        <div className="h-full min-h-[250px] p-2">
+                        <div className="h-full min-h-62.5 p-2">
                             <ResourceTrendWidget
                                 data={throughputData.map(d => ({ ...d, value: Math.floor(Math.random() * 40) + 40, time: d.timestamp }))}
                                 type="memory"
@@ -372,7 +372,7 @@ export default function MonitoringPage() {
                     </BentoCard>
 
                     <div className="col-span-1 lg:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <GlassCard className="p-6 h-[400px]">
+                        <GlassCard className="p-6 h-100">
                             <div className="flex items-center justify-between mb-4">
                                 <h2 className="text-lg font-semibold text-white flex items-center gap-2">
                                     <Users className="w-5 h-5 text-yellow-400" />
@@ -382,12 +382,12 @@ export default function MonitoringPage() {
                                     {anomalies?.traffic_anomalies ?? 0}
                                 </span>
                             </div>
-                            <div className="h-[300px] overflow-y-auto custom-scrollbar">
+                            <div className="h-75 overflow-y-auto custom-scrollbar">
                                 <AnomalyList items={anomalies?.traffic || []} type="traffic" />
                             </div>
                         </GlassCard>
 
-                        <GlassCard className="p-6 h-[400px]">
+                        <GlassCard className="p-6 h-100">
                             <div className="flex items-center justify-between mb-4">
                                 <h2 className="text-lg font-semibold text-white flex items-center gap-2">
                                     <Server className="w-5 h-5 text-red-400" />
@@ -397,7 +397,7 @@ export default function MonitoringPage() {
                                     {anomalies?.device_anomalies ?? 0}
                                 </span>
                             </div>
-                            <div className="h-[300px] overflow-y-auto custom-scrollbar">
+                            <div className="h-75 overflow-y-auto custom-scrollbar">
                                 <AnomalyList items={anomalies?.devices || []} type="device" />
                             </div>
                         </GlassCard>
@@ -408,7 +408,7 @@ export default function MonitoringPage() {
             {/* ======================= DEVICES TAB ======================= */}
             <TabPanel value="devices" activeTab={activeTab}>
                 <BentoCard colSpan={12} title="Device Inventory & Status" icon={Server} noPadding>
-                    <div className="h-[650px]">
+                    <div className="h-162.5">
                         <HostNavigator hosts={hosts} onSelect={() => { }} />
                     </div>
                 </BentoCard>

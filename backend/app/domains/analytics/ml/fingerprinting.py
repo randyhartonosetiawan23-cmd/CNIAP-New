@@ -64,6 +64,14 @@ class FingerprintingService:
 
     def __init__(self) -> None:
         self._mac_lookup: Any = None
+        self._mac_lookup_initialized = False
+
+    def _init_mac_lookup(self) -> None:
+        """Lazy initialize mac-vendor-lookup to avoid event loop issues at import time."""
+        if self._mac_lookup_initialized:
+            return
+        self._mac_lookup_initialized = True
+
         try:
             from mac_vendor_lookup import MacLookup
 
@@ -76,6 +84,8 @@ class FingerprintingService:
             logger.info("mac-vendor-lookup initialized (50,000+ manufacturers)")
         except ImportError:
             logger.warning("mac-vendor-lookup not found. Using static OUI fallback.")
+        except Exception as e:
+            logger.warning("mac-vendor-lookup init failed", error=str(e))
 
     def _lookup_vendor(self, mac_address: str) -> tuple[str, float]:
         """
@@ -83,6 +93,9 @@ class FingerprintingService:
 
         Returns: (vendor_name, confidence_score)
         """
+        # Lazy init on first use
+        self._init_mac_lookup()
+
         if self._mac_lookup:
             try:
                 vendor = self._mac_lookup.lookup(mac_address)

@@ -407,7 +407,7 @@ export function MetricCard({
 
     return (
         <div
-            className={`relative overflow-hidden rounded-xl p-4 bg-gradient-to-br ${colors[color]} border backdrop-blur-xl transition-all hover:scale-[1.02]`}
+            className={`relative overflow-hidden rounded-xl p-4 bg-linear-to-br ${colors[color]} border backdrop-blur-xl transition-all hover:scale-[1.02]`}
         >
             {/* Background Glow */}
             <div className="absolute -top-12 -right-12 w-24 h-24 rounded-full blur-3xl opacity-30 bg-current" />
@@ -522,7 +522,7 @@ export function ActivityTimeline({ events, maxItems = 5 }: ActivityTimelineProps
                             style={{ boxShadow: `0 0 8px var(--color-${event.type === 'error' ? 'danger' : event.type})` }}
                         />
                         {index < events.slice(0, maxItems).length - 1 && (
-                            <div className="w-px h-full bg-gradient-to-b from-white/20 to-transparent" />
+                            <div className="w-px h-full bg-linear-to-b from-white/20 to-transparent" />
                         )}
                     </div>
 

@@ -35,12 +35,22 @@ async def ensure_optimization(session: AsyncSession) -> None:
         )
         if not result.scalar():
             logger.info("timescaledb.user_session_events.converting")
-            # Drop constraints acting as single PK
-            await session.execute(
+
+            # [FIX] Dynamically find the PK name to ensure we drop the right constraint
+            # This handles cases where Alembic or Postgres auto-generated a different name
+            pk_result = await session.execute(
                 text(
-                    "ALTER TABLE user_session_events DROP CONSTRAINT IF EXISTS user_session_events_pkey CASCADE"
+                    "SELECT conname FROM pg_constraint WHERE conrelid = 'user_session_events'::regclass AND contype = 'p'"
                 )
             )
+            pk_name = pk_result.scalar()
+
+            if pk_name:
+                logger.info("timescaledb.user_session_events.pk_drop", pk=pk_name)
+                await session.execute(
+                    text(f"ALTER TABLE user_session_events DROP CONSTRAINT IF EXISTS {pk_name} CASCADE")
+                )
+
             # Recreate PK (Composite: timestamp + id)
             # Note: The model already defines this composite PK, but if existing DB was standard,
             # we ensure it matches Timescale requirement.

@@ -1,0 +1,70 @@
+[31m│[0m [34m╰──────────────────────────────────────────────────────────────────────────╯[0m [31m│[0m
+[31m╰──────────────────────────────────────────────────────────────────────────────╯[0m
+[1;91mDBAPIError: [0m[1m([0msqlalchemy.dialects.postgresql.asyncpg.Error[1m)[0m [1m<[0m[1;95mclass[0m[39m [0m
+[32m'asyncpg.exceptions._base.UnknownPostgresError'[0m[1m>[0m: [32m"analytics_hourly_usage"[0m is 
+not a hypertable or a continuous aggregate
+[1m[[0mSQL: SELECT [1;35madd_retention_policy[0m[1m([0m[32m'analytics_hourly_usage'[0m, INTERVAL [32m'6 [0m
+[32mmonths'[0m[1m)[0m[1m][0m
+[1m([0mBackground on this error at: [4;94mhttps://sqlalche.me/e/20/dbapi[0m[4;94m)[0m
+
+2026-01-14 11:07:51,194 INFO sqlalchemy.engine.Engine COMMIT
+[start-dev] ✅ Migrations Verified.
+[start-dev] 👤 Ensuring Super Admin Exists...
+2026-01-14 11:07:55 [info     ] database.engine.initialized    command_timeout_s=30 max_overflow=10 pool_size=20 ssl_mode=disable statement_timeout_ms=60000
+2026-01-14 11:08:10,127 INFO sqlalchemy.engine.Engine select pg_catalog.version()
+2026-01-14 11:08:10,127 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-01-14 11:08:10,145 INFO sqlalchemy.engine.Engine select current_schema()
+2026-01-14 11:08:10,146 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-01-14 11:08:10,156 INFO sqlalchemy.engine.Engine show standard_conforming_strings
+2026-01-14 11:08:10,156 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-01-14 11:08:10 [debug    ] database.connection.secured    statement_timeout_ms=60000
+2026-01-14 11:08:10,164 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-01-14 11:08:10,172 INFO sqlalchemy.engine.Engine SELECT count(*) AS count_1 
+FROM admin_users
+2026-01-14 11:08:10,172 INFO sqlalchemy.engine.Engine [generated in 0.00091s] ()
+2026-01-14 11:08:10 [debug    ] superadmin.auto_create.skipped existing_count=1 reason='Admin users already exist'
+2026-01-14 11:08:10,851 INFO sqlalchemy.engine.Engine ROLLBACK
+[start-dev] ✅ Super Admin Check Complete.
+[start-dev] 📡 Starting Uvicorn Server...
+2026-01-14 11:08:40 [info     ] database.engine.initialized    command_timeout_s=30 max_overflow=10 pool_size=20 ssl_mode=disable statement_timeout_ms=60000
+2026-01-14 11:09:08 [info     ] taskiq.result_backend.initialized backend_type=RedisAsyncResultBackend redis_db=1
+2026-01-14 11:09:08 [info     ] taskiq.broker.with_result_backend note='Redis result backend attached'
+2026-01-14 11:09:08 [info     ] taskiq.broker.initialized      broker_type=AioPikaBroker has_result_backend=True is_dev_mode=True url_host=rabbitmq
+2026-01-14 11:09:09 [info     ] taskiq.scheduler.initialized
+{"reason": "DSN not set", "event": "sentry.disabled", "level": "info", "timestamp": "2026-01-14T03:13:09.346654Z"}
+{"project": "cniap", "env": "development", "event": "startup.init", "level": "info", "timestamp": "2026-01-14T03:13:13.457509Z"}
+{"jobs": ["NAS Device Health Check", "RADIUS Quota Enforcement", "AI Analysis & Recommendations", "Cleanup Expired Auth Tokens", "Cleanup Stale Job Queue Entries", "Aggregate Hourly Traffic Stats", "Database Maintenance & Vacuum", "Cleanup Old Audit Logs (90 days)"], "event": "system_scheduler_started", "level": "info", "timestamp": "2026-01-14T03:13:13.525547Z"}
+{"pool_max_connections": 50, "event": "cache.redis.connected", "level": "info", "timestamp": "2026-01-14T03:13:13.631733Z"}
+{"event": "startup.redis.success", "level": "info", "timestamp": "2026-01-14T03:13:13.649123Z"}
+{"event": "startup.broker.success", "level": "info", "timestamp": "2026-01-14T03:13:14.703967Z"}
+2026-01-14 11:13:15,366 INFO sqlalchemy.engine.Engine select pg_catalog.version()
+2026-01-14 11:13:15,371 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-01-14 11:13:15,865 INFO sqlalchemy.engine.Engine select current_schema()
+2026-01-14 11:13:15,865 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-01-14 11:13:15,880 INFO sqlalchemy.engine.Engine show standard_conforming_strings
+2026-01-14 11:13:15,881 INFO sqlalchemy.engine.Engine [raw sql] ()
+{"statement_timeout_ms": 60000, "event": "database.connection.secured", "level": "debug", "timestamp": "2026-01-14T03:13:15.888202Z"}
+2026-01-14 11:13:15,890 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-01-14 11:13:15,931 INFO sqlalchemy.engine.Engine SHOW server_version;
+2026-01-14 11:13:15,932 INFO sqlalchemy.engine.Engine [generated in 0.00109s] ()
+{"version": "18.0", "status": "COMPLIANT", "event": "database.version.verified", "level": "info", "timestamp": "2026-01-14T03:13:15.935799Z"}
+2026-01-14 11:13:15,937 INFO sqlalchemy.engine.Engine ROLLBACK
+2026-01-14 11:13:15,942 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-01-14 11:13:15,943 INFO sqlalchemy.engine.Engine SELECT 1
+2026-01-14 11:13:15,943 INFO sqlalchemy.engine.Engine [generated in 0.00058s] ()
+2026-01-14 11:13:15,947 INFO sqlalchemy.engine.Engine ROLLBACK
+{"event": "startup.database.pool_warmup.success", "level": "info", "timestamp": "2026-01-14T03:13:15.949179Z"}
+2026-01-14 11:13:15,956 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-01-14 11:13:15,964 INFO sqlalchemy.engine.Engine SELECT count(*) AS count_1 
+FROM admin_users
+2026-01-14 11:13:15,965 INFO sqlalchemy.engine.Engine [generated in 0.00067s] ()
+{"reason": "Admin users already exist", "existing_count": 1, "event": "superadmin.auto_create.skipped", "level": "debug", "timestamp": "2026-01-14T03:13:16.078099Z"}
+2026-01-14 11:13:16,078 INFO sqlalchemy.engine.Engine ROLLBACK
+{"event": "startup.superadmin.exists", "level": "debug", "timestamp": "2026-01-14T03:13:16.079879Z"}
+{"exc_info": true, "event": "startup.ztp_listener.failed", "level": "error", "timestamp": "2026-01-14T03:13:16.080746Z"}
+INFO:     127.0.0.1:57988 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43018 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51996 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51664 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41160 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45298 - "GET /health HTTP/1.1" 200 OK

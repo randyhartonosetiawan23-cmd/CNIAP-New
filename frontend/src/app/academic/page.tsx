@@ -5,8 +5,7 @@ import { motion } from "framer-motion";
 import { AlertTriangle, Calendar, Monitor, Play, Plus, Shield, Square, Zap } from "lucide-react";
 import { useEffect, useState } from "react";
 
-import type { AcademicYear, ExamSchedule, Semester } from "@/services/academicService";
-import AcademicService from "@/services/academicService";
+import academicApi, { type AcademicYear, type Semester, type ExamSchedule } from "@/services/academicApi";
 
 export default function AcademicPage() {
     const [activeTab, setActiveTab] = useState<"exams" | "semesters" | "years">("exams");
@@ -26,13 +25,13 @@ export default function AcademicPage() {
             setIsLoading(true);
             try {
                 if (activeTab === "years") {
-                    const data = await AcademicService.getYears();
+                    const data = await academicApi.getYears();
                     setYears(data);
                 } else if (activeTab === "semesters") {
-                    const data = await AcademicService.getSemesters();
+                    const data = await academicApi.getSemesters();
                     setSemesters(data);
                 } else if (activeTab === "exams") {
-                    const data = await AcademicService.getExams();
+                    const data = await academicApi.getExams();
                     setExams(data);
                 }
             } catch (error: unknown) {
@@ -51,7 +50,7 @@ export default function AcademicPage() {
         setProcessingId(exam.id);
         try {
             const newState = !exam.is_active;
-            await AcademicService.toggleExamMode(exam.id, newState);
+            await academicApi.toggleExamMode(exam.id, newState);
             // Update local state
             setExams((prev) =>
                 prev.map((e) => e.id === exam.id ? { ...e, is_active: newState } : e)

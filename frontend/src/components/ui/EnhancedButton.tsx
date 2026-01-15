@@ -27,7 +27,7 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const VARIANT_CLASSES = {
     primary: `
-        bg-gradient-to-r from-blue-700 to-cyan-500
+        bg-linear-to-r from-blue-700 to-cyan-500
         hover:from-blue-600 hover:to-cyan-400
         text-white font-bold tracking-wide
         shadow-[0_4px_14px_0_rgba(0,118,255,0.39)]
@@ -46,14 +46,14 @@ const VARIANT_CLASSES = {
         border border-transparent
     `,
     danger: `
-        bg-gradient-to-r from-rose-600 to-rose-500
+        bg-linear-to-r from-rose-600 to-rose-500
         hover:from-rose-500 hover:to-rose-400
         text-white font-semibold
         shadow-lg shadow-rose-500/25
         border border-rose-500/20
     `,
     success: `
-        bg-gradient-to-r from-emerald-600 to-emerald-500
+        bg-linear-to-r from-emerald-600 to-emerald-500
         hover:from-emerald-500 hover:to-emerald-400
         text-white font-semibold
         shadow-lg shadow-emerald-500/25
@@ -66,8 +66,8 @@ const VARIANT_CLASSES = {
     `,
     outline: `
         bg-transparent
-        text-[var(--color-primary)] hover:text-white
-        border border-[var(--color-primary)] hover:bg-[var(--color-primary)]
+        text-(--color-primary) hover:text-white
+        border border-(--color-primary) hover:bg-(--color-primary)
         font-medium
         transition-colors
     `,

@@ -18,12 +18,12 @@ import (
 // TemplateConfig contains variables for template rendering
 type TemplateConfig struct {
 	// Device identity
-	Hostname    string
-	DeviceIP    string
-	Gateway     string
-	Netmask     string
-	DNS1        string
-	DNS2        string
+	Hostname string
+	DeviceIP string
+	Gateway  string
+	Netmask  string
+	DNS1     string
+	DNS2     string
 
 	// RADIUS settings
 	RadiusServer   string

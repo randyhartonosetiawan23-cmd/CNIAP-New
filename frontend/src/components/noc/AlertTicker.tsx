@@ -2,7 +2,7 @@
 
 /**
  * [NOC] Alert Ticker Component - Campus NMS
- * 
+ *
  * Scrolling ticker for critical alerts:
  * - Horizontal marquee scroll
  * - Color-coded by severity
@@ -10,10 +10,10 @@
  * - Pause on hover
  */
 
-import { useState, useEffect, useCallback } from 'react';
-import { motion } from 'framer-motion';
-import { AlertTriangle, AlertCircle, Info, Bell, BellRing } from 'lucide-react';
 import { apiFetch } from '@/utils/api';
+import { motion } from 'framer-motion';
+import { AlertCircle, AlertTriangle, Bell, BellRing, Info } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
 
 interface Alert {
     id: string;
@@ -61,12 +61,8 @@ export function AlertTicker({ speed = 50, className = '' }: AlertTickerProps) {
                 })));
             }
         } catch {
-            // Fallback mock data
-            setAlerts([
-                { id: '1', name: 'High CPU usage on gateway-01', severity: '4', host: 'gateway-01', timestamp: '14:30:00' },
-                { id: '2', name: 'Memory pressure detected', severity: '3', host: 'db-primary', timestamp: '14:25:00' },
-                { id: '3', name: 'Interface down on switch-core', severity: '5', host: 'switch-core', timestamp: '14:20:00' },
-            ]);
+            // No alerts available - show empty state
+            setAlerts([]);
         }
     }, []);
 
@@ -94,13 +90,13 @@ export function AlertTicker({ speed = 50, className = '' }: AlertTickerProps) {
 
     return (
         <div
-            className={`relative overflow-hidden bg-gradient-to-r from-red-950/50 via-red-900/30 to-red-950/50 border-y border-red-500/30 ${className}`}
+            className={`relative overflow-hidden bg-linear-to-r from-red-950/50 via-red-900/30 to-red-950/50 border-y border-red-500/30 ${className}`}
             onMouseEnter={() => setIsPaused(true)}
             onMouseLeave={() => setIsPaused(false)}
         >
             {/* Gradient Masks */}
-            <div className="absolute left-0 top-0 bottom-0 w-20 bg-gradient-to-r from-[#050508] to-transparent z-10 pointer-events-none" />
-            <div className="absolute right-0 top-0 bottom-0 w-20 bg-gradient-to-l from-[#050508] to-transparent z-10 pointer-events-none" />
+            <div className="absolute left-0 top-0 bottom-0 w-20 bg-linear-to-r from-[#050508] to-transparent z-10 pointer-events-none" />
+            <div className="absolute right-0 top-0 bottom-0 w-20 bg-linear-to-l from-[#050508] to-transparent z-10 pointer-events-none" />
 
             {/* Ticker Content */}
             <motion.div
@@ -127,12 +123,12 @@ export function AlertTicker({ speed = 50, className = '' }: AlertTickerProps) {
                             key={`${alert.id}-${idx}`}
                             className={`flex items-center gap-3 mx-4 px-4 py-2 rounded-lg cursor-pointer transition-transform hover:scale-105 ${config.bg} ${config.text} ${config.animate ? 'animate-pulse' : ''}`}
                         >
-                            <Icon className="w-5 h-5 flex-shrink-0" />
+                            <Icon className="w-5 h-5 shrink-0" />
                             <div className="flex flex-col min-w-0">
                                 <span className="font-bold text-xs uppercase tracking-wider">
                                     {config.label}
                                 </span>
-                                <span className="text-sm font-medium truncate max-w-[200px]">
+                                <span className="text-sm font-medium truncate max-w-50">
                                     {alert.name}
                                 </span>
                             </div>

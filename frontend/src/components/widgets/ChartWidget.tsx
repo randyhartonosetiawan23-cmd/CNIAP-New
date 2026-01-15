@@ -25,7 +25,7 @@ export default function ChartWidget({ definition, instance }: ChartWidgetProps) 
                     {instance.title_override || title}
                 </CardTitle>
             </CardHeader>
-            <CardContent className="flex-1 min-h-[100px] p-0 relative">
+            <CardContent className="flex-1 min-h-25 p-0 relative">
                 {loading ? (
                     <div className="absolute inset-0 p-4 space-y-2">
                         <Skeleton className="h-[80%] w-full rounded-lg bg-white/5" />

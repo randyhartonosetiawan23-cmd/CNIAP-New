@@ -10,11 +10,13 @@ from typing import Any
 
 from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel, Field
+from structlog import get_logger
 
 from app.api.deps import CurrentUserDep, SessionDep
 from app.domains.analytics.services.dashboard_service import dashboard_service
 
 router = APIRouter()
+logger = get_logger("api.dashboard")
 
 
 # =============================================================================
@@ -283,8 +285,9 @@ async def get_executive_summary(
 
         await cache.set(cache_key, result, ttl=60)
         return {"status": "success", "data": result}
-    except Exception:
+    except Exception as e:
         # [SECURITY] Return empty data instead of 500 error
+        logger.exception("dashboard.executive_summary.failed", error=str(e))
         return {"status": "success", "data": {}}
 
 
@@ -312,8 +315,9 @@ async def get_active_users_widget(
 
         await cache.set(cache_key, result, ttl=60)
         return {"status": "success", "data": result}
-    except Exception:
+    except Exception as e:
         # [SECURITY] Return empty data instead of 500 error
+        logger.exception("dashboard.active_users.failed", error=str(e))
         return {"status": "success", "data": {}}
 
 
@@ -341,8 +345,9 @@ async def get_sessions_widget(
 
         await cache.set(cache_key, result, ttl=60)
         return {"status": "success", "data": result}
-    except Exception:
+    except Exception as e:
         # [SECURITY] Return empty data instead of 500 error
+        logger.exception("dashboard.sessions.failed", error=str(e))
         return {"status": "success", "data": {}}
 
 
@@ -370,8 +375,9 @@ async def get_bandwidth_widget(
 
         await cache.set(cache_key, result, ttl=60)
         return {"status": "success", "data": result}
-    except Exception:
+    except Exception as e:
         # [SECURITY] Return empty data instead of 500 error
+        logger.exception("dashboard.bandwidth.failed", error=str(e))
         return {"status": "success", "data": {}}
 
 
@@ -399,8 +405,9 @@ async def get_auth_stats_widget(
 
         await cache.set(cache_key, result, ttl=60)
         return {"status": "success", "data": result}
-    except Exception:
+    except Exception as e:
         # [SECURITY] Return empty data instead of 500 error
+        logger.exception("dashboard.auth_stats.failed", error=str(e))
         return {"status": "success", "data": {}}
 
 

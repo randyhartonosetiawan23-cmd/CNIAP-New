@@ -152,6 +152,26 @@ impl FlowWriter {
         .execute(&self.pool)
         .await?;
 
+        // [NEW] Create raw NetFlow logs table (required by NetflowService)
+        sqlx::query(
+            r#"
+            CREATE TABLE IF NOT EXISTS traffic_netflow_logs (
+                timestamp TIMESTAMPTZ NOT NULL,
+                src_ip INET NOT NULL,
+                dst_ip INET NOT NULL,
+                src_port INTEGER NOT NULL,
+                dst_port INTEGER NOT NULL,
+                protocol SMALLINT NOT NULL,
+                tcp_flags SMALLINT NOT NULL DEFAULT 0,
+                packet_count BIGINT NOT NULL DEFAULT 0,
+                byte_count BIGINT NOT NULL DEFAULT 0,
+                flow_version SMALLINT NOT NULL DEFAULT 5
+            );
+            "#,
+        )
+        .execute(&self.pool)
+        .await?;
+
         // Convert to hypertables (TimescaleDB specific)
         let _ = sqlx::query(
             "SELECT create_hypertable('flow_stats_1min', 'time', if_not_exists => TRUE)",

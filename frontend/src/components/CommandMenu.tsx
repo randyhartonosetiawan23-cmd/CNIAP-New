@@ -74,7 +74,7 @@ export function CommandMenu() {
                         </kbd>
                     </div>
 
-                    <Command.List className="max-h-[400px] overflow-y-auto p-2">
+                    <Command.List className="max-h-100 overflow-y-auto p-2">
                         <Command.Empty className="py-8 text-center text-sm text-muted-foreground">
                             No results found.
                         </Command.Empty>

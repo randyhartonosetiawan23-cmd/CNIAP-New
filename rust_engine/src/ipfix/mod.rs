@@ -4,9 +4,10 @@
 //! Based on RFC 7011
 
 use bytes::Bytes;
+use parking_lot::RwLock; // [PERF] parking_lot::RwLock doesn't poison and is faster
 use std::collections::HashMap;
 use std::net::Ipv4Addr;
-use std::sync::{OnceLock, RwLock};
+use std::sync::OnceLock;
 use tokio::net::UdpSocket;
 use tracing::{debug, info, warn};
 
@@ -45,7 +46,7 @@ impl IpfixTemplateCache {
     }
 
     pub fn store(&self, exporter: Ipv4Addr, domain_id: u32, template: IpfixTemplate) {
-        let mut cache = self.cache.write().unwrap();
+        let mut cache = self.cache.write(); // parking_lot doesn't need unwrap()
         let key = (exporter, domain_id, template.template_id);
         info!(
             target: "ipfix",
@@ -61,7 +62,7 @@ impl IpfixTemplateCache {
         domain_id: u32,
         template_id: u16,
     ) -> Option<IpfixTemplate> {
-        let cache = self.cache.read().unwrap();
+        let cache = self.cache.read(); // parking_lot doesn't need unwrap()
         cache.get(&(exporter, domain_id, template_id)).cloned()
     }
 }

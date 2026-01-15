@@ -235,7 +235,7 @@ export default function ImportUsersPage() {
                                 <AlertTriangle className="w-5 h-5 text-red-500" />
                                 <h3 className="font-bold text-red-500">Error Details</h3>
                             </div>
-                            <div className="max-h-[300px] overflow-y-auto p-4 space-y-2">
+                            <div className="max-h-75 overflow-y-auto p-4 space-y-2">
                                 {result.errors.map((err, idx) => (
                                     <div key={idx} className="flex gap-4 p-3 rounded bg-white/5 text-sm font-mono">
                                         <span className="opacity-50 w-16">Row {err.row}</span>

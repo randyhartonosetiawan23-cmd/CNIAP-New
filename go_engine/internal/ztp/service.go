@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/randyhartonosetiawan23-cmd/campus-nms-go-engine/internal/cache"
+	"github.com/randyhartonosetiawan23-cmd/campus-nms-go-engine/internal/config"
 	"github.com/randyhartonosetiawan23-cmd/campus-nms-go-engine/internal/queue"
 )
 
@@ -33,6 +34,7 @@ const (
 type Service struct {
 	cache     *cache.Client
 	publisher *queue.Publisher
+	config    *config.Config
 	conn      *net.UDPConn
 	running   bool
 }
@@ -44,10 +46,11 @@ type ZtpProfile struct {
 	TemplateID string `json:"template_id"`
 }
 
-func NewService(cache *cache.Client, publisher *queue.Publisher) *Service {
+func NewService(cache *cache.Client, publisher *queue.Publisher, cfg *config.Config) *Service {
 	return &Service{
 		cache:     cache,
 		publisher: publisher,
+		config:    cfg,
 	}
 }
 
@@ -124,13 +127,15 @@ func (s *Service) handlePacket(ctx context.Context, packet []byte, remoteAddr *n
 	// It's a target device! Send Offer/Ack
 	msgType := getDHCPMessageType(packet)
 
-	if msgType == DHCPDiscover {
+	// [QF1003] Using switch for cleaner message type handling
+	switch msgType {
+	case DHCPDiscover:
 		slog.Info("DHCP DISCOVER from ZTP Target", "mac", macStr, "vendor", profile.Vendor)
 		s.sendReply(DHCPOffer, xid, macBytes, &profile, remoteAddr)
-	} else if msgType == DHCPRequest {
+	case DHCPRequest:
 		slog.Info("DHCP REQUEST from ZTP Target", "mac", macStr, "vendor", profile.Vendor)
 		s.sendReply(DHCPAck, xid, macBytes, &profile, remoteAddr)
-		
+
 		// [INTEGRATION] Publish Boot Event to Backend
 		// Create payload map
 		payload := map[string]interface{}{
@@ -154,7 +159,7 @@ func getDHCPMessageType(packet []byte) byte {
 	if len(packet) < 240 {
 		return 0
 	}
-	
+
 	idx := 240
 	for idx < len(packet) {
 		opt := packet[idx]
@@ -165,12 +170,16 @@ func getDHCPMessageType(packet []byte) byte {
 			idx++
 			continue
 		}
-		
-		if idx+1 >= len(packet) { break }
+
+		if idx+1 >= len(packet) {
+			break
+		}
 		length := int(packet[idx+1])
-		
-		if idx+2 >= len(packet) { break }
-		
+
+		if idx+2 >= len(packet) {
+			break
+		}
+
 		if opt == 53 && length == 1 {
 			return packet[idx+2]
 		}
@@ -179,50 +188,133 @@ func getDHCPMessageType(packet []byte) byte {
 	return 0
 }
 
-func (s *Service) sendReply(msgType byte, xid []byte, mac []byte, profile *ZtpProfile, remoteAddr *net.UDPAddr) {
+func (s *Service) sendReply(msgType byte, xid []byte, mac []byte, profile *ZtpProfile, _ *net.UDPAddr) {
+	// [ZTP] Build and send DHCP reply packet
+	// Note: remoteAddr is intentionally unused - we broadcast to 255.255.255.255:68
+	// as per DHCP specification for clients that don't yet have an IP address
 	resp := make([]byte, 300)
 	resp[0] = 2 // BootReply
 	resp[1] = 1 // Ethernet
 	resp[2] = 6 // Hlen
-	
+
 	copy(resp[4:8], xid)
-	
+
 	ip := net.ParseIP(profile.IP)
 	if ip != nil {
 		copy(resp[16:20], ip.To4())
 	}
-    
+
 	copy(resp[28:34], mac)
 	copy(resp[236:240], []byte{0x63, 0x82, 0x53, 0x63})
-	
+
 	idx := 240
-	
+
 	resp[idx] = 53
 	resp[idx+1] = 1
 	resp[idx+2] = msgType
 	idx += 3
-	
+
+	// [CONFIG] Subnet mask from environment or config
 	resp[idx] = OptionSubnetMask
 	resp[idx+1] = 4
-	copy(resp[idx+2:], []byte{255, 255, 255, 0})
+	subnetMask := s.getSubnetMask()
+	copy(resp[idx+2:], subnetMask)
 	idx += 6
 
-	if profile.Vendor == "netgear" {
-		tftpServer := "192.168.1.100" // Example
+	// [CONFIG] Optional: Default router
+	if s.config.ZTPDefaultRouter != "" {
+		routerIP := net.ParseIP(s.config.ZTPDefaultRouter)
+		if routerIP != nil {
+			resp[idx] = OptionRouter
+			resp[idx+1] = 4
+			copy(resp[idx+2:], routerIP.To4())
+			idx += 6
+		}
+	}
+
+	// [CONFIG] Optional: DNS servers
+	if s.config.ZTPDNSServers != "" {
+		dnsServers := s.parseDNSServers(s.config.ZTPDNSServers)
+		if len(dnsServers) > 0 {
+			resp[idx] = OptionDNS
+			resp[idx+1] = byte(len(dnsServers) * 4)
+			for _, dns := range dnsServers {
+				copy(resp[idx+2:], dns.To4())
+				idx += 4
+			}
+			idx += 2
+		}
+	}
+
+	// [CONFIG] TFTP Server and Boot File (vendor-specific)
+	tftpServer := s.config.ZTPTFTPServer
+	if tftpServer != "" {
 		resp[idx] = OptionTFTPServer
 		resp[idx+1] = byte(len(tftpServer))
 		copy(resp[idx+2:], []byte(tftpServer))
 		idx += 2 + len(tftpServer)
+	}
 
-		bootFile := "config.cfg"
+	// Get vendor-specific boot file from config
+	bootFile := s.getBootFileForVendor(profile.Vendor)
+	if bootFile != "" {
 		resp[idx] = OptionBootFile
 		resp[idx+1] = byte(len(bootFile))
 		copy(resp[idx+2:], []byte(bootFile))
 		idx += 2 + len(bootFile)
 	}
-	
+
 	resp[idx] = OptionEnd
-	
+
 	dstAddr := &net.UDPAddr{IP: net.IPv4bcast, Port: 68}
 	s.conn.WriteToUDP(resp[:idx+1], dstAddr)
+
+	slog.Debug("ZTP DHCP Reply Sent",
+		"type", msgType,
+		"tftp", tftpServer,
+		"bootfile", bootFile,
+		"vendor", profile.Vendor,
+	)
+}
+
+// getSubnetMask parses subnet mask from config
+func (s *Service) getSubnetMask() []byte {
+	if s.config.ZTPSubnetMask != "" {
+		ip := net.ParseIP(s.config.ZTPSubnetMask)
+		if ip != nil {
+			return ip.To4()
+		}
+	}
+	return []byte{255, 255, 255, 0} // Default /24
+}
+
+// getBootFileForVendor returns the boot file name for a specific vendor
+func (s *Service) getBootFileForVendor(vendor string) string {
+	vendor = strings.ToLower(vendor)
+
+	// Check config map first
+	if s.config.ZTPBootFile != nil {
+		if bootFile, ok := s.config.ZTPBootFile[vendor]; ok {
+			return bootFile
+		}
+		// Fallback to generic
+		if bootFile, ok := s.config.ZTPBootFile["generic"]; ok {
+			return bootFile
+		}
+	}
+
+	return "boot.cfg" // Last resort default
+}
+
+// parseDNSServers splits DNS server string and parses IPs
+func (s *Service) parseDNSServers(dnsStr string) []net.IP {
+	var servers []net.IP
+	for _, server := range strings.Split(dnsStr, ",") {
+		server = strings.TrimSpace(server)
+		ip := net.ParseIP(server)
+		if ip != nil {
+			servers = append(servers, ip)
+		}
+	}
+	return servers
 }

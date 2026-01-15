@@ -412,13 +412,24 @@ clean-simulation: ## 🧪 Full Clean Simulation (Wipe Data + Rebuild + Start)
 # ║  DATABASE & MIGRATION                                                         ║
 # ╚══════════════════════════════════════════════════════════════════════════════╝
 
+
+# ╔══════════════════════════════════════════════════════════════════════════════╗
+# ║  DATABASE & MIGRATION                                                         ║
+# ╚══════════════════════════════════════════════════════════════════════════════╝
+
 ##@ 🗄️ Database
 
-migrate: ## Run database migrations
+migrate: ## Run database migrations (Safe & Idempotent)
 	$(call HEADER,Database Migration)
-	$(call STEP,Applying migrations...)
+	$(call STEP,Applying migrations safely...)
+	@$(DC_RUN) backend python scripts/safe_migrate.py
+	$(call SUCCESS,Migrations verified!)
+
+migrate-force: ## ⚠️ Force run alembic upgrade head
+	$(call HEADER,Force Migration)
+	$(call WARN,Forcing alembic upgrade...)
 	@$(DC_RUN) backend alembic upgrade head
-	$(call SUCCESS,Migrations applied!)
+	$(call SUCCESS,Force migration complete!)
 
 migrate-new: ## Create new migration (usage: make migrate-new m="message")
 	$(call HEADER,Creating New Migration)
@@ -431,6 +442,42 @@ migrate-down: ## Rollback one migration
 	$(call WARN,Rolling back one step...)
 	@$(DC_RUN) backend alembic downgrade -1
 	$(call SUCCESS,Rollback complete!)
+
+db-reset: ## 💥 Reset Database (Dev Only - Wipes Data)
+	$(call HEADER,Resetting Development Database)
+	$(call WARN,This will DESTROY all data in Postgres & Redis!)
+	@read -p "Type 'RESET' to confirm: " confirm && [ "$$confirm" = "RESET" ] && \
+		$(DC) stop db redis && \
+		$(DC) rm -f -v db redis && \
+		docker volume rm -f campus-nms-dev_postgres_data_dev campus-nms-dev_redis_data_dev && \
+		$(DC) up -d db redis && \
+		$(call STEP,Waiting for DB to initialize...) && \
+		sleep 5 && \
+		$(call STEP,Running migrations...) && \
+		$(DC_RUN) backend python scripts/safe_migrate.py && \
+		$(call SUCCESS,Database reset & re-migrated!) || \
+		printf "$(YELLOW)⚡ Cancelled.$(RESET)\n"
+
+init-zabbix: ## 📊 Initialize Zabbix Database (Required on fresh builds)
+	$(call HEADER,Initializing Zabbix Database)
+	$(call STEP,Running Zabbix schema initialization...)
+	@bash deployment/scripts/init_zabbix_db.sh
+	$(call SUCCESS,Zabbix database initialized!)
+	$(call STEP,Restarting Zabbix server...)
+	@$(DC) restart zabbix-server
+	$(call SUCCESS,Zabbix server restarted. Access at http://localhost:8081)
+
+verify: ## 🔍 Verify environment health
+	$(call HEADER,Environment Verification)
+	$(call STEP,Checking container status...)
+	@$(DC) ps --format "table {{.Name}}\t{{.Status}}\t{{.State}}"
+	@printf "\n"
+	$(call STEP,Checking endpoints...)
+	@curl -sf -o /dev/null -w "  $(GREEN)✓$(RESET) Backend API:  %{http_code}\n" http://localhost:8000/health || printf "  $(RED)✗$(RESET) Backend API:  Unreachable\n"
+	@curl -sf -o /dev/null -w "  $(GREEN)✓$(RESET) RabbitMQ:     %{http_code}\n" http://localhost:15672 || printf "  $(RED)✗$(RESET) RabbitMQ:     Unreachable\n"
+	@curl -sf -o /dev/null -w "  $(GREEN)✓$(RESET) Frontend:     %{http_code}\n" http://localhost:3000 || printf "  $(RED)✗$(RESET) Frontend:     Unreachable\n"
+	$(call SUCCESS,Verification finished.)
+
 
 # ╔══════════════════════════════════════════════════════════════════════════════╗
 # ║  QUALITY & SECURITY                                                           ║
@@ -466,13 +513,19 @@ test: ## Run tests
 	$(call HEADER,Running Tests)
 	$(call STEP,[$(EMO_PY) Backend] Pytest...)
 	@$(DC_RUN) backend pytest -v
+	$(call STEP,[$(EMO_NODE) Frontend] Unit Tests...)
+	@$(DC_RUN) frontend pnpm test
+	$(call STEP,[$(EMO_RUST) Rust] Cargo test...)
+	@$(DC_RUN) rust_engine cargo test
+	$(call STEP,[$(EMO_GO) Go] Go test...)
+	@$(DC_RUN) go_engine go test -v ./...
 	$(call SUCCESS,Tests complete!)
 
 audit: ## Security audit
 	$(call HEADER,Security Audit)
 	$(call STEP,[$(EMO_PY) Backend] Bandit SAST...)
 	@$(DC_RUN) backend bandit -r app -c pyproject.toml || true
-	$(call STEP,[$(EMO_NODE) Frontend] NPM audit...)
+	$(call STEP,[$(EMO_NODE) Frontend] PNPM audit...)
 	@$(DC_RUN) frontend pnpm audit 2>/dev/null || true
 	$(call SUCCESS,Audit complete!)
 
@@ -592,6 +645,16 @@ clean: ## Clean build artifacts (Safe)
 	$(call MINI_HEADER, "Cleaning Build Artifacts")
 	@find . -type d -name "__pycache__" -exec rm -rf {} +
 	@find . -type f -name "*.pyc" -delete
+
+clean-zombies: ## 🧟 Kill and remove all zombie/dead containers
+	$(call HEADER,Killing Zombie Containers)
+	@echo "Removing containers with status=exited..."
+	@docker ps -a --filter "status=exited" -q | xargs -r docker rm -v
+	@echo "Removing containers with status=dead..."
+	@docker ps -a --filter "status=dead" -q | xargs -r docker rm -v
+	@echo "Force removing any 'cniap-v2-*' containers..."
+	@docker ps -a --filter "name=cniap-v2-*" -q | xargs -r docker rm -f
+	$(call SUCCESS,Zombies purged!)
 	@find . -type f -name "*.pyo" -delete
 	@find . -type f -name ".coverage" -delete
 	@find . -type d -name ".pytest_cache" -exec rm -rf {} +

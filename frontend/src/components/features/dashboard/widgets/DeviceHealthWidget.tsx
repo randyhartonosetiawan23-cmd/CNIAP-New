@@ -110,7 +110,7 @@ export default function DeviceHealthWidget({ definition, context, onInteraction 
         >
             <div className="h-full w-full flex items-center justify-between px-2 cursor-pointer" onClick={handleClick}>
                 {/* Chart Section */}
-                <div className="h-[120px] w-[120px] relative">
+                <div className="h-30 w-30 relative">
                     <ResponsiveContainer width="100%" height="100%">
                         <PieChart>
                             <Pie
@@ -148,14 +148,14 @@ export default function DeviceHealthWidget({ definition, context, onInteraction 
                 <div className="flex flex-col gap-3 flex-1 pl-4">
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
-                            <div className="w-2 h-2 rounded-full bg-[var(--color-success)] shadow-[0_0_8px_rgba(16,185,129,0.4)]" />
+                            <div className="w-2 h-2 rounded-full bg-(--color-success) shadow-[0_0_8px_rgba(16,185,129,0.4)]" />
                             <span className="text-sm font-medium">Online</span>
                         </div>
                         <span className="text-sm font-bold">{data?.online}</span>
                     </div>
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
-                            <div className="w-2 h-2 rounded-full bg-[var(--color-danger)] shadow-[0_0_8px_rgba(239,68,68,0.4)]" />
+                            <div className="w-2 h-2 rounded-full bg-(--color-danger) shadow-[0_0_8px_rgba(239,68,68,0.4)]" />
                             <span className="text-sm font-medium">Offline</span>
                         </div>
                         <span className="text-sm font-bold text-red-500">{data?.offline}</span>

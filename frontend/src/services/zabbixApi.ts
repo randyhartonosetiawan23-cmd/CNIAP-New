@@ -131,3 +131,148 @@ export async function getZabbixHostStats() {
         unknown: number;
     }>("/zabbix/hosts/stats");
 }
+
+// ─── NEW: Advanced Zabbix Features ───────────────────────────────────────────
+
+export interface ZabbixHealthStatus {
+    connected: boolean;
+    version?: string;
+    latency_ms?: number;
+    error?: string;
+}
+
+export interface ZabbixTrendPoint {
+    clock: string;
+    value_min: number;
+    value_avg: number;
+    value_max: number;
+    item_key: string;
+}
+
+export interface ZabbixGraphDataPoint {
+    timestamp: string;
+    cpu?: number;
+    memory?: number;
+    network_in?: number;
+    network_out?: number;
+}
+
+export interface ZabbixMap {
+    sysmapid: string;
+    name: string;
+    width: string;
+    height: string;
+}
+
+export interface ZabbixMapDetail extends ZabbixMap {
+    selements: Array<{
+        selementid: string;
+        elementtype: string;
+        label: string;
+        x: string;
+        y: string;
+        elementid?: string;
+    }>;
+    links: Array<{
+        linkid: string;
+        selementid1: string;
+        selementid2: string;
+        color: string;
+    }>;
+}
+
+export interface HoneycombCell {
+    hostid: string;
+    name: string;
+    value: number;
+    status: "ok" | "warning" | "problem";
+}
+
+// Health Check
+export async function checkZabbixHealth(): Promise<ZabbixHealthStatus> {
+    return apiFetch<ZabbixHealthStatus>("/zabbix/health");
+}
+
+// Host Trends (long-term aggregated data)
+export async function getZabbixHostTrends(
+    hostId: string,
+    params?: { itemKeys?: string; periodDays?: number }
+): Promise<ZabbixTrendPoint[]> {
+    const searchParams = new URLSearchParams();
+    if (params?.itemKeys) searchParams.set("item_keys", params.itemKeys);
+    if (params?.periodDays) searchParams.set("period_days", params.periodDays.toString());
+
+    return apiFetch<ZabbixTrendPoint[]>(`/zabbix/hosts/${hostId}/trends?${searchParams}`);
+}
+
+// Host Graph Data (chart-ready time series)
+export async function getZabbixHostGraphData(
+    hostId: string,
+    params?: { itemKeys?: string; periodHours?: number }
+): Promise<{ labels: string[]; series: Record<string, number[]> }> {
+    const searchParams = new URLSearchParams();
+    if (params?.itemKeys) searchParams.set("item_keys", params.itemKeys);
+    if (params?.periodHours) searchParams.set("period_hours", params.periodHours.toString());
+
+    return apiFetch<{ labels: string[]; series: Record<string, number[]> }>(`/zabbix/hosts/${hostId}/graphs?${searchParams}`);
+}
+
+// Host Metrics (real-time)
+export async function getZabbixHostMetrics(
+    hostId: string,
+    params?: { itemKeys?: string; periodHours?: number }
+): Promise<Array<{ key: string; values: Array<{ clock: string; value: string }> }>> {
+    const searchParams = new URLSearchParams();
+    if (params?.itemKeys) searchParams.set("item_keys", params.itemKeys);
+    if (params?.periodHours) searchParams.set("period_hours", params.periodHours.toString());
+
+    return apiFetch<Array<{ key: string; values: Array<{ clock: string; value: string }> }>>(`/zabbix/hosts/${hostId}/metrics?${searchParams}`);
+}
+
+// Network Maps
+export async function getZabbixMaps(limit: number = 50): Promise<ZabbixMap[]> {
+    return apiFetch<ZabbixMap[]>(`/zabbix/maps?limit=${limit}`);
+}
+
+export async function getZabbixMapDetails(mapId: string): Promise<ZabbixMapDetail> {
+    return apiFetch<ZabbixMapDetail>(`/zabbix/maps/${mapId}`);
+}
+
+// NAS → Zabbix Sync
+export async function triggerZabbixNasSync(): Promise<{
+    status: string;
+    created: number;
+    updated: number;
+    errors: number;
+    total_nas: number;
+}> {
+    return apiFetch<{
+        status: string;
+        created: number;
+        updated: number;
+        errors: number;
+        total_nas: number;
+    }>("/zabbix/sync", { method: "POST" });
+}
+
+// Honeycomb Visualization (Zabbix 7.4)
+export async function getZabbixHoneycombView(params?: {
+    itemKey?: string;
+    groupId?: string;
+}): Promise<{ cells: HoneycombCell[]; metadata: { item_key: string; host_count: number } }> {
+    const searchParams = new URLSearchParams();
+    if (params?.itemKey) searchParams.set("item_key", params.itemKey);
+    if (params?.groupId) searchParams.set("group_id", params.groupId);
+
+    return apiFetch<{ cells: HoneycombCell[]; metadata: { item_key: string; host_count: number } }>(`/zabbix/visualization/honeycomb?${searchParams}`);
+}
+
+// Host Groups
+export async function getZabbixHostGroups(): Promise<Array<{ groupid: string; name: string }>> {
+    return apiFetch<Array<{ groupid: string; name: string }>>("/zabbix/host-groups");
+}
+
+// Templates
+export async function getZabbixTemplates(): Promise<Array<{ templateid: string; name: string }>> {
+    return apiFetch<Array<{ templateid: string; name: string }>>("/zabbix/templates");
+}

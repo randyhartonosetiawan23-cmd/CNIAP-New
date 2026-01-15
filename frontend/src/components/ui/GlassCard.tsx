@@ -42,14 +42,14 @@ export const GlassCard = React.forwardRef<HTMLDivElement, GlassCardProps>(
                         "border-transparent",
                         "bg-clip-padding",
                         "before:absolute before:inset-0 before:-z-10 before:rounded-xl before:p-[1px]",
-                        "before:bg-gradient-to-br before:from-primary/30 before:via-transparent before:to-accent/30",
+                        "before:bg-linear-to-br before:from-primary/30 before:via-transparent before:to-accent/30",
                         "before:opacity-0 hover:before:opacity-100 before:transition-opacity before:duration-500"
                     ],
                     // Hover effects
                     hoverEffect && [
                         "hover:-translate-y-1 hover:border-primary/30",
                         "hover:shadow-[0_10px_20px_-5px_rgba(0,0,0,0.15)]",
-                        "after:absolute after:inset-0 after:bg-gradient-to-b after:from-white/5 after:to-transparent after:opacity-0 hover:after:opacity-100 after:transition-opacity after:pointer-events-none"
+                        "after:absolute after:inset-0 after:bg-linear-to-b after:from-white/5 after:to-transparent after:opacity-0 hover:after:opacity-100 after:transition-opacity after:pointer-events-none"
                     ],
                     // Glow on hover (optional premium effect)
                     glowOnHover && [

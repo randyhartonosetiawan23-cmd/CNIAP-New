@@ -2,6 +2,7 @@ from datetime import datetime
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Query
+from structlog import get_logger
 
 from app.api.deps import SessionDep
 from app.core.middleware.feature_guard import FeatureGuard
@@ -13,6 +14,7 @@ from app.domains.analytics.schemas.analytics_schema import (
 from app.domains.analytics.services.analytics_service import analytics_service
 
 router = APIRouter()
+logger = get_logger("api.analytics")
 
 
 @router.get(
@@ -36,7 +38,8 @@ async def get_dashboard_summary(
     try:
         data = await analytics_service.get_dashboard_summary(session)
         return {"status": "success", "data": data}
-    except Exception:
+    except Exception as e:
+        logger.exception("analytics.dashboard_summary.failed", error=str(e))
         return {"status": "success", "data": {}}
 
 
@@ -60,7 +63,8 @@ async def get_executive_dashboard_summary(
 
         data = await dashboard_service.get_executive_summary(session)
         return {"status": "success", "data": data}
-    except Exception:
+    except Exception as e:
+        logger.exception("analytics.executive_summary.failed", error=str(e))
         return {"status": "success", "data": {}}
 
 
@@ -201,12 +205,15 @@ async def get_anomaly_summary(
     Returns traffic and device anomaly counts with top 10 details.
     """
     try:
-        from app.domains.ai.services.anomaly_service import ai_anomaly_service as anomaly_service
+        from app.domains.ai.services.anomaly_service import (
+            ai_anomaly_service as anomaly_service,
+        )
 
         data = await anomaly_service.get_anomaly_summary(session)
         return {"status": "success", "data": data}
-    except Exception:
+    except Exception as e:
         # [SECURITY] Return empty data instead of 500 error
+        logger.exception("analytics.anomaly_summary.failed", error=str(e))
         return {"status": "success", "data": {}}
 
 
@@ -226,14 +233,17 @@ async def detect_traffic_anomalies(
     Flags users with Z-Score > 3 (statistical outliers).
     """
     try:
-        from app.domains.ai.services.anomaly_service import ai_anomaly_service as anomaly_service
+        from app.domains.ai.services.anomaly_service import (
+            ai_anomaly_service as anomaly_service,
+        )
 
         anomalies = await anomaly_service.detect_traffic_anomalies(
             session, analysis_window_days=window_days
         )
         return {"status": "success", "count": len(anomalies), "data": anomalies}
-    except Exception:
+    except Exception as e:
         # [SECURITY] Return empty data instead of 500 error
+        logger.exception("analytics.traffic_anomalies.failed", error=str(e))
         return {"status": "success", "count": 0, "data": []}
 
 
@@ -253,7 +263,9 @@ async def detect_device_anomalies(
     Returns devices with abnormal download/upload speeds.
     """
     try:
-        from app.domains.ai.services.anomaly_service import ai_anomaly_service as anomaly_service
+        from app.domains.ai.services.anomaly_service import (
+            ai_anomaly_service as anomaly_service,
+        )
 
         anomalies = await anomaly_service.detect_device_anomalies(
             session, analysis_window_hours=window_hours

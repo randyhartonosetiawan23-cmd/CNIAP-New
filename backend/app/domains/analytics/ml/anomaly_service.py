@@ -95,7 +95,7 @@ class AnomalyDetectionService:
                 df = df.with_row_index("id")
                 id_col = "id"
 
-            for i, (pred, score) in enumerate(zip(preds, scores)):
+            for i, (pred, score) in enumerate(zip(preds, scores, strict=False)):
                 is_anomaly = pred == -1
 
                 # Only log/return interesting results or all?

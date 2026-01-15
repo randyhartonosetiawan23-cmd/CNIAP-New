@@ -1,0 +1,98 @@
+{"time":"2026-01-14T02:42:07.302359752Z","level":"INFO","msg":"[queue] Attempting reconnection (delay: 1s)..."}
+{"time":"2026-01-14T02:42:07.302422352Z","level":"INFO","msg":"[queue] Connecting to RabbitMQ..."}
+{"time":"2026-01-14T02:42:31.24611788Z","level":"INFO","msg":"[zabbix] Failed to fetch alerts: fetch problems: http request: Post \"http://zabbix-web:8080/api_jsonrpc.php\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)"}
+{"time":"2026-01-14T02:42:33.023665799Z","level":"INFO","msg":"[queue] Connected to RabbitMQ"}
+{"time":"2026-01-14T02:42:33.023703598Z","level":"INFO","msg":"[queue] Reconnection successful"}
+{"time":"2026-01-14T02:42:53.023949464Z","level":"INFO","msg":"[queue] Connection lost: Exception (501) Reason: \"read tcp 172.18.0.9:40848->172.18.0.3:5672: i/o timeout\". Reconnecting..."}
+{"time":"2026-01-14T02:42:54.024270597Z","level":"INFO","msg":"[queue] Attempting reconnection (delay: 1s)..."}
+{"time":"2026-01-14T02:42:54.024350696Z","level":"INFO","msg":"[queue] Connecting to RabbitMQ..."}
+{"time":"2026-01-14T02:43:05.738177591Z","level":"INFO","msg":"[queue] Connected to RabbitMQ"}
+{"time":"2026-01-14T02:43:05.738251989Z","level":"INFO","msg":"[queue] Reconnection successful"}
+{"time":"2026-01-14T02:43:08.450958569Z","level":"INFO","msg":"[zabbix] Fetched 1 active alerts"}
+{"time":"2026-01-14T02:43:08.451224167Z","level":"INFO","msg":"[zabbix] Failed to publish alerts: failed to publish: Exception (504) Reason: \"channel/connection is not open\""}
+{"time":"2026-01-14T02:44:03.685439899Z","level":"INFO","msg":"[zabbix] Fetched 1 active alerts"}
+{"time":"2026-01-14T02:44:03.739333395Z","level":"INFO","msg":"[zabbix] Failed to publish alerts: failed to publish: Exception (504) Reason: \"channel/connection is not open\""}
+{"time":"2026-01-14T02:45:01.936192522Z","level":"INFO","msg":"[zabbix] Fetched 1 active alerts"}
+{"time":"2026-01-14T02:45:01.937315617Z","level":"INFO","msg":"[zabbix] Failed to publish alerts: failed to publish: Exception (504) Reason: \"channel/connection is not open\""}
+{"time":"2026-01-14T02:46:02.138085885Z","level":"INFO","msg":"[zabbix] Fetched 1 active alerts"}
+{"time":"2026-01-14T02:46:02.138450483Z","level":"INFO","msg":"[zabbix] Failed to publish alerts: failed to publish: Exception (504) Reason: \"channel/connection is not open\""}
+{"time":"2026-01-14T02:47:01.429818942Z","level":"INFO","msg":"[zabbix] Fetched 1 active alerts"}
+{"time":"2026-01-14T02:47:01.429922243Z","level":"INFO","msg":"[zabbix] Failed to publish alerts: failed to publish: Exception (504) Reason: \"channel/connection is not open\""}
+{"time":"2026-01-14T02:48:02.320017381Z","level":"INFO","msg":"[zabbix] Fetched 1 active alerts"}
+{"time":"2026-01-14T02:48:02.320280883Z","level":"INFO","msg":"[zabbix] Failed to publish alerts: failed to publish: Exception (504) Reason: \"channel/connection is not open\""}
+{"time":"2026-01-14T02:49:03.573179469Z","level":"INFO","msg":"[zabbix] Fetched 1 active alerts"}
+{"time":"2026-01-14T02:49:03.573299569Z","level":"INFO","msg":"[zabbix] Failed to publish alerts: failed to publish: Exception (504) Reason: \"channel/connection is not open\""}
+{"time":"2026-01-14T02:50:01.499332273Z","level":"INFO","msg":"[zabbix] Fetched 1 active alerts"}
+{"time":"2026-01-14T02:50:01.499482373Z","level":"INFO","msg":"[zabbix] Failed to publish alerts: failed to publish: Exception (504) Reason: \"channel/connection is not open\""}
+{"time":"2026-01-14T02:51:02.594762857Z","level":"INFO","msg":"[zabbix] Fetched 1 active alerts"}
+{"time":"2026-01-14T02:51:02.594873357Z","level":"INFO","msg":"[zabbix] Failed to publish alerts: failed to publish: Exception (504) Reason: \"channel/connection is not open\""}
+{"time":"2026-01-14T02:52:01.259594243Z","level":"INFO","msg":"[zabbix] Fetched 1 active alerts"}
+{"time":"2026-01-14T02:52:01.259699543Z","level":"INFO","msg":"[zabbix] Failed to publish alerts: failed to publish: Exception (504) Reason: \"channel/connection is not open\""}
+{"time":"2026-01-14T02:53:01.240387777Z","level":"INFO","msg":"[zabbix] Fetched 1 active alerts"}
+{"time":"2026-01-14T02:53:01.240511877Z","level":"INFO","msg":"[zabbix] Failed to publish alerts: failed to publish: Exception (504) Reason: \"channel/connection is not open\""}
+{"time":"2026-01-14T02:54:01.512003921Z","level":"INFO","msg":"[zabbix] Fetched 1 active alerts"}
+{"time":"2026-01-14T02:54:01.512098521Z","level":"INFO","msg":"[zabbix] Failed to publish alerts: failed to publish: Exception (504) Reason: \"channel/connection is not open\""}
+{"time":"2026-01-14T02:55:01.398910527Z","level":"INFO","msg":"[zabbix] Fetched 1 active alerts"}
+{"time":"2026-01-14T02:55:01.398997127Z","level":"INFO","msg":"[zabbix] Failed to publish alerts: failed to publish: Exception (504) Reason: \"channel/connection is not open\""}
+{"time":"2026-01-14T03:00:32.459076581Z","level":"INFO","msg":"Starting Automation Engine","app":"campus-nms-go-engine","version":"0.3.1"}
+{"time":"2026-01-14T03:00:32.736225846Z","level":"INFO","msg":"[queue] Connecting to RabbitMQ..."}
+{"time":"2026-01-14T03:00:33.753557278Z","level":"ERROR","msg":"Failed to connect to RabbitMQ","error":"failed to connect: dial tcp 172.18.0.8:5672: connect: connection refused"}
+{"time":"2026-01-14T03:00:51.535756199Z","level":"INFO","msg":"Starting Automation Engine","app":"campus-nms-go-engine","version":"0.3.1"}
+{"time":"2026-01-14T03:00:51.536714803Z","level":"INFO","msg":"[queue] Connecting to RabbitMQ..."}
+{"time":"2026-01-14T03:00:51.541190822Z","level":"ERROR","msg":"Failed to connect to RabbitMQ","error":"failed to connect: dial tcp 172.18.0.8:5672: connect: connection refused"}
+{"time":"2026-01-14T03:01:10.040067053Z","level":"INFO","msg":"Starting Automation Engine","app":"campus-nms-go-engine","version":"0.3.1"}
+{"time":"2026-01-14T03:01:10.040485833Z","level":"INFO","msg":"[queue] Connecting to RabbitMQ..."}
+{"time":"2026-01-14T03:01:10.042986067Z","level":"ERROR","msg":"Failed to connect to RabbitMQ","error":"failed to connect: dial tcp 172.18.0.8:5672: connect: connection refused"}
+{"time":"2026-01-14T03:01:31.235610911Z","level":"INFO","msg":"Starting Automation Engine","app":"campus-nms-go-engine","version":"0.3.1"}
+{"time":"2026-01-14T03:01:31.236739568Z","level":"INFO","msg":"[queue] Connecting to RabbitMQ..."}
+{"time":"2026-01-14T03:01:31.240814236Z","level":"ERROR","msg":"Failed to connect to RabbitMQ","error":"failed to connect: dial tcp 172.18.0.8:5672: connect: connection refused"}
+{"time":"2026-01-14T03:01:56.471045379Z","level":"INFO","msg":"Starting Automation Engine","app":"campus-nms-go-engine","version":"0.3.1"}
+{"time":"2026-01-14T03:01:56.477291995Z","level":"INFO","msg":"[queue] Connecting to RabbitMQ..."}
+{"time":"2026-01-14T03:01:56.480953588Z","level":"ERROR","msg":"Failed to connect to RabbitMQ","error":"failed to connect: dial tcp 172.18.0.8:5672: connect: connection refused"}
+{"time":"2026-01-14T03:02:14.245503854Z","level":"INFO","msg":"Starting Automation Engine","app":"campus-nms-go-engine","version":"0.3.1"}
+{"time":"2026-01-14T03:02:14.246149382Z","level":"INFO","msg":"[queue] Connecting to RabbitMQ..."}
+{"time":"2026-01-14T03:02:14.251385229Z","level":"ERROR","msg":"Failed to connect to RabbitMQ","error":"failed to connect: dial tcp 172.18.0.8:5672: connect: connection refused"}
+{"time":"2026-01-14T03:03:02.066180323Z","level":"INFO","msg":"Starting Automation Engine","app":"campus-nms-go-engine","version":"0.3.1"}
+{"time":"2026-01-14T03:03:02.066551016Z","level":"INFO","msg":"[queue] Connecting to RabbitMQ..."}
+{"time":"2026-01-14T03:03:02.069189789Z","level":"ERROR","msg":"Failed to connect to RabbitMQ","error":"failed to connect: dial tcp 172.18.0.8:5672: connect: connection refused"}
+{"time":"2026-01-14T03:03:42.811316623Z","level":"INFO","msg":"Starting Automation Engine","app":"campus-nms-go-engine","version":"0.3.1"}
+{"time":"2026-01-14T03:03:42.828318323Z","level":"INFO","msg":"[queue] Connecting to RabbitMQ..."}
+{"time":"2026-01-14T03:03:42.846660929Z","level":"ERROR","msg":"Failed to connect to RabbitMQ","error":"failed to connect: dial tcp 172.18.0.8:5672: connect: connection refused"}
+{"time":"2026-01-14T03:04:19.343809601Z","level":"INFO","msg":"Starting Automation Engine","app":"campus-nms-go-engine","version":"0.3.1"}
+{"time":"2026-01-14T03:04:19.344395677Z","level":"INFO","msg":"[queue] Connecting to RabbitMQ..."}
+{"time":"2026-01-14T03:04:19.346854353Z","level":"ERROR","msg":"Failed to connect to RabbitMQ","error":"failed to connect: dial tcp 172.18.0.8:5672: connect: connection refused"}
+{"time":"2026-01-14T03:05:03.255307031Z","level":"INFO","msg":"Starting Automation Engine","app":"campus-nms-go-engine","version":"0.3.1"}
+{"time":"2026-01-14T03:05:03.256133274Z","level":"INFO","msg":"[queue] Connecting to RabbitMQ..."}
+{"time":"2026-01-14T03:05:03.258753463Z","level":"ERROR","msg":"Failed to connect to RabbitMQ","error":"failed to connect: dial tcp 172.18.0.8:5672: connect: connection refused"}
+{"time":"2026-01-14T03:05:25.06527968Z","level":"INFO","msg":"Starting Automation Engine","app":"campus-nms-go-engine","version":"0.3.1"}
+{"time":"2026-01-14T03:05:25.074180551Z","level":"INFO","msg":"[queue] Connecting to RabbitMQ..."}
+{"time":"2026-01-14T03:05:25.128356864Z","level":"INFO","msg":"[queue] Connected to RabbitMQ"}
+{"time":"2026-01-14T03:05:27.015476169Z","level":"INFO","msg":"[cache] Connected to Redis (Sentinel/Standalone)"}
+{"time":"2026-01-14T03:05:27.026933796Z","level":"INFO","msg":"[queue] Created channel: publisher"}
+{"time":"2026-01-14T03:05:27.035366737Z","level":"INFO","msg":"[publisher] Publisher initialized"}
+{"time":"2026-01-14T03:05:27.036286201Z","level":"INFO","msg":"[consumer] Registered handler for queue: go.coa.requests"}
+{"time":"2026-01-14T03:05:27.036357548Z","level":"INFO","msg":"[consumer] Registered handler for queue: go.coa.mass"}
+{"time":"2026-01-14T03:05:27.036369707Z","level":"INFO","msg":"[consumer] Registered handler for queue: go.coa.generic"}
+{"time":"2026-01-14T03:05:27.042079026Z","level":"INFO","msg":"[consumer] Registered handler for queue: go.snmp.requests"}
+{"time":"2026-01-14T03:05:29.26020862Z","level":"INFO","msg":"[zabbix] Warning: Could not connect to Zabbix: zabbix auth: http request: Post \"http://zabbix-web:8080/api_jsonrpc.php\": dial tcp 172.18.0.2:8080: connect: connection refused"}
+{"time":"2026-01-14T03:05:29.260282696Z","level":"INFO","msg":"[consumer] Registered handler for queue: go.zabbix.sync"}
+{"time":"2026-01-14T03:05:29.261985658Z","level":"INFO","msg":"[queue] Created channel: consumer-go.coa.mass"}
+{"time":"2026-01-14T03:05:30.217925687Z","level":"INFO","msg":"[consumer] Started consumer for queue: go.coa.mass"}
+{"time":"2026-01-14T03:05:30.219427097Z","level":"INFO","msg":"[queue] Created channel: consumer-go.coa.generic"}
+{"time":"2026-01-14T03:05:31.143778036Z","level":"INFO","msg":"[consumer] Started consumer for queue: go.coa.generic"}
+{"time":"2026-01-14T03:05:31.145683814Z","level":"INFO","msg":"[queue] Created channel: consumer-go.snmp.requests"}
+{"time":"2026-01-14T03:05:32.1587052Z","level":"INFO","msg":"[consumer] Started consumer for queue: go.snmp.requests"}
+{"time":"2026-01-14T03:05:32.160381656Z","level":"INFO","msg":"[queue] Created channel: consumer-go.zabbix.sync"}
+{"time":"2026-01-14T03:05:33.184829296Z","level":"INFO","msg":"[consumer] Started consumer for queue: go.zabbix.sync"}
+{"time":"2026-01-14T03:05:33.18620937Z","level":"INFO","msg":"[queue] Created channel: consumer-go.coa.requests"}
+{"time":"2026-01-14T03:05:34.236266232Z","level":"INFO","msg":"[consumer] Started consumer for queue: go.coa.requests"}
+{"time":"2026-01-14T03:05:34.236345562Z","level":"INFO","msg":"[consumer] Started consuming from 5 queues"}
+{"time":"2026-01-14T03:05:34.236392639Z","level":"INFO","msg":"Zabbix alert polling started","url":"http://zabbix-web:8080"}
+{"time":"2026-01-14T03:05:34.236576941Z","level":"WARN","msg":"Failed to remove memlock limit. XDP loading might fail.","xdp":{"error":"failed to set memlock rlimit: operation not permitted"}}
+{"time":"2026-01-14T03:05:34.251390527Z","level":"INFO","msg":"[zabbix] Client not configured, polling disabled"}
+{"time":"2026-01-14T03:05:34.253351041Z","level":"ERROR","msg":"eBPF: Failed to parse embedded bytecode","xdp":{"error":"load BTF maps: missing BTF"}}
+{"time":"2026-01-14T03:05:34.254774274Z","level":"INFO","msg":"[consumer] Registered handler for queue: go.xdp.block_ip"}
+{"time":"2026-01-14T03:05:34.255066052Z","level":"INFO","msg":"[consumer] Registered handler for queue: go.xdp.unblock_ip"}
+{"time":"2026-01-14T03:05:34.255342606Z","level":"INFO","msg":"Engine Ready","status":"waiting_for_jobs"}
+{"time":"2026-01-14T03:05:34.257794525Z","level":"INFO","msg":"ZTP DHCP Service Started","port":67}
+{"time":"2026-01-14T03:05:34.388302983Z","level":"INFO","msg":"Starting HTTP Health Server","port":"8091"}

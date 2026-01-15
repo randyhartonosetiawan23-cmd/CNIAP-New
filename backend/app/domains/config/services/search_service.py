@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from app.domains.config.models import ConfigSnapshot
+from app.domains.config.models.config_models import ConfigSnapshot
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
 from structlog import get_logger

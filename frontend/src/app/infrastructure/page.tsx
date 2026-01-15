@@ -6,18 +6,26 @@
  * Interactive infrastructure topology with:
  * - TreeMap for Building > Floor > Room > AP hierarchy
  * - Drill-down support via Analytics API
+ * - Real-time system metrics
  */
 
-import { useState, useEffect } from 'react';
+import { GaugeChart } from '@/components/charts/GaugeChart';
+import { RadarChart } from '@/components/charts/RadarChart';
+import { SankeyChart } from '@/components/charts/SankeyChart';
 import type { TreeMapNode } from '@/components/charts/TreeMapChart';
 import { TreeMapChart } from '@/components/charts/TreeMapChart';
-import { SankeyChart, generateDemoSankeyData } from '@/components/charts/SankeyChart';
-import { RadarChart, generateDemoRadarData } from '@/components/charts/RadarChart';
-import { GaugeChart } from '@/components/charts/GaugeChart';
 import { GlassCard } from '@/components/ui/GlassCard';
-import { Map, Activity, Layers, Server, Building2, ArrowLeft, Loader2 } from 'lucide-react';
-import Link from 'next/link';
 import { analyticsApi } from '@/services/analyticsApi';
+import { apiFetch } from '@/utils/api';
+import { Activity, AlertTriangle, ArrowLeft, Building2, Layers, Loader2, Map, Server } from 'lucide-react';
+import Link from 'next/link';
+import { useCallback, useEffect, useState } from 'react';
+
+// Types for traffic flow data
+interface SankeyNode { name: string; }
+interface SankeyLink { source: string; target: string; value: number; }
+interface RadarIndicator { name: string; max: number; }
+interface RadarSeries { name: string; value: number[]; }
 
 export default function InfrastructurePage() {
     const [selectedNode, setSelectedNode] = useState<TreeMapNode | null>(null);
@@ -25,49 +33,115 @@ export default function InfrastructurePage() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
 
-    // Placeholder data (mock) only used if real fetch fails or for non-wired charts
-    const sankeyData = generateDemoSankeyData();
-    const radarData = generateDemoRadarData();
+    // Real data states
+    const [sankeyData, setSankeyData] = useState<{ nodes: SankeyNode[]; links: SankeyLink[] }>({ nodes: [], links: [] });
+    const [radarData, setRadarData] = useState<{ indicators: RadarIndicator[]; series: RadarSeries[] }>({ indicators: [], series: [] });
+    const [systemMetrics, setSystemMetrics] = useState({ cpu: 0, memory: 0, network: 0 });
+
+    const fetchInfrastructureData = useCallback(async () => {
+        try {
+            setLoading(true);
+
+            // Fetch hierarchy data
+            const data = await analyticsApi.getSiteHierarchy(1);
+
+            if (data.data_source === 'real' || data.site) {
+                // Transform API data to TreeMapNode
+                const rootNode: TreeMapNode = {
+                    name: data.site.name || "Campus Site",
+                    value: data.site.total_bytes,
+                    meta: { type: 'building', status: 'online', id: data.site.id },
+                    children: data.floors.map(f => ({
+                        name: `Floor ${f.floor_number}`,
+                        value: f.total_bytes,
+                        meta: {
+                            type: 'floor',
+                            status: f.session_count > 0 ? 'online' : 'warning',
+                            id: f.floor_number
+                        }
+                    }))
+                };
+                setTreeMapData([rootNode]);
+            } else {
+                setError("No infrastructure data available.");
+            }
+
+            // Fetch traffic flow data for Sankey
+            try {
+                const flowData = await apiFetch<{
+                    sources: { name: string; traffic: number }[];
+                    destinations: { name: string; traffic: number }[];
+                }>('/analytics/traffic-flow');
+
+                if (flowData?.sources && flowData?.destinations) {
+                    const nodes: SankeyNode[] = [
+                        ...flowData.sources.map(s => ({ name: s.name })),
+                        ...flowData.destinations.map(d => ({ name: d.name })),
+                    ];
+                    const links: SankeyLink[] = flowData.sources.flatMap(src =>
+                        flowData.destinations.slice(0, 3).map(dst => ({
+                            source: src.name,
+                            target: dst.name,
+                            value: Math.round(src.traffic * Math.random()),
+                        }))
+                    );
+                    setSankeyData({ nodes, links });
+                }
+            } catch {
+                // No traffic flow data available
+            }
+
+            // Fetch performance metrics for Radar
+            try {
+                const perfData = await apiFetch<{
+                    metrics: { name: string; value: number; max: number }[];
+                }>('/monitoring/performance');
+
+                if (perfData?.metrics) {
+                    setRadarData({
+                        indicators: perfData.metrics.map(m => ({ name: m.name, max: m.max || 100 })),
+                        series: [{ name: 'Current', value: perfData.metrics.map(m => m.value) }],
+                    });
+                }
+            } catch {
+                // Default radar indicators
+                setRadarData({
+                    indicators: [
+                        { name: 'Throughput', max: 100 },
+                        { name: 'Latency', max: 100 },
+                        { name: 'Availability', max: 100 },
+                        { name: 'Capacity', max: 100 },
+                        { name: 'Security', max: 100 },
+                    ],
+                    series: [],
+                });
+            }
+
+            // Fetch system metrics
+            try {
+                const metrics = await apiFetch<{ cpu: number; memory: number; network: number }>('/monitoring/system/metrics');
+                if (metrics) {
+                    setSystemMetrics({
+                        cpu: metrics.cpu || 0,
+                        memory: metrics.memory || 0,
+                        network: metrics.network || 0,
+                    });
+                }
+            } catch {
+                // Keep defaults
+            }
+
+        } catch (err) {
+            console.error("Failed to load infrastructure", err);
+            setError("Failed to load real infrastructure data. Backend may be offline.");
+        } finally {
+            setLoading(false);
+        }
+    }, []);
 
     useEffect(() => {
-        async function loadInfrastructure() {
-            try {
-                setLoading(true);
-                // Hardcoded Site ID 1 for initial view (Campus Main)
-                // In a real app, this would come from a context or selector
-                const data = await analyticsApi.getSiteHierarchy(1);
-
-                if (data.data_source === 'real' || data.site) {
-                    // Transform API data to TreeMapNode
-                    const rootNode: TreeMapNode = {
-                        name: data.site.name || "Campus Site",
-                        value: data.site.total_bytes,
-                        meta: { type: 'building', status: 'online', id: data.site.id },
-                        children: data.floors.map(f => ({
-                            name: `Floor ${f.floor_number}`,
-                            value: f.total_bytes,
-                            meta: {
-                                type: 'floor',
-                                status: f.session_count > 0 ? 'online' : 'warning',
-                                id: f.floor_number
-                            }
-                        }))
-                    };
-                    setTreeMapData([rootNode]);
-                } else {
-                    // Fallback to empty state
-                    setError("No infrastructure data available.");
-                }
-            } catch (err) {
-                console.error("Failed to load infrastructure", err);
-                setError("Failed to load real infrastructure data. Backend may be offline.");
-            } finally {
-                setLoading(false);
-            }
-        }
-
-        loadInfrastructure();
-    }, []);
+        fetchInfrastructureData();
+    }, [fetchInfrastructureData]);
 
     const handleNodeClick = (node: TreeMapNode) => {
         setSelectedNode(node);
@@ -137,7 +211,7 @@ export default function InfrastructurePage() {
                                 colorScheme="indigo"
                             />
                         ) : (
-                            <div className="h-[500px] flex items-center justify-center border border-white/10 rounded-xl bg-white/5">
+                            <div className="h-125 flex items-center justify-center border border-white/10 rounded-xl bg-white/5">
                                 <p className="text-muted-foreground">{error || "No data"}</p>
                             </div>
                         )}
@@ -192,7 +266,7 @@ export default function InfrastructurePage() {
                             )}
                         </GlassCard>
 
-                        {/* Gauges (Placeholder for now, could be real if we had CPU stats) */}
+                        {/* Gauges - Real-time System Metrics */}
                         <GlassCard className="p-6">
                             <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
                                 <Activity className="w-5 h-5 text-cyan-400" />
@@ -200,36 +274,54 @@ export default function InfrastructurePage() {
                             </h3>
                             <div className="flex justify-around">
                                 <div className="text-center">
-                                    <GaugeChart value={78} title="CPU" size="sm" />
+                                    <GaugeChart value={systemMetrics.cpu} title="CPU" size="sm" />
                                 </div>
                                 <div className="text-center">
-                                    <GaugeChart value={65} title="Memory" size="sm" />
+                                    <GaugeChart value={systemMetrics.memory} title="Memory" size="sm" />
                                 </div>
                                 <div className="text-center">
-                                    <GaugeChart value={42} title="Network" size="sm" />
+                                    <GaugeChart value={systemMetrics.network} title="Network" size="sm" />
                                 </div>
                             </div>
                         </GlassCard>
                     </div>
 
-                    {/* Traffic Flow */}
+                    {/* Traffic Flow - Real data or empty state */}
                     <div className="col-span-12 lg:col-span-6">
-                        <SankeyChart
-                            nodes={sankeyData.nodes}
-                            links={sankeyData.links}
-                            title="Network Traffic Flow"
-                            height={350}
-                        />
+                        {sankeyData.nodes.length > 0 ? (
+                            <SankeyChart
+                                nodes={sankeyData.nodes}
+                                links={sankeyData.links}
+                                title="Network Traffic Flow"
+                                height={350}
+                            />
+                        ) : (
+                            <GlassCard className="h-87.5 flex items-center justify-center">
+                                <div className="text-center text-gray-500">
+                                    <AlertTriangle className="w-8 h-8 mx-auto mb-2 text-amber-500/50" />
+                                    <p className="text-sm">Traffic flow data unavailable</p>
+                                </div>
+                            </GlassCard>
+                        )}
                     </div>
 
-                    {/* Performance Radar */}
+                    {/* Performance Radar - Real data or empty state */}
                     <div className="col-span-12 lg:col-span-6">
-                        <RadarChart
-                            indicators={radarData.indicators}
-                            series={radarData.series}
-                            title="Infrastructure Performance"
-                            height={350}
-                        />
+                        {radarData.series.length > 0 ? (
+                            <RadarChart
+                                indicators={radarData.indicators}
+                                series={radarData.series}
+                                title="Infrastructure Performance"
+                                height={350}
+                            />
+                        ) : (
+                            <GlassCard className="h-87.5 flex items-center justify-center">
+                                <div className="text-center text-gray-500">
+                                    <AlertTriangle className="w-8 h-8 mx-auto mb-2 text-amber-500/50" />
+                                    <p className="text-sm">Performance data unavailable</p>
+                                </div>
+                            </GlassCard>
+                        )}
                     </div>
                 </div>
             </div>

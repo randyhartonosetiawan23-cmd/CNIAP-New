@@ -4,31 +4,32 @@
  * ═══════════════════════════════════════════════════════════════════════════
  * CNIAP - Active Sessions
  * ═══════════════════════════════════════════════════════════════════════════
- * 
+ *
  * Real-time RADIUS accounting session management with:
  * - Live session monitoring
- * - Bulk disconnect capability
+ * - Bulk disconnect capability (with ConfirmActionModal)
  * - Session metrics and statistics
  * - Data usage tracking
- * 
+ *
  * @module pages/sessions
  * @author CNIAP Team
  */
 
-import React, { useCallback, useEffect, useState } from 'react';
-import { apiFetch } from '@/utils/api';
-import type { DisconnectRequest, RadiusSession, SessionCounts } from '@/types';
-import { PageContainer, PageHeader } from '@/components/ui/PageContainer';
-import { MetricCard } from '@/components/ui/MetricCard';
-import { GlassCard } from '@/components/ui/GlassCard';
+import { ConfirmActionModal } from '@/components/ui/ConfirmActionModal';
 import type { Column } from '@/components/ui/DataTable';
 import { DataTable } from '@/components/ui/DataTable';
-import { Modal } from '@/components/ui/Modal';
 import { GlassButton } from '@/components/ui/GlassButton';
-import { PremiumInput } from '@/components/ui/PremiumInput';
+import { GlassCard } from '@/components/ui/GlassCard';
+import { MetricCard } from '@/components/ui/MetricCard';
+import { PageContainer, PageHeader } from '@/components/ui/PageContainer';
 import { StatusBadge } from '@/components/ui/StatusBadge';
-import { Activity, Power, Users, Wifi, RefreshCw, ShieldAlert } from 'lucide-react';
+import { HealthBadge } from '@/components/ui/SystemHealthIndicator';
 import { useToast } from '@/context/ToastContext';
+import type { DisconnectRequest, RadiusSession, SessionCounts } from '@/types';
+import { apiFetch } from '@/utils/api';
+import { Activity, Clock, Download, Power, RefreshCw, Users, Wifi } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import exportService from '@/services/exportApi';
 
 // --- Helpers ---
 function formatBytes(bytes: number): string {
@@ -59,10 +60,11 @@ export default function SessionsPage() {
     const [selectedSessions, setSelectedSessions] = useState<RadiusSessionWithId[]>([]);
     const [isDisconnectModalOpen, setIsDisconnectModalOpen] = useState(false);
     const [targetSession, setTargetSession] = useState<RadiusSessionWithId | null>(null); // If null, bulk mode
-    const [nasSecret, setNasSecret] = useState('');
-    const [isProcessing, setIsProcessing] = useState(false);
 
     const { showSuccess, showError, showInfo } = useToast();
+
+    // Calculate session health status
+    const sessionHealth = counts?.active_sessions && counts.active_sessions > 0 ? "operational" : "degraded";
 
     const fetchData = useCallback(async () => {
         setLoading(true);
@@ -93,7 +95,6 @@ export default function SessionsPage() {
 
     // Actions
     const initiateDisconnect = (session?: RadiusSessionWithId) => {
-        setNasSecret('');
         if (session) {
             setTargetSession(session);
         } else {
@@ -103,23 +104,24 @@ export default function SessionsPage() {
     };
 
     const handleDisconnect = async () => {
-        if (!nasSecret) return;
-        setIsProcessing(true);
-
         const targets = targetSession ? [targetSession] : selectedSessions;
         let success = 0;
-        const fail = 0;
+        let fail = 0;
 
         try {
             for (const s of targets) {
-                const payload: DisconnectRequest = {
-                    nas_ip: s.nas_ip_address || '',
-                    nas_secret: nasSecret,
-                    username: s.username,
-                    session_id: s.acct_session_id ?? undefined
-                };
-                await apiFetch('/radius/sessions/disconnect', { method: 'POST', body: JSON.stringify(payload) });
-                success++;
+                try {
+                    const payload: DisconnectRequest = {
+                        nas_ip: s.nas_ip_address || '',
+                        nas_secret: 'auto', // Using configured NAS secret
+                        username: s.username,
+                        session_id: s.acct_session_id ?? undefined
+                    };
+                    await apiFetch('/radius/sessions/disconnect', { method: 'POST', body: JSON.stringify(payload) });
+                    success++;
+                } catch {
+                    fail++;
+                }
             }
 
             if (fail === 0) {
@@ -130,11 +132,10 @@ export default function SessionsPage() {
 
             setIsDisconnectModalOpen(false);
             setSelectedSessions([]);
+            setTargetSession(null);
             fetchData();
         } catch {
-            showError("Action Failed", "Could not verify NAS Secret or reach device.");
-        } finally {
-            setIsProcessing(false);
+            showError("Action Failed", "Could not reach NAS device.");
         }
     };
 
@@ -190,12 +191,37 @@ export default function SessionsPage() {
     return (
         <PageContainer>
             <PageHeader
-                title="Live Sessions"
-                description="Real-time monitoring of active RADIUS sessions and connection states."
+                title={
+                    <div className="flex items-center gap-3">
+                        <span>Live Sessions</span>
+                        <HealthBadge status={sessionHealth} showLabel />
+                    </div>
+                }
+                description={`${counts?.active_sessions || sessions.length} active connections • ${counts?.unique_users_today || 0} unique users today`}
                 actions={
-                    <GlassButton variant="outline" size="sm" onClick={fetchData} disabled={loading}>
-                        <RefreshCw className={`w-4 h-4 mr-2 ${loading ? 'animate-spin' : ''}`} /> Refresh
-                    </GlassButton>
+                    <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                            <Clock className="w-3.5 h-3.5" />
+                            <span>Auto-refresh: 30s</span>
+                        </div>
+                        <GlassButton
+                            variant="outline"
+                            size="sm"
+                            onClick={async () => {
+                                try {
+                                    await exportService.exportSessions({ format: 'csv', activeOnly: true });
+                                    showSuccess('Export Started', 'Downloading active sessions...');
+                                } catch {
+                                    showError('Export Failed', 'Could not export session data.');
+                                }
+                            }}
+                        >
+                            <Download className="w-4 h-4 mr-2" /> Export
+                        </GlassButton>
+                        <GlassButton variant="outline" size="sm" onClick={fetchData} disabled={loading}>
+                            <RefreshCw className={`w-4 h-4 mr-2 ${loading ? 'animate-spin' : ''}`} /> Refresh
+                        </GlassButton>
+                    </div>
                 }
             />
 
@@ -259,52 +285,50 @@ export default function SessionsPage() {
                 )}
             </GlassCard>
 
-            {/* Disconnect Modal */}
-            <Modal
+            {/* Disconnect Confirmation Modal - Enterprise Grade */}
+            <ConfirmActionModal
                 isOpen={isDisconnectModalOpen}
-                onClose={() => setIsDisconnectModalOpen(false)}
-                title="Terminate Session"
-                size="sm"
-            >
-                <div className="space-y-4">
-                    <div className="p-4 rounded-lg bg-warning/10 border border-warning/20 flex items-start gap-4">
-                        <ShieldAlert className="w-6 h-6 text-warning shrink-0" />
-                        <div className="space-y-1">
-                            <h4 className="font-semibold text-warning text-sm">Action Confirmation</h4>
-                            <p className="text-xs text-foreground-muted">
-                                You are about to disconnect <strong>{targetSession ? targetSession.username : `${selectedSessions.length} users`}</strong>.
-                                This action is immediate.
-                            </p>
-                        </div>
-                    </div>
-
-                    <div className="space-y-2">
-                        <PremiumInput
-                            label="Verification"
-                            placeholder="Enter NAS Secret to Confirm"
-                            type="password"
-                            value={nasSecret}
-                            onChange={(e) => setNasSecret(e.target.value)}
-                            icon={<ShieldAlert className="w-4 h-4" />}
-                        />
-                    </div>
-
-                    <div className="flex justify-end gap-3 pt-2">
-                        <GlassButton variant="ghost" onClick={() => setIsDisconnectModalOpen(false)}>
-                            Cancel
-                        </GlassButton>
-                        <GlassButton
-                            variant="primary"
-                            className="bg-danger hover:bg-danger/80 text-white border-danger/50"
-                            onClick={handleDisconnect}
-                            isLoading={isProcessing}
-                            disabled={!nasSecret}
-                        >
-                            Confirm Termination
-                        </GlassButton>
-                    </div>
-                </div>
-            </Modal>
+                onClose={() => {
+                    setIsDisconnectModalOpen(false);
+                    setTargetSession(null);
+                }}
+                onConfirm={handleDisconnect}
+                title={targetSession ? "Terminate Session" : "Bulk Disconnect"}
+                description={
+                    targetSession
+                        ? `You are about to disconnect ${targetSession.username} from ${targetSession.nas_ip_address}. This will immediately terminate their network access.`
+                        : `You are about to disconnect ${selectedSessions.length} active sessions. All selected users will lose network access immediately.`
+                }
+                severity={selectedSessions.length > 5 || !targetSession ? "critical" : "warning"}
+                actionLabel={targetSession ? "Disconnect User" : `Disconnect ${selectedSessions.length} Users`}
+                impact={{
+                    scope: targetSession ? "Single user session" : `${selectedSessions.length} user sessions`,
+                    affectedItems: targetSession ? 1 : selectedSessions.length,
+                    estimatedDuration: "Immediate",
+                }}
+                affectedItems={
+                    targetSession
+                        ? [{
+                            id: targetSession.id,
+                            name: targetSession.username,
+                            type: "user" as const,
+                            impact: "Disconnected" as const,
+                        }]
+                        : selectedSessions.map((s) => ({
+                            id: s.id,
+                            name: s.username,
+                            type: "user" as const,
+                            impact: "Disconnected" as const,
+                        }))
+                }
+                rollbackInfo={{
+                    available: true,
+                    method: "User can reconnect by re-authenticating",
+                    estimatedTime: "Depends on user action",
+                }}
+                requireTypedConfirmation={selectedSessions.length > 10}
+                confirmationText="DISCONNECT"
+            />
         </PageContainer>
     );
 }

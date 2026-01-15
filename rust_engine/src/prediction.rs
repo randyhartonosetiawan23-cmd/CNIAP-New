@@ -147,4 +147,19 @@ mod tests {
         println!("Pred 2: {}", preds[1].value);
         assert!(preds[1].value > 15.0);
     }
+
+    #[test]
+    fn test_prediction_edge_cases() {
+        let hw = HoltWinters::new(24);
+        
+        // 1. Empty Series
+        let empty_series: Vec<f64> = Vec::new();
+        let preds_empty = hw.predict(&empty_series, 5);
+        assert!(preds_empty.is_empty(), "Should return empty for empty input");
+
+        // 2. Short Series (Less than 2 * period)
+        let short_series = vec![10.0; 10]; // 10 samples, need 48
+        let preds_short = hw.predict(&short_series, 5);
+        assert!(preds_short.is_empty(), "Should return empty for short series");
+    }
 }

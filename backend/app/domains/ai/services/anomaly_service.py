@@ -8,7 +8,7 @@ Architecture Role:
     This service acts as the "Security Brain" - aggregating signals from:
     1. Rust Engine (real-time flow anomalies via EWMA)
     2. Time Context (academic calendar awareness)
-    3. LogicReporter (narrative generation for human understanding)
+    3. ForensicIntelligenceEngine (explainable severity & narrative generation)
 
 Integration Flow:
     Rust Engine ──(HTTP)──→ Python (this service) ──→ Dashboard
@@ -29,18 +29,25 @@ Security Notes:
 """
 
 import os
-import random
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
+from typing import Any
 
 import httpx
+from sqlmodel.ext.asyncio.session import AsyncSession
+from structlog import get_logger
+
 from app.db.session import get_session
 from app.domains.academic.services.time_engine import TimeEngine
 from app.domains.ai.schemas import AnomalyEvent, AnomalySeverity, SecurityEarlyWarning
-from app.domains.analytics.services.logic_reporter import AnomalyContext, LogicReporter
+from app.domains.analytics.services.forensic_engine import (
+    AnomalyType,
+    ForensicContext,
+    ForensicIntelligenceEngine,
+    SeverityLevel,
+)
 from app.domains.observability.models.notification import NotificationType
 from app.domains.observability.services.notification_service import notification_service
-from structlog import get_logger
 
 logger = get_logger("ai.anomaly")
 
@@ -58,16 +65,34 @@ class AnomalyDetectionService:
     - Cache statistics for performance insights
 
     Falls back to demo mode if Rust engine unavailable.
+
+    Now uses ForensicIntelligenceEngine for:
+    - Explainable severity calculation
+    - Structured report generation
+    - Action plan with trace
     """
 
     def __init__(self):
-        self.logic_reporter = LogicReporter()
+        # Enterprise forensic engine for explainable severity and reports
+        self.forensic_engine = ForensicIntelligenceEngine()
         from app.core.config import settings
+
         self.headers = {
             "Content-Type": "application/json",
         }
         if settings.INTERNAL_API_KEY:
             self.headers["X-API-Key"] = settings.INTERNAL_API_KEY.get_secret_value()
+
+    def _map_to_anomaly_type(self, rust_type: str) -> AnomalyType:
+        """Map Rust anomaly type string to ForensicEngine AnomalyType enum."""
+        rust_type_map: dict[str, AnomalyType] = {
+            "ScanPattern": AnomalyType.PORT_SCAN,
+            "RateBurstAnomaly": AnomalyType.TRAFFIC_SPIKE,
+            "SeasonalAnomaly": AnomalyType.TRAFFIC_SPIKE,
+            "BruteForce": AnomalyType.BRUTE_FORCE,
+            "DataExfiltration": AnomalyType.DATA_EXFILTRATION,
+        }
+        return rust_type_map.get(rust_type, AnomalyType.GENERIC)
 
     async def _fetch_rust_data(self) -> dict | None:
         """Fetch real-time data from Rust engine."""
@@ -134,13 +159,27 @@ class AnomalyDetectionService:
             break  # Use first session and exit
 
         if rust_data and rust_data.get("collectors"):
-            # Use real data from Rust engine
-            anomalies = await self._analyze_real_data(rust_data, time_context)
-            data_source = "rust_engine"
+            # Use real data from Rust engine (Metrics + Predictions)
+            # Fetch processed anomalies from DB (CQRS Pattern)
+            async for session in get_session():
+                 cutoff = datetime.now(UTC) - timedelta(hours=24)
+                 from sqlmodel import select
+
+                 from app.domains.ai.models.ai_core_models import (
+                     AnomalyEvent as AnomalyEventDB,
+                 )
+                 query = select(AnomalyEventDB).where(AnomalyEventDB.timestamp >= cutoff).order_by(AnomalyEventDB.timestamp.desc())
+                 result = await session.execute(query)
+                 anomalies = list(result.scalars().all())
+                 break
+
+            data_source = "hybrid_db_rust"
         else:
-            # [STRICT] No Mock Data - Return empty if Rust is down
-            # Using demo/mock data in production is forbidden.
-            logger.error("anomaly.rust.unavailable", msg="Rust Engine unreachable. Cannot perform anomaly detection.")
+            # [STRICT] No Mock Data
+            logger.error(
+                "anomaly.rust.unavailable",
+                msg="Rust Engine unreachable. Cannot perform anomaly detection.",
+            )
             anomalies = []
             data_source = "unavailable"
 
@@ -205,9 +244,9 @@ class AnomalyDetectionService:
                 desc = f"[RUST] {ra.get('description')}"
                 req_action = False
 
-            # Create AnomalyContext for LogicReporter
-            # [ARCHITECTURAL_NOTE] Data Flow: Rust (Signal) -> Python (Context) -> Report (Narrative)
-            ctx = AnomalyContext(
+            # Create ForensicContext for enterprise forensic engine
+            # [ARCHITECTURAL_NOTE] Data Flow: Rust (Signal) -> ForensicEngine (Context) -> Report
+            forensic_ctx = ForensicContext(
                 username="Network-System",
                 user_role="System",
                 device_name="Rust-Engine-Sensor",
@@ -215,29 +254,53 @@ class AnomalyDetectionService:
                 ip_address=ra.get("src_ip", "unknown"),
                 location_building="Core Network",
                 location_ap="Switch-Distribution",
-                anomaly_type=(
-                    "NETWORK_ANOMALY"
-                    if a_type not in ["ScanPattern"]
-                    else "BRUTE_FORCE"
-                ),  # Simple mapping
+                anomaly_type=self._map_to_anomaly_type(a_type),
                 activity_count=1,
                 data_volume_mb=float(ra.get("bytes", 0)) / 1_000_000,
                 timestamp=datetime.now(UTC),
-                duration_seconds=60,  # Approximation
+                duration_seconds=60,
                 baseline_avg=10.0,
-                deviation_percent=100.0,  # Rust detected it, so it's a deviation
-                time_context=time_context,
+                deviation_percent=100.0,
+                # Time context fields (flattened from TimeContext)
+                is_night_shift=time_context.is_night_shift if time_context else False,
+                is_holiday=(
+                    time_context.day_type == "Holiday" if time_context else False
+                ),
+                is_exam_period=(
+                    time_context.day_type == "Exam Day" if time_context else False
+                ),
+                day_type=time_context.day_type if time_context else "Normal",
+                # Enterprise integration fields
+                radius_session_id=None,
+                zabbix_trigger_id=ra.get("event_id"),
             )
 
-            # Enrich with Time/Context Aware Logic
-            narrative = self.logic_reporter.generate_report(ctx)
+            # Generate structured report with explainable severity
+            structured_report = self.forensic_engine.analyze(forensic_ctx)
 
-            # Recalculate Severity based on Context (LogicReporter logic is authoritative)
-            severity_label = self.logic_reporter._calculate_severity(ctx)
-            if "CRITICAL" in severity_label:
+            # Extract severity with trace for audit
+            severity_result = structured_report.severity
+            narrative = structured_report.narrative
+
+            # Map to AnomalySeverity enum
+            if severity_result.level == SeverityLevel.CRITICAL:
                 mapped_severity = AnomalySeverity.CRITICAL
-            elif "HIGH" in severity_label:
+            elif severity_result.level == SeverityLevel.HIGH:
                 mapped_severity = AnomalySeverity.HIGH
+            elif severity_result.level == SeverityLevel.MEDIUM:
+                mapped_severity = AnomalySeverity.MEDIUM
+            else:
+                mapped_severity = AnomalySeverity.LOW
+
+            # Log severity decision trace for audit
+            logger.info(
+                "anomaly.severity.calculated",
+                anomaly_type=event_type,
+                severity=severity_result.level.value,
+                score=severity_result.score,
+                confidence=severity_result.confidence,
+                factors=[f.name for f in severity_result.factors],
+            )
 
             # [NOTIFICATION] Persist Critical/High Alerts
             # Closing the loop: AI Signal -> User Alert
@@ -259,13 +322,13 @@ class AnomalyDetectionService:
 
             anomalies.append(
                 AnomalyEvent(
-                    id=str(uuid.uuid4()),
+                    id=structured_report.incident_id,
                     timestamp=datetime.now(UTC),
                     type=event_type,
                     severity=mapped_severity,
                     description=desc,
                     affected_entity=ra.get("src_ip", "unknown"),
-                    confidence_score=0.95,  # Rust detection is deterministic
+                    confidence_score=severity_result.confidence,
                     action_required=req_action,
                     narrative_report=narrative,
                 )
@@ -334,7 +397,6 @@ class AnomalyDetectionService:
 
         return anomalies
 
-
     # [REMOVED] _generate_demo_anomalies
     # Strict "No Mock Data" Policy enforced.
 
@@ -354,18 +416,29 @@ class AnomalyDetectionService:
 
         return min(100, base_score)
 
-
     async def detect_traffic_anomalies(
         self,
         session: AsyncSession,
         *,
         analysis_window_days: int = 7,
     ) -> list[dict]:
-        """[COMPATIBILITY] Detect traffic anomalies (SQL-based + Rust Hybrid)."""
-        # Logic ported from legacy service for Dashboard compatibility
-        # In v2, this should eventually just query self.analyze_security_posture()
-        # For now, consistent return format is key.
-        return []
+        """Fetch historical anomalies from database."""
+        try:
+            from sqlmodel import select
+
+            from app.domains.ai.models.ai_core_models import (
+                AnomalyEvent as AnomalyEventDB,
+            )
+
+            cutoff = datetime.now(UTC) - timedelta(days=analysis_window_days)
+            query = select(AnomalyEventDB).where(AnomalyEventDB.timestamp >= cutoff).order_by(AnomalyEventDB.timestamp.desc())
+            result = await session.execute(query)
+            events = result.scalars().all()
+
+            return [event.model_dump() for event in events]
+        except Exception as e:
+            logger.exception("anomaly.history_fetch_failed", error=str(e))
+            return []
 
     async def detect_device_anomalies(
         self,
@@ -380,7 +453,7 @@ class AnomalyDetectionService:
         """[COMPATIBILITY] Get anomaly summary."""
         # Use existing analyze_security_posture logic
         report = await self.analyze_security_posture()
-        
+
         # Transform SecurityEarlyWarning to legacy dict format
         return {
             "traffic_anomalies": len(report.anomalies),
@@ -389,5 +462,6 @@ class AnomalyDetectionService:
             "traffic": [a.model_dump() for a in report.anomalies[:10]],
             "devices": [],
         }
+
 
 ai_anomaly_service = AnomalyDetectionService()

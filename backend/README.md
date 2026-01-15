@@ -27,8 +27,8 @@ uv run pytest
 
 ## API Documentation
 
-- **Swagger UI**: http://localhost:8000/docs
-- **ReDoc**: http://localhost:8000/redoc
+ - **Swagger UI**: <http://localhost:8000/docs>
+ - **ReDoc**: <http://localhost:8000/redoc>
 
 ## License
 

@@ -29,6 +29,7 @@ from app.api.v1.endpoints import (
     public,
     radius_qos,
     roles,  # Restored roles
+    rust_proxy,  # New Rust Proxy for Secure Engine Access
     saml_api,
     settings_privacy,
     usage_api,
@@ -38,13 +39,19 @@ from app.api.v1.endpoints import (
 )
 from app.domains.academic.routers import academic_router as academic_router
 from app.domains.ai import router as ai_router
-from app.domains.analytics.api import anomaly_api, reports_api, widget_api
-from app.domains.automation import router as automation_router
+from app.domains.analytics.api import (
+    aggregation_api,
+    anomaly_api,
+    reports_api,
+    widget_api,
+)
 from app.domains.automation.routers import (
     ansible_runner_router,
     awx_callback_router,
     awx_router,
     compliance_router,
+    config_design_router,
+    device_ops_router,
     rollback_router,
     ztp_router,
 )
@@ -55,6 +62,7 @@ from app.domains.identity.identity_api import router as auth_domain_router
 from app.domains.ipam import router as ipam_router
 from app.domains.policy import router as policy_router
 from app.domains.radius import router as radius_domain_router
+from app.domains.security import router as security_router
 from app.domains.system.api import settings_api
 from app.domains.topology.router import router as topology_router
 from app.domains.traffic import router as traffic_router
@@ -92,6 +100,11 @@ api_router.include_router(widget_api.router, prefix="/widgets", tags=["Widgets"]
 api_router.include_router(
     reports_api.router, prefix="/analytics/reports", tags=["Reporting"]
 )
+api_router.include_router(
+    aggregation_api.router,
+    prefix="/analytics/aggregation",
+    tags=["Analytics (Aggregation)"],
+)
 
 # Phase 3 Routers
 api_router.include_router(usage_api.router, prefix="/usage", tags=["Usage History"])
@@ -101,7 +114,10 @@ api_router.include_router(
 api_router.include_router(coa_api.router, prefix="/radius/coa", tags=["Radius CoA"])
 
 api_router.include_router(
-    automation_router.router, prefix="/automation", tags=["Automation"]
+    config_design_router.router, prefix="/automation", tags=["Configuration Design"]
+)
+api_router.include_router(
+    device_ops_router.router, prefix="/automation", tags=["Device Operations"]
 )
 api_router.include_router(ztp_router, prefix="/automation/ztp", tags=["Automation ZTP"])
 api_router.include_router(awx_router, prefix="/automation/awx", tags=["Automation AWX"])
@@ -156,4 +172,8 @@ api_router.include_router(
 )
 api_router.include_router(
     anomaly_api.router, prefix="/analytics/anomaly", tags=["Analytics (Anomaly)"]
+)
+api_router.include_router(security_router.router)
+api_router.include_router(
+    rust_proxy.router, prefix="/rust-proxy", tags=["Rust Engine Proxy (High Performance)"]
 )

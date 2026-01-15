@@ -3,6 +3,7 @@ Sentry Integration Module.
 
 [OBSERVABILITY] Centralized error tracking configuration.
 """
+
 import sentry_sdk
 from structlog import get_logger
 
@@ -28,5 +29,5 @@ def setup_sentry() -> None:
             profiles_sample_rate=settings.SENTRY_PROFILING_SAMPLE_RATE,
         )
         logger.info("sentry.enabled", dsn="configured")
-    except Exception as e:
-        logger.error("sentry.init_failed", error=str(e))
+    except Exception:
+        logger.exception("sentry.init_failed")

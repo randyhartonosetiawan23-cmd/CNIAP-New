@@ -325,7 +325,7 @@ authorize {
 	#  attributes in the request, and turning them into attributes
 	#  which are more standard.
 	#
-	#  It takes care of processing the 'raddb/mods-config/preprocess/hints' 
+	#  It takes care of processing the 'raddb/mods-config/preprocess/hints'
 	#  and the 'raddb/mods-config/preprocess/huntgroups' files.
 	preprocess
 
@@ -387,7 +387,7 @@ authorize {
 	#  here means that it will fix the Calling-Station-Id attribute to
 	#  the normal format as specified in RFC 3580 Section 3.21.
 	#
-	#  If you are using WiMAX 2.1 (LTE) then un-commenting will allow 
+	#  If you are using WiMAX 2.1 (LTE) then un-commenting will allow
 	#  the module to handle SQN resyncronisation. Prior to calling the
 	#  module it is necessary to populate the following attributes
 	#  with the relevant keys:
@@ -782,6 +782,16 @@ session {
 #  Once we KNOW that the user has been authenticated, there are
 #  additional steps we can take.
 post-auth {
+	#
+	#  [CNIAP] Session Time Counters for Rate Limiting
+	#  These counters check if user has exceeded their allowed session time
+	#  Configure Max-Daily-Session, Max-Weekly-Session, or Max-Monthly-Session
+	#  in radcheck or radgroupcheck tables to enable per-user limits
+	#
+	dailycounter
+	weeklycounter
+	monthlycounter
+
 	#
 	#  If you need to have a State attribute, you can
 	#  add it here.  e.g. for later CoA-Request with

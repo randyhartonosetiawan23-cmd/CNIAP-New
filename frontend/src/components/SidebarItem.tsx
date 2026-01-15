@@ -94,7 +94,7 @@ export function SidebarItem({ item, isSidebarCollapsed, isMobile, toggleSidebar,
 
                     {/* Icon */}
                     <item.icon
-                        className={`w-[18px] h-[18px] transition-colors duration-200 shrink-0 ${isExactActive && !hasChildren ? "text-primary" : ""}`}
+                        className={`w-4.5 h-4.5 transition-colors duration-200 shrink-0 ${isExactActive && !hasChildren ? "text-primary" : ""}`}
                     />
 
                     {/* Label & Chevron */}

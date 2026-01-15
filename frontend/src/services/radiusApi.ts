@@ -100,3 +100,59 @@ export async function getRadiusStats() {
         total_bandwidth_today: number;
     }>("/radius/stats");
 }
+
+// ─── CoA (Change of Authorization) ───────────────────────────────────────────
+
+export interface CoABandwidthRequest {
+    username: string;
+    nas_ip?: string;
+    max_down_kbps: number;
+    max_up_kbps: number;
+}
+
+export interface CoAVlanRequest {
+    username: string;
+    nas_ip?: string;
+    vlan_id: number;
+}
+
+export interface CoAResponse {
+    success: boolean;
+    message: string;
+    nas_ip?: string;
+    request_id?: string;
+}
+
+/**
+ * Send CoA to change user bandwidth limit in real-time
+ * @param request - Bandwidth change parameters
+ */
+export async function changeBandwidth(request: CoABandwidthRequest): Promise<CoAResponse> {
+    return apiFetch<CoAResponse>("/coa/bandwidth", {
+        method: "POST",
+        body: JSON.stringify(request),
+    });
+}
+
+/**
+ * Send CoA to change user VLAN in real-time
+ * @param request - VLAN change parameters
+ */
+export async function changeVlan(request: CoAVlanRequest): Promise<CoAResponse> {
+    return apiFetch<CoAResponse>("/coa/vlan", {
+        method: "POST",
+        body: JSON.stringify(request),
+    });
+}
+
+/**
+ * Send disconnect request for a user (PoD - Packet of Disconnect)
+ * @param username - Target username
+ * @param nasIp - Optional NAS IP (auto-detected if not provided)
+ */
+export async function disconnectUser(username: string, nasIp?: string): Promise<CoAResponse> {
+    return apiFetch<CoAResponse>("/coa/disconnect", {
+        method: "POST",
+        body: JSON.stringify({ username, nas_ip: nasIp }),
+    });
+}

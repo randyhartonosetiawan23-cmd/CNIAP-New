@@ -2,17 +2,21 @@ import base64
 import io
 import secrets
 import uuid
+from datetime import datetime
+from typing import Any
 
 import qrcode
 from jinja2 import BaseLoader, Environment
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlmodel import delete
 from structlog import get_logger
 
 from app.domains.hotspot.models.hotspot_models import (
     HotspotVoucher,
     VoucherStatus,
     VoucherTemplate,
+    utcnow,
 )
 from app.domains.radius.models import RadCheck, RadReply
 
@@ -78,6 +82,16 @@ VOUCHER_TEMPLATE = """
 class VoucherService:
     def __init__(self):
         self.env = Environment(loader=BaseLoader(), autoescape=True)
+
+    # ------------------------------------------------------------------
+    # INTERNAL HELPERS
+    # ------------------------------------------------------------------
+    async def _delete_radius_credentials(
+        self, session: AsyncSession, code: str
+    ) -> None:
+        """Remove RADIUS credentials tied to a voucher code."""
+        await session.execute(delete(RadCheck).where(RadCheck.username == code))
+        await session.execute(delete(RadReply).where(RadReply.username == code))
 
     async def _generate_qr_base64_async(self, data: str) -> str:
         """Generate QR code in a separate thread to avoid blocking event loop."""
@@ -231,6 +245,172 @@ class VoucherService:
         await session.commit()
         logger.info("voucher.generate.success", batch_id=batch_id, count=count)
         return batch_id
+
+    # ------------------------------------------------------------------
+    # READ OPERATIONS
+    # ------------------------------------------------------------------
+    async def list_vouchers(
+        self,
+        session: AsyncSession,
+        *,
+        status: VoucherStatus | None = None,
+        batch_id: str | None = None,
+        template_id: int | None = None,
+        unused_only: bool = False,
+        search: str | None = None,
+        limit: int = 50,
+        offset: int = 0,
+    ) -> dict[str, Any]:
+        filters = []
+        if status:
+            filters.append(HotspotVoucher.status == status)
+        if batch_id:
+            filters.append(HotspotVoucher.batch_id == batch_id)
+        if template_id:
+            filters.append(HotspotVoucher.template_id == template_id)
+        if unused_only:
+            filters.append(HotspotVoucher.status == VoucherStatus.ACTIVE)
+            filters.append(HotspotVoucher.first_used_at.is_(None))
+        if search:
+            filters.append(HotspotVoucher.code.ilike(f"%{search}%"))
+
+        base_stmt = (
+            select(
+                HotspotVoucher,
+                VoucherTemplate.name.label("template_name"),
+                VoucherTemplate.session_timeout_minutes,
+                VoucherTemplate.max_down_kbps,
+            )
+            .join(VoucherTemplate, HotspotVoucher.template_id == VoucherTemplate.id)
+            .order_by(HotspotVoucher.created_at.desc())
+        )
+
+        if filters:
+            for f in filters:
+                base_stmt = base_stmt.where(f)
+
+        stmt = base_stmt.limit(limit).offset(offset)
+        result = await session.execute(stmt)
+        rows = result.all()
+
+        count_stmt = select(func.count()).select_from(HotspotVoucher)
+        if filters:
+            for f in filters:
+                count_stmt = count_stmt.where(f)
+        total = (await session.execute(count_stmt)).scalar_one_or_none() or 0
+
+        items = []
+        for voucher, template_name, duration_minutes, max_down_kbps in rows:
+            items.append(
+                {
+                    "id": voucher.id,
+                    "code": voucher.code,
+                    "status": voucher.status,
+                    "batch_id": voucher.batch_id,
+                    "template_id": voucher.template_id,
+                    "template_name": template_name,
+                    "plan_id": voucher.template_id,
+                    "duration_minutes": duration_minutes,
+                    "bandwidth_limit_mbps": round((max_down_kbps or 0) / 1024, 2),
+                    "is_used": voucher.status == VoucherStatus.USED,
+                    "used_at": voucher.first_used_at,
+                    "used_by": voucher.used_by_mac,
+                    "created_at": voucher.created_at,
+                    "expires_at": voucher.expires_at,
+                    "first_used_at": voucher.first_used_at,
+                    "used_by_mac": voucher.used_by_mac,
+                }
+            )
+
+        return {"items": items, "total": total}
+
+    async def get_voucher(
+        self, session: AsyncSession, voucher_id: int
+    ) -> dict[str, Any] | None:
+        stmt = (
+            select(
+                HotspotVoucher,
+                VoucherTemplate.name.label("template_name"),
+                VoucherTemplate.session_timeout_minutes,
+                VoucherTemplate.max_down_kbps,
+            )
+            .join(VoucherTemplate, HotspotVoucher.template_id == VoucherTemplate.id)
+            .where(HotspotVoucher.id == voucher_id)
+        )
+        result = await session.execute(stmt)
+        row = result.first()
+        if not row:
+            return None
+
+        voucher, template_name, duration_minutes, max_down_kbps = row
+        return {
+            "id": voucher.id,
+            "code": voucher.code,
+            "status": voucher.status,
+            "batch_id": voucher.batch_id,
+            "template_id": voucher.template_id,
+            "template_name": template_name,
+            "plan_id": voucher.template_id,
+            "duration_minutes": duration_minutes,
+            "bandwidth_limit_mbps": round((max_down_kbps or 0) / 1024, 2),
+            "is_used": voucher.status == VoucherStatus.USED,
+            "used_at": voucher.first_used_at,
+            "used_by": voucher.used_by_mac,
+            "created_at": voucher.created_at,
+            "expires_at": voucher.expires_at,
+            "first_used_at": voucher.first_used_at,
+            "used_by_mac": voucher.used_by_mac,
+        }
+
+    # ------------------------------------------------------------------
+    # UPDATE / DELETE OPERATIONS
+    # ------------------------------------------------------------------
+    async def update_voucher(
+        self,
+        session: AsyncSession,
+        voucher_id: int,
+        *,
+        status: VoucherStatus | None = None,
+        expires_at: datetime | None = None,
+        used_by_mac: str | None = None,
+    ) -> HotspotVoucher:
+        voucher = await session.get(HotspotVoucher, voucher_id)
+        if not voucher:
+            raise ValueError("Voucher not found")
+
+        if status:
+            voucher.status = status
+            if status == VoucherStatus.VOID:
+                await self._delete_radius_credentials(session, voucher.code)
+
+            if status == VoucherStatus.USED and voucher.first_used_at is None:
+                voucher.first_used_at = utcnow()
+
+        if expires_at is not None:
+            voucher.expires_at = expires_at
+
+        if used_by_mac is not None:
+            voucher.used_by_mac = used_by_mac
+
+        session.add(voucher)
+        await session.commit()
+        await session.refresh(voucher)
+        return voucher
+
+    async def void_voucher(
+        self, session: AsyncSession, voucher_id: int
+    ) -> HotspotVoucher:
+        voucher = await session.get(HotspotVoucher, voucher_id)
+        if not voucher:
+            raise ValueError("Voucher not found")
+
+        voucher.status = VoucherStatus.VOID
+        await self._delete_radius_credentials(session, voucher.code)
+
+        session.add(voucher)
+        await session.commit()
+        await session.refresh(voucher)
+        return voucher
 
     async def get_batch_pdf(self, session: AsyncSession, batch_id: str) -> bytes:
         """

@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, Palette } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { GlassCard } from './GlassCard';
 import { Badge } from './badge';
 

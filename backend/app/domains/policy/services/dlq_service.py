@@ -5,7 +5,7 @@ Handles failed messages that couldn't be processed by engines:
 - Captures failed policy updates
 - Stores for manual review
 - Provides retry mechanism
-- Alerts on repeated failures
+- [H05-FIX] Alerts on repeated failures via Prometheus metrics
 
 Standards:
 - RabbitMQ DLQ best practices
@@ -20,6 +20,15 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 from structlog import get_logger
+
+# [H05-FIX] Import Prometheus metrics
+from app.domains.policy.services.metrics import (
+    record_dlq_acknowledged,
+    record_dlq_max_retries,
+    record_dlq_message,
+    record_dlq_retry,
+    update_dlq_current,
+)
 
 logger = get_logger("policy.dlq")
 
@@ -85,6 +94,10 @@ class DeadLetterStorage:
             for msg in sorted_msgs[: len(sorted_msgs) - self._max_messages]:
                 del self._messages[msg.id]
 
+        # [H05-FIX] Record Prometheus metrics
+        record_dlq_message(message.original_queue, message.failure_reason.value)
+        self._update_current_metrics()
+
         logger.warning(
             "policy.dlq.message_added",
             message_id=message.id,
@@ -120,6 +133,8 @@ class DeadLetterStorage:
         """Remove a message from DLQ (after successful retry or manual ack)."""
         if message_id in self._messages:
             del self._messages[message_id]
+            # [H05-FIX] Update current metrics
+            self._update_current_metrics()
             logger.info("policy.dlq.message_removed", message_id=message_id)
             return True
         return False
@@ -132,7 +147,15 @@ class DeadLetterStorage:
             message.last_failed_at = datetime.now(UTC)
             if message.retry_count >= message.max_retries:
                 message.can_retry = False
+                # [H05-FIX] Record max retries exceeded metric
+                record_dlq_max_retries(message.original_queue)
         return message
+
+    def _update_current_metrics(self) -> None:
+        """[H05-FIX] Update current message count metrics."""
+        counts = self.count_by_queue()
+        for queue, count in counts.items():
+            update_dlq_current(queue, count)
 
     def count(self) -> int:
         """Get total count of dead letters."""
@@ -243,6 +266,9 @@ class DeadLetterQueueService:
             # Remove from DLQ on success
             self.storage.remove(message_id)
 
+            # [H05-FIX] Record successful retry metric
+            record_dlq_retry(message.original_queue, success=True)
+
             logger.info(
                 "policy.dlq.retry_success",
                 message_id=message_id,
@@ -256,6 +282,9 @@ class DeadLetterQueueService:
         except Exception as e:
             # Update retry count
             self.storage.update_retry(message_id)
+
+            # [H05-FIX] Record failed retry metric
+            record_dlq_retry(message.original_queue, success=False)
 
             logger.exception(
                 "policy.dlq.retry_failed",
@@ -274,7 +303,11 @@ class DeadLetterQueueService:
 
         Use when the message is no longer relevant.
         """
-        return self.storage.remove(message_id)
+        result = self.storage.remove(message_id)
+        if result:
+            # [H05-FIX] Record acknowledged metric
+            record_dlq_acknowledged()
+        return result
 
     def get_stats(self) -> dict[str, Any]:
         """Get DLQ statistics."""

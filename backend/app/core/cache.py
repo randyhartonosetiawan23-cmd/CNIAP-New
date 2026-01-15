@@ -1,4 +1,6 @@
 import json
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from typing import Any
 
 import redis.asyncio as redis
@@ -59,7 +61,11 @@ class Cache:
 
                 sentinel = Sentinel(
                     sentinel_nodes,
-                    password=settings.REDIS_PASSWORD.get_secret_value() if settings.REDIS_PASSWORD else None,
+                    password=(
+                        settings.REDIS_PASSWORD.get_secret_value()
+                        if settings.REDIS_PASSWORD
+                        else None
+                    ),
                     socket_timeout=pool_timeout,
                     **pool_config,
                 )
@@ -189,6 +195,144 @@ class Cache:
                 "cache.clear_pattern.failed", pattern=pattern, error=str(e)
             )
             return 0
+
+    # ==========================================================================
+    # [C02-FIX] DISTRIBUTED LOCKING FOR MULTI-INSTANCE DEPLOYMENTS
+    # ==========================================================================
+
+    async def acquire_lock(
+        self,
+        lock_name: str,
+        ttl: int = 300,
+        blocking: bool = False,
+        blocking_timeout: float = 10.0,
+    ) -> bool:
+        """
+        [CRITICAL] Acquire a distributed lock using Redis SETNX.
+
+        This prevents duplicate execution of scheduled tasks across multiple
+        worker instances in a Kubernetes/Docker Swarm deployment.
+
+        Args:
+            lock_name: Unique lock identifier (e.g., "lock:scheduled_backup")
+            ttl: Lock expiration in seconds (prevents deadlock if holder dies)
+            blocking: If True, retry until lock acquired or timeout
+            blocking_timeout: Max seconds to wait for lock if blocking=True
+
+        Returns:
+            bool: True if lock acquired, False otherwise
+
+        Example:
+            if await cache.acquire_lock("lock:daily_backup", ttl=600):
+                try:
+                    await run_backup()
+                finally:
+                    await cache.release_lock("lock:daily_backup")
+        """
+        if not self.redis:
+            logger.warning("cache.lock.no_redis", lock_name=lock_name)
+            return True  # Fail-open for single-instance deployments
+
+        import asyncio
+        import time
+
+        lock_key = f"distributed_lock:{lock_name}"
+        lock_value = f"{settings.PROJECT_NAME}:{time.time()}"
+
+        try:
+            if blocking:
+                deadline = time.monotonic() + blocking_timeout
+                while time.monotonic() < deadline:
+                    acquired = await self.redis.set(
+                        lock_key, lock_value, nx=True, ex=ttl
+                    )
+                    if acquired:
+                        logger.debug(
+                            "cache.lock.acquired",
+                            lock_name=lock_name,
+                            ttl=ttl,
+                        )
+                        return True
+                    await asyncio.sleep(0.1)  # Retry every 100ms
+                logger.warning(
+                    "cache.lock.timeout",
+                    lock_name=lock_name,
+                    timeout=blocking_timeout,
+                )
+                return False
+            else:
+                acquired = await self.redis.set(lock_key, lock_value, nx=True, ex=ttl)
+                if acquired:
+                    logger.debug("cache.lock.acquired", lock_name=lock_name, ttl=ttl)
+                    return True
+                logger.debug("cache.lock.already_held", lock_name=lock_name)
+                return False
+
+        except RedisError as e:
+            logger.exception(
+                "cache.lock.acquire_failed", lock_name=lock_name, error=str(e)
+            )
+            return False
+
+    async def release_lock(self, lock_name: str) -> bool:
+        """
+        [CRITICAL] Release a distributed lock.
+
+        Args:
+            lock_name: Lock identifier to release
+
+        Returns:
+            bool: True if released successfully
+        """
+        if not self.redis:
+            return True
+
+        lock_key = f"distributed_lock:{lock_name}"
+        try:
+            result = await self.redis.delete(lock_key)
+            logger.debug("cache.lock.released", lock_name=lock_name, deleted=result)
+            return bool(result)
+        except RedisError as e:
+            logger.exception(
+                "cache.lock.release_failed", lock_name=lock_name, error=str(e)
+            )
+            return False
+
+    @asynccontextmanager
+    async def distributed_lock(
+        self,
+        lock_name: str,
+        ttl: int = 300,
+        blocking: bool = True,
+        blocking_timeout: float = 10.0,
+    ) -> AsyncIterator[bool]:
+        """
+        [CRITICAL] Context manager for distributed locking.
+
+        Ensures lock is released even if task fails.
+
+        Args:
+            lock_name: Unique lock identifier
+            ttl: Lock expiration in seconds
+            blocking: If True, wait for lock
+            blocking_timeout: Max wait time
+
+        Yields:
+            bool: True if lock was acquired
+
+        Example:
+            async with cache.distributed_lock("scheduled_backup", ttl=600) as acquired:
+                if acquired:
+                    await run_backup()
+                else:
+                    logger.info("Another instance is running the backup")
+        """
+        acquired = await self.acquire_lock(lock_name, ttl, blocking, blocking_timeout)
+        try:
+            yield acquired
+        finally:
+            if acquired:
+                await self.release_lock(lock_name)
 
 
 # [PERF] Global cache instance

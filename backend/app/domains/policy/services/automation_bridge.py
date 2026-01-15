@@ -25,7 +25,7 @@ from app.core.messaging import get_publisher
 from app.domains.automation.services.nornir_service import get_nornir_service
 from app.domains.policy.models.policy import PolicyMode, PolicyRule
 from app.domains.policy.services.vendor_templates import get_template
-from app.domains.topology.models.nas import NAS
+from app.domains.radius.models import Nas as NAS
 
 if TYPE_CHECKING:
     pass

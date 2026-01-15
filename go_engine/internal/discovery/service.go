@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 	"net"
+	"os"
+	"strings"
 	"time"
 
 	g "github.com/gosnmp/gosnmp"
@@ -20,23 +22,77 @@ type DiscoveredDevice struct {
 	DiscoveredAt time.Time
 }
 
+// DiscoveryConfig holds configurable discovery parameters
+// [M01-FIX] Made subnet configurable via environment variable
+type DiscoveryConfig struct {
+	Subnets   []string      // Multiple subnets to scan
+	Community string        // SNMP community string
+	Timeout   time.Duration // SNMP timeout
+	Retries   int           // SNMP retries
+}
+
 type Service struct {
 	ScanInterval time.Duration
-	Subnet       string
-	Community    string
+	Config       DiscoveryConfig
 	devices      []DiscoveredDevice
 }
 
+// NewService creates a new discovery service with configurable subnets
+// [M01-FIX] Now reads subnets from DISCOVERY_SUBNETS env var (comma-separated)
 func NewService(interval time.Duration) *Service {
+	// Default configuration
+	config := DiscoveryConfig{
+		Subnets:   []string{"192.168.1.0/24"},
+		Community: "public",
+		Timeout:   2 * time.Second,
+		Retries:   1,
+	}
+
+	// [M01-FIX] Read subnets from environment variable
+	if envSubnets := os.Getenv("DISCOVERY_SUBNETS"); envSubnets != "" {
+		subnets := strings.Split(envSubnets, ",")
+		var validSubnets []string
+		for _, subnet := range subnets {
+			subnet = strings.TrimSpace(subnet)
+			if _, _, err := net.ParseCIDR(subnet); err == nil {
+				validSubnets = append(validSubnets, subnet)
+			} else {
+				log.Warn().Str("subnet", subnet).Msg("Invalid subnet in DISCOVERY_SUBNETS, skipping")
+			}
+		}
+		if len(validSubnets) > 0 {
+			config.Subnets = validSubnets
+		}
+	}
+
+	// Read community from environment
+	if envCommunity := os.Getenv("DISCOVERY_SNMP_COMMUNITY"); envCommunity != "" {
+		config.Community = envCommunity
+	}
+
 	return &Service{
 		ScanInterval: interval,
-		Subnet:       "192.168.1.0/24", // Default, can be configured
-		Community:    "public",         // Default SNMP community
+		Config:       config,
 	}
 }
 
+// SetSubnets allows dynamic subnet configuration
+// [M01-FIX] Added method for runtime subnet configuration
+func (s *Service) SetSubnets(subnets []string) error {
+	var validSubnets []string
+	for _, subnet := range subnets {
+		if _, _, err := net.ParseCIDR(subnet); err != nil {
+			return fmt.Errorf("invalid subnet: %s", subnet)
+		}
+		validSubnets = append(validSubnets, subnet)
+	}
+	s.Config.Subnets = validSubnets
+	log.Info().Strs("subnets", validSubnets).Msg("Discovery subnets updated")
+	return nil
+}
+
 func (s *Service) Start(ctx context.Context) error {
-	log.Info().Msg("Device Discovery Service started")
+	log.Info().Strs("subnets", s.Config.Subnets).Msg("Device Discovery Service started")
 
 	ticker := time.NewTicker(s.ScanInterval)
 	defer ticker.Stop()
@@ -52,48 +108,52 @@ func (s *Service) Start(ctx context.Context) error {
 }
 
 func (s *Service) scanNetwork() {
-	log.Debug().Str("subnet", s.Subnet).Msg("Starting network scan...")
+	// [M01-FIX] Scan all configured subnets
+	var allDiscovered []DiscoveredDevice
 
-	// Parse subnet
-	_, ipnet, err := net.ParseCIDR(s.Subnet)
-	if err != nil {
-		log.Error().Err(err).Str("subnet", s.Subnet).Msg("Invalid subnet")
-		return
-	}
+	for _, subnet := range s.Config.Subnets {
+		log.Debug().Str("subnet", subnet).Msg("Starting network scan...")
 
-	// Get all IPs in subnet
-	var discovered []DiscoveredDevice
-	for ip := ipnet.IP.Mask(ipnet.Mask); ipnet.Contains(ip); incrementIP(ip) {
-		target := ip.String()
-
-		// Skip network and broadcast addresses
-		if target == ipnet.IP.String() {
+		// Parse subnet
+		_, ipnet, err := net.ParseCIDR(subnet)
+		if err != nil {
+			log.Error().Err(err).Str("subnet", subnet).Msg("Invalid subnet")
 			continue
 		}
 
-		// Try SNMP query
-		device := s.probeSNMP(target)
-		if device != nil {
-			discovered = append(discovered, *device)
-			log.Info().
-				Str("ip", target).
-				Str("name", device.SysName).
-				Msg("Discovered device")
+		// Get all IPs in subnet
+		for ip := ipnet.IP.Mask(ipnet.Mask); ipnet.Contains(ip); incrementIP(ip) {
+			target := ip.String()
+
+			// Skip network and broadcast addresses
+			if target == ipnet.IP.String() {
+				continue
+			}
+
+			// Try SNMP query
+			device := s.probeSNMP(target)
+			if device != nil {
+				allDiscovered = append(allDiscovered, *device)
+				log.Info().
+					Str("ip", target).
+					Str("name", device.SysName).
+					Msg("Discovered device")
+			}
 		}
 	}
 
-	s.devices = discovered
-	log.Info().Int("count", len(discovered)).Msg("Network scan completed")
+	s.devices = allDiscovered
+	log.Info().Int("count", len(allDiscovered)).Msg("Network scan completed")
 }
 
 func (s *Service) probeSNMP(ip string) *DiscoveredDevice {
 	snmp := &g.GoSNMP{
 		Target:    ip,
 		Port:      161,
-		Community: s.Community,
+		Community: s.Config.Community,
 		Version:   g.Version2c,
-		Timeout:   time.Duration(1) * time.Second,
-		Retries:   1,
+		Timeout:   s.Config.Timeout,
+		Retries:   s.Config.Retries,
 	}
 
 	err := snmp.Connect()

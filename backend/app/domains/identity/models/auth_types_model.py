@@ -172,6 +172,14 @@ class Permission(str, Enum):
     INFRA_BACKUP = "infra:backup"  # [CRITICAL] Trigger DB backup/restore
     INFRA_LOGS = "infra:logs"  # View infrastructure logs
 
+    # =========================
+    # 17. SECURITY OPERATIONS (SOC)
+    # =========================
+    SECURITY_READ = "security:read"  # View security alerts, spoofing detection
+    SECURITY_WRITE = (
+        "security:write"  # [CRITICAL] Trigger security scans, block entities
+    )
+
 
 # ==============================================================================
 #  HELPER COLLECTIONS (Fast Lookup)

@@ -1,0 +1,305 @@
+"""
+Analytics Aggregation Service - Hourly/Daily Data Summarization
+
+Responsibilities:
+- Aggregate hourly bandwidth usage
+- Calculate session statistics
+- Identify top talkers
+- Generate time-series data for charts
+"""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime, timedelta
+
+from sqlalchemy import and_, func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+from structlog import get_logger
+
+from app.domains.radius.models import RadAcct
+
+logger = get_logger("service.analytics.aggregation")
+
+
+class AggregationService:
+    """Analytics data aggregation service."""
+
+    async def aggregate_hourly(
+        self, session: AsyncSession, start: datetime, end: datetime
+    ) -> dict[str, int]:
+        """
+        Aggregate accounting data for the specified hour.
+
+        Args:
+            session: Database session
+            start: Hour start time (e.g. 2024-01-01 10:00:00)
+            end: Hour end time (e.g. 2024-01-01 11:00:00)
+
+        Returns:
+            Statistics dict
+        """
+        logger.info(
+            "analytics.aggregate_hourly.start",
+            start=start.isoformat(),
+            end=end.isoformat(),
+        )
+
+        # Aggregate bandwidth by user
+        bandwidth_by_user = await self._aggregate_bandwidth_by_user(session, start, end)
+
+        # Count sessions
+        session_count = await self._count_sessions(session, start, end)
+
+        # Get unique users
+        unique_users = await self._count_unique_users(session, start, end)
+
+        # Identify top talkers
+        top_talkers = await self._get_top_talkers(session, start, end, limit=10)
+
+        logger.info(
+            "analytics.aggregate_hourly.completed",
+            sessions=session_count,
+            unique_users=unique_users,
+            top_talkers_count=len(top_talkers),
+        )
+
+        return {
+            "period_start": start.isoformat(),
+            "period_end": end.isoformat(),
+            "session_count": session_count,
+            "unique_users": unique_users,
+            "total_bandwidth": sum(u["total_bytes"] for u in bandwidth_by_user),
+            "top_talkers": top_talkers,
+        }
+
+    async def _aggregate_bandwidth_by_user(
+        self, session: AsyncSession, start: datetime, end: datetime
+    ) -> list[dict[str, object]]:
+        """
+        Aggregate total bandwidth per user in the time range.
+
+        Returns:
+            List of {username, input_bytes, output_bytes, total_bytes}
+        """
+        stmt = (
+            select(
+                RadAcct.username,
+                func.sum(RadAcct.acctinputoctets).label("input_bytes"),
+                func.sum(RadAcct.acctoutputoctets).label("output_bytes"),
+                (
+                    func.sum(RadAcct.acctinputoctets)
+                    + func.sum(RadAcct.acctoutputoctets)
+                ).label("total_bytes"),
+            )
+            .where(
+                and_(
+                    RadAcct.acctstarttime >= start,
+                    RadAcct.acctstarttime < end,
+                )
+            )
+            .group_by(RadAcct.username)
+        )
+
+        result = await session.execute(stmt)
+        rows = result.all()
+
+        return [
+            {
+                "username": row[0],
+                "input_bytes": row[1] or 0,
+                "output_bytes": row[2] or 0,
+                "total_bytes": row[3] or 0,
+            }
+            for row in rows
+        ]
+
+    async def _count_sessions(
+        self, session: AsyncSession, start: datetime, end: datetime
+    ) -> int:
+        """Count total sessions started in time range."""
+        stmt = select(func.count(RadAcct.radacctid)).where(
+            and_(
+                RadAcct.acctstarttime >= start,
+                RadAcct.acctstarttime < end,
+            )
+        )
+
+        result = await session.execute(stmt)
+        return result.scalar() or 0
+
+    async def _count_unique_users(
+        self, session: AsyncSession, start: datetime, end: datetime
+    ) -> int:
+        """Count unique users with sessions in time range."""
+        stmt = select(func.count(func.distinct(RadAcct.username))).where(
+            and_(
+                RadAcct.acctstarttime >= start,
+                RadAcct.acctstarttime < end,
+            )
+        )
+
+        result = await session.execute(stmt)
+        return result.scalar() or 0
+
+    async def _get_top_talkers(
+        self, session: AsyncSession, start: datetime, end: datetime, limit: int = 10
+    ) -> list[dict[str, object]]:
+        """
+        Get top N users by bandwidth consumption.
+
+        Returns:
+            List of {username, total_bytes, rank}
+        """
+        stmt = (
+            select(
+                RadAcct.username,
+                (
+                    func.sum(RadAcct.acctinputoctets)
+                    + func.sum(RadAcct.acctoutputoctets)
+                ).label("total_bytes"),
+            )
+            .where(
+                and_(
+                    RadAcct.acctstarttime >= start,
+                    RadAcct.acctstarttime < end,
+                )
+            )
+            .group_by(RadAcct.username)
+            .order_by(
+                func.sum(RadAcct.acctinputoctets + RadAcct.acctoutputoctets).desc()
+            )
+            .limit(limit)
+        )
+
+        result = await session.execute(stmt)
+        rows = result.all()
+
+        return [
+            {"rank": idx + 1, "username": row[0], "total_bytes": row[1] or 0}
+            for idx, row in enumerate(rows)
+        ]
+
+    async def get_hourly_stats(
+        self, session: AsyncSession, hours: int = 24
+    ) -> list[dict[str, object]]:
+        """
+        Get aggregated stats for the last N hours.
+
+        Args:
+            session: Database session
+            hours: Number of hours to look back
+
+        Returns:
+            List of hourly stats
+        """
+        now = datetime.now(UTC)
+        stats = []
+
+        for i in range(hours):
+            hour_end = now - timedelta(hours=i)
+            hour_end = hour_end.replace(minute=0, second=0, microsecond=0)
+            hour_start = hour_end - timedelta(hours=1)
+
+            hourly_data = await self.aggregate_hourly(session, hour_start, hour_end)
+            stats.append(hourly_data)
+
+        return stats
+
+    async def get_daily_summary(
+        self, session: AsyncSession, target_date: datetime | None = None
+    ) -> dict[str, object]:
+        """
+        Get daily summary statistics.
+
+        Args:
+            session: Database session
+            target_date: Date to summarize (defaults to today)
+
+        Returns:
+            Summary dict
+        """
+        if target_date is None:
+            target_date = datetime.now(UTC)
+
+        day_start = target_date.replace(hour=0, minute=0, second=0, microsecond=0)
+        day_end = day_start + timedelta(days=1)
+
+        logger.info(
+            "analytics.daily_summary.start",
+            date=day_start.date().isoformat(),
+        )
+
+        # Total sessions
+        total_sessions = await self._count_sessions(session, day_start, day_end)
+
+        # Total unique users
+        total_users = await self._count_unique_users(session, day_start, day_end)
+
+        # Total bandwidth
+        bandwidth_stmt = select(
+            func.sum(RadAcct.acctinputoctets + RadAcct.acctoutputoctets)
+        ).where(
+            and_(
+                RadAcct.acctstarttime >= day_start,
+                RadAcct.acctstarttime < day_end,
+            )
+        )
+        bandwidth_result = await session.execute(bandwidth_stmt)
+        total_bandwidth = bandwidth_result.scalar() or 0
+
+        # Average session time
+        time_stmt = select(func.avg(RadAcct.acctsessiontime)).where(
+            and_(
+                RadAcct.acctstarttime >= day_start,
+                RadAcct.acctstarttime < day_end,
+                RadAcct.acctstoptime.is_not(None),  # type: ignore[union-attr]
+            )
+        )
+        time_result = await session.execute(time_stmt)
+        avg_session_time = time_result.scalar() or 0
+
+        # Peak hour (hour with most sessions)
+        peak_hour_stmt = (
+            select(
+                func.date_trunc("hour", RadAcct.acctstarttime).label("hour"),
+                func.count(RadAcct.radacctid).label("session_count"),
+            )
+            .where(
+                and_(
+                    RadAcct.acctstarttime >= day_start,
+                    RadAcct.acctstarttime < day_end,
+                )
+            )
+            .group_by("hour")
+            .order_by(func.count(RadAcct.radacctid).desc())
+            .limit(1)
+        )
+        peak_result = await session.execute(peak_hour_stmt)
+        peak_row = peak_result.first()
+
+        peak_hour = None
+        peak_count = 0
+        if peak_row:
+            peak_hour = peak_row[0].hour if peak_row[0] else None
+            peak_count = peak_row[1]
+
+        logger.info(
+            "analytics.daily_summary.completed",
+            date=day_start.date().isoformat(),
+            sessions=total_sessions,
+            users=total_users,
+        )
+
+        return {
+            "date": day_start.date().isoformat(),
+            "total_sessions": total_sessions,
+            "unique_users": total_users,
+            "total_bandwidth_bytes": total_bandwidth,
+            "avg_session_time_seconds": int(avg_session_time),
+            "peak_hour": peak_hour,
+            "peak_sessions": peak_count,
+        }
+
+
+# Singleton instance
+aggregation_service = AggregationService()

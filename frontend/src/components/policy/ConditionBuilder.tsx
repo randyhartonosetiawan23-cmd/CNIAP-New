@@ -70,7 +70,7 @@ function ConditionRow({
 }) {
     return (
         <div className="flex items-center gap-2 p-3 rounded-lg bg-white/5 border border-white/10 group hover:border-white/20 transition-colors">
-            <GripVertical className="h-4 w-4 text-gray-500 cursor-grab flex-shrink-0" />
+            <GripVertical className="h-4 w-4 text-gray-500 cursor-grab shrink-0" />
 
             <select
                 value={condition.field}

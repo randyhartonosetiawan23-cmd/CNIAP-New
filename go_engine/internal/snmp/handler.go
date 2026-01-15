@@ -6,7 +6,6 @@
 
 // Package snmp - Handler for RabbitMQ SNMP requests
 
-//
 // Message Queue: go.snmp.requests
 // Result Queue: go.snmp.results (via Redis)
 //
@@ -36,6 +35,7 @@ type Handler struct {
 	defaultCommunity string
 	timeout          time.Duration
 	concurrency      int
+	clientFactory    func(cfg *ClientConfig) SNMPClient
 }
 
 // NewHandler creates a new SNMP handler
@@ -47,6 +47,9 @@ func NewHandler(community string, timeout time.Duration, concurrency int) *Handl
 		defaultCommunity: community,
 		timeout:          timeout,
 		concurrency:      concurrency,
+		clientFactory: func(cfg *ClientConfig) SNMPClient {
+			return NewClient(cfg)
+		},
 	}
 }
 
@@ -161,7 +164,7 @@ func (h *Handler) pollSingleTarget(ctx context.Context, target TargetSpec, actio
 		port = 161
 	}
 
-	client := NewClient(&ClientConfig{
+	client := h.clientFactory(&ClientConfig{
 		Community: community,
 		Version:   gosnmp.Version2c,
 		Timeout:   h.timeout,

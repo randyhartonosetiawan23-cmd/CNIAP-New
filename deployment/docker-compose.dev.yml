@@ -126,8 +126,8 @@ services:
       - "127.0.0.1:5672:5672"
       - "127.0.0.1:15672:15672"
     healthcheck:
-      # [FIX] Check PORT 5672 to ensure listener is active, not just the Erlang VM
-      test: ["CMD-SHELL", "rabbitmq-diagnostics -q ping && nc -z localhost 5672 || exit 1"]
+      # [FIX] Use stricter port connectivity check to ensure AMQP is fully ready
+      test: ["CMD-SHELL", "rabbitmq-diagnostics -q check_port_connectivity || exit 1"]
       interval: 10s
       timeout: 10s
       retries: 20
@@ -325,7 +325,7 @@ services:
       redis:
         condition: service_healthy
       zabbix-web:
-        condition: service_started
+        condition: service_healthy
     networks:
       - nms_network_dev
     # [HEALTHCHECK] Go Engine - HTTP health endpoint with API Key
@@ -444,7 +444,7 @@ services:
       PYTHONUNBUFFERED: "1"
     # [PERF] Optimized for dev: no --reload, limited workers
     # NOTE: Add --reload back when actively developing task functions
-    command: [ "taskiq", "worker", "app.core.taskiq_broker:broker", "app.tasks.generation", "--workers", "1", "--max-tasks-per-child", "100", "--no-configure-logging" ]
+    command: [ "taskiq", "worker", "app.core.taskiq_broker:broker", "app.tasks.generation", "app.tasks.automation_tasks", "app.tasks.maintenance_tasks", "app.tasks.privacy_cleanup_task", "--workers", "1", "--max-tasks-per-child", "100", "--no-configure-logging" ]
     depends_on:
       backend:
         condition: service_healthy

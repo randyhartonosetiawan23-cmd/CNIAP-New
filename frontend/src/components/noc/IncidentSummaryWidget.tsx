@@ -3,35 +3,35 @@
 
 /**
  * [NOC] Unified Incident Summary Widget
- * 
+ *
  * Aggregates and prioritizes incidents from:
  * - Zabbix (infrastructure monitoring)
  * - RADIUS (authentication failures)
  * - NetFlow (traffic anomalies)
- * 
+ *
  * Key Features:
  * - Severity-based prioritization
  * - Actionable quick actions
  * - Deep links to source systems
  */
 
-import { useState, useEffect, useCallback, useMemo } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { GlassCard } from '@/components/ui/GlassCard';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
-    AlertTriangle,
     AlertCircle,
-    Info,
-    ExternalLink,
+    AlertTriangle,
+    Bell,
     CheckCircle,
     Clock,
+    ExternalLink,
     Filter,
-    Bell,
-    Zap,
+    Info,
     Server,
-    Wifi,
     ShieldAlert,
+    Wifi,
+    Zap,
 } from 'lucide-react';
-import { GlassCard } from '@/components/ui/GlassCard';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 // Unified incident type from multiple sources
 export interface UnifiedIncident {
@@ -106,86 +106,6 @@ const SEVERITY_CONFIG = {
     },
 };
 
-// Mock data generator - in production, this fetches from /api/v1/noc/incidents
-function generateMockIncidents(): UnifiedIncident[] {
-    return [
-        {
-            id: 'zabbix-evt-1001',
-            source: 'zabbix',
-            severity: 'high',
-            title: 'High CPU Load on Core Switch',
-            description: 'CPU utilization has exceeded 95% for more than 5 minutes on sw-core-01.',
-            host: 'sw-core-01',
-            hostIp: '10.0.0.1',
-            timestamp: new Date(Date.now() - 180000).toISOString(),
-            duration: '3 min',
-            acknowledged: false,
-            externalLink: 'http://zabbix.local/tr_events.php?eventid=1001',
-            suggestedAction: {
-                label: 'View in Zabbix',
-                type: 'link',
-                href: 'http://zabbix.local/tr_events.php?eventid=1001',
-            },
-        },
-        {
-            id: 'radius-auth-2001',
-            source: 'radius',
-            severity: 'average',
-            title: 'Multiple Auth Failures from MAC',
-            description: '15 failed authentication attempts from AA:BB:CC:DD:EE:FF in the last 5 minutes.',
-            host: 'NAS-AP-Library',
-            hostIp: '10.10.5.20',
-            timestamp: new Date(Date.now() - 300000).toISOString(),
-            acknowledged: false,
-            suggestedAction: {
-                label: 'Block MAC',
-                type: 'action',
-            },
-        },
-        {
-            id: 'netflow-anom-3001',
-            source: 'netflow',
-            severity: 'warning',
-            title: 'Traffic Spike Detected',
-            description: 'Unusual outbound traffic (3.5x baseline) from subnet 10.20.0.0/24.',
-            timestamp: new Date(Date.now() - 600000).toISOString(),
-            acknowledged: true,
-            externalLink: 'http://grafana.local/d/netflow?from=now-1h&to=now',
-            suggestedAction: {
-                label: 'View in Grafana',
-                type: 'link',
-                href: 'http://grafana.local/d/netflow?from=now-1h&to=now',
-            },
-        },
-        {
-            id: 'zabbix-evt-1002',
-            source: 'zabbix',
-            severity: 'disaster',
-            title: 'Link Down: Core to Distribution',
-            description: 'SNMP agent not reachable on sw-dist-02. Interface Gi0/1 is reported DOWN.',
-            host: 'sw-dist-02',
-            hostIp: '10.0.0.10',
-            timestamp: new Date(Date.now() - 60000).toISOString(),
-            duration: '1 min',
-            acknowledged: false,
-            externalLink: 'http://zabbix.local/tr_events.php?eventid=1002',
-        },
-        {
-            id: 'radius-quota-2002',
-            source: 'radius',
-            severity: 'info',
-            title: 'User Quota 90% Reached',
-            description: 'User john.doe@campus.edu has used 90% of their monthly data quota.',
-            timestamp: new Date(Date.now() - 1800000).toISOString(),
-            acknowledged: false,
-            suggestedAction: {
-                label: 'Notify User',
-                type: 'action',
-            },
-        },
-    ];
-}
-
 export function IncidentSummaryWidget({
     maxIncidents = 10,
     className = '',
@@ -196,11 +116,11 @@ export function IncidentSummaryWidget({
     const [loading, setLoading] = useState(true);
     const [filter, setFilter] = useState<'all' | 'unacknowledged'>('unacknowledged');
     const [sourceFilter, setSourceFilter] = useState<string | null>(null);
-    const [demoMode, setDemoMode] = useState(false);
+    const [noData, setNoData] = useState(false);
 
     const fetchIncidents = useCallback(async () => {
         try {
-            // Try to fetch from real API first
+            // Fetch from real API
             const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
             const token = localStorage.getItem('access_token');
 
@@ -223,16 +143,17 @@ export function IncidentSummaryWidget({
                     externalLink: `/monitoring?eventid=${p.eventid}`,
                 }));
                 setIncidents(transformed.slice(0, maxIncidents));
-                setDemoMode(false);
+                setNoData(transformed.length === 0);
             } else {
                 throw new Error('API unavailable');
             }
-        } catch {
-            // Fallback to mock data if API is unavailable
-            console.log('[IncidentSummaryWidget] Using demo data - Zabbix API unavailable');
-            const mockData = generateMockIncidents();
-            setIncidents(mockData.slice(0, maxIncidents));
-            setDemoMode(true);
+        } catch (err) {
+            // Set empty state when API is unavailable
+            if (process.env.NODE_ENV === 'development') {
+                console.debug('[IncidentSummaryWidget] Zabbix API unavailable:', err);
+            }
+            setIncidents([]);
+            setNoData(true);
         } finally {
             setLoading(false);
         }
@@ -300,23 +221,39 @@ export function IncidentSummaryWidget({
         );
     }
 
+    if (noData && incidents.length === 0) {
+        return (
+            <GlassCard className={`p-6 ${className}`}>
+                <div className="flex items-center gap-3 mb-4">
+                    <div className="p-2 rounded-lg bg-linear-to-br from-red-500/20 to-orange-500/20 border border-red-500/30">
+                        <Zap className="w-5 h-5 text-red-400" />
+                    </div>
+                    <div>
+                        <h3 className="text-lg font-bold text-white">Unified Incidents</h3>
+                        <p className="text-xs text-gray-500">Aggregated from Zabbix, RADIUS, NetFlow</p>
+                    </div>
+                </div>
+                <div className="flex flex-col items-center justify-center h-48 border border-white/5 rounded-lg bg-white/2">
+                    <AlertTriangle className="w-8 h-8 text-gray-500 mb-2 opacity-30" />
+                    <p className="text-sm text-gray-500">No incident data available</p>
+                    <p className="text-xs text-gray-600 mt-1">Zabbix integration may be initializing</p>
+                </div>
+            </GlassCard>
+        );
+    }
+
     return (
         <GlassCard className={`flex flex-col h-full ${className}`}>
             {/* Header */}
             <div className="p-4 border-b border-white/5">
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                        <div className="p-2 rounded-lg bg-gradient-to-br from-red-500/20 to-orange-500/20 border border-red-500/30">
+                        <div className="p-2 rounded-lg bg-linear-to-br from-red-500/20 to-orange-500/20 border border-red-500/30">
                             <Zap className="w-5 h-5 text-red-400" />
                         </div>
                         <div>
-                            <h3 className="text-lg font-bold text-white flex items-center gap-2">
+                            <h3 className="text-lg font-bold text-white">
                                 Unified Incidents
-                                {demoMode && (
-                                    <span className="px-2 py-0.5 text-[10px] font-medium text-purple-400 bg-purple-500/10 rounded border border-purple-500/30">
-                                        DEMO
-                                    </span>
-                                )}
                             </h3>
                             <p className="text-xs text-gray-500">Aggregated from Zabbix, RADIUS, NetFlow</p>
                         </div>
@@ -402,7 +339,7 @@ export function IncidentSummaryWidget({
                                     animate={{ opacity: 1, x: 0 }}
                                     exit={{ opacity: 0, x: 20 }}
                                     transition={{ delay: idx * 0.03 }}
-                                    className={`group p-3 rounded-xl border transition-all ${config.border} ${config.bg} hover:bg-white/[0.03]`}
+                                    className={`group p-3 rounded-xl border transition-all ${config.border} ${config.bg} hover:bg-white/3`}
                                 >
                                     <div className="flex items-start gap-3">
                                         {/* Severity Icon */}

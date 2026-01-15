@@ -61,6 +61,8 @@ class AuthEventType(str, Enum):
     CAPTIVE_BYPASS = "captive_bypass"
     REGISTER = "register"  # Guest self-registration
     VOUCHER_LOGIN = "voucher_login"
+    SYSTEM = "system"  # System events (ZTP, Maintenance)
+    DISCOVERY = "discovery"  # SNMP Discovery events
 
 
 class VoucherStatus(str, Enum):
@@ -555,6 +557,12 @@ class HotspotVoucher(SQLModel, table=True):
     __table_args__ = (
         Index("ix_hotspot_voucher_code", "code", unique=True),
         Index("ix_hotspot_voucher_batch", "batch_id"),
+        Index(
+            "ix_hotspot_voucher_status_template_created",
+            "status",
+            "template_id",
+            "created_at",
+        ),
     )
 
     id: int | None = Field(default=None, primary_key=True)

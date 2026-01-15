@@ -1,9 +1,10 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { MetricCard } from "@/components/ui/MetricCard";
-import { Wifi } from "lucide-react";
+import { Wifi, TrendingUp, Users } from "lucide-react";
 import { apiFetch } from "@/utils/api";
+import type { EnterpriseWidgetProps, OperationalState } from "@/types/widget-enterprise";
+import { EnterpriseWidgetWrapper } from "@/components/dashboard/core/EnterpriseWidgetWrapper";
 
 interface SessionCounts {
     active_sessions: number;
@@ -11,49 +12,71 @@ interface SessionCounts {
     unique_users_today: number;
 }
 
-import type { EnterpriseWidgetProps } from "@/types/widget-enterprise";
+export default function SessionWidget({ definition, context, onInteraction }: EnterpriseWidgetProps) {
+    const [data, setData] = useState<SessionCounts | null>(null);
+    const [state, setState] = useState<OperationalState>('LOADING');
+    const [lastUpdated, setLastUpdated] = useState<Date | undefined>(undefined);
 
-export default function SessionWidget(_props: EnterpriseWidgetProps) {
-    const [data, setData] = useState<SessionCounts>({
-        active_sessions: 0,
-        today_sessions: 0,
-        unique_users_today: 0
-    });
-    const [isLoading, setIsLoading] = useState(true);
+    const fetchData = async () => {
+        try {
+            // Correct endpoint matched with backend/app/domains/radius/router.py
+            const res = await apiFetch<SessionCounts>("/radius/sessions/count");
+            setData(res);
+            setLastUpdated(new Date());
+            setState('ACTIVE');
+        } catch (err) {
+            console.error("Failed to fetch session counts:", err);
+            setState('ERROR');
+        }
+    };
 
     useEffect(() => {
-        const fetchData = async () => {
-            try {
-                // Correct endpoint matched with backend/app/domains/radius/router.py
-                const res = await apiFetch<SessionCounts>("/radius/sessions/count");
-                setData(res);
-            } catch (err) {
-                console.error("Failed to fetch session counts:", err);
-            } finally {
-                setIsLoading(false);
-            }
-        };
         fetchData();
         const interval = setInterval(fetchData, 30000); // 30s refresh
         return () => clearInterval(interval);
     }, []);
 
-    if (isLoading) {
-        return (
-            <div className="h-full w-full bg-surface/50 animate-pulse rounded-xl" />
-        );
-    }
-
     return (
-        <MetricCard
-            title="Active Sessions"
-            value={data.active_sessions.toLocaleString()}
-            icon={<Wifi className="w-5 h-5 text-primary" />}
-            trend={{
-                value: data.unique_users_today,
-                label: "users today",
-                isPositive: true
-            }}
-        />
+        <EnterpriseWidgetWrapper
+            state={state}
+            title={definition.title || "Active Sessions"}
+            lastUpdated={lastUpdated}
+            onRetry={fetchData}
+            headerAction={
+                <div className="p-1.5 rounded-md bg-sky-500/10 text-sky-400">
+                    <Wifi className="w-4 h-4" />
+                </div>
+            }
+        >
+            {data && (
+                <div className="flex flex-col justify-between h-full pt-1 pb-2">
+                    <div className="flex items-baseline gap-2">
+                        <span className="text-4xl font-bold tracking-tight text-foreground">
+                            {data.active_sessions.toLocaleString()}
+                        </span>
+                        <span className="text-sm font-medium text-muted-foreground uppercase">
+                            Sessions
+                        </span>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4 mt-4">
+                        <div className="flex flex-col gap-1 p-3 rounded-lg bg-surface-highlight/30 border border-white/5">
+                            <span className="text-[10px] text-muted-foreground uppercase font-semibold">Unique Users</span>
+                            <div className="flex items-center gap-2 text-sky-400">
+                                <Users className="w-3.5 h-3.5" />
+                                <span className="text-lg font-bold">{data.unique_users_today}</span>
+                            </div>
+                        </div>
+                        <div className="flex flex-col gap-1 p-3 rounded-lg bg-surface-highlight/30 border border-white/5">
+                            <span className="text-[10px] text-muted-foreground uppercase font-semibold">Total Today</span>
+                            <div className="flex items-center gap-2 text-emerald-400">
+                                <TrendingUp className="w-3.5 h-3.5" />
+                                <span className="text-lg font-bold">{data.today_sessions.toLocaleString()}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
+        </EnterpriseWidgetWrapper>
     );
 }

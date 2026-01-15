@@ -28,7 +28,7 @@ keywords = [
 authors = [
     { name = "Randy Hartono Setiawan", email = "randyhartonosetiawan23@mhs.politala.ac.id" }
 ]
-requires-python = ">=3.13.11"
+requires-python = ">=3.13.11,<3.14"
 
 # ============================================================================
 # RUNTIME DEPENDENCIES (Control Plane - Must be stable)
@@ -116,7 +116,7 @@ dependencies = [
     # =========================================================================
     # GROUP 12: CORE UTILITIES
     # =========================================================================
-    "typing-extensions>=4.15.0",       # Backported typing features
+    "pytz>=2025.2",                    # Timezone handling
     "dnspython>=2.8.0",
     "weasyprint>=67.0",
     # =========================================================================
@@ -131,10 +131,11 @@ dependencies = [
     "pillow>=12.1.0",                  # Image processing
     "pynacl>=1.6.2",                   # Crypto
     "ruamel-yaml>=0.19.1",             # YAML parser
-    "ruamel-yaml>=0.19.1",             # YAML parser
-    # "psutil>=7.0.0",                   # REDUNDANT: Handled by Zabbix Agent
     "anyio>=4.12.1",                   # Async IO (Pinned by user request)
     "pathspec>=1.0.1",                 # Gitignore matching (Pinned by user request)
+    "polars>=1.37.1",                  # Data analysis (Promoted to core for Reasoning Engine)
+    "scikit-learn>=1.8.0",             # Machine learning (Required for Anomaly Service)
+    "numpy>=2.4.1",                    # Numerical computing
 ]
 
 # ============================================================================
@@ -146,10 +147,7 @@ dependencies = [
 # Analytics / ML - isolated, heavy, offline/batch processing
 # Used for: Anomaly Detection, Traffic Profiling, Predictive Forecasting
 analytics = [
-    "numpy>=2.4.0",                    # Numerical computing
-    "polars>=1.36.1",                  # Data analysis (Rust-based, high-perf)
     "pyarrow>=14.0.0",                 # Arrow columnar format (zero-copy)
-    "scikit-learn>=1.6.0",             # Machine learning (Polars-compatible)
     "scipy>=1.16.3",                   # Scientific computing
     "joblib>=1.5.3",                   # Parallel processing
     "statsmodels>=0.14.0",             # Time-series (ARIMA/SARIMAX)
@@ -330,11 +328,11 @@ warn_required_dynamic_aliases = false
 module = ["alembic.*", "sqlalchemy.*", "sqlmodel.*"]
 ignore_errors = true
 
-# --- Application: gradual typing ---
+# --- Application: gradual typing (Strict Mode 2026) ---
 [[tool.mypy.overrides]]
 module = ["app.*"]
-disallow_untyped_defs = false
-check_untyped_defs = false
+disallow_untyped_defs = true
+check_untyped_defs = true
 disable_error_code = [
     "prop-decorator",  # Pydantic computed_field
     "empty-body",      # Abstract methods

@@ -4,8 +4,8 @@ import { GlassCard } from "@/components/ui/GlassCard";
 import { Tabs, TabPanel } from "@/components/ui/Tabs";
 import { InfoTooltip } from "@/components/ui/tooltip";
 import { useAuth } from "@/context/AuthContext";
-import type { Session } from "@/services/authService";
-import { authService } from "@/services/authService";
+import { authApi } from "@/services/authApi";
+import type { Session } from "@/services/authApi";
 import { format } from "date-fns";
 import { Globe, History, Key, Shield, Smartphone, Trash2, User } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -35,7 +35,7 @@ export default function ProfilePage() {
     const fetchSessions = async () => {
         try {
             setLoadingSessions(true);
-            const data = await authService.getSessions();
+            const data = await authApi.getSessions();
             setSessions(data.sessions);
         } catch {
             // Error handling handled by global interceptor usually, or add toast here
@@ -61,7 +61,7 @@ export default function ProfilePage() {
 
         try {
             setIsChangingPassword(true);
-            await authService.changePassword(currentPassword, newPassword);
+            await authApi.changePassword(currentPassword, newPassword);
             setPasswordSuccess("Password changed successfully");
             setCurrentPassword("");
             setNewPassword("");
@@ -76,7 +76,7 @@ export default function ProfilePage() {
     const handleRevokeSession = async (sessionId: number) => {
         if (!confirm("Are you sure you want to revoke this session?")) return;
         try {
-            await authService.revokeSession(sessionId);
+            await authApi.revokeSession(sessionId);
             fetchSessions();
         } catch (err) {
             console.error(err);
@@ -101,7 +101,7 @@ export default function ProfilePage() {
         try {
             setIsSubmittingMfa(true);
             setMfaError("");
-            const data = await authService.setupMfa();
+            const data = await authApi.setupMfa();
             setMfaData(data);
             setIsMfaSetupMode(true);
         } catch (err: unknown) {
@@ -115,7 +115,7 @@ export default function ProfilePage() {
         try {
             setIsSubmittingMfa(true);
             setMfaError("");
-            await authService.verifyMfa(mfaOtp);
+            await authApi.verifyMfa(mfaOtp);
             await validateSession(); // Refresh user state (mfa_enabled)
             setIsMfaSetupMode(false);
             setMfaData(null);
@@ -131,7 +131,7 @@ export default function ProfilePage() {
     const handleDisableMfa = async () => {
         try {
             setIsSubmittingMfa(true);
-            await authService.disableMfa(disableMfaPassword);
+            await authApi.disableMfa(disableMfaPassword);
             await validateSession(); // Refresh user state
             setIsMfaDisableMode(false);
             setDisableMfaPassword("");
@@ -148,7 +148,7 @@ export default function ProfilePage() {
         <div className="space-y-6">
             <div className="flex items-center justify-between">
                 <div>
-                    <h1 className="text-3xl font-bold bg-gradient-to-r from-primary-400 to-primary-200 bg-clip-text text-transparent flex items-center gap-3">
+                    <h1 className="text-3xl font-bold bg-linear-to-r from-primary-400 to-primary-200 bg-clip-text text-transparent flex items-center gap-3">
                         <User className="w-8 h-8 text-primary-400" />
                         My Profile
                         <InfoTooltip

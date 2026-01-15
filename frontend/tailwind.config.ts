@@ -9,6 +9,29 @@ const config: Config = {
     darkMode: "class", // Valid for v4 via strategy
     theme: {
         extend: {
+            // Custom spacing values for enterprise dashboard layouts
+            spacing: {
+                "15": "3.75rem",    // 60px
+                "25": "6.25rem",    // 100px
+                "30": "7.5rem",     // 120px
+                "37.5": "9.375rem", // 150px
+                "50": "12.5rem",    // 200px
+                "62.5": "15.625rem",// 250px
+                "75": "18.75rem",   // 300px
+                "87.5": "21.875rem",// 350px
+                "100": "25rem",     // 400px
+                "112.5": "28.125rem",// 450px
+                "125": "31.25rem",  // 500px
+                "150": "37.5rem",   // 600px
+                "162.5": "40.625rem",// 650px
+                "175": "43.75rem",  // 700px
+                "200": "50rem",     // 800px
+            },
+            // Custom font sizes for dense UIs
+            fontSize: {
+                "2xs": ["0.625rem", { lineHeight: "0.875rem" }],  // 10px
+                "xs-plus": ["0.6875rem", { lineHeight: "1rem" }], // 11px
+            },
             colors: {
                 // Semantic Token Mapping (Linked to globals.css variables)
                 background: "var(--color-bg)",

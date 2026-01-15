@@ -1,0 +1,250 @@
+S310 Audit URL open for permitted schemes. Allowing use of `file:` or custom schemes is often unexpected.
+  --> ansible/inventory/cniap_inventory.py:40:19
+   |
+39 |     try:
+40 |         request = Request(url, headers=headers)
+   |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+41 |         with urlopen(request, timeout=30) as response:
+42 |             data = json.loads(response.read().decode())
+   |
+
+S310 Audit URL open for permitted schemes. Allowing use of `file:` or custom schemes is often unexpected.
+  --> ansible/inventory/cniap_inventory.py:41:14
+   |
+39 |     try:
+40 |         request = Request(url, headers=headers)
+41 |         with urlopen(request, timeout=30) as response:
+   |              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+42 |             data = json.loads(response.read().decode())
+43 |             return data if isinstance(data, list) else data.get("items", [])
+   |
+
+T201 `print` found
+  --> ansible/inventory/cniap_inventory.py:45:9
+   |
+43 |             return data if isinstance(data, list) else data.get("items", [])
+44 |     except HTTPError as e:
+45 |         print(f"HTTP Error: {e.code}", file=sys.stderr)
+   |         ^^^^^
+46 |         return []
+47 |     except URLError as e:
+   |
+help: Remove `print`
+
+T201 `print` found
+  --> ansible/inventory/cniap_inventory.py:48:9
+   |
+46 |         return []
+47 |     except URLError as e:
+48 |         print(f"URL Error: {e.reason}", file=sys.stderr)
+   |         ^^^^^
+49 |         return []
+   |
+help: Remove `print`
+
+E402 Module level import not at top of file
+  --> ansible/inventory/cniap_inventory.py:52:1
+   |
+52 | from typing import Any
+   | ^^^^^^^^^^^^^^^^^^^^^^
+   |
+
+T201 `print` found
+   --> ansible/inventory/cniap_inventory.py:149:9
+    |
+147 |     if args.list:
+148 |         inventory = build_inventory()
+149 |         print(json.dumps(inventory, indent=2))
+    |         ^^^^^
+150 |     elif args.host:
+151 |         hostvars = get_host(args.host)
+    |
+help: Remove `print`
+
+T201 `print` found
+   --> ansible/inventory/cniap_inventory.py:152:9
+    |
+150 |     elif args.host:
+151 |         hostvars = get_host(args.host)
+152 |         print(json.dumps(hostvars, indent=2))
+    |         ^^^^^
+153 |     else:
+154 |         parser.print_help()
+    |
+help: Remove `print`
+
+E402 Module level import not at top of file
+  --> tests/conftest.py:67:1
+   |
+65 | # Standard Imports
+66 | # ==============================================================================
+67 | from collections.abc import AsyncGenerator
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+68 | from typing import Any
+   |
+
+E402 Module level import not at top of file
+  --> tests/conftest.py:68:1
+   |
+66 | # ==============================================================================
+67 | from collections.abc import AsyncGenerator
+68 | from typing import Any
+   | ^^^^^^^^^^^^^^^^^^^^^^
+69 |
+70 | import pytest
+   |
+
+E402 Module level import not at top of file
+  --> tests/conftest.py:70:1
+   |
+68 | from typing import Any
+69 |
+70 | import pytest
+   | ^^^^^^^^^^^^^
+71 | import pytest_asyncio
+72 | from app.core.config import settings
+   |
+
+E402 Module level import not at top of file
+  --> tests/conftest.py:71:1
+   |
+70 | import pytest
+71 | import pytest_asyncio
+   | ^^^^^^^^^^^^^^^^^^^^^
+72 | from app.core.config import settings
+73 | from app.domains.identity.models.auth_types_model import Permission  # noqa: F401
+   |
+
+E402 Module level import not at top of file
+  --> tests/conftest.py:72:1
+   |
+70 | import pytest
+71 | import pytest_asyncio
+72 | from app.core.config import settings
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+73 | from app.domains.identity.models.auth_types_model import Permission  # noqa: F401
+74 | from app.domains.identity.models.role_model import AdminRole, Role
+   |
+
+E402 Module level import not at top of file
+  --> tests/conftest.py:73:1
+   |
+71 | import pytest_asyncio
+72 | from app.core.config import settings
+73 | from app.domains.identity.models.auth_types_model import Permission  # noqa: F401
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+74 | from app.domains.identity.models.role_model import AdminRole, Role
+75 | from app.domains.identity.models.session_model import AdminSession
+   |
+
+E402 Module level import not at top of file
+  --> tests/conftest.py:74:1
+   |
+72 | from app.core.config import settings
+73 | from app.domains.identity.models.auth_types_model import Permission  # noqa: F401
+74 | from app.domains.identity.models.role_model import AdminRole, Role
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+75 | from app.domains.identity.models.session_model import AdminSession
+76 | from app.domains.identity.models.user_model import AdminUser
+   |
+
+E402 Module level import not at top of file
+  --> tests/conftest.py:75:1
+   |
+73 | from app.domains.identity.models.auth_types_model import Permission  # noqa: F401
+74 | from app.domains.identity.models.role_model import AdminRole, Role
+75 | from app.domains.identity.models.session_model import AdminSession
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+76 | from app.domains.identity.models.user_model import AdminUser
+77 | from app.main import app
+   |
+
+E402 Module level import not at top of file
+  --> tests/conftest.py:76:1
+   |
+74 | from app.domains.identity.models.role_model import AdminRole, Role
+75 | from app.domains.identity.models.session_model import AdminSession
+76 | from app.domains.identity.models.user_model import AdminUser
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+77 | from app.main import app
+78 | from app.security.manager import get_password_hash
+   |
+
+E402 Module level import not at top of file
+  --> tests/conftest.py:77:1
+   |
+75 | from app.domains.identity.models.session_model import AdminSession
+76 | from app.domains.identity.models.user_model import AdminUser
+77 | from app.main import app
+   | ^^^^^^^^^^^^^^^^^^^^^^^^
+78 | from app.security.manager import get_password_hash
+79 | from httpx import ASGITransport, AsyncClient
+   |
+
+E402 Module level import not at top of file
+  --> tests/conftest.py:78:1
+   |
+76 | from app.domains.identity.models.user_model import AdminUser
+77 | from app.main import app
+78 | from app.security.manager import get_password_hash
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+79 | from httpx import ASGITransport, AsyncClient
+80 | from sqlalchemy import text
+   |
+
+E402 Module level import not at top of file
+  --> tests/conftest.py:79:1
+   |
+77 | from app.main import app
+78 | from app.security.manager import get_password_hash
+79 | from httpx import ASGITransport, AsyncClient
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+80 | from sqlalchemy import text
+81 | from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
+   |
+
+E402 Module level import not at top of file
+  --> tests/conftest.py:80:1
+   |
+78 | from app.security.manager import get_password_hash
+79 | from httpx import ASGITransport, AsyncClient
+80 | from sqlalchemy import text
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+81 | from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
+82 | from sqlalchemy.orm import sessionmaker
+   |
+
+E402 Module level import not at top of file
+  --> tests/conftest.py:81:1
+   |
+79 | from httpx import ASGITransport, AsyncClient
+80 | from sqlalchemy import text
+81 | from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+82 | from sqlalchemy.orm import sessionmaker
+83 | from sqlmodel import SQLModel
+   |
+
+E402 Module level import not at top of file
+  --> tests/conftest.py:82:1
+   |
+80 | from sqlalchemy import text
+81 | from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
+82 | from sqlalchemy.orm import sessionmaker
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+83 | from sqlmodel import SQLModel
+   |
+
+E402 Module level import not at top of file
+  --> tests/conftest.py:83:1
+   |
+81 | from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
+82 | from sqlalchemy.orm import sessionmaker
+83 | from sqlmodel import SQLModel
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+84 |
+85 | # ==============================================================================
+   |
+
+Found 23 errors.
+No fixes available (4 hidden fixes can be enabled with the `--unsafe-fixes` option).

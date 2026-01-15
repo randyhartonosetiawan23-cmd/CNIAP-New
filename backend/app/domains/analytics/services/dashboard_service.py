@@ -105,8 +105,34 @@ class DashboardService:
 
             # 6. Security Stats
             active_threats = 0
+            compliance_score = 100.0  # Start at 100, deduct for issues
+
             if security_data:
                 active_threats = security_data.active_threats
+                # Calculate compliance from risk score (inverse relationship)
+                # Risk score 0-100 where 0 is safe, 100 is critical
+                # Compliance: 100 - (risk_score * weight)
+                risk_score = getattr(security_data, "risk_score", 0)
+                compliance_score = max(0.0, 100.0 - (risk_score * 0.5))
+
+                # Additional deductions for critical issues
+                if critical_count > 0:
+                    compliance_score -= min(
+                        20, critical_count * 5
+                    )  # Max -20 for critical alerts
+                if active_threats > 0:
+                    compliance_score -= min(
+                        30, active_threats * 10
+                    )  # Max -30 for threats
+
+                compliance_score = max(0.0, compliance_score)
+
+            # 7. Traffic Stats - Calculate peak throughput
+            peak_throughput = "0 bps"
+            if analytics_data:
+                peak_bps = analytics_data.get("peak_bps", 0)
+                if peak_bps > 0:
+                    peak_throughput = self._format_bps(peak_bps)
 
             return {
                 "generated_at": datetime.now(UTC).isoformat(),
@@ -121,13 +147,13 @@ class DashboardService:
                 },
                 "security": {
                     "critical_alerts": critical_count,
-                    "compliance_score": 98.5,  # Placeholder until Policy Engine integration
+                    "compliance_score": round(compliance_score, 1),
                     "active_threats": active_threats,
                 },
                 "traffic": {
                     "avg_throughput": avg_throughput,
-                    "peak_throughput": "8.1 Gbps",  # Requires timeseries analysis
-                    "trend": "up",
+                    "peak_throughput": peak_throughput,
+                    "trend": self._calculate_traffic_trend(analytics_data),
                 },
             }
 
@@ -172,7 +198,26 @@ class DashboardService:
         layout: dict[str, Any] | None = None,
         is_default: bool = False,
     ) -> DashboardConfig:
-        """Create new dashboard."""
+        """
+        Create new dashboard.
+
+        [L01-FIX] Added duplicate name check before creation.
+        """
+        # [L01-FIX] Check for duplicate dashboard name for this user
+        existing_stmt = select(DashboardConfig).where(
+            DashboardConfig.user_id == user_id,
+            DashboardConfig.name == name,
+        )
+        existing = await session.execute(existing_stmt)
+        if existing.scalar_one_or_none():
+            logger.warning(
+                "dashboard.create.duplicate_name",
+                user_id=user_id,
+                name=name,
+            )
+            raise ValueError(
+                f"Dashboard with name '{name}' already exists for this user"
+            )
 
         # If set as default, unset others
         if is_default:
@@ -193,6 +238,13 @@ class DashboardService:
         session.add(db_obj)
         await session.commit()
         await session.refresh(db_obj)
+
+        logger.info(
+            "dashboard.created",
+            dashboard_id=db_obj.id,
+            user_id=user_id,
+            name=name,
+        )
         return db_obj
 
     async def update_dashboard(
@@ -289,17 +341,118 @@ class DashboardService:
         return result.scalar_one_or_none()
 
     async def get_security_summary(self, session: AsyncSession) -> dict[str, Any]:
-        """Get security summary for dashboard."""
-        # Basic implementation - returns placeholder data
-        # Future Integration: Fetch real-time security events from Rust Engine policy logs
-        # and FreeRADIUS authentication failure logs.
-        return {
-            "auth_failures_24h": 0,
-            "failure_rate_percent": 0.0,
-            "rogue_ap_count": 0,
-            "compliance_score": 98.5,
-            "threat_level": "LOW",
-        }
+        """
+        Get security summary for dashboard.
+
+        [INTEGRATION] Aggregates data from:
+        - AI Anomaly Service (threats, risk score)
+        - Auth failure logs
+        - Security alerts table
+        """
+        try:
+            from datetime import timedelta
+
+            from sqlalchemy import and_, func
+
+            from app.domains.analytics.models.analytics_meta_model import (
+                AnalyticsSecurityAlerts,
+            )
+            from app.domains.observability.models.audit_model import AuditLog
+
+            # 1. Get security posture from AI service
+            security_posture = await self._fetch_security_posture()
+            risk_score = 0
+            active_threats = 0
+            if security_posture:
+                risk_score = getattr(security_posture, "risk_score", 0)
+                active_threats = getattr(security_posture, "active_threats", 0)
+
+            # 2. Count auth failures in last 24h from audit log
+            cutoff_24h = datetime.now(UTC) - timedelta(hours=24)
+            auth_failure_stmt = (
+                select(func.count())
+                .select_from(AuditLog)
+                .where(
+                    and_(
+                        AuditLog.action.in_(
+                            ["LOGIN_FAILED", "MFA_FAILED", "AUTH_FAILED"]
+                        ),
+                        AuditLog.created_at >= cutoff_24h,
+                    )
+                )
+            )
+            auth_failures_result = await session.execute(auth_failure_stmt)
+            auth_failures_24h = auth_failures_result.scalar() or 0
+
+            # 3. Calculate failure rate
+            total_auth_stmt = (
+                select(func.count())
+                .select_from(AuditLog)
+                .where(
+                    and_(
+                        AuditLog.action.like("%LOGIN%"),
+                        AuditLog.created_at >= cutoff_24h,
+                    )
+                )
+            )
+            total_auth_result = await session.execute(total_auth_stmt)
+            total_auth_24h = total_auth_result.scalar() or 1  # Avoid division by zero
+            failure_rate = (auth_failures_24h / total_auth_24h) * 100
+
+            # 4. Count unacknowledged security alerts (rogue AP, anomalies)
+            rogue_ap_stmt = (
+                select(func.count())
+                .select_from(AnalyticsSecurityAlerts)
+                .where(
+                    and_(
+                        AnalyticsSecurityAlerts.alert_type == "rogue_ap",
+                        AnalyticsSecurityAlerts.is_acknowledged.is_(False),
+                    )
+                )
+            )
+            rogue_ap_result = await session.execute(rogue_ap_stmt)
+            rogue_ap_count = rogue_ap_result.scalar() or 0
+
+            # 5. Calculate compliance score
+            compliance_score = max(0.0, 100.0 - (risk_score * 0.5))
+            if auth_failures_24h > 10:
+                compliance_score -= min(10, auth_failures_24h / 10)
+            if rogue_ap_count > 0:
+                compliance_score -= min(15, rogue_ap_count * 5)
+            compliance_score = max(0.0, compliance_score)
+
+            # 6. Determine threat level
+            if risk_score >= 70 or active_threats >= 5:
+                threat_level = "CRITICAL"
+            elif risk_score >= 50 or active_threats >= 3:
+                threat_level = "HIGH"
+            elif risk_score >= 30 or active_threats >= 1:
+                threat_level = "MEDIUM"
+            else:
+                threat_level = "LOW"
+
+            return {
+                "auth_failures_24h": auth_failures_24h,
+                "failure_rate_percent": round(failure_rate, 2),
+                "rogue_ap_count": rogue_ap_count,
+                "compliance_score": round(compliance_score, 1),
+                "threat_level": threat_level,
+                "risk_score": risk_score,
+                "active_threats": active_threats,
+            }
+
+        except Exception as e:
+            logger.exception("security_summary.failed", error=str(e))
+            # Return safe defaults on error
+            return {
+                "auth_failures_24h": 0,
+                "failure_rate_percent": 0.0,
+                "rogue_ap_count": 0,
+                "compliance_score": 100.0,
+                "threat_level": "LOW",
+                "risk_score": 0,
+                "active_threats": 0,
+            }
 
     def _get_default_widgets(self) -> list[dict[str, Any]]:
         """Get default widget configuration for new dashboards."""
@@ -347,6 +500,30 @@ class DashboardService:
         elif bps >= 1_000:
             return f"{bps / 1_000:.1f} Kbps"
         return f"{bps:.0f} bps"
+
+    def _calculate_traffic_trend(self, analytics_data: dict | None) -> str:
+        """
+        Calculate traffic trend based on today vs yesterday.
+
+        Returns: 'up', 'down', or 'stable'
+        """
+        if not analytics_data:
+            return "stable"
+
+        today_bytes = analytics_data.get("today_bytes", 0)
+        yesterday_bytes = analytics_data.get("yesterday_bytes", 0)
+
+        if yesterday_bytes == 0:
+            return "stable"
+
+        # Calculate percentage change
+        change_pct = ((today_bytes - yesterday_bytes) / yesterday_bytes) * 100
+
+        if change_pct > 5:
+            return "up"
+        elif change_pct < -5:
+            return "down"
+        return "stable"
 
 
 dashboard_service = DashboardService()

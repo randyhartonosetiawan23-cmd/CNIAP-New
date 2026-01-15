@@ -1,16 +1,19 @@
 /* eslint-disable no-console */
-import { useCallback } from 'react';
-import { useRouter } from 'next/navigation';
 import { useToast } from '@/context/ToastContext';
 import type { WidgetAction } from '@/types/widget';
 import { apiFetch } from '@/utils/api';
+import { useRouter } from 'next/navigation';
+import { useCallback } from 'react';
 
 export const useWidgetAction = () => {
     const router = useRouter();
     const { showSuccess, showError } = useToast();
 
     const executeAction = useCallback(async (action: WidgetAction, context: Record<string, unknown> = {}) => {
-        console.log('Executing Action:', action, 'Context:', context);
+        // [DEBUG] Widget action execution - only in development
+        if (process.env.NODE_ENV === 'development') {
+            console.debug('[Widget Action]', action.action_type, context);
+        }
 
         try {
             switch (action.action_type) {

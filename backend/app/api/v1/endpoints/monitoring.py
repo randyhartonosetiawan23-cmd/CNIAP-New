@@ -295,3 +295,140 @@ async def get_monitoring_summary(
             "devices": device_summary,
         },
     }
+
+
+# =============================================================================
+# NETWORK CORRELATION ENDPOINTS
+# =============================================================================
+
+
+@router.get("/network/health", summary="Get Network Health Assessment")
+async def get_network_health(
+    current_user: CurrentUserDep,
+) -> dict[str, Any]:
+    """
+    Get comprehensive network health assessment.
+
+    Returns:
+        - Overall health status (healthy, degraded, critical)
+        - Health score (0-100)
+        - Active incident count
+        - Degraded services list
+        - Top issues with recommendations
+    """
+    from app.domains.observability.services.correlation_service import (
+        correlation_service,
+    )
+
+    health = await correlation_service.get_network_health()
+
+    return {
+        "status": "success",
+        "data": {
+            "status": health.status,
+            "score": health.score,
+            "active_incidents": health.active_incidents,
+            "critical_issues": health.critical_issues,
+            "degraded_services": health.degraded_services,
+            "recommendations": health.recommendations,
+            "last_updated": health.last_updated.isoformat(),
+        },
+    }
+
+
+@router.get("/network/correlations", summary="Get Correlated Events")
+async def get_correlated_events(
+    current_user: CurrentUserDep,
+    severity: str | None = None,
+    correlation_type: str | None = None,
+    include_resolved: bool = False,
+) -> dict[str, Any]:
+    """
+    Get correlated network events with actionable insights.
+
+    Correlations group related events from multiple sources:
+    - Zabbix infrastructure alerts
+    - FreeRADIUS authentication events
+    - Flow anomalies from Rust engine
+    - SNMP/CoA events from Go engine
+    """
+    from app.domains.observability.services.correlation_service import (
+        CorrelationSeverity,
+        CorrelationType,
+        correlation_service,
+    )
+
+    # Parse filters
+    sev = CorrelationSeverity(severity) if severity else None
+    ctype = CorrelationType(correlation_type) if correlation_type else None
+
+    events = await correlation_service.get_correlated_events(
+        severity=sev,
+        correlation_type=ctype,
+        include_resolved=include_resolved,
+    )
+
+    return {
+        "status": "success",
+        "data": [e.to_dict() for e in events],
+        "total": len(events),
+    }
+
+
+@router.post("/network/correlations/sync", summary="Sync with Zabbix")
+async def sync_correlations(
+    current_user: CurrentUserDep,
+) -> dict[str, Any]:
+    """
+    Trigger sync of Zabbix problems into correlation engine.
+
+    This ingests current Zabbix problems and runs correlation analysis.
+    """
+    from app.domains.observability.services.correlation_service import (
+        correlation_service,
+    )
+
+    events_synced = await correlation_service.sync_with_zabbix()
+    correlations = await correlation_service.correlate_events()
+
+    return {
+        "status": "success",
+        "message": f"Synced {events_synced} events, found {len(correlations)} correlations",
+        "correlations_found": len(correlations),
+    }
+
+
+@router.post(
+    "/network/correlations/{event_id}/acknowledge",
+    summary="Acknowledge Correlated Event",
+)
+async def acknowledge_correlation(
+    current_user: CurrentUserDep,
+    event_id: str,
+) -> dict[str, Any]:
+    """Acknowledge a correlated event group."""
+    from uuid import UUID
+
+    from app.domains.observability.services.correlation_service import (
+        correlation_service,
+    )
+
+    try:
+        uid = UUID(event_id)
+    except ValueError as err:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid event ID format",
+        ) from err
+
+    success = await correlation_service.acknowledge_event(
+        uid, by_user=current_user.email
+    )
+
+    if not success:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Correlated event not found",
+        )
+
+    return {"status": "success", "message": "Event acknowledged"}

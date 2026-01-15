@@ -33,7 +33,7 @@ export const HexStat = ({ label, value, subValue, status, className }: HexStatPr
                 animate={{ scale: 1, opacity: 1 }}
                 whileHover={{ scale: 1.05 }}
                 className={cn(
-                    "relative overflow-hidden rounded-2xl p-4 border bg-gradient-to-br shadow-xl backdrop-blur-sm transition-all duration-300",
+                    "relative overflow-hidden rounded-2xl p-4 border bg-linear-to-br shadow-xl backdrop-blur-sm transition-all duration-300",
                     statusColors[status],
                     statusBorder[status]
                 )}
@@ -45,7 +45,7 @@ export const HexStat = ({ label, value, subValue, status, className }: HexStatPr
                 }} />
 
                 {/* Content */}
-                <div className="relative z-10 flex flex-col items-center justify-center text-center h-full min-h-[100px]">
+                <div className="relative z-10 flex flex-col items-center justify-center text-center h-full min-h-25">
                     <h3 className="text-white/80 text-xs uppercase tracking-wider font-semibold mb-1">{label}</h3>
                     <div className="text-3xl font-bold text-white tracking-tight drop-shadow-md">
                         {value}

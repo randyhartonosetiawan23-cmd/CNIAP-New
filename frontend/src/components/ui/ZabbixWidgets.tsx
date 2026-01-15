@@ -181,7 +181,7 @@ export const ProblemStatusWidget = ({ problems, title = "Current Problems" }: Pr
                 </div>
             </div>
 
-            <div className="space-y-2 max-h-[300px] overflow-y-auto custom-scrollbar">
+            <div className="space-y-2 max-h-75 overflow-y-auto custom-scrollbar">
                 {sortedProblems.length === 0 ? (
                     <div className="text-center py-8" style={{ color: "var(--color-foreground-muted)" }}>
                         <p className="text-sm">✅ No active problems</p>

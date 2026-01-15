@@ -1,6 +1,6 @@
-import React from 'react';
 import { render, screen } from '@testing-library/react';
-import { vi } from 'vitest';
+import React from 'react';
+// vi is available globally with `globals: true` in vitest.config.ts
 
 // Mock components used in Dashboard
 vi.mock('@/components/features/dashboard/DashboardGrid', () => ({

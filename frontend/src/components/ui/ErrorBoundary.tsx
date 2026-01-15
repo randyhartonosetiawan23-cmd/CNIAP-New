@@ -70,7 +70,7 @@ export class ErrorBoundary extends Component<Props, State> {
       }
 
       return (
-        <div className="flex flex-col items-center justify-center min-h-[400px] p-8 bg-red-500/5 border border-red-500/20 rounded-2xl">
+        <div className="flex flex-col items-center justify-center min-h-100 p-8 bg-red-500/5 border border-red-500/20 rounded-2xl">
           <div className="p-4 rounded-full bg-red-500/10 mb-4">
             <AlertTriangle className="w-8 h-8 text-red-400" />
           </div>

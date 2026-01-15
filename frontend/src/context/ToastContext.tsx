@@ -165,7 +165,7 @@ function ToastItem({ toast, onDismiss }: { toast: Toast; onDismiss: () => void }
             role="alert"
             aria-live="polite"
         >
-            <Icon className="w-5 h-5 flex-shrink-0 mt-0.5" style={{ color }} />
+            <Icon className="w-5 h-5 shrink-0 mt-0.5" style={{ color }} />
             <div className="flex-1 min-w-0">
                 <p
                     className="font-semibold text-sm"
@@ -192,7 +192,7 @@ function ToastItem({ toast, onDismiss }: { toast: Toast; onDismiss: () => void }
             </div>
             <button
                 onClick={onDismiss}
-                className="p-1 rounded-lg hover:bg-white/10 transition-colors flex-shrink-0"
+                className="p-1 rounded-lg hover:bg-white/10 transition-colors shrink-0"
                 aria-label="Dismiss"
             >
                 <X className="w-4 h-4" style={{ color: "var(--color-foreground-muted)" }} />

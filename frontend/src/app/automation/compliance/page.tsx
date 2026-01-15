@@ -2,31 +2,31 @@
 
 /**
  * Compliance Dashboard Page
- * 
+ *
  * View compliance status, run checks, and manage golden configs.
  */
 
-import React, { useState, useEffect, useCallback } from 'react';
-import { PageContainer, PageHeader } from '@/components/ui/PageContainer';
-import { GlassCard } from '@/components/ui/GlassCard';
 import { GlassButton } from '@/components/ui/GlassButton';
+import { GlassCard } from '@/components/ui/GlassCard';
 import { MetricCard } from '@/components/ui/MetricCard';
 import { Modal } from '@/components/ui/Modal';
+import { PageContainer, PageHeader } from '@/components/ui/PageContainer';
 import { StatusBadge } from '@/components/ui/StatusBadge';
-import {
-    Shield,
-    AlertTriangle,
-    CheckCircle,
-    XCircle,
-    RefreshCw,
-    ChevronRight,
-    Settings,
-    Loader2,
-    Server,
-    Play,
-} from 'lucide-react';
 import { useToast } from '@/context/ToastContext';
 import { apiFetch } from '@/utils/api';
+import {
+    AlertTriangle,
+    CheckCircle,
+    ChevronRight,
+    Loader2,
+    Play,
+    RefreshCw,
+    Server,
+    Settings,
+    Shield,
+    XCircle,
+} from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
 
 // Types
 interface ComplianceRule {
@@ -74,64 +74,21 @@ const SEVERITY_COLORS: Record<string, string> = {
     info: 'bg-gray-500/20 text-gray-400 border-gray-500/30',
 };
 
-// Mock data for demo
-const MOCK_DEVICES: DeviceCompliance[] = [
-    {
-        device_id: 1,
-        device_name: 'core-sw-01',
-        vendor: 'cisco',
-        score: 85,
-        violations: [
-            { rule_id: 'CIS-CISCO-003', rule_name: 'Disable HTTP Server', severity: 'medium', description: 'HTTP server must be disabled', remediation: 'no ip http server' },
-        ],
-        checked_at: new Date().toISOString(),
-    },
-    {
-        device_id: 2,
-        device_name: 'dist-sw-01',
-        vendor: 'cisco',
-        score: 100,
-        violations: [],
-        checked_at: new Date().toISOString(),
-    },
-    {
-        device_id: 3,
-        device_name: 'access-sw-01',
-        vendor: 'cisco',
-        score: 70,
-        violations: [
-            { rule_id: 'CIS-CISCO-001', rule_name: 'Password Encryption', severity: 'high', description: 'Password encryption not enabled', remediation: 'service password-encryption' },
-            { rule_id: 'CIS-CISCO-004', rule_name: 'VTY Access Control', severity: 'high', description: 'VTY lines missing access-class', remediation: 'Configure access-class on VTY lines' },
-        ],
-        checked_at: new Date().toISOString(),
-    },
-    {
-        device_id: 4,
-        device_name: 'router-01',
-        vendor: 'juniper',
-        score: 90,
-        violations: [
-            { rule_id: 'CIS-JUNOS-002', rule_name: 'SSH Root Login', severity: 'high', description: 'SSH root login may be enabled', remediation: 'set system services ssh root-login deny' },
-        ],
-        checked_at: new Date().toISOString(),
-    },
-];
-
 export default function CompliancePage() {
     const [loading, setLoading] = useState(false);
-    const [devices, _setDevices] = useState<DeviceCompliance[]>(MOCK_DEVICES);
+    const [devices, setDevices] = useState<DeviceCompliance[]>([]);
     const [rules, setRules] = useState<ComplianceRule[]>([]);
-    const [summary, _setSummary] = useState<ComplianceSummary>({
-        total_devices: 4,
-        compliant_devices: 1,
-        non_compliant_devices: 3,
-        average_score: 86.25,
+    const [summary, setSummary] = useState<ComplianceSummary>({
+        total_devices: 0,
+        compliant_devices: 0,
+        non_compliant_devices: 0,
+        average_score: 0,
         critical_violations: 0,
-        high_violations: 3,
+        high_violations: 0,
     });
     const [selectedDevice, setSelectedDevice] = useState<DeviceCompliance | null>(null);
     const [isRulesOpen, setIsRulesOpen] = useState(false);
-    const { showSuccess } = useToast();
+    const { showSuccess, showError } = useToast();
 
     const fetchRules = useCallback(async () => {
         try {
@@ -142,11 +99,43 @@ export default function CompliancePage() {
         }
     }, []);
 
-    // Fetch rules on mount
+    const fetchDeviceCompliance = useCallback(async () => {
+        try {
+            setLoading(true);
+            const data = await apiFetch<{ devices: DeviceCompliance[]; summary: ComplianceSummary }>('/automation/compliance/status');
+            setDevices(data.devices || []);
+            if (data.summary) {
+                setSummary(data.summary);
+            } else if (data.devices && data.devices.length > 0) {
+                // Calculate summary from devices if not provided
+                const compliant = data.devices.filter(d => d.score >= 90).length;
+                const avgScore = data.devices.reduce((acc, d) => acc + d.score, 0) / data.devices.length;
+                const criticalViolations = data.devices.reduce((acc, d) =>
+                    acc + d.violations.filter(v => v.severity === 'critical').length, 0);
+                const highViolations = data.devices.reduce((acc, d) =>
+                    acc + d.violations.filter(v => v.severity === 'high').length, 0);
+                setSummary({
+                    total_devices: data.devices.length,
+                    compliant_devices: compliant,
+                    non_compliant_devices: data.devices.length - compliant,
+                    average_score: avgScore,
+                    critical_violations: criticalViolations,
+                    high_violations: highViolations,
+                });
+            }
+        } catch (err) {
+            showError('Error', 'Failed to load compliance data');
+            console.error('Failed to fetch compliance:', err);
+        } finally {
+            setLoading(false);
+        }
+    }, [showError]);
+
+    // Fetch data on mount
     useEffect(() => {
-        // eslint-disable-next-line
         fetchRules();
-    }, [fetchRules]);
+        fetchDeviceCompliance();
+    }, [fetchRules, fetchDeviceCompliance]);
 
     const runComplianceCheck = async () => {
         setLoading(true);

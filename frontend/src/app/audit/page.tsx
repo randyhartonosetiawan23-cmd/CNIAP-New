@@ -167,7 +167,7 @@ function AuditLogsTab() {
         <div className="space-y-4">
             {/* Filters */}
             <div className="flex flex-wrap items-center gap-4">
-                <div className="flex-1 min-w-[200px] max-w-md relative">
+                <div className="flex-1 min-w-50 max-w-md relative">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
                     <input
                         type="text"

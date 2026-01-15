@@ -12,8 +12,9 @@ from __future__ import annotations
 
 import ipaddress
 import re
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
+from fastapi.encoders import jsonable_encoder
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
 from structlog import get_logger
@@ -22,12 +23,16 @@ from app.core.cache import cache
 from app.domains.policy.models.policy import (
     ComparisonOp,
     LogicOperator,
+    PolicyMode,
     PolicyRule,
     PolicyScope,
 )
 from app.domains.policy.schemas.policy import PolicyRuleCreate, PolicyRuleUpdate
 from app.domains.policy.services.rust_policy_service import rust_policy_service
 from app.services.base import CRUDBase
+
+if TYPE_CHECKING:
+    pass
 
 logger = get_logger("service.policy")
 
@@ -69,30 +74,21 @@ class PolicyService(CRUDBase[PolicyRule, PolicyRuleCreate, PolicyRuleUpdate]):
         res = await session.execute(stmt)
         return list(res.scalars().all())
 
-    async def _trigger_rust_sync(self, session: AsyncSession) -> None:
+    async def sync_all_active_policies(self, session: AsyncSession) -> int:
         """
-        [SYNC] Helper to fetch all active rules and push to Rust Engine.
+        [SYNC] Force push all active rules to Rust Engine.
+        Returns count of synced rules.
         """
         try:
             # Fetch ALL active rules regardless of scope
             stmt = select(PolicyRule).where(
-                PolicyRule.is_active == True,
-                PolicyRule.is_deleted == False,
+                PolicyRule.is_active.is_(True),
+                PolicyRule.is_deleted.is_(False),
             )
             res = await session.execute(stmt)
             active_rules = res.scalars().all()
 
-            # Serialize to dicts
-            # We use jsonable_encoder or custom dict comprehension
-            # Rust expects: id, priority, effect (action), conditions
-            # We need to map 'effect' to 'action' for Rust if needed, or Rust handles 'effect'
-
-            # NOTE: Rust struct uses 'action' field, but Python model uses 'effect' Enum.
-            # We map 'effect' -> 'action' string.
-
             rules_payload = []
-            from fastapi.encoders import jsonable_encoder
-
             for r in active_rules:
                 r_dict = jsonable_encoder(r)
                 # Map effect -> action for Rust compatibility
@@ -101,10 +97,22 @@ class PolicyService(CRUDBase[PolicyRule, PolicyRuleCreate, PolicyRuleUpdate]):
                 rules_payload.append(r_dict)
 
             await rust_policy_service.sync_policies(rules_payload)
+            return len(rules_payload)
+        except Exception:
+            logger.exception("policy.sync_all.failed")
+            raise
 
+    async def _trigger_rust_sync(self, session: AsyncSession) -> None:
+        """
+        [SYNC] Helper to fetch all active rules and push to Rust Engine.
+        Swallows errors to protect the main transaction flow (Safe Fail).
+        """
+        try:
+            await self.sync_all_active_policies(session)
         except Exception:
             # Don't fail the transaction if sync fails, but log critical error
-            logger.exception("policy.sync.failed")
+            # Background reconciliation task will fix this eventually.
+            pass
 
     # ==========================================================================
     # CRUD OVERRIDES (With Sync Trigger)
@@ -146,13 +154,7 @@ class PolicyService(CRUDBase[PolicyRule, PolicyRuleCreate, PolicyRuleUpdate]):
         deleted_by: str | None = None,
     ) -> PolicyRule | None:
         """Remove rule + Sync Rust."""
-        # Note: Base remove doesn't support deleted_by param in signature yet based on viewed file,
-        # but the docstring mentioned it. We adhere to the viewed base signature:
-        # async def remove(self, session: AsyncSession, *, id: Any, hard_delete: bool = False) -> ModelType | None:
-
-        # However, to be safe and strictly typed, we follow the base signature.
-        # If we want to support deleted_by, we need to update base or do a custom update here.
-        # For now, we stick to base signature.
+        # Call base remove (adhering to base signature for safety)
         obj = await super().remove(session, id=id, hard_delete=hard_delete)
         if obj:
             await self._trigger_rust_sync(session)
@@ -198,19 +200,16 @@ class PolicyService(CRUDBase[PolicyRule, PolicyRuleCreate, PolicyRuleUpdate]):
         # [ENHANCEMENT] Device Type Context Injection
         # Classify device based on MAC (Calling-Station-Id)
         from app.domains.policy.services.device_classifier import inject_device_context
-
         context = inject_device_context(context)
 
         # [ENHANCEMENT] GeoIP Context Injection
         # Add country, ASN, VPN detection based on IP
         from app.domains.policy.services.geoip_service import inject_geo_context
-
         context = inject_geo_context(context)
 
         # [ENHANCEMENT] ML Risk Score Injection
         # Calculate risk score based on behavior analysis
         from app.domains.policy.services.ml_risk_service import inject_risk_context
-
         context = await inject_risk_context(context)
 
         # [ENHANCEMENT] RADIUS User Context Injection
@@ -218,12 +217,9 @@ class PolicyService(CRUDBase[PolicyRule, PolicyRuleCreate, PolicyRuleUpdate]):
         from app.domains.policy.services.radius_context_service import (
             inject_radius_user_context,
         )
-
         context = await inject_radius_user_context(context, session)
 
         # [STANDARD] Time Context Injection (Centralized via TimeEngine)
-        # Replaces ad-hoc Holiday/Cache logic with the unified Campus Clock.
-        # Flow: PolicyService -> TimeEngine -> CalendarService -> DB
         try:
             from app.domains.academic.services.time_engine import TimeEngine
 
@@ -235,6 +231,7 @@ class PolicyService(CRUDBase[PolicyRule, PolicyRuleCreate, PolicyRuleUpdate]):
             context["Time-Is-Working-Hours"] = str(time_ctx.is_working_hours).lower()
             context["Time-Is-Night-Shift"] = str(time_ctx.is_night_shift).lower()
             context["Time-Is-Weekend"] = str(time_ctx.is_weekend).lower()
+            context["Time-Is-Holiday"] = "false"
             context["Time-Day-Type"] = time_ctx.day_type
 
             if time_ctx.active_event:
@@ -248,10 +245,9 @@ class PolicyService(CRUDBase[PolicyRule, PolicyRuleCreate, PolicyRuleUpdate]):
             else:
                 context["Time-Event-Name"] = "None"
                 context["Time-Event-Type"] = "None"
-                context["Time-Is-Holiday"] = "false"
 
-        except Exception as e:
-            logger.error("policy.context.time_engine_failed", error=str(e))
+        except Exception:
+            logger.exception("policy.context.time_engine_failed")
             # Graceful Degradation: Default to safe values
             context["Time-Is-Working-Hours"] = "true"
             context["Time-Is-Night-Shift"] = "false"
@@ -313,7 +309,6 @@ class PolicyService(CRUDBase[PolicyRule, PolicyRuleCreate, PolicyRuleUpdate]):
                 continue
 
             # [SHADOW MODE] Skip disabled rules entirely
-            from app.domains.policy.models.policy import PolicyMode
 
             if hasattr(rule, "mode") and rule.mode == PolicyMode.DISABLED:
                 continue

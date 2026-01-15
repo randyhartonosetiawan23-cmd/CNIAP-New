@@ -134,6 +134,11 @@ class Settings(BaseSettings):
         """Check if environment is production."""
         return self.ENVIRONMENT == "production"
 
+    @property
+    def is_test(self) -> bool:
+        """Check if environment is testing."""
+        return self.ENVIRONMENT == "testing"
+
     # ------------------------------------------------------------------
     # 3. DATABASE (PostgreSQL / TimescaleDB)
     # ------------------------------------------------------------------
@@ -738,7 +743,7 @@ class Settings(BaseSettings):
     RADIUS_ALERT_WEBHOOK_URL: str | None = None  # Optional webhook endpoint
 
     # Scheduler config
-    ENABLE_SCHEDULER: bool = False
+    ENABLE_SCHEDULER: bool = True
 
     # NOTE: is_dev and is_prod properties defined above at lines 127-134
 
@@ -746,9 +751,60 @@ class Settings(BaseSettings):
     # 16. AI/ML ENGINE INTEGRATION (Rust Engine)
     # ======================================================================
 
-    # [INTEGRATION] Rust Engine API Endpoint
+    # [INTEGRATION] Rust & Go Engine API Endpoint
     # Used for offloading heavy ML computation (Holt-Winters, Forecasting)
+    # and low-level networking (Go)
+    GO_ENGINE_URL: str = "http://go_engine:8091"
     RUST_ENGINE_URL: str = "http://rust_engine:8090"
+
+    # ======================================================================
+    # 17. PAYMENT GATEWAY INTEGRATION (Billing Module)
+    # ======================================================================
+
+    # [MIDTRANS] Indonesian Payment Gateway
+    # Get keys from: https://dashboard.midtrans.com/
+    MIDTRANS_SERVER_KEY: str | None = None  # Secret key (server-to-server)
+    MIDTRANS_CLIENT_KEY: str | None = None  # Public key (frontend)
+    MIDTRANS_MERCHANT_ID: str | None = None  # Merchant ID
+    MIDTRANS_IS_PRODUCTION: bool = False  # True for live transactions
+
+    # [XENDIT] Indonesia/SEA Payment Gateway
+    # Get keys from: https://dashboard.xendit.co/
+    XENDIT_API_KEY: str | None = None  # Secret API key
+    XENDIT_WEBHOOK_TOKEN: str | None = None  # Callback verification token
+    XENDIT_IS_PRODUCTION: bool = False  # True for live transactions
+
+    # [PAYMENT] General payment settings
+    PAYMENT_DEFAULT_CURRENCY: str = "IDR"
+    PAYMENT_DEFAULT_EXPIRY_HOURS: int = 24  # Transaction expiry
+    PAYMENT_CALLBACK_URL: str | None = None  # Webhook callback base URL
+
+    # ======================================================================
+    # 18. LDAP/ACTIVE DIRECTORY INTEGRATION (Academic Sync)
+    # ======================================================================
+
+    # [LDAP] Server Configuration
+    LDAP_SERVER_URL: str | None = None  # ldap://ad.example.com or ldaps://...
+    LDAP_BIND_DN: str | None = None  # cn=service,dc=example,dc=com
+    LDAP_BIND_PASSWORD: SecretStr | None = None
+    LDAP_BASE_DN: str = "dc=example,dc=com"
+
+    # [LDAP] SSL/TLS Settings
+    LDAP_USE_SSL: bool = True
+    LDAP_USE_STARTTLS: bool = False
+    LDAP_CA_CERT_FILE: str | None = None
+    LDAP_VALIDATE_CERT: bool = True
+
+    # [LDAP] Search Configuration
+    LDAP_USER_SEARCH_BASE: str | None = None  # ou=Users,dc=example,dc=com
+    LDAP_GROUP_SEARCH_BASE: str | None = None  # ou=Groups,dc=example,dc=com
+    LDAP_USER_FILTER: str = "(objectClass=person)"
+    LDAP_GROUP_FILTER: str = "(objectClass=group)"
+
+    # [LDAP] Sync Settings
+    LDAP_SYNC_ENABLED: bool = False
+    LDAP_SYNC_INTERVAL_MINUTES: int = 60  # Sync every hour
+    LDAP_SYNC_CREATE_RADIUS_USER: bool = True  # Auto-create RADIUS users
 
     # ------------------------------------------------------------------
     # VALIDATORS (Logic Guardrails)

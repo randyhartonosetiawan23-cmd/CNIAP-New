@@ -46,7 +46,7 @@ function MetricCardComponent({
 }: MetricCardProps) {
     // Memoize computed values
     const cardClassName = useMemo(() =>
-        `p-5 flex flex-col justify-between h-full min-h-[160px] cursor-pointer transition-all ${status !== 'normal' ? STATUS_BG[status] : ''}`,
+        `p-5 flex flex-col justify-between h-full min-h-40 cursor-pointer transition-all ${status !== 'normal' ? STATUS_BG[status] : ''}`,
         [status]
     );
 
@@ -86,7 +86,7 @@ function MetricCardComponent({
             <div className="mt-4">
                 <p className="text-sm font-medium text-foreground-muted">{title}</p>
                 <div className="flex items-baseline gap-1 mt-1">
-                    <h3 className="text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-white to-white/70">
+                    <h3 className="text-3xl font-bold bg-clip-text text-transparent bg-linear-to-r from-white to-white/70">
                         {value}
                     </h3>
                     {unit && <span className="text-sm text-foreground-muted font-medium">{unit}</span>}
