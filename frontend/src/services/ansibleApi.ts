@@ -2,7 +2,7 @@ import { apiFetch } from '@/utils/api';
 
 export interface PlaybookRunRequest {
     playbook: string;
-    extra_vars?: Record<string, any>;
+    extra_vars?: Record<string, unknown>;
     limit?: string;
     tags?: string[];
     check_mode?: boolean;
@@ -12,7 +12,7 @@ export interface JobResponse {
     job_id: string;
     status: string;
     message: string;
-    data?: any;
+    data?: unknown;
 }
 
 export const ansibleApi = {

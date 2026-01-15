@@ -1,4 +1,4 @@
- 
+
 'use client';
 
 /**
@@ -256,7 +256,7 @@ export default function AnalyticsPage() {
                             <span className="text-gradient-primary">Analytics Dashboard</span>
                         </h1>
                         <p className="text-gray-400 mt-1">
-                            CNIAP – Campus Network Intelligence & Automation Platform
+                            CNIAP – Campus Network Intelligence &amp; Automation Platform
                         </p>
                     </div>
                     <button

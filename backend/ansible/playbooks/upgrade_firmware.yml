@@ -35,7 +35,7 @@
         - name: Get current version
           cisco.ios.ios_command:
             commands:
-              - show version | include Version
+              - "show version | include Version"
           register: current_version
         
         - name: Display current version
@@ -50,7 +50,7 @@
         - name: Check available flash space
           cisco.ios.ios_command:
             commands:
-              - show flash: | include bytes
+              - "show flash: | include bytes"
           register: flash_space
         
         - name: Verify sufficient space (1GB minimum)
@@ -137,7 +137,7 @@
         - name: Verify new version
           cisco.ios.ios_command:
             commands:
-              - show version | include Version
+              - "show version | include Version"
           register: new_version
         
         - name: Assert correct version

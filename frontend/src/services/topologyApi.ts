@@ -58,8 +58,8 @@ export const topologyService = {
     /**
      * Get Dashboard Stats (Location based)
      */
-    getLocationDashboard: async (): Promise<any> => {
-        return apiFetch<any>("/topology/locations/dashboard");
+    getLocationDashboard: async (): Promise<unknown> => {
+        return apiFetch<unknown>("/topology/locations/dashboard");
     },
 
     /**

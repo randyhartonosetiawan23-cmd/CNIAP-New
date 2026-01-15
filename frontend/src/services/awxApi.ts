@@ -34,7 +34,7 @@ export const awxApi = {
     },
 
     // Job Trigger
-    launchJob: async (templateId: number, extraVars: Record<string, any> = {}, limit?: string) => {
+    launchJob: async (templateId: number, extraVars: Record<string, unknown> = {}, limit?: string) => {
         return apiFetch<AWXJobLaunch>('/awx/jobs/trigger', {
             method: 'POST',
             body: JSON.stringify({

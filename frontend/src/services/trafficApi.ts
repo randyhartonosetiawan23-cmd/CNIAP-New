@@ -260,4 +260,4 @@ export const trafficApi = {
     },
 };
 
-export default trafficService;
+export default trafficApi;
