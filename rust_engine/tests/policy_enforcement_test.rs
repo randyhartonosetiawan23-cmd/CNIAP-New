@@ -1,4 +1,3 @@
-
 // Integration Test: Policy Enforcement
 // Goal: Verify that a "Decision" correctly translates to a "Packet Action"
 
@@ -31,22 +30,32 @@ mod tests {
 
     #[test]
     fn test_enforce_allow() {
-        let decision = PolicyDecision { action_name: "ALLOW".to_string() };
+        let decision = PolicyDecision {
+            action_name: "ALLOW".to_string(),
+        };
         let action = EnforcementEngine::enforce(&decision);
         assert_eq!(action, PacketAction::Forward, "ALLOW should Forward packet");
     }
 
     #[test]
     fn test_enforce_block() {
-        let decision = PolicyDecision { action_name: "BLOCK".to_string() };
+        let decision = PolicyDecision {
+            action_name: "BLOCK".to_string(),
+        };
         let action = EnforcementEngine::enforce(&decision);
         assert_eq!(action, PacketAction::Drop, "BLOCK should Drop packet");
     }
 
     #[test]
     fn test_enforce_unknown_default() {
-        let decision = PolicyDecision { action_name: "UNKNOWN".to_string() };
+        let decision = PolicyDecision {
+            action_name: "UNKNOWN".to_string(),
+        };
         let action = EnforcementEngine::enforce(&decision);
-        assert_eq!(action, PacketAction::Forward, "Unknown action should default to Forward (Fail Open)");
+        assert_eq!(
+            action,
+            PacketAction::Forward,
+            "Unknown action should default to Forward (Fail Open)"
+        );
     }
 }

@@ -1,10 +1,9 @@
-
 // Integration Test: Policy JSON Contract
 // Goal: Verify Rust Engine can parse the exact JSON format sent by Backend
 
 #[cfg(test)]
 mod tests {
-    use serde::{Deserialize};
+    use serde::Deserialize;
     use serde_json::from_str;
     use std::collections::HashMap;
 

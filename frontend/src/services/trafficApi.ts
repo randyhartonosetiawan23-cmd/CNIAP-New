@@ -128,15 +128,16 @@ export interface RustAnomaly {
 // API Service
 // ============================================================================
 
-// === Backend Proxy APIs (Replacing Direct Rust Calls) ===
-// [SECURITY] All traffic now routed via Backend for RBAC/Audit
+export const trafficApi = {
+    // === Backend Proxy APIs (Replacing Direct Rust Calls) ===
+    // [SECURITY] All traffic now routed via Backend for RBAC/Audit
 
-/**
- * Get collector status from Rust engine (via Proxy)
- */
-getCollectorStatus: async (): Promise<CollectorStatus> => {
-    return apiFetch<CollectorStatus>('/rust-proxy/collectors/status');
-},
+    /**
+     * Get collector status from Rust engine (via Proxy)
+     */
+    getCollectorStatus: async (): Promise<CollectorStatus> => {
+        return apiFetch<CollectorStatus>('/rust-proxy/collectors/status');
+    },
 
     /**
      * Get cache statistics from Rust engine (via Proxy)
@@ -145,118 +146,118 @@ getCollectorStatus: async (): Promise<CollectorStatus> => {
         return apiFetch<CacheStats>('/rust-proxy/cache/stats');
     },
 
-        /**
-         * Get flow data from Rust engine (via Proxy)
-         */
-        getFlows: async (): Promise<FlowData> => {
-            return apiFetch<FlowData>('/rust-proxy/flows');
-        },
+    /**
+     * Get flow data from Rust engine (via Proxy)
+     */
+    getFlows: async (): Promise<FlowData> => {
+        return apiFetch<FlowData>('/rust-proxy/flows');
+    },
 
-            /**
-             * Get traffic predictions from Rust engine (Holt-Winters forecasting) (via Proxy)
-             */
-            getPredictions: async (): Promise<TrafficPrediction[]> => {
-                try {
-                    const data = await apiFetch<{ predictions: TrafficPrediction[] }>('/rust-proxy/predictions');
-                    return data.predictions || [];
-                } catch (error) {
-                    console.warn('Rust Engine predictions unavailable via Proxy:', error);
-                    return [];
-                }
-            },
+    /**
+     * Get traffic predictions from Rust engine (Holt-Winters forecasting) (via Proxy)
+     */
+    getPredictions: async (): Promise<TrafficPrediction[]> => {
+        try {
+            const data = await apiFetch<{ predictions: TrafficPrediction[] }>('/rust-proxy/predictions');
+            return data.predictions || [];
+        } catch (error) {
+            console.warn('Rust Engine predictions unavailable via Proxy:', error);
+            return [];
+        }
+    },
 
-                /**
-                 * Get recent anomalies detected by Rust engine (via Proxy)
-                 */
-                getRecentAnomalies: async (): Promise<RustAnomaly[]> => {
-                    try {
-                        const data = await apiFetch<{ anomalies: RustAnomaly[] }>('/rust-proxy/anomalies/recent');
-                        return data.anomalies || [];
-                    } catch (error) {
-                        console.warn('Rust Engine anomalies unavailable via Proxy:', error);
-                        return [];
-                    }
-                },
+    /**
+     * Get recent anomalies detected by Rust engine (via Proxy)
+     */
+    getRecentAnomalies: async (): Promise<RustAnomaly[]> => {
+        try {
+            const data = await apiFetch<{ anomalies: RustAnomaly[] }>('/rust-proxy/anomalies/recent');
+            return data.anomalies || [];
+        } catch (error) {
+            console.warn('Rust Engine anomalies unavailable via Proxy:', error);
+            return [];
+        }
+    },
 
-                    // === Backend APIs (via FastAPI) ===
+    // === Backend APIs (via FastAPI) ===
 
-                    /**
-                     * Get traffic summary for dashboard
-                     */
-                    getSummary: async (): Promise<TrafficSummary> => {
-                        return apiFetch<TrafficSummary>('/traffic/summary');
-                    },
+    /**
+     * Get traffic summary for dashboard
+     */
+    getSummary: async (): Promise<TrafficSummary> => {
+        return apiFetch<TrafficSummary>('/traffic/summary');
+    },
 
-                        /**
-                         * Get top talkers (highest bandwidth users)
-                         */
-                        getTopTalkers: async (params?: {
-                            limit?: number;
-                            period?: '1h' | '6h' | '24h' | '7d';
-                        }): Promise<TopTalker[]> => {
-                            const queryParams = new URLSearchParams();
-                            if (params?.limit) queryParams.set('limit', String(params.limit));
-                            if (params?.period) queryParams.set('period', params.period);
-                            const query = queryParams.toString();
-                            return apiFetch<TopTalker[]>(`/traffic/top-talkers${query ? `?${query}` : ''}`);
-                        },
+    /**
+     * Get top talkers (highest bandwidth users)
+     */
+    getTopTalkers: async (params?: {
+        limit?: number;
+        period?: '1h' | '6h' | '24h' | '7d';
+    }): Promise<TopTalker[]> => {
+        const queryParams = new URLSearchParams();
+        if (params?.limit) queryParams.set('limit', String(params.limit));
+        if (params?.period) queryParams.set('period', params.period);
+        const query = queryParams.toString();
+        return apiFetch<TopTalker[]>(`/traffic/top-talkers${query ? `?${query}` : ''}`);
+    },
 
-                            /**
-                             * Get bandwidth trends over time
-                             */
-                            getBandwidthTrends: async (params?: {
-                                period?: '1h' | '6h' | '24h' | '7d';
-                                interval?: '1m' | '5m' | '15m' | '1h';
-                            }): Promise<BandwidthTrend[]> => {
-                                const queryParams = new URLSearchParams();
-                                if (params?.period) queryParams.set('period', params.period);
-                                if (params?.interval) queryParams.set('interval', params.interval);
-                                const query = queryParams.toString();
-                                return apiFetch<BandwidthTrend[]>(`/traffic/bandwidth${query ? `?${query}` : ''}`);
-                            },
+    /**
+     * Get bandwidth trends over time
+     */
+    getBandwidthTrends: async (params?: {
+        period?: '1h' | '6h' | '24h' | '7d';
+        interval?: '1m' | '5m' | '15m' | '1h';
+    }): Promise<BandwidthTrend[]> => {
+        const queryParams = new URLSearchParams();
+        if (params?.period) queryParams.set('period', params.period);
+        if (params?.interval) queryParams.set('interval', params.interval);
+        const query = queryParams.toString();
+        return apiFetch<BandwidthTrend[]>(`/traffic/bandwidth${query ? `?${query}` : ''}`);
+    },
 
-                                /**
-                                 * Get anomaly alerts
-                                 */
-                                getAnomalies: async (params?: {
-                                    severity?: string;
-                                    resolved?: boolean;
-                                }): Promise<AnomalyAlert[]> => {
-                                    const queryParams = new URLSearchParams();
-                                    if (params?.severity) queryParams.set('severity', params.severity);
-                                    if (params?.resolved !== undefined) queryParams.set('resolved', String(params.resolved));
-                                    const query = queryParams.toString();
-                                    return apiFetch<AnomalyAlert[]>(`/traffic/anomalies${query ? `?${query}` : ''}`);
-                                },
+    /**
+     * Get anomaly alerts
+     */
+    getAnomalies: async (params?: {
+        severity?: string;
+        resolved?: boolean;
+    }): Promise<AnomalyAlert[]> => {
+        const queryParams = new URLSearchParams();
+        if (params?.severity) queryParams.set('severity', params.severity);
+        if (params?.resolved !== undefined) queryParams.set('resolved', String(params.resolved));
+        const query = queryParams.toString();
+        return apiFetch<AnomalyAlert[]>(`/traffic/anomalies${query ? `?${query}` : ''}`);
+    },
 
-                                    // === Helpers ===
+    // === Helpers ===
 
-                                    /**
-                                     * Format bytes to human readable
-                                     */
-                                    formatBytes: (bytes: number): string => {
-                                        if (bytes === 0) return '0 B';
-                                        const k = 1024;
-                                        const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
-                                        const i = Math.floor(Math.log(bytes) / Math.log(k));
-                                        return `${parseFloat((bytes / Math.pow(k, i)).toFixed(2))} ${sizes[i]}`;
-                                    },
+    /**
+     * Format bytes to human readable
+     */
+    formatBytes: (bytes: number): string => {
+        if (bytes === 0) return '0 B';
+        const k = 1024;
+        const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return `${parseFloat((bytes / Math.pow(k, i)).toFixed(2))} ${sizes[i]}`;
+    },
 
-                                        /**
-                                         * Get protocol name from number
-                                         */
-                                        getProtocolName: (proto: number): string => {
-                                            const protocols: Record<number, string> = {
-                                                1: 'ICMP',
-                                                6: 'TCP',
-                                                17: 'UDP',
-                                                47: 'GRE',
-                                                50: 'ESP',
-                                                51: 'AH',
-                                                89: 'OSPF',
-                                            };
-                                            return protocols[proto] || `Proto ${proto}`;
-                                        },
+    /**
+     * Get protocol name from number
+     */
+    getProtocolName: (proto: number): string => {
+        const protocols: Record<number, string> = {
+            1: 'ICMP',
+            6: 'TCP',
+            17: 'UDP',
+            47: 'GRE',
+            50: 'ESP',
+            51: 'AH',
+            89: 'OSPF',
+        };
+        return protocols[proto] || `Proto ${proto}`;
+    },
 };
 
 export default trafficService;

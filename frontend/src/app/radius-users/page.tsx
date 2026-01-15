@@ -26,7 +26,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/context/ToastContext';
 import type { RadiusUser, RadiusUserCreate, RadiusUserUpdate } from '@/types';
 import { apiFetch } from '@/utils/api';
-import { Activity, ChevronRight, Download, Key, Plus, ShieldCheck, User, Users, X } from 'lucide-react';
+import { Activity, ChevronRight, Download, History, Key, Plus, ShieldCheck, User, Users, X } from 'lucide-react';
+import { motion } from 'framer-motion';
 import { useRouter } from 'next/navigation';
 import React, { useEffect, useMemo, useState } from 'react';
 import exportService from '@/services/exportApi';
@@ -444,7 +445,7 @@ export default function RadiusUsersPage() {
                             <MetricCard
                                 title="Duration"
                                 value={(usageStats.total_duration_seconds / 3600).toFixed(1) + " Hr"}
-                                icon={<HistoryIcon className="w-4 h-4 text-purple-400" />}
+                                icon={<History className="w-4 h-4 text-purple-400" />}
                                 className="bg-surface/50"
                             />
 

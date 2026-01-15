@@ -409,12 +409,12 @@ async fn main() -> std::io::Result<()> {
         // Extract host/port from URL for RabbitMQ
         // Assuming format amqp://user:pass@host:5672/...
         // Simple fallback parsing (in prod, use proper URL parser)
-        let rabbit_host = "rabbitmq"; 
+        let rabbit_host = "rabbitmq";
         let rabbit_port = 5672;
-        
+
         // Block main thread until RabbitMQ is up
         utils::startup::wait_for_service(rabbit_host, rabbit_port, "RabbitMQ");
-        
+
         // Also wait for DB if using it
         utils::startup::wait_for_service("db", 5432, "TimescaleDB");
     }
@@ -583,16 +583,19 @@ async fn main() -> std::io::Result<()> {
     let anomaly_detector_for_api = if let Some(pool) = netflow_db_pool {
         let netflow_service = std::sync::Arc::new(
             crate::services::netflow::service::NetflowService::with_queue(
-                pool, 
-                netflow_port, 
-                Arc::new(queue_client.clone())
+                pool,
+                netflow_port,
+                Arc::new(queue_client.clone()),
             ),
         );
         let detector_ref = netflow_service.get_anomaly_detector();
         tokio::spawn(async move {
             netflow_service.run().await;
         });
-        info!("✅ NetFlow Service (v5/v7/v9/IPFIX + Anomaly Detection) on UDP {}", netflow_port);
+        info!(
+            "✅ NetFlow Service (v5/v7/v9/IPFIX + Anomaly Detection) on UDP {}",
+            netflow_port
+        );
         Some(detector_ref)
     } else {
         None

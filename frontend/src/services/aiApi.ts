@@ -158,32 +158,40 @@ export interface ComprehensiveAIReport {
 // API Service
 // ============================================================================
 
-// === Backend Proxy APIs (Replacing Direct Rust Calls) ===
-// [SECURITY] All traffic now routed via Backend for RBAC/Audit
+// Cache for predictions to avoid unnecessary requests
+const CACHE_TTL = 5 * 60 * 1000; // 5 minutes
+let predictionCache: { data: PredictionResponse | null; timestamp: number } = {
+    data: null,
+    timestamp: 0,
+};
 
-/**
- * Get traffic predictions from Rust engine (cached, via Proxy)
- */
-getPredictions: async (): Promise<PredictionResponse> => {
-    const now = Date.now();
+const aiService = {
+    // === Backend Proxy APIs (Replacing Direct Rust Calls) ===
+    // [SECURITY] All traffic now routed via Backend for RBAC/Audit
 
-    // Return cached if valid
-    if (predictionCache.data && (now - predictionCache.timestamp) < CACHE_TTL) {
-        return predictionCache.data;
-    }
+    /**
+     * Get traffic predictions from Rust engine (cached, via Proxy)
+     */
+    getPredictions: async (): Promise<PredictionResponse> => {
+        const now = Date.now();
 
-    try {
-        // [SECURE] Use Backend Proxy
-        const data = await apiFetch<PredictionResponse>('/rust-proxy/predictions');
-        predictionCache = { data, timestamp: now };
-        return data;
-    } catch (error) {
-        // [SECURE SDLC] Fail closed/loudly. No mocks allowed in production verification.
-        console.error("Rust Engine Unreachable via Proxy", error);
-        // Re-throw so UI can show error state
-        throw error;
-    }
-},
+        // Return cached if valid
+        if (predictionCache.data && (now - predictionCache.timestamp) < CACHE_TTL) {
+            return predictionCache.data;
+        }
+
+        try {
+            // [SECURE] Use Backend Proxy
+            const data = await apiFetch<PredictionResponse>('/rust-proxy/predictions');
+            predictionCache = { data, timestamp: now };
+            return data;
+        } catch (error) {
+            // [SECURE SDLC] Fail closed/loudly. No mocks allowed in production verification.
+            console.error("Rust Engine Unreachable via Proxy", error);
+            // Re-throw so UI can show error state
+            throw error;
+        }
+    },
 
     // === Backend APIs (via FastAPI) ===
 
@@ -198,236 +206,236 @@ getPredictions: async (): Promise<PredictionResponse> => {
         }
     },
 
-        /**
-         * Get growth forecasts
-         */
-        getForecasts: async (): Promise<ForecastMetric[]> => {
-            try {
-                return await apiFetch<ForecastMetric[]>('/ai/forecasts');
-            } catch {
-                return [];
-            }
-        },
+    /**
+     * Get growth forecasts
+     */
+    getForecasts: async (): Promise<ForecastMetric[]> => {
+        try {
+            return await apiFetch<ForecastMetric[]>('/ai/forecasts');
+        } catch {
+            return [];
+        }
+    },
 
-            /**
-             * Get AI-generated insights
-             */
-            getInsights: async (): Promise<AIInsight[]> => {
-                try {
-                    return await apiFetch<AIInsight[]>('/ai/insights');
-                } catch {
-                    return [];
-                }
-            },
+    /**
+     * Get AI-generated insights
+     */
+    getInsights: async (): Promise<AIInsight[]> => {
+        try {
+            return await apiFetch<AIInsight[]>('/ai/insights');
+        } catch {
+            return [];
+        }
+    },
 
-                // === New AI System APIs ===
+    // === New AI System APIs ===
 
-                /**
-                 * Get quick AI status for dashboard header
-                 */
-                getStatus: async (): Promise<AIStatus> => {
-                    try {
-                        return await apiFetch<AIStatus>('/ai/status');
-                    } catch {
-                        return {
-                            ai_active: false,
-                            rust_connected: false,
-                            active_anomalies: 0,
-                            pending_actions: 0,
-                            risk_score: 0,
-                            last_analysis: null,
-                        };
-                    }
-                },
+    /**
+     * Get quick AI status for dashboard header
+     */
+    getStatus: async (): Promise<AIStatus> => {
+        try {
+            return await apiFetch<AIStatus>('/ai/status');
+        } catch {
+            return {
+                ai_active: false,
+                rust_connected: false,
+                active_anomalies: 0,
+                pending_actions: 0,
+                risk_score: 0,
+                last_analysis: null,
+            };
+        }
+    },
 
-                    /**
-                     * Get full AI analysis report
-                     */
-                    getFullAnalysis: async (): Promise<ComprehensiveAIReport | null> => {
-                        try {
-                            return await apiFetch<ComprehensiveAIReport>('/ai/analysis/full');
-                        } catch {
-                            return null;
-                        }
-                    },
+    /**
+     * Get full AI analysis report
+     */
+    getFullAnalysis: async (): Promise<ComprehensiveAIReport | null> => {
+        try {
+            return await apiFetch<ComprehensiveAIReport>('/ai/analysis/full');
+        } catch {
+            return null;
+        }
+    },
 
-                        /**
-                         * Get AI recommendations with optional filters
-                         */
-                        getRecommendations: async (params?: {
-                            category?: string;
-                            priority?: string;
-                            status?: string;
-                            limit?: number;
-                        }): Promise<Recommendation[]> => {
-                            try {
-                                const searchParams = new URLSearchParams();
-                                if (params?.category) searchParams.set('category', params.category);
-                                if (params?.priority) searchParams.set('priority', params.priority);
-                                if (params?.status) searchParams.set('status', params.status);
-                                if (params?.limit) searchParams.set('limit', params.limit.toString());
+    /**
+     * Get AI recommendations with optional filters
+     */
+    getRecommendations: async (params?: {
+        category?: string;
+        priority?: string;
+        status?: string;
+        limit?: number;
+    }): Promise<Recommendation[]> => {
+        try {
+            const searchParams = new URLSearchParams();
+            if (params?.category) searchParams.set('category', params.category);
+            if (params?.priority) searchParams.set('priority', params.priority);
+            if (params?.status) searchParams.set('status', params.status);
+            if (params?.limit) searchParams.set('limit', params.limit.toString());
 
-                                const queryString = searchParams.toString();
-                                const url = queryString ? `/ai/recommendations?${queryString}` : '/ai/recommendations';
-                                return await apiFetch<Recommendation[]>(url);
-                            } catch {
-                                return [];
-                            }
-                        },
+            const queryString = searchParams.toString();
+            const url = queryString ? `/ai/recommendations?${queryString}` : '/ai/recommendations';
+            return await apiFetch<Recommendation[]>(url);
+        } catch {
+            return [];
+        }
+    },
 
-                            /**
-                             * Get recommendations summary for widgets
-                             */
-                            getRecommendationsSummary: async (): Promise<RecommendationSummary> => {
-                                try {
-                                    return await apiFetch<RecommendationSummary>('/ai/recommendations/summary');
-                                } catch {
-                                    return {
-                                        total: 0,
-                                        by_category: {},
-                                        by_priority: {},
-                                        by_status: {},
-                                        critical_count: 0,
-                                        pending_count: 0,
-                                    };
-                                }
-                            },
+    /**
+     * Get recommendations summary for widgets
+     */
+    getRecommendationsSummary: async (): Promise<RecommendationSummary> => {
+        try {
+            return await apiFetch<RecommendationSummary>('/ai/recommendations/summary');
+        } catch {
+            return {
+                total: 0,
+                by_category: {},
+                by_priority: {},
+                by_status: {},
+                critical_count: 0,
+                pending_count: 0,
+            };
+        }
+    },
 
-                                /**
-                                 * Update recommendation status
-                                 */
-                                updateRecommendationStatus: async (id: string, status: string): Promise<boolean> => {
-                                    try {
-                                        const result = await apiFetch<{ success: boolean }>(`/ai/recommendations/${id}/status`, {
-                                            method: 'PATCH',
-                                            body: JSON.stringify({ status }),
-                                        });
-                                        return result.success;
-                                    } catch {
-                                        return false;
-                                    }
-                                },
+    /**
+     * Update recommendation status
+     */
+    updateRecommendationStatus: async (id: string, status: string): Promise<boolean> => {
+        try {
+            const result = await apiFetch<{ success: boolean }>(`/ai/recommendations/${id}/status`, {
+                method: 'PATCH',
+                body: JSON.stringify({ status }),
+            });
+            return result.success;
+        } catch {
+            return false;
+        }
+    },
 
-                                    /**
-                                     * Manually trigger recommendation generation
-                                     */
-                                    generateRecommendations: async (): Promise<{ success: boolean; generated: number }> => {
-                                        try {
-                                            return await apiFetch<{ success: boolean; generated: number }>('/ai/recommendations/generate', {
-                                                method: 'POST',
-                                            });
-                                        } catch {
-                                            return { success: false, generated: 0 };
-                                        }
-                                    },
+    /**
+     * Manually trigger recommendation generation
+     */
+    generateRecommendations: async (): Promise<{ success: boolean; generated: number }> => {
+        try {
+            return await apiFetch<{ success: boolean; generated: number }>('/ai/recommendations/generate', {
+                method: 'POST',
+            });
+        } catch {
+            return { success: false, generated: 0 };
+        }
+    },
 
-                                        // === Helpers ===
+    // === Helpers ===
 
-                                        // === Helpers ===
+    // === Helpers ===
 
-                                        // ... helpers omitted for brevity if unchanged ...
-                                        // Actually I need to keep helpers or use replace carefully. 
-                                        // I will use replace for getPredictions specifically.
+    // ... helpers omitted for brevity if unchanged ...
+    // Actually I need to keep helpers or use replace carefully. 
+    // I will use replace for getPredictions specifically.
 
-                                        /**
-                                         * Get severity color
-                                         */
-                                        getSeverityColor: (severity: string): string => {
-                                            const colors: Record<string, string> = {
-                                                'critical': 'text-red-500',
-                                                'high': 'text-orange-500',
-                                                'medium': 'text-yellow-500',
-                                                'low': 'text-blue-400',
-                                            };
-                                            return colors[severity] || 'text-gray-400';
-                                        },
+    /**
+     * Get severity color
+     */
+    getSeverityColor: (severity: string): string => {
+        const colors: Record<string, string> = {
+            'critical': 'text-red-500',
+            'high': 'text-orange-500',
+            'medium': 'text-yellow-500',
+            'low': 'text-blue-400',
+        };
+        return colors[severity] || 'text-gray-400';
+    },
 
-                                            /**
-                                             * Get severity badge variant
-                                             */
-                                            getSeverityVariant: (severity: string): 'destructive' | 'warning' | 'info' | 'muted' => {
-                                                const variants: Record<string, 'destructive' | 'warning' | 'info' | 'muted'> = {
-                                                    'critical': 'destructive',
-                                                    'high': 'destructive',
-                                                    'medium': 'warning',
-                                                    'low': 'info',
-                                                };
-                                                return variants[severity] || 'muted';
-                                            },
+    /**
+     * Get severity badge variant
+     */
+    getSeverityVariant: (severity: string): 'destructive' | 'warning' | 'info' | 'muted' => {
+        const variants: Record<string, 'destructive' | 'warning' | 'info' | 'muted'> = {
+            'critical': 'destructive',
+            'high': 'destructive',
+            'medium': 'warning',
+            'low': 'info',
+        };
+        return variants[severity] || 'muted';
+    },
 
-                                                /**
-                                                 * Format confidence as percentage
-                                                 */
-                                                formatConfidence: (confidence: number): string => {
-                                                    return `${(confidence * 100).toFixed(0)}%`;
-                                                },
+    /**
+     * Format confidence as percentage
+     */
+    formatConfidence: (confidence: number): string => {
+        return `${(confidence * 100).toFixed(0)}%`;
+    },
 
-                                                    /**
-                                                     * Get priority color class
-                                                     */
-                                                    getPriorityColor: (priority: string): string => {
-                                                        const colors: Record<string, string> = {
-                                                            'critical': 'text-red-500',
-                                                            'high': 'text-orange-500',
-                                                            'medium': 'text-yellow-500',
-                                                            'low': 'text-blue-400',
-                                                        };
-                                                        return colors[priority] || 'text-gray-400';
-                                                    },
+    /**
+     * Get priority color class
+     */
+    getPriorityColor: (priority: string): string => {
+        const colors: Record<string, string> = {
+            'critical': 'text-red-500',
+            'high': 'text-orange-500',
+            'medium': 'text-yellow-500',
+            'low': 'text-blue-400',
+        };
+        return colors[priority] || 'text-gray-400';
+    },
 
-                                                        /**
-                                                         * Get priority badge variant
-                                                         */
-                                                        getPriorityVariant: (priority: string): 'destructive' | 'warning' | 'info' | 'muted' => {
-                                                            const variants: Record<string, 'destructive' | 'warning' | 'info' | 'muted'> = {
-                                                                'critical': 'destructive',
-                                                                'high': 'destructive',
-                                                                'medium': 'warning',
-                                                                'low': 'info',
-                                                            };
-                                                            return variants[priority] || 'muted';
-                                                        },
+    /**
+     * Get priority badge variant
+     */
+    getPriorityVariant: (priority: string): 'destructive' | 'warning' | 'info' | 'muted' => {
+        const variants: Record<string, 'destructive' | 'warning' | 'info' | 'muted'> = {
+            'critical': 'destructive',
+            'high': 'destructive',
+            'medium': 'warning',
+            'low': 'info',
+        };
+        return variants[priority] || 'muted';
+    },
 
-                                                            /**
-                                                             * Get category icon name
-                                                             */
-                                                            getCategoryIcon: (category: string): string => {
-                                                                const icons: Record<string, string> = {
-                                                                    'security': 'Shield',
-                                                                    'performance': 'Gauge',
-                                                                    'capacity': 'Database',
-                                                                    'maintenance': 'Wrench',
-                                                                    'optimization': 'Zap',
-                                                                };
-                                                                return icons[category] || 'Info';
-                                                            },
+    /**
+     * Get category icon name
+     */
+    getCategoryIcon: (category: string): string => {
+        const icons: Record<string, string> = {
+            'security': 'Shield',
+            'performance': 'Gauge',
+            'capacity': 'Database',
+            'maintenance': 'Wrench',
+            'optimization': 'Zap',
+        };
+        return icons[category] || 'Info';
+    },
 
-                                                                /**
-                                                                 * Get risk level color
-                                                                 */
-                                                                getRiskLevelColor: (level: string): string => {
-                                                                    const colors: Record<string, string> = {
-                                                                        'critical': 'text-red-500 bg-red-500/10',
-                                                                        'high': 'text-orange-500 bg-orange-500/10',
-                                                                        'medium': 'text-yellow-500 bg-yellow-500/10',
-                                                                        'low': 'text-green-500 bg-green-500/10',
-                                                                    };
-                                                                    return colors[level] || 'text-gray-400 bg-gray-500/10';
-                                                                },
+    /**
+     * Get risk level color
+     */
+    getRiskLevelColor: (level: string): string => {
+        const colors: Record<string, string> = {
+            'critical': 'text-red-500 bg-red-500/10',
+            'high': 'text-orange-500 bg-orange-500/10',
+            'medium': 'text-yellow-500 bg-yellow-500/10',
+            'low': 'text-green-500 bg-green-500/10',
+        };
+        return colors[level] || 'text-gray-400 bg-gray-500/10';
+    },
 
-                                                                    /**
-                                                                     * Format status for display
-                                                                     */
-                                                                    formatStatus: (status: string): string => {
-                                                                        const labels: Record<string, string> = {
-                                                                            'new': 'New',
-                                                                            'acknowledged': 'Acknowledged',
-                                                                            'in_progress': 'In Progress',
-                                                                            'completed': 'Completed',
-                                                                            'dismissed': 'Dismissed',
-                                                                        };
-                                                                        return labels[status] || status;
-                                                                    },
+    /**
+     * Format status for display
+     */
+    formatStatus: (status: string): string => {
+        const labels: Record<string, string> = {
+            'new': 'New',
+            'acknowledged': 'Acknowledged',
+            'in_progress': 'In Progress',
+            'completed': 'Completed',
+            'dismissed': 'Dismissed',
+        };
+        return labels[status] || status;
+    },
 };
 
 export default aiService;

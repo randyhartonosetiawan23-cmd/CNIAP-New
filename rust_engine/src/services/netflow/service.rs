@@ -40,8 +40,8 @@ pub struct NetflowService {
 impl NetflowService {
     #[allow(dead_code)] // Used in tests/simple deployments
     pub fn new(pool: PgPool, port: u16) -> Self {
-        Self { 
-            pool, 
+        Self {
+            pool,
             port,
             anomaly_detector: Arc::new(FlowAnomalyDetector::new()),
             queue_client: None,
@@ -50,8 +50,8 @@ impl NetflowService {
 
     /// Create with queue client for anomaly publishing
     pub fn with_queue(pool: PgPool, port: u16, queue_client: Arc<QueueClient>) -> Self {
-        Self { 
-            pool, 
+        Self {
+            pool,
             port,
             anomaly_detector: Arc::new(FlowAnomalyDetector::new()),
             queue_client: Some(queue_client),
@@ -128,7 +128,7 @@ impl NetflowService {
             match socket.recv_from(&mut buf).await {
                 Ok((size, source)) => {
                     let data = &buf[..size];
-                    
+
                     // Update global metrics
                     crate::metrics::inc_packets();
                     crate::metrics::inc_bytes(size as u32);
@@ -139,7 +139,7 @@ impl NetflowService {
                         // [NEW] Run anomaly detection on each flow
                         let parsed = Self::netflow_log_to_parsed_flow(&log, source);
                         let anomalies = anomaly_detector.check_flow(&parsed);
-                        
+
                         // Publish anomalies to RabbitMQ if detected
                         if !anomalies.is_empty() {
                             if let Some(ref qc) = queue_client {
@@ -190,7 +190,10 @@ impl NetflowService {
                 "severity": anomaly.severity,
                 "description": anomaly.description,
             });
-            if let Err(e) = queue_client.publish("rust.anomaly.detected", "AnomalyDetected", &payload).await {
+            if let Err(e) = queue_client
+                .publish("rust.anomaly.detected", "AnomalyDetected", &payload)
+                .await
+            {
                 eprintln!("Failed to publish anomaly: {}", e);
             }
         }

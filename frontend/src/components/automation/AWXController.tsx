@@ -1,7 +1,5 @@
-'use client';
-
-import React, { useState, useEffect } from 'react';
-import { Play, RotateCw, ExternalLink, Activity, Server, FileText } from 'lucide-react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { Play, RotateCw, Activity, Server, FileText } from 'lucide-react';
 import { awxApi, type AWXTemplate, type AWXJobStatus } from '@/services/awxApi';
 import { toast } from 'react-hot-toast';
 import Editor from '@monaco-editor/react';
@@ -15,9 +13,18 @@ export default function AWXController() {
     const [jobStatus, setJobStatus] = useState<AWXJobStatus | null>(null);
     const [jobOutput, setJobOutput] = useState('');
 
+    const loadTemplates = useCallback(async () => {
+        try {
+            const data = await awxApi.listTemplates();
+            setTemplates(data);
+        } catch {
+            console.error('Failed to load AWX templates');
+        }
+    }, []);
+
     useEffect(() => {
         loadTemplates();
-    }, []);
+    }, [loadTemplates]);
 
     // Polling for active job
     useEffect(() => {
@@ -36,22 +43,13 @@ export default function AWXController() {
                         setJobOutput(out.stdout);
                     }
                 }
-            } catch (err) {
-                console.error(err);
+            } catch {
+                // Silent fail on polling errors
             }
         }, 2000);
 
         return () => clearInterval(poll);
     }, [activeJobId]);
-
-    const loadTemplates = async () => {
-        try {
-            const data = await awxApi.listTemplates();
-            setTemplates(data);
-        } catch (err) {
-            console.error('Failed to load AWX templates');
-        }
-    };
 
     const handleLaunch = async () => {
         if (!selectedTemplate) return;
@@ -94,8 +92,8 @@ export default function AWXController() {
                             key={t.id}
                             onClick={() => setSelectedTemplate(t)}
                             className={`p-3 rounded-lg border cursor-pointer transition-all ${selectedTemplate?.id === t.id
-                                    ? 'bg-blue-500/20 border-blue-500/50'
-                                    : 'bg-black/20 border-slate-800 hover:border-slate-700'
+                                ? 'bg-blue-500/20 border-blue-500/50'
+                                : 'bg-black/20 border-slate-800 hover:border-slate-700'
                                 }`}
                         >
                             <div className="text-white font-medium text-sm">{t.name}</div>
@@ -144,8 +142,8 @@ export default function AWXController() {
                             onClick={handleLaunch}
                             disabled={isRunning}
                             className={`w-full py-2.5 rounded-lg font-medium flex items-center justify-center gap-2 transition-all ${isRunning
-                                    ? 'bg-slate-800 text-slate-500'
-                                    : 'bg-blue-600 hover:bg-blue-500 text-white shadow-lg shadow-blue-500/20'
+                                ? 'bg-slate-800 text-slate-500'
+                                : 'bg-blue-600 hover:bg-blue-500 text-white shadow-lg shadow-blue-500/20'
                                 }`}
                         >
                             {isRunning ? <RotateCw className="animate-spin" size={16} /> : <Play size={16} fill="currentColor" />}
@@ -170,9 +168,9 @@ export default function AWXController() {
                 <div className="flex-1 bg-black/80 rounded-lg p-3 font-mono text-xs overflow-auto custom-scrollbar relative">
                     {jobStatus && (
                         <div className={`absolute top-2 right-2 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${jobStatus.status === 'successful' ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' :
-                                jobStatus.status === 'failed' ? 'bg-red-500/20 text-red-400 border border-red-500/30' :
-                                    jobStatus.status === 'running' ? 'bg-blue-500/20 text-blue-400 border border-blue-500/30 animate-pulse' :
-                                        'bg-slate-500/20 text-slate-400'
+                            jobStatus.status === 'failed' ? 'bg-red-500/20 text-red-400 border border-red-500/30' :
+                                jobStatus.status === 'running' ? 'bg-blue-500/20 text-blue-400 border border-blue-500/30 animate-pulse' :
+                                    'bg-slate-500/20 text-slate-400'
                             }`}>
                             {jobStatus.status}
                         </div>

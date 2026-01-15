@@ -26,7 +26,7 @@ LABEL org.opencontainers.image.title="Campus NMS - Go Engine Builder"
 # [Dependencies] Install eBPF compilation toolchain
 # clang and llvm are required to compile C to BPF bytecode
 # libbpf-dev provides the BPF helper headers
-RUN apt-get update && apt-get install -y \
+RUN apt-get update && apt-get install -y --no-install-recommends \
     clang \
     llvm \
     libbpf-dev \

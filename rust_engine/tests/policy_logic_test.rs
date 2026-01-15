@@ -1,4 +1,3 @@
-
 // Mock context and policy structures since we can't import private structs easily in integration tests
 // We test the logic flow principle here.
 
@@ -28,9 +27,21 @@ mod tests {
         // Simplified Logic: Check if context matches all conditions
         for (key, val) in &rule.conditions {
             match key.as_str() {
-                "src_ip" => if &ctx.src_ip != val { return false },
-                "dst_port" => if ctx.dst_port.to_string() != *val { return false },
-                "protocol" => if &ctx.protocol != val { return false },
+                "src_ip" => {
+                    if &ctx.src_ip != val {
+                        return false;
+                    }
+                },
+                "dst_port" => {
+                    if ctx.dst_port.to_string() != *val {
+                        return false;
+                    }
+                },
+                "protocol" => {
+                    if &ctx.protocol != val {
+                        return false;
+                    }
+                },
                 _ => return false, // Unknown condition
             }
         }
@@ -56,7 +67,10 @@ mod tests {
         };
 
         let matched = evaluate_policy(&ctx, &rule);
-        assert!(matched, "Context matches rule conditions, should return TRUE");
+        assert!(
+            matched,
+            "Context matches rule conditions, should return TRUE"
+        );
         assert_eq!(rule.action, "ALLOW");
     }
 

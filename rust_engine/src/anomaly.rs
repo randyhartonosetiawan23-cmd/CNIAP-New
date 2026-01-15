@@ -762,12 +762,17 @@ mod tests {
     fn test_port_anomaly_detection() {
         let detector = FlowAnomalyDetector::new();
         // High port (22222) with large traffic (15MB)
-        let flow = create_test_flow(15_000_000, 22222, 6); 
+        let flow = create_test_flow(15_000_000, 22222, 6);
 
         let anomalies = detector.check_flow(&flow);
-        let port_anomaly = anomalies.iter().find(|a| a.anomaly_type == AnomalyType::PortAnomaly);
-        
-        assert!(port_anomaly.is_some(), "Should detect large traffic on high port");
+        let port_anomaly = anomalies
+            .iter()
+            .find(|a| a.anomaly_type == AnomalyType::PortAnomaly);
+
+        assert!(
+            port_anomaly.is_some(),
+            "Should detect large traffic on high port"
+        );
         assert_eq!(port_anomaly.unwrap().dst_port, 22222);
     }
 
@@ -778,9 +783,14 @@ mod tests {
         let flow = create_test_flow(1_000, 443, 47);
 
         let anomalies = detector.check_flow(&flow);
-        let proto_anomaly = anomalies.iter().find(|a| a.anomaly_type == AnomalyType::ProtocolAnomaly);
-        
-        assert!(proto_anomaly.is_some(), "Should detect suspicious protocol (GRE)");
+        let proto_anomaly = anomalies
+            .iter()
+            .find(|a| a.anomaly_type == AnomalyType::ProtocolAnomaly);
+
+        assert!(
+            proto_anomaly.is_some(),
+            "Should detect suspicious protocol (GRE)"
+        );
         assert_eq!(proto_anomaly.unwrap().protocol, 47);
     }
 
@@ -789,9 +799,9 @@ mod tests {
         let detector = FlowAnomalyDetector::new();
         // Simulate scan: Single IP hitting 51 different ports/destinations
         // The detector tracks by Source IP -> Count of unique flows (check_scan_pattern impl seems to just count packets/entries?)
-        // Let's check impl: `scan_tracker` maps src_ip -> (count, timestamp). 
+        // Let's check impl: `scan_tracker` maps src_ip -> (count, timestamp).
         // Logic: `entry.0 += 1`. If `entry.0 > 50` -> Scan.
-        
+
         let mut last_anomalies = Vec::new();
         for i in 0..55 {
             let mut flow = create_test_flow(100, 80, 6);
@@ -799,8 +809,16 @@ mod tests {
             last_anomalies = detector.check_flow(&flow);
         }
 
-        let scan_anomaly = last_anomalies.iter().find(|a| a.anomaly_type == AnomalyType::ScanPattern);
-        assert!(scan_anomaly.is_some(), "Should detect scan pattern after 50 connections");
-        assert!(scan_anomaly.unwrap().description.contains("connections"), "Description should mention connections count");
+        let scan_anomaly = last_anomalies
+            .iter()
+            .find(|a| a.anomaly_type == AnomalyType::ScanPattern);
+        assert!(
+            scan_anomaly.is_some(),
+            "Should detect scan pattern after 50 connections"
+        );
+        assert!(
+            scan_anomaly.unwrap().description.contains("connections"),
+            "Description should mention connections count"
+        );
     }
 }
