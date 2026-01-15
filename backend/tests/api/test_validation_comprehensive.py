@@ -453,7 +453,10 @@ async def admin_token_headers(async_client: AsyncClient, superuser) -> dict[str,
     response = await async_client.post(
         f"{settings.API_V1_STR}/login/access-token", json=login_data
     )
+    # Ensure login succeeded
+    assert response.status_code == 200, f"Login failed: {response.status_code} - {response.text}"
     tokens = response.json()
-    return {
-        "Authorization": f"Bearer {(tokens.get('access_token') or tokens.get('data', {}).get('access_token'))}"
-    }
+    access_token = tokens.get("access_token") or tokens.get("data", {}).get("access_token")
+    assert access_token, f"No access_token in response: {tokens}"
+    return {"Authorization": f"Bearer {access_token}"}
+
