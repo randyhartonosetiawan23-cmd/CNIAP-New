@@ -1,3 +1,5 @@
+from typing import Any
+
 from fastapi import APIRouter, Depends, HTTPException
 
 from app.api import deps
@@ -379,7 +381,7 @@ async def reactivate_voucher(
 async def check_voucher_quota(
     code: str,
     session: deps.SessionDep,
-):
+) -> dict[str, Any]:
     """
     Check quota status for a voucher.
 
@@ -406,7 +408,7 @@ async def get_user_usage(
     username: str,
     session: deps.SessionDep,
     days: int = 30,
-):
+) -> dict[str, Any]:
     """
     Get usage summary for a RADIUS user.
 
@@ -435,7 +437,7 @@ async def get_voucher_qr(
     voucher_id: int,
     session: deps.SessionDep,
     size: int = 200,
-):
+) -> Any:
     """
     Generate QR code image for a voucher.
 
@@ -502,7 +504,7 @@ async def get_voucher_qr_by_code(
     code: str,
     session: deps.SessionDep,
     size: int = 200,
-):
+) -> Any:
     """
     Generate QR code image for a voucher using voucher code.
 

@@ -36,7 +36,7 @@ class GatewayService:
 
     _gateways: ClassVar[dict[PaymentProvider, PaymentGateway]] = {}
 
-    def __init__(self):
+    def __init__(self) -> None:
         """Initialize gateway service with configured gateways."""
         self._initialize_gateways()
 

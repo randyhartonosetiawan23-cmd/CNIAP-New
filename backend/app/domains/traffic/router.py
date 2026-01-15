@@ -43,7 +43,7 @@ async def get_top_domains(
     session: Annotated[AsyncSession, Depends(get_session)],
     hours: Annotated[int, Query(ge=1, le=168)] = 24,
     limit: Annotated[int, Query(ge=1, le=100)] = 10,
-):
+) -> list[dict]:
     """
     Get top visited domains from DNS logs.
 
@@ -57,7 +57,7 @@ async def get_top_talkers(
     session: Annotated[AsyncSession, Depends(get_session)],
     hours: Annotated[int, Query(ge=1, le=168)] = 24,
     limit: Annotated[int, Query(ge=1, le=100)] = 10,
-):
+) -> list[dict]:
     """
     Get top bandwidth consumers from RADIUS accounting.
     """
@@ -68,7 +68,7 @@ async def get_top_talkers(
 async def get_recent_netflow_logs(
     session: Annotated[AsyncSession, Depends(get_session)],
     limit: Annotated[int, Query(ge=1, le=1000)] = 50,
-):
+) -> list[dict]:
     """
     [VERIFICATION] Get recent NetFlow logs.
     """

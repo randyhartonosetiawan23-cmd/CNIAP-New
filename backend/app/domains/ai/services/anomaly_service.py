@@ -72,7 +72,7 @@ class AnomalyDetectionService:
     - Action plan with trace
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         # Enterprise forensic engine for explainable severity and reports
         self.forensic_engine = ForensicIntelligenceEngine()
         from app.core.config import settings
@@ -204,7 +204,7 @@ class AnomalyDetectionService:
         )
 
     async def _analyze_real_data(
-        self, rust_data: dict, time_context
+        self, rust_data: dict, time_context: Any
     ) -> list[AnomalyEvent]:
         """Analyze real data from Rust engine for anomalies."""
         anomalies: list[AnomalyEvent] = []

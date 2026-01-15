@@ -35,7 +35,7 @@ async def create_academic_year(
     data: AcademicYearCreate,
     session: deps.SessionDep,
     current_user: deps.SuperUserDep,
-):
+) -> AcademicYearRead:
     service = ExamService(session)
     # Check duplicate name
     stmt = select(AcademicYear).where(AcademicYear.name == data.name)
@@ -51,7 +51,7 @@ async def get_academic_years(
     session: deps.SessionDep,
     skip: int = 0,
     limit: int = 100,
-):
+) -> list[AcademicYearRead]:
     try:
         stmt = select(AcademicYear).offset(skip).limit(limit)
         result = await session.execute(stmt)
@@ -66,7 +66,7 @@ async def create_semester(
     data: SemesterCreate,
     session: deps.SessionDep,
     current_user: deps.SuperUserDep,
-):
+) -> SemesterRead:
     service = ExamService(session)
     return await service.create_semester(data.name, data.academic_year_id)
 
@@ -76,7 +76,7 @@ async def get_exams(
     session: deps.SessionDep,
     skip: int = 0,
     limit: int = 100,
-):
+) -> list[ExamScheduleRead]:
     try:
         stmt = select(ExamSchedule).offset(skip).limit(limit)
         result = await session.execute(stmt)

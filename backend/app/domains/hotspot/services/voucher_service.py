@@ -80,7 +80,7 @@ VOUCHER_TEMPLATE = """
 
 
 class VoucherService:
-    def __init__(self):
+    def __init__(self) -> None:
         self.env = Environment(loader=BaseLoader(), autoescape=True)
 
     # ------------------------------------------------------------------
@@ -109,7 +109,7 @@ class VoucherService:
         img.save(buffer, format="PNG")
         return base64.b64encode(buffer.getvalue()).decode("utf-8")
 
-    def _chunk(self, lst: list, n: int):
+    def _chunk(self, lst: list, n: int) -> list:
         """Yield successive n-sized chunks from lst."""
         for i in range(0, len(lst), n):
             yield lst[i : i + n]

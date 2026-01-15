@@ -20,7 +20,7 @@ async def list_ztp_profiles(
     session: Annotated[AsyncSession, Depends(get_session)],
     skip: int = 0,
     limit: int = 100,
-):
+) -> list[ZtpProfile]:
     """
     List all ZTP profiles.
     """
@@ -30,7 +30,7 @@ async def list_ztp_profiles(
 @router.post("/", response_model=ZtpProfile)
 async def create_ztp_profile(
     profile_in: ZtpProfileCreate, session: Annotated[AsyncSession, Depends(get_session)]
-):
+) -> ZtpProfile:
     """
     Create a new ZTP profile.
     """
@@ -46,7 +46,7 @@ async def create_ztp_profile(
 @router.get("/{profile_id}", response_model=ZtpProfile)
 async def get_ztp_profile(
     profile_id: UUID, session: Annotated[AsyncSession, Depends(get_session)]
-):
+) -> ZtpProfile:
     """
     Get a specific ZTP profile.
     """
@@ -61,7 +61,7 @@ async def update_ztp_profile(
     profile_id: UUID,
     profile_in: ZtpProfileUpdate,
     session: Annotated[AsyncSession, Depends(get_session)],
-):
+) -> ZtpProfile:
     """
     Update a ZTP profile.
     """
@@ -74,7 +74,7 @@ async def update_ztp_profile(
 @router.delete("/{profile_id}")
 async def delete_ztp_profile(
     profile_id: UUID, session: Annotated[AsyncSession, Depends(get_session)]
-):
+) -> dict[str, str]:
     """
     Delete a ZTP profile.
     """

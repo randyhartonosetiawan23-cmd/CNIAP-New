@@ -135,7 +135,7 @@ class QuotaService:
 
     async def _execute_actions(
         self, session: AsyncSession, username: str, actions: list[dict]
-    ):
+    ) -> None:
         """
         Execute actions returned by Policy Engine.
         Supported:

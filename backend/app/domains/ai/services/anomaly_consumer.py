@@ -24,7 +24,7 @@ class AnomalyConsumer:
     and processes them via Forensic Engine for persistence/action.
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.url = settings.rabbitmq_url
         self._connection: aio_pika.RobustConnection | None = None
         self._channel: aio_pika.RobustChannel | None = None
@@ -35,7 +35,7 @@ class AnomalyConsumer:
         self._consume_task = None
         self.forensic_engine = ForensicIntelligenceEngine()
 
-    async def start(self):
+    async def start(self) -> None:
         """Start the background consumer."""
         if self._is_running:
             return
@@ -44,7 +44,7 @@ class AnomalyConsumer:
         self._consume_task = asyncio.create_task(self._consume_loop())
         logger.info("anomaly_consumer.started")
 
-    async def stop(self):
+    async def stop(self) -> None:
         """Stop the background consumer."""
         self._is_running = False
         if self._connection:
@@ -57,7 +57,7 @@ class AnomalyConsumer:
                 pass
         logger.info("anomaly_consumer.stopped")
 
-    async def _consume_loop(self):
+    async def _consume_loop(self) -> None:
         """Main consumption loop with reconnection logic."""
         while self._is_running:
             try:
@@ -92,7 +92,7 @@ class AnomalyConsumer:
                 logger.exception("anomaly_consumer.error", error=str(e))
                 await asyncio.sleep(5)  # Backoff before reconnect
 
-    async def _process_message(self, body: bytes):
+    async def _process_message(self, body: bytes) -> None:
         """Process a single anomaly message."""
         try:
             payload = json.loads(body)

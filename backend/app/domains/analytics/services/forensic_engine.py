@@ -43,7 +43,7 @@ try:
 except ImportError:
     # Fallback if performance module not available
     class _DummyCollector:
-        def record(self, *args, **kwargs):
+        def record(self, *args: Any, **kwargs: Any) -> None:
             pass
 
     perf_collector = _DummyCollector()
@@ -203,7 +203,7 @@ class ForensicContext:
     zabbix_host_id: str | None = None
     related_metrics: dict[str, float] = field(default_factory=dict)
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         # Ensure timestamp is timezone-aware
         if self.timestamp.tzinfo is None:
             object.__setattr__(self, "timestamp", self.timestamp.replace(tzinfo=UTC))
@@ -727,7 +727,7 @@ class NarrativeEngine:
     for machine processing via the StructuredReport.
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         # Instance-level template cache for performance
         self._template_cache: dict[AnomalyType, Callable[[ForensicContext], str]] = {}
         self._register_templates()
@@ -959,7 +959,7 @@ class ForensicIntelligenceEngine:
     - Minimal object allocation
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         self._policy_engine: PolicyEngine | None = None
         self._response_engine: ResponseEngine | None = None
         self._narrative_engine: NarrativeEngine | None = None

@@ -1,5 +1,6 @@
 import logging
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 from sqlmodel import func, select
 
@@ -23,7 +24,7 @@ class ForecastingService:
     - Problem logs for incident trends
     """
 
-    async def _get_active_users_forecast(self, session) -> ForecastMetric:
+    async def _get_active_users_forecast(self, session: Any) -> ForecastMetric:
         """Get real active user forecast from RADIUS sessions."""
         from app.domains.radius.models.radius_models import RadAcct
 
@@ -79,7 +80,7 @@ class ForecastingService:
                 is_growth=False,
             )
 
-    async def _get_incident_forecast(self, session) -> ForecastMetric:
+    async def _get_incident_forecast(self, session: Any) -> ForecastMetric:
         """Get real incident trend from Zabbix problems or internal alerts."""
         from app.domains.observability.services.zabbix_client import zabbix_client
 
@@ -112,7 +113,7 @@ class ForecastingService:
                 is_growth=False,
             )
 
-    async def _get_storage_forecast(self, session) -> ForecastMetric:
+    async def _get_storage_forecast(self, session: Any) -> ForecastMetric:
         """Get storage metrics from Zabbix or system stats."""
         from app.domains.observability.services.zabbix_client import zabbix_client
 

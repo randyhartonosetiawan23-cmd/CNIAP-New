@@ -23,7 +23,7 @@ class RustPolicyService:
     Service to offload policy decisions to the high-performance Rust Engine.
     """
 
-    async def sync_policies(self, policies: list[dict]):
+    async def sync_policies(self, policies: list[dict]) -> None:
         """
         Push active policies to Rust Engine via RabbitMQ.
         """

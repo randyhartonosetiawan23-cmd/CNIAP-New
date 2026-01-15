@@ -76,7 +76,7 @@ async def proxy_request(method: str, path: str, request: Request | None = None) 
 async def get_collector_status(
     request: Request,
     current_user: deps.CurrentUserDep,
-):
+) -> dict:
     """
     Get status of Rust Engine listeners.
     Requires Authentication.
@@ -88,7 +88,7 @@ async def get_collector_status(
 async def get_cache_stats(
     request: Request,
     current_user: deps.CurrentUserDep,
-):
+) -> dict:
     """
     Get high-performance cache hitrates.
     """
@@ -99,7 +99,7 @@ async def get_cache_stats(
 async def get_recent_flows(
     request: Request,
     current_user: deps.CurrentUserDep,
-):
+) -> dict:
     """
     Get recent Top N flows from memory.
     """
@@ -110,7 +110,7 @@ async def get_recent_flows(
 async def get_traffic_predictions(
     request: Request,
     current_user: deps.CurrentUserDep,
-):
+) -> dict:
     """
     Get Holt-Winters forecasts.
     """
@@ -121,7 +121,7 @@ async def get_traffic_predictions(
 async def get_recent_anomalies(
     request: Request,
     current_user: deps.CurrentUserDep,
-):
+) -> dict:
     """
     Get detected inline anomalies from shared state.
     """

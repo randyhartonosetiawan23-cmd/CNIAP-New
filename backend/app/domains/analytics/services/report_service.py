@@ -27,7 +27,7 @@ logger = logging.getLogger(__name__)
 
 
 class ReportService:
-    def __init__(self):
+    def __init__(self) -> None:
         self.env = Environment(
             loader=FileSystemLoader("app/templates"),
             autoescape=True,  # [SEC] S701: Prevent XSS

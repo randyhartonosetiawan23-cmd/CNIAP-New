@@ -83,7 +83,7 @@ class RabbitMQInfo(BaseModel):
 # ==============================================================================
 
 
-def require_permission(permission: str):
+def require_permission(permission: str) -> Any:
     """Check if current user has required permission."""
 
     async def _check(current_user: CurrentUserDep) -> None:

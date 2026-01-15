@@ -88,7 +88,7 @@ async def delete_bandwidth_profile(
 @router.get("/dictionary/attributes", response_model=list[RadiusDictionaryAttribute])
 async def list_dictionary_attributes(
     session: Annotated[AsyncSession, Depends(get_session)], vendor: str | None = None
-):
+) -> list[RadiusDictionaryAttribute]:
     """List available RADIUS attributes for UI autocompletion."""
     try:
         return await dictionary_service.get_all_attributes(session, vendor)
@@ -98,7 +98,7 @@ async def list_dictionary_attributes(
 
 
 @router.post("/dictionary/seed")
-async def seed_dictionary(session: Annotated[AsyncSession, Depends(get_session)]):
+async def seed_dictionary(session: Annotated[AsyncSession, Depends(get_session)]) -> dict[str, str]:
     """[ADMIN] Seed default dictionary attributes."""
     try:
         await dictionary_service.seed_defaults(session)

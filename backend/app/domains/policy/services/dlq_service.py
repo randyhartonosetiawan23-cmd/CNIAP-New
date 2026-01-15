@@ -179,7 +179,7 @@ class DeadLetterQueueService:
     Service for managing dead letter queue.
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.storage = DeadLetterStorage()
 
     def capture_failure(

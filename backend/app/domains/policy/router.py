@@ -52,7 +52,7 @@ async def evaluate_all_scopes(
     "/stats",
     dependencies=[Depends(deps.PermissionChecker(Permission.POLICY_READ))],
 )
-async def get_policy_stats(session: deps.SessionDep):
+async def get_policy_stats(session: deps.SessionDep) -> dict[str, Any]:
     """Get policy engine statistics."""
     # Total Rules
     total_query = select(func.count(PolicyRule.id))
@@ -99,7 +99,7 @@ async def read_policy_objects(
     session: deps.SessionDep,
     skip: int = 0,
     limit: int = 100,
-):
+) -> list[PolicyObjectRead]:
     """List reusable policy objects (domain lists, ip lists)."""
     objs = await policy_object_service.get_multi(session, skip=skip, limit=limit)
     return objs
@@ -114,7 +114,7 @@ async def create_policy_object(
     *,
     session: deps.SessionDep,
     obj_in: PolicyObjectCreate,
-):
+) -> PolicyObjectRead:
     """Create a new policy object."""
     obj = await policy_object_service.create(session, obj_in=obj_in)
     return obj
@@ -130,7 +130,7 @@ async def update_policy_object(
     session: deps.SessionDep,
     obj_id: int,
     obj_in: PolicyObjectUpdate,
-):
+) -> PolicyObjectRead:
     """Update a policy object."""
     obj = await policy_object_service.get(session, id=obj_id)
     if not obj:
@@ -148,7 +148,7 @@ async def delete_policy_object(
     *,
     session: deps.SessionDep,
     obj_id: int,
-):
+) -> PolicyObjectRead:
     """Delete a policy object."""
     obj = await policy_object_service.get(session, id=obj_id)
     if not obj:

@@ -58,7 +58,7 @@ class ZabbixClient:
             self._client = httpx.AsyncClient(timeout=float(self.timeout))
         return self._client
 
-    async def close(self):
+    async def close(self) -> None:
         if self._client:
             await self._client.aclose()
             self._client = None
@@ -1399,7 +1399,7 @@ class ZabbixIntegrationService:
             return False
 
 
-def import_uuid4():
+def import_uuid4() -> Any:
     from uuid import uuid4
 
     return uuid4()

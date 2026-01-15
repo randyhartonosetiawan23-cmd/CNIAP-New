@@ -41,7 +41,7 @@ logger = get_logger("service.widget_resolver")
 
 
 class WidgetDataResolver:
-    def __init__(self):
+    def __init__(self) -> None:
         self.analytics_service = (
             AnalyticsService()
         )  # In real app, use dependency injection

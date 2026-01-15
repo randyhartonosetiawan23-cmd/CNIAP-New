@@ -17,7 +17,7 @@ async def get_settings_by_group(
     group: str,
     session: Annotated[AsyncSession, Depends(deps.get_session)],
     current_user: deps.CurrentUserDep = None,  # Require auth
-):
+) -> list[SystemSettingRead]:
     """Get all settings for a specific group (smtp, zabbix, etc)"""
     settings = await settings_service.get_by_group(session, group)
 
@@ -47,7 +47,7 @@ async def update_settings_group(
     update: SettingsGroupUpdate,
     session: Annotated[AsyncSession, Depends(deps.get_session)],
     current_user: deps.CurrentUserDep = None,  # Require admin
-):
+) -> list[SystemSettingRead]:
     """Bulk update settings"""
     if not current_user.is_superuser:
         raise HTTPException(status_code=403, detail="Admin access required")

@@ -164,7 +164,7 @@ class NetworkCorrelationService:
     PACKET_LOSS_THRESHOLD_PERCENT = 5
     BANDWIDTH_UTILIZATION_THRESHOLD = 90
 
-    def __init__(self):
+    def __init__(self) -> None:
         self._event_buffer: list[RawEvent] = []
         self._correlated_events: dict[UUID, CorrelatedEvent] = {}
 

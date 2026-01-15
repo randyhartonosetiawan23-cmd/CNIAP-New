@@ -55,20 +55,20 @@ except ImportError:
     from contextlib import contextmanager
 
     @contextmanager
-    def _dummy_timer(*args, **kwargs):
+    def _dummy_timer(*args: Any, **kwargs: Any) -> Any:
         yield
 
     PerfTimer = _dummy_timer
 
     class DummyCollector:
-        def record(self, *args, **kwargs):
+        def record(self, *args: Any, **kwargs: Any) -> None:
             pass
 
     class DummyLimiter:
-        async def __aenter__(self):
+        async def __aenter__(self) -> "DummyLimiter":
             return self
 
-        async def __aexit__(self, *args):
+        async def __aexit__(self, *args: Any) -> None:
             pass
 
     perf_collector = DummyCollector()
@@ -150,7 +150,7 @@ class AIOrchestrator:
 
     CACHE_TTL = 60  # Cache results for 1 minute
 
-    def __init__(self):
+    def __init__(self) -> None:
         self._last_analysis: datetime | None = None
         self._rust_connected = False
 

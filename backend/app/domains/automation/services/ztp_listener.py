@@ -16,7 +16,7 @@ from app.core.config import settings
 logger = get_logger("automation.ztp_listener")
 
 
-async def process_ztp_event(message: IncomingMessage):
+async def process_ztp_event(message: IncomingMessage) -> None:
     """
     Process a single ZTP boot event.
     """
@@ -83,7 +83,7 @@ async def process_ztp_event(message: IncomingMessage):
             logger.exception("ztp.event.processing_error", error=str(e))
 
 
-async def start_ztp_listener():
+async def start_ztp_listener() -> None:
     """
     Start the ZTP consumer loop.
     Should be run as a background task.

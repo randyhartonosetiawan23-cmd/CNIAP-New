@@ -68,7 +68,7 @@ class SettingsService:
             return value.lower() == "true"
         return value
 
-    async def initialize_defaults(self, session: AsyncSession):
+    async def initialize_defaults(self, session: AsyncSession) -> None:
         """Seed default settings if empty"""
         defaults = [
             # SMTP

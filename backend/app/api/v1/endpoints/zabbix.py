@@ -31,7 +31,7 @@ router = APIRouter(prefix="/zabbix", tags=["Zabbix Monitoring"])
 # ==============================================================================
 
 
-def require_permission(permission: str):
+def require_permission(permission: str) -> Any:
     """
     Dependency to check if current user has required permission.
 

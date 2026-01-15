@@ -145,7 +145,7 @@ def cached_async(
     ttl: float = 60.0,
     max_size: int = 100,
     key_func: Callable[..., str] | None = None,
-):
+) -> Callable[[Callable[..., Awaitable[Any]]], Callable[..., Awaitable[Any]]]:
     """
     Decorator for caching async function results.
 

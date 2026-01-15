@@ -679,7 +679,7 @@ async def download_voucher_pdf(
     session: SessionDep,
     current_user: CurrentUserDep,
     batch_id: str,
-):
+) -> Response:
     """Download PDF for a voucher batch."""
     if current_user.admin_role not in (AdminRole.SUPER_ADMIN, AdminRole.NET_OPS):
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Admin required")
@@ -766,7 +766,7 @@ async def list_voucher_batches(
     current_user: CurrentUserDep,
     limit: Annotated[int, Query(ge=1, le=50)] = 20,
     offset: Annotated[int, Query(ge=0)] = 0,
-):
+) -> dict[str, Any]:
     """List history of generated voucher batches."""
     if current_user.admin_role not in (AdminRole.SUPER_ADMIN, AdminRole.NET_OPS):
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Admin required")

@@ -35,7 +35,7 @@ class DHCPIntegrationService:
     - ISC DHCPd Lease File Parsing
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.lease_file = settings.DHCP_LEASE_FILE
 
     def get_lease(self, ip_address: str) -> DHCPLease | None:

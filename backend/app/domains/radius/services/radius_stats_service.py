@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 from datetime import UTC, datetime
 
 from sqlalchemy import func
@@ -18,7 +20,7 @@ class RadiusStatsService:
     Separated from router to allow background refreshing and caching.
     """
 
-    async def get_session_stats(self, session) -> dict[str, int]:
+    async def get_session_stats(self, session: Any) -> dict[str, int]:
         """
         Get session count statistics with caching.
         Cache Key: radius:stats:session_counts

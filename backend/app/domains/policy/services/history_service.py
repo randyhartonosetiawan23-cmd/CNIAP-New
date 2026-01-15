@@ -264,7 +264,7 @@ class PolicyRollbackService:
     Handles policy rollback operations.
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.history = _history_storage
         self.diff_service = PolicyDiffService()
 

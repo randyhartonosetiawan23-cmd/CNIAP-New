@@ -37,7 +37,7 @@ class DatabaseBackupService:
     Handles pg_dump based database snapshots for disaster recovery.
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         BACKUP_DIR.mkdir(parents=True, exist_ok=True)
 
     async def create_db_snapshot(self) -> dict:
