@@ -9,6 +9,7 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
+    "test:debug": "vitest run --reporter=verbose --logHeapUsage --poolOptions.threads.singleThread",
     "type-check": "tsc --noEmit",
     "analyze": "ANALYZE=true next build"
   },

@@ -537,6 +537,10 @@ gantt
     *   `[Doc]` **Three-Plane Architecture v3.4 (Visual Legibility)**: Optimalisasi kontras final pada Data Plane (Sage/Mint BG) dan peningkatan ketebalan garis (1.5x) untuk menjamin keterbacaan alur pada seluruh tema platform.
     *   `[Doc]` **Go Engine Excellence**: Penegasan peran Go Engine sebagai "Hardware-Edge Guard" dan "Automation Driver" (CoA/SNMP/ZTP) pada seluruh diagram dan deskripsi.
 
+*   **15 Jan 2026:**
+    *   `[Fix]` **Backend Linting**: Fixing formatting issues reported by new Ruff rules to ensure clean pass on CI.
+    *   `[Feat]` **Frontend Debugging**: Added `test:debug` script to facilitate detailed test progress monitoring and avoid stuck tests in CI environment.
+
 ---
 
 ## Ringkasan Kesiapan Produksi (Enterprise Edition)
@@ -571,7 +575,7 @@ gantt
 
 > *"The only way to go fast is to go well."* — Robert C. Martin
 
-**Versi Dokumen:** 1.5.0
-**Terakhir Diperbarui:** 10 Januari 2026, 21:20 WIB
+**Versi Dokumen:** 1.5.1
+**Terakhir Diperbarui:** 15 Januari 2026, 21:40 WIB
 **Penulis:** Antigravity (Advanced AI Coding Agent)
 
