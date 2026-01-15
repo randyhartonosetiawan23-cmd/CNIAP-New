@@ -7,10 +7,10 @@ import { vi } from 'vitest';
 // Stub Framer Motion Basic Components
 vi.mock('framer-motion', () => ({
     motion: {
-        div: ({ children, onClick, className }: any) => <div className={className} onClick={onClick}>{children}</div>,
-        button: ({ children, onClick, className }: any) => <button className={className} onClick={onClick}>{children}</button>,
+        div: ({ children, onClick, className }: React.ComponentProps<'div'>) => <div className={className} onClick={onClick}>{children}</div>,
+        button: ({ children, onClick, className }: React.ComponentProps<'button'>) => <button className={className} onClick={onClick}>{children}</button>,
     },
-    AnimatePresence: ({ children }: any) => <>{children}</>,
+    AnimatePresence: ({ children }: React.PropsWithChildren) => <>{children}</>,
 }));
 
 describe('WidgetSelector', () => {

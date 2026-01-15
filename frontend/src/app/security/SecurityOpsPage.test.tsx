@@ -18,20 +18,20 @@ vi.mock('@/services/securityApi', () => ({
 
 // Mock child components if they are complex
 vi.mock('@/components/ui/GlassCard', () => ({
-    GlassCard: ({ children, className }: any) => <div className={className}>{children}</div>
+    GlassCard: ({ children, className }: React.PropsWithChildren<{ className?: string }>) => <div className={className}>{children}</div>
 }));
 
 describe('SecurityOpsPage Integration', () => {
     it('loads and displays initial security status', async () => {
-        (securityApi.getXDPStatus as any).mockResolvedValue({
+        (securityApi.getXDPStatus as unknown as { mockResolvedValue: Function }).mockResolvedValue({
             enabled: true,
             mode: 'Native',
             blocked_count: 5,
             interface: 'eth0'
         });
-        (securityApi.getBlockedIps as any).mockResolvedValue(['192.168.1.100', '10.0.0.5']);
-        (securityApi.getThreatLogs as any).mockResolvedValue([]);
-        (securityApi.getSpoofingHistory as any).mockResolvedValue([]);
+        (securityApi.getBlockedIps as unknown as { mockResolvedValue: Function }).mockResolvedValue(['192.168.1.100', '10.0.0.5']);
+        (securityApi.getThreatLogs as unknown as { mockResolvedValue: Function }).mockResolvedValue([]);
+        (securityApi.getSpoofingHistory as unknown as { mockResolvedValue: Function }).mockResolvedValue([]);
 
         render(<SecurityOpsPage />);
 
@@ -43,7 +43,7 @@ describe('SecurityOpsPage Integration', () => {
 
     it('handles manual IP blocking', async () => {
         const mockBlock = vi.fn().mockResolvedValue({ success: true, message: 'Blocked' });
-        (securityApi.blockIp as any).mockImplementation(mockBlock);
+        (securityApi.blockIp as unknown as { mockImplementation: Function }).mockImplementation(mockBlock);
 
         render(<SecurityOpsPage />);
 
@@ -60,7 +60,7 @@ describe('SecurityOpsPage Integration', () => {
     });
 
     it('triggers spoofing scan', async () => {
-        (securityApi.checkSpoofing as any).mockResolvedValue({
+        (securityApi.checkSpoofing as unknown as { mockResolvedValue: Function }).mockResolvedValue({
             status: 'clean',
             scanned_hosts: 50,
             spoofed_hosts: []

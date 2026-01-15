@@ -23,7 +23,7 @@ describe('ListWidget', () => {
             error: null
         });
 
-        render(<ListWidget definition={mockDef as any} instance={mockInst as any} />);
+        render(<ListWidget definition={mockDef as unknown as any} instance={mockInst as unknown as any} />);
 
         expect(screen.getByText('user1')).toBeInTheDocument();
         expect(screen.getByText('1 KB')).toBeInTheDocument();
@@ -31,8 +31,9 @@ describe('ListWidget', () => {
     });
 
     it('renders empty state', () => {
-        mockUseWidgetData.mockReturnValue({ loading: false, data: [], error: null });
-        render(<ListWidget definition={mockDef as any} instance={mockInst as any} />);
-        expect(screen.getByText('No data available')).toBeInTheDocument();
+        it('renders empty state', () => {
+            mockUseWidgetData.mockReturnValue({ loading: false, data: [], error: null });
+            render(<ListWidget definition={mockDef as unknown as any} instance={mockInst as unknown as any} />);
+            expect(screen.getByText('No data available')).toBeInTheDocument();
+        });
     });
-});

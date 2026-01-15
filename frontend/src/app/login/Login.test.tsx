@@ -21,15 +21,16 @@ vi.mock("next/navigation", () => ({
 // Mock Framer Motion to avoid animation delays in tests
 vi.mock("framer-motion", () => ({
     motion: {
-        div: ({ children, ...props }: any) => <div {...props}>{children}</div>,
-        button: ({ children, ...props }: any) => <button {...props}>{children}</button>,
-        footer: ({ children, ...props }: any) => <footer {...props}>{children}</footer>,
+        div: ({ children, ...props }: React.ComponentProps<'div'>) => <div {...props}>{children}</div>,
+        button: ({ children, ...props }: React.ComponentProps<'button'>) => <button {...props}>{children}</button>,
+        footer: ({ children, ...props }: React.ComponentProps<'footer'>) => <footer {...props}>{children}</footer>,
     },
-    AnimatePresence: ({ children }: any) => <>{children}</>,
+    AnimatePresence: ({ children }: React.PropsWithChildren) => <>{children}</>,
 }));
 
 vi.mock("next/image", () => ({
-    default: (props: any) => <img {...props} alt={props.alt} />,
+    // eslint-disable-next-line @next/next/no-img-element
+    default: (props: React.ImgHTMLAttributes<HTMLImageElement>) => <img {...props} alt={props.alt || ''} />,
 }));
 
 // Mock Lucide React to avoid ESM/Transpilation issues in Test Env
@@ -115,10 +116,10 @@ describe("LoginPage Integration", () => {
     });
 
     test("detects caps lock warning", async () => {
-        const user = userEvent.setup();
+        // const user = userEvent.setup(); // Unused
         render(<LoginPage />);
 
-        const passwordInput = screen.getByLabelText(/Password/i);
+        // const passwordInput = screen.getByLabelText(/Password/i); // Unused
 
         // Simulate CapsLock Event manually since userEvent support is tricky
         fireEvent.keyDown(window, { key: "CapsLock", modifierCapsLock: true, getModifierState: (key: string) => key === "CapsLock" });

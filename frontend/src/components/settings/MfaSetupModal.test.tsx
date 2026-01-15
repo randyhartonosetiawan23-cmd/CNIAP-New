@@ -25,7 +25,7 @@ describe('MfaSetupModal', () => {
 
     beforeEach(() => {
         vi.clearAllMocks();
-        (useAuth as any).mockReturnValue({ validateSession: mockValidateSession });
+        (useAuth as unknown as { mockReturnValue: Function }).mockReturnValue({ validateSession: mockValidateSession });
     });
 
     it('does not render when isOpen is false', () => {
@@ -41,7 +41,7 @@ describe('MfaSetupModal', () => {
 
     it('flows through password verification to scan step', async () => {
         // Mock API responses
-        (apiPost as any).mockImplementation((url: string) => {
+        (apiPost as unknown as { mockImplementation: Function }).mockImplementation((url: string) => {
             if (url === '/auth/verify-password') return Promise.resolve({ success: true });
             if (url === '/auth/mfa/setup') return Promise.resolve({ secret: 'SECRET123', qr_uri: 'otpauth://...' });
             return Promise.reject(new Error('Unknown URL'));
@@ -67,7 +67,7 @@ describe('MfaSetupModal', () => {
 
     it('completes setup on valid OTP', async () => {
         // Setup initial state directly ideally, but since we can't export state, we flow through
-        (apiPost as any).mockImplementation((url: string) => {
+        (apiPost as unknown as { mockImplementation: Function }).mockImplementation((url: string) => {
             if (url === '/auth/verify-password') return Promise.resolve({ success: true });
             if (url === '/auth/mfa/setup') return Promise.resolve({ secret: 'ABC', qr_uri: 'test' });
             if (url === '/auth/mfa/enable') return Promise.resolve({ success: true });
@@ -107,7 +107,7 @@ describe('MfaSetupModal', () => {
     });
 
     it('shows error on invalid password', async () => {
-        (apiPost as any).mockRejectedValueOnce(new Error('Invalid password'));
+        (apiPost as unknown as { mockRejectedValueOnce: Function }).mockRejectedValueOnce(new Error('Invalid password'));
 
         render(<MfaSetupModal isOpen={true} onClose={mockOnClose} onSuccess={mockOnSuccess} />);
 

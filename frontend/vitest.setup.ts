@@ -19,7 +19,7 @@ vi.mock('lucide-react', async () => {
                     // Default export is also a proxy (or object of icons)
                     return new Proxy({}, {
                         get: (_, p) => {
-                            const IconStub = (props: any) => React.createElement('svg', {
+                            const IconStub = (props: React.ComponentProps<'svg'>) => React.createElement('svg', {
                                 ...props,
                                 'data-testid': `icon-${String(p).toLowerCase()}`
                             });
@@ -30,7 +30,7 @@ vi.mock('lucide-react', async () => {
                 }
 
                 // Named exports
-                const IconStub = (props: any) => React.createElement('svg', {
+                const IconStub = (props: React.ComponentProps<'svg'>) => React.createElement('svg', {
                     ...props,
                     'data-testid': `icon-${String(prop).toLowerCase()}`
                 });

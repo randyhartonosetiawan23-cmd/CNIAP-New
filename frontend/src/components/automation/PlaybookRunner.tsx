@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import Editor from '@monaco-editor/react';
-import { Play, CheckCircle, Terminal, AlertTriangle, FileJson, Server } from 'lucide-react';
+import { Play, Terminal, FileJson, Server } from 'lucide-react';
 import { ansibleApi, type JobResponse } from '@/services/ansibleApi';
 import { toast } from 'react-hot-toast';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -22,7 +22,7 @@ export default function PlaybookRunner() {
             let vars = {};
             try {
                 vars = JSON.parse(extraVars);
-            } catch (e) {
+            } catch (_e) {
                 toast.error('Invalid JSON variables');
                 setIsRunning(false);
                 return;
@@ -40,8 +40,8 @@ export default function PlaybookRunner() {
             } else {
                 toast.error('Playbook execution failed');
             }
-        } catch (err: any) {
-            toast.error(err.message || 'Failed to start job');
+        } catch (err: unknown) {
+            toast.error((err as Error).message || 'Failed to start job');
         } finally {
             setIsRunning(false);
         }
@@ -107,8 +107,8 @@ export default function PlaybookRunner() {
                         onClick={handleRun}
                         disabled={isRunning}
                         className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg font-medium transition-all ${isRunning
-                                ? 'bg-slate-800 text-slate-500'
-                                : 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-500/20'
+                            ? 'bg-slate-800 text-slate-500'
+                            : 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-500/20'
                             }`}
                     >
                         {isRunning ? (

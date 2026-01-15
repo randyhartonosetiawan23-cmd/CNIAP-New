@@ -158,7 +158,7 @@ export default function NetworkMap() {
                     <Marker
                         key={site.id}
                         position={[site.latitude!, site.longitude!]}
-                        icon={createCustomIcon(site.status as any)}
+                        icon={createCustomIcon(site.status as keyof typeof STATUS_COLORS)}
                     >
                         <Popup className="glass-popup">
                             <div className="p-1">

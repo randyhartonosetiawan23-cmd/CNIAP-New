@@ -4,11 +4,11 @@ import React, { useState, useEffect } from 'react';
 import { GlassCard } from '@/components/ui/GlassCard';
 import { Badge } from '@/components/ui/badge';
 import { RefreshCw, ArrowRight } from 'lucide-react';
-import trafficService, { type FlowData } from '@/services/trafficApi';
+import trafficService, { type FlowRecord } from '@/services/trafficApi';
 import { formatDistanceToNow } from 'date-fns';
 
 export default function NetFlowLogViewer() {
-    const [logs, setLogs] = useState<any[]>([]);
+    const [logs, setLogs] = useState<FlowRecord[]>([]);
     const [loading, setLoading] = useState(false);
 
     const fetchLogs = async () => {
@@ -23,7 +23,7 @@ export default function NetFlowLogViewer() {
             // I'll assume we need to add getRecentFlows to service or just fetch here.
             // Using direct apiFetch for safety in component if service update is pending.
             const { apiFetch } = await import('@/utils/api');
-            const data = await apiFetch<any[]>('/traffic/netflow/recent?limit=20');
+            const data = await apiFetch<FlowRecord[]>('/traffic/netflow/recent?limit=20');
             setLogs(data);
         } catch (err) {
             console.error(err);

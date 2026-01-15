@@ -12,7 +12,7 @@ interface SessionCounts {
     unique_users_today: number;
 }
 
-export default function SessionWidget({ definition, context, onInteraction }: EnterpriseWidgetProps) {
+export default function SessionWidget({ definition, context: _context, onInteraction: _onInteraction }: EnterpriseWidgetProps) {
     const [data, setData] = useState<SessionCounts | null>(null);
     const [state, setState] = useState<OperationalState>('LOADING');
     const [lastUpdated, setLastUpdated] = useState<Date | undefined>(undefined);

@@ -1,14 +1,15 @@
 
-import { render, screen, waitFor, act } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import AnalyticsPage from './page';
 import { apiFetch } from '@/utils/api';
 import '@testing-library/jest-dom';
+import { type Mock } from 'vitest';
 
 vi.mock('framer-motion', () => ({
     motion: {
-        div: ({ children, className }: any) => <div className={className}>{children}</div>,
+        div: ({ children, className }: React.PropsWithChildren<{ className?: string }>) => <div className={className}>{children}</div>,
     },
-    AnimatePresence: ({ children }: any) => <>{children}</>,
+    AnimatePresence: ({ children }: React.PropsWithChildren) => <>{children}</>,
 }));
 
 // 1. Mock API
@@ -22,7 +23,7 @@ vi.mock('@/utils/api', () => ({
 vi.mock('@/components/charts', () => ({
     DonutChart: () => <div data-testid="donut-chart" />,
     HorizontalBarChart: () => <div data-testid="bar-chart" />,
-    SunburstChart: ({ data }: any) => <div data-testid="sunburst-chart">{JSON.stringify(data)}</div>,
+    SunburstChart: ({ data }: { data: unknown }) => <div data-testid="sunburst-chart">{JSON.stringify(data)}</div>,
     BarRaceChart: () => <div data-testid="bar-race-chart" />,
     CalendarHeatmap: () => <div data-testid="calendar-chart" />,
     TimelineChart: () => <div data-testid="timeline-chart" />,
@@ -30,7 +31,7 @@ vi.mock('@/components/charts', () => ({
 }));
 
 vi.mock('@/components/charts/LiquidFillChart', () => ({
-    LiquidFillChart: ({ title, value }: any) => <div data-testid="liquid-chart">{title}: {value}</div>,
+    LiquidFillChart: ({ title, value }: { title: string; value: number }) => <div data-testid="liquid-chart">{title}: {value}</div>,
 }));
 
 // 3. Mock Widgets to avoid internal fetching/complexity
@@ -54,7 +55,7 @@ describe('AnalyticsPage', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         // Setup default mock responses for Promise.all
-        (apiFetch as any).mockImplementation((url: string) => {
+        (apiFetch as unknown as Mock).mockImplementation((url: string) => {
             if (url.includes('/dashboard/stats')) return Promise.resolve(mockStats);
             if (url.includes('/protocols')) return Promise.resolve({ protocols: [{ name: 'HTTP', value: 100 }] });
             if (url.includes('/destinations')) return Promise.resolve({ destinations: [{ name: 'Google', value: 500 }] });
@@ -69,7 +70,7 @@ describe('AnalyticsPage', () => {
 
     it('renders loading state initially', async () => {
         // Mock a slow response
-        (apiFetch as any).mockImplementation(() => new Promise(() => { }));
+        (apiFetch as unknown as Mock).mockImplementation(() => new Promise(() => { }));
         render(<AnalyticsPage />);
         expect(screen.getByText('Loading analytics data...')).toBeInTheDocument();
 

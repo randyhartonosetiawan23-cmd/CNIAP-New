@@ -173,7 +173,7 @@ describe('ConditionBuilder', () => {
 describe('UserManagement', () => {
     it('renders user list', async () => {
         const { apiFetch } = await import('@/utils/api');
-        (apiFetch as any).mockResolvedValue({
+        (apiFetch as unknown as { mockResolvedValue: Function }).mockResolvedValue({
             items: [
                 { id: 1, username: 'user1', email: 'user1@test.com' },
                 { id: 2, username: 'user2', email: 'user2@test.com' },
@@ -245,7 +245,7 @@ describe('UserManagement', () => {
 describe('NASManagement', () => {
     it('renders NAS list', async () => {
         const { apiFetch } = await import('@/utils/api');
-        (apiFetch as any).mockResolvedValue({
+        (apiFetch as unknown as { mockResolvedValue: Function }).mockResolvedValue({
             items: [
                 { id: 1, nasname: '10.0.0.1', shortname: 'switch1', status: 'online' },
             ],

@@ -11,8 +11,7 @@ const inter = Inter({ subsets: ["latin"] });
  * Root Error Boundary (Next.js App Router)
  * Catches errors in the root layout itself (rare but critical).
  */
-export default function GlobalError({
-    error,
+error,
     reset,
 }: {
     error: Error & { digest?: string };
@@ -47,6 +46,12 @@ export default function GlobalError({
                         >
                             <RotateCcw className="w-4 h-4" />
                             Force Reload
+                        </button>
+                        <button
+                            onClick={() => reset()}
+                            className="inline-flex items-center gap-2 px-6 py-3 bg-white/10 hover:bg-white/20 text-white font-medium rounded-lg transition-colors text-sm"
+                        >
+                            Try Again
                         </button>
                     </div>
                 </div>

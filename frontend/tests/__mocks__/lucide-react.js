@@ -1,5 +1,5 @@
 
-const React = require('react');
+import React from 'react';
 
 // Universal Proxy for Lucide React
 // Handles named imports (import { Camera } ...) and default import (import Lucide ...)
@@ -23,4 +23,4 @@ const proxy = new Proxy(
     }
 );
 
-module.exports = proxy;
+export default proxy;

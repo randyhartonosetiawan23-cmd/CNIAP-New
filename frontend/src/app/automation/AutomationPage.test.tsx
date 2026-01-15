@@ -7,9 +7,9 @@ import '@testing-library/jest-dom';
 
 vi.mock('framer-motion', () => ({
     motion: {
-        div: ({ children, className }: any) => <div className={className}>{children}</div>,
+        div: ({ children, className }: React.PropsWithChildren<{ className?: string }>) => <div className={className}>{children}</div>,
     },
-    AnimatePresence: ({ children }: any) => <>{children}</>,
+    AnimatePresence: ({ children }: React.PropsWithChildren) => <>{children}</>,
 }));
 
 // Mock Dependencies
@@ -29,7 +29,7 @@ vi.mock('@/utils/api', () => ({
 
 // Mock UI components that might be complex
 vi.mock('@/components/ui/GlassCard', () => ({
-    GlassCard: ({ children, className }: any) => <div className={className} data-testid="glass-card">{children}</div>,
+    GlassCard: ({ children, className }: React.PropsWithChildren<{ className?: string }>) => <div className={className} data-testid="glass-card">{children}</div>,
 }));
 
 describe('AutomationPage', () => {
@@ -45,8 +45,8 @@ describe('AutomationPage', () => {
 
     beforeEach(() => {
         vi.clearAllMocks();
-        (automationService.listVendors as any).mockResolvedValue({ vendors: mockVendors });
-        (apiFetch as any).mockResolvedValue(mockNasList);
+        (automationService.listVendors as unknown as { mockResolvedValue: Function }).mockResolvedValue({ vendors: mockVendors });
+        (apiFetch as unknown as { mockResolvedValue: Function }).mockResolvedValue(mockNasList);
     });
 
     it('renders and loads initial data', async () => {
@@ -79,7 +79,7 @@ describe('AutomationPage', () => {
     });
 
     it('selects device and runs command', async () => {
-        (automationService.runCommand as any).mockResolvedValue({
+        (automationService.runCommand as unknown as { mockResolvedValue: Function }).mockResolvedValue({
             success: true,
             data: { output: 'Interface Ethernet0/0 is up' }
         });
@@ -106,7 +106,7 @@ describe('AutomationPage', () => {
     });
 
     it('handles backup action', async () => {
-        (automationService.backupDevice as any).mockResolvedValue({
+        (automationService.backupDevice as unknown as { mockResolvedValue: Function }).mockResolvedValue({
             success: true,
             data: { config_length: 500 }
         });
@@ -126,7 +126,7 @@ describe('AutomationPage', () => {
         // No, the backup button is inside the list item: `EnhancedButton ... onClick={handleBackup}`. It has Download icon.
 
         // Let's find the row first
-        const row = screen.getByText('Core-Switch').closest('div')?.parentElement; // Need to navigate up to the containing div
+        // const row = screen.getByText('Core-Switch').closest('div')?.parentElement; // Need to navigate up to the containing div
         // This is fragile.
         // Let's use a simpler approach: mock the EnhancedButton to have a distinct text or aria-label if possible, but I can't change source.
 
@@ -144,7 +144,7 @@ describe('AutomationPage', () => {
         fireEvent.click(backupAllBtn);
 
         // Need to mock backupBatch
-        (automationService.backupBatch as any).mockResolvedValue({
+        (automationService.backupBatch as unknown as { mockResolvedValue: Function }).mockResolvedValue({
             success: true,
             data: { total: 2, succeeded: 2, failed: 0 }
         });
@@ -155,7 +155,7 @@ describe('AutomationPage', () => {
     });
 
     it('displays error message when command fails', async () => {
-        (automationService.runCommand as any).mockResolvedValue({
+        (automationService.runCommand as unknown as { mockResolvedValue: Function }).mockResolvedValue({
             success: false,
             error: 'Connection timed out'
         });

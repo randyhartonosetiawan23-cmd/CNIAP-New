@@ -61,7 +61,7 @@ export default function AWXController() {
             let vars = {};
             try {
                 vars = JSON.parse(extraVars);
-            } catch (e) {
+            } catch (_e) {
                 toast.error('Invalid JSON variables');
                 setIsRunning(false);
                 return;
@@ -70,7 +70,7 @@ export default function AWXController() {
             const res = await awxApi.launchJob(selectedTemplate.id, vars);
             toast.success(`Job launched: ID ${res.job_id}`);
             setActiveJobId(res.job_id);
-        } catch (err) {
+        } catch (_err) {
             toast.error('Failed to launch job');
             setIsRunning(false);
         }

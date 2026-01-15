@@ -20,9 +20,9 @@ vi.mock('@/context/ThemeContext', () => ({
 
 vi.mock('framer-motion', () => ({
     motion: {
-        div: ({ children, className, onClick }: any) => <div className={className} onClick={onClick}>{children}</div>,
+        div: ({ children, className, onClick }: React.ComponentProps<'div'>) => <div className={className} onClick={onClick}>{children}</div>,
     },
-    AnimatePresence: ({ children }: any) => <>{children}</>,
+    AnimatePresence: ({ children }: React.PropsWithChildren) => <>{children}</>,
 }));
 
 vi.mock('@/components/settings/MfaSetupModal', () => ({
@@ -56,8 +56,8 @@ describe('SettingsPage', () => {
     };
 
     beforeEach(() => {
-        (useAuth as any).mockReturnValue({ user: mockUser });
-        (useTheme as any).mockReturnValue({ theme: 'midnight', setTheme: mockSetTheme });
+        (useAuth as unknown as { mockReturnValue: Function }).mockReturnValue({ user: mockUser });
+        (useTheme as unknown as { mockReturnValue: Function }).mockReturnValue({ theme: 'midnight', setTheme: mockSetTheme });
         vi.clearAllMocks();
     });
 
@@ -80,7 +80,7 @@ describe('SettingsPage', () => {
     });
 
     it('hides admin sections for non-superuser', () => {
-        (useAuth as any).mockReturnValue({
+        (useAuth as unknown as { mockReturnValue: Function }).mockReturnValue({
             user: { ...mockUser, is_superuser: false }
         });
         render(<SettingsPage />);
@@ -101,7 +101,7 @@ describe('SettingsPage', () => {
     });
 
     it('shows regenerate option when MFA is enabled', () => {
-        (useAuth as any).mockReturnValue({
+        (useAuth as unknown as { mockReturnValue: Function }).mockReturnValue({
             user: { ...mockUser, mfa_enabled: true }
         });
 
