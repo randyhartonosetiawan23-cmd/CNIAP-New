@@ -284,7 +284,7 @@ async def nas_health_check_task() -> dict[str, Any]:
         logger.info("maintenance.nas_health.started")
         try:
             import asyncio
-            import subprocess
+            import subprocess  # nosec B404 - Used for controlled ping health checks, no untrusted input
 
             from sqlalchemy import select
 
