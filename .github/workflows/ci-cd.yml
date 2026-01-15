@@ -10,7 +10,7 @@ name: Enterprise CI/CD Pipeline
 
 on:
   push:
-    branches: ["main", "production", "dev", "feature/*"]
+    branches: ["main", "production", "dev", "dev-to-production", "feature/*", "release/*"]
   pull_request:
     branches: ["main", "production"]
 
