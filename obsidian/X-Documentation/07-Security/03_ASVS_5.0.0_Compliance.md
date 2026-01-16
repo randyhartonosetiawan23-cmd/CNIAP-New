@@ -1,8 +1,9 @@
-# Laporan Kepatuhan OWASP ASVS 5.0 (2025)
+# Laporan Kepatuhan OWASP ASVS 5.0 (2026)
 
-**Dokumen Kepatuhan**: Application Security Verification Standard (ASVS)
-**Versi Standar**: 5.0 (Rilis 2025)
-**Target Level**: Level 2 (Aplikasi Bisnis Standar) + Ekstensi Jaringan/IoT
+**Dokumen Kepatuhan**: Application Security Verification Standard (ASVS)  
+**Versi Standar**: 5.0 (Rilis 2025)  
+**Target Level**: Level 2 (Aplikasi Bisnis Standar) + Ekstensi Jaringan/IoT  
+**Last Updated**: 17 Januari 2026
 
 ---
 

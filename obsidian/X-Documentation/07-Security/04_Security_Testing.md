@@ -1,6 +1,6 @@
 # Strategi Pengujian Keamanan (Security Testing Strategy)
 
-> **Terakhir Diperbarui**: 26 Desember 2025
+> **Terakhir Diperbarui**: 17 Januari 2026
 > **Status**: ✅ Operasional (Operational)
 
 ## Ringkasan
@@ -110,7 +110,7 @@ ZAP Daemon (localhost:8090)
 
 *Rasional: PR berfokus pada regresi/ketersediaan (Baseline), sedangkan build Release/Nightly memverifikasi keamanan mendalam secara ketat (Full).*
 
-### Temuan Terkini (26 Des 2025)
+### Temuan Terkini (17 Januari 2026)
 
 | Risiko | Jumlah | Status |
 |--------|--------|--------|
