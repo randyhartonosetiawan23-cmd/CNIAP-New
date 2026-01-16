@@ -19,12 +19,12 @@ on:
       skip_dast:
         description: 'Skip DAST scan (faster CI)'
         required: false
-        default: 'false'
+        default: false
         type: boolean
       force_build:
         description: 'Force Docker build'
         required: false
-        default: 'false'
+        default: false
         type: boolean
 
 concurrency:
