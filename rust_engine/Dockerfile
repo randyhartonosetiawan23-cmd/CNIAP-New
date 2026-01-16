@@ -39,11 +39,17 @@ WORKDIR /usr/src/app/campus_nms_engine
 COPY Cargo.toml Cargo.lock ./
 # [Fix] Create dummy lib.rs because Cargo.toml defines a [lib] target
 RUN touch src/lib.rs
-RUN cargo build --release && rm src/*.rs
+RUN --mount=type=cache,target=/usr/local/cargo/registry \
+    --mount=type=cache,target=/usr/src/app/campus_nms_engine/target \
+    cargo build --release && rm src/*.rs
 
 # [Build] Copy actual source and rebuild
 COPY src ./src
-RUN touch src/main.rs && cargo build --release
+RUN --mount=type=cache,target=/usr/local/cargo/registry \
+    --mount=type=cache,target=/usr/src/app/campus_nms_engine/target \
+    touch src/main.rs && cargo build --release && \
+    # Copy binary out of cache mount to permanent location
+    cp target/release/cniap_engine /usr/local/bin/cniap_engine
 
 # ==============================================================================
 # Stage 2: Runner (Minimal, Secure)
@@ -76,7 +82,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 RUN groupadd -r nonroot && useradd -r -g nonroot nonroot
 
 # [Build] Copy binary from builder
-COPY --from=builder /usr/src/app/campus_nms_engine/target/release/cniap_engine /app/campus_nms_engine
+COPY --from=builder /usr/local/bin/cniap_engine /app/campus_nms_engine
 
 # [Networking] Expose HTTP port
 EXPOSE 8090

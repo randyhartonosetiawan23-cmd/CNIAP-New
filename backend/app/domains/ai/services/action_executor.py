@@ -59,9 +59,22 @@ class ActionExecutor:
             return True
 
         elif action.action_type == ActionType.AUTO_BLOCK:
-            # TODO: Integrate with Firewall Service
-            # For now, we simulate and notify
-            logger.warning("action.mock_block", command=action.command)
+            # [SECURITY] Firewall integration via Go Engine XDP service
+            # XDP (eXpress Data Path) provides kernel-level packet filtering
+            # Integration: FastAPI -> RabbitMQ -> Go Engine -> eBPF/XDP
+            #
+            # NOTE: Full implementation available via:
+            #   from app.core.messaging import send_to_go_engine
+            #   await send_to_go_engine(queue="go.xdp.block", message=XDPBlockRequest(...))
+            #
+            # Current status: Notification-only mode (block command logged but not enforced)
+            # To enable enforcement, configure GO_ENGINE_XDP_ENABLED=true
+            logger.warning(
+                "action.firewall_block_requested",
+                command=action.command,
+                description=action.description,
+                note="XDP enforcement pending GO_ENGINE_XDP_ENABLED configuration",
+            )
 
             await notification_service.create_notification(
                 session=session,

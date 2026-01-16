@@ -28,8 +28,8 @@ ENV_PATH = BASE_DIR / ".env"
 
 class Settings(BaseSettings):
     """
-    Konfigurasi Global Aplikasi (Single Source of Truth).
-    Menerapkan validasi ketat untuk keamanan Enterprise & Zero Trust.
+    Global Application Configuration (Single Source of Truth).
+    Implements strict validation for Enterprise Security & Zero Trust Architecture.
     """
 
     # ------------------------------------------------------------------
@@ -264,7 +264,7 @@ class Settings(BaseSettings):
             )
         )
 
-    # [OWASP] Lowercase property name untuk PEP 8 compliance (N802 fix)
+    # [OWASP] Lowercase property name for PEP 8 compliance (N802 fix)
     @property
     def redis_uri(self) -> str:
         """Alias for redis_url to satisfy legacy/cache code."""
@@ -284,7 +284,7 @@ class Settings(BaseSettings):
     @computed_field  # type: ignore[misc]
     @property
     def rabbitmq_url(self: Settings) -> str:
-        """URL AMQP untuk TaskIQ."""
+        """AMQP URL for TaskIQ broker."""
         from urllib.parse import quote
 
         vhost = (
@@ -302,17 +302,17 @@ class Settings(BaseSettings):
     # ======================================================================
     # 6. FREERADIUS SECURITY CONFIGURATION (MVP FEATURE)
     # ======================================================================
-    # !! CRITICAL: FreeRADIUS adalah fitur MVP utama sistem
-    # !! Semua konfigurasi harus berfungsi perfect tanpa error
+    # !! CRITICAL: FreeRADIUS is the primary MVP feature of the system
+    # !! All configurations must work flawlessly without errors
 
-    # [SECURITY] Shared secret untuk komunikasi Backend <-> NAS
-    # * Minimal 16 karakter (enforced via validator)
+    # [SECURITY] Shared secret for Backend <-> NAS communication
+    # * Minimum 16 characters (enforced via validator)
     RADIUS_SECRET: SecretStr = SecretStr("")
 
-    # [SECURITY] Password untuk private key sertifikat EAP
+    # [SECURITY] Password for EAP certificate private key
     RADIUS_CERT_PASS: SecretStr = SecretStr("")
 
-    # * Lokasi FreeRADIUS server untuk API calls
+    # * FreeRADIUS server location for API calls
     RADIUS_API_HOST: str = "http://radius:1812"
 
     # [OWASP A05] Change of Authorization (RFC 5176) - Dynamic session control
@@ -340,7 +340,7 @@ class Settings(BaseSettings):
     RADIUS_IDLE_TIMEOUT: int = 3600  # 1 hour idle timeout
     RADIUS_MAX_CONCURRENT_SESSIONS: int = 2  # Per user limit
 
-    # [SECURITY] FreeRADIUS 3.2 hardening (sesuai best practices)
+    # [SECURITY] FreeRADIUS 3.2 hardening (following best practices)
     # * Anti brute-force: delay reject responses
     RADIUS_REJECT_DELAY: float = 1.0  # seconds
     # * DoS protection: max processing time
@@ -497,20 +497,21 @@ class Settings(BaseSettings):
     PASSWORD_REQUIRE_SPECIAL: bool = True
     PASSWORD_REJECT_COMMON: bool = True  # Check common passwords list
 
-    # [SECURITY] Periodic Password Rotation (NIST says No, but Enterprise Policy may say Yes)
+    # [SECURITY] Periodic Password Rotation
+    # NIST recommends against forced rotation, but enterprise policy may differ
     # Default: False (Optional per user request)
     PASSWORD_ROTATION_ENABLED: bool = False
     PASSWORD_ROTATION_DAYS: int = 90
 
-    # [ZERO-TRUST] MFA/2FA Configuration (OPTIONAL - tidak wajib login)
-    # ? User bisa login tanpa MFA tapi akan ditandai dan direkomendasikan
-    # NOTE MFA TIDAK berlaku untuk RADIUS (menggunakan EAP-TLS/PEAP)
+    # [ZERO-TRUST] MFA/2FA Configuration (OPTIONAL - not required for login)
+    # ? Users can login without MFA but will be flagged and recommended to enable
+    # NOTE MFA does NOT apply to RADIUS (uses EAP-TLS/PEAP instead)
     MFA_ENABLED: bool = True  # Enable MFA feature globally
-    MFA_REQUIRED: bool = False  # Jika True, semua user WAJIB MFA
+    MFA_REQUIRED: bool = False  # If True, all users MUST enable MFA
     MFA_ISSUER: str = "Campus NMS"
     MFA_TOKEN_VALIDITY: int = 300  # 5 minutes
     MFA_BACKUP_CODES_COUNT: int = 10
-    # [AUDIT] Flag users tanpa MFA in audit log
+    # [AUDIT] Flag users without MFA in audit log
     MFA_WARNING_NON_ACTIVATED: bool = True
 
     # [OWASP] A08:2021 - Software and Data Integrity Failures
@@ -552,7 +553,7 @@ class Settings(BaseSettings):
     MTLS_VERIFY_MODE: Literal["none", "optional", "required"] = "required"
 
     # [ZERO-TRUST] IP-based Access Control (Geo-aware)
-    # INFO System sudah punya GeoIPProvider untuk tracking
+    # INFO System already has GeoIPProvider for tracking
     ENABLE_IP_WHITELIST: bool = False
     ALLOWED_IP_RANGES: list[str] = []  # CIDR: ["10.0.0.0/8"]
     BLOCKED_IP_RANGES: list[str] = []
@@ -569,7 +570,7 @@ class Settings(BaseSettings):
     # 9. RATE LIMITING & DDOS PROTECTION
     # ======================================================================
 
-    # [SECURITY] Rate limiting dengan Redis backend
+    # [SECURITY] Rate limiting with Redis backend
     RATE_LIMIT_ENABLED: bool = True
     RATE_LIMIT_STRATEGY: Literal["fixed-window", "sliding-window", "token-bucket"] = (
         "sliding-window"
@@ -580,14 +581,13 @@ class Settings(BaseSettings):
     RATE_LIMIT_PER_HOUR: int = 1000
     RATE_LIMIT_BURST: int = 10
 
-    # * Endpoint-specific limits (digunakan via decorator)
+    # * Endpoint-specific limits (used via decorator)
     LOGIN_RATE_LIMIT_PER_MINUTE: int = 5  # Anti brute-force
     SIGNUP_RATE_LIMIT_PER_HOUR: int = 3
     API_READ_RATE_LIMIT_PER_MINUTE: int = 100
     API_WRITE_RATE_LIMIT_PER_MINUTE: int = 30
     ADMIN_RATE_LIMIT_PER_MINUTE: int = 200
 
-    # * Rate limit exemptions
     # * Rate limit exemptions
     RATE_LIMIT_EXEMPT_IPS: list[str] = Field(default_factory=lambda: ["127.0.0.1"])
 
@@ -601,7 +601,7 @@ class Settings(BaseSettings):
     DB_SSL_ROOT_CERT: str | None = None
     DB_SSL_CRL: str | None = None  # Certificate Revocation List
 
-    # [PII] Column-level encryption untuk data sensitif
+    # [PII] Column-level encryption for sensitive data
     DB_ENCRYPT_SENSITIVE_COLUMNS: bool = False
     DB_ENCRYPTION_KEY_ID: str | None = None  # KMS key ID
 

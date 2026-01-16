@@ -43,34 +43,35 @@ class _MacVendorLookup:
             self._mac_lookup = None
 
     def lookup(self, mac_address: str) -> str:
-        """Get vendor name for MAC address."""
-        self._init()
-
-        if self._mac_lookup is None:
+        """Look up vendor by MAC address."""
+        self._init()  # Keep this for lazy initialization
+        if not self._mac_lookup:
             return "Unknown"
 
         try:
             vendor = self._mac_lookup.lookup(mac_address)
             return vendor if vendor else "Unknown"
-        except Exception as e:
+        except (KeyError, ValueError, IndexError) as e:
             logger.debug("mac lookup failed", mac=mac_address, error=str(e))
             return "Unknown"
+        except Exception as e:
+            # Fallback for unexpected library errors
+            logger.warning("unexpected mac lookup error", mac=mac_address, error=str(e))
+            return "Unknown"
 
-    def lookup_with_confidence(self, mac_address: str) -> tuple[str, float]:
-        """Get vendor name and confidence score."""
-        self._init()
-
-        if self._mac_lookup is None:
+    def get_vendor_confidence(self, mac_address: str) -> tuple[str, float]:
+        """Get vendor and confidence score."""
+        self._init()  # Keep this for lazy initialization
+        if not self._mac_lookup:
             return ("Unknown", 0.0)
 
         try:
-            vendor = self._mac_lookup.lookup(mac_address)
-            if vendor:
+            vendor = self.lookup(mac_address)
+            if vendor and vendor != "Unknown":
                 return (vendor, 0.9)
-        except Exception as e:
-            logger.debug("mac lookup failed", mac=mac_address, error=str(e))
-
-        return ("Unknown", 0.0)
+            return ("Unknown", 0.0)
+        except Exception:
+            return ("Unknown", 0.0)
 
 
 # Singleton instance
@@ -103,55 +104,59 @@ def get_mac_vendor_with_confidence(mac_address: str) -> tuple[str, float]:
     Returns:
         Tuple of (vendor_name, confidence: 0.0-1.0)
     """
-    return _lookup.lookup_with_confidence(mac_address)
+    return _lookup.get_vendor_confidence(mac_address)
 
 
 def get_device_type_hint(vendor: str) -> str:
     """
     Infer device type from vendor name.
 
-    Args:
-        vendor: Vendor name from lookup
-
-    Returns:
-        Inferred device type
+    Returns standard device type string based on common vendor patterns.
     """
-    vendor_lower = vendor.lower()
+    v = vendor.lower()
 
-    # Network Equipment
-    if any(
-        x in vendor_lower
-        for x in ["cisco", "juniper", "arista", "mikrotik", "ubiquiti"]
-    ):
-        return "Network Equipment"
-    if any(
-        x in vendor_lower for x in ["tp-link", "d-link", "netgear", "linksys", "huawei"]
-    ):
-        return "Network Equipment"
+    # Common vendor mappings
+    vendor_map = {
+        "apple": "Mobile Device",
+        "samsung": "Mobile Device",
+        "xiaomi": "Mobile Device",
+        "oppo": "Mobile Device",
+        "vivo": "Mobile Device",
+        "huawei": "Mobile Device",
+        "dell": "Computer",
+        "hp": "Computer",
+        "lenovo": "Computer",
+        "asus": "Computer",
+        "acer": "Computer",
+        "intel": "Computer",
+        "vmware": "Virtual Machine",
+        "microsoft": "Virtual Machine",
+        "parallels": "Virtual Machine",
+        "cisco": "Network Equipment",
+        "juniper": "Network Equipment",
+        "arista": "Network Equipment",
+        "mikrotik": "Network Equipment",
+        "ubiquiti": "Network Equipment",
+        "tp-link": "Network Equipment",
+        "d-link": "Network Equipment",
+        "netgear": "Network Equipment",
+        "linksys": "Network Equipment",
+        "epson": "Printer",
+        "canon": "Printer",
+        "brother": "Printer",
+        "xerox": "Printer",
+        "raspberry": "IoT Device",
+        "espressif": "IoT Device",
+        "arduino": "IoT Device",
+        "philips": "Smart Home",
+        "nest": "Smart Home",
+        "ring": "Smart Home",
+        "sonos": "Smart Home",
+    }
 
-    # Mobile Devices
-    if any(
-        x in vendor_lower
-        for x in ["apple", "samsung", "xiaomi", "huawei", "oppo", "vivo"]
-    ):
-        return "Mobile Device"
-
-    # Computing
-    if any(
-        x in vendor_lower for x in ["dell", "hp", "lenovo", "asus", "acer", "intel"]
-    ):
-        return "Computer"
-    if any(x in vendor_lower for x in ["vmware", "microsoft", "parallels"]):
-        return "Virtual Machine"
-
-    # IoT
-    if any(x in vendor_lower for x in ["espressif", "raspberry", "arduino"]):
-        return "IoT Device"
-    if any(x in vendor_lower for x in ["philips", "nest", "ring", "sonos"]):
-        return "Smart Home"
-
-    # Printers
-    if any(x in vendor_lower for x in ["canon", "epson", "brother", "xerox"]):
-        return "Printer"
+    # Check exact matches first
+    for key, type_hint in vendor_map.items():
+        if key in v:
+            return type_hint
 
     return "Unknown"

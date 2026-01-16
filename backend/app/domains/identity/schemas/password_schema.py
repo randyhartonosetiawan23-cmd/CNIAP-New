@@ -25,19 +25,19 @@ from pydantic import (
 
 class PasswordChangeRequest(BaseModel):
     """
-    [OWASP ASVS V2.1.7] Request perubahan password oleh user yang sudah login.
+    [OWASP ASVS V2.1.7] Password change request by logged-in user.
 
     Security Features:
-    - Wajib verifikasi password lama (mencegah session hijacking abuse)
-    - Password baru divalidasi kekuatannya
-    - Menggunakan SecretStr agar tidak bocor ke logs
+    - Must verify old password (prevents session hijacking abuse)
+    - New password strength is validated
+    - Uses SecretStr to prevent log leakage
     """
 
     model_config = ConfigDict(extra="forbid")
 
     current_password: SecretStr = Field(
         ...,
-        description="Password lama untuk verifikasi.",
+        description="Current password for verification.",
     )
     new_password: SecretStr = Field(
         ...,

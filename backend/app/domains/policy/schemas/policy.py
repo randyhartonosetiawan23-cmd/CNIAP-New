@@ -57,49 +57,49 @@ class PolicyConditionGroup(BaseModel):
     op: LogicOperator = Field(
         default=LogicOperator.AND, description="Logika penggabung (AND/OR)."
     )
-    # [FIX UP007] Menggunakan pipe (|) menggantikan Union
+    # [FIX UP007] Using pipe (|) instead of Union
     rules: list[PolicyConditionRule | PolicyConditionGroup] = Field(
-        default_factory=list, description="Daftar kondisi atau sub-group."
+        default_factory=list, description="List of conditions or sub-groups."
     )
 
 
 class PolicyAction(BaseModel):
     """
-    Definisi aksi jika policy match.
+    Action definition when policy matches.
     """
 
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
-    type: ActionType = Field(..., description="Jenis aksi (Reply, Log, Webhook).")
+    type: ActionType = Field(..., description="Action type (Reply, Log, Webhook).")
 
     attr: str | None = Field(
         default=None,
         max_length=64,
         pattern=r"^[A-Za-z0-9_.-]+$",  # Radius attribute naming convention
-        description="Nama atribut RADIUS (hanya jika type=RADIUS_REPLY/CHECK).",
+        description="RADIUS attribute name (only if type=RADIUS_REPLY/CHECK).",
     )
-    val: Any | None = Field(default=None, description="Nilai atribut.")
+    val: Any | None = Field(default=None, description="Attribute value.")
 
-    # Parameter tambahan (mis. URL untuk Webhook, Message untuk Log)
+    # Additional parameters (e.g., URL for Webhook, Message for Log)
     params: dict[str, Any] = Field(
-        default_factory=dict, description="Parameter tambahan spesifik tipe aksi."
+        default_factory=dict, description="Additional type-specific parameters."
     )
 
     @model_validator(mode="after")
     def validate_action_consistency(self) -> PolicyAction:
         """
-        Validasi integritas aksi berdasarkan tipenya.
+        Validate action integrity based on its type.
         """
-        # Jika aksi adalah RADIUS reply/check, wajib ada attribute dan value
+        # If action is RADIUS reply/check, attribute and value are required
         if self.type in (ActionType.RADIUS_REPLY, ActionType.RADIUS_CHECK) and (
             not self.attr or self.val is None
         ):
-            msg = f"Aksi tipe {self.type.name} wajib memiliki 'attr' dan 'val'."
+            msg = f"Action type {self.type.name} requires 'attr' and 'val' fields."
             raise ValueError(msg)
 
-        # Jika aksi adalah Webhook, mungkin butuh URL di params (contoh implementasi)
+        # If action is Webhook, URL parameter is required
         if self.type == ActionType.EXEC_WEBHOOK and "url" not in self.params:
-            msg = "Aksi EXEC_WEBHOOK wajib memiliki parameter 'url'."
+            msg = "Action EXEC_WEBHOOK requires 'url' parameter."
             raise ValueError(msg)
 
         return self

@@ -111,7 +111,8 @@ class NotificationService:
         Mark all notifications for a user as read.
         """
         stmt = select(Notification).where(
-            Notification.user_id == user_id, Notification.read == False
+            Notification.user_id == user_id,
+            Notification.read == False,
         )
         result = await session.execute(stmt)
         unread_notifications = result.scalars().all()

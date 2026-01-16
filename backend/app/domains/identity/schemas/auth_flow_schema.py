@@ -120,7 +120,7 @@ class LoginWithMFARequest(LoginRequest):
         ...,
         min_length=6,
         max_length=8,
-        description="Kode TOTP 6-8 digit (WAJIB untuk user dengan MFA).",
+        description="TOTP code 6-8 digits (REQUIRED for users with MFA enabled).",
     )
 
 

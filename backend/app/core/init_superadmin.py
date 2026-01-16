@@ -2,7 +2,7 @@
 Auto-create Super Admin on First Startup.
 
 [SECURITY - CRITICAL]
-This module ensures a super admin exists when the application starts for the FIRST TIME ONLY.
+This module ensures a super admin exists when the app starts FIRST TIME ONLY.
 Security controls:
 1. ONLY runs if ZERO admin users exist in database
 2. Can be disabled via DISABLE_AUTO_SUPERADMIN=true environment variable

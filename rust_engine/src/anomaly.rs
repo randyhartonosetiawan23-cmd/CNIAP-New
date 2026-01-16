@@ -204,83 +204,7 @@ impl EwmaTracker {
     }
 }
 
-/// [NEW] Holt-Winters Triple Exponential Smoothing for seasonality
-/// Optimized for hourly network traffic patterns
-#[derive(Debug, Clone)]
-pub struct HoltWinters {
-    level: f64,          // Current level estimate
-    trend: f64,          // Trend component
-    seasonal: [f64; 24], // Hourly seasonal factors (24 hours)
-    alpha: f64,          // Level smoothing (0.1-0.3 typical)
-    beta: f64,           // Trend smoothing (0.01-0.1 typical)
-    gamma: f64,          // Seasonal smoothing (0.1-0.3 typical)
-    sample_count: u64,
-}
-
-impl HoltWinters {
-    pub fn new() -> Self {
-        Self {
-            level: 0.0,
-            trend: 0.0,
-            seasonal: [1.0; 24], // Initialize all hours with factor 1.0
-            alpha: 0.2,
-            beta: 0.05,
-            gamma: 0.15,
-            sample_count: 0,
-        }
-    }
-
-    /// Update with new observation at given hour (0-23)
-    pub fn update(&mut self, value: f64, hour: u8) {
-        let h = (hour % 24) as usize;
-
-        // First few samples: initialize baseline
-        if self.sample_count < 24 {
-            self.level =
-                (self.level * self.sample_count as f64 + value) / (self.sample_count as f64 + 1.0);
-            self.sample_count += 1;
-            return;
-        }
-
-        let old_level = self.level;
-
-        // Level update (deseasonalized)
-        let seasonal_factor = self.seasonal[h].max(0.01); // Avoid division by zero
-        self.level =
-            self.alpha * (value / seasonal_factor) + (1.0 - self.alpha) * (old_level + self.trend);
-
-        // Trend update
-        self.trend = self.beta * (self.level - old_level) + (1.0 - self.beta) * self.trend;
-
-        // Seasonal update
-        self.seasonal[h] =
-            self.gamma * (value / self.level.max(1.0)) + (1.0 - self.gamma) * self.seasonal[h];
-
-        self.sample_count += 1;
-    }
-
-    /// Predict value at future hour offset
-    pub fn predict(&self, hours_ahead: u32) -> f64 {
-        // Get target hour
-        let now_hour = chrono::Utc::now().hour() as usize;
-        let target_hour = (now_hour + hours_ahead as usize) % 24;
-
-        // Holt-Winters forecast: (Level + Trend * periods) * Seasonal
-        (self.level + self.trend * hours_ahead as f64) * self.seasonal[target_hour]
-    }
-
-    /// Get seasonal factors for visualization
-    #[allow(dead_code)]
-    pub fn get_seasonal_factors(&self) -> [f64; 24] {
-        self.seasonal
-    }
-}
-
-impl Default for HoltWinters {
-    fn default() -> Self {
-        Self::new()
-    }
-}
+use crate::analytics::HoltWinters;
 
 /// Flow Anomaly Detector with stateful tracking
 pub struct FlowAnomalyDetector {
@@ -552,13 +476,14 @@ impl FlowAnomalyDetector {
         if let Ok(mut tracker_map) = self.holt_winters_tracker.write() {
             let tracker = tracker_map
                 .entry(src_key.clone())
-                .or_insert(HoltWinters::new());
+                .or_insert(HoltWinters::new(24));
 
             // Get prediction for CURRENT hour (based on previous days)
-            let predicted = tracker.predict(0); // 0 hours ahead = current hour expectation
+            // Steps ahead = 0, current step = current hour (to get seasonal index)
+            let predicted = tracker.predict_step(0, hour as usize);
 
             // Update model with NEW data (learn pattern)
-            tracker.update(value, hour);
+            tracker.update(value, hour as usize);
 
             if tracker.sample_count < 24 {
                 // Learning phase (need at least 24 hours to have seasonal data)
@@ -704,8 +629,8 @@ mod tests {
             if let Ok(mut tracker_map) = detector.holt_winters_tracker.write() {
                 let tracker = tracker_map
                     .entry(flow.src_ip.to_string())
-                    .or_insert(HoltWinters::new());
-                tracker.update(50_000_000.0, now_hour);
+                    .or_insert(HoltWinters::new(24));
+                tracker.update(50_000_000.0, now_hour as usize);
             }
         }
 
@@ -730,8 +655,8 @@ mod tests {
             if let Ok(mut tracker_map) = detector.holt_winters_tracker.write() {
                 let tracker = tracker_map
                     .entry(flow.src_ip.to_string())
-                    .or_insert(HoltWinters::new());
-                tracker.update(2_000_000.0, now_hour);
+                    .or_insert(HoltWinters::new(24));
+                tracker.update(2_000_000.0, now_hour as usize);
             }
         }
 

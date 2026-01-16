@@ -128,7 +128,7 @@ export interface CoAResponse {
  * @param request - Bandwidth change parameters
  */
 export async function changeBandwidth(request: CoABandwidthRequest): Promise<CoAResponse> {
-    return apiFetch<CoAResponse>("/coa/bandwidth", {
+    return apiFetch<CoAResponse>("/radius/coa/bandwidth", {
         method: "POST",
         body: JSON.stringify(request),
     });
@@ -139,7 +139,7 @@ export async function changeBandwidth(request: CoABandwidthRequest): Promise<CoA
  * @param request - VLAN change parameters
  */
 export async function changeVlan(request: CoAVlanRequest): Promise<CoAResponse> {
-    return apiFetch<CoAResponse>("/coa/vlan", {
+    return apiFetch<CoAResponse>("/radius/coa/vlan", {
         method: "POST",
         body: JSON.stringify(request),
     });
@@ -151,7 +151,7 @@ export async function changeVlan(request: CoAVlanRequest): Promise<CoAResponse> 
  * @param nasIp - Optional NAS IP (auto-detected if not provided)
  */
 export async function disconnectUser(username: string, nasIp?: string): Promise<CoAResponse> {
-    return apiFetch<CoAResponse>("/coa/disconnect", {
+    return apiFetch<CoAResponse>("/radius/coa/disconnect", {
         method: "POST",
         body: JSON.stringify({ username, nas_ip: nasIp }),
     });

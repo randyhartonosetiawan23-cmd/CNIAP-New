@@ -25,7 +25,7 @@
     - DB1: TaskIQ result backend (taskiq:*)
     - DB2: MAC cache hotspot (hotspot:mac:*)
 
-[OWASP A09] Audit logging untuk task execution tracking.
+[OWASP A09] Audit logging for task execution tracking.
 """
 
 from __future__ import annotations
@@ -110,15 +110,15 @@ except Exception as e:
 # ==============================================================================
 
 try:
-    # [PROD] RabbitMQ-based broker untuk production
+    # [PROD] RabbitMQ-based broker for production
     # NOTE RabbitMQ = primary broker for job distribution (durable, cross-language)
 
     # [PERF] Environment-aware settings for dev vs prod
     is_dev = settings.is_dev
 
-    # [FIX] RabbitMQ 4.x: Use durable queues to avoid deprecated transient_nonexcl_queues
+    # [FIX] RabbitMQ 4.x: Use durable queues (deprecated transient_nonexcl)
     # Reference: https://www.rabbitmq.com/docs/deprecated-features
-    # Alternative to transient non-exclusive queues: durable queues with TTL
+    # Use durable queues with TTL as alternative to transient non-exclusive
     # [FIX] Use consistent x-expires to avoid queue declaration conflicts
     # Queue TTL: 24h for all environments to ensure consistency
     declare_queues_kwargs = {
@@ -137,7 +137,7 @@ try:
         declare_queues_kwargs=declare_queues_kwargs,
     )
 
-    # [PERF] Attach Redis result backend untuk status/result storage
+    # [PERF] Attach Redis result backend for status/result storage
     if result_backend is not None:
         broker = broker.with_result_backend(result_backend)
         logger.info(
@@ -171,7 +171,7 @@ except (ValueError, Exception) as e:
         note="NOT for production use",
     )
 
-# [ZERO-TRUST] Middleware untuk dependency injection di worker
+# [ZERO-TRUST] Middleware for dependency injection in worker
 # * Allows FastAPI dependencies (DB session, auth, etc.) in task functions
 taskiq_fastapi.init(
     broker,
@@ -223,7 +223,7 @@ def create_task(
     **kwargs: Any,
 ) -> Any:
     """
-    [PERF] Factory untuk task decorator dengan retry logic.
+    [PERF] Factory for task decorator with retry logic.
 
     Args:
         task_name: Unique task identifier
@@ -249,9 +249,5 @@ def create_task(
 # ==============================================================================
 # TASK IMPORTS
 # ==============================================================================
-# [AUDIT] Import semua tasks di sini untuk registration
-# * Example: from app.tasks import process_telemetry, sync_radius_sessions
-
-
-# [AUDIT] Import semua tasks di sini untuk registration
+# [AUDIT] Import all tasks here for registration
 # * Example: from app.tasks import process_telemetry, sync_radius_sessions

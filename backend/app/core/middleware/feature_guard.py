@@ -66,7 +66,10 @@ class FeatureGuard:
             )
             raise HTTPException(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                detail=f"Feature '{self.feature_name}' is currently disabled. Contact your administrator.",
+                detail=(
+                    f"Feature '{self.feature_name}' is disabled. "
+                    "Contact your administrator."
+                ),
             )
 
         return True

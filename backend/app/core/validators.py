@@ -1,7 +1,7 @@
 """
 Core Validators Module
 ======================
-Consolidated validation utilities for MAC addresses, IP addresses, and network-related data.
+Consolidated validation for MAC addresses, IP addresses, and network data.
 
 This module eliminates redundant validation logic scattered across the codebase,
 providing a single source of truth for network data validation.

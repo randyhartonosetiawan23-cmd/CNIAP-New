@@ -264,7 +264,7 @@ async def get_metrics_summary(
         func.sum(MetricsAggregate.total_bytes_out).label("bytes_out"),
         func.max(MetricsAggregate.speed_in_max).label("peak_in"),
         func.max(MetricsAggregate.speed_out_max).label("peak_out"),
-        # MetricsAggregate.device_id.distinct() is not valid SQLAlchemy. Use distinct(MetricsAggregate.device_id)
+        # Use distinct() with device_id for proper SQLAlchemy syntax
         func.count(func.distinct(MetricsAggregate.device_id)).label("device_count"),
     ).where(
         MetricsAggregate.period_type == PeriodType.HOUR,  # type: ignore[arg-type]

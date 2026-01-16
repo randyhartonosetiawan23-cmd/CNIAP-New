@@ -25,7 +25,8 @@ import {
   Sliders,
   Sparkles,
   Terminal,
-  TicketXY,
+  Ticket,
+  Users,
   UserCog,
   Wifi,
   Workflow,
@@ -173,7 +174,7 @@ export default function Sidebar() {
         },
         {
           name: "Vouchers",
-          icon: TicketXY,
+          icon: Ticket,
           path: "/hotspot/vouchers",
           allowedRoles: ["admin", "finance", "operator"],
         },

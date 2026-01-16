@@ -20,7 +20,7 @@ async def get_public_telemetry(session: deps.SessionDep) -> dict[str, Any]:
     """
     # 1. Active Assets Count
     # Count rows in DeviceStatus table (devices monitored by Zabbix/SNMP)
-    # If table is empty, return 0 (or a realistic baseline for demo if needed, but real data preferred)
+    # If table is empty, return 0 (prefer real data over demo baselines)
     stmt = select(func.count()).select_from(DeviceStatus)
     active_assets = (await session.execute(stmt)).scalar() or 0
 

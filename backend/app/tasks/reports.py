@@ -16,8 +16,8 @@ from structlog import get_logger
 from app.core.taskiq_broker import broker
 from app.db.session import async_sessionmaker, engine
 from app.domains.analytics.schemas.report_schema import ReportRequest, ReportType
+from app.domains.analytics.services.email_service import email_service
 from app.domains.analytics.services.report_service import report_service
-from app.services.email_service import email_service
 
 logger = get_logger("task.reports")
 
@@ -68,13 +68,12 @@ async def generate_daily_usage_report(email_to: str | None = None) -> dict:
 
             # Send Email if requested
             if email_to:
-                email_service.send_email(
+                await email_service.send_report_email(
                     to=email_to,
-                    subject=f"Daily Usage Report - {start_date.strftime('%Y-%m-%d')}",
-                    body="Please find attached the daily usage report.",
-                    # Attachment logic not in email_service yet, simply text for now or extend service
-                    # For MVP, assuming email body is enough or we implementation attachment support later
-                    # Actually I should allow fetching the content.
+                    report_name="Daily Usage Report",
+                    report_date=start_date.strftime("%Y-%m-%d"),
+                    body_text="Please find attached the daily usage report.",
+                    attachments=[{"filename": result.filename, "content": result.data}],
                 )
 
             return {
@@ -123,10 +122,12 @@ async def generate_weekly_usage_report(email_to: str | None = None) -> dict:
             )
 
             if email_to:
-                email_service.send_email(
+                await email_service.send_report_email(
                     to=email_to,
-                    subject=f"Weekly Usage Report - {start_date.strftime('%Y-W%W')}",
-                    body="Please find attached the weekly usage report.",
+                    report_name="Weekly Usage Report",
+                    report_date=start_date.strftime("%Y-W%W"),
+                    body_text="Please find attached the weekly usage report.",
+                    attachments=[{"filename": result.filename, "content": result.data}],
                 )
 
             return {
@@ -188,10 +189,12 @@ async def generate_report_on_demand(
             )
 
             if email_to:
-                email_service.send_email(
+                await email_service.send_report_email(
                     to=email_to,
-                    subject=f"Requested Report: {report_type.upper()}",
-                    body="Please find attached the requested report.",
+                    report_name=f"Requested Report: {report_type.upper()}",
+                    report_date=f"{start_date.strftime('%Y-%m-%d')} to {end_date.strftime('%Y-%m-%d')}",
+                    body_text="Please find attached the requested report.",
+                    attachments=[{"filename": result.filename, "content": result.data}],
                 )
 
             return {

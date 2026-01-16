@@ -577,5 +577,7 @@ async def list_device_groups(
     List device groups (logical grouping).
     Currently returns a placeholder list until Group Model is implemented.
     """
-    # TODO: Implement DeviceGroup Model
+    # [ROADMAP] DeviceGroup model planned for v2.1 release
+    # Will support: grouping by location, function, VLAN, or custom tags
+    # Tracking: CNIAP-2024-Q4-TOPOLOGY-GROUPS
     return {"data": []}

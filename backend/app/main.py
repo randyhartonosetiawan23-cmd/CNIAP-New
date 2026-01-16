@@ -1,6 +1,6 @@
 """
-Campus NMS Backend - The Symbolic Brain
----------------------------------------
+CNIAP Backend - The Symbolic Brain
+----------------------------------
 ARCHITECTURE ROLE: "THE SYMBOLIC BRAIN" & "ORCHESTRATOR"
 
 This backend performs high-level reasoning, decision making, and orchestration.

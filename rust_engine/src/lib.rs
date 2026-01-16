@@ -6,6 +6,7 @@
 //! via `use cniap_engine::...` syntax.
 
 pub mod aggregator;
+pub mod analytics;
 pub mod anomaly;
 pub mod cache;
 pub mod config;

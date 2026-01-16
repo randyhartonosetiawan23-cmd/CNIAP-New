@@ -77,10 +77,10 @@ class BandwidthProfile(SQLModel, table=True):
         index=True,
         unique=True,
         max_length=50,
-        description="Nama Profile Unik, misal: 'Gold_10Mbps'",
+        description="Unique Profile Name, e.g., 'Gold_10Mbps'",
     )
 
-    # Basic Limits (Wajib Positif)
+    # Basic Limits (Must be positive)
     upload_limit_kbps: int = Field(default=512, ge=0, description="Max Upload (kbps)")
     download_limit_kbps: int = Field(
         default=1024, ge=0, description="Max Download (kbps)"

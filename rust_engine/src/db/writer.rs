@@ -185,7 +185,99 @@ impl FlowWriter {
         .execute(&self.pool)
         .await;
 
-        info!("Flow tables initialized");
+        // [NEW] Enable hypertable for raw logs
+        let _ = sqlx::query(
+            "SELECT create_hypertable('traffic_netflow_logs', 'timestamp', if_not_exists => TRUE)",
+        )
+        .execute(&self.pool)
+        .await;
+
+        // [RETENTION] Raw logs are heavy, keep only 3 days
+        let _ = sqlx::query(
+            "SELECT add_retention_policy('traffic_netflow_logs', INTERVAL '3 days', if_not_exists => TRUE)",
+        )
+        .execute(&self.pool)
+        .await;
+
+        // [RETENTION] Automatically drop 1-minute data after 7 days
+        // Prevents disk saturation on production server
+        let _ = sqlx::query(
+            "SELECT add_retention_policy('flow_stats_1min', INTERVAL '7 days', if_not_exists => TRUE)",
+        )
+        .execute(&self.pool)
+        .await;
+
+        // [RETENTION] Keep 5-minute aggregated data for 30 days
+        let _ = sqlx::query(
+            "SELECT add_retention_policy('flow_stats_5min', INTERVAL '30 days', if_not_exists => TRUE)",
+        )
+        .execute(&self.pool)
+        .await;
+
+        // [NEW] Create DNS logs table (Syslog Service)
+        // Missing from Alembic, so we initialize it here to prevent crashes
+        sqlx::query(
+            r#"
+            CREATE TABLE IF NOT EXISTS traffic_dns_logs (
+                timestamp TIMESTAMPTZ NOT NULL,
+                client_ip INET NOT NULL,
+                domain TEXT NOT NULL,
+                query_type VARCHAR(10),
+                syslog_facility INTEGER,
+                syslog_severity INTEGER
+            );
+            "#,
+        )
+        .execute(&self.pool)
+        .await?;
+
+        // Convert DNS logs to Hypertable
+        let _ = sqlx::query(
+            "SELECT create_hypertable('traffic_dns_logs', 'timestamp', if_not_exists => TRUE)",
+        )
+        .execute(&self.pool)
+        .await;
+
+        // [RETENTION] Keep DNS logs for 7 days
+        let _ = sqlx::query(
+            "SELECT add_retention_policy('traffic_dns_logs', INTERVAL '7 days', if_not_exists => TRUE)",
+        )
+        .execute(&self.pool)
+        .await;
+
+        // [NEW] Create traffic_dns_hourly Continuous Aggregate
+        // Maps to backend DNSTopDomainsHourly model
+        // We use a Materialized View for high-performance querying
+        sqlx::query(
+            r#"
+            CREATE MATERIALIZED VIEW IF NOT EXISTS traffic_dns_hourly
+            WITH (timescaledb.continuous) AS
+            SELECT
+                time_bucket('1 hour', timestamp) as hour,
+                domain,
+                'Uncategorized' as category,
+                count(*) as hit_count,
+                count(DISTINCT client_ip) as unique_clients,
+                0::bigint as bytes_estimate
+            FROM traffic_dns_logs
+            GROUP BY hour, domain;
+            "#,
+        )
+        .execute(&self.pool)
+        .await?;
+
+        // Add refresh policy for the view (refresh every hour)
+        let _ = sqlx::query(
+            "SELECT add_continuous_aggregate_policy('traffic_dns_hourly',
+                start_offset => INTERVAL '3 days',
+                end_offset => INTERVAL '1 hour',
+                schedule_interval => INTERVAL '1 hour',
+                if_not_exists => TRUE)",
+        )
+        .execute(&self.pool)
+        .await;
+
+        info!("Flow tables & DNS views initialized");
         Ok(())
     }
 }

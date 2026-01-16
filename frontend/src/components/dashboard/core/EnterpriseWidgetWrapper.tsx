@@ -13,6 +13,7 @@ interface WrapperProps {
     lastUpdated?: Date;
     onRetry?: () => void;
     className?: string;
+    contentClassName?: string;
     children: React.ReactNode;
     headerAction?: React.ReactNode;
 }
@@ -49,6 +50,7 @@ export function EnterpriseWidgetWrapper({
     lastUpdated,
     onRetry,
     className,
+    contentClassName,
     children,
     headerAction
 }: WrapperProps) {
@@ -80,7 +82,7 @@ export function EnterpriseWidgetWrapper({
             </CardHeader>
 
             {/* Content Area */}
-            <CardContent className="flex-1 relative min-h-0 p-4">
+            <CardContent className={cn("flex-1 relative min-h-0 p-4", contentClassName)}>
                 {/* Error Overlay */}
                 {state === 'ERROR' && (
                     <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-background/80 backdrop-blur-sm p-4 text-center rounded-b-xl">

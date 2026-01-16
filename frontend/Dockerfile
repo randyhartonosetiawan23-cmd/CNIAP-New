@@ -38,7 +38,8 @@ WORKDIR /app
 COPY package.json pnpm-lock.yaml ./
 
 # [Build] Install production dependencies only
-RUN pnpm install --frozen-lockfile --prod=false
+RUN --mount=type=cache,target=/pnpm/store \
+    pnpm install --frozen-lockfile --prod=false
 
 # ==============================================================================
 # Stage 3: Builder (Compilation)

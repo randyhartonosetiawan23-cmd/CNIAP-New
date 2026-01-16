@@ -275,7 +275,7 @@ class RecommendationEngine:
                     },
                     created_at=datetime.now(UTC),
                     expires_at=datetime.now(UTC) + timedelta(hours=4),
-                )
+                ),
             )
 
         # Check for port scan activity
@@ -324,16 +324,24 @@ class RecommendationEngine:
 
         # Check network health for security implications
         health = context.network_health
-        if health.get("score", 100) < 50:
+        health_score = health.get("score", 100)
+        critical_health_threshold = 50
+
+        if health_score < critical_health_threshold:
             recommendations.append(
                 Recommendation(
                     id=str(uuid4()),
                     category=RecommendationCategory.SECURITY,
                     priority=RecommendationPriority.HIGH,
                     title="Network Health Degraded",
-                    description=f"Network health score is {health.get('score', 0)}/100",
-                    rationale="Degraded network may mask ongoing attacks or indicate compromise",
-                    impact="Security monitoring effectiveness reduced during degradation",
+                    description=f"Network health score is {health_score}/100",
+                    rationale=(
+                        "Degraded network may mask ongoing attacks or "
+                        "indicate compromise"
+                    ),
+                    impact=(
+                        "Security monitoring effectiveness reduced during degradation"
+                    ),
                     confidence=0.80,
                     affected_entities=health.get("degraded_services", [])[:10],
                     action_steps=[
@@ -351,11 +359,11 @@ class RecommendationEngine:
                         ),
                     ],
                     evidence={
-                        "health_score": health.get("score"),
+                        "health_score": health_score,
                         "issues": health.get("critical_issues", 0),
                     },
                     created_at=datetime.now(UTC),
-                )
+                ),
             )
 
         return recommendations
@@ -381,8 +389,12 @@ class RecommendationEngine:
                     category=RecommendationCategory.PERFORMANCE,
                     priority=RecommendationPriority.MEDIUM,
                     title="Network Latency Issues",
-                    description="Elevated latency detected across multiple network segments",
-                    rationale="User experience may be degraded during high-latency periods",
+                    description=(
+                        "Elevated latency detected across multiple network segments"
+                    ),
+                    rationale=(
+                        "User experience may be degraded during high-latency periods"
+                    ),
                     impact="Application performance and user productivity affected",
                     confidence=0.78,
                     affected_entities=[
@@ -392,7 +404,9 @@ class RecommendationEngine:
                         ActionStep(
                             order=1,
                             action="Check core switch utilization",
-                            details="Review CPU and memory on distribution/core switches",
+                            details=(
+                                "Review CPU and memory on distribution/core switches"
+                            ),
                             automated=False,
                         ),
                         ActionStep(
@@ -411,7 +425,7 @@ class RecommendationEngine:
                     ],
                     evidence={"events": len(latency_events)},
                     created_at=datetime.now(UTC),
-                )
+                ),
             )
 
         # Check for bandwidth saturation
@@ -429,7 +443,9 @@ class RecommendationEngine:
                     priority=RecommendationPriority.HIGH,
                     title="Bandwidth Saturation",
                     description="Network links approaching capacity limits",
-                    rationale="Saturated links cause packet loss and poor performance",
+                    rationale=(
+                        "Saturated links cause packet loss and poor performance"
+                    ),
                     impact="Service degradation and potential outages",
                     confidence=0.88,
                     affected_entities=[],
@@ -457,7 +473,7 @@ class RecommendationEngine:
                     ],
                     evidence={"saturation_events": len(bw_events)},
                     created_at=datetime.now(UTC),
-                )
+                ),
             )
 
         return recommendations
@@ -469,6 +485,10 @@ class RecommendationEngine:
         """Analyze capacity forecasts and generate recommendations."""
         recommendations = []
 
+        # Constants
+        high_growth_threshold = 20
+        critical_growth_threshold = 50
+
         for forecast in context.forecasts:
             metric_name = forecast.get("metric_name", "")
             trend = forecast.get("trend_percentage", 0)
@@ -476,10 +496,10 @@ class RecommendationEngine:
             predicted = forecast.get("predicted_value", 0)
 
             # High growth rate warnings
-            if trend > 20 and forecast.get("is_growth"):
+            if trend > high_growth_threshold and forecast.get("is_growth"):
                 priority = (
                     RecommendationPriority.HIGH
-                    if trend > 50
+                    if trend > critical_growth_threshold
                     else RecommendationPriority.MEDIUM
                 )
 
@@ -515,7 +535,7 @@ class RecommendationEngine:
                         },
                         created_at=datetime.now(UTC),
                         expires_at=datetime.now(UTC) + timedelta(days=7),
-                    )
+                    ),
                 )
 
         return recommendations
@@ -569,7 +589,7 @@ class RecommendationEngine:
                     ],
                     evidence={"failures": len(device_failures)},
                     created_at=datetime.now(UTC),
-                )
+                ),
             )
 
         return recommendations
@@ -583,23 +603,37 @@ class RecommendationEngine:
 
         # If system is healthy, suggest optimizations
         health = context.network_health
-        if health.get("score", 0) > 80 and len(context.anomalies) < 3:
+        health_score = health.get("score", 0)
+        health_threshold = 80
+        anomaly_count_threshold = 3
+
+        if (
+            health_score > health_threshold
+            and len(context.anomalies) < anomaly_count_threshold
+        ):
             recommendations.append(
                 Recommendation(
-                    id=str(uuid4()),
-                    category=RecommendationCategory.OPTIMIZATION,
+                    id="opt-firmware-check",
+                    category=RecommendationCategory.MAINTENANCE,
                     priority=RecommendationPriority.LOW,
-                    title="System Health Good - Optimization Window",
-                    description="Network is stable - good time for optimizations",
+                    status=RecommendationStatus.NEW,
+                    title="Routine Firmware Maintenance",
+                    description=(
+                        "System is stable. Good time to check for "
+                        "non-critical firmware updates."
+                    ),
                     rationale="Low-risk period for non-critical changes",
                     impact="Potential performance improvements",
-                    confidence=0.70,
+                    confidence=0.9,
                     affected_entities=[],
                     action_steps=[
                         ActionStep(
                             order=1,
                             action="Review pending firmware updates",
-                            details="Apply device firmware updates during maintenance window",
+                            details=(
+                                "Apply device firmware updates during "
+                                "maintenance window"
+                            ),
                             automated=False,
                         ),
                         ActionStep(
@@ -615,10 +649,10 @@ class RecommendationEngine:
                             automated=False,
                         ),
                     ],
-                    evidence={"health_score": health.get("score")},
+                    evidence={"health_score": health_score},
                     created_at=datetime.now(UTC),
                     expires_at=datetime.now(UTC) + timedelta(days=1),
-                )
+                ),
             )
 
         return recommendations

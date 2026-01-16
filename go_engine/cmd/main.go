@@ -238,11 +238,7 @@ func main() {
 	// ============================================================================
 	consumer.RegisterHandler("go.xdp.block_ip", func(ctx context.Context, body []byte) error {
 		// [OWASP A01:2021] Parse JSON request from Python XDPBlockIPRequest
-		var req struct {
-			IP              string  `json:"ip"`
-			Reason          *string `json:"reason,omitempty"`
-			DurationSeconds *int    `json:"duration_seconds,omitempty"`
-		}
+		var req xdp.BlockIPRequest
 		if err := json.Unmarshal(body, &req); err != nil {
 			slog.Error("XDP: Invalid JSON payload", "error", err, "body", string(body))
 			return fmt.Errorf("invalid XDP block request: %w", err)
@@ -253,21 +249,19 @@ func main() {
 			"reason", req.Reason,
 			"ttl_seconds", req.DurationSeconds)
 
-		return xdpService.BlockIP(ctx, req.IP)
+		return xdpService.BlockIP(ctx, req)
 	})
 
 	consumer.RegisterHandler("go.xdp.unblock_ip", func(ctx context.Context, body []byte) error {
 		// [OWASP A01:2021] Parse JSON request from Python XDPUnblockIPRequest
-		var req struct {
-			IP string `json:"ip"`
-		}
+		var req xdp.BlockIPRequest
 		if err := json.Unmarshal(body, &req); err != nil {
 			slog.Error("XDP: Invalid JSON payload", "error", err, "body", string(body))
 			return fmt.Errorf("invalid XDP unblock request: %w", err)
 		}
 
 		slog.Info("XDP: Unblock request received", "ip", req.IP)
-		return xdpService.UnblockIP(ctx, req.IP)
+		return xdpService.UnblockIP(ctx, req)
 	})
 
 	// ==================================================================

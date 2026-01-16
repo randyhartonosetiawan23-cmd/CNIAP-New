@@ -1,3 +1,16 @@
+// Package discovery provides network device discovery via SNMP scanning.
+//
+// Architecture Role:
+// - Scans configured subnets for SNMP-enabled devices
+// - Collects sysName, sysDescr, sysObjectID for device identification
+// - Integrates with topology service for device inventory
+//
+// Usage:
+//
+//	svc := discovery.NewService(config)
+//	devices := svc.ScanSubnet(ctx, "192.168.1.0/24")
+//
+// Security: Uses read-only SNMP community strings.
 package discovery
 
 import (
@@ -22,23 +35,24 @@ type DiscoveredDevice struct {
 	DiscoveredAt time.Time
 }
 
-// DiscoveryConfig holds configurable discovery parameters
-// [M01-FIX] Made subnet configurable via environment variable
+// DiscoveryConfig holds configurable discovery parameters.
+// Supports multi-subnet scanning via environment variable configuration.
 type DiscoveryConfig struct {
-	Subnets   []string      // Multiple subnets to scan
+	Subnets   []string      // Multiple subnets to scan (comma-separated in env)
 	Community string        // SNMP community string
 	Timeout   time.Duration // SNMP timeout
 	Retries   int           // SNMP retries
 }
 
+// Service manages network device discovery operations
 type Service struct {
 	ScanInterval time.Duration
 	Config       DiscoveryConfig
 	devices      []DiscoveredDevice
 }
 
-// NewService creates a new discovery service with configurable subnets
-// [M01-FIX] Now reads subnets from DISCOVERY_SUBNETS env var (comma-separated)
+// NewService creates a new discovery service with configurable subnets.
+// Reads DISCOVERY_SUBNETS environment variable for subnet configuration.
 func NewService(interval time.Duration) *Service {
 	// Default configuration
 	config := DiscoveryConfig{

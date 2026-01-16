@@ -59,8 +59,8 @@ type SyncRequest struct {
 	Groups    []string   `json:"groups,omitempty"`
 }
 
-// HostSpec specifies a host to sync
-// HostSpec specifies a host to sync
+// HostSpec specifies a host to sync with Zabbix monitoring.
+// Each host represents a network device (NAS, switch, AP) to be monitored.
 type HostSpec struct {
 	Host      string   `json:"host"` // Unique ID (e.g. nasname)
 	Name      string   `json:"name"` // Visible Name
@@ -140,7 +140,7 @@ func (h *Handler) Handle(ctx context.Context, body []byte) ([]byte, error) {
 }
 
 // syncHosts synchronizes hosts to Zabbix
-func (h *Handler) syncHosts(ctx context.Context, req *SyncRequest) (SyncResponse, error) {
+func (h *Handler) syncHosts(_ context.Context, req *SyncRequest) (SyncResponse, error) {
 	resp := SyncResponse{}
 
 	// Get existing hosts
@@ -235,7 +235,7 @@ func (h *Handler) syncHosts(ctx context.Context, req *SyncRequest) (SyncResponse
 }
 
 // syncGroups synchronizes host groups
-func (h *Handler) syncGroups(ctx context.Context, req *SyncRequest) (SyncResponse, error) {
+func (h *Handler) syncGroups(_ context.Context, req *SyncRequest) (SyncResponse, error) {
 	resp := SyncResponse{}
 
 	existingGroups, err := h.client.GetHostGroups()
@@ -274,7 +274,7 @@ func (h *Handler) syncGroups(ctx context.Context, req *SyncRequest) (SyncRespons
 }
 
 // getHosts retrieves hosts from Zabbix
-func (h *Handler) getHosts(ctx context.Context, req *SyncRequest) (SyncResponse, error) {
+func (h *Handler) getHosts(_ context.Context, _ *SyncRequest) (SyncResponse, error) {
 	resp := SyncResponse{Status: "success"}
 	// Just validate connection works
 	_, err := h.client.GetHosts(nil)

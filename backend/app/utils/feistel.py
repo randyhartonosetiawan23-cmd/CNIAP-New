@@ -4,10 +4,15 @@ import struct
 
 class FeistelCipher:
     """
-    Implementasi Feistel Cipher sederhana untuk menghasilkan ID unik acak
-    dari sequence integer (1, 2, 3...) tanpa perlu cek database.
+    Simple Feistel Cipher implementation for generating unique random IDs
+    from sequential integers (1, 2, 3...) without database lookups.
 
-    Cocok untuk generate Voucher Code atau User ID massal.
+    Ideal for bulk generation of Voucher Codes or User IDs.
+
+    Security Note:
+    - Uses SHA256-based round function for cryptographic strength
+    - Bijective mapping: each input maps to exactly one unique output
+    - NOT suitable for security-critical encryption (use AES-256-GCM instead)
     """
 
     def __init__(self, key: str, rounds: int = 4) -> None:
@@ -15,10 +20,10 @@ class FeistelCipher:
         self.rounds = rounds
 
     def _round_function(self, val: int, round_idx: int) -> int:
-        """Fungsi round menggunakan SHA256 HMAC-like logic."""
+        """Round function using SHA256 HMAC-like derivation."""
         data = struct.pack(">II", val, round_idx) + self.key
         hash_bytes = hashlib.sha256(data).digest()
-        # Ambil 4 byte pertama sebagai integer
+        # Extract first 4 bytes as integer
         return struct.unpack(">I", hash_bytes[:4])[0]
 
     def encrypt(self, val: int, bits: int = 32) -> int:
@@ -38,7 +43,7 @@ class FeistelCipher:
 
     def decrypt(self, val: int, bits: int = 32) -> int:
         """
-        Decrypt kembali ke integer asal (untuk verifikasi jika perlu).
+        Decrypt back to original integer (for verification if needed).
         """
         mask = (1 << (bits // 2)) - 1
         left = (val >> (bits // 2)) & mask
@@ -53,14 +58,14 @@ class FeistelCipher:
 
     def generate_code(self, sequence_id: int, prefix: str = "") -> str:
         """
-        Generate kode alphanumeric dari sequence ID.
-        Contoh: generate_code(1) -> "ABC-7X9Z"
+        Generate alphanumeric code from sequence ID.
+        Example: generate_code(1) -> "ABC-7X9Z"
         """
-        # Encrypt sequence ID (misal 1) jadi angka acak besar (misal 2841905)
+        # Encrypt sequence ID (e.g., 1) into a large random number (e.g., 2841905)
         encrypted = self.encrypt(sequence_id)
 
-        # Convert ke Hex atau Base32 agar readable
-        # Kita pakai Hex sederhana 8 digit
+        # Convert to Hex for readability
+        # Using simple 8-digit hex format
         code = f"{encrypted:08X}"
 
         if prefix:

@@ -36,23 +36,28 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 WORKDIR /build
 
-# [Cache] Copy go.mod first for dependency caching
+# [Cache] Copy go.mod and vendor folder for vendored dependencies
+# Using vendored deps is enterprise best practice for:
+# - Reproducible builds (no external network dependency)
+# - CI/CD reliability (no proxy.golang.org timeouts)
+# - Security (audited dependencies)
 COPY go.mod go.sum ./
-RUN go mod download && go mod verify
+COPY vendor/ ./vendor/
 
 # [Build] Copy source code
 COPY . .
-RUN go mod tidy
 
 # [eBPF] Compile BPF programs
 # This triggers the //go:generate clang ... in internal/xdp/service.go
 RUN go generate ./...
 
-# [Build] Create optimized static binary
+# [Build] Create optimized static binary using vendored dependencies
+# -mod=vendor: Use local vendor directory instead of downloading
 # -ldflags="-w -s": Strip debug info for smaller binary
 # -trimpath: Remove file system paths from binary
 # CGO_ENABLED=0: Static linking (no external dependencies)
 RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build \
+    -mod=vendor \
     -ldflags="-w -s -X main.Version=2.1.0 -X main.BuildTime=$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
     -trimpath \
     -o /build/go_engine \

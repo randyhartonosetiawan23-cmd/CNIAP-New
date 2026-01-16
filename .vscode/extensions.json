@@ -12,11 +12,11 @@
         // --- INFRASTRUCTURE & CONFIG ---
         // [INFRA] Docker: Manage container, images, dan compose files.
         "ms-azuretools.vscode-docker",
-        // [CONFIG] TOML: Highlighting untuk pyproject.toml
+        // [CONFIG] TOML: Syntax highlighting for pyproject.toml
         "tamasfe.even-better-toml",
-        // [CONFIG] YAML: Validasi docker-compose.yml dan CI/CD pipelines.
+        // [CONFIG] YAML: Validation for docker-compose.yml and CI/CD pipelines.
         "redhat.vscode-yaml",
-        // [ENV] DotENV: Syntax highlighting untuk .env files.
+        // [ENV] DotENV: Syntax highlighting for .env files.
         "mikestead.dotenv",
         // --- DOCUMENTATION ---
         // [DOCS] Markdown All in One: Preview & editing markdown artifacts.
@@ -24,11 +24,11 @@
         // [UX] Better Comments: Highlight TODOs, Alerts, and Security Notes.
         "aaron-bond.better-comments",
         // --- FULL STACK & EXTRA ---
-        // [RUST] Rust Analyzer: Wajib untuk melihat error/type-hint di rust_engine.
+        // [RUST] Rust Analyzer: Required for error/type-hint visualization in rust_engine.
         "rust-lang.rust-analyzer",
-        // [FRONTEND] Tailwind CSS: Autocomplete class & color preview.
+        // [FRONTEND] Tailwind CSS: Autocomplete classes & color preview.
         "bradlc.vscode-tailwindcss",
-        // [FRONTEND] ESLint: Linter untuk Next.js/React.
+        // [FRONTEND] ESLint: Linter for Next.js/React.
         "dbaeumer.vscode-eslint",
         // [FRONTEND] Prettier: Code formatter universal (JS/TS/CSS/JSON).
         "esbenp.prettier-vscode",

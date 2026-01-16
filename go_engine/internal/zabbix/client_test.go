@@ -310,6 +310,15 @@ func TestHost_Struct(t *testing.T) {
 	if host.HostID != "10001" {
 		t.Errorf("Expected HostID='10001', got '%s'", host.HostID)
 	}
+	if host.Host != "router1" {
+		t.Errorf("Expected Host='router1', got '%s'", host.Host)
+	}
+	if host.Name != "Router 1" {
+		t.Errorf("Expected Name='Router 1', got '%s'", host.Name)
+	}
+	if len(host.Groups) != 1 {
+		t.Errorf("Expected 1 group, got %d", len(host.Groups))
+	}
 	if len(host.Interfaces) != 1 {
 		t.Errorf("Expected 1 interface, got %d", len(host.Interfaces))
 	}

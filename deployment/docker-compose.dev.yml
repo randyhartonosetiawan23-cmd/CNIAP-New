@@ -185,7 +185,7 @@ services:
     container_name: cniap-v2-monitoring-server
     restart: unless-stopped
     ports:
-      - "10051:10051"
+      - "127.0.0.1:10051:10051"  # Zabbix agent connections - internal only
     env_file:
       - ./environments/shared/common.env
       - ./environments/dev/zabbix.env
@@ -209,7 +209,7 @@ services:
     container_name: cniap-v2-monitoring-web
     restart: unless-stopped
     ports:
-      - "8081:8080"
+      - "127.0.0.1:8081:8080"  # Monitoring UI - localhost only
     env_file:
       - ./environments/shared/common.env
       - ./environments/dev/zabbix.env
@@ -274,8 +274,8 @@ services:
       - ./environments/dev/infrastructure.env
       - ./environments/dev/rust_engine.env
     ports:
-      - "8090:8090"  # HTTP API
-      - "5514:5514/udp"  # Syslog DNS Receiver
+      - "127.0.0.1:8090:8090"  # HTTP API - internal only
+      - "127.0.0.1:5514:5514/udp"  # Syslog DNS - internal only
     depends_on:
       db:
         condition: service_healthy
@@ -312,7 +312,7 @@ services:
       - ./environments/dev/infrastructure.env
       - ./environments/dev/go_engine.env
     ports:
-      - "8091:8091"
+      - "127.0.0.1:8091:8091"  # HTTP API - internal only
     environment:
       RABBITMQ_GO_QUEUE: "go_engine_jobs"
       SNMP_COMMUNITY: "${SNMP_DEFAULT_COMMUNITY:-cniap_dev_2025}"
@@ -362,7 +362,7 @@ services:
       NODE_ENV: development
       CI: "true"
     user: root  # [FIX] Run as root to avoid volume permission issues
-    command: ["sh", "-c", "npm install && npm run dev"]
+    command: ["sh", "-c", "corepack enable && pnpm install && pnpm run dev"]
     volumes:
       - ../frontend:/app
       - frontend_node_modules_dev:/app/node_modules
@@ -380,6 +380,12 @@ services:
       start_period: 60s
     security_opt:
       - no-new-privileges:true
+    # [PERF] Resource limits to prevent excessive memory usage
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"  # Max 1 CPU core for dev
+          memory: 1536M  # 1.5GB limit (Next.js dev needs ~800MB-1.2GB)
 
   backend:
     <<: *backend_defaults

@@ -2,11 +2,11 @@
 
 import React, { useState, useEffect } from 'react';
 import { Terminal, Settings, ShieldCheck, Zap, Server } from 'lucide-react';
-import BentoCard from '@/components/ui/BentoCard';
+import { BentoCard } from '@/components/ui/BentoCard';
 import PlaybookRunner, { FirmwareUpgradeWidget } from '@/components/automation/PlaybookRunner';
 import AWXController from '@/components/automation/AWXController';
 import { ansibleApi } from '@/services/ansibleApi';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs-radix";
 
 export default function AnsiblePage() {
     const [status, setStatus] = useState<{ available: boolean; message: string } | null>(null);
@@ -44,7 +44,7 @@ export default function AnsiblePage() {
                             <div className="lg:col-span-2">
                                 <BentoCard
                                     title="Local Playbook Runner"
-                                    icon={<Terminal className="text-indigo-400" />}
+                                    icon={Terminal}
                                     className="p-1 h-full"
                                 >
                                     <div className='p-6 h-full'>
@@ -72,7 +72,7 @@ export default function AnsiblePage() {
 
                                 <BentoCard
                                     title="Safe Firmware Upgrade"
-                                    icon={<ShieldCheck className="text-emerald-400" />}
+                                    icon={ShieldCheck}
                                     className="p-6"
                                 >
                                     <div className="mt-4">
@@ -82,7 +82,7 @@ export default function AnsiblePage() {
 
                                 <BentoCard
                                     title="Engine Configuration"
-                                    icon={<Settings className="text-slate-400" />}
+                                    icon={Settings}
                                     className="p-6"
                                 >
                                     <div className="mt-4 space-y-4 text-sm text-slate-400">
@@ -103,7 +103,7 @@ export default function AnsiblePage() {
                     <TabsContent value="awx" className="space-y-6 animate-fade-in">
                         <BentoCard
                             title="Remote Controller Interface"
-                            icon={<Server className="text-blue-400" />}
+                            icon={Server}
                             className="p-1 min-h-[600px]"
                         >
                             <div className='p-6 h-full'>

@@ -1,4 +1,4 @@
-from __future__ import annotations  # [FIX F821] Wajib ada di baris pertama
+from __future__ import annotations  # [FIX F821] Required at first line for forward refs
 
 import hashlib
 from datetime import UTC, datetime, timedelta
@@ -27,10 +27,10 @@ logger = get_logger("app.security")
 KIND_ACCESS = "access"
 KIND_REFRESH = "refresh"
 
-# Type Alias untuk validasi scope
+# Type Alias for scope validation
 TokenType = Literal["access", "refresh"]
 
-# [FIX ANN401] Mengganti Any dengan Union tipe yang valid untuk User ID
+# [FIX ANN401] Replace Any with Union of valid types for User ID
 SubjectType = str | int | UUID
 
 # ==============================================================================
@@ -54,8 +54,8 @@ password_hash = PasswordHash(
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
     """
-    Memverifikasi password login.
-    Menggunakan constant-time comparison.
+    Verify login password.
+    Uses constant-time comparison to prevent timing attacks.
     """
     if not plain_password or not hashed_password:
         return False
@@ -68,14 +68,14 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
 
 
 def get_password_hash(password: str) -> str:
-    """Menghasilkan hash Argon2id."""
+    """Generate Argon2id password hash."""
     return password_hash.hash(password)
 
 
 def get_radius_nt_hash(password: str) -> str:
     """
-    [FREERADIUS] Menghasilkan NT-Hash (MD4) untuk MSCHAPv2.
-    Output berupa Hex String yang kompatibel dengan atribut 'NT-Password'.
+    [FREERADIUS] Generate NT-Hash (MD4) for MSCHAPv2 authentication.
+    Returns Hex String compatible with 'NT-Password' attribute.
 
     NT-Hash = MD4(UTF-16LE encoded password)
     """
@@ -87,7 +87,7 @@ def get_radius_nt_hash(password: str) -> str:
 
 
 def password_hash_needs_upgrade(hashed_password: str) -> bool:
-    """Mengecek apakah hash perlu di-migrasi."""
+    """Check if hash needs migration to newer algorithm."""
     # pwdlib handles this by checking if the hash algorithm matches the default
     return False  # pwdlib migration logic is different, disabling auto-upgrade for now to ensure stability
 
@@ -102,7 +102,7 @@ class TokenError(Exception):
 
 
 class TokenGenerationError(TokenError):
-    """Error saat pembuatan token (misal: encoding failure)."""
+    """Error during token creation (e.g., encoding failure)."""
 
     # [FIX ANN101] Explicit self type (Safe now due to __future__ annotations)
     def __init__(self: TokenGenerationError) -> None:
@@ -124,14 +124,14 @@ class TokenInvalidError(TokenError):
 
 
 class TokenTypeError(TokenError):
-    """Error spesifik untuk ketidaksesuaian tipe token (Access vs Refresh)."""
+    """Error for token type mismatch (Access vs Refresh)."""
 
     def __init__(self: TokenTypeError, expected: str) -> None:
         super().__init__(f"Invalid token type. Expected {expected}")
 
 
 class TokenUnknownError(TokenError):
-    """Error validasi token yang tidak diketahui penyebabnya."""
+    """Unknown error during token validation."""
 
     def __init__(self: TokenUnknownError) -> None:
         super().__init__("Could not validate token")
@@ -148,7 +148,7 @@ JWT_LEEWAY = getattr(settings, "JWT_LEEWAY_SECONDS", 30)
 
 
 def _get_secret_key() -> str:
-    """Helper aman untuk mengambil Secret Key dari Pydantic SecretStr."""
+    """Safe helper to retrieve Secret Key from Pydantic SecretStr."""
     return settings.SECRET_KEY.get_secret_value()
 
 
@@ -204,7 +204,7 @@ def create_access_token(
     extra_claims: dict[str, Any] | None = None,
     jti: str | None = None,
 ) -> str:
-    """Membuat 'Access Token' berumur pendek."""
+    """Create short-lived 'Access Token'."""
     return _create_token(
         subject=subject,
         kind=KIND_ACCESS,
@@ -219,7 +219,7 @@ def create_refresh_token(
     subject: SubjectType,
     expires_delta: timedelta | None = None,
 ) -> str:
-    """Membuat 'Refresh Token' berumur panjang."""
+    """Create long-lived 'Refresh Token'."""
     return _create_token(
         subject=subject,
         kind=KIND_REFRESH,
@@ -230,7 +230,7 @@ def create_refresh_token(
 
 
 def decode_token(token: str, verify_type: TokenType | None = None) -> dict[str, Any]:
-    """Validasi & Decode JWT dengan pemeriksaan tipe yang ketat."""
+    """Validate & Decode JWT with strict type checking."""
     decode_kwargs: dict[str, Any] = {
         "algorithms": [settings.ALGORITHM],
         "leeway": JWT_LEEWAY,

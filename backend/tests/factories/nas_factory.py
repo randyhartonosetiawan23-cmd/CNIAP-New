@@ -2,7 +2,7 @@
 NAS Factory - Test Data Generation
 """
 
-from app.domains.radius.models import NAS
+from app.domains.radius.models import Nas
 
 
 class NASFactory:
@@ -12,17 +12,17 @@ class NASFactory:
     def create(
         nasname: str = "test-nas-01",
         shortname: str = "TEST-NAS",
-        type: str = "other",
+        type_: str = "other",
         secret: str = "testing123",
         ports: int | None = None,
         community: str | None = None,
         description: str = "Test NAS Device",
-    ) -> NAS:
+    ) -> Nas:
         """Create a NAS record for testing."""
-        return NAS(
+        return Nas(
             nasname=nasname,
             shortname=shortname,
-            type=type,
+            type_=type_,
             secret=secret,
             ports=ports,
             community=community,
@@ -30,7 +30,7 @@ class NASFactory:
         )
 
     @staticmethod
-    def create_batch(count: int = 3, prefix: str = "nas") -> list[NAS]:
+    def create_batch(count: int = 3, prefix: str = "nas") -> list[Nas]:
         """Create multiple NAS devices for batch testing."""
         return [
             NASFactory.create(

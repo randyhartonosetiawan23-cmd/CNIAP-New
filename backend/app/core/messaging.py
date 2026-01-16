@@ -1,11 +1,11 @@
 """
 Cross-Engine Messaging Utilities - CNIAP Polyglot Architecture.
 
-* Purpose: Unified messaging layer untuk Python ↔ Go ↔ Rust communication
-* Protocol: RabbitMQ dengan direct exchange routing
-* Serialization: JSON (orjson untuk performance)
+* Purpose: Unified messaging layer for Python ↔ Go ↔ Rust communication
+* Protocol: RabbitMQ with direct exchange routing
+* Serialization: JSON (orjson for performance)
 
-[OWASP A09] Audit logging untuk semua cross-engine messages.
+[OWASP A09] Audit logging for all cross-engine messages.
 """
 
 from __future__ import annotations
@@ -113,7 +113,7 @@ async def _publish_message(
     correlation_id: str | None,
 ) -> str:
     """
-    [SECURITY] Internal message publishing dengan envelope wrapping.
+    [SECURITY] Internal message publishing with envelope wrapping.
 
     Uses orjson for fast JSON serialization.
     """
@@ -129,7 +129,7 @@ async def _publish_message(
         correlation_id=correlation_id,
     )
 
-    # [PERF] Serialize dengan orjson (10x faster than json)
+    # [PERF] Serialize with orjson (10x faster than json)
     body = orjson.dumps(envelope.model_dump(mode="json"))
 
     # [AUDIT] Log outgoing message

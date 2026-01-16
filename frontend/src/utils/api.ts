@@ -1,5 +1,5 @@
 /**
- * [SECURITY] Enhanced API Client - Campus NMS
+ * [SECURITY] Enhanced API Client - CNIAP
  * [OWASP ASVS V3] Session Management
  * [OWASP A7] XSS Prevention
  */

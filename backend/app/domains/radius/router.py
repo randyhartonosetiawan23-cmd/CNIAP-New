@@ -1,5 +1,5 @@
 """
-RADIUS Endpoints - Campus NMS vNext
+RADIUS Endpoints - CNIAP vNext
 Purpose: NAS management, user CRUD, session control, CoA
 
 Security Standards:
@@ -22,7 +22,7 @@ from sqlmodel import distinct, select
 from app.api import deps
 from app.domains.identity.models.auth_types_model import Permission
 from app.domains.observability.services.audit_service import audit_service
-from app.domains.radius.models import RadAcct, RadCheck
+from app.domains.radius.models import RadAcct, RadCheck, RadiusProfile
 from app.domains.radius.schemas.nas import NasCreate, NasRead, NasUpdate
 from app.domains.radius.schemas.radius_user import (
     RadiusUserCreate,
@@ -374,6 +374,124 @@ async def get_nas_import_template() -> Any:
         content=csv_content,
         media_type="text/csv",
         headers={"Content-Disposition": "attachment; filename=nas_import_template.csv"},
+    )
+
+
+# =============================================================================
+# RADIUS GROUPS (READ-ONLY - Groups are managed via Profiles)
+# =============================================================================
+
+
+class RadiusGroupRead(BaseModel):
+    """RADIUS Group response."""
+
+    id: int
+    name: str
+    description: str | None = None
+    reply_attributes: dict[str, str] = {}
+    check_attributes: dict[str, str] = {}
+
+
+@router.get(
+    "/groups",
+    summary="List RADIUS Groups",
+    dependencies=[Depends(deps.PermissionChecker(Permission.RADIUS_READ))],
+)
+async def list_radius_groups(
+    session: deps.SessionDep,
+) -> list[RadiusGroupRead]:
+    """
+    List all RADIUS groups (derived from RadiusProfile).
+
+    Groups are created when profiles are synced to FreeRADIUS.
+    To manage groups, use the /billing/profiles or /profiles endpoints.
+    """
+    # Get all profiles which become groups
+    stmt = select(RadiusProfile)
+    result = await session.execute(stmt)
+    profiles = result.scalars().all()
+
+    groups = []
+    for idx, profile in enumerate(profiles, start=1):
+        # Build reply attributes from profile's bandwidth_profile
+        reply_attrs: dict[str, str] = {}
+        check_attrs: dict[str, str] = {}
+
+        # Get bandwidth limits from related bandwidth_profile
+        bp = profile.bandwidth_profile
+        if bp:
+            # Convert bps to kbps for Mikrotik format
+            dl_kbps = bp.download_limit // 1000 if bp.download_limit else None
+            ul_kbps = bp.upload_limit // 1000 if bp.upload_limit else None
+            if dl_kbps and ul_kbps:
+                reply_attrs["Mikrotik-Rate-Limit"] = f"{ul_kbps}k/{dl_kbps}k"
+
+        # Get timeout attributes from profile attributes
+        for attr in profile.attributes:
+            if attr.attribute_name == "Session-Timeout":
+                check_attrs["Session-Timeout"] = attr.value
+            elif attr.attribute_name == "Idle-Timeout":
+                check_attrs["Idle-Timeout"] = attr.value
+
+        groups.append(
+            RadiusGroupRead(
+                id=idx,
+                name=profile.name,
+                description=profile.description,
+                reply_attributes=reply_attrs,
+                check_attributes=check_attrs,
+            )
+        )
+
+    return groups
+
+
+@router.get(
+    "/groups/{group_id}",
+    summary="Get RADIUS Group Details",
+    dependencies=[Depends(deps.PermissionChecker(Permission.RADIUS_READ))],
+)
+async def get_radius_group(
+    group_id: int,
+    session: deps.SessionDep,
+) -> RadiusGroupRead:
+    """
+    Get details of a specific RADIUS group by ID.
+    """
+    stmt = select(RadiusProfile)
+    result = await session.execute(stmt)
+    profiles = result.scalars().all()
+
+    if group_id < 1 or group_id > len(profiles):
+        raise HTTPException(status_code=404, detail="Group not found")
+
+    profile = profiles[group_id - 1]
+
+    reply_attrs: dict[str, str] = {}
+    check_attrs: dict[str, str] = {}
+
+    # Get bandwidth limits from related bandwidth_profile
+    bp = profile.bandwidth_profile
+    if bp:
+        # Convert bps to kbps for Mikrotik format
+        dl_kbps = bp.download_limit // 1000 if bp.download_limit else None
+        ul_kbps = bp.upload_limit // 1000 if bp.upload_limit else None
+        if dl_kbps and ul_kbps:
+            reply_attrs["Mikrotik-Rate-Limit"] = f"{ul_kbps}k/{dl_kbps}k"
+
+    # Get timeout attributes from profile attributes
+    for attr in profile.attributes:
+        if attr.attribute_name == "Session-Timeout":
+            check_attrs["Session-Timeout"] = attr.value
+        elif attr.attribute_name == "Idle-Timeout":
+            check_attrs["Idle-Timeout"] = attr.value
+
+    return RadiusGroupRead(
+        id=group_id,
+        name=profile.name,
+        description=profile.description,
+        reply_attributes=reply_attrs,
+        check_attributes=check_attrs,
     )
 
 

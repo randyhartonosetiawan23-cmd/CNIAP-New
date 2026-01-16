@@ -223,7 +223,7 @@ export default function ZabbixPage() {
                     <GlassButton
                         onClick={() => fetchData()}
                         disabled={isRefreshing}
-                        size="icon-sm"
+                        size="sm"
                         variant="secondary"
                         isLoading={isRefreshing}
                     >

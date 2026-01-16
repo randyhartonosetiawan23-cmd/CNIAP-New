@@ -1,5 +1,8 @@
 """
-Anomaly Detection Service (Unsupervised Logic).
+Anomaly Detection Service (Unsupervised Logic) - Isolation Forest Backend.
+
+[HIERARCHY] This is a LOW-LEVEL ML backend. For high-level anomaly detection,
+use app.domains.ai.services.anomaly_service.AnomalyDetectionService instead.
 
 [ML] Uses Isolation Forest to detect outliers in network usage / session data.
 [PERF] Optimized with Polars for data wrangling.

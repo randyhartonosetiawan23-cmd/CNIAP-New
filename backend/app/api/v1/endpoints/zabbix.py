@@ -721,4 +721,6 @@ async def get_honeycomb_view(
 #     """
 #     [DISABLED] Requires Zabbix Web Service.
 #     """
-#     raise HTTPException(status_code=501, detail="Browser checks disabled to save resources")
+#     raise HTTPException(
+#         status_code=501, detail="Browser checks disabled"
+#     )

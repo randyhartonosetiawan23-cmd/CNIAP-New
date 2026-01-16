@@ -60,8 +60,8 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         # 8. Cross-Origin Policies [OWASP ASVS V14.5] - Isolate resources
         response.headers["Cross-Origin-Opener-Policy"] = "same-origin"
         response.headers["Cross-Origin-Resource-Policy"] = "same-origin"
-        # COEP: credentialless allows high-performance features (SharedArrayBuffer)
-        # while safely loading cross-origin resources (images/scripts) without CORP headers.
+        # COEP: credentialless allows SharedArrayBuffer while loading cross-origin
+        # resources (images/scripts) safely without CORP headers.
         response.headers["Cross-Origin-Embedder-Policy"] = "credentialless"
 
         # 9. PDF/Flash Cross-Domain Access [OWASP ASVS V14.4.4]

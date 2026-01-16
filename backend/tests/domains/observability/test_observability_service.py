@@ -13,7 +13,7 @@ import pytest
 import pytest_asyncio
 
 if TYPE_CHECKING:
-    from app.domains.identity.models.admin_model import AdminUser
+    from app.domains.identity.models.user_model import AdminUser
 
 from app.domains.observability.models.audit_model import (
     AdminLoginEvent,

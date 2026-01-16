@@ -46,6 +46,11 @@ from app.domains.ai.services.recommendation_engine import (
 
 logger = get_logger("ai.orchestrator")
 
+# Risk thresholds for AI analysis
+CRITICAL_RISK_THRESHOLD = 80
+HIGH_RISK_THRESHOLD = 60
+MEDIUM_RISK_THRESHOLD = 40
+
 # Performance utilities - import with fallback for graceful degradation
 try:
     from app.domains.ai.performance import Timer as PerfTimer
@@ -430,14 +435,13 @@ class AIOrchestrator:
             + min(recommendation_count * 5, 50) * 0.2
         )
 
-        if weighted >= 70:
+        if weighted >= CRITICAL_RISK_THRESHOLD:
             return "critical"
-        elif weighted >= 50:
+        if weighted >= HIGH_RISK_THRESHOLD:
             return "high"
-        elif weighted >= 30:
+        if weighted >= MEDIUM_RISK_THRESHOLD:
             return "medium"
-        else:
-            return "low"
+        return "low"
 
     def _deserialize_report(self, data: dict[str, Any]) -> ComprehensiveAIReport:
         """Deserialize cached report data."""

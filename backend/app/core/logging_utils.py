@@ -41,7 +41,7 @@ class IPAnonymizer:
     Features:
     - Recursively traverses dictionaries to find nested IP fields.
     - Hashes IP addresses using SHA-256 with a salt.
-    - Truncates hash to 8 characters for readability (collisions unlikely in this context).
+    - Truncates hash to 8 chars for readability (collisions rare).
     """
 
     def __init__(self, salt: str = "campus-nms-salt"):
@@ -57,8 +57,7 @@ class IPAnonymizer:
         if not isinstance(ip, str):
             return ip
 
-        # Optimization: Don't hash if it looks like it's already hashed (optional, skipping for safety)
-        # Also skip localhost typically, but user said "for all in log"
+        # Note: Don't skip any IPs - hash all for complete GDPR compliance
 
         raw = f"{self.salt}:{ip}"
         return hashlib.sha256(raw.encode()).hexdigest()[:8]

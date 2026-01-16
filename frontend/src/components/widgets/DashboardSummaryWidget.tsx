@@ -16,6 +16,7 @@
 
 import { HealthBadge, type SystemHealth } from "@/components/ui/SystemHealthIndicator";
 import { cn } from "@/lib/utils";
+import { apiFetch } from "@/utils/api";
 import {
     Activity,
     AlertTriangle,
@@ -87,6 +88,63 @@ interface DashboardSummaryData {
     automation: AutomationStatus;
     alerts: AlertSummary;
     recentActions: RecentAction[];
+}
+
+// API Response types for apiFetch
+interface DashboardSummaryResponse {
+    aaa?: AAAHealthSummary;
+    policy?: PolicyEngineStatus;
+    automation?: AutomationStatus;
+    // Snake case variants from backend
+    active_users?: number;
+    activeUsers?: number;
+    active_sessions?: number;
+    activeSessions?: number;
+    auth_success_rate?: number;
+    authSuccessRate?: number;
+    auth_failures_24h?: number;
+    authFailures24h?: number;
+    avg_auth_latency?: number;
+    avgAuthLatency?: number;
+    active_rules?: number;
+    activeRules?: number;
+    policy_hits_24h?: number;
+    policyHits24h?: number;
+    denied_requests_24h?: number;
+    deniedRequests24h?: number;
+    last_evaluation?: string;
+    queued_jobs?: number;
+    queuedJobs?: number;
+    running_jobs?: number;
+    runningJobs?: number;
+    failed_jobs_24h?: number;
+    failedJobs24h?: number;
+    last_job_completed?: string;
+}
+
+interface ZabbixProblem {
+    severity: number | string;
+    name?: string;
+    host?: string;
+}
+
+interface AuditLogEntry {
+    id?: string;
+    action?: string;
+    action_type?: string;
+    target?: string;
+    target_type?: string;
+    target_id?: string;
+    performed_by?: string;
+    user_id?: string;
+    username?: string;
+    created_at?: string;
+    timestamp?: string;
+    severity?: string;
+}
+
+interface AuditLogResponse {
+    logs?: AuditLogEntry[];
 }
 
 // =============================================================================
@@ -199,54 +257,46 @@ export const DashboardSummaryWidget: React.FC<DashboardSummaryWidgetProps> = ({
             setLoading(true);
             try {
                 // Fetch data from multiple endpoints in parallel
-                const [summaryRes, alertsRes, actionsRes] = await Promise.all([
-                    fetch("/api/v1/dashboard/data/summary"),
-                    fetch("/api/v1/zabbix/problems?severity=high,disaster&limit=100"),
-                    fetch("/api/v1/audit/logs?limit=5&action_types=coa,policy,config"),
+                // [SECURITY] Use apiFetch to ensure Auth headers are present
+                const [summaryData, alertsRes, actionsRes] = await Promise.all([
+                    apiFetch<DashboardSummaryResponse>("/dashboard/data/summary"),
+                    apiFetch<ZabbixProblem[] | { problems: ZabbixProblem[] }>("/zabbix/problems?severity_min=2&limit=100"),
+                    apiFetch<AuditLogEntry[] | AuditLogResponse>("/audit/logs?limit=5&action_types=coa,policy,config"),
                 ]);
 
-                // Parse summary data
-                let summaryData = null;
-                if (summaryRes.ok) {
-                    const json = await summaryRes.json();
-                    summaryData = json.data || json;
-                }
-
                 // Parse alerts/problems
+                // apiFetch already unwraps response
                 const alertsData: AlertSummary = { total: 0, critical: 0, high: 0, medium: 0, low: 0 };
-                if (alertsRes.ok) {
-                    const json = await alertsRes.json();
-                    const problems = json.data || json.problems || [];
+                if (alertsRes) {
+                    // Adapt to Zabbix API response structure or apiFetch unwrapping
+                    // Zabbix endpoint /zabbix/problems returns list, or list wrapped in data?
+                    // Checked zabbix.py: returns list[dict]. apiFetch returns T.
+                    // If backend response is list, it's just alertsRes.
+                    const problems: ZabbixProblem[] = Array.isArray(alertsRes) 
+                        ? alertsRes 
+                        : ((alertsRes as { problems: ZabbixProblem[] }).problems || []);
+
                     alertsData.total = problems.length;
-                    alertsData.critical = problems.filter((p: { severity: number }) => p.severity >= 5).length;
-                    alertsData.high = problems.filter((p: { severity: number }) => p.severity === 4).length;
-                    alertsData.medium = problems.filter((p: { severity: number }) => p.severity === 3).length;
-                    alertsData.low = problems.filter((p: { severity: number }) => p.severity <= 2).length;
+                    alertsData.critical = problems.filter((p) => Number(p.severity) >= 5).length;
+                    alertsData.high = problems.filter((p) => Number(p.severity) === 4).length;
+                    alertsData.medium = problems.filter((p) => Number(p.severity) === 3).length;
+                    alertsData.low = problems.filter((p) => Number(p.severity) <= 2).length;
                 }
 
                 // Parse recent actions from audit log
                 let recentActions: RecentAction[] = [];
-                if (actionsRes.ok) {
-                    const json = await actionsRes.json();
-                    const logs = json.data || json.logs || [];
-                    recentActions = logs.slice(0, 5).map((log: {
-                        id: string;
-                        action_type: string;
-                        action: string;
-                        target_type: string;
-                        target_id: string;
-                        user_id: string;
-                        username: string;
-                        timestamp: string;
-                        severity: string;
-                    }) => ({
-                        id: String(log.id),
-                        type: log.action_type as RecentAction["type"],
-                        action: log.action,
-                        target: `${log.target_type}:${log.target_id}`,
-                        performer: log.user_id || log.username || "system",
-                        timestamp: log.timestamp,
-                        severity: log.severity as RecentAction["severity"] || "info",
+                if (actionsRes) {
+                    const logs: AuditLogEntry[] = Array.isArray(actionsRes) 
+                        ? actionsRes 
+                        : ((actionsRes as AuditLogResponse).logs || []);
+                    recentActions = logs.slice(0, 5).map((log) => ({
+                        id: String(log.id ?? ""),
+                        type: (log.action_type ?? "system") as RecentAction["type"],
+                        action: log.action ?? "",
+                        target: log.target ?? `${log.target_type ?? ""}:${log.target_id ?? ""}`,
+                        performer: log.user_id ?? log.username ?? log.performed_by ?? "system",
+                        timestamp: log.timestamp ?? log.created_at ?? "",
+                        severity: (log.severity ?? "info") as RecentAction["severity"],
                     }));
                 }
 

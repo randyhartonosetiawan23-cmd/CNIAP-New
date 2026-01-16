@@ -80,9 +80,10 @@ func (c *Client) FetchActiveAlerts(ctx context.Context) ([]Alert, error) {
 		hostName := "Unknown"
 		hostID := ""
 		for _, tag := range rawProblem.Tags {
-			if tag.Tag == "host" {
+			switch tag.Tag {
+			case "host":
 				hostName = tag.Value
-			} else if tag.Tag == "hostid" {
+			case "hostid":
 				hostID = tag.Value
 			}
 		}

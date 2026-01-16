@@ -5,7 +5,7 @@
 // ============================================================================
 module github.com/randyhartonosetiawan23-cmd/campus-nms-go-engine
 
-go 1.25.5
+go 1.25.6
 
 require (
 	github.com/cilium/ebpf v0.20.0

@@ -1,5 +1,5 @@
 /**
- * Monitoring API Service - Campus NMS Frontend
+ * Monitoring API Service - CNIAP Frontend
  *
  * Provides monitoring and alerting functionality:
  * - Infrastructure alerts (from Zabbix webhooks)
@@ -131,7 +131,7 @@ export const monitoringService = {
      * Get comprehensive network health assessment
      */
     getNetworkHealth: async (): Promise<NetworkHealth> => {
-        return apiFetch<NetworkHealth>("/monitoring/network-health");
+        return apiFetch<NetworkHealth>("/monitoring/network/health");
     },
 
     /**

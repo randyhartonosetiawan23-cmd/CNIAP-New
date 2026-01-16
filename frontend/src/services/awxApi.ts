@@ -27,15 +27,18 @@ export interface AWXJobStatus {
     can_view_stdout: boolean;
 }
 
+// API prefix sesuai backend router: /automation/awx
+const AWX_PREFIX = '/automation/awx';
+
 export const awxApi = {
     // Templates
     listTemplates: async () => {
-        return apiFetch<AWXTemplate[]>('/awx/templates');
+        return apiFetch<AWXTemplate[]>(`${AWX_PREFIX}/templates`);
     },
 
     // Job Trigger
     launchJob: async (templateId: number, extraVars: Record<string, unknown> = {}, limit?: string) => {
-        return apiFetch<AWXJobLaunch>('/awx/jobs/trigger', {
+        return apiFetch<AWXJobLaunch>(`${AWX_PREFIX}/jobs/trigger`, {
             method: 'POST',
             body: JSON.stringify({
                 template_id: templateId,
@@ -47,11 +50,11 @@ export const awxApi = {
 
     // Job Status
     getJobStatus: async (jobId: number) => {
-        return apiFetch<AWXJobStatus>(`/awx/jobs/${jobId}/status`);
+        return apiFetch<AWXJobStatus>(`${AWX_PREFIX}/jobs/${jobId}/status`);
     },
 
     // Job Output
     getJobStdout: async (jobId: number) => {
-        return apiFetch<{ job_id: number; stdout: string }>(`/awx/jobs/${jobId}/stdout`);
+        return apiFetch<{ job_id: number; stdout: string }>(`${AWX_PREFIX}/jobs/${jobId}/stdout`);
     }
 };

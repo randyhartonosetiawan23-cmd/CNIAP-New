@@ -6,7 +6,7 @@
  */
 
 import type { Recommendation, RecommendationSummary } from '@/services/aiApi';
-import { aiService } from '@/services/aiApi';
+import aiService from '@/services/aiApi';
 import {
     AlertTriangle,
     CheckCircle,

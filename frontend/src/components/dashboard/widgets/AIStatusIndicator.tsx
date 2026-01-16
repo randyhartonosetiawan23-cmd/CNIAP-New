@@ -6,7 +6,7 @@
  */
 
 import type { AIStatus } from '@/services/aiApi';
-import { aiService } from '@/services/aiApi';
+import aiService from '@/services/aiApi';
 import { AlertTriangle, Brain, CheckCircle, Loader2, Sparkles, WifiOff } from 'lucide-react';
 import { useEffect, useState } from 'react';
 

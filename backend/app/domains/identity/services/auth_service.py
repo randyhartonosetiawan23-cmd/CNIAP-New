@@ -591,10 +591,10 @@ class AuthService:
         # Factor 2: Recent failed attempts
         threshold_time = utcnow() - timedelta(hours=1)
 
-        stmt = select(func.count(AuthAttempt.id)).where(  # type: ignore
+        stmt = select(func.count(AuthAttempt.id)).where(  # type: ignore[arg-type]
             and_(
                 AuthAttempt.ip_address == ip_address,
-                not AuthAttempt.success,  # type: ignore
+                AuthAttempt.success == False,
                 AuthAttempt.attempted_at > threshold_time,
             )
         )

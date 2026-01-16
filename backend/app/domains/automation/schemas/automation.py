@@ -62,12 +62,12 @@ class ConfigTemplateBase(BaseModel):
     content: str = Field(
         ...,
         min_length=5,
-        description="Konten Template Jinja2. Hati-hati terhadap SSTI.",
+        description="Jinja2 template content. Beware of SSTI vulnerabilities.",
     )
 
     variables_schema: dict[str, Any] = Field(
         default_factory=dict,
-        description="JSON Schema untuk validasi input vars (Wajib valid JSON Schema).",
+        description="JSON Schema for input variable validation (must be valid JSON Schema).",
     )
 
     description: str | None = Field(
@@ -77,7 +77,7 @@ class ConfigTemplateBase(BaseModel):
 
     tags: list[str] = Field(
         default_factory=list,
-        description="Label organisasi.",
+        description="Organization labels.",
     )
 
     # --------------------------------------------------------------------------

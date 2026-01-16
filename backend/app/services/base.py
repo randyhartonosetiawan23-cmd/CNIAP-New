@@ -34,12 +34,12 @@ class CRUDBase[
     UpdateSchemaType: BaseModel,
 ]:
     """
-    CRUD object dengan default methods Create, Read, Update, Delete.
+    CRUD object with default methods for Create, Read, Update, Delete.
 
-    Catatan Secure SDLC:
-    - Tidak meng-update field sensitif (id, created_at, created_by, updated_at).
-    - Menangani IntegrityError → di-log detail, ke caller pakai pesan generik.
-    - Audit ringan: `created_by`, `updated_by`, `updated_at` jika kolom tersedia.
+    Secure SDLC Notes:
+    - Does not update sensitive fields (id, created_at, created_by, updated_at).
+    - Handles IntegrityError: detailed logging, generic message to caller.
+    - Light audit trail: `created_by`, `updated_by`, `updated_at` if columns exist.
     """
 
     def __init__(self, model: type[ModelType]) -> None:
@@ -52,7 +52,7 @@ class CRUDBase[
 
     async def get(self, session: AsyncSession, id: Any) -> ModelType | None:
         """
-        Ambil satu record berdasarkan primary key.
+        Retrieve a single record by primary key.
         """
         return await session.get(self.model, id)
 
@@ -64,8 +64,8 @@ class CRUDBase[
         limit: int = 100,
     ) -> list[ModelType]:
         """
-        Ambil banyak record dengan offset/limit sederhana.
-        Cocok untuk internal use / dropdown / listing ringan.
+        Retrieve multiple records with simple offset/limit pagination.
+        Suitable for internal use / dropdowns / lightweight listings.
         """
         statement: Select[tuple[ModelType]] = (
             select(self.model).offset(skip).limit(limit)

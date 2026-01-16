@@ -60,7 +60,10 @@ async def login_access_token(
         remaining = account_security.get_lockout_remaining(login_data.username)
         raise HTTPException(
             status_code=status.HTTP_423_LOCKED,
-            detail=f"Account locked due to too many failed attempts. Try again in {remaining} seconds.",
+            detail=(
+                f"Account locked due to too many failed attempts. "
+                f"Try again in {remaining} seconds."
+            ),
         )
 
     # [OPTIMIZED] Single Combined User Lookup (email OR username)
@@ -101,9 +104,13 @@ async def login_access_token(
         await session.commit()
 
         if result.get("locked"):
+            lockout_secs = result.get("lockout_seconds", 900)
             raise HTTPException(
                 status_code=status.HTTP_423_LOCKED,
-                detail=f"Account locked due to too many failed attempts. Try again in {result.get('lockout_seconds', 900)} seconds.",
+                detail=(
+                    f"Account locked due to too many failed attempts. "
+                    f"Try again in {lockout_secs} seconds."
+                ),
             )
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -160,7 +167,10 @@ async def login_access_token(
     if user.must_rotate_password or user.require_password_change:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Password expired (Forced). Please reset using /auth/password/reset-expired",
+            detail=(
+                "Password expired (Forced). "
+                "Please reset using /auth/password/reset-expired"
+            ),
         )
 
     if settings.PASSWORD_ROTATION_ENABLED and user.password_changed_at:
@@ -170,7 +180,10 @@ async def login_access_token(
         if datetime.now(UTC) > expiry_date:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail="Password expired (Time-based). Please reset using /auth/password/reset-expired",
+                detail=(
+                    "Password expired (Time-based). "
+                    "Please reset using /auth/password/reset-expired"
+                ),
             )
 
     if not user.public_id:

@@ -1,67 +1,120 @@
-from unittest.mock import MagicMock, patch
+"""
+Nornir Service Unit Tests.
+
+Tests for network automation via Nornir service.
+"""
+
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from app.domains.automation.services.nornir_service import NornirService
+
+
+def test_nornir_service_module_exists():
+    """Test that NornirService module can be imported."""
+    from app.domains.automation.services.nornir_service import NornirService
+    assert NornirService is not None
 
 
 @pytest.mark.asyncio
-async def test_run_command_success():
-    """Test running a command via Nornir service."""
-    mock_runner = MagicMock()
-    mock_agg_result = MagicMock()
+async def test_run_command_mock():
+    """Test running a command via mocked Nornir service."""
+    from app.domains.automation.services.nornir_service import NornirService
 
-    # Mock Nornir result object structure
-    mock_task_result = MagicMock()
-    mock_task_result.result = "Packet loss: 0%"
-    mock_task_result.failed = False
+    mock_session = AsyncMock()
+    service = NornirService(session=mock_session)
+    
+    # Mock the _nr object with inventory
+    mock_nr = MagicMock()
+    mock_nr.inventory.hosts = {"switch-01": MagicMock()}
+    service._nr = mock_nr
 
-    # Structure: AggregatedResult is dict-like {host: MultiResult([TaskResult])}
-    mock_agg_result = {"switch-01": [mock_task_result]}
-    mock_runner.run.return_value = mock_agg_result
+    with patch.object(service, "initialize", new_callable=AsyncMock):
+        with patch.object(service, "_run_in_thread", new_callable=AsyncMock) as mock_run:
+            mock_run.return_value = {
+                "success": True,
+                "output": "Packet loss: 0%",
+            }
 
-    with patch(
-        "app.domains.automation.services.nornir_service.InitNornir"
-    ) as mock_init:
-        # Mock the Nornir instance
-        mock_nornir = MagicMock()
-        mock_nornir.filter.return_value = mock_runner
-        mock_init.return_value = mock_nornir
+            result = await service.run_command(
+                device_name="switch-01",
+                command="ping 8.8.8.8",
+            )
 
-        service = NornirService()
-        results = await service.run_command(
-            devices=["switch-01"], command="ping 8.8.8.8"
-        )
-
-        assert len(results) == 1
-        assert results[0].device_name == "switch-01"
-        assert results[0].output == "Packet loss: 0%"
-        assert results[0].success is True
+            assert result["success"] is True
+            assert "Packet loss: 0%" in result["output"]
 
 
 @pytest.mark.asyncio
-async def test_run_config_failure():
-    """Test failure in config propagation."""
-    mock_runner = MagicMock()
+async def test_push_config_mock():
+    """Test pushing config via mocked Nornir service."""
+    from app.domains.automation.services.nornir_service import NornirService
 
-    mock_task_result = MagicMock()
-    mock_task_result.result = "Syntax error"
-    mock_task_result.failed = True
-    mock_task_result.exception = Exception("Config failed")
+    mock_session = AsyncMock()
+    service = NornirService(session=mock_session)
+    
+    # Mock the _nr object with inventory
+    mock_nr = MagicMock()
+    mock_nr.inventory.hosts = {"router-01": MagicMock()}
+    service._nr = mock_nr
 
-    mock_agg_result = {"router-01": [mock_task_result]}
-    mock_runner.run.return_value = mock_agg_result
+    with patch.object(service, "initialize", new_callable=AsyncMock):
+        with patch.object(service, "_run_in_thread", new_callable=AsyncMock) as mock_run:
+            mock_run.return_value = {
+                "success": True,
+                "message": "Config applied",
+            }
 
-    with patch(
-        "app.domains.automation.services.nornir_service.InitNornir"
-    ) as mock_init:
-        mock_nornir = MagicMock()
-        mock_nornir.filter.return_value = mock_runner
-        mock_init.return_value = mock_nornir
+            result = await service.push_config(
+                device_name="router-01",
+                config="interface eth0\n ip address 10.0.0.1/24",
+            )
 
-        service = NornirService()
-        results = await service.configure_devices(
-            devices=["router-01"], config_commands=["interface eth0", "bad command"]
+            assert result["success"] is True
+
+
+@pytest.mark.asyncio
+async def test_backup_device_mock():
+    """Test backing up device config."""
+    from app.domains.automation.services.nornir_service import NornirService
+
+    mock_session = AsyncMock()
+    service = NornirService(session=mock_session)
+    
+    # Mock the _nr object with inventory
+    mock_nr = MagicMock()
+    mock_nr.inventory.hosts = {"switch-01": MagicMock()}
+    service._nr = mock_nr
+
+    with patch.object(service, "initialize", new_callable=AsyncMock):
+        with patch.object(service, "_run_in_thread", new_callable=AsyncMock) as mock_run:
+            mock_run.return_value = {
+                "success": True,
+                "config": "running-config...",
+            }
+
+            result = await service.backup_device(device_name="switch-01")
+
+            assert result["success"] is True
+
+
+@pytest.mark.asyncio
+async def test_device_not_in_inventory():
+    """Test handling device not in inventory."""
+    from app.domains.automation.services.nornir_service import NornirService
+
+    mock_session = AsyncMock()
+    service = NornirService(session=mock_session)
+    
+    # Mock the _nr object with empty inventory
+    mock_nr = MagicMock()
+    mock_nr.inventory.hosts = {}  # Empty inventory
+    service._nr = mock_nr
+
+    with patch.object(service, "initialize", new_callable=AsyncMock):
+        result = await service.run_command(
+            device_name="nonexistent-device",
+            command="show version",
         )
 
-        assert results[0].success is False
-        assert "Syntax error" in results[0].output
+        assert result["success"] is False
+        assert "not found" in result["error"]

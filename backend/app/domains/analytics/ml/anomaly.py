@@ -1,5 +1,9 @@
 """
-Device Anomaly Detection Service.
+Device Anomaly Detection Service - LocalOutlierFactor Backend.
+
+[HIERARCHY] This is a LOW-LEVEL ML backend for device-specific detection.
+For high-level anomaly detection with Rust Engine integration,
+use app.domains.ai.services.anomaly_service.AnomalyDetectionService instead.
 
 [ML] Uses LocalOutlierFactor for density-based anomaly detection.
 [PERF] Implements joblib caching for model persistence.

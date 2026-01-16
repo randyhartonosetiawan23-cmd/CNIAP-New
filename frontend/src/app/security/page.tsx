@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { ShieldAlert, ShieldCheck, Search, Lock, Unlock, Network } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { securityApi, type XDPActionResponse, type SpoofingAlert } from '@/services/securityApi';
-import BentoCard from '@/components/ui/BentoCard';
+import { BentoCard } from '@/components/ui/BentoCard';
 import { toast } from 'react-hot-toast';
 
 // == Components ==
@@ -180,7 +180,7 @@ export default function SecurityOpsPage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <BentoCard
                         title="XDP IP Suppression"
-                        icon={<ShieldAlert className="text-red-400" />}
+                        icon={ShieldAlert}
                         className="p-6"
                     >
                         <div className="mt-6">
@@ -190,7 +190,7 @@ export default function SecurityOpsPage() {
 
                     <BentoCard
                         title="Spoofing Detection Scanner"
-                        icon={<Search className="text-sky-400" />}
+                        icon={Search}
                         className="p-6"
                     >
                         <div className="mt-6">

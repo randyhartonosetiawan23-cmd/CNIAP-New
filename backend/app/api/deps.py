@@ -383,11 +383,10 @@ class PermissionChecker:
                     current_user.admin_role.value if current_user.admin_role else None
                 ),
             )
+            perm = self.required_permission.value
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail=(
-                    f"Access denied. Required permission: {self.required_permission.value}"
-                ),
+                detail=f"Access denied. Required permission: {perm}",
             )
 
         return True

@@ -55,8 +55,8 @@ use serde_json::json;
 use tokio::sync::mpsc;
 
 // Module declarations
-// Module declarations
 mod aggregator;
+mod analytics;
 mod anomaly;
 mod cache;
 mod utils;
@@ -83,7 +83,7 @@ use crate::anomaly::FlowAnomalyDetector;
 use crate::websocket::{WebSocketHub, ws_handler, ws_stats};
 use aggregator::{AggregationResult, FlowAggregator};
 use db::{DbConfig, FlowReader, FlowWriter};
-use prediction::HoltWinters;
+use crate::prediction::PredictionService;
 use security::ApiKeyGuard;
 use security::PolicyMatcher;
 use services::policy_consumer::spawn_policy_consumer;
@@ -237,8 +237,8 @@ async fn traffic_predictions(data: web::Data<AppState>) -> impl Responder {
         };
 
         if !history.is_empty() {
-            let hw = HoltWinters::new(24); // 24-hour seasonality
-            let preds = hw.predict(&history, 24);
+            let predictor = PredictionService::new(24); // 24-hour seasonality
+            let preds = predictor.predict(&history, 24);
 
             for p in preds {
                 let target_hour = ((current_hour as usize) + p.step) % 24;
@@ -323,8 +323,8 @@ async fn detect_device_anomaly(path: web::Path<i32>, data: web::Data<AppState>) 
         let actual_current = history.pop().unwrap_or(0.0);
 
         // 3. Predict
-        let hw = HoltWinters::new(24); // 24h seasonality
-        let preds = hw.predict(&history, 1);
+        let predictor = PredictionService::new(24); // 24h seasonality
+        let preds = predictor.predict(&history, 1);
 
         if let Some(pred) = preds.first() {
             let predicted_val = pred.value;

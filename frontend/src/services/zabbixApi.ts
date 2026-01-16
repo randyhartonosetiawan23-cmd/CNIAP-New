@@ -120,7 +120,7 @@ export async function getZabbixDashboardSummary() {
         hosts_with_problems: number;
         active_problems: number;
         problems_by_severity: Record<string, number>;
-    }>("/zabbix/summary");
+    }>("/zabbix/dashboard");
 }
 
 // Host Availability Stats
@@ -269,7 +269,7 @@ export async function getZabbixHoneycombView(params?: {
 
 // Host Groups
 export async function getZabbixHostGroups(): Promise<Array<{ groupid: string; name: string }>> {
-    return apiFetch<Array<{ groupid: string; name: string }>>("/zabbix/host-groups");
+    return apiFetch<Array<{ groupid: string; name: string }>>("/zabbix/groups");
 }
 
 // Templates

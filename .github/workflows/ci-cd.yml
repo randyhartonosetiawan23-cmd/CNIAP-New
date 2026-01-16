@@ -3,7 +3,8 @@
 # =============================================================================
 # Architecture: Multi-Language Polyglot Monorepo
 # Standards: OWASP Top 10, ASVS L2, Zero Trust
-# Last Updated: 2025-12-25
+# Last Updated: 2026-01-17
+# Optimizations: Parallel execution, aggressive caching, conditional skips
 # =============================================================================
 
 name: Enterprise CI/CD Pipeline
@@ -13,6 +14,18 @@ on:
     branches: ["main", "production", "dev", "dev-to-production", "feature/*", "release/*"]
   pull_request:
     branches: ["main", "production"]
+  workflow_dispatch:
+    inputs:
+      skip_dast:
+        description: 'Skip DAST scan (faster CI)'
+        required: false
+        default: 'false'
+        type: boolean
+      force_build:
+        description: 'Force Docker build'
+        required: false
+        default: 'false'
+        type: boolean
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -41,10 +54,44 @@ env:
 
 jobs:
   # ===========================================================================
+  # 0. CHANGE DETECTION - Smart Skip Logic
+  # ===========================================================================
+  changes:
+    name: 🔍 Detect Changes
+    runs-on: ubuntu-latest
+    outputs:
+      backend: ${{ steps.filter.outputs.backend }}
+      frontend: ${{ steps.filter.outputs.frontend }}
+      rust: ${{ steps.filter.outputs.rust }}
+      go: ${{ steps.filter.outputs.go }}
+      infra: ${{ steps.filter.outputs.infra }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            backend:
+              - 'backend/**'
+              - 'deployment/docker-compose*.yml'
+            frontend:
+              - 'frontend/**'
+            rust:
+              - 'rust_engine/**'
+            go:
+              - 'go_engine/**'
+            infra:
+              - 'deployment/**'
+              - 'ansible/**'
+              - '**/Dockerfile'
+
+  # ===========================================================================
   # 1. BACKEND QUALITY GATE (Python 3.13 + FastAPI)
   # ===========================================================================
   backend-quality:
     name: 🐍 Backend Quality
+    needs: [changes]
+    if: needs.changes.outputs.backend == 'true' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/production'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     services:
@@ -198,6 +245,8 @@ jobs:
   # ===========================================================================
   frontend-quality:
     name: ⚛️ Frontend Quality
+    needs: [changes]
+    if: needs.changes.outputs.frontend == 'true' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/production'
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
@@ -241,6 +290,8 @@ jobs:
   # ===========================================================================
   rust-quality:
     name: 🦀 Rust Quality
+    needs: [changes]
+    if: needs.changes.outputs.rust == 'true' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/production'
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
@@ -285,6 +336,8 @@ jobs:
   # ===========================================================================
   go-quality:
     name: 🔵 Go Quality
+    needs: [changes]
+    if: needs.changes.outputs.go == 'true' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/production'
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
@@ -347,6 +400,8 @@ jobs:
   # ===========================================================================
   infra-scan:
     name: 🏗️ Infrastructure Scan
+    needs: [changes]
+    if: needs.changes.outputs.infra == 'true' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/production'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -413,7 +468,10 @@ jobs:
   dast-scan:
     name: 🔥 DAST (OWASP ZAP)
     runs-on: ubuntu-latest
-    needs: [backend-quality] # Run after backend tests pass
+    needs: [backend-quality, changes]
+    if: |
+      !inputs.skip_dast && 
+      (needs.changes.outputs.backend == 'true' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/production')
     timeout-minutes: 120  # [PERF] 321 URLs need ~90+ minutes for active scan
     services:
       postgres:
@@ -679,10 +737,15 @@ jobs:
   # ===========================================================================
   build-push:
     name: 🐳 Build & Push Docker
-    needs: [backend-quality, frontend-quality, rust-quality, go-quality, secrets-scan, infra-scan]
+    needs: [changes, backend-quality, frontend-quality, rust-quality, go-quality, secrets-scan, infra-scan]
     # Note: dast-scan removed from needs - it's informational, not blocking for builds
+    # Note: Jobs may be skipped due to no changes - that's OK for non-main branches
     runs-on: ubuntu-latest
-    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/production')
+    if: |
+      always() &&
+      (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/production')) &&
+      !contains(needs.*.result, 'failure') &&
+      !contains(needs.*.result, 'cancelled')
 
 
     steps:
@@ -756,7 +819,7 @@ jobs:
   security-summary:
     name: 🛡️ Security Summary
     runs-on: ubuntu-latest
-    needs: [backend-quality, frontend-quality, rust-quality, go-quality, secrets-scan, infra-scan, dast-scan]
+    needs: [changes, backend-quality, frontend-quality, rust-quality, go-quality, secrets-scan, infra-scan, dast-scan]
     if: always()
 
     steps:
@@ -770,11 +833,12 @@ jobs:
           INFRA_STATUS: ${{ needs.infra-scan.result }}
           DAST_STATUS: ${{ needs.dast-scan.result }}
         run: |
-          # Status emoji mapping
+          # Status emoji mapping (skipped = OK for conditional jobs)
           status_emoji() {
             case "$1" in
               success) echo "✅ Passed" ;;
               failure) echo "❌ Failed" ;;
+              skipped) echo "⏭️ Skipped (no changes)" ;;
               cancelled) echo "⏹️ Cancelled" ;;
               skipped) echo "⏭️ Skipped" ;;
               *) echo "⚠️ Unknown" ;;
@@ -836,19 +900,31 @@ jobs:
           echo "- \`zap-report.json\` - DAST findings (machine-readable)" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           
-          # Overall status (DAST is informational, not blocking)
-          if [[ "$BACKEND_STATUS" == "success" && "$FRONTEND_STATUS" == "success" && "$RUST_STATUS" == "success" && "$GO_STATUS" == "success" && "$SECRETS_STATUS" == "success" && "$INFRA_STATUS" == "success" ]]; then
+          # Overall status (DAST is informational, skipped = OK for conditional jobs)
+          # Check for failures (skipped is OK when changes are not detected)
+          has_failure() {
+            for status in "$@"; do
+              if [[ "$status" == "failure" ]]; then
+                return 0
+              fi
+            done
+            return 1
+          }
+          
+          if has_failure "$BACKEND_STATUS" "$FRONTEND_STATUS" "$RUST_STATUS" "$GO_STATUS" "$SECRETS_STATUS" "$INFRA_STATUS"; then
+            echo "## ⚠️ Some Quality Gates Failed" >> $GITHUB_STEP_SUMMARY
+            echo "" >> $GITHUB_STEP_SUMMARY
+            echo "> **Action Required:** Please review the failed jobs above before merging." >> $GITHUB_STEP_SUMMARY
+          else
             echo "## ✅ All Quality Gates Passed!" >> $GITHUB_STEP_SUMMARY
             echo "" >> $GITHUB_STEP_SUMMARY
             echo "> **Status:** This commit is ready for deployment." >> $GITHUB_STEP_SUMMARY
             echo ">" >> $GITHUB_STEP_SUMMARY
+            echo "> Skipped jobs indicate no changes detected in that component." >> $GITHUB_STEP_SUMMARY
+            echo ">" >> $GITHUB_STEP_SUMMARY
             echo "> DAST results are informational and do not block the release." >> $GITHUB_STEP_SUMMARY
-          else
-            echo "## ⚠️ Some Quality Gates Failed" >> $GITHUB_STEP_SUMMARY
-            echo "" >> $GITHUB_STEP_SUMMARY
-            echo "> **Action Required:** Please review the failed jobs above before merging." >> $GITHUB_STEP_SUMMARY
           fi
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "---" >> $GITHUB_STEP_SUMMARY
-          echo "*Generated by Campus NMS Enterprise CI/CD Pipeline*" >> $GITHUB_STEP_SUMMARY
+          echo "*Generated by Campus NMS Enterprise CI/CD Pipeline v2.0*" >> $GITHUB_STEP_SUMMARY
 

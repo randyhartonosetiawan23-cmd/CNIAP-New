@@ -26,7 +26,8 @@ async def verify_hygiene() -> None:
         for table in expected_hypertables:
             result = await session.execute(
                 text(
-                    "SELECT 1 FROM timescaledb_information.hypertables WHERE hypertable_name = :table"
+                    "SELECT 1 FROM timescaledb_information.hypertables "
+                    "WHERE hypertable_name = :table"
                 ),
                 {"table": table},
             )
@@ -48,7 +49,8 @@ async def verify_hygiene() -> None:
             # Check if compression enabled
             result = await session.execute(
                 text(
-                    "SELECT 1 FROM timescaledb_information.compression_settings WHERE hypertable_name = :table"
+                    "SELECT 1 FROM timescaledb_information.compression_settings "
+                    "WHERE hypertable_name = :table"
                 ),
                 {"table": table},
             )
@@ -58,7 +60,9 @@ async def verify_hygiene() -> None:
             # Check if policy exists
             job = await session.execute(
                 text(
-                    "SELECT 1 FROM timescaledb_information.jobs WHERE application_name LIKE '%Compression Policy%' AND hypertable_name = :table"
+                    "SELECT 1 FROM timescaledb_information.jobs "
+                    "WHERE application_name LIKE '%Compression Policy%' "
+                    "AND hypertable_name = :table"
                 ),
                 {"table": table},
             )
@@ -79,7 +83,9 @@ async def verify_hygiene() -> None:
         for table in expected_retention:
             job = await session.execute(
                 text(
-                    "SELECT 1 FROM timescaledb_information.jobs WHERE application_name LIKE '%Retention Policy%' AND hypertable_name = :table"
+                    "SELECT 1 FROM timescaledb_information.jobs "
+                    "WHERE application_name LIKE '%Retention Policy%' "
+                    "AND hypertable_name = :table"
                 ),
                 {"table": table},
             )

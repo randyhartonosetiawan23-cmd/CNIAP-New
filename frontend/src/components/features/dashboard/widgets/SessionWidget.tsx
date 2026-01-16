@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import { Wifi, TrendingUp, Users } from "lucide-react";
 import { apiFetch } from "@/utils/api";
 import type { EnterpriseWidgetProps, OperationalState } from "@/types/widget-enterprise";
@@ -16,25 +16,35 @@ export default function SessionWidget({ definition, context: _context, onInterac
     const [data, setData] = useState<SessionCounts | null>(null);
     const [state, setState] = useState<OperationalState>('LOADING');
     const [lastUpdated, setLastUpdated] = useState<Date | undefined>(undefined);
+    const isMounted = useRef(true);
+
+    const fetchData = React.useCallback(async () => {
+        try {
+            // Correct endpoint matched with backend/app/domains/radius/router.py
+            const res = await apiFetch<SessionCounts>("/radius/sessions/count");
+            if (!isMounted.current) return;
+            setData(res);
+            setLastUpdated(new Date());
+            setState('IDLE');
+        } catch (err) {
+            console.error("Failed to fetch session counts:", err);
+            if (isMounted.current) setState('ERROR');
+        }
+    }, []);
 
     useEffect(() => {
-        const fetchData = async () => {
-            try {
-                // Correct endpoint matched with backend/app/domains/radius/router.py
-                const res = await apiFetch<SessionCounts>("/radius/sessions/count");
-                setData(res);
-                setLastUpdated(new Date());
-                setState('ACTIVE');
-            } catch (err) {
-                console.error("Failed to fetch session counts:", err);
-                setState('ERROR');
-            }
-        };
-
-        void fetchData();
+        isMounted.current = true;
+        // Use setTimeout to defer the initial fetch (avoids sync setState)
+        const timer = setTimeout(() => {
+            if (isMounted.current) fetchData();
+        }, 0);
         const interval = setInterval(fetchData, 30000); // 30s refresh
-        return () => clearInterval(interval);
-    }, []);
+        return () => {
+            isMounted.current = false;
+            clearTimeout(timer);
+            clearInterval(interval);
+        };
+    }, [fetchData]);
 
     return (
         <EnterpriseWidgetWrapper

@@ -10,7 +10,7 @@ from typing import Any
 from structlog import get_logger
 
 from app.core.taskiq_broker import broker
-from app.services.email_service import email_service
+from app.domains.analytics.services.email_service import email_service
 
 logger = get_logger("tasks.notifications")
 
@@ -40,7 +40,7 @@ async def send_email_task(
         subject=subject,
     )
 
-    success = email_service.send_email(
+    success = await email_service.send_email(
         to=to,
         subject=subject,
         body=body,
@@ -80,7 +80,7 @@ async def send_alert_email_task(
         host=host,
     )
 
-    success = email_service.send_alert_notification(
+    success = await email_service.send_alert_notification(
         to=to,
         alert_title=alert_title,
         severity=severity,
@@ -112,7 +112,7 @@ async def send_batch_emails_task(
     fail_count = 0
 
     for recipient in recipients:
-        if email_service.send_email(
+        if await email_service.send_email(
             to=recipient,
             subject=subject,
             body=body,

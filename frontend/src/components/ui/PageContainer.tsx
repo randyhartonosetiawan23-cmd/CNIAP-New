@@ -27,7 +27,7 @@ export const PageContainer: React.FC<PageContainerProps> = ({
 
 export const PageHeader: React.FC<{
     title: React.ReactNode;
-    description?: string;
+    description?: React.ReactNode;
     actions?: React.ReactNode;
     className?: string;
 }> = ({ title, description, actions, className }) => (
@@ -37,9 +37,9 @@ export const PageHeader: React.FC<{
                 {title}
             </h1>
             {description && (
-                <p className="text-sm text-foreground-muted max-w-2xl">
+                <div className="text-sm text-foreground-muted max-w-2xl">
                     {description}
-                </p>
+                </div>
             )}
         </div>
         {actions && (

@@ -1,43 +1,69 @@
+//! Runtime metrics collection for the Rust Engine.
+//!
+//! Provides atomic counters for monitoring flow processing performance:
+//! - Packet/byte counts from NetFlow, sFlow, IPFIX collectors
+//! - Cache hit/miss ratios for performance tuning
+//! - Flow processing throughput metrics
+//!
+//! All counters use atomic operations (lock-free) for high-performance
+//! multi-threaded access. Metrics are exposed via /health endpoint.
+//!
+//! [OWASP A09:2021] Security Logging - metrics enable anomaly detection.
+
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
+/// Total packets received across all collectors
 pub static PACKETS_RECEIVED: AtomicU64 = AtomicU64::new(0);
+/// Total bytes received across all collectors
 pub static BYTES_RECEIVED: AtomicU64 = AtomicU64::new(0);
+/// Total flows processed by the aggregator
 pub static FLOWS_PROCESSED: AtomicU64 = AtomicU64::new(0);
 
 // Per-collector packet counters
+/// Packets received from sFlow collectors
 pub static SFLOW_PACKETS: AtomicU64 = AtomicU64::new(0);
+/// Packets received from IPFIX/NetFlow v9+ collectors
 pub static IPFIX_PACKETS: AtomicU64 = AtomicU64::new(0);
 
+/// Cache lookup hits (template/exporter cache)
 pub static CACHE_HITS: AtomicU64 = AtomicU64::new(0);
+/// Cache lookup misses
 pub static CACHE_MISSES: AtomicU64 = AtomicU64::new(0);
 
 /// Collector running state (for control commands)
 pub static COLLECTOR_RUNNING: AtomicBool = AtomicBool::new(true);
 
+/// Increment total packet counter by 1
 pub fn inc_packets() {
     PACKETS_RECEIVED.fetch_add(1, Ordering::Relaxed);
 }
 
+/// Increment total bytes counter by n bytes
 pub fn inc_bytes(n: u32) {
     BYTES_RECEIVED.fetch_add(n as u64, Ordering::Relaxed);
 }
 
+/// Increment flow counter by specified amount
 pub fn inc_flows(n: usize) {
     FLOWS_PROCESSED.fetch_add(n as u64, Ordering::Relaxed);
 }
 
+/// Increment sFlow packet counter
 pub fn inc_sflow_packets() {
     SFLOW_PACKETS.fetch_add(1, Ordering::Relaxed);
 }
 
+/// Increment IPFIX/NetFlow packet counter
 pub fn inc_ipfix_packets() {
     IPFIX_PACKETS.fetch_add(1, Ordering::Relaxed);
 }
 
+/// Increment cache hit counter
 pub fn inc_cache_hit() {
     CACHE_HITS.fetch_add(1, Ordering::Relaxed);
 }
 
+/// Increment cache miss counter
 pub fn inc_cache_miss() {
     CACHE_MISSES.fetch_add(1, Ordering::Relaxed);
 }
@@ -185,9 +211,10 @@ mod tests {
     fn test_metrics_snapshot() {
         let snapshot = get_metrics_snapshot();
 
-        // Verify snapshot captures current state (u64 is always >= 0, so we just check it works)
-        assert!(snapshot.packets_received == 0 || snapshot.packets_received > 0);
-        assert!(snapshot.bytes_received == 0 || snapshot.bytes_received > 0);
+        // Verify snapshot captures current state (u64 is always >= 0, so we just verify no panic)
+        // The snapshot should be valid regardless of values
+        let _ = snapshot.packets_received;
+        let _ = snapshot.bytes_received;
     }
 
     #[test]

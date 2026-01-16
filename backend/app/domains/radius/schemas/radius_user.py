@@ -14,24 +14,24 @@ from app.domains.radius.schemas.radius_common import RadiusAttribute
 
 def _validate_password_strength(secret: SecretStr) -> SecretStr:
     """
-    Policy dasar password RADIUS (OWASP ASVS Level 1):
+    Basic RADIUS password policy (OWASP ASVS Level 1):
 
-    - Minimal 8 karakter (dibatasi di Field)
-    - Wajib mengandung minimal:
-      * 1 huruf (a-z / A-Z)
-      * 1 angka (0-9)
+    - Minimum 8 characters (enforced in Field)
+    - Must contain at least:
+      * 1 letter (a-z / A-Z)
+      * 1 digit (0-9)
     """
     value = secret.get_secret_value()
 
     if len(value) < 8:
-        msg = "Password terlalu pendek (min 8 karakter)."
+        msg = "Password too short (minimum 8 characters)."
         raise ValueError(msg)
 
     has_alpha = any(c.isalpha() for c in value)
     has_digit = any(c.isdigit() for c in value)
 
     if not has_alpha or not has_digit:
-        msg = "Password harus mengandung minimal 1 huruf dan 1 angka."
+        msg = "Password must contain at least 1 letter and 1 digit."
         raise ValueError(msg)
 
     return secret

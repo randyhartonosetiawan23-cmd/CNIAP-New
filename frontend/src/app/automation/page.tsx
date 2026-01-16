@@ -271,7 +271,7 @@ export default function AutomationPage() {
                                     </Badge>
                                     <GlassButton
                                         variant="ghost"
-                                        size="icon-sm"
+                                        size="sm"
                                         onClick={(e) => {
                                             e.stopPropagation();
                                             handleBackup(device.name);

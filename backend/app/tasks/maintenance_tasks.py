@@ -38,7 +38,7 @@ logger = get_logger("tasks.maintenance")
     schedule=[{"cron": "0 */6 * * *"}],  # Every 6 hours
 )
 async def cleanup_expired_tokens_task() -> dict[str, Any]:
-    """Delete expired fresh tokens from database."""
+    """Delete expired/revoked sessions from database."""
     async with cache.distributed_lock(
         "maintenance:cleanup_tokens", ttl=600, blocking=False
     ) as acquired:
@@ -47,13 +47,16 @@ async def cleanup_expired_tokens_task() -> dict[str, Any]:
 
         logger.info("maintenance.cleanup_tokens.started")
         try:
-            from app.domains.identity.models.session_model import RefreshToken
+            from app.domains.identity.models.session_model import AdminSession
 
             async with get_async_session() as session:
                 now = datetime.now(UTC)
-                stmt = delete(RefreshToken).where(RefreshToken.expires_at < now)
+                # Delete expired or revoked sessions
+                stmt = delete(AdminSession).where(
+                    (AdminSession.expires_at < now) | (AdminSession.is_active == False)
+                )
                 result = await session.execute(stmt)
-                count = result.rowcount
+                count = result.rowcount or 0
                 await session.commit()
 
             logger.info("maintenance.cleanup_tokens.success", deleted=count)

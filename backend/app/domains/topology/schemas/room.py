@@ -150,13 +150,13 @@ class RoomBase(BaseModel):
 
 class RoomCreate(RoomBase):
     """
-    Payload pembuatan ruangan baru.
-    Wajib menyertakan site_id.
+    Payload for creating a new room.
+    site_id is required.
     """
 
     site_id: int = Field(
         ...,
-        description="ID Site/Gedung induk tempat ruangan ini berada.",
+        description="Parent Site/Building ID where this room is located.",
     )
 
 

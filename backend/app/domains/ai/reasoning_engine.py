@@ -10,6 +10,12 @@ from pydantic import BaseModel
 
 from app.domains.analytics.ml.anomaly_service import anomaly_service
 
+# Risk Thresholds
+HIGH_RISK_THRESHOLD = 0.7
+MEDIUM_RISK_THRESHOLD = 0.5
+CRITICAL_RISK_THRESHOLD = 0.9
+CRITICAL_CONFIDENCE_THRESHOLD = 0.85
+
 
 class Signal(BaseModel):
     source: str  # "zabbix", "radius", "syslog"
@@ -136,7 +142,7 @@ class ReasoningEngine:
             else:
                 summary = f"Behavioral Anomaly Detected for {anomaly.entity_id}"
                 action = "Review Usage Logs"
-                risk = "medium" if ml_confidence < 0.8 else "high"
+                risk = "medium" if ml_confidence < HIGH_RISK_THRESHOLD else "high"
 
             hyp = Hypothesis(
                 confidence_score=ml_confidence,
@@ -150,28 +156,28 @@ class ReasoningEngine:
 
             # [PHASE 5] AUTOMATED REMEDIATION
             # If critical risk and high confidence, trigger Active Defense.
-            if risk == "critical" and ml_confidence > 0.9:
+            if risk == "critical" and ml_confidence > CRITICAL_CONFIDENCE_THRESHOLD:
                 import asyncio
 
                 # Store task reference to avoid GC issues (RUF006)
                 # Task is intentionally fire-and-forget but needs reference
                 _remediation_task = asyncio.create_task(self.trigger_remediation(hyp))
                 _remediation_task.add_done_callback(
-                    lambda t: t.exception() if t.done() else None
+                    lambda t: t.exception() if t.done() else None,
                 )
 
         return hypotheses
 
     async def trigger_remediation(self, hypothesis: Hypothesis) -> None:
         """
-        Execute active defense based on hypothesis.
+        Execute automated remediation based on reasoning.
         """
-        if hypothesis.risk_level != "critical":
+        if not hypothesis.confidence_score > CRITICAL_CONFIDENCE_THRESHOLD:
             return
 
         from structlog import get_logger
 
-        from app.core.db import async_session_factory
+        from app.core.db import get_async_session
         from app.domains.radius.services.radius_coa_service import radius_coa_service
 
         log = get_logger("ai.remediation")
@@ -185,7 +191,7 @@ class ReasoningEngine:
         )
 
         try:
-            async with async_session_factory() as session:
+            async with get_async_session() as session:
                 # 1. Disconnect User (PoD)
                 count = await radius_coa_service.disconnect_user(session, username)
 

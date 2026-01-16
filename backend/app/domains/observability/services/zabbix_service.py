@@ -52,6 +52,8 @@ class ZabbixClient:
         self.retry_delay = getattr(settings, "ZABBIX_RETRY_DELAY", 1.0)
         self._auth_token: str | None = None
         self._client: httpx.AsyncClient | None = None
+        self._last_health: float = 0.0
+        self._health_cache: dict[str, Any] = {}
 
     async def _get_client(self) -> httpx.AsyncClient:
         if self._client is None:
@@ -72,6 +74,11 @@ class ZabbixClient:
         """
         import time
 
+        # [CACHE] Simple TTL cache (30s) to prevent spamming Zabbix API
+        now = time.monotonic()
+        if self._last_health > 0 and now - self._last_health < 30:
+            return self._health_cache
+
         if not self.url:
             return {"connected": False, "error": "ZABBIX_URL not configured"}
 
@@ -80,12 +87,16 @@ class ZabbixClient:
             result = await self._call("apiinfo.version", {})
             latency = (time.monotonic() - start) * 1000  # ms
 
-            return {
+            result_data = {
                 "connected": True,
                 "version": result,
                 "latency_ms": round(latency, 2),
                 "url": self.url,
             }
+            # Update cache
+            self._last_health = now
+            self._health_cache = result_data
+            return result_data
         except ZabbixAPIError as e:
             return {
                 "connected": False,

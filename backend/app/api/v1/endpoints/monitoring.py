@@ -90,9 +90,10 @@ async def receive_zabbix_webhook(
             recovery_time=payload.recovery_time,
         )
 
+        action = "created" if payload.status == "PROBLEM" else "resolved"
         return {
             "status": "success",
-            "message": f"Alert {'created' if payload.status == 'PROBLEM' else 'resolved'}",
+            "message": f"Alert {action}",
             "alert_id": alert.id if alert.id else None,
         }
     except Exception:
@@ -390,11 +391,12 @@ async def sync_correlations(
 
     events_synced = await correlation_service.sync_with_zabbix()
     correlations = await correlation_service.correlate_events()
+    corr_count = len(correlations)
 
     return {
         "status": "success",
-        "message": f"Synced {events_synced} events, found {len(correlations)} correlations",
-        "correlations_found": len(correlations),
+        "message": f"Synced {events_synced} events, found {corr_count} correlations",
+        "correlations_found": corr_count,
     }
 
 

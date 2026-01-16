@@ -110,22 +110,22 @@ class PasswordValidationMixin:
 
 
 # ============================================================================
-# CREATE: Payload Pendaftaran
+# CREATE: Registration Payload
 # ============================================================================
 
 
 class UserCreate(UserBase, PasswordValidationMixin):
     """
-    Payload pembuatan user baru.
-    Password wajib ada dan kuat.
+    Payload for creating a new user.
+    Password is required and must be strong.
     """
 
-    # [SECURITY] Gunakan SecretStr agar tidak bocor di logs/traceback
+    # [SECURITY] Use SecretStr to prevent leakage in logs/traceback
     password: SecretStr = Field(
         ...,
         min_length=12,
         max_length=128,
-        description="Password plaintext (akan di-hash). Wajib kuat.",
+        description="Plaintext password (will be hashed). Must be strong.",
     )
 
     @field_validator("password")

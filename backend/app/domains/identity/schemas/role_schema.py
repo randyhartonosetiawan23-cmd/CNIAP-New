@@ -108,20 +108,20 @@ class RoleBase(BaseModel):
 
 class RoleCreate(RoleBase):
     """
-    Payload pembuatan Role baru.
+    Payload for creating a new Role.
 
-    Validasi:
-    - Slug wajib unik, URL-safe, dan lowercase.
+    Validation:
+    - Slug must be unique, URL-safe, and lowercase.
     """
 
     slug: str = Field(
         ...,
         min_length=2,
         max_length=50,
-        # [SECURITY] Regex whitelist: Hanya huruf kecil, angka, -, _
-        # Mencegah path traversal atau injeksi karakter aneh jika slug dipakai di URL.
+        # [SECURITY] Regex whitelist: Only lowercase letters, numbers, -, _
+        # Prevents path traversal or character injection if slug is used in URLs.
         pattern=r"^[a-z0-9\-_]+$",
-        description="Identifier unik (URL-safe). Tidak boleh diubah setelah dibuat.",
+        description="Unique identifier (URL-safe). Cannot be changed after creation.",
         examples=["netops-lvl1", "billing-admin"],
     )
 

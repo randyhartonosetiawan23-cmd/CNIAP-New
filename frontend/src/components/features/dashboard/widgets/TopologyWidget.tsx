@@ -76,15 +76,30 @@ export default function TopologyWidget({ definition, context, onInteraction }: E
                 // Determine which API call to make based on scope or just fetch global graph
                 // The backend /visual endpoint provides the full graph, filtering should happen there or client side.
                 // For now, we fetch the enhanced graph to get status.
-                const { topologyApi } = await import("@/services/topologyApi");
-                const graph = await topologyApi.getEnhancedGraph();
+                const topologyService = (await import("@/services/topologyApi")).default;
+                const graph = await topologyService.getEnhancedGraph();
 
                 if (!mounted) return;
 
+                // Transform API nodes to ReactFlow format
+                const reactFlowNodes: NodeWithoutPosition[] = graph.nodes.map(node => ({
+                    id: node.id,
+                    data: { label: node.label, status: node.status, type: node.type },
+                    type: 'default',
+                }));
+
+                // Transform API links to ReactFlow edges
+                const reactFlowEdges: Edge[] = graph.links.map((link, idx) => ({
+                    id: `e-${idx}`,
+                    source: link.source,
+                    target: link.target,
+                    animated: link.status === 'active',
+                }));
+
                 // Auto-Layout Logic
                 const { nodes: layoutedNodes, edges: layoutedEdges } = getLayoutedElements(
-                    graph.nodes,
-                    graph.edges
+                    reactFlowNodes,
+                    reactFlowEdges
                 );
 
                 setNodes(layoutedNodes);

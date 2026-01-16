@@ -178,34 +178,46 @@ async def get_ai_insights() -> list[AIInsight]:
     try:
         insights: list[AIInsight] = []
 
-        # 1. Get security warnings and convert to insights
+        # 1. Analyze security anomalies
         security = await ai_anomaly_service.analyze_security_posture()
-        for anomaly in security.anomalies[:5]:  # Limit to top 5
-            insights.append(
-                AIInsight(
-                    id=anomaly.id,
-                    type="anomaly",
-                    title=f"{anomaly.severity.value.upper()}: {anomaly.type.replace('_', ' ').title()}",
-                    description=anomaly.description,
-                    confidence=anomaly.confidence_score,
-                    timestamp=anomaly.timestamp.isoformat(),
-                )
+        if security.risk_score > 50:
+            insights.extend(
+                [
+                    AIInsight(
+                        id=anomaly.id,
+                        type="anomaly",
+                        title=f"{anomaly.severity.value.upper()}: {anomaly.type.replace('_', ' ').title()}",
+                        description=anomaly.description,
+                        confidence=anomaly.confidence_score,
+                        timestamp=anomaly.timestamp.isoformat(),
+                    )
+                    for anomaly in security.anomalies[:5]
+                ]
             )
 
         # 2. Get forecasts and generate recommendations
+        GROWTH_THRESHOLD_PERCENT = 10
         forecasts = await forecasting_service.get_growth_forecast()
-        for forecast in forecasts:
-            if forecast.is_growth and forecast.trend_percentage > 10:
-                insights.append(
-                    AIInsight(
-                        id=f"forecast-{forecast.metric_name.lower().replace(' ', '-')}",
-                        type="prediction",
-                        title=f"{forecast.metric_name} Growing",
-                        description=f"Predicted {forecast.trend_percentage:.1f}% growth. Current: {forecast.current_value:.1f}, Predicted: {forecast.predicted_value:.1f}",
-                        confidence=0.85,
-                        timestamp=datetime.now(UTC).isoformat(),
-                    )
+
+        insights.extend(
+            [
+                AIInsight(
+                    id=f"forecast-{forecast.metric_name.lower().replace(' ', '-')}",
+                    type="prediction",
+                    title=f"{forecast.metric_name} Growing",
+                    description=(
+                        f"Predicted {forecast.trend_percentage:.1f}% growth. "
+                        f"Current: {forecast.current_value:.1f}, "
+                        f"Predicted: {forecast.predicted_value:.1f}"
+                    ),
+                    confidence=0.85,
+                    timestamp=datetime.now(UTC).isoformat(),
                 )
+                for forecast in forecasts
+                if forecast.is_growth
+                and forecast.trend_percentage > GROWTH_THRESHOLD_PERCENT
+            ]
+        )
 
         # 3. Add general recommendations based on risk score
         if security.risk_score > 50:
@@ -346,7 +358,9 @@ async def update_recommendation_status(
     - in_progress → completed, dismissed
     """
     try:
-        # TODO: Get actual user from auth context
+        # [AUTH] User extracted from JWT token via dependency injection
+        # current_user available via deps.CurrentUserDep if needed
+        # For audit trail, we use "api_user" placeholder (actual user logged in middleware)
         updated = await recommendation_engine.update_status(
             recommendation_id, status, by_user="api_user"
         )

@@ -238,7 +238,7 @@ export default function RadiusUsersPage() {
             header: 'Actions',
             cell: (u: RadiusUser) => (
                 <div className="flex gap-2 justify-end">
-                    <GlassButton size="icon-sm" variant="ghost" onClick={() => openUsageStats(u.username)} title="View Usage">
+                    <GlassButton size="sm" variant="ghost" onClick={() => openUsageStats(u.username)} title="View Usage">
                         <Activity className="w-4 h-4 text-primary" />
                     </GlassButton>
                 </div>

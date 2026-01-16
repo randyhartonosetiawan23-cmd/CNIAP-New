@@ -1,5 +1,8 @@
 import { apiFetch } from '@/utils/api';
 
+// API prefix sesuai backend router: /automation/ansible-local
+const ANSIBLE_PREFIX = '/automation/ansible-local';
+
 export interface PlaybookRunRequest {
     playbook: string;
     extra_vars?: Record<string, unknown>;
@@ -17,18 +20,18 @@ export interface JobResponse {
 
 export const ansibleApi = {
     getStatus: async () => {
-        return apiFetch<{ available: boolean; message: string }>('/ansible-local/status');
+        return apiFetch<{ available: boolean; message: string }>(`${ANSIBLE_PREFIX}/status`);
     },
 
     runPlaybook: async (request: PlaybookRunRequest) => {
-        return apiFetch<JobResponse>('/ansible-local/run', {
+        return apiFetch<JobResponse>(`${ANSIBLE_PREFIX}/run`, {
             method: 'POST',
             body: JSON.stringify(request)
         });
     },
 
     upgradeFirmware: async (deviceName: string, version: string, preCheck: boolean = true) => {
-        return apiFetch<JobResponse>('/ansible-local/upgrade', {
+        return apiFetch<JobResponse>(`${ANSIBLE_PREFIX}/upgrade`, {
             method: 'POST',
             body: JSON.stringify({
                 device_name: deviceName,

@@ -20,6 +20,11 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["pino", "pino-pretty"],
   output: "standalone",
 
+  // [PERF] Dev-only optimizations to reduce memory & CPU usage
+  ...(process.env.NODE_ENV === "development" && {
+    productionBrowserSourceMaps: false,  // No source maps in dev builds
+  }),
+
   experimental: {
     serverActions: {
       // [SECURITY] Allowed origins for Server Actions

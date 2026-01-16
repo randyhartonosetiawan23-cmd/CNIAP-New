@@ -20,10 +20,10 @@ async def read_my_profile(
     current_user: deps.CurrentUserDep,
 ) -> Any:
     """Get current user's profile."""
-    # Note: CurrentUserDep is usually AdminUser.
-    # For Hotspot users, we need to adapt this or assume Admin/Staff can have Academic Profiles too.
-    # If this is strictly for Students (Radius Users), authentication might be different (Token from Public Portal).
-    # For now, let's assume this is mostly accessed by Admins or via a Student Portal with similar Auth.
+    # Note: CurrentUserDep is usually AdminUser. For Hotspot users, we need
+    # to adapt this or assume Admin/Staff can have Academic Profiles too.
+    # If strictly for Students (Radius Users), authentication might differ
+    # (Token from Public Portal). Assume accessed by Admins or Student Portal.
 
     profile = await profile_service.get_by_username(session, current_user.username)
     if not profile:

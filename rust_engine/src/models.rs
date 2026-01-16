@@ -1,9 +1,6 @@
 //! Shared models for Rust Engine
 //!
 //! These structs define API contracts for inter-service communication.
-//! Shared models for Rust Engine
-//!
-//! These structs define API contracts for inter-service communication.
 //! Some may not be actively used but are reserved for future integrations.
 
 use serde::{Deserialize, Serialize};
