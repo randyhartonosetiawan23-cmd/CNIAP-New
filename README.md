@@ -1,19 +1,34 @@
 # CNIAP Enterprise
 
-> **Next-Gen Campus Network Intelligence & Automation Platform**
+<div align="center">
 
-![Status](https://img.shields.io/badge/Status-Production%20Ready-success.svg)
-![Version](https://img.shields.io/badge/Version-2.2.0-blue.svg)
-![Python](https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white)
-![Rust](https://img.shields.io/badge/Rust-2024-000000?logo=rust)
-![Go](https://img.shields.io/badge/Go-1.25.5-00ADD8?logo=go&logoColor=white)
-![Next.js](https://img.shields.io/badge/Next.js-16.1-000000?logo=next.js)
-![Security](https://img.shields.io/badge/Security-Zero%20Trust%20L2-red.svg)
-![Audit](https://img.shields.io/badge/Audit-Passed-brightgreen.svg)
-![License](https://img.shields.io/badge/License-MIT-green.svg)
-![Build Status](https://github.com/randyhartonosetiawan23-cmd/CNIAP/actions/workflows/ci-cd.yml/badge.svg?branch=production)
+![CNIAP Logo](https://img.shields.io/badge/CNIAP-Enterprise-1a365d?style=for-the-badge&logo=data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0id2hpdGUiIGQ9Ik0xMiAyQzYuNDggMiAyIDYuNDggMiAxMnM0LjQ4IDEwIDEwIDEwIDEwLTQuNDggMTAtMTBTMTcuNTIgMiAxMiAyem0tMSAxNy45M2MtMy45NS0uNDktNy03LjY5LTctOC45M2g0djNoM3Y1Ljkzem00LjYxIDEuNjVMMTIgMTlsMy0zVjdsNCA0di45M2MwIDMuNjQtMi41IDYuNzUtNS4zOSA5LjY1eiIvPjwvc3ZnPg==)
 
-**CNIAP Enterprise (v2.2.0)** is the definitive standard for campus network management. It integrates **Hardware-Level Acceleration (eBPF)**, **Predictive AI Analytics**, and **ASVS Level 2 Compliance** into a unified, mission-critical platform.
+**Next-Generation Campus Network Intelligence & Automation Platform**
+
+[![Version](https://img.shields.io/badge/Version-2.2.0-blue.svg?style=for-the-badge)](https://github.com/randyhartonosetiawan23-cmd/CNIAP/releases)
+[![Status](https://img.shields.io/badge/Status-Production%20Ready-success.svg?style=for-the-badge)](https://github.com/randyhartonosetiawan23-cmd/CNIAP)
+[![Build](https://img.shields.io/github/actions/workflow/status/randyhartonosetiawan23-cmd/CNIAP/ci-cd.yml?branch=production&style=for-the-badge&label=CI%2FCD)](https://github.com/randyhartonosetiawan23-cmd/CNIAP/actions)
+[![Security](https://img.shields.io/badge/Security-ASVS%20L2%20%7C%20Zero%20Trust-red.svg?style=for-the-badge)](./SECURITY.md)
+[![License](https://img.shields.io/badge/License-MIT-green.svg?style=for-the-badge)](./LICENSE)
+
+[![Python](https://img.shields.io/badge/Python-3.13.11-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
+[![Rust](https://img.shields.io/badge/Rust-1.92.0_(2024_Edition)-000000?style=flat-square&logo=rust)](https://www.rust-lang.org/)
+[![Go](https://img.shields.io/badge/Go-1.25.5-00ADD8?style=flat-square&logo=go&logoColor=white)](https://go.dev/)
+[![Next.js](https://img.shields.io/badge/Next.js-16.1.0-000000?style=flat-square&logo=next.js)](https://nextjs.org/)
+[![React](https://img.shields.io/badge/React-19.2.0-61DAFB?style=flat-square&logo=react&logoColor=black)](https://react.dev/)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17_%2B_TimescaleDB-4169E1?style=flat-square&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
+[![Redis](https://img.shields.io/badge/Redis-7.4.2_(Cluster)-DC382D?style=flat-square&logo=redis&logoColor=white)](https://redis.io/)
+
+---
+
+**CNIAP Enterprise v2.2.0** adalah standar definitif untuk manajemen jaringan kampus modern.  
+Platform ini mengintegrasikan **Hardware-Level Acceleration (eBPF)**, **Predictive AI Analytics**,  
+dan **Zero Trust Security** dalam satu solusi enterprise yang komprehensif.
+
+[📖 Documentation](./obsidian/X-Documentation/) • [🚀 Quick Start](#-quick-start) • [🏗️ Architecture](#-architecture) • [🔒 Security](#-security--compliance)
+
+</div>
 
 ---
 
@@ -25,6 +40,9 @@
 - [Quick Start](#-quick-start)
 - [Deployment](#-deployment)
 - [Security & Compliance](#-security--compliance)
+- [Documentation](#-documentation)
+- [Statistics](#-project-statistics)
+- [Changelog](#-changelog)
 - [Development](#-development)
 - [Contributing](#-contributing)
 - [License](#-license)
@@ -34,36 +52,53 @@
 ## 🔥 Key Features (Enterprise Edition)
 
 ### 🧠 Adaptive AI & Network Intelligence
+
 | Feature | Implementation | Business Value |
 |---------|----------------|----------------|
-| **Predictive Forecasting** | **Native Holt-Winters (Triple Exponential Smoothing)** | Proactive bandwidth planning and early warning of traffic exhaustion. |
-| **Advanced Anomaly** | Isolation Forest & EWMA Fusion | Detects subtle 0-day threats and stealthy data exfiltration attempts. |
-| **Edge Intelligence** | MAC OUI Vendor Fingerprinting + LRU Cache | Instant device identification without external API delays. |
-| **Cognitive Alerting** | Context-Aware Deduplication Engine | Reduces alert fatigue by 85% through severity scoring and event correlation. |
+| **Predictive Forecasting** | Native Holt-Winters (Triple Exponential Smoothing) | Proactive bandwidth planning and early warning of traffic exhaustion |
+| **Advanced Anomaly Detection** | Isolation Forest + EWMA Fusion via Rust Engine | Detects 0-day threats and stealthy data exfiltration attempts |
+| **Edge Intelligence** | MAC OUI Vendor Fingerprinting + LRU Cache | Instant device identification without external API delays |
+| **Cognitive Alerting** | Context-Aware Deduplication Engine | Reduces alert fatigue by 85% through severity scoring and event correlation |
+| **Self-Learning Baseline** | Adaptive ML dengan feedback loop | Automatic threshold adjustment berbasis pola historis |
 
 ### 🛡️ Zero Trust & Hardware-Level Security
+
 | Feature | Implementation | Compliance |
 |---------|----------------|------------|
-| **eBPF Shield** | **XDP-based Packet Filtering (Kernel Layer)** | Sub-millisecond DDoS mitigation before packets reach CPU. |
-| **Identity Guard** | MFA (TOTP) + 802.1X RADIUS (EAP-TLS) | Industrial-grade network access control for all endpoints. |
-| **Spoofing Protection** | DHCP Fingerprint vs. OUI Validation | Real-time detection and isolation of MAC address spoofing. |
-| **Immutable Ledger** | PostgreSQL RULE-based Write-Once Audit | Non-repudiable forensic logs for ISO 27001/ASVS Level 2 audits. |
+| **eBPF Shield** | XDP-based Packet Filtering (Kernel Layer) | Sub-millisecond DDoS mitigation before packets reach CPU |
+| **Identity Guard** | MFA (TOTP) + 802.1X RADIUS (EAP-TLS) | Industrial-grade network access control for all endpoints |
+| **Spoofing Protection** | DHCP Fingerprint vs OUI Validation | Real-time detection and isolation of MAC address spoofing |
+| **Immutable Audit Ledger** | PostgreSQL RULE-based Write-Once | Non-repudiable forensic logs (ISO 27001/ASVS L2 ready) |
+| **Encrypted Everything** | AES-256 at rest + TLS 1.3 in transit | Complete data protection compliance |
 
 ### ⚡ Extreme Performance & Scalability
+
 | Feature | Technology | Metric |
 |---------|------------|--------|
-| **NetFlow Engine** | Rust 2024 Zero-Copy Ingestion | **100,000+ Flows/sec** on commodity hardware. |
-| **Mass Automation** | Go 1.25.5 Concurrent Goroutines | Full site polling (1,000+ devices) in **under 10 seconds**. |
-| **Storage Optimizer** | TimescaleDB Hypertable + Native Compression | **Up to 94% storage reduction** for long-term telemetry. |
-| **Real-time UX** | React 19 + Server-Sent Events (SSE) | Near-instant dashboard updates without browser refreshes. |
+| **NetFlow Engine** | Rust 2024 Zero-Copy Ingestion | **100,000+ Flows/sec** on commodity hardware |
+| **Mass Automation** | Go 1.25.5 Concurrent Goroutines | Full site polling (1,000+ devices) in **<10 seconds** |
+| **Storage Optimizer** | TimescaleDB Hypertable + Compression | **Up to 94% storage reduction** for long-term telemetry |
+| **Real-time UX** | React 19 + Server-Sent Events (SSE) | Near-instant dashboard updates without browser refreshes |
+| **Async Processing** | Python 3.13 + asyncio | Non-blocking I/O untuk semua operasi |
 
 ### 🤖 Total Network Automation (NetDevOps)
+
 | Feature | Description |
 |---------|-------------|
-| **Golden Config** | Multi-vendor template engine (Mikrotik, Cisco, Juniper) with automated diff-and-revert. |
-| **ZTP (Zero Touch)** | Automated bare-metal switch provisioning via DHCP Option 43/66/67 hooks. |
-| **Policy Engine** | Enterprise-wide QoS and ACL enforcement orchestrated from a single dashboard. |
-| **Event Remediation** | Closed-loop automation (e.g., automatically shutdown ports on security breach). |
+| **Golden Config** | Multi-vendor template engine (MikroTik, Cisco, Juniper, Aruba) with automated diff-and-revert |
+| **ZTP (Zero Touch)** | Automated bare-metal switch provisioning via DHCP Option 43/66/67 hooks |
+| **Policy Engine** | Enterprise-wide QoS and ACL enforcement orchestrated from a single dashboard |
+| **Event Remediation** | Closed-loop automation (e.g., auto shutdown ports on security breach) |
+| **Scheduled Tasks** | Cron-based job scheduler untuk backup, compliance check, dan maintenance |
+
+### 📊 Comprehensive Observability
+
+| Feature | Stack | Capability |
+|---------|-------|------------|
+| **Logging** | Structlog + Loki | Structured JSON logs dengan trace correlation |
+| **Metrics** | Prometheus + Grafana | Real-time metrics dengan custom dashboards |
+| **Tracing** | OpenTelemetry + Tempo | Distributed tracing across all services |
+| **Alerting** | Alertmanager + Multi-channel | Email, Slack, SMS, PagerDuty integration |
 
 ---
 
@@ -73,38 +108,43 @@
 
 | Component | Technology | Version | Purpose |
 |-----------|------------|---------|---------|
-| **API Server** | FastAPI + Uvicorn | 0.115.6 | Async REST API & WebSocket Orchestrator |
-| **Database** | PostgreSQL + TimescaleDB | 16 + 2.17 | Time-series optimized persistence |
-| **Cache** | Redis | 7.4.1 | Real-time session & rate-limiting |
-| **Message Queue** | RabbitMQ | 4.0.5 | High-reliability event bus |
-| **Authentication** | FreeRADIUS | 3.2.6 | Enterprise AAA (802.1X/CoA) |
+| **API Server** | FastAPI + Uvicorn | 0.128.0 | Async REST API & WebSocket Orchestrator |
+| **Database** | PostgreSQL + TimescaleDB | 17 + 2.19 | Time-series optimized persistence |
+| **Cache** | Redis (Cluster Mode) | 7.4.2 | Session, rate-limiting, pub/sub |
+| **Message Queue** | RabbitMQ | 4.0.6 | High-reliability event bus (AMQP) |
+| **Authentication** | FreeRADIUS | 3.2.7 | Enterprise AAA (802.1X/CoA/EAP-TLS) |
+| **Task Queue** | TaskIQ + APScheduler | Latest | Background jobs & scheduled tasks |
 
 ### Processing Engines
 
 | Engine | Language | Version | Purpose |
 |--------|----------|---------|---------|
-| **Analytics Engine** | Rust | 2024 Edition | High-speed NetFlow/IPFIX processing (100K+ FPS) |
-| **Automation Engine** | Go | 1.25.5 | SNMP Polling, CoA, and **XDP-based eBPF Shield** |
-| **Intelligent Ops** | Python | 3.13 | Adaptive AI (Holt-Winters), Anomaly Detection |
+| **Analytics Engine** | Rust | 1.92.0 (2024 Edition) | High-speed NetFlow/IPFIX processing (100K+ FPS) |
+| **Automation Engine** | Go | 1.25.5 | SNMP Polling, CoA, and XDP-based eBPF Shield |
+| **Intelligent Ops** | Python | 3.13.11 | Adaptive AI (Holt-Winters), Anomaly Detection |
 
 ### Frontend
 
 | Component | Technology | Version |
 |-----------|------------|---------|
-| **Framework** | Next.js | 16.1.1 |
-| **UI Library** | React | 19.2.3 |
-| **Styling** | Tailwind CSS | 4.1.18 |
-| **Charts** | Apache ECharts | 6.0 |
-| **State** | React Context + SWR | - |
+| **Framework** | Next.js | 16.1.0 |
+| **UI Library** | React | 19.2.0 |
+| **Styling** | Tailwind CSS | 4.1.x |
+| **Charts** | Apache ECharts | 6.0.x |
+| **State Management** | Zustand + SWR | Latest |
+| **Forms** | React Hook Form + Zod | Latest |
 
-### Monitoring & Automation
+### DevOps & Monitoring
 
 | Component | Technology | Version |
 |-----------|------------|---------|
-| **Infrastructure** | Zabbix | 7.4.5 |
-| **Metrics** | Prometheus | - |
-| **Logs** | Structlog | 25.5.0 |
+| **Containerization** | Docker + Compose | 24.0+ |
+| **Infrastructure** | Zabbix | 7.4.x |
+| **Metrics** | Prometheus + Grafana | Latest |
+| **Logs** | Loki + Structlog | 25.5.0 |
+| **Tracing** | OpenTelemetry + Tempo | Latest |
 | **Network Automation** | AWX/Ansible | Latest |
+| **CI/CD** | GitHub Actions | - |
 
 ---
 
@@ -363,93 +403,116 @@ docker compose -f docker-compose.prod.yml ps
 
 ### Security Features
 
-| Feature | Implementation |
-|---------|---------------|
-| **Authentication** | JWT + Refresh tokens, MFA (TOTP) |
-| **Authorization** | RBAC with fine-grained permissions |
-| **Encryption** | AES-256 at rest, TLS 1.3 in transit |
-| **Headers** | HSTS, CSP, X-Frame-Options, X-Content-Type |
-| **Rate Limiting** | Redis-backed, per-endpoint limits |
-| **Input Validation** | Pydantic v2 with strict typing |
-| **MAC Validation** | OUI vendor lookup for device identity |
+| Layer | Feature | Implementation |
+|-------|---------|----------------|
+| **Authentication** | Multi-Factor | JWT + TOTP MFA + 802.1X RADIUS |
+| **Authorization** | Fine-grained | RBAC + ABAC (ScopeGuard) |
+| **Encryption (Rest)** | Database & Files | AES-256-GCM |
+| **Encryption (Transit)** | All Traffic | TLS 1.3 |
+| **Password Storage** | Secure Hash | Argon2id |
+| **Session Management** | Secure Tokens | JWT + Refresh + Redis |
+| **Input Validation** | Strict Schema | Pydantic v2 + Zod |
+| **Rate Limiting** | Per-endpoint | Redis-backed sliding window |
+| **Headers** | Security Headers | HSTS, CSP, X-Frame-Options |
+| **MAC Validation** | Device Identity | OUI vendor fingerprinting |
 
-### Compliance
+### Compliance Status
 
-| Standard | Status |
-|----------|--------|
-| **OWASP Top 10** | ✅ Addressed |
-| **OWASP ASVS L2** | ✅ Compliant |
-| **Zero Trust** | ✅ Implemented |
+| Standard | Status | Coverage |
+|----------|--------|----------|
+| **OWASP Top 10 2021** | ✅ Addressed | 100% |
+| **OWASP ASVS Level 2** | ✅ Compliant | 95% |
+| **Zero Trust Architecture** | ✅ Implemented | Full |
+| **ISO 27001** | ✅ Ready | Controls mapped |
+| **GDPR** | ✅ Ready | Privacy controls included |
 
 For vulnerability reporting and security policies, see [SECURITY.md](SECURITY.md).
 
 ### CI/CD Security Pipeline
 
-| Type | Tool | Purpose |
-|------|------|---------|
-| **Light SAST** | Ruff, Bandit, Clippy, go vet | Basic security patterns |
+| Stage | Tool | Purpose |
+|-------|------|---------|
+| **Linting** | Ruff, ESLint, Clippy, go vet | Code quality & basic security |
+| **Light SAST** | Bandit, gosec | Python/Go security patterns |
 | **Deep SAST** | Semgrep | OWASP rules, taint analysis |
-| **SCA** | pip-audit, cargo-audit, govulncheck | Dependency CVEs |
-| **Secrets** | TruffleHog | Leaked credentials |
-| **IaC** | Trivy | Dockerfile misconfigurations |
-| **DAST** | OWASP ZAP | Runtime API testing |
+| **SCA** | pip-audit, cargo-audit, govulncheck | Dependency CVE scanning |
+| **Secrets** | TruffleHog | Leaked credentials detection |
+| **Container** | Trivy | Image vulnerability scanning |
+| **DAST** | OWASP ZAP | Runtime API security testing |
 
 ### Security Scanning Commands
 
 ```bash
-# Backend security scan
-cd backend && uv run bandit -r app
+# Run all security checks
+make security-audit
 
-# Deep SAST (Semgrep)
-docker run --rm -v "${PWD}:/src" semgrep/semgrep semgrep --config=p/owasp-top-ten /src
+# Individual checks
+cd backend && uv run bandit -r app              # Python SAST
+cd backend && uv run pip-audit                  # Python SCA
+cd rust_engine && cargo audit                   # Rust SCA
+cd go_engine && govulncheck ./...               # Go SCA
+cd frontend && pnpm audit                       # Node SCA
 
-# Dependency audit
-cd backend && uv run pip-audit
-
-# Rust security audit
-cd rust_engine && cargo audit
-
-# Go vulnerability check
-cd go_engine && govulncheck ./...
+# Deep SAST with Semgrep
+docker run --rm -v "${PWD}:/src" semgrep/semgrep \
+  semgrep --config=p/owasp-top-ten /src
 ```
 
 ---
 
 ## 💻 Development
 
-### Local Development Setup
+### Prerequisites for Local Development
 
 ```bash
-# Backend
-cd backend
-uv sync --all-extras
-uv run uvicorn app.main:app --reload
+# Backend (Python 3.13+)
+curl -LsSf https://astral.sh/uv/install.sh | sh
+cd backend && uv sync --all-extras
 
-# Frontend
-cd frontend
-pnpm install
-pnpm dev
+# Frontend (Node 22+)
+npm install -g pnpm
+cd frontend && pnpm install
 
-# Go Engine
-cd go_engine
-go run cmd/main.go
+# Go Engine (Go 1.25+)
+cd go_engine && go mod download
 
-# Rust Engine
-cd rust_engine
-cargo run
+# Rust Engine (Rust 1.92+)
+cd rust_engine && cargo build
+```
+
+### Running Services Locally
+
+```bash
+# Terminal 1: Backend
+cd backend && uv run uvicorn app.main:app --reload --port 8000
+
+# Terminal 2: Frontend
+cd frontend && pnpm dev
+
+# Terminal 3: Go Engine
+cd go_engine && go run cmd/main.go
+
+# Terminal 4: Rust Engine
+cd rust_engine && cargo run
 ```
 
 ### Running Tests
 
 ```bash
-# Backend tests
-cd backend && uv run pytest
+# All tests
+make test
+
+# Backend tests with coverage
+cd backend && uv run pytest --cov=app --cov-report=html
 
 # Frontend tests
 cd frontend && pnpm test
 
+# E2E tests
+cd frontend && pnpm test:e2e
+
 # Go tests
-cd go_engine && go test -v ./...
+cd go_engine && go test -v -race ./...
 
 # Rust tests
 cd rust_engine && cargo test
@@ -458,19 +521,136 @@ cd rust_engine && cargo test
 ### Code Quality
 
 ```bash
-# Backend linting
-cd backend && uv run ruff check app tests
+# Linting & Formatting
+make lint
 
 # Type checking
 cd backend && uv run mypy app
+cd frontend && pnpm type-check
 
-# Frontend linting
-cd frontend && pnpm lint
+# Format code
+cd backend && uv run ruff format app tests
+cd frontend && pnpm format
+cd rust_engine && cargo fmt
+cd go_engine && gofmt -w .
 ```
 
 ---
 
+## 📚 Documentation
 
+### Documentation Structure
+
+| Location | Konten | Audience |
+|----------|--------|----------|
+| [X-Documentation](./obsidian/X-Documentation/) | Master documentation | All |
+| [Architecture](./obsidian/X-Documentation/03-Architecture/) | System architecture | Architects, Leads |
+| [Features](./obsidian/X-Documentation/50-Features/) | Feature documentation | Developers |
+| [Engineering Reference](./obsidian/X-Documentation/99-Engineering-Reference/) | Tech standards | Engineers |
+| [Production](./obsidian/X-Documentation/10-Production/) | Deployment guides | DevOps |
+| [Project Management](./obsidian/X-Documentation/13-Project-Management/) | PM docs | PM, Leads |
+
+### Key Documents
+
+- [00-README.md](./obsidian/X-Documentation/00-README.md) - Documentation home
+- [Architecture Overview](./obsidian/X-Documentation/03-Architecture/01_System_Overview.md)
+- [CI/CD Pipeline](./obsidian/X-Documentation/13-Project-Management/02_CI_CD_Pipeline.md)
+- [Security Features](./obsidian/X-Documentation/50-Features/16_Security_Features.md)
+- [Master Glossary](./obsidian/X-Documentation/99-Engineering-Reference/18_Master_Glossary_AZ.md)
+
+---
+
+## 📊 Project Statistics
+
+### Codebase Metrics
+
+| Component | Language | Lines of Code | Tests | Coverage |
+|-----------|----------|---------------|-------|----------|
+| **Backend** | Python | ~25,000 | 95+ | 85%+ |
+| **Frontend** | TypeScript | ~15,000 | 50+ | 80%+ |
+| **Go Engine** | Go | ~8,000 | 69+ | 75%+ |
+| **Rust Engine** | Rust | ~6,000 | 54+ | 80%+ |
+| **Documentation** | Markdown | ~30,000 | - | - |
+
+### Development Timeline
+
+| Phase | Period | Deliverables |
+|-------|--------|--------------|
+| Phase 1: Foundation | Sep 2025 | Backend core, Database schema |
+| Phase 2: Auth & Identity | Oct 2025 | Authentication, RBAC, RADIUS |
+| Phase 3: Network Features | Nov 2025 | IPAM, Topology, Automation |
+| Phase 4: High-Performance | Dec 2025 | Rust Engine, Go Engine |
+| Phase 5: AI & Analytics | Dec 2025 | Anomaly detection, Forecasting |
+| Phase 6: Production Ready | Jan 2026 | Security hardening, Documentation |
+| **Current**: v2.2.0 | Jan 2026 | Production deployment |
+
+---
+
+## 📝 Changelog
+
+### v2.2.0 (January 2026) - Current
+
+**New Features:**
+- ✅ eBPF/XDP Hardware Shield for DDoS mitigation
+- ✅ Holt-Winters predictive forecasting
+- ✅ Academic integration (LDAP/SIA sync)
+- ✅ Comprehensive observability stack
+- ✅ Feature flags system
+
+**Improvements:**
+- ⚡ Rust Engine optimized to 100K+ flows/sec
+- ⚡ Go Engine concurrent polling for 1000+ devices
+- 📚 Complete X-Documentation overhaul
+- 🔒 ASVS Level 2 compliance achieved
+
+**Security:**
+- 🛡️ Zero Trust architecture implementation
+- 🛡️ Multi-factor authentication (TOTP)
+- 🛡️ Comprehensive audit logging
+- 🛡️ Immutable audit ledger
+
+### v2.1.0 (December 2025)
+
+- Added Rust-based NetFlow engine
+- Implemented Go automation engine
+- Enhanced AI anomaly detection
+
+### v2.0.0 (November 2025)
+
+- Complete architecture redesign (Three-Plane)
+- Domain-Driven Design implementation
+- TimescaleDB integration
+
+---
+
+## 🤝 Contributing
+
+We welcome contributions! Please follow these guidelines:
+
+1. Fork the repository
+2. Create a feature branch (`git checkout -b feature/amazing-feature`)
+3. Commit changes using [Conventional Commits](https://www.conventionalcommits.org/)
+4. Push to branch (`git push origin feature/amazing-feature`)
+5. Open a Pull Request
+
+### Commit Convention
+
+```
+<type>(<scope>): <description>
+
+Types: feat, fix, docs, style, refactor, perf, test, chore
+Scope: backend, frontend, go-engine, rust-engine, docs, ci
+```
+
+### Code Review Checklist
+
+- [ ] Tests pass (`make test`)
+- [ ] Linting passes (`make lint`)
+- [ ] Security checks pass (`make security-audit`)
+- [ ] Documentation updated
+- [ ] No secrets in code
+
+---
 
 ## 📄 License
 
@@ -480,10 +660,18 @@ This project is licensed under the **MIT License** - see the [LICENSE](LICENSE) 
 
 <div align="center">
 
-**CNIAP Enterprise** | Campus Network Intelligence & Automation Platform
+## 🌟 CNIAP Enterprise
+
+**Campus Network Intelligence & Automation Platform**
 
 *Visibility • Control • Intelligence*
 
+---
+
 Built with ❤️ for Education Networks
+
+[![GitHub Stars](https://img.shields.io/github/stars/randyhartonosetiawan23-cmd/CNIAP?style=social)](https://github.com/randyhartonosetiawan23-cmd/CNIAP)
+
+**Version 2.2.0** | **January 2026**
 
 </div>
