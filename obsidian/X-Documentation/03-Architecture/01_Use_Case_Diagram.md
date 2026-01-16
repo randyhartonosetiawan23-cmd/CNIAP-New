@@ -1,5 +1,12 @@
 # Diagram Kasus Penggunaan (Use Case Diagrams)
 
+> **Version**: 2.2.0  
+> **Last Updated**: 17 Januari 2026  
+> **Status**: ✅ Production Ready  
+> **Author**: CNIAP Architecture Team
+
+---
+
 Mendefinisikan interaksi antara aktor (pengguna/sistem) dengan fitur-fitur CNIAP Enterprise.
 
 ```mermaid

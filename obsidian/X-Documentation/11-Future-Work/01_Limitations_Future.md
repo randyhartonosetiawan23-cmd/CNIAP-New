@@ -1,5 +1,12 @@
 # Keterbatasan & Pekerjaan Masa Depan (Limitations & Future Work)
 
+> **Version**: 2.2.0  
+> **Last Updated**: 17 Januari 2026  
+> **Status**: ✅ Production Ready  
+> **Author**: CNIAP Engineering Team
+
+---
+
 Dokumen transparansi yang mencatat batasan sistem saat ini dan peta jalan pengembangan (Roadmap) menuju 2027.
 
 ---

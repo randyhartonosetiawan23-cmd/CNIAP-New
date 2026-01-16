@@ -1,5 +1,12 @@
 # Diagram Alur Data (Data Flow Diagrams)
 
+> **Version**: 2.2.0  
+> **Last Updated**: 17 Januari 2026  
+> **Status**: ✅ Production Ready  
+> **Author**: CNIAP Architecture Team
+
+---
+
 Menelusuri pergerakan data dari input hingga penyimpanan di seluruh sistem CNIAP.
 
 ## DFD Level 0 (Context Diagram)

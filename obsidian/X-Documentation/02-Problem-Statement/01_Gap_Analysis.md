@@ -1,5 +1,12 @@
 # Analisis Kesenjangan & Roadmap (Gap Analysis)
 
+> **Version**: 2.2.0  
+> **Last Updated**: 17 Januari 2026  
+> **Status**: ✅ Production Ready  
+> **Author**: CNIAP Strategy Team
+
+---
+
 Dokumen ini memetakan kondisi sistem sebelum CNIAP (Legacy State) dan kondisi setelah implementasi CNIAP (Target State 2026).
 
 ---

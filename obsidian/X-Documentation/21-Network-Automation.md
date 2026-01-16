@@ -1,5 +1,12 @@
 # Otomasi Jaringan & Zero Touch Provisioning (Network Automation)
 
+> **Version**: 2.2.0  
+> **Last Updated**: 17 Januari 2026  
+> **Status**: ✅ Production Ready  
+> **Author**: CNIAP Automation Team
+
+---
+
 Dokumen ini menjelaskan kapabilitas otomasi infrastruktur CNIAP, termasuk manajemen konfigurasi, pemulihan otomatis, *Zero Touch Provisioning* (ZTP), dan integrasi **AWX/Ansible Tower**.
 
 ---

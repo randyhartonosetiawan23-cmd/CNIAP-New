@@ -1,6 +1,13 @@
 # Desain Database (Database Design)
 
-Skema basis data CNIAP dirancang untuk **Integritas**, **Performa**, dan **Skalabilitas** menggunakan PostgreSQL 16.
+> **Version**: 2.2.0  
+> **Last Updated**: 17 Januari 2026  
+> **Status**: ✅ Production Ready  
+> **Author**: CNIAP Database Team
+
+---
+
+Skema basis data CNIAP dirancang untuk **Integritas**, **Performa**, dan **Skalabilitas** menggunakan PostgreSQL 16 dengan ekstensi TimescaleDB.
 
 ---
 

@@ -1,5 +1,12 @@
 # Integrasi Sistem Eksternal (Source Integrations)
 
+> **Version**: 2.2.0  
+> **Last Updated**: 17 Januari 2026  
+> **Status**: ✅ Production Ready  
+> **Author**: CNIAP Integration Team
+
+---
+
 Panduan teknis bagaimana CNIAP berkomunikasi dengan ekosistem perangkat keras dan layanan pihak ketiga.
 
 ---

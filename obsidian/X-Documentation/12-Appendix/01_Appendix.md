@@ -1,5 +1,10 @@
 # Lampiran (Appendix)
 
+> **Version**: 2.2.0  
+> **Last Updated**: 17 Januari 2026  
+> **Status**: ✅ Production Ready  
+> **Author**: CNIAP Documentation Team
+
 ---
 
 ## A. Glosarium Istilah

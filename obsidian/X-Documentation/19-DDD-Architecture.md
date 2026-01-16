@@ -1,5 +1,12 @@
 # Standar Arsitektur & Rekayasa Perangkat Lunak Integral (Integral Engineering Standards)
 
+> **Version**: 2.2.0  
+> **Last Updated**: 17 Januari 2026  
+> **Status**: ✅ Production Ready  
+> **Author**: CNIAP Architecture Team
+
+---
+
 > **Dokumen Standar Teknis**
 > *   **Paradigma**: Pragmatic Domain-Driven Design (DDD) & Clean Architecture
 > *   **Prinsip**: SOLID, DRY, KISS, YAGNI, 12-Factor App

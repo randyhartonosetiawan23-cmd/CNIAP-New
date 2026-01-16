@@ -1,5 +1,12 @@
 # Infrastruktur & Orkestrasi (Infrastructure Overview)
 
+> **Version**: 2.2.0  
+> **Last Updated**: 17 Januari 2026  
+> **Status**: ✅ Production Ready  
+> **Author**: CNIAP DevOps Team
+
+---
+
 Dokumen ini menjelaskan lapisan infrastruktur dasar yang menopang seluruh aplikasi CNIAP, mulai dari manajemen kontainer hingga jaringan fisik.
 
 ---

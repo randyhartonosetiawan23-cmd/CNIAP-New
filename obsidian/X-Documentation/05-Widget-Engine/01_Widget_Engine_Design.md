@@ -1,5 +1,12 @@
 # Desain Mesin Widget (Widget Engine Design)
 
+> **Version**: 2.2.0  
+> **Last Updated**: 17 Januari 2026  
+> **Status**: ✅ Production Ready  
+> **Author**: CNIAP Frontend Team
+
+---
+
 CNIAP tidak menggunakan tampilan dashboard statis (*hardcoded*). Sebaliknya, kami membangun **Dynamic Widget Engine** yang memungkinkan dashboard dikonfigurasi sepenuhnya via JSON (Server-Driven UI).
 
 ## 1. Konsep Inti

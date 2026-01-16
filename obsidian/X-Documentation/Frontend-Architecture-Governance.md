@@ -1,5 +1,9 @@
 # CNIAP Frontend Architecture Governance
-## "UI Constitution" - Version 1.0
+
+> **Version**: 2.2.0  
+> **Last Updated**: 17 Januari 2026  
+> **Status**: ✅ Production Ready  
+> **Subtitle**: "UI Constitution"
 
 > **Prinsip Utama**: Stack sudah benar. Yang mengatur adalah konstitusi ini.
 

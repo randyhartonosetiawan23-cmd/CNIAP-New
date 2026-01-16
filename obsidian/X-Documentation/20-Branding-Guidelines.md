@@ -1,5 +1,12 @@
 # Panduan Branding & Sistem Desain (Branding & Design System Guidelines)
 
+> **Version**: 2.2.0  
+> **Last Updated**: 17 Januari 2026  
+> **Status**: ✅ Production Ready  
+> **Author**: CNIAP Design Team
+
+---
+
 Dokumen ini menjabarkan identitas visual, prinsip antarmuka pengguna (UI), dan pengalaman pengguna (UX) untuk CNIAP Enterprise.
 
 > **Filosofi Desain**: *"Constructed Intelligence"* - Menggabungkan presisi teknik dengan estetika organik modern.

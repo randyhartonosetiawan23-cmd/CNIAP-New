@@ -1,8 +1,9 @@
 # Fitur: Identity Management (Manajemen Identitas)
 
-> **Versi Dokumen**: 1.0.0 | **Pembaruan Terakhir**: Januari 2026
+> **Version**: 2.2.0  
+> **Last Updated**: 17 Januari 2026  
+> **Status**: ✅ Production Ready  
 > **Modul Backend**: `app/domains/identity/`
-> **Status**: Production Ready
 
 ---
 
