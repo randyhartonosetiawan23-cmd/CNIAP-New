@@ -75,7 +75,7 @@ Keamanan bukan fitur tambahan, melainkan pondasi di **setiap fase**.
 
 ### Pemetaan Standar: OWASP SAMM v2 & NIST 800-218 (SSDF)
 
-Kami menyelaraskan proses pengembangan dengan **OWASP Software Assurance Maturity Model (SAMM)** dan **NIST Secure Software Development Framework (SSDF)**.
+Menyelaraskan proses pengembangan dengan **OWASP Software Assurance Maturity Model (SAMM)** dan **NIST Secure Software Development Framework (SSDF)**.
 
 | Fase SDLC | Fungsi Bisnis SAMM | Kontrol SSDF | Aktivitas Kunci |
 | :--- | :--- | :--- | :--- |
