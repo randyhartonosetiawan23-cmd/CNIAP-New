@@ -3,7 +3,7 @@
 Mendefinisikan interaksi antara aktor (pengguna/sistem) dengan fitur-fitur CNIAP Enterprise.
 
 ```mermaid
-UusecaseDiagram
+usecaseDiagram
     actor Mhs as "Mahasiswa"
     actor IT as "Staf IT"
     actor Keu as "Keuangan"
@@ -39,7 +39,6 @@ UusecaseDiagram
 
     Sys --> UC2
     Sys --> UC5
-
 ```
 
 ## Deskripsi Aktor
