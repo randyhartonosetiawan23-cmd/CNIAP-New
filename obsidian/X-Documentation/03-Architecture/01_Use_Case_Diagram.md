@@ -3,42 +3,47 @@
 Mendefinisikan interaksi antara aktor (pengguna/sistem) dengan fitur-fitur CNIAP Enterprise.
 
 ```mermaid
-usecaseDiagram
-    actor "Mahasiswa" as Student
-    actor "Staf IT" as Admin
-    actor "Keuangan" as Finance
-    actor "Sistem Eksternal" as ExtSys
+Unable to render rich display
 
-    usecase "Login Portal (SSO)" as UC1
-    usecase "Beli Voucher Wi-Fi" as UC2
-    usecase "Lihat Penggunaan Data" as UC3
-    usecase "Monitor Jaringan (Dashboard)" as UC4
-    usecase "Manajemen Perangkat (ZTP)" as UC5
-    usecase "Audit Log Keamanan" as UC6
-    usecase "Konfigurasi Kebijakan" as UC7
-    usecase "Prediksi Trafik AI" as UC10
-    usecase "Mitigasi DDoS (eBPF)" as UC11
-    usecase "Generate Laporan Pendapatan" as UC8
-    usecase "Rekonsiliasi Pembayaran" as UC9
+No diagram type detected matching given configuration for text: usecaseDiagram
+actor "Mahasiswa" as Student
+actor "Staf IT" as Admin
+actor "Keuangan" as Finance
+actor "Sistem Eksternal" as ExtSys
 
-    Student --> UC1
-    Student --> UC2
-    Student --> UC3
-    
-    Admin --> UC1
-    Admin --> UC4
-    Admin --> UC5
-    Admin --> UC6
-    Admin --> UC7
-    Admin --> UC10
-    Admin --> UC11
-    
-    Finance --> UC1
-    Finance --> UC8
-    Finance --> UC9
-    
-    ExtSys --> UC2 : Payment Callback
-    ExtSys --> UC5 : SNMP Trap
+usecase "Login Portal (SSO)" as UC1
+usecase "Beli Voucher Wi-Fi" as UC2
+usecase "Lihat Penggunaan Data" as UC3
+usecase "Monitor Jaringan (Dashboard)" as UC4
+usecase "Manajemen Perangkat (ZTP)" as UC5
+usecase "Audit Log Keamanan" as UC6
+usecase "Konfigurasi Kebijakan" as UC7
+usecase "Prediksi Trafik AI" as UC10
+usecase "Mitigasi DDoS (eBPF)" as UC11
+usecase "Generate Laporan Pendapatan" as UC8
+usecase "Rekonsiliasi Pembayaran" as UC9
+
+Student --> UC1
+Student --> UC2
+Student --> UC3
+
+Admin --> UC1
+Admin --> UC4
+Admin --> UC5
+Admin --> UC6
+Admin --> UC7
+Admin --> UC10
+Admin --> UC11
+
+Finance --> UC1
+Finance --> UC8
+Finance --> UC9
+
+ExtSys --> UC2 : Payment Callback
+ExtSys --> UC5 : SNMP Trap
+
+
+For more information, see https://docs.github.com/get-started/writing-on-github/working-with-advanced-formatting/creating-diagrams#creating-mermaid-diagrams
 ```
 
 ## Deskripsi Aktor
