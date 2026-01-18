@@ -3,7 +3,6 @@
 Mendefinisikan interaksi antara aktor (pengguna/sistem) dengan fitur-fitur CNIAP Enterprise.
 
 ```mermaid
-%% Theme Neutral Styling (Light/Dark Mode Safe)
 usecaseDiagram
     actor "Mahasiswa" as Student
     actor "Staf IT" as Admin
@@ -11,10 +10,12 @@ usecaseDiagram
     actor "Sistem Eksternal" as ExtSys
 
     package "CNIAP Enterprise Platform" {
+        %% Layanan Mandiri
         usecase "Login Portal (SSO)" as UC1
         usecase "Beli Voucher Wi-Fi" as UC2
         usecase "Lihat Penggunaan Data" as UC3
         
+        %% Manajemen Jaringan & Keamanan
         usecase "Monitor Jaringan (Dashboard)" as UC4
         usecase "Manajemen Perangkat (ZTP)" as UC5
         usecase "Audit Log Keamanan" as UC6
@@ -22,14 +23,17 @@ usecaseDiagram
         usecase "Prediksi Trafik AI" as UC10
         usecase "Mitigasi DDoS (eBPF)" as UC11
         
+        %% Manajemen Keuangan
         usecase "Generate Laporan Pendapatan" as UC8
         usecase "Rekonsiliasi Pembayaran" as UC9
     }
 
+    %% Relasi Mahasiswa
     Student --> UC1
     Student --> UC2
     Student --> UC3
     
+    %% Relasi Admin
     Admin --> UC1
     Admin --> UC4
     Admin --> UC5
@@ -38,10 +42,12 @@ usecaseDiagram
     Admin --> UC10
     Admin --> UC11
     
+    %% Relasi Keuangan
     Finance --> UC1
     Finance --> UC8
     Finance --> UC9
     
+    %% Relasi Eksternal
     ExtSys --> UC2 : Payment Callback
     ExtSys --> UC5 : SNMP Trap
 ```
