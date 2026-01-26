@@ -1,7 +1,4 @@
-
 import pytest
-from httpx import ASGITransport, AsyncClient
-from app.main import app
 from app.domains.analytics.services.widget_registry import widget_registry
 
 @pytest.mark.asyncio

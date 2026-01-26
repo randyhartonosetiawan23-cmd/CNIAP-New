@@ -3,7 +3,7 @@ Comprehensive tests for Analytics Dashboard endpoints.
 Ensures 100% coverage including edge cases and error scenarios.
 """
 
-from unittest.mock import AsyncMock, patch
+from unittest.mock import patch
 
 import pytest
 from httpx import ASGITransport, AsyncClient
@@ -179,7 +179,7 @@ async def test_dashboard_summary_rate_limiting(mock_superuser):
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://localhost") as client:
         # Make multiple rapid requests
-        for i in range(100):
+        for _ in range(100):
             response = await client.get("/api/v1/analytics/dashboard/summary")
 
             # Should eventually rate limit or succeed
