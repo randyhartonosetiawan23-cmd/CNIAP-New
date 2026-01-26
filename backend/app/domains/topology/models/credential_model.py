@@ -8,7 +8,6 @@ from app.core.datetime_utils import utcnow
 from app.security.encryption import EncryptedString
 
 
-
 # Models etc.
 
 

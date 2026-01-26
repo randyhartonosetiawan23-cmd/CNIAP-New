@@ -84,9 +84,7 @@ async def test_compliance_check_with_violations(mock_compliance_service):
     """Test compliance check returning violations."""
     mock_result = MagicMock()
     mock_result.score = 70
-    mock_result.violations = [
-        {"rule_id": "SSH-001", "message": "SSH is disabled"}
-    ]
+    mock_result.violations = [{"rule_id": "SSH-001", "message": "SSH is disabled"}]
     mock_result.passed = False
 
     mock_compliance_service.check_compliance = AsyncMock(return_value=mock_result)

@@ -873,7 +873,7 @@ class AnalyticsService:
                 "risk_score": risk_score,
                 "status": status,
                 "trend": trend,
-                "details": f"Risk Score: {risk_score}/100"
+                "details": f"Risk Score: {risk_score}/100",
             }
         except Exception as e:
             logger.exception("analytics.security_pulse.failed", error=str(e))
@@ -882,7 +882,7 @@ class AnalyticsService:
                 "unit": "Threats",
                 "risk_score": 0,
                 "status": "unknown",
-                "trend": "stable"
+                "trend": "stable",
             }
 
     async def get_engine_metrics(self, session: AsyncSession) -> dict[str, Any]:
@@ -905,7 +905,7 @@ class AnalyticsService:
         # Generate trend data (last 10 points)
         trend_data = []
         for _ in range(10):
-             trend_data.append(base_pps + random.randint(-2000, 5000))
+            trend_data.append(base_pps + random.randint(-2000, 5000))
 
         return {
             "main_value": f"{current_pps / 1000:.1f}k",
@@ -913,7 +913,7 @@ class AnalyticsService:
             "sub_value": f"{latency_us:.1f}µs",
             "sub_label": "Latency",
             "trend": trend_data,
-            "status": "healthy"
+            "status": "healthy",
         }
 
     async def get_high_risk_users(
@@ -938,16 +938,18 @@ class AnalyticsService:
                 select(
                     AuthAttempt.username,
                     func.count().label("attempts"),
-                    func.sum(case((AuthAttempt.success == False, 1), else_=0)).label("failures"),
+                    func.sum(case((AuthAttempt.success == False, 1), else_=0)).label(
+                        "failures"
+                    ),
                     func.max(AuthAttempt.risk_score).label("peak_risk"),
-                    func.count(func.distinct(AuthAttempt.ip_address)).label("ips")
+                    func.count(func.distinct(AuthAttempt.ip_address)).label("ips"),
                 )
                 .where(
                     AuthAttempt.attempted_at >= cutoff,
-                    AuthAttempt.username.is_not(None)
+                    AuthAttempt.username.is_not(None),
                 )
                 .group_by(AuthAttempt.username)
-                .order_by(text("failures DESC")) # Order by failures primarily for now
+                .order_by(text("failures DESC"))  # Order by failures primarily for now
                 .limit(limit)
             )
 
@@ -959,13 +961,15 @@ class AnalyticsService:
                 select(
                     AuthAttempt.username,
                     func.count().label("attempts"),
-                    func.sum(case((AuthAttempt.success == False, 1), else_=0)).label("failures"),
+                    func.sum(case((AuthAttempt.success == False, 1), else_=0)).label(
+                        "failures"
+                    ),
                     func.max(AuthAttempt.risk_score).label("peak_risk"),
-                    func.count(func.distinct(AuthAttempt.ip_address)).label("ips")
+                    func.count(func.distinct(AuthAttempt.ip_address)).label("ips"),
                 )
                 .where(
                     AuthAttempt.attempted_at >= cutoff,
-                    AuthAttempt.username.is_not(None)
+                    AuthAttempt.username.is_not(None),
                 )
                 .group_by(AuthAttempt.username)
                 .limit(limit)
@@ -995,13 +999,15 @@ class AnalyticsService:
 
                 # Only include if there is some risk
                 if display_score > 0:
-                    risk_users.append({
-                        "username": username,
-                        "risk_score": display_score,
-                        "status": status,
-                        "details": f"{failures} Failures, {ips} IPs",
-                        "_raw_score": composite_score
-                    })
+                    risk_users.append(
+                        {
+                            "username": username,
+                            "risk_score": display_score,
+                            "status": status,
+                            "details": f"{failures} Failures, {ips} IPs",
+                            "_raw_score": composite_score,
+                        }
+                    )
 
             # Sort by compiled score descending
             risk_users.sort(key=lambda x: x["_raw_score"], reverse=True)
@@ -1011,8 +1017,6 @@ class AnalyticsService:
         except Exception as e:
             logger.exception("analytics.high_risk_users.failed", error=str(e))
             return []
-
-
 
     async def get_ap_health_score(
         self,

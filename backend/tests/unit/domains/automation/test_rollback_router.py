@@ -21,6 +21,7 @@ def mock_rollback_service():
 def test_rollback_service_module_exists():
     """Test that RollbackService module can be imported."""
     from app.domains.automation.services.rollback_service import RollbackService
+
     assert RollbackService is not None
 
 
@@ -29,7 +30,9 @@ async def test_list_snapshots_mock(mock_rollback_service):
     """Test listing snapshots with mocked service."""
     mock_rollback_service.list_snapshots = AsyncMock(
         return_value=[
-            MagicMock(id=1, device_id=1, device_name="Router-1", created_at="2024-01-01")
+            MagicMock(
+                id=1, device_id=1, device_name="Router-1", created_at="2024-01-01"
+            )
         ]
     )
 

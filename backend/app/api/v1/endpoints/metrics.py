@@ -145,7 +145,6 @@ async def get_monitored_devices(
     return {"status": "success", "count": len(data), "data": data}
 
 
-
 @router.get("/{device_id}/aggregates")
 async def get_metrics_aggregates(
     session: SessionDep,

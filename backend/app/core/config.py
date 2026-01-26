@@ -813,8 +813,12 @@ class Settings(BaseSettings):
     DEPLOYMENT_REGION: str | None = None  # e.g., "asia-southeast1"
 
     # [SAMPLING] Trace sampling rate (0.0 to 1.0)
-    OTEL_TRACES_SAMPLER: Literal["always_on", "always_off", "traceidratio", "parentbased_always_on"] = "traceidratio"
-    OTEL_TRACES_SAMPLER_ARG: float = 0.1  # Sample 10% of traces (reduce in high-traffic prod)
+    OTEL_TRACES_SAMPLER: Literal[
+        "always_on", "always_off", "traceidratio", "parentbased_always_on"
+    ] = "traceidratio"
+    OTEL_TRACES_SAMPLER_ARG: float = (
+        0.1  # Sample 10% of traces (reduce in high-traffic prod)
+    )
 
     # [PERFORMANCE] Batch span processor settings
     OTEL_BSP_MAX_QUEUE_SIZE: int = 2048  # Max spans in queue

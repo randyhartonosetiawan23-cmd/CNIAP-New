@@ -82,7 +82,6 @@ class RequestIDMiddleware(BaseHTTPMiddleware):
         return response
 
 
-
 class MTLSMiddleware(BaseHTTPMiddleware):
     """
     [ZERO-TRUST] Mutual TLS Enforcement Middleware.
@@ -111,25 +110,34 @@ class MTLSMiddleware(BaseHTTPMiddleware):
             return await call_next(request)
 
         # 2. Check header presence (Gatekeeper)
-        cert_present = request.headers.get("X-Client-Cert-Present", "false").lower() == "true"
+        cert_present = (
+            request.headers.get("X-Client-Cert-Present", "false").lower() == "true"
+        )
         cert_verified = request.headers.get("X-Client-Cert-Verified", "FAILED")
 
         # 3. Enforcement Logic
         if self.verify_mode == "required":
             if not cert_present:
-                 logger.warning("mtls.missing_cert", ip=request.client.host)
-                 return Response("mTLS Certificate Required", status_code=403)
+                logger.warning("mtls.missing_cert", ip=request.client.host)
+                return Response("mTLS Certificate Required", status_code=403)
 
             if cert_verified != "SUCCESS":
-                 logger.warning("mtls.invalid_cert_status", status=cert_verified, ip=request.client.host)
-                 return Response("mTLS Certificate Verification Failed", status_code=403)
+                logger.warning(
+                    "mtls.invalid_cert_status",
+                    status=cert_verified,
+                    ip=request.client.host,
+                )
+                return Response("mTLS Certificate Verification Failed", status_code=403)
 
         # 4. Optional Logic (Log but allow if missing)
         elif self.verify_mode == "optional":
             if cert_present and cert_verified != "SUCCESS":
-                 logger.warning("mtls.optional_verification_failed", ip=request.client.host)
+                logger.warning(
+                    "mtls.optional_verification_failed", ip=request.client.host
+                )
 
         return await call_next(request)
+
 
 def get_request_id(request: Request) -> str:
     """

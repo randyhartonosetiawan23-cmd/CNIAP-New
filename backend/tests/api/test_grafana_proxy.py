@@ -37,11 +37,9 @@ async def test_grafana_health_endpoint(override_auth):
     async with AsyncClient(transport=transport, base_url="http://localhost") as client:
         with patch("app.api.v1.endpoints.grafana.grafana_client") as mock_client:
             # Fix: Configure AsyncMock for awaitable method
-            mock_client.health_check = AsyncMock(return_value={
-                "status": "ok",
-                "version": "9.5.0",
-                "database": "ok"
-            })
+            mock_client.health_check = AsyncMock(
+                return_value={"status": "ok", "version": "9.5.0", "database": "ok"}
+            )
 
             response = await client.get("/api/v1/grafana/health")
 
@@ -57,15 +55,17 @@ async def test_list_dashboards(override_auth):
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://localhost") as client:
         with patch("app.api.v1.endpoints.grafana.grafana_client") as mock_client:
-            mock_client.get_dashboards = AsyncMock(return_value=[
-                {
-                    "uid": "test-uid-123",
-                    "title": "Campus Overview",
-                    "url": "/d/test/campus",
-                    "folderTitle": "General",
-                    "tags": ["production"]
-                }
-            ])
+            mock_client.get_dashboards = AsyncMock(
+                return_value=[
+                    {
+                        "uid": "test-uid-123",
+                        "title": "Campus Overview",
+                        "url": "/d/test/campus",
+                        "folderTitle": "General",
+                        "tags": ["production"],
+                    }
+                ]
+            )
 
             response = await client.get("/api/v1/grafana/dashboards")
 
@@ -82,10 +82,12 @@ async def test_get_dashboard_details(override_auth):
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://localhost") as client:
         with patch("app.api.v1.endpoints.grafana.grafana_client") as mock_client:
-            mock_client.get_dashboard_by_uid = AsyncMock(return_value={
-                "dashboard": {"id": 1, "title": "Test Dashboard"},
-                "meta": {"isStarred": True}
-            })
+            mock_client.get_dashboard_by_uid = AsyncMock(
+                return_value={
+                    "dashboard": {"id": 1, "title": "Test Dashboard"},
+                    "meta": {"isStarred": True},
+                }
+            )
 
             response = await client.get("/api/v1/grafana/dashboards/test-uid")
 
@@ -121,15 +123,14 @@ async def test_create_annotation(override_auth):
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://localhost") as client:
         with patch("app.api.v1.endpoints.grafana.grafana_client") as mock_client:
-            mock_client.create_annotation = AsyncMock(return_value={
-                "id": 101,
-                "message": "Annotation added"
-            })
+            mock_client.create_annotation = AsyncMock(
+                return_value={"id": 101, "message": "Annotation added"}
+            )
 
             payload = {
                 "text": "Deploying update",
                 "tags": ["deployment", "ci-cd"],
-                "dashboard_uid": "overview"
+                "dashboard_uid": "overview",
             }
 
             response = await client.post("/api/v1/grafana/annotations", json=payload)
@@ -146,14 +147,16 @@ async def test_list_datasources(override_auth):
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://localhost") as client:
         with patch("app.api.v1.endpoints.grafana.grafana_client") as mock_client:
-            mock_client.get_datasources = AsyncMock(return_value=[
-                {
-                    "uid": "ds-prometheus",
-                    "name": "Prometheus",
-                    "type": "prometheus",
-                    "database": None
-                }
-            ])
+            mock_client.get_datasources = AsyncMock(
+                return_value=[
+                    {
+                        "uid": "ds-prometheus",
+                        "name": "Prometheus",
+                        "type": "prometheus",
+                        "database": None,
+                    }
+                ]
+            )
 
             response = await client.get("/api/v1/grafana/datasources")
 
@@ -171,7 +174,7 @@ async def test_grafana_endpoints_without_auth():
         endpoints = [
             "/api/v1/grafana/health",
             "/api/v1/grafana/dashboards",
-            "/api/v1/grafana/datasources"
+            "/api/v1/grafana/datasources",
         ]
 
         for endpoint in endpoints:
@@ -186,9 +189,13 @@ async def test_grafana_service_error_handling(override_auth):
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://localhost") as client:
         with patch("app.api.v1.endpoints.grafana.grafana_client") as mock_client:
-            mock_client.health_check = AsyncMock(side_effect=Exception("Connection refused"))
+            mock_client.health_check = AsyncMock(
+                side_effect=Exception("Connection refused")
+            )
 
-            with pytest.raises(Exception, match="Connection refused"): # Or check if it returns 500/503 depending on implementation
+            with pytest.raises(
+                Exception, match="Connection refused"
+            ):  # Or check if it returns 500/503 depending on implementation
                 # Actual code doesn't wrap health_check in try-except block in endpoint,
                 # so it bubbles up as 500 (handled by global exception handler)
-                 await client.get("/api/v1/grafana/health")
+                await client.get("/api/v1/grafana/health")

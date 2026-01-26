@@ -12,6 +12,7 @@ import pytest
 def test_nornir_service_module_exists():
     """Test that NornirService module can be imported."""
     from app.domains.automation.services.nornir_service import NornirService
+
     assert NornirService is not None
 
 
@@ -29,7 +30,9 @@ async def test_run_command_mock():
     service._nr = mock_nr
 
     with patch.object(service, "initialize", new_callable=AsyncMock):
-        with patch.object(service, "_run_in_thread", new_callable=AsyncMock) as mock_run:
+        with patch.object(
+            service, "_run_in_thread", new_callable=AsyncMock
+        ) as mock_run:
             mock_run.return_value = {
                 "success": True,
                 "output": "Packet loss: 0%",
@@ -58,7 +61,9 @@ async def test_push_config_mock():
     service._nr = mock_nr
 
     with patch.object(service, "initialize", new_callable=AsyncMock):
-        with patch.object(service, "_run_in_thread", new_callable=AsyncMock) as mock_run:
+        with patch.object(
+            service, "_run_in_thread", new_callable=AsyncMock
+        ) as mock_run:
             mock_run.return_value = {
                 "success": True,
                 "message": "Config applied",
@@ -86,7 +91,9 @@ async def test_backup_device_mock():
     service._nr = mock_nr
 
     with patch.object(service, "initialize", new_callable=AsyncMock):
-        with patch.object(service, "_run_in_thread", new_callable=AsyncMock) as mock_run:
+        with patch.object(
+            service, "_run_in_thread", new_callable=AsyncMock
+        ) as mock_run:
             mock_run.return_value = {
                 "success": True,
                 "config": "running-config...",

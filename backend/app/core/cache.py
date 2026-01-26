@@ -85,17 +85,17 @@ class Cache:
                     cert_dir = "/app/certs/redis"
 
                     ssl_params = {
-                        "ssl_certfile": f"{cert_dir}/client.crt",     # Client certificate
-                        "ssl_keyfile": f"{cert_dir}/client.key",      # Client private key
-                        "ssl_ca_certs": f"{cert_dir}/ca.crt",         # CA certificate
-                        "ssl_cert_reqs": ssl.CERT_REQUIRED,           # Require valid cert
-                        "ssl_check_hostname": False,                   # Internal service, no hostname check
+                        "ssl_certfile": f"{cert_dir}/client.crt",  # Client certificate
+                        "ssl_keyfile": f"{cert_dir}/client.key",  # Client private key
+                        "ssl_ca_certs": f"{cert_dir}/ca.crt",  # CA certificate
+                        "ssl_cert_reqs": ssl.CERT_REQUIRED,  # Require valid cert
+                        "ssl_check_hostname": False,  # Internal service, no hostname check
                     }
                     logger.info(
                         "cache.redis.mtls_config",
                         ssl_verify=True,
                         client_cert=True,
-                        note="Using mutual TLS with client certificate"
+                        note="Using mutual TLS with client certificate",
                     )
 
                 self.redis = redis.from_url(

@@ -25,12 +25,14 @@ def mock_session():
 def test_credential_service_module_exists():
     """Test that CredentialService module can be imported."""
     from app.domains.topology.services.credential_service import CredentialService
+
     assert CredentialService is not None
 
 
 def test_credential_service_has_required_methods():
     """Test that CredentialService has all expected methods."""
     from app.domains.topology.services.credential_service import CredentialService
+
     service = CredentialService()
     assert hasattr(service, "create")
     assert hasattr(service, "get")

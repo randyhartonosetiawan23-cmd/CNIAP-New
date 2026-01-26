@@ -27,7 +27,9 @@ def get_rabbitmq_ssl_context() -> ssl.SSLContext | None:
         return None
 
     if not settings.RABBITMQ_SSL_CACERT_FILE:
-        logger.warning("rabbitmq.ssl.no_ca_file", msg="SSL enabled but no CA file provided")
+        logger.warning(
+            "rabbitmq.ssl.no_ca_file", msg="SSL enabled but no CA file provided"
+        )
         return None
 
     try:
@@ -40,7 +42,9 @@ def get_rabbitmq_ssl_context() -> ssl.SSLContext | None:
         if settings.ENVIRONMENT != "production":
             ssl_context.check_hostname = False
             ssl_context.verify_mode = ssl.CERT_NONE
-            logger.info("rabbitmq.ssl.verification_relaxed_for_dev", env=settings.ENVIRONMENT)
+            logger.info(
+                "rabbitmq.ssl.verification_relaxed_for_dev", env=settings.ENVIRONMENT
+            )
         else:
             ssl_context.verify_mode = ssl.CERT_REQUIRED
 
@@ -81,9 +85,7 @@ class RabbitMQPublisher:
                 self.url, ssl_context=ssl_context
             )
             logger.info(
-                "rabbitmq.connected",
-                url=self.url.split("@")[-1],
-                ssl=bool(ssl_context)
+                "rabbitmq.connected", url=self.url.split("@")[-1], ssl=bool(ssl_context)
             )  # Log safe URL
 
         if self._channel is None or self._channel.is_closed:

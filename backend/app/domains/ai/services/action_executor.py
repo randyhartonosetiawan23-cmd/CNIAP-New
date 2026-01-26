@@ -67,35 +67,40 @@ class ActionExecutor:
 
             # Check global toggle (Safe Rollout)
             if not settings.go_engine_xdp_enabled:
-                 logger.warning(
+                logger.warning(
                     "action.firewall_block_skipped",
                     command=action.command,
                     note="Feature disabled via GO_ENGINE_XDP_ENABLED",
                 )
-                 return True
+                return True
 
-            from app.domains.security.services.xdp_service import BlockReason, xdp_service  # noqa: I001
+            from app.domains.security.services.xdp_service import (
+                BlockReason,
+                xdp_service,
+            )  # noqa: I001
 
             # Extract IP from description or command (Simulated for this context)
             # In real flow, IP should be in action metadata.
             # Assuming action.affected_entity holds the IP.
             target_ip = action.affected_entity
             if not target_ip:
-                 logger.error("action.block_failed", error="No IP in action.affected_entity")
-                 return False
+                logger.error(
+                    "action.block_failed", error="No IP in action.affected_entity"
+                )
+                return False
 
             # Execute Block
             response = await xdp_service.block_ip(
                 ip_address=target_ip,
                 reason=BlockReason.ANOMALY_DETECTED,
-                correlation_id=f"auto-block-{action.id}"
+                correlation_id=f"auto-block-{action.id}",
             )
 
             if response.success:
                 logger.info(
                     "action.firewall_block_applied",
                     ip=target_ip,
-                    correlation_id=response.correlation_id
+                    correlation_id=response.correlation_id,
                 )
                 await notification_service.create_notification(
                     session=session,
@@ -106,8 +111,8 @@ class ActionExecutor:
                 )
                 return True
             else:
-                 logger.error("action.firewall_block_failed", result=response.result)
-                 return False
+                logger.error("action.firewall_block_failed", result=response.result)
+                return False
 
         elif action.action_type == ActionType.AUTO_THROTTLE:
             logger.warning("action.mock_throttle", desc=action.description)

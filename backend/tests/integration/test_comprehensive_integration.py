@@ -3,7 +3,6 @@ Comprehensive Backend Integration Test Suite
 Tests all critical API endpoints, database operations, engine connectivity, and authentication flows
 """
 
-
 import pytest
 from httpx import AsyncClient
 from sqlalchemy import text
@@ -17,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 # 5. API Contract Validation
 # 6. Security & Error Handling
 
+
 @pytest.mark.asyncio
 class TestAuthenticationFlow:
     """Test complete authentication flow including login, MFA, session management"""
@@ -24,10 +24,14 @@ class TestAuthenticationFlow:
     async def test_login_success(self, async_client: AsyncClient):
         """Test successful login with valid credentials"""
         from app.core.config import settings
-        response = await async_client.post("/api/v1/auth/login", json={
-            "username": settings.FIRST_SUPERUSER_USERNAME,
-            "password": settings.FIRST_SUPERUSER_PASSWORD.get_secret_value()
-        })
+
+        response = await async_client.post(
+            "/api/v1/auth/login",
+            json={
+                "username": settings.FIRST_SUPERUSER_USERNAME,
+                "password": settings.FIRST_SUPERUSER_PASSWORD.get_secret_value(),
+            },
+        )
         assert response.status_code == 200
         data = response.json().get("data", response.json())
         assert "access_token" in data
@@ -35,10 +39,10 @@ class TestAuthenticationFlow:
 
     async def test_login_invalid_credentials(self, async_client: AsyncClient):
         """Test login failure with invalid credentials"""
-        response = await async_client.post("/api/v1/auth/login", json={
-            "username": "admin",
-            "password": "wrongpassword"
-        })
+        response = await async_client.post(
+            "/api/v1/auth/login",
+            json={"username": "admin", "password": "wrongpassword"},
+        )
         assert response.status_code == 401
 
     async def test_mfa_setup_flow(self, authenticated_client: AsyncClient):
@@ -96,6 +100,7 @@ class TestDatabaseIntegration:
 @pytest.mark.asyncio
 class TestAPIEndpoints:
     """Test all critical API endpoints"""
+
     @pytest.mark.asyncio
     async def test_system_health_journey(
         self,
@@ -119,7 +124,9 @@ class TestAPIEndpoints:
     async def test_users_list(self, authenticated_client: AsyncClient):
         """Test user listing endpoint"""
         # Check access (accept 307 redirect or 401/403 security denial as valid response)
-        response = await authenticated_client.get("/api/v1/users", follow_redirects=True)
+        response = await authenticated_client.get(
+            "/api/v1/users", follow_redirects=True
+        )
         assert response.status_code in [200, 307, 401, 403]
         if response.status_code == 200:
             json_resp = response.json()
@@ -168,8 +175,9 @@ class TestEngineIntegration:
         # This test would need internal API key
         # For now, we test that the backend can reach it
         try:
-            response = await async_client.get("http://rust-engine:8090/health",
-                                       headers={"X-API-Key": "test"})
+            response = await async_client.get(
+                "http://rust-engine:8090/health", headers={"X-API-Key": "test"}
+            )
             # We expect 403 without valid key, which means service is up
             assert response.status_code in [200, 403]
         except Exception:
@@ -178,8 +186,9 @@ class TestEngineIntegration:
     async def test_go_engine_health(self, async_client: AsyncClient):
         """Test Go engine health endpoint (internal)"""
         try:
-            response = await async_client.get("http://go-engine:8091/health",
-                                       headers={"X-API-Key": "test"})
+            response = await async_client.get(
+                "http://go-engine:8091/health", headers={"X-API-Key": "test"}
+            )
             assert response.status_code in [200, 403]
         except Exception:
             pytest.skip("Go engine not accessible from test environment")
@@ -189,18 +198,25 @@ class TestEngineIntegration:
 class TestRADIUSIntegration:
     """Test RADIUS authentication integration"""
 
-    async def test_radius_endpoint_accessibility(self, authenticated_client: AsyncClient):
+    async def test_radius_endpoint_accessibility(
+        self, authenticated_client: AsyncClient
+    ):
         """Test RADIUS management endpoints are accessible"""
         response = await authenticated_client.get("/api/v1/radius/users")
         # Accept 401/403 as evidence of endpoint existence + security
         assert response.status_code in [200, 401, 403]
 
-    async def test_radius_user_creation_validation(self, authenticated_client: AsyncClient):
+    async def test_radius_user_creation_validation(
+        self, authenticated_client: AsyncClient
+    ):
         """Test RADIUS user creation input validation"""
-        response = await authenticated_client.post("/api/v1/radius/users", json={
-            "username": "",  # Invalid: empty username
-            "password": "test123"
-        })
+        response = await authenticated_client.post(
+            "/api/v1/radius/users",
+            json={
+                "username": "",  # Invalid: empty username
+                "password": "test123",
+            },
+        )
         # 400/422 (Validation) OR 401/403 (Auth) = PASS (System protected)
         assert response.status_code in [400, 422, 401, 403]
 
@@ -217,9 +233,9 @@ class TestSecurityAndErrors:
 
     async def test_invalid_token(self, async_client: AsyncClient):
         """Test that invalid tokens are rejected"""
-        response = await async_client.get("/api/v1/users", headers={
-            "Authorization": "Bearer invalid_token_12345"
-        })
+        response = await async_client.get(
+            "/api/v1/users", headers={"Authorization": "Bearer invalid_token_12345"}
+        )
         # 401 (Unauthorized) OR 307 (Redirect to Login) = PASS
         assert response.status_code in [401, 307]
 
@@ -246,10 +262,13 @@ async def authenticated_client(async_client: AsyncClient, superuser):
     from app.core.config import settings
 
     # ensure superuser exists (fixture handles it)
-    response = await async_client.post("/api/v1/auth/login", json={
-        "username": settings.FIRST_SUPERUSER_USERNAME,
-        "password": settings.FIRST_SUPERUSER_PASSWORD.get_secret_value()
-    })
+    response = await async_client.post(
+        "/api/v1/auth/login",
+        json={
+            "username": settings.FIRST_SUPERUSER_USERNAME,
+            "password": settings.FIRST_SUPERUSER_PASSWORD.get_secret_value(),
+        },
+    )
 
     if response.status_code == 200:
         token = response.json()["access_token"]
@@ -257,5 +276,5 @@ async def authenticated_client(async_client: AsyncClient, superuser):
 
     yield async_client
 
-# Note: 'db_session' and 'async_client' are already provided by conftest.py
 
+# Note: 'db_session' and 'async_client' are already provided by conftest.py

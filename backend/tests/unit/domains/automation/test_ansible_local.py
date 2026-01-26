@@ -4,7 +4,6 @@ Ansible Local Runner Unit Tests.
 Tests for ansible_runner service.
 """
 
-
 import pytest
 from app.domains.automation.services.ansible_runner_service import AnsibleRunnerService
 

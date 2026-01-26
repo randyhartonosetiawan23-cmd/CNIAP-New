@@ -116,9 +116,7 @@ class TestCRUDBase:
         mock_obj = MagicMock(id=1, username="old")
         mock_session.refresh = AsyncMock()
 
-        await crud.update(
-            mock_session, db_obj=mock_obj, obj_in={"username": "new"}
-        )
+        await crud.update(mock_session, db_obj=mock_obj, obj_in={"username": "new"})
 
         mock_session.commit.assert_called()
 
@@ -170,6 +168,7 @@ class TestTimeEngine:
         current_time = test_time.time()
 
         from datetime import time
+
         WORKING_HOURS_START = time(8, 0)
         WORKING_HOURS_END = time(16, 0)
 
@@ -195,6 +194,7 @@ class TestTimeEngine:
         test_time = datetime(2026, 1, 15, 23, 0, 0, tzinfo=tz)  # 11 PM
 
         from datetime import time
+
         NIGHT_SHIFT_START = time(22, 0)
         NIGHT_SHIFT_END = time(5, 0)
 
@@ -210,6 +210,7 @@ class TestTimeEngine:
     def test_time_context_schema_exists(self):
         """Test TimeContext schema can be imported."""
         from app.domains.academic.schemas.calendar_schemas import TimeContext
+
         assert TimeContext is not None
 
 

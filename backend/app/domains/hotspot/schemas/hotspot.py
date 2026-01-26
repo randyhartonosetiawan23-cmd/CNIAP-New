@@ -28,9 +28,6 @@ class OAuthProvider(str, Enum):
     GITHUB = "github"
 
 
-
-
-
 class DeviceStatus(str, Enum):
     """Status of registered user devices."""
 

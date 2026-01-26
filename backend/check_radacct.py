@@ -19,5 +19,6 @@ async def check_radius_accounting() -> None:
     except Exception:
         pass
 
+
 if __name__ == "__main__":
     asyncio.run(check_radius_accounting())

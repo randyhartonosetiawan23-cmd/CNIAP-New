@@ -19,7 +19,6 @@ from app.domains.analytics.services.forensic_engine import (
 logger = get_logger("ai.consumer")
 
 
-
 class AnomalyConsumer:
     """
     Consumes anomalies from RabbitMQ (pushed by Rust Engine)

@@ -142,7 +142,9 @@ class AnomalyDetectionService:
             logger.warning("Rust engine unavailable, using demo mode", error=str(e))
             return None
 
-    async def analyze_security_posture(self, session: AsyncSession | None = None) -> SecurityEarlyWarning:
+    async def analyze_security_posture(
+        self, session: AsyncSession | None = None
+    ) -> SecurityEarlyWarning:
         """Analyze security posture using real or mock data."""
         anomalies: list[AnomalyEvent] = []
 
@@ -308,12 +310,14 @@ class AnomalyDetectionService:
 
             # [NOTIFICATION] Persist Critical/High Alerts
             # Closing the loop: AI Signal -> User Alert
-            if session and mapped_severity in [AnomalySeverity.CRITICAL, AnomalySeverity.HIGH]:
+            if session and mapped_severity in [
+                AnomalySeverity.CRITICAL,
+                AnomalySeverity.HIGH,
+            ]:
                 await notification_service.create_notification(
                     session=session,
                     title=f"[{mapped_severity.upper()}] {event_type.replace('_', ' ').title()}",
-                    message=narrative[:250]
-                    + "...",  # Truncate for toast/notif preview
+                    message=narrative[:250] + "...",  # Truncate for toast/notif preview
                     type=(
                         NotificationType.ALERT
                         if mapped_severity == AnomalySeverity.CRITICAL

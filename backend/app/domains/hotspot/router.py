@@ -362,12 +362,14 @@ async def create_template(
         session.add(template)
         await session.commit()
         await session.refresh(template)
-        return StandardJSONResponse(content=template, status_code=status.HTTP_201_CREATED)
+        return StandardJSONResponse(
+            content=template, status_code=status.HTTP_201_CREATED
+        )
     except Exception:
         # [SECURITY] Return graceful error instead of 500
         return StandardJSONResponse(
             content={"message": "Template creation failed"},
-            status_code=status.HTTP_400_BAD_REQUEST
+            status_code=status.HTTP_400_BAD_REQUEST,
         )
 
 
@@ -534,13 +536,13 @@ async def generate_vouchers(
                 "message": f"Generated {data.count} vouchers",
                 "batch_id": batch_id,
             },
-            status_code=status.HTTP_201_CREATED
+            status_code=status.HTTP_201_CREATED,
         )
     except Exception:
         # [SECURITY] Return graceful error instead of 500
         return StandardJSONResponse(
             content={"message": "Voucher generation failed"},
-            status_code=status.HTTP_400_BAD_REQUEST
+            status_code=status.HTTP_400_BAD_REQUEST,
         )
 
 
@@ -552,7 +554,7 @@ async def redeem_voucher(
     session: SessionDep,
     current_user: CurrentUserDep,
     request_context: RequestContextDep,
-    data: dict[str, str], # Using dict for simplicity or define schema
+    data: dict[str, str],  # Using dict for simplicity or define schema
 ) -> StandardJSONResponse:
     """Redeem a voucher code."""
     # Note: Usually redemption is public/unauthed or via captive portal user.
@@ -562,12 +564,10 @@ async def redeem_voucher(
     mac = data.get("mac_address")
 
     if not code or not mac:
-         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Missing code or mac_address")
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Missing code or mac_address")
 
     try:
-        voucher = await voucher_service.redeem_voucher(
-            session, code, mac
-        )
+        voucher = await voucher_service.redeem_voucher(session, code, mac)
 
         # Log action
         await audit_service.log_action(
@@ -623,8 +623,7 @@ async def list_vouchers(
     )
     # Return enveloped response with metadata
     return StandardJSONResponse(
-        content=data["items"],
-        headers={"X-Total-Count": str(data["total"])}
+        content=data["items"], headers={"X-Total-Count": str(data["total"])}
     )
 
 
@@ -809,7 +808,12 @@ async def list_wifi_events(
 
     from app.domains.hotspot.models.hotspot_models import WifiEvent
 
-    stmt = select(WifiEvent).order_by(WifiEvent.created_at.desc()).limit(limit).offset(offset)
+    stmt = (
+        select(WifiEvent)
+        .order_by(WifiEvent.created_at.desc())
+        .limit(limit)
+        .offset(offset)
+    )
     events = (await session.execute(stmt)).scalars().all()
 
     return StandardJSONResponse(content=events)

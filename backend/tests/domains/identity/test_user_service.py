@@ -91,10 +91,13 @@ async def test_update_user_password(mock_session):
     update_in = UserUpdate(password=SecretStr("NewPass123!456"))
 
     # [FIX] Mock cache to prevent asyncio loop mismatch ("Future attached to different loop")
-    with patch(
-        "app.domains.identity.services.user_service.get_password_hash",
-        return_value="new_hash",
-    ), patch("app.core.cache.cache") as mock_cache:
+    with (
+        patch(
+            "app.domains.identity.services.user_service.get_password_hash",
+            return_value="new_hash",
+        ),
+        patch("app.core.cache.cache") as mock_cache,
+    ):
         # Ensure cache.redis is not None if tested, but accessing it won't crash
         mock_cache.redis = MagicMock()
         mock_cache.delete = AsyncMock()  # [FIX] Must be awaitable

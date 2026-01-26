@@ -164,12 +164,12 @@ class WidgetRegistry:
                     color_scheme="rose",
                     grid_w=1,
                     grid_h=1,
-                    show_start_animation=True
+                    show_start_animation=True,
                 ),
                 data_source=DataSourceConfig(
                     type=DataSourceType.INTERNAL_DB,
                     target="analytics.get_security_pulse",
-                    refresh_interval_sec=10, # Fast refresh for realtime feel
+                    refresh_interval_sec=10,  # Fast refresh for realtime feel
                 ),
             )
         )
@@ -186,12 +186,12 @@ class WidgetRegistry:
                     grid_h=2,
                     show_trend=True,
                     color_scheme="amber",
-                    show_sparkline=True
+                    show_sparkline=True,
                 ),
                 data_source=DataSourceConfig(
                     type=DataSourceType.INTERNAL_DB,
                     target="analytics.get_engine_metrics",
-                    refresh_interval_sec=5, # Realtime monitoring
+                    refresh_interval_sec=5,  # Realtime monitoring
                 ),
             )
         )
@@ -203,10 +203,7 @@ class WidgetRegistry:
                 title="Identity Risk Leaderboard",
                 type=WidgetType.LIST,
                 visual_config=VisualConfig(
-                    icon="Fingerprint",
-                    color_scheme="rose",
-                    grid_w=2,
-                    grid_h=3
+                    icon="Fingerprint", color_scheme="rose", grid_w=2, grid_h=3
                 ),
                 data_source=DataSourceConfig(
                     type=DataSourceType.INTERNAL_DB,
@@ -239,15 +236,31 @@ class WidgetRegistry:
             {"widget_id": "kpi_active_sessions", "x": 0, "y": 0, "w": 2, "h": 2},
             {"widget_id": "kpi_ai_threat_pulse", "x": 2, "y": 0, "w": 2, "h": 2},
             {"widget_id": "kpi_system_health", "x": 4, "y": 0, "w": 2, "h": 2},
-
             # Row 2: Charts (Height 4)
             {"widget_id": "chart_rust_performance", "x": 0, "y": 2, "w": 3, "h": 4},
             {"widget_id": "chart_traffic_trend", "x": 3, "y": 2, "w": 3, "h": 4},
-
             # Row 3: Detail Lists (Height 4)
-            {"widget_id": "list_user_risk_score", "x": 0, "y": 6, "w": 2, "h": 4}, # Risk
-            {"widget_id": "list_active_problems", "x": 2, "y": 6, "w": 2, "h": 4}, # Alerts
-            {"widget_id": "list_top_users", "x": 4, "y": 6, "w": 2, "h": 4},       # Bandwidth
+            {
+                "widget_id": "list_user_risk_score",
+                "x": 0,
+                "y": 6,
+                "w": 2,
+                "h": 4,
+            },  # Risk
+            {
+                "widget_id": "list_active_problems",
+                "x": 2,
+                "y": 6,
+                "w": 2,
+                "h": 4,
+            },  # Alerts
+            {
+                "widget_id": "list_top_users",
+                "x": 4,
+                "y": 6,
+                "w": 2,
+                "h": 4,
+            },  # Bandwidth
         ]
         return layout
 

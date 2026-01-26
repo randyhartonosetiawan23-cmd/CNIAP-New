@@ -186,10 +186,12 @@ class TestPasswordSecurity:
                 if key not in ["require_password_change", "must_rotate_password"]:
                     sensitive_leaks.append(key)
             if "secret" in key_lower and "has_secret" not in key_lower:
-                 if key not in ["mfa_secret_enabled"]: # Exclude known safe indicators
+                if key not in ["mfa_secret_enabled"]:  # Exclude known safe indicators
                     sensitive_leaks.append(key)
 
-        assert not sensitive_leaks, f"Sensitive fields found in response: {sensitive_leaks}"
+        assert not sensitive_leaks, (
+            f"Sensitive fields found in response: {sensitive_leaks}"
+        )
 
     @pytest.mark.asyncio
     async def test_weak_password_rejected(

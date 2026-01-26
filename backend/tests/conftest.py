@@ -206,13 +206,16 @@ async def db_session(db_engine: AsyncEngine) -> AsyncGenerator[AsyncSession]:
 
 
 @pytest_asyncio.fixture(scope="function")
-async def async_client(db_engine: AsyncEngine, db_session: AsyncSession) -> AsyncGenerator[AsyncClient]:
+async def async_client(
+    db_engine: AsyncEngine, db_session: AsyncSession
+) -> AsyncGenerator[AsyncClient]:
     """
     Yields an AsyncClient for testing API endpoints.
     Provides a UNIQUE session per request while sharing the same transaction.
     This fixes 'Task is already executing' errors in concurrent tests.
     """
     from app.db.session import get_session
+
     # Get the active connection from the session
     connection = db_session.bind
 
@@ -226,6 +229,7 @@ async def async_client(db_engine: AsyncEngine, db_session: AsyncSession) -> Asyn
             await new_session.close()
 
     from app.main import app
+
     app.dependency_overrides[get_session] = get_session_override
 
     transport = ASGITransport(app=app)
@@ -271,6 +275,7 @@ async def superuser(db_session: AsyncSession) -> AdminUser:
     existing_user = res.scalars().first()
     if existing_user:
         from datetime import UTC, datetime
+
         existing_user.password_changed_at = datetime.now(UTC)
         existing_user.must_rotate_password = False
         existing_user.require_password_change = False

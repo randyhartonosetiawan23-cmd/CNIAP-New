@@ -140,7 +140,11 @@ class TestReportGeneration:
         """Generate usage report."""
         # [FIX] Mock PDF generation to avoid "WeasyPrint not installed" 500 error in test env
         from unittest.mock import patch
-        with patch("app.domains.analytics.services.report_service.ReportService._generate_pdf", return_value=b"%PDF-mock"):
+
+        with patch(
+            "app.domains.analytics.services.report_service.ReportService._generate_pdf",
+            return_value=b"%PDF-mock",
+        ):
             response = await async_client.post(
                 f"{settings.API_V1_STR}/analytics/reports/generate",
                 json={

@@ -464,18 +464,20 @@ class DashboardService:
         for item in layout:
             w_def = widget_registry.get_widget(item["widget_id"])
             if w_def:
-                widgets.append({
-                    "id": f"default-{w_def.id}",
-                    "type": w_def.type,
-                    "title": w_def.title,
-                    "x": item["x"],
-                    "y": item["y"],
-                    "w": item["w"],
-                    "h": item["h"],
-                    "config": {},
-                    # [FRONTEND HINT] Allow frontend to map this back to definition
-                    "widget_def_id": w_def.id
-                })
+                widgets.append(
+                    {
+                        "id": f"default-{w_def.id}",
+                        "type": w_def.type,
+                        "title": w_def.title,
+                        "x": item["x"],
+                        "y": item["y"],
+                        "w": item["w"],
+                        "h": item["h"],
+                        "config": {},
+                        # [FRONTEND HINT] Allow frontend to map this back to definition
+                        "widget_def_id": w_def.id,
+                    }
+                )
         return widgets
 
     # =========================================================================

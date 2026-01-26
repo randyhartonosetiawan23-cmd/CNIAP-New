@@ -125,16 +125,14 @@ if settings.POSTGRES_SSL_MODE != "disable":
     if settings.DB_SSL_ROOT_CERT:
         # Custom CA Trust (e.g. self-signed)
         ssl_context = ssl.create_default_context(
-            purpose=ssl.Purpose.SERVER_AUTH,
-            cafile=settings.DB_SSL_ROOT_CERT
+            purpose=ssl.Purpose.SERVER_AUTH, cafile=settings.DB_SSL_ROOT_CERT
         )
         # [SECURITY] Docker DNS/IP often mismatch in dev/internal networks
         # We verify the CA, but relax hostname check to allow 'db' vs 'localhost' aliases
         ssl_context.check_hostname = False
         if settings.DB_SSL_CERT and settings.DB_SSL_KEY:
             ssl_context.load_cert_chain(
-                certfile=settings.DB_SSL_CERT,
-                keyfile=settings.DB_SSL_KEY
+                certfile=settings.DB_SSL_CERT, keyfile=settings.DB_SSL_KEY
             )
         connect_args["ssl"] = ssl_context
     else:

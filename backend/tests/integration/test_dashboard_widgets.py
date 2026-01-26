@@ -21,6 +21,7 @@ async def test_get_executive_summary(auth_async_client: AsyncClient):
     # but based on endpoint name, we expect dict.
     assert isinstance(content, dict)
 
+
 @pytest.mark.asyncio
 async def test_get_active_users_widget(auth_async_client: AsyncClient):
     """Test active users widget data."""
@@ -30,6 +31,7 @@ async def test_get_active_users_widget(auth_async_client: AsyncClient):
     assert data["status"] == "success"
     assert "data" in data
 
+
 @pytest.mark.asyncio
 async def test_get_sessions_widget(auth_async_client: AsyncClient):
     """Test sessions widget data."""
@@ -37,6 +39,7 @@ async def test_get_sessions_widget(auth_async_client: AsyncClient):
     assert response.status_code == 200
     data = response.json()
     assert data["status"] == "success"
+
 
 @pytest.mark.asyncio
 async def test_get_traffic_widget(auth_async_client: AsyncClient):
@@ -48,6 +51,7 @@ async def test_get_traffic_widget(auth_async_client: AsyncClient):
     # Traffic usually is a list of points
     data["data"]
     # It might be empty in test env, but should be valid structure (dict with 'series' or list)
+
 
 @pytest.mark.asyncio
 async def test_get_resource_trends(auth_async_client: AsyncClient):

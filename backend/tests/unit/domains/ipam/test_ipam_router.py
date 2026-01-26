@@ -19,6 +19,7 @@ def mock_ipam_service():
 def test_ipam_service_module_exists():
     """Test that IPAMService module can be imported."""
     from app.domains.ipam.services.ipam_service import IPAMService
+
     assert IPAMService is not None
 
 
@@ -84,9 +85,7 @@ async def test_get_subnet_utilization_mock(mock_ipam_service):
 @pytest.mark.asyncio
 async def test_get_next_available_ip_mock(mock_ipam_service):
     """Test getting next available IP from subnet."""
-    mock_ipam_service.get_next_available_ip = AsyncMock(
-        return_value="192.168.1.10"
-    )
+    mock_ipam_service.get_next_available_ip = AsyncMock(return_value="192.168.1.10")
 
     result = await mock_ipam_service.get_next_available_ip(
         session=AsyncMock(),

@@ -216,11 +216,24 @@ class AuthService:
         # [SECURITY] Runtime Check for Default/Weak Passwords
         # If user is using a known default password, FORCE reset immediately.
         # This covers cases where seeding didn't set the flag or user manually reset to weak password.
-        DEFAULT_PASSWORDS = {"admin", "password", "123456", "App123!", "changeme", "secret"}
+        DEFAULT_PASSWORDS = {
+            "admin",
+            "password",
+            "123456",
+            "App123!",
+            "changeme",
+            "secret",
+        }
         is_weak = password in DEFAULT_PASSWORDS or password == username
 
-        if is_weak and not user.require_password_change and not user.must_rotate_password:
-            logger.warning("auth.default_password_detected", username=username, user_id=user.id)
+        if (
+            is_weak
+            and not user.require_password_change
+            and not user.must_rotate_password
+        ):
+            logger.warning(
+                "auth.default_password_detected", username=username, user_id=user.id
+            )
             user.require_password_change = True
             session.add(user)
             await session.commit()

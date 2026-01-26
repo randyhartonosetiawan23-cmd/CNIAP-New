@@ -18,10 +18,13 @@ def mock_session():
     session.rollback = AsyncMock()
     return session
 
+
 @pytest.mark.asyncio
 async def test_prevent_delete_last_superuser(mock_session):
     # Setup: Target is super admin
-    target_user = AdminUser(id=1, admin_role=AdminRole.SUPER_ADMIN, is_active=True, is_deleted=False)
+    target_user = AdminUser(
+        id=1, admin_role=AdminRole.SUPER_ADMIN, is_active=True, is_deleted=False
+    )
     mock_session.get.return_value = target_user
 
     # Mock count: 1 active super admin
@@ -30,13 +33,18 @@ async def test_prevent_delete_last_superuser(mock_session):
     mock_session.execute.return_value = mock_count_result
 
     # Execute & Verify
-    with pytest.raises(ValueError, match="Cannot delete the last active Super Administrator"):
+    with pytest.raises(
+        ValueError, match="Cannot delete the last active Super Administrator"
+    ):
         await user_service.remove(mock_session, id=1)
+
 
 @pytest.mark.asyncio
 async def test_allow_delete_when_multiple_superusers(mock_session):
     # Setup: Target is super admin
-    target_user = AdminUser(id=1, admin_role=AdminRole.SUPER_ADMIN, is_active=True, is_deleted=False)
+    target_user = AdminUser(
+        id=1, admin_role=AdminRole.SUPER_ADMIN, is_active=True, is_deleted=False
+    )
     mock_session.get.return_value = target_user
 
     # Mock count: 2 active super admins
@@ -45,7 +53,9 @@ async def test_allow_delete_when_multiple_superusers(mock_session):
     mock_session.execute.return_value = mock_count_result
 
     # Mock base remove success
-    with patch("app.services.base.CRUDBase.remove", new_callable=AsyncMock) as mock_base_remove:
+    with patch(
+        "app.services.base.CRUDBase.remove", new_callable=AsyncMock
+    ) as mock_base_remove:
         mock_base_remove.return_value = target_user
 
         # Execute
@@ -55,10 +65,13 @@ async def test_allow_delete_when_multiple_superusers(mock_session):
         assert result == target_user
         mock_base_remove.assert_called_once()
 
+
 @pytest.mark.asyncio
 async def test_prevent_deactivate_last_superuser(mock_session):
     # Setup: Target is super admin
-    db_user = AdminUser(id=1, admin_role=AdminRole.SUPER_ADMIN, is_active=True, is_deleted=False)
+    db_user = AdminUser(
+        id=1, admin_role=AdminRole.SUPER_ADMIN, is_active=True, is_deleted=False
+    )
     mock_session.get.return_value = db_user
 
     # Mock count: 1 active super admin
@@ -70,13 +83,18 @@ async def test_prevent_deactivate_last_superuser(mock_session):
     update_in = UserUpdate(is_active=False)
 
     # Execute & Verify
-    with pytest.raises(ValueError, match="Cannot deactivate the last active Super Administrator"):
+    with pytest.raises(
+        ValueError, match="Cannot deactivate the last active Super Administrator"
+    ):
         await user_service.update(mock_session, db_obj=db_user, obj_in=update_in)
+
 
 @pytest.mark.asyncio
 async def test_prevent_demote_last_superuser(mock_session):
     # Setup: Target is super admin
-    db_user = AdminUser(id=1, admin_role=AdminRole.SUPER_ADMIN, is_active=True, is_deleted=False)
+    db_user = AdminUser(
+        id=1, admin_role=AdminRole.SUPER_ADMIN, is_active=True, is_deleted=False
+    )
     mock_session.get.return_value = db_user
 
     # Mock count: 1 active super admin
@@ -85,16 +103,25 @@ async def test_prevent_demote_last_superuser(mock_session):
     mock_session.execute.return_value = mock_count_result
 
     # Data to change role
-    update_data = {"admin_role": AdminRole.NET_OPS} # Demote to NetOps
+    update_data = {"admin_role": AdminRole.NET_OPS}  # Demote to NetOps
 
     # Execute & Verify
-    with pytest.raises(ValueError, match="Cannot demote the last active Super Administrator"):
+    with pytest.raises(
+        ValueError, match="Cannot demote the last active Super Administrator"
+    ):
         await user_service.update(mock_session, db_obj=db_user, obj_in=update_data)
+
 
 @pytest.mark.asyncio
 async def test_allow_update_other_fields_on_last_superuser(mock_session):
     # Setup: Target is super admin
-    db_user = AdminUser(id=1, admin_role=AdminRole.SUPER_ADMIN, is_active=True, is_deleted=False, full_name="Old Name")
+    db_user = AdminUser(
+        id=1,
+        admin_role=AdminRole.SUPER_ADMIN,
+        is_active=True,
+        is_deleted=False,
+        full_name="Old Name",
+    )
     mock_session.get.return_value = db_user
 
     # Mock count: 1 active super admin
@@ -106,7 +133,9 @@ async def test_allow_update_other_fields_on_last_superuser(mock_session):
     update_in = UserUpdate(full_name="New Name")
 
     # Execute
-    updated_user = await user_service.update(mock_session, db_obj=db_user, obj_in=update_in)
+    updated_user = await user_service.update(
+        mock_session, db_obj=db_user, obj_in=update_in
+    )
 
     # Verify
     assert updated_user.full_name == "New Name"

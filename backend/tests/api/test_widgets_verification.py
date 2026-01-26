@@ -2,6 +2,7 @@
 import pytest
 from app.domains.analytics.services.widget_registry import widget_registry
 
+
 @pytest.mark.asyncio
 async def test_verify_new_widgets_registry():
     """Verify new widgets are in the registry."""
@@ -19,6 +20,7 @@ async def test_verify_new_widgets_registry():
     assert "chart_rust_performance" in default_ids
     assert "list_user_risk_score" in default_ids
     # print("\n[SUCCESS] Widgets registered and in default layout.")
+
 
 if __name__ == "__main__":
     # This block allows manual running if needed, but we'll use pytest

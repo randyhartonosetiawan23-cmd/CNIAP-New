@@ -29,12 +29,14 @@ def init_tracing(app: FastAPI) -> None:
         return
 
     # Create resource with service information
-    resource = Resource(attributes={
-        SERVICE_NAME: "cniap-backend",
-        SERVICE_VERSION: settings.VERSION,
-        "environment": settings.ENVIRONMENT,
-        "deployment.region": settings.DEPLOYMENT_REGION or "unknown",
-    })
+    resource = Resource(
+        attributes={
+            SERVICE_NAME: "cniap-backend",
+            SERVICE_VERSION: settings.VERSION,
+            "environment": settings.ENVIRONMENT,
+            "deployment.region": settings.DEPLOYMENT_REGION or "unknown",
+        }
+    )
 
     # Create tracer provider
     tracer_provider = TracerProvider(resource=resource)
@@ -46,9 +48,7 @@ def init_tracing(app: FastAPI) -> None:
     )
 
     # Add span processor
-    tracer_provider.add_span_processor(
-        BatchSpanProcessor(otlp_exporter)
-    )
+    tracer_provider.add_span_processor(BatchSpanProcessor(otlp_exporter))
 
     # Set global tracer provider
     trace.set_tracer_provider(tracer_provider)
@@ -62,6 +62,7 @@ def init_tracing(app: FastAPI) -> None:
 
     # Instrument SQLAlchemy
     from app.core.database import engine
+
     SQLAlchemyInstrumentor().instrument(
         engine=engine,
         tracer_provider=tracer_provider,

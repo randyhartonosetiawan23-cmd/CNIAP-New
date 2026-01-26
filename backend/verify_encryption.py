@@ -5,6 +5,7 @@ from app.domains.topology.models.credential_model import DeviceCredential
 from app.security.encryption import field_encryption
 from sqlalchemy import text
 
+
 async def verify_encryption():
     print("--- Verifying DeviceCredential Encryption ---")
     async with async_session_factory() as session:
@@ -13,7 +14,7 @@ async def verify_encryption():
             name="Test Verification Cred",
             username="admin",
             password_enc="super-secret-password",
-            protocol="ssh"
+            protocol="ssh",
         )
         session.add(cred)
         await session.commit()
@@ -25,7 +26,7 @@ async def verify_encryption():
         # 2. Check raw database value
         result = await session.execute(
             text("SELECT password_enc FROM device_credentials WHERE id = :id"),
-            {"id": cred.id}
+            {"id": cred.id},
         )
         raw_password = result.scalar()
         print(f"Raw Password in DB: {raw_password}")
@@ -39,6 +40,7 @@ async def verify_encryption():
         await session.delete(cred)
         await session.commit()
         print("Test data cleaned up.")
+
 
 if __name__ == "__main__":
     asyncio.run(verify_encryption())

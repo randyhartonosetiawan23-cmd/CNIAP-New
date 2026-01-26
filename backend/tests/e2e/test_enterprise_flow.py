@@ -18,7 +18,11 @@ logger = logging.getLogger(__name__)
 
 RUST_ENGINE_API = settings.RUST_ENGINE_URL
 NETFLOW_PORT = 2055
-INTERNAL_API_KEY = settings.INTERNAL_API_KEY.get_secret_value() if settings.INTERNAL_API_KEY else "cniap_dev_secret_key_12345"
+INTERNAL_API_KEY = (
+    settings.INTERNAL_API_KEY.get_secret_value()
+    if settings.INTERNAL_API_KEY
+    else "cniap_dev_secret_key_12345"
+)
 
 
 def create_netflow_v5_packet(

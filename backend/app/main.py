@@ -292,6 +292,7 @@ async def health_check() -> StandardJSONResponse:
     Used by Kubernetes/Docker liveness probes.
     """
     from app.core.responses import StandardJSONResponse
+
     return StandardJSONResponse(
         content={
             "status": "healthy",
@@ -366,7 +367,7 @@ async def engine_health_check() -> StandardJSONResponse:
             "overall": "healthy" if all_healthy else "degraded",
             "engines": engines,
         },
-        status_code=status_code
+        status_code=status_code,
     )
 
 
@@ -435,9 +436,7 @@ async def deep_health_check() -> dict[str, Any]:
 
         # Create a transient connection just for check
         connection = await connect_robust(
-            settings.rabbitmq_url,
-            timeout=5,
-            ssl_context=ssl_context
+            settings.rabbitmq_url, timeout=5, ssl_context=ssl_context
         )
         await connection.close()
 
@@ -445,7 +444,7 @@ async def deep_health_check() -> dict[str, Any]:
         health["rabbitmq"] = {
             "status": "healthy",
             "latency_ms": round(latency, 2),
-            "mode": "unknown", # Simplified for check
+            "mode": "unknown",  # Simplified for check
         }
     except Exception as e:
         health["rabbitmq"] = {"status": "error", "error": str(e)}

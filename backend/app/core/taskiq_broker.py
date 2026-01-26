@@ -93,6 +93,7 @@ try:
         ssl_params = {}
         if settings.REDIS_SSL:
             import ssl
+
             cert_dir = "/app/certs/redis"
             ssl_params = {
                 "ssl_certfile": f"{cert_dir}/client.crt",
@@ -145,6 +146,7 @@ try:
     }
 
     from app.core.rabbitmq import get_rabbitmq_ssl_context
+
     ssl_context = get_rabbitmq_ssl_context()
 
     broker = AioPikaBroker(

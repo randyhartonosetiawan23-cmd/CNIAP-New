@@ -1,4 +1,3 @@
-
 import asyncio
 
 import httpx
@@ -7,10 +6,11 @@ from rich.console import Console
 console = Console()
 
 # Configuration
-API_URL = "http://127.0.0.1:8000/api/v1/zabbix" # Internal URL
+API_URL = "http://127.0.0.1:8000/api/v1/zabbix"  # Internal URL
 LOGIN_URL = "http://127.0.0.1:8000/api/v1/auth/login"
 USERNAME = "admin_core"
 PASSWORD = "DevAdmin@Cniap2025!"  # noqa: S105
+
 
 async def test_zabbix_endpoints() -> None:
     async with httpx.AsyncClient(timeout=30) as client:
@@ -27,7 +27,7 @@ async def test_zabbix_endpoints() -> None:
             headers = {"Authorization": f"Bearer {token}"}
         except Exception as e:
             console.print(f"[red]Login failed: {e}[/red]")
-            if hasattr(e, 'response'):
+            if hasattr(e, "response"):
                 console.print(e.response.text)
             return
 
@@ -38,23 +38,32 @@ async def test_zabbix_endpoints() -> None:
             if resp.status_code == 200:
                 console.print(f"[green]Dashboard Success:[/green] {resp.json().keys()}")
             else:
-                console.print(f"[red]Dashboard Failed ({resp.status_code}):[/red] {resp.text}")
+                console.print(
+                    f"[red]Dashboard Failed ({resp.status_code}):[/red] {resp.text}"
+                )
         except Exception as e:
             console.print(f"[red]Dashboard Error: {e}[/red]")
 
         # 3. Test Get Problems
         console.print("\n[bold blue]Testing Problems List...[/bold blue]")
         try:
-            resp = await client.get(f"{API_URL}/problems?severity_min=2&limit=10", headers=headers)
+            resp = await client.get(
+                f"{API_URL}/problems?severity_min=2&limit=10", headers=headers
+            )
             if resp.status_code == 200:
                 data = resp.json()
-                console.print(f"[green]Problems Success:[/green] Got {len(data)} problems")
+                console.print(
+                    f"[green]Problems Success:[/green] Got {len(data)} problems"
+                )
                 if data:
                     console.print(f"Sample: {data[0]}")
             else:
-                console.print(f"[red]Problems Failed ({resp.status_code}):[/red] {resp.text}")
+                console.print(
+                    f"[red]Problems Failed ({resp.status_code}):[/red] {resp.text}"
+                )
         except Exception as e:
             console.print(f"[red]Problems Error: {e}[/red]")
+
 
 if __name__ == "__main__":
     asyncio.run(test_zabbix_endpoints())

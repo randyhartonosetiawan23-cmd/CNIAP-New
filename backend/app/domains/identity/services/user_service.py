@@ -61,10 +61,14 @@ class UserService(CRUDBase[AdminUser, UserCreate, UserUpdate]):
             return
 
         # 2. Count current active super admins
-        stmt = select(func.count()).select_from(AdminUser).where(
-            AdminUser.admin_role == AdminRole.SUPER_ADMIN,
-            AdminUser.is_active == True,
-            AdminUser.is_deleted == False
+        stmt = (
+            select(func.count())
+            .select_from(AdminUser)
+            .where(
+                AdminUser.admin_role == AdminRole.SUPER_ADMIN,
+                AdminUser.is_active == True,
+                AdminUser.is_deleted == False,
+            )
         )
         res = await session.execute(stmt)
         active_super_count = res.scalar() or 0
@@ -82,7 +86,11 @@ class UserService(CRUDBase[AdminUser, UserCreate, UserUpdate]):
             if new_active_status is False and active_super_count <= 1:
                 is_violating = True
                 reason = "Cannot deactivate the last active Super Administrator."
-            elif new_role and new_role != AdminRole.SUPER_ADMIN and active_super_count <= 1:
+            elif (
+                new_role
+                and new_role != AdminRole.SUPER_ADMIN
+                and active_super_count <= 1
+            ):
                 is_violating = True
                 reason = "Cannot demote the last active Super Administrator."
 
@@ -91,7 +99,7 @@ class UserService(CRUDBase[AdminUser, UserCreate, UserUpdate]):
                 "user.lockout_prevention.triggered",
                 user_id=target_user_id,
                 reason=reason,
-                active_super_count=active_super_count
+                active_super_count=active_super_count,
             )
             raise ValueError(reason)
 
@@ -272,7 +280,7 @@ class UserService(CRUDBase[AdminUser, UserCreate, UserUpdate]):
                 session,
                 target_user_id=db_obj.id,
                 new_active_status=data.get("is_active"),
-                new_role=data.get("admin_role")
+                new_role=data.get("admin_role"),
             )
 
         # Protect specific fields from mass-assignment
@@ -418,7 +426,9 @@ class UserService(CRUDBase[AdminUser, UserCreate, UserUpdate]):
         Delete record with lockout protection.
         """
         # [PROTECTION] Prevent Administrative Lockout
-        await self._check_last_superuser_integrity(session, target_user_id=id, is_removal=True)
+        await self._check_last_superuser_integrity(
+            session, target_user_id=id, is_removal=True
+        )
 
         return await super().remove(session, id=id, hard_delete=hard_delete)
 

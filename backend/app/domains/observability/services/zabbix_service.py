@@ -963,8 +963,11 @@ class ZabbixIntegrationService:
         try:
             # Connect to RabbitMQ
             from app.core.rabbitmq import get_rabbitmq_ssl_context
+
             ssl_context = get_rabbitmq_ssl_context()
-            connection = await connect_robust(settings.rabbitmq_url, ssl_context=ssl_context)
+            connection = await connect_robust(
+                settings.rabbitmq_url, ssl_context=ssl_context
+            )
             async with connection:
                 channel = await connection.channel()
 

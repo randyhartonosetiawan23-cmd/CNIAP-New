@@ -134,6 +134,7 @@ class WidgetDataService:
 
         # Total bytes today from DeviceMetrics (NOC-grade)
         from app.domains.observability.models.monitoring_model import DeviceMetrics
+
         bytes_stmt = select(
             func.coalesce(func.sum(DeviceMetrics.bytes_in), 0)
             + func.coalesce(func.sum(DeviceMetrics.bytes_out), 0)
@@ -241,7 +242,9 @@ class WidgetDataService:
         )
 
         # 3. Security Stats
-        alert_stmt = select(func.count()).where(MonitoringAlert.status == AlertStatus.ACTIVE)
+        alert_stmt = select(func.count()).where(
+            MonitoringAlert.status == AlertStatus.ACTIVE
+        )
         critical_stmt = select(func.count()).where(
             MonitoringAlert.status == AlertStatus.ACTIVE,
             MonitoringAlert.severity == AlertSeverity.CRITICAL,

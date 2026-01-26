@@ -36,13 +36,15 @@ async def test_dashboard_summary_success(mock_superuser):
     """Test successful dashboard summary retrieval."""
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://localhost") as client:
-        with patch("app.domains.analytics.services.analytics_service.analytics_service.get_dashboard_summary") as mock_svc:
+        with patch(
+            "app.domains.analytics.services.analytics_service.analytics_service.get_dashboard_summary"
+        ) as mock_svc:
             mock_svc.return_value = {
                 "active_sessions": 150,
                 "today_sessions": 1250,
                 "today_bytes": 5368709120,  # 5GB
                 "today_users": 450,
-                "data_source": "real"
+                "data_source": "real",
             }
 
             response = await client.get("/api/v1/analytics/dashboard/summary")
@@ -58,7 +60,9 @@ async def test_dashboard_summary_empty_data(mock_superuser):
     """Test dashboard summary with no data."""
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://localhost") as client:
-        with patch("app.domains.analytics.services.analytics_service.analytics_service.get_dashboard_summary") as mock_svc:
+        with patch(
+            "app.domains.analytics.services.analytics_service.analytics_service.get_dashboard_summary"
+        ) as mock_svc:
             mock_svc.return_value = {}
 
             response = await client.get("/api/v1/analytics/dashboard/summary")
@@ -73,7 +77,9 @@ async def test_dashboard_summary_service_error(mock_superuser):
     """Test dashboard summary handles service errors gracefully."""
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://localhost") as client:
-        with patch("app.domains.analytics.services.analytics_service.analytics_service.get_dashboard_summary") as mock_svc:
+        with patch(
+            "app.domains.analytics.services.analytics_service.analytics_service.get_dashboard_summary"
+        ) as mock_svc:
             mock_svc.side_effect = Exception("Database connection error")
 
             response = await client.get("/api/v1/analytics/dashboard/summary")
@@ -90,12 +96,14 @@ async def test_executive_summary_success(mock_superuser):
     """Test successful executive dashboard summary."""
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://localhost") as client:
-        with patch("app.domains.analytics.services.dashboard_service.dashboard_service.get_executive_summary") as mock_svc:
+        with patch(
+            "app.domains.analytics.services.dashboard_service.dashboard_service.get_executive_summary"
+        ) as mock_svc:
             mock_svc.return_value = {
                 "health_score": 95,
                 "infrastructure_status": "healthy",
                 "security_alerts": 0,
-                "compliance_score": 98
+                "compliance_score": 98,
             }
 
             response = await client.get("/api/v1/analytics/executive/summary")
@@ -110,10 +118,12 @@ async def test_executive_summary_partial_data(mock_superuser):
     """Test executive summary with partial data availability."""
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://localhost") as client:
-        with patch("app.domains.analytics.services.dashboard_service.dashboard_service.get_executive_summary") as mock_svc:
+        with patch(
+            "app.domains.analytics.services.dashboard_service.dashboard_service.get_executive_summary"
+        ) as mock_svc:
             mock_svc.return_value = {
                 "health_score": 85,
-                "infrastructure_status": "degraded"
+                "infrastructure_status": "degraded",
                 # Missing security_alerts and compliance_score
             }
 
@@ -127,7 +137,9 @@ async def test_executive_summary_service_unavailable(mock_superuser):
     """Test executive summary when service is unavailable."""
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://localhost") as client:
-        with patch("app.domains.analytics.services.dashboard_service.dashboard_service.get_executive_summary") as mock_svc:
+        with patch(
+            "app.domains.analytics.services.dashboard_service.dashboard_service.get_executive_summary"
+        ) as mock_svc:
             mock_svc.side_effect = ConnectionError("Service unavailable")
 
             response = await client.get("/api/v1/analytics/executive/summary")
@@ -185,5 +197,3 @@ async def test_dashboard_summary_rate_limiting(mock_superuser):
 
             # Should eventually rate limit or succeed
             assert response.status_code in [200, 429]
-
-

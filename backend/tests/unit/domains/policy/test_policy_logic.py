@@ -11,6 +11,7 @@ from unittest.mock import MagicMock
 def test_policy_module_exists():
     """Test that PolicyRule model can be imported."""
     from app.domains.policy.models.policy import PolicyEffect, PolicyRule, PolicyScope
+
     assert PolicyRule is not None
     assert PolicyEffect is not None
     assert PolicyScope is not None

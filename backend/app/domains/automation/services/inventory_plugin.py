@@ -260,18 +260,19 @@ async def load_inventory_from_db(session: AsyncSession) -> PostgresInventory:
             "hostname": device.nasname,  # Fixed: nasname is the field, not ip_address
             "port": device.extra_data.get("ssh_port", 22) if device.extra_data else 22,
             "platform": get_platform(vendor, "napalm"),
-            "username": device.ssh_username or "admin",  # NOTE: Nas model in radius_models.py doesn't show ssh_username field?
-            "password": device.secret, # Using secret as password based on Nas model definition? No, secret is radius secret.
-                                      # We need to check where SSH creds effectively come from.
-                                      # radius_models.py Nas class DOES NOT have ssh_username/ssh_password.
-                                      # It seems they might be in extra_data or missing?
-                                      # Re-reading Nas model:
-                                      # secret: str field.
-                                      # extra_data: dict.
-                                      # So SSH creds must be in extra_data or implied.
-                                      # Standard FreeRADIUS 'nas' table uses 'secret' for RADIUS shared secret.
-                                      # SSH creds are usually separate.
-                                      # I will assume extra_data or defaults.
+            "username": device.ssh_username
+            or "admin",  # NOTE: Nas model in radius_models.py doesn't show ssh_username field?
+            "password": device.secret,  # Using secret as password based on Nas model definition? No, secret is radius secret.
+            # We need to check where SSH creds effectively come from.
+            # radius_models.py Nas class DOES NOT have ssh_username/ssh_password.
+            # It seems they might be in extra_data or missing?
+            # Re-reading Nas model:
+            # secret: str field.
+            # extra_data: dict.
+            # So SSH creds must be in extra_data or implied.
+            # Standard FreeRADIUS 'nas' table uses 'secret' for RADIUS shared secret.
+            # SSH creds are usually separate.
+            # I will assume extra_data or defaults.
             "data": {
                 "nas_id": device.id,
                 "vendor": vendor,

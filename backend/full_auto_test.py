@@ -22,17 +22,22 @@ YELLOW = "\033[93m"
 CYAN = "\033[96m"
 RESET = "\033[0m"
 
+
 def print_step(msg: str) -> None:
     pass
+
 
 def print_success(msg: str) -> None:
     pass
 
+
 def print_failure(msg: str) -> None:
     pass
 
+
 def print_info(msg: str) -> None:
     pass
+
 
 async def check_api_health() -> None:
     print_step("Verifying Backend API Health")
@@ -42,11 +47,13 @@ async def check_api_health() -> None:
             print_info("Attempting Authentication...")
             login_payload = {
                 "username": "admin_core",
-                "password": "DevAdmin@Cniap2025!"
+                "password": "DevAdmin@Cniap2025!",
             }
             # Correct endpoint from router.py and verify_complete.sh
             # Using JSON as verified in bash script
-            response = await client.post(f"{API_URL}/login/access-token", json=login_payload)
+            response = await client.post(
+                f"{API_URL}/login/access-token", json=login_payload
+            )
 
             if response.status_code == 200:
                 token = response.json().get("access_token")
@@ -55,7 +62,9 @@ async def check_api_health() -> None:
 
                 # 2. Check Dashboard/Sessions
                 print_info("Checking RADIUS Sessions endpoint...")
-                resp_sess = await client.get(f"{API_URL}/radius/sessions", headers=headers)
+                resp_sess = await client.get(
+                    f"{API_URL}/radius/sessions", headers=headers
+                )
                 if resp_sess.status_code == 200:
                     count = len(resp_sess.json())
                     print_success(f"RADIUS Sessions: OK ({count} sessions active)")
@@ -65,28 +74,31 @@ async def check_api_health() -> None:
                 # 3. Check Zabbix Proxy (optional but good)
                 # ...
             else:
-                print_failure(f"Authentication Failed: {response.status_code} - {response.text}")
+                print_failure(
+                    f"Authentication Failed: {response.status_code} - {response.text}"
+                )
         except Exception as e:
             print_failure(f"API Check Error: {e}")
+
 
 def run_mikrotik_automation() -> None:
     print_step(f"Running MIKROTIK Automation on {MIKROTIK_IP}")
     print_info("Scenario: Change Port 1 Comment & Add VLAN 10")
 
     device = {
-        'device_type': 'mikrotik_routeros',
-        'host': MIKROTIK_IP,
-        'username': MIKROTIK_USER,
-        'password': MIKROTIK_PASS,
-        'port': MIKROTIK_PORT,
-        'global_delay_factor': 2
+        "device_type": "mikrotik_routeros",
+        "host": MIKROTIK_IP,
+        "username": MIKROTIK_USER,
+        "password": MIKROTIK_PASS,
+        "port": MIKROTIK_PORT,
+        "global_delay_factor": 2,
     }
 
     commands = [
         # Command 1: Change comment
         '/interface set [ find default-name=ether1 ] comment="CNIAP-AUTO-VERIFIED"',
         # Command 2: Add VLAN
-        '/interface vlan add name=vlan10-cniap interface=ether1 vlan-id=10 disabled=no'
+        "/interface vlan add name=vlan10-cniap interface=ether1 vlan-id=10 disabled=no",
     ]
 
     try:
@@ -107,7 +119,9 @@ def run_mikrotik_automation() -> None:
 
     except (NetmikoTimeoutException, OSError):
         print_failure(f"Could not connect to {MIKROTIK_IP} (Timeout/Unreachable)")
-        print_info("⚠️  SIMULATION MODE ACTIVATED: Showing commands that WOULD be executed:")
+        print_info(
+            "⚠️  SIMULATION MODE ACTIVATED: Showing commands that WOULD be executed:"
+        )
         for cmd in commands:
             pass
         print_success("Automation Logic Verified (Dry Run)")
@@ -119,8 +133,8 @@ def run_mikrotik_automation() -> None:
     except Exception as e:
         print_failure(f"Automation Error: {e}")
 
-async def main() -> None:
 
+async def main() -> None:
     # 1. API Tests
     await check_api_health()
 
