@@ -799,9 +799,37 @@ class AnalyticsService:
             logger.warning("ML Forecasting returned no results.")
             return {"error": "ML Forecasting failed (Insufficient data)"}
 
+        # 4. Format Output (Maintain backward compatibility structure)
+        formatted_predictions = []
+        saturation_date = None
+
+        for p in predictions:
+            # Check saturation
+            predicted_mb = p.predicted_usage_gb * 1024
+            if saturation_date is None and predicted_mb >= capacity_limit_mb:
+                saturation_date = p.date
+
+            formatted_predictions.append(
+                {"date": p.date, "predicted_mb": round(predicted_mb, 2)}
+            )
+
+        # Determine trend direction from first and last prediction
+        growth_trend = "flat"
+        if formatted_predictions:
+            first = formatted_predictions[0]["predicted_mb"]
+            last = formatted_predictions[-1]["predicted_mb"]
+            if last > first * 1.05:  # >5% growth
+                growth_trend = "positive"
+            elif last < first * 0.95:  # <5% drop
+                growth_trend = "negative"
+
         return {
-            "forecast": predictions,
-            "generated_at": datetime.now(UTC).isoformat(),
+            "slope": 0.0,  # Semantic meaning lost in polynomial, placeholder
+            "intercept": 0.0,
+            "growth_trend": growth_trend,
+            "saturation_date": saturation_date,
+            "forecast_next_30_days": formatted_predictions,
+            "model_type": "Polynomial Regression (ML)",
         }
 
     # ==========================================================================
@@ -821,18 +849,18 @@ class AnalyticsService:
         try:
             # Analyze security posture (cached internally by service)
             posture = await anomaly_service.analyze_security_posture()
-            
+
             # Extract metrics
             risk_score = getattr(posture, "risk_score", 0)
             active_threats = getattr(posture, "active_threats", 0)
-            
+
             # Determine status and trend
             status = "safe"
             if risk_score > 75:
                 status = "critical"
             elif risk_score > 50:
                 status = "warning"
-                
+
             # Simulation for demo: Risk trending slightly up if threats exist
             trend = "stable"
             if active_threats > 0:
@@ -864,15 +892,15 @@ class AnalyticsService:
         # [SIMULATION] Simulating high-performance engine metrics
         # In production, this would fetch from http://rust-engine:8090/metrics
         import random
-        
+
         # Base PPS varies by time of day (simulated)
         base_pps = 15000  # 15k packets/sec
         variance = random.randint(-2000, 5000)
         current_pps = base_pps + variance
-        
+
         # Latency in microseconds (XDP is fast!)
         latency_us = random.uniform(5.5, 12.0)
-        
+
         # Generate trend data (last 10 points)
         trend_data = []
         for i in range(10):
@@ -924,7 +952,7 @@ class AnalyticsService:
 
             # Need to import 'case'
             from sqlalchemy import case
-            
+
             # Re-build statement with case import scope
             stmt = (
                 select(
@@ -941,29 +969,29 @@ class AnalyticsService:
                 .group_by(AuthAttempt.username)
                 .limit(limit)
             )
-            
+
             result = await session.execute(stmt)
             rows = result.all()
-            
+
             risk_users = []
             for row in rows:
                 username, attempts, failures, peak_risk, ips = row
-                
+
                 # Calculate composite score
                 # 1. Base: Peak risk from single attempt (0-100)
                 # 2. Penalty: 10 points per failure
                 # 3. Penalty: 20 points per extra IP
                 composite_score = (peak_risk or 0) + (failures * 10) + ((ips - 1) * 20)
-                
+
                 # Cap at 100 for display, but keep raw for sorting
                 display_score = min(100, composite_score)
-                
+
                 status = "safe"
                 if display_score > 80:
                     status = "critical"
                 elif display_score > 50:
                     status = "warning"
-                
+
                 # Only include if there is some risk
                 if display_score > 0:
                     risk_users.append({
@@ -973,48 +1001,17 @@ class AnalyticsService:
                         "details": f"{failures} Failures, {ips} IPs",
                         "_raw_score": composite_score
                     })
-            
+
             # Sort by compiled score descending
             risk_users.sort(key=lambda x: x["_raw_score"], reverse=True)
-            
+
             return risk_users[:limit]
 
         except Exception as e:
             logger.error("analytics.high_risk_users.failed", error=str(e))
             return []
 
-        # 4. Format Output (Maintain backward compatibility structure)
-        formatted_predictions = []
-        saturation_date = None
 
-        for p in predictions:
-            # Check saturation
-            predicted_mb = p.predicted_usage_gb * 1024
-            if saturation_date is None and predicted_mb >= capacity_limit_mb:
-                saturation_date = p.date
-
-            formatted_predictions.append(
-                {"date": p.date, "predicted_mb": round(predicted_mb, 2)}
-            )
-
-        # Determine trend direction from first and last prediction
-        growth_trend = "flat"
-        if formatted_predictions:
-            first = formatted_predictions[0]["predicted_mb"]
-            last = formatted_predictions[-1]["predicted_mb"]
-            if last > first * 1.05:  # >5% growth
-                growth_trend = "positive"
-            elif last < first * 0.95:  # <5% drop
-                growth_trend = "negative"
-
-        return {
-            "slope": 0.0,  # Semantic meaning lost in polynomial, placeholder
-            "intercept": 0.0,
-            "growth_trend": growth_trend,
-            "saturation_date": saturation_date,
-            "forecast_next_30_days": formatted_predictions,
-            "model_type": "Polynomial Regression (ML)",
-        }
 
     async def get_ap_health_score(
         self,

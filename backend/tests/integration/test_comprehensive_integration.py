@@ -128,7 +128,7 @@ class TestAPIEndpoints:
             # Handle potential pagination envelope inside data
             if isinstance(data, dict) and "data" in data:
                 data = data["data"]
-            
+
             assert isinstance(data, list)
 
     async def test_radius_users_list(self, authenticated_client: AsyncClient):
@@ -144,7 +144,7 @@ class TestAPIEndpoints:
             # Handle potential pagination envelope inside data
             if isinstance(data, dict) and "data" in data:
                 data = data["data"]
-            
+
             assert isinstance(data, list)
 
     async def test_dashboard_data(self, authenticated_client: AsyncClient):

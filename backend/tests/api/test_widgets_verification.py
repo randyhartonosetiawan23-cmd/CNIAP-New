@@ -9,14 +9,14 @@ async def test_verify_new_widgets_registry():
     """Verify new widgets are in the registry."""
     widgets = widget_registry.list_widgets()
     ids = [w.id for w in widgets]
-    
+
     assert "kpi_ai_threat_pulse" in ids
     assert "chart_rust_performance" in ids
     assert "list_user_risk_score" in ids
-    
+
     defaults = widget_registry.get_defaults_for_dashboard()
     default_ids = [d["widget_id"] for d in defaults]
-    
+
     assert "kpi_ai_threat_pulse" in default_ids
     assert "chart_rust_performance" in default_ids
     assert "list_user_risk_score" in default_ids

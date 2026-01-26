@@ -161,7 +161,7 @@ async def main() -> None:
         # Acquire advisory lock (blocks until available)
         # 1000 is an arbitrary integer ID for this lock
         await session.execute(text("SELECT pg_advisory_lock(1000)"))
-    
+
     try:
         logger.info("📦 Running Alembic migrations to ensure schema consistency...")
         run_alembic_upgrade()

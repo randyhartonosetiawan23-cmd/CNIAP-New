@@ -334,6 +334,6 @@ async def admin_token_headers(async_client: AsyncClient, superuser) -> dict[str,
     if isinstance(tokens, str):
         # Handle case where API might return a raw string instead of an object
         return {"Authorization": f"Bearer {tokens}"}
-    
+
     token = tokens.get("access_token") or tokens.get("data", {}).get("access_token")
     return {"Authorization": f"Bearer {token}"}

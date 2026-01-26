@@ -96,9 +96,9 @@ async def test_update_user_password(mock_session):
         return_value="new_hash",
     ), patch("app.core.cache.cache") as mock_cache:
         # Ensure cache.redis is not None if tested, but accessing it won't crash
-        mock_cache.redis = MagicMock() 
+        mock_cache.redis = MagicMock()
         mock_cache.delete = AsyncMock()  # [FIX] Must be awaitable
-        
+
         # Execute
         updated_user = await user_service.update(
             mock_session, db_obj=db_user, obj_in=update_in, updated_by="admin"

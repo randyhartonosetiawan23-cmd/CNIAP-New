@@ -8,6 +8,7 @@ from structlog import get_logger
 
 from app.domains.analytics.services.forensic_engine import ActionType, ResponseAction
 from app.domains.observability.models.notification import NotificationType
+from app.core.config import settings
 from app.domains.observability.services.notification_service import notification_service
 
 logger = get_logger("ai.action_executor")
@@ -61,7 +62,7 @@ class ActionExecutor:
         elif action.action_type == ActionType.AUTO_BLOCK:
             # [SECURITY] Firewall integration via Go Engine XDP service
             # Integration: FastAPI -> RabbitMQ -> Go Engine -> eBPF/XDP
-            
+
             # Check global toggle (Safe Rollout)
             if not settings.go_engine_xdp_enabled:
                  logger.warning(
@@ -75,8 +76,8 @@ class ActionExecutor:
 
             # Extract IP from description or command (Simulated for this context)
             # In real flow, IP should be in action metadata.
-            # Assuming action.affected_entity holds the IP. 
-            target_ip = action.affected_entity 
+            # Assuming action.affected_entity holds the IP.
+            target_ip = action.affected_entity
             if not target_ip:
                  logger.error("action.block_failed", error="No IP in action.affected_entity")
                  return False

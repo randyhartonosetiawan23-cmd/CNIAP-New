@@ -29,15 +29,15 @@ CRITICAL_MODULES = {
 def run_mutmut(paths: list[str], use_coverage: bool = True) -> int:
     """Run mutmut on specified paths."""
     cmd = ["uv", "run", "mutmut", "run"]
-    
+
     for path in paths:
         cmd.extend(["--paths-to-mutate", path])
-    
+
     if use_coverage:
         cmd.append("--use-coverage")
-    
+
     cmd.append("--no-progress")
-    
+
     print(f"Running: {' '.join(cmd)}")
     result = subprocess.run(cmd, cwd=Path(__file__).parent.parent)
     return result.returncode
@@ -46,7 +46,7 @@ def run_mutmut(paths: list[str], use_coverage: bool = True) -> int:
 def show_results() -> None:
     """Display mutation test results."""
     subprocess.run(["uv", "run", "mutmut", "results"])
-    
+
     print("\n" + "=" * 60)
     print("To view survivors: uv run mutmut show")
     print("To generate HTML report: uv run mutmut html")
@@ -70,13 +70,13 @@ def main() -> int:
         action="store_true",
         help="Don't use coverage filter (slower)"
     )
-    
+
     args = parser.parse_args()
-    
+
     if not args.module and not args.all:
         parser.print_help()
         return 1
-    
+
     # Determine paths to test
     if args.all:
         paths = list(CRITICAL_MODULES.values())
@@ -84,13 +84,13 @@ def main() -> int:
     else:
         paths = [CRITICAL_MODULES[args.module]]
         print(f"Testing module: {args.module}")
-    
+
     # Run mutation tests
     returncode = run_mutmut(paths, use_coverage=not args.no_coverage)
-    
+
     # Show results
     show_results()
-    
+
     return returncode
 
 

@@ -17,10 +17,10 @@ async def verify_encryption():
         session.add(cred)
         await session.commit()
         await session.refresh(cred)
-        
+
         print(f"Created Credential ID: {cred.id}")
         print(f"Password in model (decrypted): {cred.password_enc}")
-        
+
         # 2. Check raw database value
         result = await session.execute(
             text("SELECT password_enc FROM device_credentials WHERE id = :id"),
@@ -28,12 +28,12 @@ async def verify_encryption():
         )
         raw_password = result.scalar()
         print(f"Raw Password in DB: {raw_password}")
-        
+
         if raw_password.startswith("enc:"):
             print("✅ SUCCESS: Password is encrypted in database with 'enc:' prefix.")
         else:
             print("❌ FAILURE: Password is NOT encrypted in database.")
-            
+
         # 3. Cleanup
         await session.delete(cred)
         await session.commit()

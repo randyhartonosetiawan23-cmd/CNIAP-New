@@ -807,20 +807,20 @@ class Settings(BaseSettings):
     OTEL_ENABLED: bool = False  # Enable distributed tracing
     OTEL_EXPORTER_OTLP_ENDPOINT: str = "http://jaeger:4317"  # Jaeger/Tempo endpoint
     OTEL_EXPORTER_OTLP_INSECURE: bool = True  # Use insecure gRPC (dev only)
-    
+
     # [METADATA] Service identification
     VERSION: str = "2.2.1"  # Application version
     DEPLOYMENT_REGION: str | None = None  # e.g., "asia-southeast1"
-    
+
     # [SAMPLING] Trace sampling rate (0.0 to 1.0)
     OTEL_TRACES_SAMPLER: Literal["always_on", "always_off", "traceidratio", "parentbased_always_on"] = "traceidratio"
     OTEL_TRACES_SAMPLER_ARG: float = 0.1  # Sample 10% of traces (reduce in high-traffic prod)
-    
+
     # [PERFORMANCE] Batch span processor settings
     OTEL_BSP_MAX_QUEUE_SIZE: int = 2048  # Max spans in queue
     OTEL_BSP_MAX_EXPORT_BATCH_SIZE: int = 512  # Max spans per export
     OTEL_BSP_EXPORT_TIMEOUT: int = 30000  # Export timeout (ms)
-    
+
     # [INTEGRATION] Prometheus metrics endpoint
     PROMETHEUS_MULTIPROC_DIR: str | None = None  # For Gunicorn multiprocess
     METRICS_ENABLED: bool = True  # Expose /metrics endpoint

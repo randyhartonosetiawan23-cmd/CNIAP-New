@@ -458,7 +458,7 @@ class DashboardService:
         """Get default widget configuration for new dashboards."""
         # [2026 UPDATE] Use the new optimized layout from registry
         layout = widget_registry.get_defaults_for_dashboard()
-        
+
         # Enriched widgets with definition data
         widgets = []
         for item in layout:
@@ -474,7 +474,7 @@ class DashboardService:
                     "h": item["h"],
                     "config": {},
                     # [FRONTEND HINT] Allow frontend to map this back to definition
-                    "widget_def_id": w_def.id 
+                    "widget_def_id": w_def.id
                 })
         return widgets
 

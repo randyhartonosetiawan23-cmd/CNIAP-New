@@ -22,11 +22,11 @@ logger = logging.getLogger(__name__)
 
 def init_tracing(app: FastAPI) -> None:
     """Initialize OpenTelemetry tracing for the FastAPI application."""
-    
+
     if not settings.OTEL_ENABLED:
         logger.info("OpenTelemetry tracing disabled")
         return
-    
+
     # Create resource with service information
     resource = Resource(attributes={
         SERVICE_NAME: "cniap-backend",
@@ -34,48 +34,48 @@ def init_tracing(app: FastAPI) -> None:
         "environment": settings.ENVIRONMENT,
         "deployment.region": settings.DEPLOYMENT_REGION or "unknown",
     })
-    
+
     # Create tracer provider
     tracer_provider = TracerProvider(resource=resource)
-    
+
     # Configure OTLP exporter (Jaeger/Tempo)
     otlp_exporter = OTLPSpanExporter(
         endpoint=settings.OTEL_EXPORTER_OTLP_ENDPOINT,
         insecure=settings.OTEL_EXPORTER_OTLP_INSECURE,
     )
-    
+
     # Add span processor
     tracer_provider.add_span_processor(
         BatchSpanProcessor(otlp_exporter)
     )
-    
+
     # Set global tracer provider
     trace.set_tracer_provider(tracer_provider)
-    
+
     # Instrument FastAPI
     FastAPIInstrumentor.instrument_app(
         app,
         tracer_provider=tracer_provider,
         excluded_urls="health,metrics,docs,openapi.json",  # Don't trace these
     )
-    
+
     # Instrument SQLAlchemy
     from app.core.database import engine
     SQLAlchemyInstrumentor().instrument(
         engine=engine,
         tracer_provider=tracer_provider,
     )
-    
+
     # Instrument Redis
     RedisInstrumentor().instrument(
         tracer_provider=tracer_provider,
     )
-    
+
     # Instrument requests library
     RequestsInstrumentor().instrument(
         tracer_provider=tracer_provider,
     )
-    
+
     logger.info(
         f"OpenTelemetry initialized: endpoint={settings.OTEL_EXPORTER_OTLP_ENDPOINT}"
     )

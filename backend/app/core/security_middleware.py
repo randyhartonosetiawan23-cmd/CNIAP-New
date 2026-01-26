@@ -86,21 +86,21 @@ class RequestIDMiddleware(BaseHTTPMiddleware):
 class MTLSMiddleware(BaseHTTPMiddleware):
     """
     [ZERO-TRUST] Mutual TLS Enforcement Middleware.
-    
+
     Verifies that a valid client certificate was presented and verified
     by the reverse proxy (Nginx/Traefik) or TLS termination point.
-    
+
     Headers checked (Standard X-Forwarded-Client-Cert patterns):
     - X-Client-Cert-Present: "true"
     - X-Client-Cert-Verified: "SUCCESS"
     - X-Client-Cert-Subject-DN: "CN=service-name,..."
     """
-    
+
     def __init__(self, app: ASGIApp) -> None:
         super().__init__(app)
         self.enabled = settings.ENABLE_MTLS
         self.verify_mode = settings.MTLS_VERIFY_MODE
-        
+
     async def dispatch(
         self,
         request: Request,
@@ -109,17 +109,17 @@ class MTLSMiddleware(BaseHTTPMiddleware):
         # 1. Skip if disabled or optional mode with no cert
         if not self.enabled:
             return await call_next(request)
-            
+
         # 2. Check header presence (Gatekeeper)
         cert_present = request.headers.get("X-Client-Cert-Present", "false").lower() == "true"
         cert_verified = request.headers.get("X-Client-Cert-Verified", "FAILED")
-        
+
         # 3. Enforcement Logic
         if self.verify_mode == "required":
             if not cert_present:
                  logger.warning("mtls.missing_cert", ip=request.client.host)
                  return Response("mTLS Certificate Required", status_code=403)
-            
+
             if cert_verified != "SUCCESS":
                  logger.warning("mtls.invalid_cert_status", status=cert_verified, ip=request.client.host)
                  return Response("mTLS Certificate Verification Failed", status_code=403)
@@ -128,7 +128,7 @@ class MTLSMiddleware(BaseHTTPMiddleware):
         elif self.verify_mode == "optional":
             if cert_present and cert_verified != "SUCCESS":
                  logger.warning("mtls.optional_verification_failed", ip=request.client.host)
-        
+
         return await call_next(request)
 
 def get_request_id(request: Request) -> str:
