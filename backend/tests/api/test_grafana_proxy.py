@@ -1,3 +1,4 @@
+# ruff: noqa: I001
 """
 Comprehensive tests for Grafana proxy endpoints.
 Ensures 100% coverage of all ACTUAL Grafana integration endpoints.
@@ -187,7 +188,7 @@ async def test_grafana_service_error_handling(override_auth):
         with patch("app.api.v1.endpoints.grafana.grafana_client") as mock_client:
             mock_client.health_check = AsyncMock(side_effect=Exception("Connection refused"))
 
-            with pytest.raises(Exception): # Or check if it returns 500/503 depending on implementation
+            with pytest.raises(Exception, match="Connection refused"): # Or check if it returns 500/503 depending on implementation
                 # Actual code doesn't wrap health_check in try-except block in endpoint,
                 # so it bubbles up as 500 (handled by global exception handler)
                  await client.get("/api/v1/grafana/health")

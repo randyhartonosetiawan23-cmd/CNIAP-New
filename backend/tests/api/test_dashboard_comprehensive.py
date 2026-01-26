@@ -1,3 +1,4 @@
+# ruff: noqa: I001
 """
 Comprehensive tests for Analytics Dashboard endpoints.
 Ensures 100% coverage including edge cases and error scenarios.

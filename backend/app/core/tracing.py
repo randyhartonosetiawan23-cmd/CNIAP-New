@@ -78,7 +78,7 @@ def init_tracing(app: FastAPI) -> None:
     )
 
     logger.info(
-        f"OpenTelemetry initialized: endpoint={settings.OTEL_EXPORTER_OTLP_ENDPOINT}"
+        "OpenTelemetry initialized: endpoint=%s", settings.OTEL_EXPORTER_OTLP_ENDPOINT
     )
 
 

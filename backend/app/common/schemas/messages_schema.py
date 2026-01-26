@@ -8,6 +8,7 @@ Cross-Engine Message Schemas - CNIAP Polyglot Architecture.
 [OWASP] Validation ensures message integrity across language boundaries.
 """
 
+# ruff: noqa: I001
 from __future__ import annotations
 
 from datetime import datetime

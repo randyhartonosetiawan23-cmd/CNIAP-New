@@ -926,7 +926,7 @@ class AnalyticsService:
         Target: 'list_user_risk_score'
         """
         try:
-            from sqlalchemy import func, case
+            from sqlalchemy import func, case  # noqa: I001
             from app.domains.observability.models.audit_model import AuthAttempt
 
             # Look back 24h

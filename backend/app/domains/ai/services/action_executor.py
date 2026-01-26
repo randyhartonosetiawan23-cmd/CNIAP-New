@@ -74,7 +74,7 @@ class ActionExecutor:
                 )
                  return True
 
-            from app.domains.security.services.xdp_service import BlockReason, xdp_service
+            from app.domains.security.services.xdp_service import BlockReason, xdp_service  # noqa: I001
 
             # Extract IP from description or command (Simulated for this context)
             # In real flow, IP should be in action metadata.

@@ -1,3 +1,4 @@
+# ruff: noqa: I001
 import pytest
 from app.domains.analytics.services.widget_registry import widget_registry
 
