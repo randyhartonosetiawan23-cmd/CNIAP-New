@@ -1,5 +1,5 @@
 # ruff: noqa: I001
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 import pytest
 
@@ -69,8 +69,10 @@ async def test_radius_bulk_fetch(mock_cache, radius_service, db_session):
     """
     Test: Bulk fetch performance/correctness.
     """
-    # [FIX] Mock cache to prevent asyncio loop mismatch
-    mock_cache.redis = None  # Force cache miss
+    # [FIX] Make cache.delete() awaitable with AsyncMock
+    mock_cache.delete = AsyncMock(return_value=None)
+    mock_cache.get = AsyncMock(return_value=None)  # Force cache miss
+    
     users = ["user1", "user2", "user3"]
     for u in users:
         await radius_service.create_user(

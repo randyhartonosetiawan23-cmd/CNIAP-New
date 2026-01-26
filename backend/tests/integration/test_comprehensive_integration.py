@@ -271,8 +271,11 @@ async def authenticated_client(async_client: AsyncClient, superuser):
     )
 
     if response.status_code == 200:
-        token = response.json()["access_token"]
-        async_client.headers.update({"Authorization": f"Bearer {token}"})
+        json_data = response.json()
+        # Handle both {"access_token": "..."} and {"data": {"access_token": "..."}}
+        token = json_data.get("access_token") or json_data.get("data", {}).get("access_token")
+        if token:
+            async_client.headers.update({"Authorization": f"Bearer {token}"})
 
     yield async_client
 
