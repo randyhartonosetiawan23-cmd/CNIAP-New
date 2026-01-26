@@ -35,9 +35,10 @@ class TestEngineHealthIntegration:
         assert response.status_code == 200
 
         data = response.json()
+        target = data.get("data", data)
         # Should contain engine status info
-        assert "engines" in data
-        assert "go_engine" in data["engines"]
+        assert "engines" in target
+        assert "go_engine" in target["engines"]
 
     async def test_rust_engine_health(self, async_client: AsyncClient):
         """Test Rust Engine health via backend proxy."""
@@ -47,15 +48,18 @@ class TestEngineHealthIntegration:
         assert response.status_code == 200
 
         data = response.json()
-        assert "engines" in data
-        assert "rust_engine" in data["engines"]
+        target = data.get("data", data)
+        assert "engines" in target
+        assert "rust_engine" in target["engines"]
 
     async def test_backend_health(self, async_client: AsyncClient):
         """Test backend is healthy."""
         response = await async_client.get("/health")
 
         assert response.status_code == 200
-        assert "status" in response.json()
+        data = response.json()
+        target = data.get("data", data)
+        assert "status" in target
 
 
 class TestCoAIntegration:

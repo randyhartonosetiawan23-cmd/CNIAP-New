@@ -105,7 +105,8 @@ class TestHealthCheckJourney:
         health_response = await async_client.get("/health")
         assert health_response.status_code == 200
 
-        health_data = health_response.json()
+        data = health_response.json()
+        health_data = data.get("data", data)
         assert "status" in health_data
         assert health_data["status"] == "healthy"
 

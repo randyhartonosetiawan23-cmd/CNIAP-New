@@ -53,7 +53,10 @@ async def test_full_user_flow_integration(
         "/api/v1/hotspot/templates", json=template_payload
     )
     assert resp.status_code in [200, 201]
-    template_id = resp.json()["data"]["id"]
+    # [FIX] Handle enveloped response
+    json_resp = resp.json()
+    data = json_resp.get("data", json_resp)
+    template_id = data["id"]
 
     # 2.2 Generate Voucher
     voucher_payload = {
@@ -64,13 +67,13 @@ async def test_full_user_flow_integration(
     resp = await auth_async_client.post(
         "/api/v1/hotspot/vouchers/generate", json=voucher_payload
     )
-    assert resp.status_code == 200
-    batch_id = resp.json()["batch_id"]
+    assert resp.status_code in [200, 201]
+    batch_id = resp.json().get("data", {}).get("batch_id")
 
     # Fetch generated vouchers
     resp = await auth_async_client.get(f"/api/v1/hotspot/vouchers?batch_id={batch_id}")
     assert resp.status_code == 200
-    generated_vouchers = resp.json()
+    generated_vouchers = resp.json().get("data", resp.json())
     assert len(generated_vouchers) == 1
     voucher_code = generated_vouchers[0]["code"]
 
@@ -81,7 +84,7 @@ async def test_full_user_flow_integration(
         f"/api/v1/hotspot/vouchers?template_id={template_id}&status=active"
     )
     assert resp.status_code == 200
-    items = resp.json()
+    items = resp.json().get("data", resp.json())
     assert len(items) >= 1
     assert items[0]["code"] == voucher_code
 

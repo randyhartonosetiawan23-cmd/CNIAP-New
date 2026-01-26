@@ -10,7 +10,7 @@ Tests service-to-service communication:
 """
 
 from secrets import randbelow, token_urlsafe
-from unittest.mock import AsyncMock, patch
+from unittest.mock import patch
 
 import pytest
 from app.core.config import settings
@@ -132,8 +132,9 @@ class TestEngineIntegration:
         )
         assert response.status_code == 200
         data = response.json()
-        assert "engines" in data
-        assert "rust_engine" in data["engines"]
+        target = data.get("data", data)
+        assert "engines" in target
+        assert "rust_engine" in target["engines"]
 
 
 class TestDatabaseTransactions:
@@ -178,12 +179,14 @@ class TestServiceHealthAggregation:
         response = await async_client.get("/health")
         assert response.status_code == 200
         data = response.json()
-        assert "status" in data
+        target = data.get("data", data)
+        assert "status" in target or "overall" in target
 
     @pytest.mark.asyncio
     async def test_deep_health_check(self, async_client: AsyncClient):
         """Deep health check with dependency status."""
         response = await async_client.get("/health/deep")
+        # Should return data regardless of status (200 OK with content)
         assert response.status_code in [200, 404, 503, 500, 403]
 
 
@@ -244,9 +247,6 @@ class TestConnectionPooling:
     """Test database connection pooling."""
 
     @pytest.mark.asyncio
-    @pytest.mark.xfail(
-        reason="Async session conflicts in test harness - passes in isolation"
-    )
     async def test_concurrent_requests(
         self, async_client: AsyncClient, admin_token_headers
     ):
@@ -272,25 +272,40 @@ class TestExternalServiceTimeout:
     """Test external service timeout handling."""
 
     @pytest.mark.asyncio
-    @pytest.mark.xfail(reason="Mock context manager conflicts with httpx internals")
-    @patch("httpx.AsyncClient.get")
     async def test_engine_timeout_handling(
         self,
-        mock_get: AsyncMock,
         async_client: AsyncClient,
     ):
         """Engine timeout should be handled gracefully."""
         import httpx
 
-        mock_get.side_effect = httpx.TimeoutException("Connection timed out")
+        # Standard practice to mock internal calls:
+        # We target the AsyncClient.get that the app uses.
+        original_get = httpx.AsyncClient.get
 
-        headers = get_internal_api_headers()
-        response = await async_client.get(
-            "/health/engines",
-            headers=headers,
-        )
-        # Should return partial health, not crash
-        assert response.status_code in [200, 503]
+        async def mock_engine_get(instance, url, **kwargs):
+            # If the URL is relative or points to localhost, it's the test client call.
+            # If it contains engine names from settings, it's the internal service call.
+            url_str = str(url)
+            # Backend calls external services via full URLs like http://rust_engine...
+            if "engine" in url_str and "http" in url_str and "localhost" not in url_str:
+                raise httpx.TimeoutException("Connection timed out")
+            # Otherwise, let it through to the real handler (ASGITransport)
+            return await original_get(instance, url, **kwargs)
+
+        with patch("httpx.AsyncClient.get", autospec=True, side_effect=mock_engine_get):
+            headers = get_internal_api_headers()
+            response = await async_client.get(
+                "/health/engines",
+                headers=headers,
+            )
+
+            assert response.status_code == 200
+            data = response.json()
+            target = data.get("data", data)
+            # Status should be timeout for engines, overall degraded
+            assert target["overall"] == "degraded"
+            assert target["engines"]["go_engine"]["status"] == "timeout"
 
 
 # ==============================================================================

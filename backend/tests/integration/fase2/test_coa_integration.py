@@ -48,13 +48,13 @@ async def test_coa_disconnect_request():
     """Test CoA disconnect message format."""
     from app.domains.radius.services.radius_coa_service import radius_coa_service
 
-    task_id = str(uuid.uuid4())
+    str(uuid.uuid4())
 
     # Test disconnect request format
-    success = await radius_coa_service.send_disconnect_request_async(
+    # Note: send_disconnect_request handles its own async execution internally
+    success = radius_coa_service.send_disconnect_request(
         nas_ip="127.0.0.1",
         secret=SecretStr("testing123"),
-        task_id=task_id,
         username="test_user",
     )
 

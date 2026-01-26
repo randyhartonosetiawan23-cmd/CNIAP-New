@@ -1,4 +1,5 @@
 import pytest
+from unittest.mock import patch
 from app.domains.radius.schemas.radius_common import (
     RadiusAttribute,
     RadiusAttributeKind,
@@ -60,10 +61,13 @@ async def test_radius_user_lifecycle(radius_service, db_session):
 
 
 @pytest.mark.asyncio
-async def test_radius_bulk_fetch(radius_service, db_session):
+@patch("app.core.cache.cache")
+async def test_radius_bulk_fetch(mock_cache, radius_service, db_session):
     """
     Test: Bulk fetch performance/correctness.
     """
+    # [FIX] Mock cache to prevent asyncio loop mismatch
+    mock_cache.redis = None  # Force cache miss
     users = ["user1", "user2", "user3"]
     for u in users:
         await radius_service.create_user(

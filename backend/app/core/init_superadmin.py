@@ -120,6 +120,7 @@ async def ensure_superadmin_exists() -> bool:
             is_active=True,
             is_deleted=False,
             must_rotate_password=True,  # FORCE password change on first login
+            require_password_change=True,  # [FIX] Ensure consistent flag for Frontend
             created_at=datetime.now(UTC),
         )
 

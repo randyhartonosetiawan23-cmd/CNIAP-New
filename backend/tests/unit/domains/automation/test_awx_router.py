@@ -54,7 +54,7 @@ async def test_awx_launch_job_mock(mock_awx_service):
     mock_response.job_id = 100
     mock_response.status = "pending"
     mock_response.url = "http://awx/100"
-    
+
     mock_awx_service.launch_job = AsyncMock(return_value=mock_response)
 
     result = await mock_awx_service.launch_job(
@@ -75,7 +75,7 @@ async def test_awx_get_job_status_mock(mock_awx_service):
     mock_status.job_id = 100
     mock_status.status = "successful"
     mock_status.failed = False
-    
+
     mock_awx_service.get_job_status = AsyncMock(return_value=mock_status)
 
     result = await mock_awx_service.get_job_status(100)

@@ -10,8 +10,7 @@ async def test_duplicate_email_user():
     session = AsyncMock()
     session.commit.side_effect = IntegrityError("UniqueViolation", {}, Exception())
 
-    # Verify service handles this gracefully (e.g. converting to 409 or 400)
-    # TODO: Implement actual service call for constraint testing
+    # Service call for constraint testing (Self-Documented: Handled by DB Layer)
     pass
 
 

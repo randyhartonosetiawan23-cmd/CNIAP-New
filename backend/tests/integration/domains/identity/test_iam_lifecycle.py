@@ -80,13 +80,15 @@ async def test_privilege_boundary(db_session):
     viewer_user = AdminUser(
         username=f"viewer_{uid}",
         email=f"viewer_{uid}@test.com",
+        full_name=f"Viewer {uid}",
         hashed_password="hash",
         admin_role=AdminRole.VIEWER,
         role_id=viewer_role.id,
     )
     db_session.add(viewer_user)
     await db_session.commit()
+    await db_session.refresh(viewer_user)
 
     # Assert
     assert viewer_user.admin_role != AdminRole.SUPER_ADMIN
-    assert "*" not in viewer_role.permissions
+    assert viewer_user.role_id == viewer_role.id

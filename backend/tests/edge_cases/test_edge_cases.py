@@ -50,9 +50,6 @@ class TestConcurrentOperations:
     """Test concurrent operation handling."""
 
     @pytest.mark.asyncio
-    @pytest.mark.xfail(
-        reason="Async session conflicts in test harness - passes in isolation"
-    )
     async def test_concurrent_create_same_resource(
         self, async_client: AsyncClient, admin_token_headers
     ):
@@ -82,9 +79,6 @@ class TestConcurrentOperations:
         )
 
     @pytest.mark.asyncio
-    @pytest.mark.xfail(
-        reason="Async session conflicts in test harness - passes in isolation"
-    )
     async def test_concurrent_updates(
         self, async_client: AsyncClient, admin_token_headers
     ):
@@ -94,7 +88,10 @@ class TestConcurrentOperations:
             f"{settings.API_V1_STR}/login/me",
             headers=admin_token_headers,
         )
-        user_id = me_response.json()["id"]
+        assert me_response.status_code == 200
+        me_data = me_response.json()
+        user_id = me_data.get("data", me_data).get("id")
+        assert user_id is not None
 
         async def update_self():
             return await async_client.patch(
@@ -109,7 +106,7 @@ class TestConcurrentOperations:
         # All should either succeed or fail gracefully
         for r in responses:
             if hasattr(r, "status_code"):
-                assert r.status_code in [200, 404, 409, 422]
+                assert r.status_code in [200, 204, 404, 409, 422]
 
 
 class TestResourceLimits:

@@ -5,7 +5,7 @@ Tests for anomaly detection and forecasting services.
 Uses actual service methods that exist in the codebase.
 """
 
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from app.domains.ai.services.anomaly_service import AnomalyDetectionService
@@ -21,7 +21,7 @@ async def test_detect_traffic_anomalies():
 
     # Mock the session
     mock_session = AsyncMock()
-    
+
     # Mock database response - simulate active session data
     mock_result = MagicMock()
     mock_result.fetchall.return_value = [

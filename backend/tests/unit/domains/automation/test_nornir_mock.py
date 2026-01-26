@@ -22,7 +22,7 @@ async def test_run_command_mock():
 
     mock_session = AsyncMock()
     service = NornirService(session=mock_session)
-    
+
     # Mock the _nr object with inventory
     mock_nr = MagicMock()
     mock_nr.inventory.hosts = {"switch-01": MagicMock()}
@@ -51,7 +51,7 @@ async def test_push_config_mock():
 
     mock_session = AsyncMock()
     service = NornirService(session=mock_session)
-    
+
     # Mock the _nr object with inventory
     mock_nr = MagicMock()
     mock_nr.inventory.hosts = {"router-01": MagicMock()}
@@ -79,7 +79,7 @@ async def test_backup_device_mock():
 
     mock_session = AsyncMock()
     service = NornirService(session=mock_session)
-    
+
     # Mock the _nr object with inventory
     mock_nr = MagicMock()
     mock_nr.inventory.hosts = {"switch-01": MagicMock()}
@@ -104,7 +104,7 @@ async def test_device_not_in_inventory():
 
     mock_session = AsyncMock()
     service = NornirService(session=mock_session)
-    
+
     # Mock the _nr object with empty inventory
     mock_nr = MagicMock()
     mock_nr.inventory.hosts = {}  # Empty inventory

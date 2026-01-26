@@ -32,13 +32,13 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-import taskiq_fastapi
 from structlog import get_logger
 from taskiq import InMemoryBroker
 from taskiq_aio_pika import AioPikaBroker
 from taskiq_redis import RedisAsyncResultBackend
 
 from app.core.config import settings
+from app.db import base  # noqa: F401
 
 if TYPE_CHECKING:
     from taskiq import TaskiqScheduler
@@ -88,10 +88,25 @@ try:
             if "/0" in settings.redis_url
             else f"{settings.redis_url}/1"
         )
+
+        # [SECURITY] mTLS Configuration for Redis Result Backend
+        ssl_params = {}
+        if settings.REDIS_SSL:
+            import ssl
+            cert_dir = "/app/certs/redis"
+            ssl_params = {
+                "ssl_certfile": f"{cert_dir}/client.crt",
+                "ssl_keyfile": f"{cert_dir}/client.key",
+                "ssl_ca_certs": f"{cert_dir}/ca.crt",
+                "ssl_cert_reqs": ssl.CERT_REQUIRED,
+                "ssl_check_hostname": False,
+            }
+
         result_backend = RedisAsyncResultBackend(
             redis_url=redis_taskiq_url,
             result_ex_time=86400,  # [PERF] Result TTL: 1 day (24h)
             keep_results=True,  # [AUDIT] Keep results for job history
+            **ssl_params,
         )
     logger.info(
         "taskiq.result_backend.initialized",
@@ -129,12 +144,16 @@ try:
         },
     }
 
+    from app.core.rabbitmq import get_rabbitmq_ssl_context
+    ssl_context = get_rabbitmq_ssl_context()
+
     broker = AioPikaBroker(
         url=settings.rabbitmq_url,
         max_channel_number=10 if is_dev else 100,  # [PERF] Lower in dev
         declare_exchange=True,  # [SECURITY] Explicit exchange declaration
         declare_queues=True,  # [RABBITMQ 4.x] Explicitly declare queues
         declare_queues_kwargs=declare_queues_kwargs,
+        ssl_context=ssl_context,
     )
 
     # [PERF] Attach Redis result backend for status/result storage
@@ -173,10 +192,10 @@ except (ValueError, Exception) as e:
 
 # [ZERO-TRUST] Middleware for dependency injection in worker
 # * Allows FastAPI dependencies (DB session, auth, etc.) in task functions
-taskiq_fastapi.init(
-    broker,
-    "app.main:app",
-)
+# taskiq_fastapi.init(
+#     broker,
+#     "app.main:app",
+# )
 
 # ==============================================================================
 # SCHEDULER CONFIGURATION (OPTIONAL)

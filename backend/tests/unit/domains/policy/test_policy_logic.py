@@ -7,8 +7,6 @@ Tests for policy rule logic and risk calculation.
 from datetime import UTC, datetime, timedelta
 from unittest.mock import MagicMock
 
-import pytest
-
 
 def test_policy_module_exists():
     """Test that PolicyRule model can be imported."""

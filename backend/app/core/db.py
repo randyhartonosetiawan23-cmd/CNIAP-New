@@ -27,10 +27,12 @@ get_async_session = session_scope
 
 # Alias for backward compatibility (some services expect async_session_maker)
 async_session_maker = AsyncSessionLocal
+async_session_factory = AsyncSessionLocal
 
 __all__ = [
     "AsyncSessionLocal",
     "async_session_maker",
+    "async_session_factory",
     "get_async_session",
     "get_db",
 ]

@@ -23,7 +23,9 @@ def mock_session():
 async def test_get_by_username(mock_session):
     # Setup
     mock_result = MagicMock()
-    mock_result.scalars.return_value.first.return_value = AdminUser(username="testuser")
+    mock_result.scalars.return_value.first.return_value = AdminUser(
+        username="testuser", hashed_password="mock_hash"
+    )
     mock_session.execute.return_value = mock_result
 
     # Execute
@@ -40,7 +42,7 @@ async def test_get_by_email(mock_session):
     # Setup
     mock_result = MagicMock()
     mock_result.scalars.return_value.first.return_value = AdminUser(
-        email="test@example.com"
+        email="test@example.com", hashed_password="mock_hash"
     )
     mock_session.execute.return_value = mock_result
 
@@ -88,10 +90,15 @@ async def test_update_user_password(mock_session):
     )
     update_in = UserUpdate(password=SecretStr("NewPass123!456"))
 
+    # [FIX] Mock cache to prevent asyncio loop mismatch ("Future attached to different loop")
     with patch(
         "app.domains.identity.services.user_service.get_password_hash",
         return_value="new_hash",
-    ):
+    ), patch("app.core.cache.cache") as mock_cache:
+        # Ensure cache.redis is not None if tested, but accessing it won't crash
+        mock_cache.redis = MagicMock() 
+        mock_cache.delete = AsyncMock()  # [FIX] Must be awaitable
+        
         # Execute
         updated_user = await user_service.update(
             mock_session, db_obj=db_user, obj_in=update_in, updated_by="admin"

@@ -20,7 +20,7 @@ from app.domains.academic.services.time_engine import TimeEngine
 from app.domains.identity.models.user_model import AdminUser
 from app.services.base import CRUDBase
 from pwdlib import PasswordHash
-from pydantic import EmailStr, ValidationError, validate_email
+from pydantic import validate_email
 from sqlalchemy.exc import IntegrityError
 
 # =============================================================================
@@ -52,15 +52,15 @@ class TestCRUDBase:
     async def test_create_success(self, mock_session):
         """Test successful record creation with mock."""
         crud = CRUDBase(AdminUser)
-        
+
         # Mock the model instantiation
         mock_obj = MagicMock()
         mock_obj.id = 1
-        
+
         with patch.object(crud, "model", return_value=mock_obj):
             mock_session.refresh = AsyncMock()
-            
-            result = await crud.create(
+
+            await crud.create(
                 mock_session, obj_in={"username": "testuser", "email": "test@test.com"}
             )
 
@@ -72,7 +72,7 @@ class TestCRUDBase:
         """Test handling duplicate key constraint violation."""
         # Test the error handling logic directly
         # We mock the entire create flow to test error handling
-        
+
         mock_session.commit.side_effect = IntegrityError(
             "Duplicate key", None, Exception("Unique constraint")
         )
@@ -84,7 +84,7 @@ class TestCRUDBase:
         except IntegrityError:
             await mock_session.rollback()
             raised_error = True
-        
+
         assert raised_error is True
         mock_session.rollback.assert_called()
 
@@ -403,7 +403,7 @@ class TestInputValidation:
     def test_validate_email_invalid(self):
         """Test validating invalid email format."""
         # In Pydantic v2, we use the validator directly
-        with pytest.raises(Exception):  # Can be PydanticCustomError
+        with pytest.raises(Exception):  # noqa: B017
             validate_email("not-an-email")
 
     def test_validate_uuid_valid(self):

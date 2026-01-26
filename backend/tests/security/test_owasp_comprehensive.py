@@ -177,9 +177,19 @@ class TestPasswordSecurity:
         data = response.json()
 
         # Check response doesn't contain password-related fields
-        response_str = str(data).lower()
-        assert "password" not in response_str or "hashed" in response_str
-        assert "secret" not in response_str or "has_secret" in response_str
+        # Note: We filter out boolean flags that contain 'password' in their names
+        sensitive_leaks = []
+        for key, _value in data.items():
+            key_lower = key.lower()
+            if "password" in key_lower and "hashed" not in key_lower:
+                # Exclude known non-sensitive boolean flags
+                if key not in ["require_password_change", "must_rotate_password"]:
+                    sensitive_leaks.append(key)
+            if "secret" in key_lower and "has_secret" not in key_lower:
+                 if key not in ["mfa_secret_enabled"]: # Exclude known safe indicators
+                    sensitive_leaks.append(key)
+
+        assert not sensitive_leaks, f"Sensitive fields found in response: {sensitive_leaks}"
 
     @pytest.mark.asyncio
     async def test_weak_password_rejected(
