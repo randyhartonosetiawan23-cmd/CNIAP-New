@@ -31,8 +31,8 @@ async_session_factory = AsyncSessionLocal
 
 __all__ = [
     "AsyncSessionLocal",
-    "async_session_maker",
     "async_session_factory",
+    "async_session_maker",
     "get_async_session",
     "get_db",
 ]
