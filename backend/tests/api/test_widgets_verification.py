@@ -20,7 +20,7 @@ async def test_verify_new_widgets_registry():
     assert "kpi_ai_threat_pulse" in default_ids
     assert "chart_rust_performance" in default_ids
     assert "list_user_risk_score" in default_ids
-    print("\n[SUCCESS] Widgets registered and in default layout.")
+    # print("\n[SUCCESS] Widgets registered and in default layout.")
 
 if __name__ == "__main__":
     # This block allows manual running if needed, but we'll use pytest

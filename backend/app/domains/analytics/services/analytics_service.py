@@ -875,7 +875,7 @@ class AnalyticsService:
                 "details": f"Risk Score: {risk_score}/100"
             }
         except Exception as e:
-            logger.error("analytics.security_pulse.failed", error=str(e))
+            logger.exception("analytics.security_pulse.failed", error=str(e))
             return {
                 "value": 0,
                 "unit": "Threats",
@@ -891,7 +891,7 @@ class AnalyticsService:
         """
         # [SIMULATION] Simulating high-performance engine metrics
         # In production, this would fetch from http://rust-engine:8090/metrics
-        import random
+        import random  # noqa: S311
 
         # Base PPS varies by time of day (simulated)
         base_pps = 15000  # 15k packets/sec
@@ -903,7 +903,7 @@ class AnalyticsService:
 
         # Generate trend data (last 10 points)
         trend_data = []
-        for i in range(10):
+        for _ in range(10):
              trend_data.append(base_pps + random.randint(-2000, 5000))
 
         return {
@@ -1008,7 +1008,7 @@ class AnalyticsService:
             return risk_users[:limit]
 
         except Exception as e:
-            logger.error("analytics.high_risk_users.failed", error=str(e))
+            logger.exception("analytics.high_risk_users.failed", error=str(e))
             return []
 
 
