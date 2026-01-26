@@ -470,6 +470,45 @@ class VoucherService:
 
         return pdf_file.getvalue()
 
+    async def redeem_voucher(
+        self,
+        session: AsyncSession,
+        code: str,
+        mac_address: str,
+    ) -> HotspotVoucher:
+        """
+        Redeem a voucher code.
+        """
+        stmt = select(HotspotVoucher).where(HotspotVoucher.code == code)
+        voucher = (await session.execute(stmt)).scalar_one_or_none()
+
+        if not voucher:
+            raise ValueError("Voucher not found")
+
+        if voucher.status == VoucherStatus.VOID:
+            raise ValueError("Voucher is voided")
+
+        if voucher.status == VoucherStatus.USED:
+            raise ValueError("Voucher already used")
+
+        if voucher.expires_at and voucher.expires_at < utcnow():
+            raise ValueError("Voucher expired")
+
+        # Mark as used
+        voucher.status = VoucherStatus.USED
+        voucher.first_used_at = utcnow()
+        voucher.used_by_mac = mac_address
+
+        # Calculate expiration based on template duration if not absolute expiry
+        # Note: Logic depends on whether expiry is absolute or relative to first use.
+        # Assuming Radius handles the disconnect via Session-Timeout.
+
+        session.add(voucher)
+        await session.commit()
+        await session.refresh(voucher)
+
+        return voucher
+
     async def get_batches(
         self, session: AsyncSession, limit: int = 20, offset: int = 0
     ) -> list[dict]:

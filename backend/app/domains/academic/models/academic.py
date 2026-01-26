@@ -14,7 +14,7 @@ class AcademicYear(SQLModel, table=True):
     __tablename__ = "academic_years"
 
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True, index=True)
-    name: str = Field(unique=True, index=True)  # e.g., "2025/2026"
+    academic_year: str = Field(..., description="e.g. 2026/2027")
     start_date: datetime = Field(nullable=False)
     end_date: datetime = Field(nullable=False)
     is_active: bool = Field(default=False)

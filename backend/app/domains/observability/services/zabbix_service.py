@@ -129,9 +129,10 @@ class ZabbixClient:
             "id": 1,
         }
 
-        # Add auth token for non-login calls
+        # [MODERN] Use Authorization Header for Zabbix 6.4+
+        headers = {}
         if method != "user.login" and method != "apiinfo.version" and self._auth_token:
-            payload["auth"] = self._auth_token
+            headers["Authorization"] = f"Bearer {self._auth_token}"
 
         last_error: Exception | None = None
 
@@ -144,7 +145,7 @@ class ZabbixClient:
                     has_auth=bool(self._auth_token),
                 )
 
-                response = await client.post(self.url, json=payload)
+                response = await client.post(self.url, json=payload, headers=headers)
                 response.raise_for_status()
                 data = response.json()
 
@@ -180,10 +181,10 @@ class ZabbixClient:
             return None
 
         try:
-            # Zabbix 6.0+ uses user.login
+            # Zabbix 7.x uses username instead of user
             self._auth_token = await self._call(
                 "user.login",
-                {"user": self.user, "password": self.password},
+                {"username": self.user, "password": self.password},
             )
             logger.info("zabbix.api.authenticated", user=self.user)
             return self._auth_token
@@ -229,7 +230,7 @@ class ZabbixClient:
             await self.authenticate()
 
         params: dict[str, Any] = {
-            "output": ["hostid", "host", "name", "status", "available", "error"],
+            "output": ["hostid", "host", "name", "status"],
             "selectInterfaces": ["ip", "dns", "port", "type", "main"],
             "selectInventory": ["os", "hardware", "serialno_a", "location", "vendor"],
             "selectTags": "extend",
@@ -275,7 +276,6 @@ class ZabbixClient:
             "problem.get",
             {
                 "output": "extend",
-                "selectHosts": ["hostid", "host", "name"],
                 "selectTags": "extend",
                 "severities": list(range(severity_min, 6)),
                 "sortfield": ["eventid"],
@@ -962,7 +962,9 @@ class ZabbixIntegrationService:
 
         try:
             # Connect to RabbitMQ
-            connection = await connect_robust(settings.rabbitmq_url)
+            from app.core.rabbitmq import get_rabbitmq_ssl_context
+            ssl_context = get_rabbitmq_ssl_context()
+            connection = await connect_robust(settings.rabbitmq_url, ssl_context=ssl_context)
             async with connection:
                 channel = await connection.channel()
 

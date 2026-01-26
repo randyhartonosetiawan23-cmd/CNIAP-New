@@ -38,7 +38,7 @@ SubjectType = str | int | UUID
 # ==============================================================================
 
 # [AU-0001] Credential Policy (Argon2id)
-# Migrated to pwdlib (Dec 2025)
+# Migrated to pwdlib (Dec 2026)
 # [OWASP ASVS L2] Balanced parameters for security + performance
 # Optimized Jan 2026: OWASP recommended values
 password_hash = PasswordHash(

@@ -360,7 +360,7 @@ class Timer:
     Usage:
         with Timer() as t:
             await expensive_operation()
-        print(f"Took {t.elapsed_ms}ms")
+        logger.debug("ai.performance.trace", elapsed_ms=t.elapsed_ms)
 
     Or as decorator:
         @Timer.decorate("my_operation")

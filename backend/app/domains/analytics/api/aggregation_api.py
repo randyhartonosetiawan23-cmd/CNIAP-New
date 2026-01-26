@@ -1,5 +1,9 @@
 """
-Analytics Aggregation API Router
+Analytics Aggregation API - Campus NMS vNext
+[DOMAIN] Network Analytics
+[LAYER] API Router
+[STATUS] Standardized (2026-01-25)
+
 Purpose: Provide aggregated statistics for the analytics dashboard.
 """
 
@@ -7,6 +11,7 @@ from datetime import datetime
 from typing import Annotated
 
 from app.api import deps
+from app.core.responses import StandardJSONResponse
 from app.domains.analytics.services.aggregation_service import AggregationService
 from fastapi import APIRouter, Query
 
@@ -20,7 +25,7 @@ async def get_hourly_stats(
     hours: Annotated[
         int, Query(ge=1, le=168, description="Number of hours to retrieve")
     ] = 24,
-) -> list[dict]:
+) -> StandardJSONResponse:
     """
     Get hourly bandwidth and session statistics.
 
@@ -33,7 +38,7 @@ async def get_hourly_stats(
     """
     aggregation_service = AggregationService()
     stats = await aggregation_service.get_hourly_stats(session, hours=hours)
-    return stats
+    return StandardJSONResponse(content=stats)
 
 
 @router.get("/daily")
@@ -43,7 +48,7 @@ async def get_daily_summary(
     target_date: Annotated[
         str | None, Query(description="Date in YYYY-MM-DD format (defaults to today)")
     ] = None,
-) -> dict:
+) -> StandardJSONResponse:
     """
     Get comprehensive daily summary statistics.
 
@@ -70,7 +75,7 @@ async def get_daily_summary(
     summary = await aggregation_service.get_daily_summary(
         session, target_date=parsed_date
     )
-    return summary
+    return StandardJSONResponse(content=summary)
 
 
 @router.get("/top-talkers")

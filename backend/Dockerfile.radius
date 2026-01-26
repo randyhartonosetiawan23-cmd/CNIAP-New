@@ -9,13 +9,13 @@
 # [Zero Trust] Network device authentication
 # ==============================================================================
 
-FROM freeradius/freeradius-server:3.2.8-alpine AS base
+FROM freeradius/freeradius-server:3.2.8 AS base
 
 # [Security] OCI Labels for traceability
 LABEL org.opencontainers.image.title="Campus NMS - FreeRADIUS Server"
 LABEL org.opencontainers.image.description="Enterprise RADIUS server for 802.1X authentication"
 LABEL org.opencontainers.image.vendor="CNIAP"
-LABEL org.opencontainers.image.version="3.2.6"
+LABEL org.opencontainers.image.version="3.2.8"
 LABEL org.opencontainers.image.licenses="MIT"
 LABEL security.owasp.compliance="Top10-2021"
 LABEL security.asvs.level="L2"
@@ -23,13 +23,15 @@ LABEL security.zero-trust="enabled"
 LABEL security.blastradius.mitigation="message-authenticator-required"
 
 # [Security] Install PostgreSQL drivers and minimal utilities
-RUN apk update && apk add --no-cache \
-    freeradius-postgresql \
-    freeradius-eap \
-    freeradius-utils \
-    libpq \
+# Debian-based image uses apt-get
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    lsb-release \
+    curl \
     tini \
-    && rm -rf /var/cache/apk/*
+    postgresql-client \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
 
 # [Security] Ensure permission directories exist (handle user/group creation if missing)
 RUN set -x \
@@ -56,10 +58,10 @@ HEALTHCHECK --interval=30s --timeout=10s --start-period=10s --retries=3 \
 EXPOSE 1812/udp 1813/udp 3799/udp
 
 # [Resilience] Entrypoint via Tini
-ENTRYPOINT ["/sbin/tini", "--"]
+ENTRYPOINT ["/usr/bin/tini", "--"]
 
 # [Production] Run FreeRADIUS in foreground (no debug mode)
 # -f: Foreground mode
 # -l stdout: Log to stdout for container logging
 # NOTE: Remove -X (debug) for production to reduce log verbosity
-CMD ["radiusd", "-f", "-l", "stdout"]
+CMD ["freeradius", "-f", "-l", "stdout"]

@@ -19,7 +19,7 @@ from sqlalchemy.ext.asyncio import create_async_engine
 from sqlmodel import SQLModel
 
 from app.core.config import settings
-from app.db.session import session_scope
+from app.db.session import engine, session_scope
 
 # [CRITICAL] Import ALL models to register them with SQLModel.metadata
 import app.models  # noqa: F401
@@ -31,15 +31,14 @@ logger = logging.getLogger("safe_migrate")
 
 async def wait_for_db(retries: int = 30, delay: int = 2) -> bool:
     """Wait for database to become available."""
-    db_url = str(settings.sqlalchemy_database_uri)
-    engine = create_async_engine(db_url)
-
+    # [FIX] Use the shared engine which has correct SSL Context configured
+    # instead of creating a fresh one that misses the CA setup.
     for i in range(retries):
         try:
             async with engine.connect() as conn:
                 await conn.execute(text("SELECT 1"))
             logger.info("✅ Database is ready.")
-            await engine.dispose()
+            # engine.dispose() # Do not dispose shared engine
             return True
         except (OperationalError, ProgrammingError, OSError) as e:
             logger.warning(
@@ -48,30 +47,25 @@ async def wait_for_db(retries: int = 30, delay: int = 2) -> bool:
             await asyncio.sleep(delay)
 
     logger.error("❌ Database connection failed after multiple attempts.")
-    await engine.dispose()
+    # engine.dispose() # Do not dispose shared engine
     return False
 
 
 async def is_clean_database() -> bool:
     """Check if this is a fresh/clean database with no tables."""
-    db_url = str(settings.sqlalchemy_database_uri)
-    engine = create_async_engine(db_url)
+    # Use shared engine from app.db.session
+    async with engine.connect() as conn:
+        # [FIX] Check for ANY tables in public schema
+        # This prevents partial DBs (e.g. only notifications table) from being treated as clean
+        result = await conn.execute(
+            text("SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public'")
+        )
+        table_count = result.scalar()
 
-    try:
-        async with engine.connect() as conn:
-            # [FIX] Check for ANY tables in public schema
-            # This prevents partial DBs (e.g. only notifications table) from being treated as clean
-            result = await conn.execute(
-                text("SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public'")
-            )
-            table_count = result.scalar()
+        is_clean = table_count == 0
 
-            is_clean = table_count == 0
-
-            logger.info(f"📊 Database check: {table_count} tables found. State: {'CLEAN (will create)' if is_clean else 'EXISTING'}")
-            return is_clean
-    finally:
-        await engine.dispose()
+        logger.info(f"📊 Database check: {table_count} tables found. State: {'CLEAN (will create)' if is_clean else 'EXISTING'}")
+        return is_clean
 
 
 async def create_schema_from_models() -> None:
@@ -81,40 +75,30 @@ async def create_schema_from_models() -> None:
     This is the ONLY way to initialize a clean database.
     After creation, we stamp alembic as 'head' to mark it as up-to-date.
     """
-    db_url = str(settings.sqlalchemy_database_uri)
-    engine = create_async_engine(db_url)
-
+    # Use shared engine from app.db.session
     logger.info("🏗️ Creating database schema from SQLModel metadata...")
     logger.info(f"   Tables to create: {len(SQLModel.metadata.tables)}")
 
-    try:
-        async with engine.begin() as conn:
-            # [CRITICAL] Ensure TimescaleDB extension exists
-            await conn.execute(text("CREATE EXTENSION IF NOT EXISTS timescaledb CASCADE;"))
-            await conn.run_sync(SQLModel.metadata.create_all)
-        logger.info("✅ Database schema created successfully!")
-    finally:
-        await engine.dispose()
+    async with engine.begin() as conn:
+        # [CRITICAL] Ensure TimescaleDB extension exists
+        await conn.execute(text("CREATE EXTENSION IF NOT EXISTS timescaledb CASCADE;"))
+        await conn.run_sync(SQLModel.metadata.create_all)
+    logger.info("✅ Database schema created successfully!")
 
 
 async def check_and_stamp_head() -> None:
     """Stamp alembic as head if tables exist but version is missing."""
-    db_url = str(settings.sqlalchemy_database_uri)
-    engine = create_async_engine(db_url)
+    # Use shared engine from app.db.session
+    async with engine.connect() as conn:
+        result = await conn.execute(
+            text("SELECT to_regclass('public.alembic_version')")
+        )
+        alembic_exists = result.scalar()
 
-    try:
-        async with engine.connect() as conn:
-            result = await conn.execute(
-                text("SELECT to_regclass('public.alembic_version')")
-            )
-            alembic_exists = result.scalar()
-
-            if not alembic_exists:
-                logger.info("📝 Stamping database as 'head' for Alembic tracking...")
-                subprocess.run(["alembic", "stamp", "head"], check=True)
-                logger.info("✅ Database stamped as HEAD.")
-    finally:
-        await engine.dispose()
+        if not alembic_exists:
+            logger.info("📝 Stamping database as 'head' for Alembic tracking...")
+            subprocess.run(["alembic", "stamp", "head"], check=True)
+            logger.info("✅ Database stamped as HEAD.")
 
 
 def run_alembic_upgrade() -> None:
@@ -147,16 +131,15 @@ def run_alembic_upgrade() -> None:
 
 async def ensure_extensions() -> None:
     """[CRITICAL] Ensure required database extensions exist."""
-    db_url = str(settings.sqlalchemy_database_uri)
-    engine = create_async_engine(db_url)
+    # Use shared engine from app.db.session
     try:
         async with engine.begin() as conn:
             await conn.execute(text("CREATE EXTENSION IF NOT EXISTS timescaledb CASCADE;"))
         logger.info("✅ Database extensions verified.")
     except Exception as e:
         logger.warning(f"⚠️ Could not create extensions (might require superuser): {e}")
-    finally:
-        await engine.dispose()
+    # finally:
+    #     await engine.dispose() # Do not dispose shared engine
 
 
 async def main() -> None:

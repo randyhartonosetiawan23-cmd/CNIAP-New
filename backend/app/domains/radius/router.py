@@ -17,12 +17,13 @@ from typing import Annotated, Any
 import structlog
 from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, status
 from pydantic import BaseModel, SecretStr
+from sqlalchemy import func
 from sqlmodel import distinct, select
 
 from app.api import deps
 from app.domains.identity.models.auth_types_model import Permission
 from app.domains.observability.services.audit_service import audit_service
-from app.domains.radius.models import RadAcct, RadCheck, RadiusProfile
+from app.domains.radius.models import RadAcct, RadCheck, RadiusProfile, RadUserGroup
 from app.domains.radius.schemas.nas import NasCreate, NasRead, NasUpdate
 from app.domains.radius.schemas.radius_user import (
     RadiusUserCreate,
@@ -498,6 +499,31 @@ async def get_radius_group(
 # =============================================================================
 # RADIUS USER MANAGEMENT
 # =============================================================================
+
+
+@router.get(
+    "/users/stats/distribution",
+    dependencies=[Depends(deps.PermissionChecker(Permission.RADIUS_READ))],
+)
+async def get_user_distribution(
+    session: deps.SessionDep,
+) -> list[dict[str, Any]]:
+    """
+    Get user distribution by group.
+    Returns: List of {name: groupname, users: count}
+    """
+    stmt = (
+        select(RadUserGroup.groupname, func.count().label("count"))
+        .group_by(RadUserGroup.groupname)
+        .order_by(func.count().desc())
+    )
+    result = await session.execute(stmt)
+    rows = result.all()
+
+    # If no groups, we might want to return Empty or Untagged?
+    # For now, just return what we have.
+    data = [{"name": r[0] or "Unassigned", "users": r[1]} for r in rows]
+    return data
 
 
 @router.get(

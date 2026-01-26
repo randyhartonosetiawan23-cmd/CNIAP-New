@@ -87,6 +87,65 @@ class RealtimeMetricsResponse(BaseModel):
 # =============================================================================
 
 
+@router.get("/devices")
+async def get_monitored_devices(
+    session: SessionDep,
+    _current_user: CurrentUserDep,
+) -> dict[str, Any]:
+    """
+    Get list of monitored devices with basic metrics info.
+
+    Returns: List of devices with IDs, names, and basic stats.
+    """
+    from sqlalchemy import func, select
+
+    from app.domains.observability.models.monitoring_model import MetricsAggregate
+    from app.domains.radius.models import Nas
+
+    # Get all devices that have metrics
+    stmt = (
+        select(
+            MetricsAggregate.device_id,
+            func.count(MetricsAggregate.id).label("sample_count"),
+            func.max(MetricsAggregate.period_start).label("last_update"),
+        )
+        .group_by(MetricsAggregate.device_id)
+        .order_by(MetricsAggregate.device_id)
+    )
+
+    result = await session.execute(stmt)
+    rows = result.all()
+
+    # Enrich with device info
+    device_ids = [r.device_id for r in rows]
+    if device_ids:
+        nas_stmt = select(Nas).where(Nas.id.in_(device_ids))  # type: ignore[union-attr]
+        nas_result = await session.execute(nas_stmt)
+        nas_map = {n.id: n for n in nas_result.scalars().all()}
+    else:
+        nas_map = {}
+
+    data = [
+        {
+            "device_id": r.device_id,
+            "device_name": (
+                nas_map.get(r.device_id, None) and nas_map[r.device_id].shortname
+            )
+            or f"Device-{r.device_id}",
+            "device_ip": (
+                nas_map.get(r.device_id, None) and str(nas_map[r.device_id].nasname)
+            )
+            or None,
+            "sample_count": r.sample_count,
+            "last_update": r.last_update,
+        }
+        for r in rows
+    ]
+
+    return {"status": "success", "count": len(data), "data": data}
+
+
+
 @router.get("/{device_id}/aggregates")
 async def get_metrics_aggregates(
     session: SessionDep,
@@ -223,10 +282,12 @@ async def get_top_bandwidth_devices(
     data = [
         {
             "device_id": r.device_id,
-            "device_name": nas_map.get(r.device_id, None)
-            and nas_map[r.device_id].shortname,
-            "device_ip": nas_map.get(r.device_id, None)
-            and str(nas_map[r.device_id].nasname),
+            "device_name": (
+                nas_map.get(r.device_id, None) and nas_map[r.device_id].shortname
+            ),
+            "device_ip": (
+                nas_map.get(r.device_id, None) and str(nas_map[r.device_id].nasname)
+            ),
             "total_bytes": r.total_bytes,
             "total_gb": round(r.total_bytes / (1024**3), 2) if r.total_bytes else 0,
             "peak_download_bps": r.peak_in,

@@ -1906,9 +1906,10 @@ def upgrade() -> None:
     op.create_index(op.f('ix_topology_links_source_nas_id'), 'topology_links', ['source_nas_id'], unique=False)
     op.create_index(op.f('ix_topology_links_status'), 'topology_links', ['status'], unique=False)
     op.create_index(op.f('ix_topology_links_target_nas_id'), 'topology_links', ['target_nas_id'], unique=False)
-    op.drop_table('flow_stats_5min')
-    op.drop_table('nasreload')
-    op.drop_table('flow_stats_1min')
+    # [SANITY CHECK] Removed hazardous drops that block clean builds
+    # op.drop_table('flow_stats_5min')
+    # op.drop_table('nasreload')
+    # op.drop_table('flow_stats_1min')
     # [HOTFIX] Column already exists in DB
     # op.add_column('nas', sa.Column('snmp_version', sa.Enum('V1', 'V2C', 'V3', name='snmpversion', native_enum=False), server_default='v2c', nullable=False))
     op.add_column('nas', sa.Column('snmp_port', sa.Integer(), nullable=False))

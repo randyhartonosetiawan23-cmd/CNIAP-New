@@ -44,7 +44,7 @@ async def process_ztp_event(message: IncomingMessage) -> None:
             from app.domains.automation.services.nornir_service import (
                 get_nornir_service,
             )
-            from app.domains.hotspot.models.hotspot_models import (
+            from app.domains.identity.models import (
                 AuthEvent,
                 AuthEventType,
             )
@@ -96,7 +96,9 @@ async def start_ztp_listener() -> None:
     retry_delay = 5
     while True:
         try:
-            connection = await connect_robust(settings.rabbitmq_url)
+            from app.core.rabbitmq import get_rabbitmq_ssl_context
+            ssl_context = get_rabbitmq_ssl_context()
+            connection = await connect_robust(settings.rabbitmq_url, ssl_context=ssl_context)
 
             async with connection:
                 channel = await connection.channel()

@@ -1,9 +1,14 @@
 """
-Reporting API Router
+Reporting API - Campus NMS vNext
+[DOMAIN] Network Analytics
+[LAYER] API Router
+[STATUS] Standardized (2026-01-25)
+
 Purpose: Generate and download system reports (PDF/CSV).
 """
 
 from app.api import deps
+from app.core.responses import StandardJSONResponse
 from app.domains.analytics.schemas.report_schema import ReportRequest
 from app.domains.analytics.services.report_service import report_service
 from fastapi import APIRouter, HTTPException, Response
@@ -52,34 +57,36 @@ async def generate_report(
 
 
 @router.get("/types")
-async def get_report_types() -> list[dict]:
+async def get_report_types() -> StandardJSONResponse:
     """
     Get available report types for the UI selector.
     """
-    return [
-        {
-            "id": "usage",
-            "name": "User Usage Report",
-            "description": "Bandwidth and session usage per user",
-        },
-        {
-            "id": "sla",
-            "name": "SLA & Uptime Report",
-            "description": "System availability and performance metrics",
-        },
-        {
-            "id": "security",
-            "name": "Security Threat Report",
-            "description": "Blocked attacks, anomalies, and failed logins",
-        },
-        {
-            "id": "voucher",
-            "name": "Voucher Usage Report",
-            "description": "Voucher activation and consumption stats",
-        },
-        {
-            "id": "capacity",
-            "name": "Network Capacity Report",
-            "description": "Peak usage and trend analysis",
-        },
-    ]
+    return StandardJSONResponse(
+        content=[
+            {
+                "id": "usage",
+                "name": "User Usage Report",
+                "description": "Bandwidth and session usage per user",
+            },
+            {
+                "id": "sla",
+                "name": "SLA & Uptime Report",
+                "description": "System availability and performance metrics",
+            },
+            {
+                "id": "security",
+                "name": "Security Threat Report",
+                "description": "Blocked attacks, anomalies, and failed logins",
+            },
+            {
+                "id": "voucher",
+                "name": "Voucher Usage Report",
+                "description": "Voucher activation and consumption stats",
+            },
+            {
+                "id": "capacity",
+                "name": "Network Capacity Report",
+                "description": "Peak usage and trend analysis",
+            },
+        ]
+    )

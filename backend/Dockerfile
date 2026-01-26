@@ -45,9 +45,9 @@ COPY app/__init__.py ./app/__init__.py
 # [Build] Install dependencies based on environment
 ARG INSTALL_DEV=false
 RUN if [ "$INSTALL_DEV" = "true" ] ; then \
-    uv sync --frozen --extra dev --extra analytics ; \
+    uv sync --extra dev --extra analytics ; \
     else \
-    uv sync --frozen --no-dev --extra analytics ; \
+    uv sync --no-dev --extra analytics ; \
     fi
 
 # ==============================================================================
@@ -114,10 +114,10 @@ ENTRYPOINT ["/usr/bin/tini", "--"]
 # - timeout: 120s for long-running requests
 # - graceful-timeout: 30s for graceful shutdown
 CMD ["gunicorn", "app.main:app", \
-     "--workers", "4", \
-     "--worker-class", "uvicorn.workers.UvicornWorker", \
-     "--bind", "0.0.0.0:8000", \
-     "--timeout", "120", \
-     "--graceful-timeout", "30", \
-     "--access-logfile", "-", \
-     "--error-logfile", "-"]
+    "--workers", "4", \
+    "--worker-class", "uvicorn.workers.UvicornWorker", \
+    "--bind", "0.0.0.0:8000", \
+    "--timeout", "120", \
+    "--graceful-timeout", "30", \
+    "--access-logfile", "-", \
+    "--error-logfile", "-"]

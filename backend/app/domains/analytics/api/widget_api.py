@@ -1,10 +1,14 @@
 """
-Widget API Router
+Widget API - Campus NMS vNext
+[DOMAIN] Network Analytics
+[LAYER] API Router
+[STATUS] Standardized (2026-01-25)
+
 Purpose: Serve widget definitions and layouts to the frontend.
 """
 
 from app.api import deps
-from app.domains.analytics.schemas.widget_schema import WidgetDefinition
+from app.core.responses import StandardJSONResponse
 from app.domains.analytics.services.widget_registry import (
     widget_registry,
 )
@@ -14,20 +18,20 @@ router = APIRouter(tags=["Widgets"])
 
 
 @router.get("/registry")
-async def get_widget_registry() -> list[WidgetDefinition]:
+async def get_widget_registry() -> StandardJSONResponse:
     """
     Get all available widgets in the system.
     Frontend uses this to populate the 'Add Widget' drawer.
     """
-    return widget_registry.list_widgets()
+    return StandardJSONResponse(content=widget_registry.list_widgets())
 
 
 @router.get("/defaults")
-async def get_default_layout() -> list[dict]:
+async def get_default_layout() -> StandardJSONResponse:
     """
     Get the default dashboard layout for a new user.
     """
-    return widget_registry.get_defaults_for_dashboard()
+    return StandardJSONResponse(content=widget_registry.get_defaults_for_dashboard())
 
 
 @router.post("/{widget_id}/data")
@@ -35,7 +39,7 @@ async def get_widget_data(
     widget_id: str,
     session: deps.SessionDep,
     current_user: deps.CurrentUserDep,
-) -> dict:
+) -> StandardJSONResponse:
     """
     Resolve data for a specific widget.
     Delegates to WidgetDataResolver.
@@ -55,7 +59,7 @@ async def get_widget_data(
         transform_rules=widget_def.transform_rules,
     )
 
-    return {"data": data}
+    return StandardJSONResponse(content=data)
 
 
 @router.post("/{widget_id}/actions/{action_id}")
@@ -65,7 +69,7 @@ async def execute_widget_action(
     params: dict,
     session: deps.SessionDep,
     current_user: deps.CurrentUserDep,
-) -> dict:
+) -> StandardJSONResponse:
     """
     Execute an action trigger by a widget.
     Example: Zabbix Host Enable/Disable, User Disconnect.
@@ -87,4 +91,4 @@ async def execute_widget_action(
     if not success:
         raise HTTPException(status_code=400, detail="Action execution failed")
 
-    return {"status": "success", "action": action_id}
+    return StandardJSONResponse(content={"action": action_id})

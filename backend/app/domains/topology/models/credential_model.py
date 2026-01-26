@@ -3,9 +3,12 @@ from datetime import UTC, datetime
 from sqlalchemy import Column, DateTime, Text, func
 from sqlmodel import Field, SQLModel
 
+from app.core.datetime_utils import utcnow
+from app.security.encryption import EncryptedString
 
-def utcnow() -> datetime:
-    return datetime.now(UTC)
+
+
+# Models etc.
 
 
 class DeviceCredential(SQLModel, table=True):
@@ -28,9 +31,15 @@ class DeviceCredential(SQLModel, table=True):
     # Authentication (Encrypted in DB ideally, simplified here for SQLModel)
     # In a real app, use backend logic to encrypt/decrypt these fields before/after DB.
     username: str | None = Field(default=None, max_length=100)
-    password_enc: str | None = Field(default=None, description="Encrypted Password")
+    password_enc: str | None = Field(
+        default=None,
+        sa_column=Column(EncryptedString(255)),
+        description="Encrypted Password",
+    )
     private_key_enc: str | None = Field(
-        default=None, sa_column=Column(Text), description="Encrypted Private Key"
+        default=None,
+        sa_column=Column(EncryptedString),
+        description="Encrypted Private Key",
     )
 
     # Connection
@@ -42,13 +51,19 @@ class DeviceCredential(SQLModel, table=True):
         default="authPriv", description="noAuthNoPriv, authNoPriv, authPriv"
     )
     auth_protocol: str | None = Field(default="SHA256")
-    auth_password_enc: str | None = Field(default=None)
+    auth_password_enc: str | None = Field(
+        default=None, sa_column=Column(EncryptedString(255))
+    )
     priv_protocol: str | None = Field(default="AES256")
-    priv_password_enc: str | None = Field(default=None)
+    priv_password_enc: str | None = Field(
+        default=None, sa_column=Column(EncryptedString(255))
+    )
 
     # API Specifics
     api_key: str | None = Field(default=None, max_length=255)
-    api_secret_enc: str | None = Field(default=None)
+    api_secret_enc: str | None = Field(
+        default=None, sa_column=Column(EncryptedString(255))
+    )
 
     # Meta
     is_active: bool = Field(default=True)

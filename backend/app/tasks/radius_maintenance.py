@@ -42,7 +42,7 @@ async def cleanup_ghost_sessions_task() -> dict[str, int]:
     async with get_async_session() as session:
         # 1. Close sessions older than 24h (Hard Limit)
         query = select(RadAcct).where(
-            RadAcct.acctstoptime is None, RadAcct.acctstarttime < cutoff_stale
+            RadAcct.acctstoptime == None, RadAcct.acctstarttime < cutoff_stale
         )
         stale_sessions = (await session.execute(query)).scalars().all()
 
@@ -62,11 +62,15 @@ async def cleanup_ghost_sessions_task() -> dict[str, int]:
             # (acctupdatetime IS NULL AND acctstarttime < cutoff_orphaned))
             # AND acctstoptime IS NULL
             query_orphaned = select(RadAcct).where(
-                RadAcct.acctstoptime is None,
-                (RadAcct.acctupdatetime is not None)
-                & (RadAcct.acctupdatetime < cutoff_orphaned)
-                | (RadAcct.acctupdatetime is None)
-                & (RadAcct.acctstarttime < cutoff_orphaned),
+                RadAcct.acctstoptime == None,
+                (
+                    (RadAcct.acctupdatetime != None)
+                    & (RadAcct.acctupdatetime < cutoff_orphaned)
+                )
+                | (
+                    (RadAcct.acctupdatetime == None)
+                    & (RadAcct.acctstarttime < cutoff_orphaned)
+                ),
             )
             orphaned_sessions = (await session.execute(query_orphaned)).scalars().all()
 

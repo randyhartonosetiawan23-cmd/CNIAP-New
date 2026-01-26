@@ -60,30 +60,51 @@ class ActionExecutor:
 
         elif action.action_type == ActionType.AUTO_BLOCK:
             # [SECURITY] Firewall integration via Go Engine XDP service
-            # XDP (eXpress Data Path) provides kernel-level packet filtering
             # Integration: FastAPI -> RabbitMQ -> Go Engine -> eBPF/XDP
-            #
-            # NOTE: Full implementation available via:
-            #   from app.core.messaging import send_to_go_engine
-            #   await send_to_go_engine(queue="go.xdp.block", message=XDPBlockRequest(...))
-            #
-            # Current status: Notification-only mode (block command logged but not enforced)
-            # To enable enforcement, configure GO_ENGINE_XDP_ENABLED=true
-            logger.warning(
-                "action.firewall_block_requested",
-                command=action.command,
-                description=action.description,
-                note="XDP enforcement pending GO_ENGINE_XDP_ENABLED configuration",
+            
+            # Check global toggle (Safe Rollout)
+            if not settings.go_engine_xdp_enabled:
+                 logger.warning(
+                    "action.firewall_block_skipped",
+                    command=action.command,
+                    note="Feature disabled via GO_ENGINE_XDP_ENABLED",
+                )
+                 return True
+
+            from app.domains.security.services.xdp_service import xdp_service, BlockReason
+
+            # Extract IP from description or command (Simulated for this context)
+            # In real flow, IP should be in action metadata.
+            # Assuming action.affected_entity holds the IP. 
+            target_ip = action.affected_entity 
+            if not target_ip:
+                 logger.error("action.block_failed", error="No IP in action.affected_entity")
+                 return False
+
+            # Execute Block
+            response = await xdp_service.block_ip(
+                ip_address=target_ip,
+                reason=BlockReason.ANOMALY_DETECTED,
+                correlation_id=f"auto-block-{action.id}"
             )
 
-            await notification_service.create_notification(
-                session=session,
-                title="Firewall Block Applied",
-                message=f"Automated block executed: {action.description}",
-                type=NotificationType.WARNING,
-                link="/dashboard/network/firewall",
-            )
-            return True
+            if response.success:
+                logger.info(
+                    "action.firewall_block_applied",
+                    ip=target_ip,
+                    correlation_id=response.correlation_id
+                )
+                await notification_service.create_notification(
+                    session=session,
+                    title="Firewall Block Applied",
+                    message=f"Automated block executed for {target_ip}. Reason: {action.description}",
+                    type=NotificationType.WARNING,
+                    link="/dashboard/network/firewall",
+                )
+                return True
+            else:
+                 logger.error("action.firewall_block_failed", result=response.result)
+                 return False
 
         elif action.action_type == ActionType.AUTO_THROTTLE:
             logger.warning("action.mock_throttle", desc=action.description)

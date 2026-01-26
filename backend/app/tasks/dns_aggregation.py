@@ -47,7 +47,7 @@ async def aggregate_dns_logs_hourly() -> dict:
 
         try:
             # Aggregate query: GROUP BY domain
-            result = await session.exec(
+            result = await session.execute(
                 text(
                     """
                     INSERT INTO traffic_dns_hourly (hour, domain, category, hit_count, unique_clients)
@@ -100,7 +100,7 @@ async def cleanup_old_dns_logs(days: int = 7) -> dict:
         cutoff = datetime.now(UTC) - timedelta(days=days)
 
         try:
-            result = await session.exec(
+            result = await session.execute(
                 text(
                     """
                     DELETE FROM traffic_dns_logs

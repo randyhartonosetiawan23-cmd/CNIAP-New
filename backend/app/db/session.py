@@ -17,6 +17,7 @@
 
 from __future__ import annotations
 
+import ssl
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from typing import TYPE_CHECKING, Any
@@ -117,23 +118,35 @@ connect_args: dict[str, Any] = {
 
 # [SECURITY] Add SSL/TLS parameters if configured
 if settings.POSTGRES_SSL_MODE != "disable":
-    # [OWASP A02] Enforce SSL/TLS encryption
-    connect_args["ssl"] = True
+    # [OWASP A02] Create proper SSL Context for asyncpg
+    # asyncpg does NOT accept 'ssl_ca', 'ssl_cert', etc. as direct kwargs.
+    # It requires an ssl.SSLContext object passed purely as 'ssl'.
 
-    # [SECURITY] SSL certificate paths (if provided)
     if settings.DB_SSL_ROOT_CERT:
-        connect_args["ssl_ca"] = settings.DB_SSL_ROOT_CERT
-
-    if settings.DB_SSL_CERT:
-        connect_args["ssl_cert"] = settings.DB_SSL_CERT
-
-    if settings.DB_SSL_KEY:
-        connect_args["ssl_key"] = settings.DB_SSL_KEY
+        # Custom CA Trust (e.g. self-signed)
+        ssl_context = ssl.create_default_context(
+            purpose=ssl.Purpose.SERVER_AUTH,
+            cafile=settings.DB_SSL_ROOT_CERT
+        )
+        # [SECURITY] Docker DNS/IP often mismatch in dev/internal networks
+        # We verify the CA, but relax hostname check to allow 'db' vs 'localhost' aliases
+        ssl_context.check_hostname = False
+        if settings.DB_SSL_CERT and settings.DB_SSL_KEY:
+            ssl_context.load_cert_chain(
+                certfile=settings.DB_SSL_CERT,
+                keyfile=settings.DB_SSL_KEY
+            )
+        connect_args["ssl"] = ssl_context
+    else:
+        # Standard System Trust (e.g. RDS, generic public certs)
+        # True = ssl.create_default_context()
+        connect_args["ssl"] = True
 
     logger.info(
         "database.ssl.enabled",
         ssl_mode=settings.POSTGRES_SSL_MODE,
         ssl_cert_configured=bool(settings.DB_SSL_CERT),
+        ssl_root_cert=settings.DB_SSL_ROOT_CERT,
     )
 
 # ==============================================================================

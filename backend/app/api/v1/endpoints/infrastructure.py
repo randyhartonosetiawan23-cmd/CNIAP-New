@@ -1,16 +1,10 @@
 """
-Infrastructure Status API - Single Pane of Glass.
+Infrastructure Status API - Campus NMS vNext
+[DOMAIN] Systems Infrastructure
+[LAYER] API Controller
+[STATUS] Standardized (2026-01-25)
 
-[OWASP A09] Full audit logging on infrastructure access.
-[ZERO TRUST] Permission-based access control on all endpoints.
-
-Provides unified view of all backend infrastructure:
-- PostgreSQL/TimescaleDB
-- Redis Cache
-- RabbitMQ Message Broker
-- Go Engine
-- Rust Engine
-- Zabbix Monitoring
+Purpose: Provide unified 'Single Pane of Glass' view of all backend infrastructure.
 """
 
 from datetime import UTC, datetime
@@ -21,6 +15,7 @@ from pydantic import BaseModel, Field
 from structlog import get_logger
 
 from app.api.deps import CurrentUserDep
+from app.core.responses import StandardJSONResponse
 from app.domains.identity.models.auth_types_model import Permission
 
 logger = get_logger("api.infrastructure")
@@ -323,7 +318,7 @@ async def check_zabbix_status() -> ServiceStatus:
 async def get_infrastructure_status(
     current_user: CurrentUserDep,
     _: None = require_permission(Permission.INFRA_READ.value),
-) -> InfrastructureOverview:
+) -> StandardJSONResponse:
     """
     Get unified status of all infrastructure services.
 
@@ -364,20 +359,21 @@ async def get_infrastructure_status(
     else:
         overall = "unhealthy"
 
-    return InfrastructureOverview(
+    data = InfrastructureOverview(
         overall=overall,
         services=services,
         timestamp=datetime.now(UTC).isoformat(),
         total_healthy=healthy_count,
         total_services=total,
     )
+    return StandardJSONResponse(content=data)
 
 
 @router.get("/redis")
 async def get_redis_info(
     current_user: CurrentUserDep,
     _: None = require_permission(Permission.INFRA_READ.value),
-) -> RedisInfo:
+) -> StandardJSONResponse:
     """
     Get detailed Redis server information.
 
@@ -430,7 +426,7 @@ async def get_redis_info(
 async def get_rabbitmq_info(
     current_user: CurrentUserDep,
     _: None = require_permission(Permission.INFRA_READ.value),
-) -> RabbitMQInfo:
+) -> StandardJSONResponse:
     """
     Get detailed RabbitMQ server information.
 

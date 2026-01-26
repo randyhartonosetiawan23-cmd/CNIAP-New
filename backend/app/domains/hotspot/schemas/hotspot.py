@@ -26,19 +26,7 @@ class OAuthProvider(str, Enum):
     GITHUB = "github"
 
 
-class AuthEventType(str, Enum):
-    """Types of authentication events for audit."""
-
-    LOGIN_SUCCESS = "login_success"
-    LOGIN_FAILED = "login_failed"
-    LOGOUT = "logout"
-    SESSION_EXPIRED = "session_expired"
-    DEVICE_REGISTERED = "device_registered"
-    DEVICE_REMOVED = "device_removed"
-    OAUTH_LINKED = "oauth_linked"
-    OAUTH_UNLINKED = "oauth_unlinked"
-    MAC_CACHED = "mac_cached"
-    CAPTIVE_BYPASS = "captive_bypass"
+from app.domains.identity.models.auth_event import AuthEventType
 
 
 class DeviceStatus(str, Enum):

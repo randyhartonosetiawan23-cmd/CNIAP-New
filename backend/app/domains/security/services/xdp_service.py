@@ -199,8 +199,8 @@ class XDPService:
             ...     "192.168.1.100",
             ...     reason=BlockReason.BRUTE_FORCE,
             ... )
-            >>> if response.success:
-            ...     print(f"Blocked {response.ip_address}")
+             # Log the block action
+            logger.info("xdp.blocked_ip", ip_address=response.ip_address)
 
         """
         # [ZERO TRUST] Validate input

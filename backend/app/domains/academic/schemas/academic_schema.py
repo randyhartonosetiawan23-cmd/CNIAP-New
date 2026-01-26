@@ -1,11 +1,11 @@
 from datetime import datetime
 from uuid import UUID
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class AcademicYearBase(BaseModel):
-    name: str  # 2025/2026
+    academic_year: str = Field(..., description="e.g. 2026/2027")
     start_date: datetime
     end_date: datetime
 

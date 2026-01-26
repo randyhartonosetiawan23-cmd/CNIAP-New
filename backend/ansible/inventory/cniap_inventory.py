@@ -77,6 +77,7 @@ def build_inventory() -> dict[str, Any]:
         # Add hostvars
         inventory["_meta"]["hostvars"][hostname] = {
             "ansible_host": ip,
+            "ansible_port": device.get("extra_data", {}).get("ssh_port", 22),
             "ansible_network_os": map_vendor_to_network_os(vendor),
             "cniap_id": device.get("id"),
             "cniap_vendor": vendor,

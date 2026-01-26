@@ -15,6 +15,7 @@ from enum import Enum
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field, field_validator
+from app.core.validators import validate_ip
 
 # ==============================================================================
 # Go Engine Messages
@@ -48,13 +49,9 @@ class CoARequest(BaseModel):
     @classmethod
     def validate_ip(cls, v: str) -> str:
         """[SECURITY] Validate IP address format."""
-        import ipaddress
-
-        try:
-            ipaddress.ip_address(v)
-        except ValueError as exc:
+        if not validate_ip(v):
             msg = f"Invalid IP address: {v}"
-            raise ValueError(msg) from exc
+            raise ValueError(msg)
         return v
 
 

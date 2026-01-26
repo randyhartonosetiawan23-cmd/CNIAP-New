@@ -225,6 +225,16 @@ class UserPublic(UserBase):
     created_at: datetime
     updated_at: datetime | None = None
 
+    # [SECURITY] Password Rotation Flags
+    require_password_change: bool = Field(
+        default=False,
+        description="True if user must change password on next login.",
+    )
+    must_rotate_password: bool = Field(
+        default=False,
+        description="True if password rotation policy requires change.",
+    )
+
     model_config = ConfigDict(from_attributes=True)
 
 

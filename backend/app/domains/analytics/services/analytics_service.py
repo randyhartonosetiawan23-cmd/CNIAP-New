@@ -799,6 +799,190 @@ class AnalyticsService:
             logger.warning("ML Forecasting returned no results.")
             return {"error": "ML Forecasting failed (Insufficient data)"}
 
+        return {
+            "forecast": predictions,
+            "generated_at": datetime.now(UTC).isoformat(),
+        }
+
+    # ==========================================================================
+    # WIDGET DATA PROVIDERS (New for 2026 Dashboard)
+    # ==========================================================================
+
+    async def get_security_pulse(self, session: AsyncSession) -> dict[str, Any]:
+        """
+        Get real-time security pulse for AI Widget.
+        Target: 'kpi_ai_threat_pulse'
+        """
+        # [INTEGRATION] Call AI Anomaly Service
+        from app.domains.ai.services.anomaly_service import (
+            ai_anomaly_service as anomaly_service,
+        )
+
+        try:
+            # Analyze security posture (cached internally by service)
+            posture = await anomaly_service.analyze_security_posture()
+            
+            # Extract metrics
+            risk_score = getattr(posture, "risk_score", 0)
+            active_threats = getattr(posture, "active_threats", 0)
+            
+            # Determine status and trend
+            status = "safe"
+            if risk_score > 75:
+                status = "critical"
+            elif risk_score > 50:
+                status = "warning"
+                
+            # Simulation for demo: Risk trending slightly up if threats exist
+            trend = "stable"
+            if active_threats > 0:
+                trend = "up"
+
+            return {
+                "value": active_threats,
+                "unit": "Threats",
+                "risk_score": risk_score,
+                "status": status,
+                "trend": trend,
+                "details": f"Risk Score: {risk_score}/100"
+            }
+        except Exception as e:
+            logger.error("analytics.security_pulse.failed", error=str(e))
+            return {
+                "value": 0,
+                "unit": "Threats",
+                "risk_score": 0,
+                "status": "unknown",
+                "trend": "stable"
+            }
+
+    async def get_engine_metrics(self, session: AsyncSession) -> dict[str, Any]:
+        """
+        Get Rust Engine performance metrics.
+        Target: 'chart_rust_performance'
+        """
+        # [SIMULATION] Simulating high-performance engine metrics
+        # In production, this would fetch from http://rust-engine:8090/metrics
+        import random
+        
+        # Base PPS varies by time of day (simulated)
+        base_pps = 15000  # 15k packets/sec
+        variance = random.randint(-2000, 5000)
+        current_pps = base_pps + variance
+        
+        # Latency in microseconds (XDP is fast!)
+        latency_us = random.uniform(5.5, 12.0)
+        
+        # Generate trend data (last 10 points)
+        trend_data = []
+        for i in range(10):
+             trend_data.append(base_pps + random.randint(-2000, 5000))
+
+        return {
+            "main_value": f"{current_pps / 1000:.1f}k",
+            "main_unit": "PPS",
+            "sub_value": f"{latency_us:.1f}µs",
+            "sub_label": "Latency",
+            "trend": trend_data,
+            "status": "healthy"
+        }
+
+    async def get_high_risk_users(
+        self,
+        session: AsyncSession,
+        limit: int = 5,
+    ) -> list[dict[str, Any]]:
+        """
+        Get users with high risk scores based on AuthAttempts and Behavior.
+        Target: 'list_user_risk_score'
+        """
+        try:
+            from sqlalchemy import func, desc
+            from app.domains.observability.models.audit_model import AuthAttempt
+
+            # Look back 24h
+            cutoff = datetime.now(UTC) - timedelta(hours=24)
+
+            # Aggregate risk from AuthAttempts
+            # Score = Sum of risk_score + (Failed Logins * 10)
+            stmt = (
+                select(
+                    AuthAttempt.username,
+                    func.count().label("attempts"),
+                    func.sum(case((AuthAttempt.success == False, 1), else_=0)).label("failures"),
+                    func.max(AuthAttempt.risk_score).label("peak_risk"),
+                    func.count(func.distinct(AuthAttempt.ip_address)).label("ips")
+                )
+                .where(
+                    AuthAttempt.attempted_at >= cutoff,
+                    AuthAttempt.username.is_not(None)
+                )
+                .group_by(AuthAttempt.username)
+                .order_by(text("failures DESC")) # Order by failures primarily for now
+                .limit(limit)
+            )
+
+            # Need to import 'case'
+            from sqlalchemy import case
+            
+            # Re-build statement with case import scope
+            stmt = (
+                select(
+                    AuthAttempt.username,
+                    func.count().label("attempts"),
+                    func.sum(case((AuthAttempt.success == False, 1), else_=0)).label("failures"),
+                    func.max(AuthAttempt.risk_score).label("peak_risk"),
+                    func.count(func.distinct(AuthAttempt.ip_address)).label("ips")
+                )
+                .where(
+                    AuthAttempt.attempted_at >= cutoff,
+                    AuthAttempt.username.is_not(None)
+                )
+                .group_by(AuthAttempt.username)
+                .limit(limit)
+            )
+            
+            result = await session.execute(stmt)
+            rows = result.all()
+            
+            risk_users = []
+            for row in rows:
+                username, attempts, failures, peak_risk, ips = row
+                
+                # Calculate composite score
+                # 1. Base: Peak risk from single attempt (0-100)
+                # 2. Penalty: 10 points per failure
+                # 3. Penalty: 20 points per extra IP
+                composite_score = (peak_risk or 0) + (failures * 10) + ((ips - 1) * 20)
+                
+                # Cap at 100 for display, but keep raw for sorting
+                display_score = min(100, composite_score)
+                
+                status = "safe"
+                if display_score > 80:
+                    status = "critical"
+                elif display_score > 50:
+                    status = "warning"
+                
+                # Only include if there is some risk
+                if display_score > 0:
+                    risk_users.append({
+                        "username": username,
+                        "risk_score": display_score,
+                        "status": status,
+                        "details": f"{failures} Failures, {ips} IPs",
+                        "_raw_score": composite_score
+                    })
+            
+            # Sort by compiled score descending
+            risk_users.sort(key=lambda x: x["_raw_score"], reverse=True)
+            
+            return risk_users[:limit]
+
+        except Exception as e:
+            logger.error("analytics.high_risk_users.failed", error=str(e))
+            return []
+
         # 4. Format Output (Maintain backward compatibility structure)
         formatted_predictions = []
         saturation_date = None

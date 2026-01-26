@@ -411,6 +411,33 @@ async def get_auth_stats_widget(
         return {"status": "success", "data": {}}
 
 
+@router.get("/data/resource-trends", summary="Resource Trends Widget")
+async def get_resource_trends(
+    session: SessionDep,
+) -> dict[str, Any]:
+    """
+    Get global resource trends (CPU/Memory).
+    [PERF] Cached for 60 seconds.
+    """
+    try:
+        from app.core.cache import cache
+        from app.domains.analytics.services.widget_data_service import (
+            widget_data_service,
+        )
+
+        cache_key = "dashboard:resource_trends_final"
+        cached_data = await cache.get(cache_key)
+        if cached_data:
+            return {"status": "success", "data": cached_data}
+
+        data = await widget_data_service.get_global_resource_trends(session)
+        await cache.set(cache_key, data, ttl=60)
+        return {"status": "success", "data": data}
+    except Exception as e:
+        logger.exception("dashboard.resource_trends.failed", error=str(e))
+        return {"status": "success", "data": {"cpu": [], "memory": []}}
+
+
 @router.get("/data/traffic", summary="Traffic Series Widget")
 async def get_traffic_widget(
     session: SessionDep,
@@ -435,5 +462,6 @@ async def get_traffic_widget(
 
         await cache.set(cache_key, result, ttl=60)
         return {"status": "success", "data": result}
-    except Exception:
+    except Exception as e:
+        logger.exception("dashboard.traffic_widget.failed", error=str(e))
         return {"status": "success", "data": {}}

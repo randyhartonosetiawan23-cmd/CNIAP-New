@@ -4,9 +4,10 @@ from typing import Any, ClassVar
 
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlmodel import select
+from sqlmodel import func, select
 from structlog import get_logger
 
+from app.domains.identity.models.role_model import AdminRole
 from app.domains.identity.models.user_model import AdminUser
 from app.domains.identity.schemas.user_schema import UserCreate, UserUpdate
 from app.security.manager import get_password_hash
@@ -34,6 +35,65 @@ class UserService(CRUDBase[AdminUser, UserCreate, UserUpdate]):
         "mfa_secret",  # [ZERO TRUST] Do not update secret via generic update
         "token_version",  # [ZERO TRUST] Internal versioning
     }
+
+    async def _check_last_superuser_integrity(
+        self,
+        session: AsyncSession,
+        *,
+        target_user_id: int,
+        is_removal: bool = False,
+        new_active_status: bool | None = None,
+        new_role: str | None = None,
+    ) -> None:
+        """
+        [PROTECTION] Ensure we don't end up with ZERO active Super Admins.
+
+        Rules:
+        - If the target user is currently a Super Admin:
+            - If we are REMOVING them: check if they are the ONLY one.
+            - If we are DEACTIVATING them: check if they are the ONLY active one.
+            - If we are CHANGING ROLE: check if they are the ONLY one.
+        """
+        # 1. Get current state of the user
+        user = await session.get(AdminUser, target_user_id)
+        if not user or user.admin_role != AdminRole.SUPER_ADMIN:
+            # If not a super admin, no risk of exhausting super admins
+            return
+
+        # 2. Count current active super admins
+        stmt = select(func.count()).select_from(AdminUser).where(
+            AdminUser.admin_role == AdminRole.SUPER_ADMIN,
+            AdminUser.is_active == True,
+            AdminUser.is_deleted == False
+        )
+        res = await session.execute(stmt)
+        active_super_count = res.scalar() or 0
+
+        # 3. Evaluate risk
+        is_violating = False
+        reason = ""
+
+        if is_removal:
+            if active_super_count <= 1:
+                is_violating = True
+                reason = "Cannot delete the last active Super Administrator."
+        else:
+            # We are updating
+            if new_active_status is False and active_super_count <= 1:
+                is_violating = True
+                reason = "Cannot deactivate the last active Super Administrator."
+            elif new_role and new_role != AdminRole.SUPER_ADMIN and active_super_count <= 1:
+                is_violating = True
+                reason = "Cannot demote the last active Super Administrator."
+
+        if is_violating:
+            logger.error(
+                "user.lockout_prevention.triggered",
+                user_id=target_user_id,
+                reason=reason,
+                active_super_count=active_super_count
+            )
+            raise ValueError(reason)
 
     async def get_by_username(
         self,
@@ -206,6 +266,15 @@ class UserService(CRUDBase[AdminUser, UserCreate, UserUpdate]):
                 updated_by=updated_by,
             )
 
+        # [PROTECTION] Prevent Administrative Lockout
+        if "is_active" in data or "admin_role" in data:
+            await self._check_last_superuser_integrity(
+                session,
+                target_user_id=db_obj.id,
+                new_active_status=data.get("is_active"),
+                new_role=data.get("admin_role")
+            )
+
         # Protect specific fields from mass-assignment
         for field in list(data.keys()):
             if field in self.PROTECTED_UPDATE_FIELDS:
@@ -341,6 +410,17 @@ class UserService(CRUDBase[AdminUser, UserCreate, UserUpdate]):
         await session.commit()
         await session.refresh(db_obj)
         return db_obj
+
+    async def remove(
+        self, session: AsyncSession, *, id: Any, hard_delete: bool = False
+    ) -> AdminUser | None:
+        """
+        Delete record with lockout protection.
+        """
+        # [PROTECTION] Prevent Administrative Lockout
+        await self._check_last_superuser_integrity(session, target_user_id=id, is_removal=True)
+
+        return await super().remove(session, id=id, hard_delete=hard_delete)
 
 
 user_service = UserService(AdminUser)

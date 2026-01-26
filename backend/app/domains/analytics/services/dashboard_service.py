@@ -456,22 +456,27 @@ class DashboardService:
 
     def _get_default_widgets(self) -> list[dict[str, Any]]:
         """Get default widget configuration for new dashboards."""
-        # Return a minimal set of default widgets
-        default_widgets = []
-        for idx, w in enumerate(widget_registry.list_widgets()[:4]):  # First 4 widgets
-            default_widgets.append(
-                {
-                    "id": f"default-{w.id}",
-                    "type": w.type,
-                    "title": w.title,
-                    "x": (idx % 2) * 6,  # 2 columns
-                    "y": (idx // 2) * 4,  # 2 rows
-                    "w": w.visual_config.grid_w,
-                    "h": w.visual_config.grid_h,
+        # [2026 UPDATE] Use the new optimized layout from registry
+        layout = widget_registry.get_defaults_for_dashboard()
+        
+        # Enriched widgets with definition data
+        widgets = []
+        for item in layout:
+            w_def = widget_registry.get_widget(item["widget_id"])
+            if w_def:
+                widgets.append({
+                    "id": f"default-{w_def.id}",
+                    "type": w_def.type,
+                    "title": w_def.title,
+                    "x": item["x"],
+                    "y": item["y"],
+                    "w": item["w"],
+                    "h": item["h"],
                     "config": {},
-                }
-            )
-        return default_widgets
+                    # [FRONTEND HINT] Allow frontend to map this back to definition
+                    "widget_def_id": w_def.id 
+                })
+        return widgets
 
     # =========================================================================
     # HELPERS

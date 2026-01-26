@@ -296,11 +296,32 @@ async def run_migrations_online() -> None:
     configuration["sqlalchemy.url"] = str(settings.sqlalchemy_database_uri)
 
     # [PERF] Add statement timeout for safety (prevent hanging migrations)
-    configuration["connect_args"] = {
+    connect_args = {
         "server_settings": {
             "statement_timeout": "300000",  # 5 minutes max per statement
         }
     }
+
+    # [SECURITY] Inject SSL Context if configured (Sync with session.py)
+    if settings.POSTGRES_SSL_MODE != "disable":
+        import ssl
+        if settings.DB_SSL_ROOT_CERT:
+             ssl_context = ssl.create_default_context(
+                 purpose=ssl.Purpose.SERVER_AUTH,
+                 cafile=settings.DB_SSL_ROOT_CERT
+             )
+             # [SECURITY] Disable hostname check for dev aliases (critical for Docker)
+             ssl_context.check_hostname = False
+             if settings.DB_SSL_CERT and settings.DB_SSL_KEY:
+                 ssl_context.load_cert_chain(
+                     certfile=settings.DB_SSL_CERT,
+                     keyfile=settings.DB_SSL_KEY
+                 )
+             connect_args["ssl"] = ssl_context
+        else:
+             connect_args["ssl"] = True
+
+    configuration["connect_args"] = connect_args
 
     try:
         # [SECURITY] Create async engine dengan NullPool

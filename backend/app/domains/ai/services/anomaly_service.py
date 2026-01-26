@@ -37,7 +37,6 @@ import httpx
 from sqlmodel.ext.asyncio.session import AsyncSession
 from structlog import get_logger
 
-from app.db.session import get_session
 from app.domains.academic.services.time_engine import TimeEngine
 from app.domains.ai.schemas import AnomalyEvent, AnomalySeverity, SecurityEarlyWarning
 from app.domains.analytics.services.forensic_engine import (
@@ -143,7 +142,7 @@ class AnomalyDetectionService:
             logger.warning("Rust engine unavailable, using demo mode", error=str(e))
             return None
 
-    async def analyze_security_posture(self) -> SecurityEarlyWarning:
+    async def analyze_security_posture(self, session: AsyncSession | None = None) -> SecurityEarlyWarning:
         """Analyze security posture using real or mock data."""
         anomalies: list[AnomalyEvent] = []
 
@@ -151,16 +150,18 @@ class AnomalyDetectionService:
         rust_data = await self._fetch_rust_data()
 
         # 1. Get Time Context (The "Clock")
-        # Initialize TimeEngine on-the-fly (needs session)
-        async for session in get_session():
+        # Use provided session or create one only if absolutely necessary
+        if session:
             time_engine = TimeEngine(session)
             time_engine.get_context()
-            break  # Use first session and exit
+        else:
+            # Fallback for legacy calls (should be rare)
+            pass
 
         if rust_data and rust_data.get("collectors"):
             # Use real data from Rust engine (Metrics + Predictions)
             # Fetch processed anomalies from DB (CQRS Pattern)
-            async for session in get_session():
+            if session:
                 cutoff = datetime.now(UTC) - timedelta(hours=24)
                 from sqlmodel import select
 
@@ -175,7 +176,6 @@ class AnomalyDetectionService:
                 )
                 result = await session.execute(query)
                 anomalies = list(result.scalars().all())
-                break
 
             data_source = "hybrid_db_rust"
         else:
@@ -204,7 +204,7 @@ class AnomalyDetectionService:
         )
 
     async def _analyze_real_data(
-        self, rust_data: dict, time_context: Any
+        self, rust_data: dict, time_context: Any, session: AsyncSession | None = None
     ) -> list[AnomalyEvent]:
         """Analyze real data from Rust engine for anomalies."""
         anomalies: list[AnomalyEvent] = []
@@ -308,21 +308,19 @@ class AnomalyDetectionService:
 
             # [NOTIFICATION] Persist Critical/High Alerts
             # Closing the loop: AI Signal -> User Alert
-            if mapped_severity in [AnomalySeverity.CRITICAL, AnomalySeverity.HIGH]:
-                async for session in get_session():
-                    await notification_service.create_notification(
-                        session=session,
-                        title=f"[{mapped_severity.upper()}] {event_type.replace('_', ' ').title()}",
-                        message=narrative[:250]
-                        + "...",  # Truncate for toast/notif preview
-                        type=(
-                            NotificationType.ALERT
-                            if mapped_severity == AnomalySeverity.CRITICAL
-                            else NotificationType.WARNING
-                        ),
-                        link="/dashboard/security",  # Deep link to security dashboard
-                    )
-                    break  # Single session usage
+            if session and mapped_severity in [AnomalySeverity.CRITICAL, AnomalySeverity.HIGH]:
+                await notification_service.create_notification(
+                    session=session,
+                    title=f"[{mapped_severity.upper()}] {event_type.replace('_', ' ').title()}",
+                    message=narrative[:250]
+                    + "...",  # Truncate for toast/notif preview
+                    type=(
+                        NotificationType.ALERT
+                        if mapped_severity == AnomalySeverity.CRITICAL
+                        else NotificationType.WARNING
+                    ),
+                    link="/dashboard/security",  # Deep link to security dashboard
+                )
 
             anomalies.append(
                 AnomalyEvent(

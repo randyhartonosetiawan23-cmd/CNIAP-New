@@ -7,6 +7,7 @@ from structlog import get_logger
 
 from app.core.config import settings
 from app.core.db import get_async_session
+from app.core.rabbitmq import get_rabbitmq_ssl_context
 from app.domains.ai.models.ai_core_models import AnomalyEvent
 from app.domains.ai.schemas import AnomalySeverity
 from app.domains.analytics.services.forensic_engine import (
@@ -16,6 +17,7 @@ from app.domains.analytics.services.forensic_engine import (
 )
 
 logger = get_logger("ai.consumer")
+
 
 
 class AnomalyConsumer:
@@ -61,7 +63,10 @@ class AnomalyConsumer:
         """Main consumption loop with reconnection logic."""
         while self._is_running:
             try:
-                connection = await aio_pika.connect_robust(self.url)
+                ssl_context = get_rabbitmq_ssl_context()
+                connection = await aio_pika.connect_robust(
+                    self.url, ssl_context=ssl_context
+                )
                 async with connection:
                     channel = await connection.channel()
 

@@ -27,10 +27,11 @@ from app.api.v1.endpoints import (
     organization_api,
     profile_api,
     public,
+    # radius,  # Removed: Redundant (Use domains.radius)
     radius_qos,
     roles,  # Restored roles
     rust_proxy,  # New Rust Proxy for Secure Engine Access
-    saml_api,
+    # saml_api,  # Broken import (auth domain removed)
     settings_privacy,
     usage_api,
     users,
@@ -76,7 +77,7 @@ api_router.include_router(public.router, prefix="/public", tags=["Public"])
 api_router.include_router(login.router, tags=["Auth (Legacy)"])
 api_router.include_router(auth_domain_router, prefix="/auth", tags=["Auth"])
 api_router.include_router(auth_admin.router, prefix="/auth", tags=["Auth Admin"])
-api_router.include_router(saml_api.router, prefix="/auth/saml", tags=["SAML"])
+# api_router.include_router(saml_api.router, prefix="/auth/saml", tags=["SAML"])
 api_router.include_router(users.router, prefix="/users", tags=["Users"])
 api_router.include_router(roles.router, prefix="/roles", tags=["Roles"])
 api_router.include_router(
@@ -164,6 +165,7 @@ api_router.include_router(
 )
 api_router.include_router(features.router, prefix="/features", tags=["Feature Flags"])
 api_router.include_router(metrics.router, prefix="/metrics", tags=["Device Metrics"])
+# api_router.include_router(radius.router)
 api_router.include_router(traffic_router.router)
 api_router.include_router(ai_router.router)
 api_router.include_router(settings_privacy.router)

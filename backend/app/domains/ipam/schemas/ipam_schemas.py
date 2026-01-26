@@ -12,6 +12,7 @@ from pydantic import (
     model_validator,
 )
 
+from app.core.validators import normalize_mac, validate_ip, is_valid_cidr
 from app.domains.ipam.models import IPAddressStatus, SecurityZone, VlanCategory
 
 # ==============================================================================
@@ -148,11 +149,9 @@ class SubnetBase(BaseModel):
     @field_validator("cidr")
     @classmethod
     def validate_cidr(cls, v: str) -> str:
-        try:
-            ipaddress.ip_network(v, strict=False)
-        except ValueError as e:
+        if not is_valid_cidr(v):
             msg = f"Invalid CIDR: {v}"
-            raise ValueError(msg) from e
+            raise ValueError(msg)
         return v
 
     @field_validator("gateway", "dhcp_start", "dhcp_end")
@@ -160,11 +159,9 @@ class SubnetBase(BaseModel):
     def validate_ip(cls, v: str | None) -> str | None:
         if not v:
             return None
-        try:
-            ipaddress.ip_address(v)
-        except ValueError as e:
+        if not validate_ip(v):
             msg = f"Invalid IP address: {v}"
-            raise ValueError(msg) from e
+            raise ValueError(msg)
         return v
 
     @field_validator("dns_servers")
@@ -172,12 +169,11 @@ class SubnetBase(BaseModel):
     def validate_dns_list(cls, v: list[str]) -> list[str]:
         cleaned = []
         for ip in v:
-            try:
-                ipaddress.ip_address(ip)
+            if validate_ip(ip):
                 cleaned.append(ip)
-            except ValueError as e:
+            else:
                 msg = f"Invalid DNS IP: {ip}"
-                raise ValueError(msg) from e
+                raise ValueError(msg)
         return cleaned
 
     @model_validator(mode="after")
@@ -276,11 +272,9 @@ class IPAddressBase(BaseModel):
     @field_validator("address")
     @classmethod
     def validate_ip(cls, v: str) -> str:
-        try:
-            ipaddress.ip_address(v)
-        except ValueError as e:
+        if not validate_ip(v):
             msg = f"Invalid IP: {v}"
-            raise ValueError(msg) from e
+            raise ValueError(msg)
         return v
 
     @field_validator("mac_address")
@@ -288,12 +282,11 @@ class IPAddressBase(BaseModel):
     def validate_mac(cls, v: str | None) -> str | None:
         if v is None:
             return None
-        # Basic check, regex can be stricter if needed
-        v = v.strip().upper()
-        if not re.match(r"^([0-9A-F]{2}[:-]){5}([0-9A-F]{2})$", v):
+        normalized = normalize_mac(v)
+        if not normalized:
             msg = "Invalid MAC Address format."
             raise ValueError(msg)
-        return v
+        return normalized
 
 
 class IPAddressCreate(IPAddressBase):

@@ -66,11 +66,41 @@ class AuthStatsWidget(BaseModel):
     locked_accounts: int = Field(default=0, description="Currently locked accounts")
 
 
+class InfrastructureSummary(BaseModel):
+    """Infrastructure health summary."""
+    total_hosts: int
+    online_hosts: int
+    offline_hosts: int
+    managed_sites: int = 1
+    managed_devices: int
+
+class SecuritySummary(BaseModel):
+    """Security posture summary."""
+    critical_alerts: int
+    compliance_score: float = 100.0
+    active_threats: int
+
+class TrafficSummary(BaseModel):
+    """Network traffic summary."""
+    avg_throughput: str
+    peak_throughput: str
+    trend: str = "stable"
+
 class ExecutiveSummary(BaseModel):
     """Aggregated Executive Summary for Dashboard Header."""
 
     model_config = ConfigDict(extra="forbid")
 
+    generated_at: datetime = Field(default_factory=datetime.now)
+    health_score: float
+    health_grade: str = "A"
+
+    # Nested Summaries
+    infrastructure: InfrastructureSummary
+    security: SecuritySummary
+    traffic: TrafficSummary
+
+    # Legacy fields (kept for compatibility)
     active_users: int
     active_sessions: int
     total_traffic_mb: float

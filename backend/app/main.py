@@ -28,7 +28,7 @@ try:
 except ImportError:
     pass  # Fallback to standard asyncio loop (should not happen in prod)
 
-from fastapi import Depends, FastAPI
+from fastapi import Depends, FastAPI, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
@@ -50,9 +50,13 @@ from app.core.exceptions import (
 )
 from app.core.logging_utils import setup_logging
 from app.core.middleware import SecurityHeadersMiddleware
+from app.core.responses import StandardJSONResponse
 from app.core.security_internal import verify_internal_api_key
 from app.core.security_middleware import RequestIDMiddleware
 from app.core.taskiq_broker import broker
+
+# [SQLAlchemy] Enforce model registration EARLY (before domain routers)
+from app.db import base  # noqa: F401
 
 # [PRIVACY] Initialize Logging - IPs visible, cleanup via scheduled task
 setup_logging()
@@ -99,7 +103,8 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
             raise
 
     # 3) TaskIQ broker (RabbitMQ) - hanya di main process
-    if not broker.is_worker_process:
+    # [FIX] Skip in testing to prevent deadlocks
+    if not broker.is_worker_process and not settings.is_test:
         try:
             await broker.startup()
             logger.info("startup.broker.success")
@@ -133,12 +138,14 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
         logger.exception("startup.superadmin.error", error=str(e))
 
     # 6) [INTEGRATION] Start Background Services (ZTP, Anomaly Consumer)
-    try:
-        from app.core.background_services import background_services
+    # [FIX] Skip in testing to prevent background tasks from interfering/hanging
+    if not settings.is_test:
+        try:
+            from app.core.background_services import background_services
 
-        await background_services.start_all()
-    except Exception as e:
-        logger.exception("startup.background_services.failed", error=str(e))
+            await background_services.start_all()
+        except Exception as e:
+            logger.exception("startup.background_services.failed", error=str(e))
 
     # === Aplikasi jalan ===
     yield
@@ -279,16 +286,19 @@ app.include_router(
 # 6. SYSTEM ENDPOINTS
 # ==============================================================================
 @app.get("/health", tags=["System"])
-async def health_check() -> dict[str, str]:
+async def health_check() -> StandardJSONResponse:
     """
     Basic health check endpoint.
     Used by Kubernetes/Docker liveness probes.
     """
-    return {
-        "status": "healthy",
-        "env": settings.ENVIRONMENT,
-        "version": settings.API_VERSION,
-    }
+    from app.core.responses import StandardJSONResponse
+    return StandardJSONResponse(
+        content={
+            "status": "healthy",
+            "env": settings.ENVIRONMENT,
+            "version": settings.API_VERSION,
+        }
+    )
 
 
 @app.get(
@@ -296,7 +306,7 @@ async def health_check() -> dict[str, str]:
     tags=["System"],
     dependencies=[Depends(verify_internal_api_key)],
 )
-async def engine_health_check() -> dict[str, Any]:
+async def engine_health_check() -> StandardJSONResponse:
     """
     Check health status of Go and Rust engines.
 
@@ -305,6 +315,8 @@ async def engine_health_check() -> dict[str, Any]:
     import time
 
     import httpx
+
+    from app.core.responses import StandardJSONResponse
 
     engines: dict[str, dict[str, Any]] = {
         "go_engine": {
@@ -347,11 +359,15 @@ async def engine_health_check() -> dict[str, Any]:
 
     # Overall status
     all_healthy = all(e["status"] == "healthy" for e in engines.values())
+    status_code = status.HTTP_200_OK
 
-    return {
-        "overall": "healthy" if all_healthy else "degraded",
-        "engines": engines,
-    }
+    return StandardJSONResponse(
+        content={
+            "overall": "healthy" if all_healthy else "degraded",
+            "engines": engines,
+        },
+        status_code=status_code
+    )
 
 
 @app.get(
@@ -411,22 +427,25 @@ async def deep_health_check() -> dict[str, Any]:
         from aio_pika import connect_robust
 
         from app.core.config import settings
-        from app.core.taskiq_broker import broker
+        from app.core.rabbitmq import get_rabbitmq_ssl_context
 
         start = time.time()
+        # [SECURITY] Use consistent SSL context for health check
+        ssl_context = get_rabbitmq_ssl_context()
+
         # Create a transient connection just for check
-        connection = await connect_robust(settings.rabbitmq_url, timeout=5)
+        connection = await connect_robust(
+            settings.rabbitmq_url,
+            timeout=5,
+            ssl_context=ssl_context
+        )
         await connection.close()
 
         latency = (time.time() - start) * 1000
         health["rabbitmq"] = {
             "status": "healthy",
             "latency_ms": round(latency, 2),
-            "mode": (
-                "broker"
-                if hasattr(broker, "is_worker_process") and not broker.is_worker_process
-                else "worker"
-            ),
+            "mode": "unknown", # Simplified for check
         }
     except Exception as e:
         health["rabbitmq"] = {"status": "error", "error": str(e)}
