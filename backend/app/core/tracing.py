@@ -83,12 +83,12 @@ def init_tracing(app: FastAPI) -> None:
     )
 
 
-def get_current_span():
+def get_current_span() -> trace.Span:
     """Get the current span for manual instrumentation."""
     return trace.get_current_span()
 
 
-def add_span_attributes(**attributes):
+def add_span_attributes(**attributes: object) -> None:
     """Add custom attributes to the current span."""
     span = get_current_span()
     if span:

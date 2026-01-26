@@ -164,7 +164,6 @@ class WidgetRegistry:
                     color_scheme="rose",
                     grid_w=1,
                     grid_h=1,
-                    show_start_animation=True,
                 ),
                 data_source=DataSourceConfig(
                     type=DataSourceType.INTERNAL_DB,

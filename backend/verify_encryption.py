@@ -6,7 +6,7 @@ from app.security.encryption import field_encryption
 from sqlalchemy import text
 
 
-async def verify_encryption():
+async def verify_encryption() -> None:
     print("--- Verifying DeviceCredential Encryption ---")
     async with async_session_factory() as session:
         # 1. Create a mock credential
@@ -31,7 +31,7 @@ async def verify_encryption():
         raw_password = result.scalar()
         print(f"Raw Password in DB: {raw_password}")
 
-        if raw_password.startswith("enc:"):
+        if raw_password and raw_password.startswith("enc:"):
             print("✅ SUCCESS: Password is encrypted in database with 'enc:' prefix.")
         else:
             print("❌ FAILURE: Password is NOT encrypted in database.")
