@@ -210,7 +210,7 @@ jobs:
         run: |
           # [NOTE] Env vars provided via 'env' block above override .env file settings.
           # We skip manual .env creation as deployment files are gitignored.
-          uv run python -m pytest tests/ --ignore=tests/e2e --ignore=tests/stress --ignore=tests/k6 --cov=app --cov-report=xml --cov-report=term-missing --junitxml=test-results.xml -q
+          uv run python -m pytest tests/ --ignore=tests/e2e --ignore=tests/stress --ignore=tests/k6 --cov=app --cov-report=xml --cov-report=term-missing --cov-fail-under=80 --junitxml=test-results.xml -q
 
       - name: 📊 Upload Test Coverage
         uses: codecov/codecov-action@v4
