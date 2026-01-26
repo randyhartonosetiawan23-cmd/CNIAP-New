@@ -12,7 +12,7 @@ from pydantic import (
     model_validator,
 )
 
-from app.core.validators import normalize_mac, validate_ip, is_valid_cidr
+from app.core.validators import is_valid_cidr, normalize_mac, validate_ip
 from app.domains.ipam.models import IPAddressStatus, SecurityZone, VlanCategory
 
 # ==============================================================================

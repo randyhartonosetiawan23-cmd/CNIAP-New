@@ -1,6 +1,6 @@
-from datetime import UTC, datetime
+from datetime import datetime
 
-from sqlalchemy import Column, DateTime, Text, func
+from sqlalchemy import Column, DateTime, func
 from sqlmodel import Field, SQLModel
 
 from app.core.datetime_utils import utcnow

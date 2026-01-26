@@ -1,12 +1,12 @@
-from datetime import UTC, datetime
+from datetime import datetime
 from enum import Enum
 from typing import Any
-
-from app.core.datetime_utils import utcnow
 
 from sqlalchemy import BigInteger, Column, DateTime, Index, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlmodel import Field, SQLModel
+
+from app.core.datetime_utils import utcnow
 
 
 class AuthEventType(str, Enum):
