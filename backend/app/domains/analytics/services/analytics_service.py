@@ -896,16 +896,16 @@ class AnalyticsService:
 
         # Base PPS varies by time of day (simulated)
         base_pps = 15000  # 15k packets/sec
-        variance = random.randint(-2000, 5000)
+        variance = random.randint(-2000, 5000)  # nosec B311 - Demo simulation only
         current_pps = base_pps + variance
 
         # Latency in microseconds (XDP is fast!)
-        latency_us = random.uniform(5.5, 12.0)
+        latency_us = random.uniform(5.5, 12.0)  # nosec B311 - Demo simulation only
 
         # Generate trend data (last 10 points)
         trend_data = []
         for _ in range(10):
-            trend_data.append(base_pps + random.randint(-2000, 5000))
+            trend_data.append(base_pps + random.randint(-2000, 5000))  # nosec B311
 
         return {
             "main_value": f"{current_pps / 1000:.1f}k",
