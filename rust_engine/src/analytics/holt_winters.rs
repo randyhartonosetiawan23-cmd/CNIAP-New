@@ -49,7 +49,8 @@ impl HoltWinters {
 
         // Initialization phase
         if self.sample_count < self.period as u64 {
-            self.level = (self.level * self.sample_count as f64 + value) / (self.sample_count as f64 + 1.0);
+            self.level =
+                (self.level * self.sample_count as f64 + value) / (self.sample_count as f64 + 1.0);
             self.sample_count += 1;
             return;
         }
@@ -60,13 +61,15 @@ impl HoltWinters {
 
         // Level update (deseasonalized)
         let seasonal_factor = prev_seasonal.max(0.01);
-        self.level = self.alpha * (value / seasonal_factor) + (1.0 - self.alpha) * (prev_level + prev_trend);
+        self.level =
+            self.alpha * (value / seasonal_factor) + (1.0 - self.alpha) * (prev_level + prev_trend);
 
         // Trend update
         self.trend = self.beta * (self.level - prev_level) + (1.0 - self.beta) * prev_trend;
 
         // Seasonal update
-        self.seasonal[h] = self.gamma * (value / self.level.max(1.0)) + (1.0 - self.gamma) * prev_seasonal;
+        self.seasonal[h] =
+            self.gamma * (value / self.level.max(1.0)) + (1.0 - self.gamma) * prev_seasonal;
 
         self.sample_count += 1;
     }
@@ -86,7 +89,7 @@ impl HoltWinters {
 
         // Clone to avoid mutating self during batch training
         let mut model = self.clone();
-        
+
         // Train on series
         for (i, &val) in series.iter().enumerate() {
             model.update(val, i);

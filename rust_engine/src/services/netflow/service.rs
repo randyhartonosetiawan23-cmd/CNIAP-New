@@ -6,6 +6,7 @@
 /// - Batch database writes (1000 records)
 /// - Full field extraction for V9 and IPFIX
 /// - [NEW] Real-time anomaly detection with EWMA and Holt-Winters
+use crate::aggregator::{AggregationResult, FlowAggregator};
 use crate::anomaly::{DetectedAnomaly, FlowAnomalyDetector};
 use crate::models::ParsedFlow;
 use crate::queue::QueueClient;
@@ -16,7 +17,7 @@ use netflow_parser::variable_versions::ipfix_lookup::{IANAIPFixField, IPFixField
 use netflow_parser::variable_versions::ttl::TtlConfig;
 use netflow_parser::variable_versions::v9_lookup::V9Field;
 use netflow_parser::{NetflowPacket, NetflowParser};
-use sqlx::{PgPool, QueryBuilder};
+use sqlx::{PgPool, QueryBuilder, query_builder::Separated};
 use std::net::{Ipv4Addr, SocketAddr};
 use std::sync::Arc;
 use std::time::Duration;
@@ -35,26 +36,35 @@ pub struct NetflowService {
     port: u16,
     anomaly_detector: Arc<FlowAnomalyDetector>,
     queue_client: Option<Arc<QueueClient>>,
+    aggregator_tx: mpsc::Sender<AggregationResult>,
 }
 
 impl NetflowService {
     #[allow(dead_code)] // Used in tests/simple deployments
     pub fn new(pool: PgPool, port: u16) -> Self {
+        let (tx, _) = mpsc::channel(1);
         Self {
             pool,
             port,
             anomaly_detector: Arc::new(FlowAnomalyDetector::new()),
             queue_client: None,
+            aggregator_tx: tx,
         }
     }
 
-    /// Create with queue client for anomaly publishing
-    pub fn with_queue(pool: PgPool, port: u16, queue_client: Arc<QueueClient>) -> Self {
+    /// Create with queue client and aggregator channel
+    pub fn with_queue(
+        pool: PgPool,
+        port: u16,
+        queue_client: Arc<QueueClient>,
+        aggregator_tx: mpsc::Sender<AggregationResult>,
+    ) -> Self {
         Self {
             pool,
             port,
             anomaly_detector: Arc::new(FlowAnomalyDetector::new()),
             queue_client: Some(queue_client),
+            aggregator_tx,
         }
     }
 
@@ -92,6 +102,15 @@ impl NetflowService {
 
         let (tx, mut rx) = mpsc::channel::<NetFlowLog>(CHANNEL_BUFFER);
         let pool = self.pool.clone();
+
+        let (flow_tx, flow_rx) = mpsc::channel::<Vec<ParsedFlow>>(CHANNEL_BUFFER);
+        let aggregator_tx = self.aggregator_tx.clone();
+
+        // Spawn aggregator
+        tokio::spawn(async move {
+            let mut aggregator = FlowAggregator::new(aggregator_tx);
+            aggregator.run(flow_rx).await;
+        });
 
         tokio::spawn(async move {
             let mut batch = Vec::with_capacity(BATCH_SIZE);
@@ -134,6 +153,7 @@ impl NetflowService {
                     crate::metrics::inc_bytes(size as u32);
 
                     let logs = Self::parse_netflow_with_parser(&parser, data, source);
+                    let mut parsed_flows = Vec::with_capacity(logs.len());
 
                     for log in logs {
                         // [NEW] Run anomaly detection on each flow
@@ -147,7 +167,13 @@ impl NetflowService {
                             }
                         }
 
+                        parsed_flows.push(parsed);
                         let _ = tx.try_send(log);
+                    }
+
+                    // Send to aggregator
+                    if !parsed_flows.is_empty() {
+                        let _ = flow_tx.try_send(parsed_flows);
                     }
                 },
                 Err(e) => {
@@ -405,26 +431,29 @@ impl NetflowService {
             ) ",
         );
 
-        query_builder.push_values(batch, |mut b, log| {
-            b.push_bind(log.timestamp)
-                .push_bind(
-                    log.src_ip
-                        .parse::<std::net::IpAddr>()
-                        .unwrap_or(std::net::IpAddr::V4(std::net::Ipv4Addr::UNSPECIFIED)),
-                )
-                .push_bind(
-                    log.dst_ip
-                        .parse::<std::net::IpAddr>()
-                        .unwrap_or(std::net::IpAddr::V4(std::net::Ipv4Addr::UNSPECIFIED)),
-                )
-                .push_bind(log.src_port)
-                .push_bind(log.dst_port)
-                .push_bind(log.protocol)
-                .push_bind(log.tcp_flags)
-                .push_bind(log.packet_count)
-                .push_bind(log.byte_count)
-                .push_bind(log.flow_version);
-        });
+        query_builder.push_values(
+            batch,
+            |mut b: Separated<'_, '_, sqlx::Postgres, &str>, log| {
+                b.push_bind(log.timestamp)
+                    .push_bind(
+                        log.src_ip
+                            .parse::<std::net::IpAddr>()
+                            .unwrap_or(std::net::IpAddr::V4(std::net::Ipv4Addr::UNSPECIFIED)),
+                    )
+                    .push_bind(
+                        log.dst_ip
+                            .parse::<std::net::IpAddr>()
+                            .unwrap_or(std::net::IpAddr::V4(std::net::Ipv4Addr::UNSPECIFIED)),
+                    )
+                    .push_bind(log.src_port)
+                    .push_bind(log.dst_port)
+                    .push_bind(log.protocol)
+                    .push_bind(log.tcp_flags)
+                    .push_bind(log.packet_count)
+                    .push_bind(log.byte_count)
+                    .push_bind(log.flow_version);
+            },
+        );
 
         let query = query_builder.build();
         query.execute(pool).await?;

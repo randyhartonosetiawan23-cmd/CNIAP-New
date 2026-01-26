@@ -42,6 +42,7 @@ pub struct Config {
     pub syslog_port: u16,
 
     // Performance
+    #[allow(dead_code)] // Reserved for future use
     pub aggregation_window_secs: u64,
     pub batch_insert_size: usize,
     pub max_concurrent_connections: u32,
@@ -168,10 +169,16 @@ fn build_rabbitmq_url() -> String {
     let user = env::var("RABBITMQ_USER").unwrap_or_else(|_| "guest".to_string());
     let pass = env::var("RABBITMQ_PASS").unwrap_or_else(|_| "guest".to_string());
 
+    // [SSL/TLS] Support amqps scheme
+    let use_ssl = env::var("RABBITMQ_USE_SSL")
+        .map(|v| v == "true" || v == "1")
+        .unwrap_or(false);
+    let scheme = if use_ssl { "amqps" } else { "amqp" };
+
     // URL-encode password for special characters
     let encoded_pass = urlencoding::encode(&pass);
 
-    format!("amqp://{}:{}@{}:{}/%2f", user, encoded_pass, host, port)
+    format!("{scheme}://{user}:{encoded_pass}@{host}:{port}/%2f")
 }
 
 impl Default for Config {

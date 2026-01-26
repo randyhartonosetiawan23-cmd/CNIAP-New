@@ -19,7 +19,7 @@ impl Default for DbConfig {
     fn default() -> Self {
         Self {
             url: "postgres://campus_nms:campus_nms@db:5432/campus_nms".to_string(),
-            max_connections: 10,
+            max_connections: 5, // [OPTIMIZATION] Reduced from 10 to 5
             batch_size: 1000,
         }
     }

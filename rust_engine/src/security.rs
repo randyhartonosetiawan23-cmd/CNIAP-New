@@ -300,7 +300,7 @@ impl PolicyMatcher {
         // In a strict Zero Trust environment, this should ideally be "Fail Closed" (Deny).
         // However, to prevent total network availability loss during cold starts or
         // policy synchronization delays, we currently default to 'Allow'.
-        // 
+        //
         // [IMPLEMENTED] Fail Closed mode can be enabled via POLICY_FAIL_CLOSED=true
         // environment variable. When enabled, empty rules result in Deny action.
         if rules.is_empty() {

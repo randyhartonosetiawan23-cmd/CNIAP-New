@@ -50,9 +50,9 @@
 
 use actix_web::{App, HttpResponse, HttpServer, Responder, get, web};
 use chrono::Timelike;
-use log::info;
 use serde_json::json;
 use tokio::sync::mpsc;
+use tracing::info; // Integrated tracing
 
 // Module declarations
 mod aggregator;
@@ -62,7 +62,7 @@ mod cache;
 mod utils;
 // ╔══════════════════════════════════════════════════════════════════════════════╗
 // ║  CNIAP - Campus Network Intelligence & Automation Platform                   ║
-// ║  (c) 2025 Campus NMS Team                                                    ║
+// ║  (c) 2026 Campus NMS Team                                                    ║
 // ║  Secure SDLC • Zero Trust Architecture • Rust Engine                         ║
 // ╚══════════════════════════════════════════════════════════════════════════════╝
 
@@ -80,10 +80,10 @@ mod websocket;
 
 // Re-exports
 use crate::anomaly::FlowAnomalyDetector;
-use crate::websocket::{WebSocketHub, ws_handler, ws_stats};
-use aggregator::{AggregationResult, FlowAggregator};
-use db::{DbConfig, FlowReader, FlowWriter};
 use crate::prediction::PredictionService;
+use crate::websocket::{WebSocketHub, ws_handler, ws_stats};
+use aggregator::AggregationResult;
+use db::{DbConfig, FlowReader, FlowWriter};
 use security::ApiKeyGuard;
 use security::PolicyMatcher;
 use services::policy_consumer::spawn_policy_consumer;
@@ -177,16 +177,32 @@ async fn cache_stats(_guard: ApiKeyGuard) -> impl Responder {
 
 /// API endpoint for querying recent flows
 #[get("/api/v1/flows")]
-async fn flow_query() -> impl Responder {
-    // Return recent flow summary (placeholder until DB integration)
-    let flows_received = metrics::PACKETS_RECEIVED.load(Ordering::Relaxed);
-
-    HttpResponse::Ok().json(json!({
-        "status": "ok",
-        "total_flows_ingested": flows_received,
-        "recent_flows": [],
-        "message": "Flow query endpoint ready. Connect to TimescaleDB for historical data."
-    }))
+async fn flow_query(data: web::Data<AppState>) -> impl Responder {
+    // Return recent flow summary from TimescaleDB
+    if let Some(reader) = &data.flow_reader {
+        match reader.get_recent_flows(200).await {
+            Ok(flows) => HttpResponse::Ok().json(json!({
+                "status": "ok",
+                "count": flows.len(),
+                "recent_flows": flows
+            })),
+            Err(e) => {
+                log::error!("Flow query DB error: {}", e);
+                HttpResponse::InternalServerError().json(json!({
+                    "status": "error",
+                    "message": "Failed to fetch historical flows"
+                }))
+            },
+        }
+    } else {
+        let flows_received = metrics::PACKETS_RECEIVED.load(Ordering::Relaxed);
+        HttpResponse::Ok().json(json!({
+            "status": "offline",
+            "total_flows_ingested": flows_received,
+            "recent_flows": [],
+            "message": "Flow reader not initialized. Enable TimescaleDB connection."
+        }))
+    }
 }
 
 /// [NEW] API endpoint for recent anomalies (Shared State)
@@ -586,6 +602,7 @@ async fn main() -> std::io::Result<()> {
                 pool,
                 netflow_port,
                 Arc::new(queue_client.clone()),
+                agg_tx,
             ),
         );
         let detector_ref = netflow_service.get_anomaly_detector();
@@ -601,14 +618,8 @@ async fn main() -> std::io::Result<()> {
         None
     };
 
-    // Flow aggregator configured but not actively receiving from deprecated collector.
-    // The agg_rx channel is still consumed by the database writer spawn block below.
-    // TODO: Integrate aggregator into NetflowService pipeline if real-time aggregation is needed.
-    let _aggregator = FlowAggregator::new(agg_tx);
-    info!(
-        "Flow aggregator ready (window: {}s) - awaiting NetflowService integration",
-        config.aggregation_window_secs
-    );
+    // Flow aggregator is integrated within NetflowService.
+    // The agg_rx channel receives aggregated batches for database writing.
 
     // Start database writer (if DB available)
     let queue_clone_for_db = queue_client.clone();

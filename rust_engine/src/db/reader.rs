@@ -3,6 +3,7 @@
 //! Fetch historical aggregated flows for analysis and prediction.
 
 use super::writer::DbConfig;
+use chrono::Utc;
 use sqlx::{Pool, Postgres, Row, postgres::PgPoolOptions};
 use tracing::info;
 
@@ -102,5 +103,51 @@ impl FlowReader {
         }
 
         Ok(series)
+    }
+
+    /// Get recent flows from the database (aggregated)
+    pub async fn get_recent_flows(
+        &self,
+        limit: i32,
+    ) -> Result<Vec<serde_json::Value>, sqlx::Error> {
+        let query = r#"
+            SELECT 
+                time, src_ip, dst_ip, src_port, dst_port,
+                protocol, packets, bytes
+            FROM flow_stats_1min
+            ORDER BY time DESC
+            LIMIT $1
+            "#
+        .to_string();
+
+        let rows = sqlx::query(&query)
+            .bind(limit)
+            .fetch_all(&self.pool)
+            .await?;
+
+        let mut flows = Vec::new();
+        for row in rows {
+            let time: chrono::DateTime<Utc> = row.get("time");
+            let src_ip: std::net::IpAddr = row.get("src_ip");
+            let dst_ip: std::net::IpAddr = row.get("dst_ip");
+            let src_port: i32 = row.get("src_port");
+            let dst_port: i32 = row.get("dst_port");
+            let protocol: i32 = row.get("protocol");
+            let packets: i64 = row.get("packets");
+            let bytes: i64 = row.get("bytes");
+
+            flows.push(serde_json::json!({
+                "time": time,
+                "src_ip": src_ip.to_string(),
+                "dst_ip": dst_ip.to_string(),
+                "src_port": src_port,
+                "dst_port": dst_port,
+                "protocol": protocol,
+                "packets": packets,
+                "bytes": bytes,
+            }));
+        }
+
+        Ok(flows)
     }
 }
