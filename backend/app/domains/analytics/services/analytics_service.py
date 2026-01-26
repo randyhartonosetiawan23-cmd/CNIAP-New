@@ -1,3 +1,4 @@
+# ruff: noqa: S311
 """
 Analytics Service - Campus NMS vNext
 Purpose: Dashboard analytics with real RADIUS data + sample data for demo

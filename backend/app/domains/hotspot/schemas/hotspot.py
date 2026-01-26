@@ -12,6 +12,8 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.domains.identity.models.auth_event import AuthEventType
+
 # ==============================================================================
 # ENUMS (Mirror from models)
 # ==============================================================================
@@ -26,7 +28,7 @@ class OAuthProvider(str, Enum):
     GITHUB = "github"
 
 
-from app.domains.identity.models.auth_event import AuthEventType
+
 
 
 class DeviceStatus(str, Enum):
