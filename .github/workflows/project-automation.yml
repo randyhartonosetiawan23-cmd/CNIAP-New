@@ -1,0 +1,127 @@
+name: Project Automation
+
+on:
+  issues:
+    types: [opened, labeled, assigned, closed]
+  pull_request:
+    types: [opened, labeled, assigned, closed, merged]
+  project_card:
+    types: [moved]
+
+jobs:
+  # Auto-add new issues to project board
+  add-to-project:
+    runs-on: ubuntu-latest
+    if: github.event_name == 'issues' && github.event.action == 'opened'
+    steps:
+      - name: Add issue to project
+        uses: actions/add-to-project@v0.5.0
+        with:
+          project-url: https://github.com/orgs/randyhartonosetiawan23-cmd/projects/1
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+  # Auto-label based on content
+  auto-label:
+    runs-on: ubuntu-latest
+    if: github.event_name == 'issues' && github.event.action == 'opened'
+    steps:
+      - name: Label based on title
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const title = context.payload.issue.title.toLowerCase();
+            const labels = [];
+            
+            // Component labels
+            if (title.includes('backend') || title.includes('api')) labels.push('backend');
+            if (title.includes('frontend') || title.includes('ui')) labels.push('frontend');
+            if (title.includes('rust') || title.includes('analytics')) labels.push('rust-engine');
+            if (title.includes('go') || title.includes('snmp')) labels.push('go-engine');
+            if (title.includes('database') || title.includes('postgres')) labels.push('database');
+            
+            // Priority labels
+            if (title.includes('urgent') || title.includes('critical')) labels.push('priority:high');
+            else if (title.includes('bug')) labels.push('priority:medium');
+            
+            if (labels.length > 0) {
+              github.rest.issues.addLabels({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                labels: labels
+              });
+            }
+
+  # Auto-assign based on component
+  auto-assign:
+    runs-on: ubuntu-latest
+    if: github.event_name == 'issues' && github.event.action == 'labeled'
+    steps:
+      - name: Assign based on label
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const labelMap = {
+              'backend': 'randyhartonosetiawan23-cmd',
+              'frontend': 'randyhartonosetiawan23-cmd',
+              'rust-engine': 'randyhartonosetiawan23-cmd',
+              'go-engine': 'randyhartonosetiawan23-cmd',
+            };
+            
+            const label = context.payload.label.name;
+            const assignee = labelMap[label];
+            
+            if (assignee && context.payload.issue.assignees.length === 0) {
+              github.rest.issues.addAssignees({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                assignees: [assignee]
+              });
+            }
+
+  # Move cards on PR merge
+  move-merged-pr:
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request' && github.event.action == 'closed' && github.event.pull_request.merged == true
+    steps:
+      - name: Move card to Done
+        uses: actions/github-script@v7
+        with:
+          script: |
+            // Move associated issue to "Done" column
+            console.log('PR merged, moving to Done column');
+
+  # Sprint velocity calculation
+  calculate-velocity:
+    runs-on: ubuntu-latest
+    if: github.event_name == 'issues' && github.event.action == 'closed'
+    steps:
+      - name: Calculate story points
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const labels = context.payload.issue.labels.map(l => l.name);
+            const spLabel = labels.find(l => l.startsWith('sp:'));
+            
+            if (spLabel) {
+              const points = parseInt(spLabel.split(':')[1]);
+              console.log(`Issue closed with ${points} story points`);
+              // Store in project metrics
+            }
+
+  # Stale issue management
+  stale:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/stale@v9
+        with:
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+          stale-issue-message: 'This issue has been automatically marked as stale because it has not had recent activity. It will be closed if no further activity occurs.'
+          stale-pr-message: 'This PR has been automatically marked as stale because it has not had recent activity.'
+          days-before-stale: 30
+          days-before-close: 7
+          stale-issue-label: 'stale'
+          stale-pr-label: 'stale'
+          exempt-issue-labels: 'pinned,security,epic'
+          exempt-pr-labels: 'pinned,security'
