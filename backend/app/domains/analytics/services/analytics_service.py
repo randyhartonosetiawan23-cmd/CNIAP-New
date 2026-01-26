@@ -891,7 +891,7 @@ class AnalyticsService:
         """
         # [SIMULATION] Simulating high-performance engine metrics
         # In production, this would fetch from http://rust-engine:8090/metrics
-        import random  # noqa: S311
+        import random
 
         # Base PPS varies by time of day (simulated)
         base_pps = 15000  # 15k packets/sec
@@ -925,7 +925,7 @@ class AnalyticsService:
         Target: 'list_user_risk_score'
         """
         try:
-            from sqlalchemy import func, desc
+            from sqlalchemy import func, case
             from app.domains.observability.models.audit_model import AuthAttempt
 
             # Look back 24h
@@ -975,7 +975,7 @@ class AnalyticsService:
 
             risk_users = []
             for row in rows:
-                username, attempts, failures, peak_risk, ips = row
+                username, _attempts, failures, peak_risk, ips = row
 
                 # Calculate composite score
                 # 1. Base: Peak risk from single attempt (0-100)

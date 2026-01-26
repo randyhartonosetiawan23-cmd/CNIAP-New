@@ -1,4 +1,5 @@
-import asyncio  # ruff: noqa: T201,S106,I001,F401
+# ruff: noqa: T201,S106,I001,F401
+import asyncio
 from app.core.db import async_session_factory
 from app.domains.topology.models.credential_model import DeviceCredential
 from app.security.encryption import field_encryption
