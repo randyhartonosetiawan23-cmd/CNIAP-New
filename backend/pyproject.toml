@@ -118,7 +118,7 @@ dependencies = [
     # =========================================================================
     "pytz>=2025.2",                    # Timezone handling
     "dnspython>=2.8.0",
-    "weasyprint>=67.0",
+    "weasyprint>=68.0",
     # =========================================================================
     # GROUP 13: EXPLICIT PINS (Transitive Security/Feature Updates)
     # =========================================================================
@@ -156,7 +156,7 @@ analytics = [
 
 # Reporting - Isolated, only for PDF generation workers
 reporting = [
-    "weasyprint>=63.0",                # Modern HTML->PDF engine
+    "weasyprint>=68.0",                # Modern HTML->PDF engine (SSRF fix)
 ]
 
 # Development / QA / Security tooling - never in production
