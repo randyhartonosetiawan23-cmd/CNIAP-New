@@ -1,0 +1,142 @@
+# CodeClimate Configuration for CNIAP Enterprise
+# Docs: https://docs.codeclimate.com/docs/advanced-configuration
+
+version: "2"
+
+# Exclude paths from analysis
+exclude_patterns:
+  - "**/node_modules/"
+  - "**/vendor/"
+  - "**/target/"
+  - "**/dist/"
+  - "**/build/"
+  - "**/*_test.go"
+  - "**/*.test.ts"
+  - "**/*.spec.ts"
+  - "**/migrations/"
+  - "**/__pycache__/"
+  - "**/.venv/"
+  - "**/coverage/"
+  - "**/htmlcov/"
+
+# Plugins (engines) for analysis
+plugins:
+  # Python
+  bandit:
+    enabled: true
+    config:
+      python_version: 3
+  
+  pep8:
+    enabled: false  # Using ruff instead
+  
+  radon:
+    enabled: true
+    config:
+      threshold: "C"  # Complexity threshold
+  
+  # TypeScript/JavaScript
+  eslint:
+    enabled: true
+    channel: eslint-8
+    config:
+      config: frontend/.eslintrc.json
+  
+  # Go
+  gofmt:
+    enabled: true
+  
+  govet:
+    enabled: true
+  
+  # General
+  duplication:
+    enabled: true
+    config:
+      languages:
+        - python
+        - javascript
+        - typescript
+        - go
+      mass_threshold: 50  # Minimum duplicate mass
+
+  fixme:
+    enabled: true
+    config:
+      strings:
+        - FIXME
+        - TODO
+        - HACK
+        - XXX
+        - BUG
+  
+  markdownlint:
+    enabled: true
+
+# Prepare commands (run before analysis)
+prepare:
+  fetch:
+    - url: https://raw.githubusercontent.com/github/gitignore/main/Python.gitignore
+      path: .gitignore.python
+
+# Checks (code quality rules)
+checks:
+  # Argument count
+  argument-count:
+    enabled: true
+    config:
+      threshold: 5
+  
+  # Complex logic
+  complex-logic:
+    enabled: true
+    config:
+      threshold: 4
+  
+  # File lines
+  file-lines:
+    enabled: true
+    config:
+      threshold: 500
+  
+  # Method complexity
+  method-complexity:
+    enabled: true
+    config:
+      threshold: 10
+  
+  # Method count
+  method-count:
+    enabled: true
+    config:
+      threshold: 20
+  
+  # Method lines
+  method-lines:
+    enabled: true
+    config:
+      threshold: 50
+  
+  # Nested control flow
+  nested-control-flow:
+    enabled: true
+    config:
+      threshold: 4
+  
+  # Return statements
+  return-statements:
+    enabled: true
+    config:
+      threshold: 4
+  
+  # Similar code
+  similar-code:
+    enabled: true
+    config:
+      threshold: 50
+  
+  # Identical code
+  identical-code:
+    enabled: true
+    config:
+      threshold: 50
