@@ -1,0 +1,198 @@
+# Staging Environment - Docker Compose
+
+version: '3.8'
+
+# ==============================================================================
+# CNIAP Enterprise - Staging Environment
+# ==============================================================================
+# Purpose: Pre-production testing and validation
+# Schedule: Auto-deploy from 'develop' branch on merge
+# Replica: Mirrors production configuration with test data
+# ==============================================================================
+
+services:
+  # ============================================================================
+  # 1. BACKEND API (FastAPI)
+  # ============================================================================
+  backend:
+    image: ${DOCKERHUB_USERNAME}/cniap-core-backend:staging
+    container_name: cniap-staging-backend
+    restart: unless-stopped
+    env_file:
+      - environments/staging/backend.env
+      - environments/shared/common.env
+    ports:
+      - "8001:8000" # Different port from prod (8000)
+    depends_on:
+      - postgres
+      - redis
+      - rabbitmq
+    volumes:
+      - ../backend/radius-config:/app/radius-config:ro
+      - backend-logs:/app/logs
+    networks:
+      - cniap-staging
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:8000/health" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # ============================================================================
+  # 2. FRONTEND (Next.js)
+  # ============================================================================
+  frontend:
+    image: ${DOCKERHUB_USERNAME}/cniap-ui-frontend:staging
+    container_name: cniap-staging-frontend
+    restart: unless-stopped
+    environment:
+      - NEXT_PUBLIC_API_URL=http://localhost:8001
+      - NODE_ENV=staging
+    ports:
+      - "3001:3000" # Different port from prod (3000)
+    depends_on:
+      - backend
+    networks:
+      - cniap-staging
+
+  # ============================================================================
+  # 3. RUST ENGINE (Analytics)
+  # ============================================================================
+  rust-engine:
+    image: ${DOCKERHUB_USERNAME}/cniap-engine-rust:staging
+    container_name: cniap-staging-rust
+    restart: unless-stopped
+    env_file:
+      - environments/shared/common.env
+    ports:
+      - "2056:2055" # NetFlow (staging port)
+    depends_on:
+      - postgres
+      - rabbitmq
+    networks:
+      - cniap-staging
+
+  # ============================================================================
+  # 4. GO ENGINE (Automation)
+  # ============================================================================
+  go-engine:
+    image: ${DOCKERHUB_USERNAME}/cniap-engine-go:staging
+    container_name: cniap-staging-go
+    restart: unless-stopped
+    env_file:
+      - environments/shared/common.env
+    ports:
+      - "162:161/udp" # SNMP staging
+      - "163:162/udp" # SNMP Trap staging
+    depends_on:
+      - postgres
+      - rabbitmq
+    networks:
+      - cniap-staging
+    cap_add:
+      - NET_ADMIN # For XDP if testing eBPF
+
+  # ============================================================================
+  # 5. POSTGRESQL (TimescaleDB)
+  # ============================================================================
+  postgres:
+    image: timescale/timescaledb:2.23.1-pg18
+    container_name: cniap-staging-postgres
+    restart: unless-stopped
+    environment:
+      - POSTGRES_USER=cniap_staging
+      - POSTGRES_PASSWORD=staging_password_change_me
+      - POSTGRES_DB=db_cniap_staging
+      - PGDATA=/var/lib/postgresql/data/pgdata
+    ports:
+      - "5433:5432" # Different port from prod (5432)
+    volumes:
+      - postgres-staging-data:/var/lib/postgresql/data
+    networks:
+      - cniap-staging
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U cniap_staging" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ============================================================================
+  # 6. REDIS (Cache)
+  # ============================================================================
+  redis:
+    image: redis:8.4.0-alpine
+    container_name: cniap-staging-redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    ports:
+      - "6380:6379" # Different port from prod (6379)
+    volumes:
+      - redis-staging-data:/data
+    networks:
+      - cniap-staging
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ============================================================================
+  # 7. RABBITMQ (Message Queue)
+  # ============================================================================
+  rabbitmq:
+    image: rabbitmq:4.2-management-alpine
+    container_name: cniap-staging-rabbitmq
+    restart: unless-stopped
+    environment:
+      - RABBITMQ_DEFAULT_USER=staging_user
+      - RABBITMQ_DEFAULT_PASS=staging_password
+    ports:
+      - "5673:5672" # AMQP staging
+      - "15673:15672" # Management UI staging
+    volumes:
+      - rabbitmq-staging-data:/var/lib/rabbitmq
+    networks:
+      - cniap-staging
+    healthcheck:
+      test: [ "CMD", "rabbitmq-diagnostics", "-q", "ping" ]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  # ============================================================================
+  # 8. FREERADIUS (AAA)
+  # ============================================================================
+  radius:
+    image: freeradius/freeradius-server:3.2.7-alpine
+    container_name: cniap-staging-radius
+    restart: unless-stopped
+    ports:
+      - "1813:1812/udp" # Auth staging
+      - "1814:1813/udp" # Accounting staging
+      - "3800:3799/udp" # CoA staging
+    volumes:
+      - ../backend/radius-config:/etc/raddb:ro
+    networks:
+      - cniap-staging
+    depends_on:
+      - postgres
+
+# ==============================================================================
+# NETWORKS
+# ==============================================================================
+networks:
+  cniap-staging:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.19.0.0/16 # Different subnet from prod
+
+# ==============================================================================
+# VOLUMES
+# ==============================================================================
+volumes:
+  postgres-staging-data:
+  redis-staging-data:
+  rabbitmq-staging-data:
+  backend-logs:
