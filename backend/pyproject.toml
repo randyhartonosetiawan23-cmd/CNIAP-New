@@ -104,7 +104,7 @@ dependencies = [
     # =========================================================================
     # GROUP 10: REPORTING & DOCUMENT GENERATION
     # =========================================================================
-    "jinja2>=3.1.6",                   # Template engine
+    "jinja2==3.1.6",                   # Template engine (pinned to latest)
     "qrcode[pil]>=8.2",                # QR code generation
     "openpyxl>=3.1.5",                 # Excel file handling
     # =========================================================================
@@ -124,7 +124,7 @@ dependencies = [
     # =========================================================================
     "aiohttp>=3.13.3",                 # Async HTTP (Transitive)
     "certifi>=2026.1.4",               # CA Bundle
-    "filelock>=3.20.2",                # File locking
+    "filelock==3.20.3",                # File locking (pinned to latest)
     "izulu>=0.50.0",                   # Date parser (Transitive - Pinned by user request)
     "librt>=0.7.7",                    # Runtime lib
     "netutils>=1.15.2",                # Network automation utils
