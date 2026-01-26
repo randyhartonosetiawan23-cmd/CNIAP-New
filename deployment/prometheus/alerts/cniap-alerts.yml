@@ -1,0 +1,260 @@
+# Prometheus Alerting Rules for CNIAP Enterprise
+# Category: Production-Ready SLO/SLI Enforcement
+# Version: 1.0
+
+groups:
+  # ==========================================================================
+  # 1. SERVICE AVAILABILITY ALERTS (SLO: 99.9%)
+  # ==========================================================================
+  - name: service_availability
+    interval: 30s
+    rules:
+      # Backend API Availability
+      - alert: BackendAPIDown
+        expr: up{job="cniap-backend"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          component: backend
+          slo: availability
+        annotations:
+          summary: "Backend API is down"
+          description: "Backend API ({{ $labels.instance }}) has been down for more than 1 minute."
+          runbook: "https://github.com/randyhartonosetiawan23-cmd/CNIAP/blob/staging/docs/runbooks/backend-down.md"
+
+      # Rust Engine Availability
+      - alert: RustEngineDown
+        expr: up{job="cniap-rust-engine"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          component: rust-engine
+          slo: availability
+        annotations:
+          summary: "Rust analytics engine is down"
+          description: "Rust Engine ({{ $labels.instance }}) has been unavailable for 1+ minutes. NetFlow processing stopped."
+
+      # Go Engine Availability
+      - alert: GoEngineDown
+        expr: up{job="cniap-go-engine"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          component: go-engine
+          slo: availability
+        annotations:
+          summary: "Go automation engine is down"
+          description: "Go Engine ({{ $labels.instance }}) is down. SNMP polling and ZTP disabled."
+
+  # ==========================================================================
+  # 2. LATENCY / PERFORMANCE ALERTS (SLO: p95 < 500ms for API)
+  # ==========================================================================
+  - name: performance_slo
+    interval: 60s
+    rules:
+      # API Latency Breach (p95)
+      - alert: HighAPILatency
+        expr: histogram_quantile(0.95, rate(http_request_duration_seconds_bucket{job="cniap-backend"}[5m])) > 0.5
+        for: 5m
+        labels:
+          severity: warning
+          component: backend
+          slo: latency
+        annotations:
+          summary: "API latency SLO breach (p95 > 500ms)"
+          description: "95th percentile latency is {{ $value }}s (threshold: 0.5s)"
+          impact: "Users experiencing slow responses"
+
+      # Database Query Performance
+      - alert: SlowDatabaseQueries
+        expr: histogram_quantile(0.95, rate(sqlalchemy_query_duration_seconds_bucket[5m])) > 0.1
+        for: 5m
+        labels:
+          severity: warning
+          component: database
+          slo: latency
+        annotations:
+          summary: "Database queries are slow (p95 > 100ms)"
+          description: "p95 query time: {{ $value }}s. Check for missing indexes or N+1 queries."
+
+  # ==========================================================================
+  # 3. ERROR RATE ALERTS (SLO: < 1% error rate)
+  # ==========================================================================
+  - name: error_budget
+    interval: 60s
+    rules:
+      # HTTP Error Rate
+      - alert: HighHTTPErrorRate
+        expr: |
+          (
+            sum(rate(http_requests_total{job="cniap-backend",status=~"5.."}[5m]))
+            /
+            sum(rate(http_requests_total{job="cniap-backend"}[5m]))
+          ) > 0.01
+        for: 5m
+        labels:
+          severity: critical
+          component: backend
+          slo: error_rate
+        annotations:
+          summary: "High HTTP 5xx error rate (> 1%)"
+          description: "Error rate: {{ $value | humanizePercentage }}. Investigate backend logs immediately."
+          runbook: "https://github.com/randyhartonosetiawan23-cmd/CNIAP/blob/staging/docs/runbooks/high-cpu-usage.md"
+
+      # Authentication Failure Spike
+      - alert: HighAuthFailureRate
+        expr: |
+          sum(rate(auth_failures_total[5m])) > 10
+        for: 2m
+        labels:
+          severity: warning
+          component: auth
+          security: true
+        annotations:
+          summary: "Unusually high authentication failures"
+          description: "{{ $value }} failed auths/sec. Possible brute-force attack."
+          runbook: "https://github.com/randyhartonosetiawan23-cmd/CNIAP/blob/staging/docs/runbooks/security-incident.md"
+
+  # ==========================================================================
+  # 4. RESOURCE UTILIZATION ALERTS
+  # ==========================================================================
+  - name: resource_alerts
+    interval: 60s
+    rules:
+      # High CPU Usage
+      - alert: HighCPUUsage
+        expr: 100 - (avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 80
+        for: 5m
+        labels:
+          severity: warning
+          component: infrastructure
+        annotations:
+          summary: "High CPU usage on {{ $labels.instance }}"
+          description: "CPU usage is {{ $value }}% (threshold: 80%)"
+          runbook: "https://github.com/randyhartonosetiawan23-cmd/CNIAP/blob/staging/docs/runbooks/high-cpu-usage.md"
+
+      # High Memory Usage
+      - alert: HighMemoryUsage
+        expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 85
+        for: 5m
+        labels:
+          severity: warning
+          component: infrastructure
+        annotations:
+          summary: "High memory usage on {{ $labels.instance }}"
+          description: "Memory usage is {{ $value }}% (threshold: 85%)"
+
+      # Disk Space Running Low
+      - alert: DiskSpaceLow
+        expr: (1 - (node_filesystem_avail_bytes{fstype!~"tmpfs|fuse.lxcfs"} / node_filesystem_size_bytes)) * 100 > 80
+        for: 5m
+        labels:
+          severity: warning
+          component: infrastructure
+        annotations:
+          summary: "Disk space low on {{ $labels.instance }}:{{ $labels.mountpoint }}"
+          description: "Disk usage is {{ $value }}% (threshold: 80%)"
+
+  # ==========================================================================
+  # 5. DATABASE ALERTS
+  # ==========================================================================
+  - name: database_health
+    interval: 60s
+    rules:
+      # PostgreSQL Down
+      - alert: PostgreSQLDown
+        expr: pg_up == 0
+        for: 1m
+        labels:
+          severity: critical
+          component: database
+        annotations:
+          summary: "PostgreSQL is down"
+          description: "PostgreSQL instance {{ $labels.instance }} is unreachable."
+          runbook: "https://github.com/randyhartonosetiawan23-cmd/CNIAP/blob/staging/docs/runbooks/database-connection-pool-exhaustion.md"
+
+      # Connection Pool Saturation
+      - alert: DatabasePoolSaturation
+        expr: (pg_stat_database_numbackends / pg_settings_max_connections) > 0.8
+        for: 5m
+        labels:
+          severity: warning
+          component: database
+        annotations:
+          summary: "Database connection pool near saturation"
+          description: "{{ $value | humanizePercentage }} of max connections in use"
+          runbook: "https://github.com/randyhartonosetiawan23-cmd/CNIAP/blob/staging/docs/runbooks/database-connection-pool-exhaustion.md"
+
+      # Replication Lag
+      - alert: PostgreSQLReplicationLag
+        expr: pg_replication_lag > 60
+        for: 5m
+        labels:
+          severity: warning
+          component: database
+        annotations:
+          summary: "PostgreSQL replication lag is high"
+          description: "Replication lag: {{ $value }}s (threshold: 60s)"
+
+  # ==========================================================================
+  # 6. RADIUS SECURITY ALERTS
+  # ==========================================================================
+  - name: radius_security
+    interval: 60s
+    rules:
+      # Brute Force Detection
+      - alert: RADIUSBruteForceAttack
+        expr: sum(rate(radius_auth_failures_total[5m])) > 50
+        for: 2m
+        labels:
+          severity: critical
+          component: radius
+          security: true
+        annotations:
+          summary: "Potential RADIUS brute-force attack"
+          description: "{{ $value }} failed RADIUS auths/sec. Investigate immediately."
+          runbook: "https://github.com/randyhartonosetiawan23-cmd/CNIAP/blob/staging/docs/runbooks/security-incident.md"
+
+      # High Rejection Rate
+      - alert: HighRADIUSRejectionRate
+        expr: |
+          (
+            sum(rate(radius_packets_total{type="access-reject"}[5m]))
+            /
+            sum(rate(radius_packets_total{type=~"access-.*"}[5m]))
+          ) > 0.3
+        for: 5m
+        labels:
+          severity: warning
+          component: radius
+        annotations:
+          summary: "High RADIUS rejection rate (> 30%)"
+          description: "Rejection rate: {{ $value | humanizePercentage }}. Check NAS configurations."
+
+  # ==========================================================================
+  # 7. APPLICATION-SPECIFIC ALERTS
+  # ==========================================================================
+  - name: application_health
+    interval: 60s
+    rules:
+      # Background Task Queue Backlog
+      - alert: TaskQueueBacklog
+        expr: taskiq_queue_length > 1000
+        for: 10m
+        labels:
+          severity: warning
+          component: taskiq
+        annotations:
+          summary: "Task queue backlog is growing"
+          description: "{{ $value }} tasks in queue. Workers may be overwhelmed."
+
+      # Cache Hit Rate Low
+      - alert: LowCacheHitRate
+        expr: (redis_keyspace_hits / (redis_keyspace_hits + redis_keyspace_misses)) < 0.8
+        for: 10m
+        labels:
+          severity: info
+          component: redis
+        annotations:
+          summary: "Redis cache hit rate is low (< 80%)"
+          description: "Hit rate: {{ $value | humanizePercentage }}. Consider cache warming."

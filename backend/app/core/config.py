@@ -120,9 +120,7 @@ class Settings(BaseSettings):
     @property
     def effective_rabbitmq_ssl(self: Settings) -> bool:
         """Returns True if RabbitMQ SSL should be enabled."""
-        # Check for RABBITMQ_USE_SSL attribute (may not exist in all configs)
-        rabbitmq_ssl = getattr(self, "RABBITMQ_USE_SSL", False)
-        return self.SSL_ENABLED or rabbitmq_ssl
+        return self.SSL_ENABLED or self.RABBITMQ_USE_SSL
 
     @property
     def is_dev(self) -> bool:
@@ -278,13 +276,15 @@ class Settings(BaseSettings):
     RABBITMQ_USER: str = "guest"
     RABBITMQ_PASS: SecretStr = SecretStr("")
     RABBITMQ_VHOST: str = "/"
+    RABBITMQ_USE_SSL: bool = False
+    RABBITMQ_SSL_CACERT_FILE: str | None = None
+    RABBITMQ_SSL_CERT_FILE: str | None = None
+    RABBITMQ_SSL_KEY_FILE: str | None = None
 
-    # [FIX N802]
-    # [FIX ANN101] Added explicit type for 'self'
     @computed_field  # type: ignore[misc]
     @property
     def rabbitmq_url(self: Settings) -> str:
-        """AMQP URL for TaskIQ broker."""
+        """AMQP URL for TaskIQ broker with SSL support."""
         from urllib.parse import quote
 
         vhost = (
@@ -297,7 +297,10 @@ class Settings(BaseSettings):
         password = quote(self.RABBITMQ_PASS.get_secret_value(), safe="")
         username = quote(self.RABBITMQ_USER, safe="")
 
-        return f"amqp://{username}:{password}@{self.RABBITMQ_HOST}:{self.RABBITMQ_PORT}{vhost}"
+        # [SSL/TLS] Use amqps:// scheme if SSL is enabled
+        scheme = "amqps" if self.effective_rabbitmq_ssl else "amqp"
+
+        return f"{scheme}://{username}:{password}@{self.RABBITMQ_HOST}:{self.RABBITMQ_PORT}{vhost}"
 
     # ======================================================================
     # 6. FREERADIUS SECURITY CONFIGURATION (MVP FEATURE)
@@ -755,6 +758,7 @@ class Settings(BaseSettings):
     # Used for offloading heavy ML computation (Holt-Winters, Forecasting)
     # and low-level networking (Go)
     GO_ENGINE_URL: str = "http://go_engine:8091"
+    GO_ENGINE_XDP_ENABLED: bool = False  # Toggle for automated XDP blocking
     RUST_ENGINE_URL: str = "http://rust_engine:8090"
 
     # ======================================================================
@@ -794,6 +798,32 @@ class Settings(BaseSettings):
     LDAP_USE_STARTTLS: bool = False
     LDAP_CA_CERT_FILE: str | None = None
     LDAP_VALIDATE_CERT: bool = True
+
+    # ======================================================================
+    # 19. OPENTELEMETRY DISTRIBUTED TRACING
+    # ======================================================================
+
+    # [OBSERVABILITY] OpenTelemetry Configuration
+    OTEL_ENABLED: bool = False  # Enable distributed tracing
+    OTEL_EXPORTER_OTLP_ENDPOINT: str = "http://jaeger:4317"  # Jaeger/Tempo endpoint
+    OTEL_EXPORTER_OTLP_INSECURE: bool = True  # Use insecure gRPC (dev only)
+    
+    # [METADATA] Service identification
+    VERSION: str = "2.2.1"  # Application version
+    DEPLOYMENT_REGION: str | None = None  # e.g., "asia-southeast1"
+    
+    # [SAMPLING] Trace sampling rate (0.0 to 1.0)
+    OTEL_TRACES_SAMPLER: Literal["always_on", "always_off", "traceidratio", "parentbased_always_on"] = "traceidratio"
+    OTEL_TRACES_SAMPLER_ARG: float = 0.1  # Sample 10% of traces (reduce in high-traffic prod)
+    
+    # [PERFORMANCE] Batch span processor settings
+    OTEL_BSP_MAX_QUEUE_SIZE: int = 2048  # Max spans in queue
+    OTEL_BSP_MAX_EXPORT_BATCH_SIZE: int = 512  # Max spans per export
+    OTEL_BSP_EXPORT_TIMEOUT: int = 30000  # Export timeout (ms)
+    
+    # [INTEGRATION] Prometheus metrics endpoint
+    PROMETHEUS_MULTIPROC_DIR: str | None = None  # For Gunicorn multiprocess
+    METRICS_ENABLED: bool = True  # Expose /metrics endpoint
 
     # [LDAP] Search Configuration
     LDAP_USER_SEARCH_BASE: str | None = None  # ou=Users,dc=example,dc=com
