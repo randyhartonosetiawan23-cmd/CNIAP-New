@@ -7,11 +7,10 @@ Features: OAuth Identity, Device Management, Auth Events
 # [CRITICAL] Do NOT use 'from __future__ import annotations' here.
 # Use explicit typing.Optional, typing.List, typing.Dict for compatibility.
 
-from datetime import UTC, datetime
+from datetime import datetime
 from enum import Enum
 from typing import TYPE_CHECKING, Any
 
-from app.core.datetime_utils import utcnow
 from sqlalchemy import (
     BigInteger,
     Column,
@@ -23,6 +22,8 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlmodel import Field, Relationship, SQLModel
+
+from app.core.datetime_utils import utcnow
 
 if TYPE_CHECKING:
     pass
@@ -42,7 +43,7 @@ class OAuthProvider(str, Enum):
     GITHUB = "github"
 
 
-from app.domains.identity.models.auth_event import AuthEvent, AuthEventType
+# from app.domains.identity.models.auth_event import AuthEvent, AuthEventType
 
 
 class VoucherStatus(str, Enum):

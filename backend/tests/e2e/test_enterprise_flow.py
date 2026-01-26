@@ -7,13 +7,14 @@ import time
 import httpx
 import pytest
 
+# [FIX] Use settings for dynamic configuration
+from app.core.config import settings
+
 # Enterprise QA: 6. Full Stack E2E Simulation (No-Gap Rule)
 
 logger = logging.getLogger(__name__)
 
 # Constants for E2E Test
-# [FIX] Use settings for dynamic configuration
-from app.core.config import settings
 
 RUST_ENGINE_API = settings.RUST_ENGINE_URL
 NETFLOW_PORT = 2055
