@@ -609,8 +609,8 @@ requires-dist = [
     { name = "taskiq-fastapi", specifier = ">=0.4.0" },
     { name = "taskiq-redis", specifier = ">=1.2.1" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.40.0" },
-    { name = "weasyprint", specifier = ">=67.0" },
-    { name = "weasyprint", marker = "extra == 'reporting'", specifier = ">=63.0" },
+    { name = "weasyprint", specifier = ">=68.0" },
+    { name = "weasyprint", marker = "extra == 'reporting'", specifier = ">=68.0" },
 ]
 provides-extras = ["analytics", "reporting", "dev"]
 
