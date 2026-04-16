@@ -1,0 +1,122 @@
+# ==============================================================================
+# Traefik Dynamic Configuration — Middlewares & TLS Options
+# Loaded from /etc/traefik/dynamic/ via file provider (hot-reloadable).
+#
+# Middlewares defined here are referenced by service labels as:
+#   traefik.http.routers.<name>.middlewares=<middleware-name>@file
+# ==============================================================================
+
+http:
+  middlewares:
+
+    # ------------------------------------------------------------------
+    # [SECURITY] Strict security response headers (OWASP hardening)
+    # Applied globally to all HTTPS routes via static config
+    # ------------------------------------------------------------------
+    security-headers:
+      headers:
+        # Prevent clickjacking
+        frameDeny: true
+        # Prevent MIME sniffing
+        contentTypeNosniff: true
+        # Enable browser XSS filter
+        browserXssFilter: true
+        # Referrer policy
+        referrerPolicy: "strict-origin-when-cross-origin"
+        # Force HTTPS for 2 years, include subdomains
+        stsSeconds: 63072000
+        stsIncludeSubdomains: true
+        stsPreload: true
+        # Permissions policy — block unnecessary APIs
+        permissionsPolicy: "camera=(), microphone=(), geolocation=(), payment=()"
+        # Content-Security-Policy
+        contentSecurityPolicy: >-
+          default-src 'self';
+          script-src 'self' 'unsafe-inline' 'unsafe-eval';
+          style-src 'self' 'unsafe-inline';
+          img-src 'self' data: blob: https:;
+          font-src 'self' data:;
+          connect-src 'self' https://api.campus-nms.politala.ac.id wss://api.campus-nms.politala.ac.id;
+          frame-ancestors 'none';
+        # Remove server fingerprinting
+        customResponseHeaders:
+          X-Powered-By: ""
+          Server: ""
+
+    # ------------------------------------------------------------------
+    # [AVAILABILITY] Rate limiting — API tier
+    # Prevents DDoS and credential-stuffing on auth endpoints
+    # ------------------------------------------------------------------
+    api-ratelimit:
+      rateLimit:
+        average: 100        # 100 req/s average per IP
+        burst: 200          # Allow burst up to 200
+        period: 1s
+
+    # ------------------------------------------------------------------
+    # [AVAILABILITY] Stricter rate limit for auth endpoints
+    # Applies to /api/v1/auth/* routes
+    # ------------------------------------------------------------------
+    auth-ratelimit:
+      rateLimit:
+        average: 10         # 10 req/s — prevents brute force
+        burst: 20
+        period: 1s
+
+    # ------------------------------------------------------------------
+    # [PERFORMANCE] Gzip compression
+    # ------------------------------------------------------------------
+    compress:
+      compress:
+        excludedContentTypes:
+          - text/event-stream   # SSE must not be compressed
+
+    # ------------------------------------------------------------------
+    # [SECURITY] Strip /api prefix when routing to backend
+    # Frontend calls /api/v1/... → backend receives /api/v1/...
+    # (no strip needed here; backend router uses PathPrefix /api)
+    # Kept as utility middleware if needed
+    # ------------------------------------------------------------------
+    strip-api-prefix:
+      stripPrefix:
+        prefixes:
+          - "/api"
+
+    # ------------------------------------------------------------------
+    # [OBSERVABILITY] Add correlation ID to every request
+    # ------------------------------------------------------------------
+    request-id:
+      headers:
+        customRequestHeaders:
+          X-Request-Id: ""          # Traefik auto-generates if empty string
+
+    # ------------------------------------------------------------------
+    # [SECURITY] Redirect internal-only services (Zabbix UI, RabbitMQ)
+    # Source IP must be in campus subnet or VPN
+    # ------------------------------------------------------------------
+    internal-only:
+      ipAllowList:
+        sourceRange:
+          - "127.0.0.1/32"
+          - "10.0.0.0/8"           # Campus LAN / VPN
+          - "172.16.0.0/12"        # Docker internal
+          - "192.168.0.0/16"       # Private subnets
+
+# ==============================================================================
+# TLS Options — minimum TLS 1.2, prefer TLS 1.3
+# ==============================================================================
+tls:
+  options:
+    default:
+      minVersion: "VersionTLS12"
+      cipherSuites:
+        - "TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256"
+        - "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256"
+        - "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384"
+        - "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384"
+        - "TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305"
+        - "TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305"
+      curvePreferences:
+        - "CurveP521"
+        - "CurveP384"
+      sniStrict: true

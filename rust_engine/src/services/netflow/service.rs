@@ -23,15 +23,15 @@ use std::sync::Arc;
 use std::time::Duration;
 use tokio::net::UdpSocket;
 use tokio::sync::mpsc;
-use tokio::time;
+// const BATCH_SIZE: usize = 1000;
+// const FLUSH_INTERVAL_SECS: u64 = 1;
 
-const BATCH_SIZE: usize = 1000;
-const FLUSH_INTERVAL_SECS: u64 = 1;
 const CHANNEL_BUFFER: usize = 10000;
 const TEMPLATE_CACHE_SIZE: usize = 2000;
 const TEMPLATE_TTL_SECS: u64 = 7200;
 
 pub struct NetflowService {
+    #[allow(dead_code)] // Terdapat pada cadangan fungsi flush_batch
     pool: PgPool,
     port: u16,
     anomaly_detector: Arc<FlowAnomalyDetector>,
@@ -100,8 +100,7 @@ impl NetflowService {
             },
         };
 
-        let (tx, mut rx) = mpsc::channel::<NetFlowLog>(CHANNEL_BUFFER);
-        let pool = self.pool.clone();
+        // let pool = self.pool.clone(); // Available if raw insertion is re-enabled
 
         let (flow_tx, flow_rx) = mpsc::channel::<Vec<ParsedFlow>>(CHANNEL_BUFFER);
         let aggregator_tx = self.aggregator_tx.clone();
@@ -112,32 +111,9 @@ impl NetflowService {
             aggregator.run(flow_rx).await;
         });
 
-        tokio::spawn(async move {
-            let mut batch = Vec::with_capacity(BATCH_SIZE);
-            let mut interval = time::interval(Duration::from_secs(FLUSH_INTERVAL_SECS));
-
-            loop {
-                tokio::select! {
-                    Some(log) = rx.recv() => {
-                        batch.push(log);
-                        if batch.len() >= BATCH_SIZE {
-                            if let Err(e) = Self::flush_batch(&pool, &batch).await {
-                                eprintln!("❌ NetFlow batch flush error: {}", e);
-                            }
-                            batch.clear();
-                        }
-                    }
-                    _ = interval.tick() => {
-                        if !batch.is_empty() {
-                            if let Err(e) = Self::flush_batch(&pool, &batch).await {
-                                eprintln!("❌ NetFlow batch flush error (timeout): {}", e);
-                            }
-                            batch.clear();
-                        }
-                    }
-                }
-            }
-        });
+        // [OPTIMIZATION 2026] 
+        // Menonaktifkan raw NetFlow batch insert (high-cardinality) ke dalam `traffic_netflow_logs`.
+        // Persistensi kini didelegasikan penuh ke `FlowAggregator` untuk menjaga kinerja CPU & storage TimescaleDB.
 
         let anomaly_detector = self.anomaly_detector.clone();
         let queue_client = self.queue_client.clone();
@@ -168,7 +144,7 @@ impl NetflowService {
                         }
 
                         parsed_flows.push(parsed);
-                        let _ = tx.try_send(log);
+                        // tx channel ditiadakan karena data dikirim penuh ke aggregator.
                     }
 
                     // Send to aggregator
@@ -186,8 +162,14 @@ impl NetflowService {
     /// Convert NetFlowLog to ParsedFlow for anomaly detection
     fn netflow_log_to_parsed_flow(log: &NetFlowLog, source: SocketAddr) -> ParsedFlow {
         ParsedFlow {
-            src_ip: log.src_ip.parse().unwrap_or(Ipv4Addr::UNSPECIFIED),
-            dst_ip: log.dst_ip.parse().unwrap_or(Ipv4Addr::UNSPECIFIED),
+            src_ip: match log.src_ip {
+                std::net::IpAddr::V4(ip) => ip,
+                std::net::IpAddr::V6(_) => Ipv4Addr::UNSPECIFIED,
+            },
+            dst_ip: match log.dst_ip {
+                std::net::IpAddr::V4(ip) => ip,
+                std::net::IpAddr::V6(_) => Ipv4Addr::UNSPECIFIED,
+            },
             src_port: log.src_port as u16,
             dst_port: log.dst_port as u16,
             protocol: log.protocol as u8,
@@ -243,8 +225,8 @@ impl NetflowService {
                     for flow in &v5.flowsets {
                         logs.push(NetFlowLog {
                             timestamp,
-                            src_ip: flow.src_addr.to_string(),
-                            dst_ip: flow.dst_addr.to_string(),
+                            src_ip: std::net::IpAddr::V4(flow.src_addr),
+                            dst_ip: std::net::IpAddr::V4(flow.dst_addr),
                             src_port: flow.src_port as i32,
                             dst_port: flow.dst_port as i32,
                             protocol: flow.protocol_number as i32,
@@ -259,8 +241,8 @@ impl NetflowService {
                     for flow in &v7.flowsets {
                         logs.push(NetFlowLog {
                             timestamp,
-                            src_ip: flow.src_addr.to_string(),
-                            dst_ip: flow.dst_addr.to_string(),
+                            src_ip: std::net::IpAddr::V4(flow.src_addr),
+                            dst_ip: std::net::IpAddr::V4(flow.dst_addr),
                             src_port: flow.src_port as i32,
                             dst_port: flow.dst_port as i32,
                             protocol: flow.protocol_number as i32,
@@ -314,8 +296,8 @@ impl NetflowService {
     ) -> Option<NetFlowLog> {
         let mut log = NetFlowLog {
             timestamp,
-            src_ip: "0.0.0.0".to_string(),
-            dst_ip: "0.0.0.0".to_string(),
+            src_ip: std::net::IpAddr::V4(Ipv4Addr::UNSPECIFIED),
+            dst_ip: std::net::IpAddr::V4(Ipv4Addr::UNSPECIFIED),
             src_port: 0,
             dst_port: 0,
             protocol: 0,
@@ -339,7 +321,7 @@ impl NetflowService {
             }
         }
 
-        if log.src_ip == "0.0.0.0" && log.dst_ip == "0.0.0.0" {
+        if log.src_ip.is_unspecified() && log.dst_ip.is_unspecified() {
             return None; // Skip invalid/empty flows
         }
         Some(log)
@@ -351,8 +333,8 @@ impl NetflowService {
     ) -> Option<NetFlowLog> {
         let mut log = NetFlowLog {
             timestamp,
-            src_ip: "0.0.0.0".to_string(),
-            dst_ip: "0.0.0.0".to_string(),
+            src_ip: std::net::IpAddr::V4(Ipv4Addr::UNSPECIFIED),
+            dst_ip: std::net::IpAddr::V4(Ipv4Addr::UNSPECIFIED),
             src_port: 0,
             dst_port: 0,
             protocol: 0,
@@ -390,17 +372,17 @@ impl NetflowService {
             }
         }
 
-        if log.src_ip == "0.0.0.0" && log.dst_ip == "0.0.0.0" {
+        if log.src_ip.is_unspecified() && log.dst_ip.is_unspecified() {
             return None;
         }
         Some(log)
     }
 
-    fn val_to_ip(val: &FieldValue) -> String {
+    fn val_to_ip(val: &FieldValue) -> std::net::IpAddr {
         match val {
-            FieldValue::Ip4Addr(ip) => ip.to_string(),
-            FieldValue::Ip6Addr(ip) => ip.to_string(),
-            _ => "0.0.0.0".to_string(),
+            FieldValue::Ip4Addr(ip) => std::net::IpAddr::V4(*ip),
+            FieldValue::Ip6Addr(ip) => std::net::IpAddr::V6(*ip),
+            _ => std::net::IpAddr::V4(Ipv4Addr::UNSPECIFIED),
         }
     }
 
@@ -419,6 +401,7 @@ impl NetflowService {
         }
     }
 
+    #[allow(dead_code)] // Disimpan sebagai cadangan bila logging granular diperlukan
     async fn flush_batch(pool: &PgPool, batch: &[NetFlowLog]) -> Result<(), sqlx::Error> {
         if batch.is_empty() {
             return Ok(());
@@ -435,16 +418,8 @@ impl NetflowService {
             batch,
             |mut b: Separated<'_, '_, sqlx::Postgres, &str>, log| {
                 b.push_bind(log.timestamp)
-                    .push_bind(
-                        log.src_ip
-                            .parse::<std::net::IpAddr>()
-                            .unwrap_or(std::net::IpAddr::V4(std::net::Ipv4Addr::UNSPECIFIED)),
-                    )
-                    .push_bind(
-                        log.dst_ip
-                            .parse::<std::net::IpAddr>()
-                            .unwrap_or(std::net::IpAddr::V4(std::net::Ipv4Addr::UNSPECIFIED)),
-                    )
+                    .push_bind(log.src_ip)
+                    .push_bind(log.dst_ip)
                     .push_bind(log.src_port)
                     .push_bind(log.dst_port)
                     .push_bind(log.protocol)

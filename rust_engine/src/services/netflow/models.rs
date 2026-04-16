@@ -1,11 +1,12 @@
+use std::net::IpAddr;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct NetFlowLog {
     pub timestamp: DateTime<Utc>,
-    pub src_ip: String,
-    pub dst_ip: String,
+    pub src_ip: IpAddr,
+    pub dst_ip: IpAddr,
     pub src_port: i32,
     pub dst_port: i32,
     pub protocol: i32,

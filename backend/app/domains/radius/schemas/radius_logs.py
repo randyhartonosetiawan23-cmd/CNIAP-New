@@ -1,4 +1,3 @@
-from __future__ import annotations
 
 from datetime import UTC, datetime
 from typing import Literal
@@ -158,7 +157,7 @@ class RadiusAccountingRead(RadiusBaseRead):
         return self.acctstoptime is None
 
     @computed_field(
-        description="Durasi sesi dalam format human-readable (HH:MM:SS), jika tersedia."
+        description="Durasi sesi dalam format human-readable (HH:MM:SS), jika tersedia.",
     )
     @property
     def duration_human(self) -> str | None:
@@ -208,7 +207,7 @@ class RadiusAuthLogRead(RadiusBaseRead):
     )
 
     @computed_field(
-        description="Kategori hasil auth (Access-Accept / Access-Reject / Challenge / other)."
+        description="Kategori hasil auth (Access-Accept / Access-Reject / Challenge / other).",
     )
     @property
     def reply_category(self) -> RadiusReplyLiteral:
@@ -277,7 +276,7 @@ class RadiusIPLeaseRead(RadiusBaseRead):
     )
 
     @computed_field(
-        description="True jika lease sudah kadaluarsa (dibandingkan sekarang UTC)."
+        description="True jika lease sudah kadaluarsa (dibandingkan sekarang UTC).",
     )
     @property
     def is_expired(self) -> bool:

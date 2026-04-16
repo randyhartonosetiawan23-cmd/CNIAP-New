@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Infrastructure Validation Tests - Campus NMS
+Infrastructure Validation Tests - CNIAP Enterprise
 =============================================
 Validates all infrastructure components are healthy and connected.
 
@@ -30,7 +30,7 @@ def add_result(name: str, status: str, details: str = ""):
             "status": status,
             "details": details,
             "timestamp": datetime.now().isoformat(),
-        }
+        },
     )
 
 
@@ -143,7 +143,9 @@ def test_port_connectivity(host: str, port: int, name: str, proto: str = "tcp") 
             # If we are here, we didn't get immediate rejection.
             # In 127.0.0.1, rejection is usually immediate if closed.
             add_result(
-                f"Port {port} ({name})", "PASS", f"{host}:{port}/udp open/filtered"
+                f"Port {port} ({name})",
+                "PASS",
+                f"{host}:{port}/udp open/filtered",
             )
             return True
 
@@ -190,7 +192,9 @@ def test_database_connection():
 
         has_timescale = "with TimescaleDB" if timescale else "without TimescaleDB"
         add_result(
-            "Database Connection", "PASS", f"PostgreSQL connected {has_timescale}"
+            "Database Connection",
+            "PASS",
+            f"PostgreSQL connected {has_timescale}",
         )
         return True
 
@@ -253,7 +257,7 @@ def test_rabbitmq_connection():
                 credentials=credentials,
                 connection_attempts=3,
                 retry_delay=1,
-            )
+            ),
         )
 
         if connection.is_open:

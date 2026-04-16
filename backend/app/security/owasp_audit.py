@@ -1,5 +1,5 @@
 """
-OWASP Compliance Audit Module - Campus NMS
+OWASP Compliance Audit Module - CNIAP Enterprise
 
 Self-assessment tool for OWASP ASVS Level 2 compliance.
 Run periodically to verify security controls are in place.
@@ -13,7 +13,7 @@ References:
 from __future__ import annotations
 
 from dataclasses import dataclass
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 
 from structlog import get_logger
@@ -23,7 +23,7 @@ from app.core.config import settings
 logger = get_logger("security.owasp_audit")
 
 
-class ComplianceLevel(str, Enum):
+class ComplianceLevel(StrEnum):
     """OWASP ASVS Compliance Levels."""
 
     LEVEL_1 = "L1"  # Opportunistic
@@ -31,7 +31,7 @@ class ComplianceLevel(str, Enum):
     LEVEL_3 = "L3"  # Advanced
 
 
-class ControlStatus(str, Enum):
+class ControlStatus(StrEnum):
     """Control implementation status."""
 
     PASS = "pass"  # nosec B105
@@ -118,7 +118,7 @@ class OWASPComplianceAudit:
                 remediation=(
                     "Set PASSWORD_MIN_LENGTH >= 12" if min_length < 12 else None
                 ),
-            )
+            ),
         )
 
         # V2.1.7: Breached password check (should be implemented)
@@ -132,7 +132,7 @@ class OWASPComplianceAudit:
                 details=f"Breach check enabled: {has_breach_check}",
                 level=ComplianceLevel.LEVEL_2,
                 remediation="Implement HaveIBeenPwned API integration",
-            )
+            ),
         )
 
         # V2.2.1: Account lockout
@@ -145,7 +145,7 @@ class OWASPComplianceAudit:
                 status=ControlStatus.PASS if lockout_enabled else ControlStatus.FAIL,
                 details=f"Max attempts: {getattr(settings, 'MAX_LOGIN_ATTEMPTS', 'Not set')}",
                 level=ComplianceLevel.LEVEL_1,
-            )
+            ),
         )
 
         # V2.4.1: Secure password storage
@@ -157,7 +157,7 @@ class OWASPComplianceAudit:
                 status=ControlStatus.PASS,  # Using Argon2id
                 details="Using Argon2id via pwdlib",
                 level=ComplianceLevel.LEVEL_1,
-            )
+            ),
         )
 
         # V2.8.1: MFA option
@@ -170,7 +170,7 @@ class OWASPComplianceAudit:
                 status=ControlStatus.PASS if mfa_enabled else ControlStatus.PARTIAL,
                 details=f"MFA enabled: {mfa_enabled}",
                 level=ComplianceLevel.LEVEL_2,
-            )
+            ),
         )
 
     # ==========================================================================
@@ -192,7 +192,7 @@ class OWASPComplianceAudit:
                 ),
                 details=f"Access token expires in {access_expire} minutes",
                 level=ComplianceLevel.LEVEL_1,
-            )
+            ),
         )
 
         # V3.4.1: Secure cookie attributes
@@ -204,7 +204,7 @@ class OWASPComplianceAudit:
                 status=ControlStatus.PASS,
                 details="Implemented in token response",
                 level=ComplianceLevel.LEVEL_1,
-            )
+            ),
         )
 
         # V3.5.2: Refresh token rotation
@@ -216,7 +216,7 @@ class OWASPComplianceAudit:
                 status=ControlStatus.PASS,
                 details="TokenRotationService implemented",
                 level=ComplianceLevel.LEVEL_2,
-            )
+            ),
         )
 
     # ==========================================================================
@@ -235,7 +235,7 @@ class OWASPComplianceAudit:
                 status=ControlStatus.PASS,
                 details="PermissionChecker dependency injection",
                 level=ComplianceLevel.LEVEL_1,
-            )
+            ),
         )
 
         # V4.1.3: Principle of least privilege
@@ -247,7 +247,7 @@ class OWASPComplianceAudit:
                 status=ControlStatus.PASS,
                 details="54 granular permissions with role-based assignment",
                 level=ComplianceLevel.LEVEL_2,
-            )
+            ),
         )
 
         # V4.2.1: Sensitive operations require auth
@@ -259,7 +259,7 @@ class OWASPComplianceAudit:
                 status=ControlStatus.PASS,
                 details="CurrentUserDep/SuperUserDep enforced on all protected routes",
                 level=ComplianceLevel.LEVEL_1,
-            )
+            ),
         )
 
     # ==========================================================================
@@ -278,7 +278,7 @@ class OWASPComplianceAudit:
                 status=ControlStatus.PASS,
                 details="Pydantic schemas for all endpoints",
                 level=ComplianceLevel.LEVEL_1,
-            )
+            ),
         )
 
         # V5.2.1: SQL injection prevention
@@ -290,7 +290,7 @@ class OWASPComplianceAudit:
                 status=ControlStatus.PASS,
                 details="SQLAlchemy ORM with parameterized queries",
                 level=ComplianceLevel.LEVEL_1,
-            )
+            ),
         )
 
         # V5.3.1: XSS prevention
@@ -302,7 +302,7 @@ class OWASPComplianceAudit:
                 status=ControlStatus.PASS,
                 details="JSON API + CSP headers",
                 level=ComplianceLevel.LEVEL_1,
-            )
+            ),
         )
 
     # ==========================================================================
@@ -321,7 +321,7 @@ class OWASPComplianceAudit:
                 status=ControlStatus.PASS,
                 details="Argon2id with recommended parameters",
                 level=ComplianceLevel.LEVEL_1,
-            )
+            ),
         )
 
         # V6.2.5: Random values cryptographically secure
@@ -333,7 +333,7 @@ class OWASPComplianceAudit:
                 status=ControlStatus.PASS,
                 details="Using secrets module for token generation",
                 level=ComplianceLevel.LEVEL_2,
-            )
+            ),
         )
 
         # V6.4.1: Secret key management
@@ -350,7 +350,7 @@ class OWASPComplianceAudit:
                 ),
                 details=f"Secret key length: {secret_key_length * 8} bits",
                 level=ComplianceLevel.LEVEL_2,
-            )
+            ),
         )
 
     # ==========================================================================
@@ -369,7 +369,7 @@ class OWASPComplianceAudit:
                 status=ControlStatus.PASS,
                 details="AuditLog model with all security events",
                 level=ComplianceLevel.LEVEL_1,
-            )
+            ),
         )
 
         # V7.1.2: Log retention
@@ -381,7 +381,7 @@ class OWASPComplianceAudit:
                 status=ControlStatus.PASS,
                 details="Database-backed audit logs with TimescaleDB",
                 level=ComplianceLevel.LEVEL_2,
-            )
+            ),
         )
 
     # ==========================================================================
@@ -400,7 +400,7 @@ class OWASPComplianceAudit:
                 status=ControlStatus.PASS,
                 details="RADIUS attributes classified (PUBLIC/INTERNAL/CONFIDENTIAL/SECRET)",
                 level=ComplianceLevel.LEVEL_2,
-            )
+            ),
         )
 
         # V8.3.1: Sensitive data masked in logs
@@ -412,7 +412,7 @@ class OWASPComplianceAudit:
                 status=ControlStatus.PASS,
                 details="mask_value_for_logging() for RADIUS attributes",
                 level=ComplianceLevel.LEVEL_1,
-            )
+            ),
         )
 
     # ==========================================================================
@@ -431,7 +431,7 @@ class OWASPComplianceAudit:
                 status=ControlStatus.PASS,
                 details=f"BACKEND_CORS_ORIGINS configured: {len(settings.BACKEND_CORS_ORIGINS)} origins",
                 level=ComplianceLevel.LEVEL_1,
-            )
+            ),
         )
 
         # V13.2.1: Rate limiting
@@ -444,7 +444,7 @@ class OWASPComplianceAudit:
                 status=ControlStatus.PASS if rate_limit_enabled else ControlStatus.FAIL,
                 details=f"Rate limit enabled: {rate_limit_enabled}",
                 level=ComplianceLevel.LEVEL_1,
-            )
+            ),
         )
 
     # ==========================================================================
@@ -468,7 +468,7 @@ class OWASPComplianceAudit:
                 ),
                 details=f"Security headers: {security_headers_enabled}",
                 level=ComplianceLevel.LEVEL_1,
-            )
+            ),
         )
 
         # V14.2.1: Debug mode disabled
@@ -482,7 +482,7 @@ class OWASPComplianceAudit:
                 details=f"DEBUG={debug_mode}",
                 level=ComplianceLevel.LEVEL_1,
                 remediation="Set DEBUG=false in production" if debug_mode else None,
-            )
+            ),
         )
 
         # V14.3.1: No default credentials
@@ -494,7 +494,7 @@ class OWASPComplianceAudit:
                 status=ControlStatus.PASS,
                 details="Credentials loaded from environment variables",
                 level=ComplianceLevel.LEVEL_1,
-            )
+            ),
         )
 
     # ==========================================================================

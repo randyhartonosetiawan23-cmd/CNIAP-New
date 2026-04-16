@@ -1,5 +1,6 @@
+# NOTE: strictly no '' for SQLModel compatibility
 """
-Policy Group Model - Campus NMS vNext.
+Policy Group Model - CNIAP Enterprise v2.3.0.
 
 Hierarchical policy organization for Campus → Faculty → Department structure.
 Supports policy inheritance and overrides.
@@ -9,19 +10,15 @@ Standards:
 - OWASP ASVS V4.1 (Access Control)
 """
 
-# NOTE: strictly no 'from __future__ import annotations' for SQLModel compatibility
 
 from datetime import UTC, datetime
-from enum import Enum
-from typing import TYPE_CHECKING, Any
+from enum import StrEnum
+from typing import Any
 
 from sqlalchemy import Column, DateTime, Integer, text
 from sqlalchemy import String as SaString
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlmodel import Field, SQLModel
-
-if TYPE_CHECKING:
-    pass
 
 
 def utcnow() -> datetime:
@@ -33,7 +30,7 @@ def utcnow() -> datetime:
 # ==============================================================================
 
 
-class InheritanceMode(str, Enum):
+class InheritanceMode(StrEnum):
     """How child groups inherit policies from parents."""
 
     INHERIT = "inherit"  # Apply parent policies first, then child
@@ -41,7 +38,7 @@ class InheritanceMode(str, Enum):
     MERGE = "merge"  # Merge parent and child, child takes priority on conflict
 
 
-class GroupType(str, Enum):
+class GroupType(StrEnum):
     """Type of organizational group."""
 
     CAMPUS = "campus"  # Top-level (e.g., "Universitas X")
@@ -272,6 +269,4 @@ class PolicyGroupMembership(SQLModel, table=True):
         now = datetime.now(UTC)
         if self.valid_from and now < self.valid_from:
             return False
-        if self.valid_until and now > self.valid_until:
-            return False
-        return True
+        return not (self.valid_until and now > self.valid_until)

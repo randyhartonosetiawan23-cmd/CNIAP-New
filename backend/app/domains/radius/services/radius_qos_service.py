@@ -1,7 +1,11 @@
-from sqlalchemy.ext.asyncio import AsyncSession
+from typing import TYPE_CHECKING
+
 from structlog import get_logger
 
 from app.domains.radius.models.radius_qos import RadiusBandwidthProfile
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger("service.radius.qos")
 
@@ -12,7 +16,9 @@ class RadiusQoSService:
     """
 
     async def resolve_bandwidth_profile(
-        self, session: AsyncSession, profile_id: int
+        self,
+        session: AsyncSession,
+        profile_id: int,
     ) -> list[tuple[str, str, str]]:
         """
         Convert a BandwidthProfile ID into a LIST of (Attribute, Op, Value) tuples.
@@ -37,7 +43,7 @@ class RadiusQoSService:
         # 2. WISPr (Standard/Ubiquiti/Ruckus) (Integer bps)
         # [Use-Case] Enterprise Wi-Fi Hotspots
         attributes.append(
-            ("WISPr-Bandwidth-Max-Down", ":=", str(profile.download_limit))
+            ("WISPr-Bandwidth-Max-Down", ":=", str(profile.download_limit)),
         )
         attributes.append(("WISPr-Bandwidth-Max-Up", ":=", str(profile.upload_limit)))
 
@@ -48,10 +54,10 @@ class RadiusQoSService:
 
         # 4. ChilliSpot / CoovaChilli (Open Source Hotspot)
         attributes.append(
-            ("ChilliSpot-Bandwidth-Max-Down", ":=", str(profile.download_limit))
+            ("ChilliSpot-Bandwidth-Max-Down", ":=", str(profile.download_limit)),
         )
         attributes.append(
-            ("ChilliSpot-Bandwidth-Max-Up", ":=", str(profile.upload_limit))
+            ("ChilliSpot-Bandwidth-Max-Up", ":=", str(profile.upload_limit)),
         )
 
         return attributes

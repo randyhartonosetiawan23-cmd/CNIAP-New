@@ -23,7 +23,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 @pytest_asyncio.fixture
 async def policy_service(
-    db_session: AsyncSession, async_client: AsyncClient
+    db_session: AsyncSession,
+    async_client: AsyncClient,
 ) -> PolicyService:
     """Fixture: PolicyService with mocked dependencies."""
     # Mock Redis and RabbitMQ dependencies if they are injected or used internally
@@ -33,7 +34,8 @@ async def policy_service(
 
 @pytest.mark.asyncio
 async def test_policy_enforcement_flow(
-    db_session: AsyncSession, policy_service: PolicyService
+    db_session: AsyncSession,
+    policy_service: PolicyService,
 ) -> None:
     """
     Test Integration: Full Policy Enforcement Flow
@@ -74,7 +76,9 @@ async def test_policy_enforcement_flow(
 
     # 3. Evaluate Policy
     result = await policy_service.evaluate_context(
-        db_session, PolicyScope.AUTHORIZATION, context
+        db_session,
+        PolicyScope.AUTHORIZATION,
+        context,
     )
 
     # 4. Assertions
@@ -84,7 +88,8 @@ async def test_policy_enforcement_flow(
 
 @pytest.mark.asyncio
 async def test_policy_permit_flow(
-    db_session: AsyncSession, policy_service: PolicyService
+    db_session: AsyncSession,
+    policy_service: PolicyService,
 ) -> None:
     """
     Test Integration: Permit Flow
@@ -113,7 +118,9 @@ async def test_policy_permit_flow(
 
     # 3. Evaluate
     result = await policy_service.evaluate_context(
-        db_session, PolicyScope.AUTHORIZATION, context
+        db_session,
+        PolicyScope.AUTHORIZATION,
+        context,
     )
 
     # 4. Assert

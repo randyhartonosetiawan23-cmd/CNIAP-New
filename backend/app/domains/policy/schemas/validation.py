@@ -29,8 +29,8 @@ class PolicyCondition(BaseModel):
     OWASP ASVS V5.3.1: Output encoding
     """
 
-    operator: Literal["AND", "OR"] = Field(
-        description="Logical operator to combine conditions"
+    operator: Literal["AND", "OR", "MATCH"] = Field(
+        description="Logical operator to combine conditions. Use 'MATCH' for single field checks.",
     )
 
     field: str = Field(
@@ -55,8 +55,9 @@ class PolicyCondition(BaseModel):
     value: Any = Field(description="Value to compare against")
 
     # Optional nested conditions
-    conditions: list["PolicyCondition"] | None = Field(
-        default=None, description="Nested conditions for complex logic"
+    conditions: list[PolicyCondition] | None = Field(
+        default=None,
+        description="Nested conditions for complex logic",
     )
 
     @field_validator("field")
@@ -151,7 +152,7 @@ class PolicyCondition(BaseModel):
         return v
 
     @model_validator(mode="after")
-    def validate_logical_consistency(self) -> "PolicyCondition":
+    def validate_logical_consistency(self) -> PolicyCondition:
         """
         Validate that nested conditions are logically consistent.
 
@@ -177,13 +178,17 @@ class PolicyAction(BaseModel):
     """
 
     type: Literal[
-        "radius_reply", "radius_check", "radius_coa", "log_audit", "exec_webhook"
+        "radius_reply",
+        "radius_check",
+        "radius_coa",
+        "log_audit",
+        "exec_webhook",
     ] = Field(description="Action type to execute")
 
     parameters: dict[str, Any] = Field(description="Action-specific parameters")
 
     @model_validator(mode="after")
-    def validate_parameters(self) -> "PolicyAction":
+    def validate_parameters(self) -> PolicyAction:
         """
         Validate parameters based on action type.
 
@@ -259,7 +264,7 @@ class PolicyValidation(BaseModel):
     actions: list[PolicyAction] = Field(min_length=1)
 
     @model_validator(mode="after")
-    def validate_policy_safety(self) -> "PolicyValidation":
+    def validate_policy_safety(self) -> PolicyValidation:
         """
         Additional safety checks for dangerous combinations.
 

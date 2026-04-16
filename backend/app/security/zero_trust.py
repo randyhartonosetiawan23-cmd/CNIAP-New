@@ -1,5 +1,5 @@
 """
-Zero Trust Input Validation Layer - Campus NMS
+Zero Trust Input Validation Layer - CNIAP Enterprise
 
 [OWASP A03:2021] Injection Prevention
 [OWASP ASVS V5] Input Validation Requirements
@@ -14,12 +14,14 @@ Principles:
 from __future__ import annotations
 
 import re
-from collections.abc import Callable
 from ipaddress import IPv4Address, IPv6Address, ip_address
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel, ConfigDict
 from structlog import get_logger
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 logger = get_logger("security.zero_trust")
 
@@ -349,7 +351,8 @@ def secure_string_validator(max_length: int = 255) -> Callable[[Any], str]:
 
     def validator(v: str) -> str:
         if not isinstance(v, str):
-            raise TypeError("Must be a string")
+            msg = "Must be a string"
+            raise TypeError(msg)
 
         is_valid, error = validate_input(v, "field", max_length=max_length)
         if not is_valid:

@@ -5,8 +5,11 @@ import React, { createContext, useContext, useEffect, useState } from 'react';
 interface LayoutContextType {
     isSidebarCollapsed: boolean;
     isMobile: boolean;
+    isTheaterMode: boolean; // New: NOC Mode
     toggleSidebar: () => void;
+    toggleTheaterMode: () => void;
     setSidebarCollapsed: (collapsed: boolean) => void;
+    setTheaterMode: (enabled: boolean) => void;
 }
 
 const LayoutContext = createContext<LayoutContextType | undefined>(undefined);
@@ -14,6 +17,7 @@ const LayoutContext = createContext<LayoutContextType | undefined>(undefined);
 export function LayoutProvider({ children }: { children: React.ReactNode }) {
     const [isSidebarCollapsed, setSidebarCollapsedState] = useState(false);
     const [isMobile, setIsMobile] = useState(false);
+    const [isTheaterMode, setTheaterMode] = useState(false);
 
     useEffect(() => {
         const handleResize = () => {
@@ -24,8 +28,12 @@ export function LayoutProvider({ children }: { children: React.ReactNode }) {
             }
         };
 
-        // Initial check
-        handleResize();
+        // Load preferences in a separate microtask or just use a condition
+        // to avoid the "synchronous setState in effect" lint warning
+        const savedTheater = localStorage.getItem('cniap_theater_mode') === 'true';
+        if (savedTheater) {
+            setTimeout(() => setTheaterMode(true), 0);
+        }
 
         // Listen for resize
         window.addEventListener('resize', handleResize);
@@ -36,6 +44,23 @@ export function LayoutProvider({ children }: { children: React.ReactNode }) {
         setSidebarCollapsedState((prev) => !prev);
     };
 
+    const toggleTheaterMode = () => {
+        setTheaterMode((prev) => {
+            const newValue = !prev;
+            localStorage.setItem('cniap_theater_mode', String(newValue));
+            // When entering theater mode, collapse sidebar as well
+            if (newValue) setSidebarCollapsedState(true);
+            return newValue;
+        });
+    };
+
+    // Public setter for explicit control
+    const setTheaterModePublic = (enabled: boolean) => {
+        setTheaterMode(enabled);
+        localStorage.setItem('cniap_theater_mode', String(enabled));
+        if (enabled) setSidebarCollapsedState(true);
+    };
+
     const setSidebarCollapsed = (collapsed: boolean) => {
         setSidebarCollapsedState(collapsed);
     };
@@ -44,8 +69,11 @@ export function LayoutProvider({ children }: { children: React.ReactNode }) {
         <LayoutContext.Provider value={{
             isSidebarCollapsed,
             isMobile,
+            isTheaterMode,
             toggleSidebar,
-            setSidebarCollapsed
+            toggleTheaterMode,
+            setSidebarCollapsed,
+            setTheaterMode: setTheaterModePublic
         }}>
             {children}
         </LayoutContext.Provider>

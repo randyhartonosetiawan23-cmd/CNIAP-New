@@ -6,6 +6,11 @@ Queries aggregated data from TimescaleDB.
 """
 
 from datetime import UTC, datetime, timedelta
+from typing import TYPE_CHECKING
+
+from sqlalchemy import func, text
+from sqlmodel import select
+from structlog import get_logger
 
 from app.domains.traffic.models.dns_logs import DNSTopDomainsHourly
 from app.domains.traffic.models.flow_logs import NetFlowLog
@@ -14,10 +19,9 @@ from app.domains.traffic.schemas import (
     TopTalkerMetric,
     TrafficAnalyticsSummary,
 )
-from sqlalchemy import func, text
-from sqlmodel import select
-from sqlmodel.ext.asyncio.session import AsyncSession
-from structlog import get_logger
+
+if TYPE_CHECKING:
+    from sqlmodel.ext.asyncio.session import AsyncSession
 
 logger = get_logger("traffic.analytics")
 
@@ -32,7 +36,9 @@ class TrafficAnalyticsService:
     """
 
     async def get_summary(
-        self, session: AsyncSession, hours: int = 24
+        self,
+        session: AsyncSession,
+        hours: int = 24,
     ) -> TrafficAnalyticsSummary:
         """
         Get traffic analytics summary.
@@ -59,7 +65,10 @@ class TrafficAnalyticsService:
         )
 
     async def get_top_domains(
-        self, session: AsyncSession, hours: int = 24, limit: int = 10
+        self,
+        session: AsyncSession,
+        hours: int = 24,
+        limit: int = 10,
     ) -> list[TopDomainMetric]:
         """
         Get top visited domains from aggregated DNS logs.
@@ -76,7 +85,7 @@ class TrafficAnalyticsService:
 
         try:
             # Query aggregated hourly data
-            result = await session.exec(
+            result = await session.execute(
                 select(
                     DNSTopDomainsHourly.domain,
                     DNSTopDomainsHourly.category,
@@ -87,7 +96,7 @@ class TrafficAnalyticsService:
                 .where(DNSTopDomainsHourly.hour >= cutoff)
                 .group_by(DNSTopDomainsHourly.domain, DNSTopDomainsHourly.category)
                 .order_by(func.sum(DNSTopDomainsHourly.hit_count).desc())
-                .limit(limit)
+                .limit(limit),
             )
 
             domains = []
@@ -99,7 +108,7 @@ class TrafficAnalyticsService:
                         hits=int(row.total_hits or 0),
                         bytes=int(row.total_bytes or 0),
                         users_count=int(row.total_users or 0),
-                    )
+                    ),
                 )
 
             logger.debug(
@@ -115,7 +124,10 @@ class TrafficAnalyticsService:
             return []
 
     async def get_top_talkers(
-        self, session: AsyncSession, hours: int = 24, limit: int = 10
+        self,
+        session: AsyncSession,
+        hours: int = 24,
+        limit: int = 10,
     ) -> list[TopTalkerMetric]:
         """
         Get top bandwidth consumers from RADIUS accounting.
@@ -134,7 +146,7 @@ class TrafficAnalyticsService:
 
         try:
             # Query RadAcct for top talkers by bytes
-            result = await session.exec(
+            result = await session.execute(
                 text(
                     """
                     SELECT
@@ -147,7 +159,7 @@ class TrafficAnalyticsService:
                     GROUP BY framedipaddress, username, callingstationid
                     ORDER BY bytes_total DESC
                     LIMIT :limit
-                """
+                """,
                 ),
                 {"cutoff": cutoff, "limit": limit},
             )
@@ -161,7 +173,7 @@ class TrafficAnalyticsService:
                         mac=row.mac or "00:00:00:00:00:00",
                         bytes_total=int(row.bytes_total or 0),
                         primary_app="Unknown",  # Need DPI/NetFlow for app detection
-                    )
+                    ),
                 )
 
             logger.debug(
@@ -177,22 +189,26 @@ class TrafficAnalyticsService:
             return []
 
     async def get_recent_flows(
-        self, session: AsyncSession, limit: int = 50
+        self,
+        session: AsyncSession,
+        limit: int = 50,
     ) -> list[NetFlowLog]:
         """
         [VERIFICATION] Get recent NetFlow logs to verify ingestion.
         """
         try:
-            result = await session.exec(
-                select(NetFlowLog).order_by(NetFlowLog.timestamp.desc()).limit(limit)
+            result = await session.execute(
+                select(NetFlowLog).order_by(NetFlowLog.timestamp.desc()).limit(limit),
             )
-            return list(result.all())
+            return list(result.scalars().all())
         except Exception as e:
             logger.exception("netflow.fetch_error", error=str(e))
             return []
 
     async def get_traffic_chart(
-        self, session: AsyncSession, hours: int = 24
+        self,
+        session: AsyncSession,
+        hours: int = 24,
     ) -> list[dict]:
         """
         Get time-series traffic data for charting.
@@ -213,10 +229,10 @@ class TrafficAnalyticsService:
                 WHERE acctstarttime >= :cutoff
                 GROUP BY time_bucket
                 ORDER BY time_bucket ASC
-            """
+            """,
             )
 
-            result = await session.exec(query, {"cutoff": cutoff})
+            result = await session.execute(query, {"cutoff": cutoff})
 
             chart_data = []
             for row in result.all():
@@ -225,7 +241,7 @@ class TrafficAnalyticsService:
                         "time": row.time_bucket.strftime("%H:%M"),
                         "in": int(row.in_bytes or 0),
                         "out": int(row.out_bytes or 0),
-                    }
+                    },
                 )
 
             return chart_data

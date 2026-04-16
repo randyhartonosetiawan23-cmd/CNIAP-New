@@ -26,7 +26,7 @@ func (c *Client) FetchActiveAlerts(ctx context.Context) ([]Alert, error) {
 	// Params for problem.get
 	// NOTE: selectHosts is NOT a valid parameter for problem.get in Zabbix 7.0+
 	// Host information must be retrieved separately via event.get or trigger.get
-	params := map[string]interface{}{
+	params := map[string]any{
 		"output":     "extend",
 		"selectTags": "extend", // Get problem tags for context
 		"recent":     true,     // Include recently resolved (boolean, not string)
@@ -43,7 +43,7 @@ func (c *Client) FetchActiveAlerts(ctx context.Context) ([]Alert, error) {
 		return nil, fmt.Errorf("fetch problems: %w", err)
 	}
 
-	problemsRaw, ok := result.([]interface{})
+	problemsRaw, ok := result.([]any)
 	if !ok {
 		return nil, fmt.Errorf("unexpected problem response format")
 	}
@@ -88,6 +88,17 @@ func (c *Client) FetchActiveAlerts(ctx context.Context) ([]Alert, error) {
 			}
 		}
 
+		// Fallback: if host info was not in tags, look it up via trigger.get.
+		// This handles Zabbix setups that don't tag problems with host names.
+		if hostName == "Unknown" || hostID == "" {
+			if h, hid := c.fetchHostByTriggerID(ctx, rawProblem.ObjectID); h != "" {
+				hostName = h
+				if hostID == "" {
+					hostID = hid
+				}
+			}
+		}
+
 		alerts = append(alerts, Alert{
 			EventID:      rawProblem.EventID,
 			ObjectID:     rawProblem.ObjectID,
@@ -128,4 +139,40 @@ func (c *Client) PollAlerts(ctx context.Context, interval time.Duration, alertsC
 			}
 		}
 	}
+}
+// fetchHostByTriggerID is a fallback that calls trigger.get to retrieve the
+// host name/ID for a trigger when tag-based lookup yields no result.
+// Returns ("", "") on any error or if no hosts are associated.
+func (c *Client) fetchHostByTriggerID(ctx context.Context, triggerID string) (hostName, hostID string) {
+	_ = ctx // context reserved for future HTTP timeout use
+
+	params := map[string]any{
+		"triggerids":  []string{triggerID},
+		"selectHosts": "extend",
+		"output":      []string{"triggerid", "description"},
+	}
+
+	result, err := c.call("trigger.get", params)
+	if err != nil {
+		log.Printf("[zabbix] fetchHostByTriggerID(%s) failed: %v", triggerID, err)
+		return "", ""
+	}
+
+	triggersRaw, ok := result.([]any)
+	if !ok || len(triggersRaw) == 0 {
+		return "", ""
+	}
+
+	data, _ := json.Marshal(triggersRaw[0])
+	var trigger struct {
+		Hosts []struct {
+			HostID string `json:"hostid"`
+			Host   string `json:"host"`
+		} `json:"hosts"`
+	}
+	if err := json.Unmarshal(data, &trigger); err != nil || len(trigger.Hosts) == 0 {
+		return "", ""
+	}
+
+	return trigger.Hosts[0].Host, trigger.Hosts[0].HostID
 }

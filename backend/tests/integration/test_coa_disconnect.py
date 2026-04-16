@@ -71,7 +71,7 @@ async def test_coa_disconnect_success(override_auth):
     # Also mock the audit service to avoid FK constraint violations
     with (
         patch(
-            "app.domains.radius.router.radius_coa_service.send_disconnect_request"
+            "app.domains.radius.router.radius_coa_service.send_disconnect_request",
         ) as mock_disconnect,
         patch(
             "app.domains.radius.router.audit_service.log_action",
@@ -84,7 +84,8 @@ async def test_coa_disconnect_success(override_auth):
         # Use lifespan context to ensure startup/shutdown events are triggered
         async with app.router.lifespan_context(app):
             async with AsyncClient(
-                transport=transport, base_url="http://localhost"
+                transport=transport,
+                base_url="http://localhost",
             ) as client:
                 response = await client.post(
                     f"{settings.API_V1_STR}/radius/sessions/disconnect",
@@ -118,7 +119,7 @@ async def test_coa_disconnect_with_secret(override_auth):
 
     with (
         patch(
-            "app.domains.radius.router.radius_coa_service.send_disconnect_request"
+            "app.domains.radius.router.radius_coa_service.send_disconnect_request",
         ) as mock_disconnect,
         patch(
             "app.domains.radius.router.audit_service.log_action",
@@ -130,7 +131,8 @@ async def test_coa_disconnect_with_secret(override_auth):
 
         async with app.router.lifespan_context(app):
             async with AsyncClient(
-                transport=transport, base_url="http://localhost"
+                transport=transport,
+                base_url="http://localhost",
             ) as client:
                 response = await client.post(
                     f"{settings.API_V1_STR}/radius/sessions/disconnect",
@@ -156,7 +158,8 @@ async def test_coa_disconnect_no_auth():
 
     async with app.router.lifespan_context(app):
         async with AsyncClient(
-            transport=transport, base_url="http://localhost"
+            transport=transport,
+            base_url="http://localhost",
         ) as client:
             response = await client.post(
                 f"{settings.API_V1_STR}/radius/sessions/disconnect",

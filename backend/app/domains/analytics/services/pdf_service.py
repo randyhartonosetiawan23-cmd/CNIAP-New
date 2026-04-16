@@ -1,5 +1,5 @@
 """
-PDF Reporting Service - Campus NMS vNext
+PDF Reporting Service - CNIAP Enterprise v2.3.0
 -----------------------------------------
 Purpose: Generate professional PDF reports for network analytics.
 Features:
@@ -14,7 +14,6 @@ Security Best Practices (OWASP):
 [PERF] Lazy Loading: WeasyPrint imports are deferred to first use to reduce startup time.
 """
 
-from __future__ import annotations
 
 import io
 from datetime import UTC, datetime
@@ -201,8 +200,9 @@ class PDFService:
             from weasyprint import HTML
         except ImportError:
             logger.exception("WeasyPrint not installed.")
+            msg = "PDF generation library not found. Please install the 'reporting' optional dependency group."
             raise RuntimeError(
-                "PDF generation library not found. Please install the 'reporting' optional dependency group."
+                msg,
             ) from None
 
         pdf_file = io.BytesIO()
@@ -210,7 +210,8 @@ class PDFService:
             HTML(string=html_content).write_pdf(pdf_file)
         except Exception:
             logger.exception("PDF generation error")
-            raise RuntimeError("Failed to generate PDF report") from None
+            msg = "Failed to generate PDF report"
+            raise RuntimeError(msg) from None
 
         return pdf_file.getvalue()
 

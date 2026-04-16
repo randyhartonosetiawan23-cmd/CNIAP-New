@@ -1,5 +1,5 @@
 """
-RADIUS Endpoints - CNIAP vNext
+RADIUS Endpoints - CNIAP v2.3.0
 Purpose: NAS management, user CRUD, session control, CoA
 
 Security Standards:
@@ -8,11 +8,9 @@ Security Standards:
 - RFC 3576/5176: CoA support
 """
 
-from __future__ import annotations
-
 import json
 from datetime import UTC, datetime, timedelta
-from typing import Annotated, Any
+from typing import TYPE_CHECKING, Annotated, Any
 
 import structlog
 from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, status
@@ -25,16 +23,18 @@ from app.domains.identity.models.auth_types_model import Permission
 from app.domains.observability.services.audit_service import audit_service
 from app.domains.radius.models import RadAcct, RadCheck, RadiusProfile, RadUserGroup
 from app.domains.radius.schemas.nas import NasCreate, NasRead, NasUpdate
-from app.domains.radius.schemas.radius_user import (
-    RadiusUserCreate,
-    RadiusUserRead,
-    RadiusUserUpdate,
-)
-from app.domains.radius.services.import_service import ImportResult
-from app.domains.radius.services.nas_import_service import NasImportResult
 from app.domains.radius.services.nas_service import nas_service
 from app.domains.radius.services.radius_coa_service import radius_coa_service
 from app.domains.radius.services.radius_service import radius_service
+
+if TYPE_CHECKING:
+    from app.domains.radius.schemas.radius_user import (
+        RadiusUserCreate,
+        RadiusUserRead,
+        RadiusUserUpdate,
+    )
+    from app.domains.radius.services.import_service import ImportResult
+    from app.domains.radius.services.nas_import_service import NasImportResult
 
 logger = structlog.get_logger(__name__)
 
@@ -90,8 +90,30 @@ class UsageSummary(BaseModel):
 
 
 # =============================================================================
-# NAS MANAGEMENT
+# NAS ENDPOINTS
 # =============================================================================
+
+
+@router.get(
+    "/nas/health",
+    summary="Check All NAS Health",
+    dependencies=[Depends(deps.PermissionChecker(Permission.RADIUS_READ))],
+)
+async def check_all_nas_health(
+    session: deps.SessionDep,
+) -> dict:
+    """
+    Check health status of all NAS devices.
+
+    Uses ICMP ping to verify device reachability.
+    """
+    from app.domains.radius.services.nas_health_service import nas_health_service
+
+    summary = await nas_health_service.check_all_nas(session)
+    return {
+        "status": "success",
+        "data": summary.model_dump(),
+    }
 
 
 @router.get(
@@ -111,6 +133,7 @@ async def read_nas_list(
 @router.post(
     "/nas",
     dependencies=[Depends(deps.PermissionChecker(Permission.RADIUS_WRITE))],
+    status_code=status.HTTP_201_CREATED,
 )
 async def create_nas(
     *,
@@ -125,7 +148,9 @@ async def create_nas(
     Security: Logs to audit trail.
     """
     nas = await nas_service.create(
-        session, obj_in=nas_in, created_by=current_user.username
+        session,
+        obj_in=nas_in,
+        created_by=current_user.username,
     )
 
     # Audit logging
@@ -176,7 +201,10 @@ async def update_nas(
         raise HTTPException(status_code=404, detail="NAS not found")
 
     nas = await nas_service.update(
-        session, db_obj=nas, obj_in=nas_in, updated_by=current_user.username
+        session,
+        db_obj=nas,
+        obj_in=nas_in,
+        updated_by=current_user.username,
     )
 
     # Audit logging
@@ -227,30 +255,6 @@ async def delete_nas(
 
 
 # =============================================================================
-# NAS HEALTH CHECK
-# =============================================================================
-
-
-@router.get(
-    "/nas/health",
-    summary="Check All NAS Health",
-    dependencies=[Depends(deps.PermissionChecker(Permission.RADIUS_READ))],
-)
-async def check_all_nas_health(
-    session: deps.SessionDep,
-) -> dict:
-    """
-    Check health status of all NAS devices.
-
-    Uses ICMP ping to verify device reachability.
-    """
-    from app.domains.radius.services.nas_health_service import nas_health_service
-
-    summary = await nas_health_service.check_all_nas(session)
-    return {
-        "status": "success",
-        "data": summary.model_dump(),
-    }
 
 
 @router.get(
@@ -293,7 +297,8 @@ async def import_nas_csv(
     current_user: deps.CurrentUserDep,
     request_context: deps.RequestContextDep,
     skip_duplicates: Annotated[
-        bool, Query(description="Skip existing NAS instead of error")
+        bool,
+        Query(description="Skip existing NAS instead of error"),
     ] = True,
 ) -> NasImportResult:
     """
@@ -346,14 +351,12 @@ async def import_nas_csv(
     )
 
     # Perform import
-    result = await nas_import_service.import_nas_from_csv(
+    return await nas_import_service.import_nas_from_csv(
         session,
         csv_content=csv_content,
         skip_duplicates=skip_duplicates,
         created_by=current_user.username,
     )
-
-    return result
 
 
 @router.get(
@@ -441,7 +444,7 @@ async def list_radius_groups(
                 description=profile.description,
                 reply_attributes=reply_attrs,
                 check_attributes=check_attrs,
-            )
+            ),
         )
 
     return groups
@@ -522,8 +525,7 @@ async def get_user_distribution(
 
     # If no groups, we might want to return Empty or Untagged?
     # For now, just return what we have.
-    data = [{"name": r[0] or "Unassigned", "users": r[1]} for r in rows]
-    return data
+    return [{"name": r[0] or "Unassigned", "users": r[1]} for r in rows]
 
 
 @router.get(
@@ -553,8 +555,7 @@ async def read_radius_users(
     usernames = result.scalars().all()
 
     # Optimized Bulk Fetch to prevent N+1 Queries
-    users = await radius_service.get_users_details_bulk(session, usernames=usernames)  # type: ignore
-    return users
+    return await radius_service.get_users_details_bulk(session, usernames=usernames)  # type: ignore
 
 
 @router.get(
@@ -575,6 +576,7 @@ async def read_radius_user(
 @router.post(
     "/users",
     dependencies=[Depends(deps.PermissionChecker(Permission.RADIUS_WRITE))],
+    status_code=status.HTTP_201_CREATED,
 )
 async def create_radius_user(
     *,
@@ -586,7 +588,9 @@ async def create_radius_user(
     """Create Radius User with audit logging."""
     try:
         await radius_service.create_user(
-            session, user_in=user_in, created_by=current_user.username
+            session,
+            user_in=user_in,
+            created_by=current_user.username,
         )
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e)) from e
@@ -620,7 +624,10 @@ async def update_radius_user(
 ) -> dict[str, str]:
     """Update Radius User with audit logging."""
     result = await radius_service.update_user(
-        session, username=username, user_in=user_in, updated_by=current_user.username
+        session,
+        username=username,
+        user_in=user_in,
+        updated_by=current_user.username,
     )
     if not result:
         raise HTTPException(status_code=404, detail="Radius User not found")
@@ -684,7 +691,8 @@ async def import_users_csv(
     current_user: deps.CurrentUserDep,
     request_context: deps.RequestContextDep,
     skip_duplicates: Annotated[
-        bool, Query(description="Skip existing users instead of error")
+        bool,
+        Query(description="Skip existing users instead of error"),
     ] = True,
 ) -> ImportResult:
     """
@@ -734,14 +742,12 @@ async def import_users_csv(
     )
 
     # Perform import
-    result = await import_service.import_users_from_csv(
+    return await import_service.import_users_from_csv(
         session,
         csv_content=csv_content,
         skip_duplicates=skip_duplicates,
         created_by=current_user.username,
     )
-
-    return result
 
 
 @router.get(
@@ -765,7 +771,7 @@ async def get_import_template() -> Any:
         content=csv_content,
         media_type="text/csv",
         headers={
-            "Content-Disposition": "attachment; filename=user_import_template.csv"
+            "Content-Disposition": "attachment; filename=user_import_template.csv",
         },
     )
 
@@ -836,7 +842,7 @@ async def get_active_sessions(
                 acct_input_octets=row.acctinputoctets or 0,
                 acct_output_octets=row.acctoutputoctets or 0,
                 duration_seconds=duration,
-            )
+            ),
         )
 
     return active_sessions
@@ -927,6 +933,83 @@ async def disconnect_session(
         status_code=status.HTTP_502_BAD_GATEWAY,
         detail="Failed to send disconnect request to NAS",
     )
+
+
+@router.post(
+    "/sessions/disconnect-user/{username}",
+    summary="Disconnect All Sessions for User (CoA)",
+    dependencies=[Depends(deps.PermissionChecker(Permission.RADIUS_WRITE))],
+)
+async def disconnect_user_sessions(
+    *,
+    username: str,
+    session: deps.SessionDep,
+    current_user: deps.CurrentUserDep,
+    request_context: deps.RequestContextDep,
+) -> dict[str, Any]:
+    """
+    Disconnect **all** active RADIUS sessions for a given username via CoA (RFC 5176).
+
+    Convenience alias — finds all active sessions for the user and sends
+    Disconnect-Request to each NAS.
+
+    [SECURITY] Requires RADIUS_WRITE permission.
+    [AUDIT] Action logged before execution.
+    """
+    from sqlalchemy import text as sa_text
+
+    # Audit BEFORE action
+    await audit_service.log_action(
+        session,
+        action="radius.coa.disconnect_user",
+        user_id=current_user.id,
+        username=current_user.username,
+        entity_type="RadiusUser",
+        entity_id=username,
+        ip_address=request_context.get("client_ip"),
+        details={"target_user": username},
+        severity="warning",
+    )
+
+    # Find active sessions
+    result = await session.execute(
+        sa_text("""
+            SELECT acctsessionid, nasipaddress
+            FROM radacct
+            WHERE username = :username AND acctstoptime IS NULL
+            LIMIT 20
+        """),
+        {"username": username},
+    )
+    active_sessions = result.fetchall()
+
+    if not active_sessions:
+        return {
+            "status": "success",
+            "message": "No active sessions found",
+            "disconnected": 0,
+        }
+
+    disconnected = 0
+    for acct_session_id, nas_ip in active_sessions:
+        nas = await nas_service.get_by_ip(session, ip=nas_ip)
+        if not nas or not nas.secret:
+            continue
+        ok = radius_coa_service.send_disconnect_request(
+            nas_ip=nas_ip,
+            secret=SecretStr(nas.secret),
+            username=username,
+            session_id=acct_session_id,
+        )
+        if ok:
+            disconnected += 1
+
+    return {
+        "status": "success",
+        "message": f"Disconnected {disconnected}/{len(active_sessions)} sessions",
+        "disconnected": disconnected,
+        "total_sessions": len(active_sessions),
+    }
 
 
 @router.post(
@@ -1069,7 +1152,10 @@ async def get_user_usage(
 
     # Use the optimized service method which uses Materialized Views
     usage_data = await radius_service.get_user_usage_total(
-        session, username=username, start=start_date, end=end_date
+        session,
+        username=username,
+        start=start_date,
+        end=end_date,
     )
 
     return UsageSummary(

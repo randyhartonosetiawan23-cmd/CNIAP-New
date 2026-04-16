@@ -6,16 +6,18 @@ Rogue Device Detection Service.
 - Managed devices (NAS table)
 """
 
-from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from typing import TYPE_CHECKING
 
 from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
 from structlog import get_logger
 
 from app.domains.radius.models import Nas
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger("security.rogue")
 
@@ -36,7 +38,9 @@ class RogueService:
     """
 
     async def detect_rogues(
-        self, session: AsyncSession, discovered_devices: list[dict]
+        self,
+        session: AsyncSession,
+        discovered_devices: list[dict],
     ) -> list[RogueAlert]:
         """
         Compare discovered devices against authorized NAS list.
@@ -72,7 +76,7 @@ class RogueService:
                         vlan=device.get("vlan", 0),
                         switch_ip=device.get("switch_ip", "Unknown"),
                         detected_at=datetime.now(UTC),
-                    )
+                    ),
                 )
 
         if alerts:

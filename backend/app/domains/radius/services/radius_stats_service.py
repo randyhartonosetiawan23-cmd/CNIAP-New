@@ -1,4 +1,3 @@
-from __future__ import annotations
 
 from datetime import UTC, datetime
 from typing import Any
@@ -43,18 +42,21 @@ class RadiusStatsService:
 
             # Today's sessions
             today_start = datetime.now(UTC).replace(
-                hour=0, minute=0, second=0, microsecond=0
+                hour=0,
+                minute=0,
+                second=0,
+                microsecond=0,
             )
 
             today_stmt = select(func.count()).where(
-                RadAcct.acctstarttime >= today_start
+                RadAcct.acctstarttime >= today_start,
             )
             today_result = await session.execute(today_stmt)
             today_count = today_result.scalar() or 0
 
             # Unique users today
             users_stmt = select(func.count(distinct(RadAcct.username))).where(
-                RadAcct.acctstarttime >= today_start
+                RadAcct.acctstarttime >= today_start,
             )
             users_result = await session.execute(users_stmt)
             unique_users = users_result.scalar() or 0

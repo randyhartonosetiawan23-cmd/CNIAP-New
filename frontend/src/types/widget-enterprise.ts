@@ -1,4 +1,4 @@
-import type { WidgetDefinition } from './widget';
+import type { WidgetDefinition, WidgetConfig } from './widget';
 
 /**
  * [ENTERPRISE] Standardized Data Semantics
@@ -74,11 +74,13 @@ export interface CustomizationConfig {
  * Base Props for ALL Enterprise Widgets
  */
 export interface EnterpriseWidgetProps {
-    definition: WidgetDefinition;
-    context: DataSemanticProps;
-    customization?: CustomizationConfig; // Added customization support
+    config: WidgetConfig;
+    definition?: WidgetDefinition;
+    context?: DataSemanticProps;
+    customization?: CustomizationConfig;
     onInteraction?: (action: WidgetInteraction) => void;
     className?: string;
+    chromeless?: boolean;
 }
 
 // Re-export for convenience

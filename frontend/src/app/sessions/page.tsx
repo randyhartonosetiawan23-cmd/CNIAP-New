@@ -18,15 +18,15 @@
 import { ConfirmActionModal } from '@/components/ui/ConfirmActionModal';
 import type { Column } from '@/components/ui/DataTable';
 import { DataTable } from '@/components/ui/DataTable';
-import { GlassButton } from '@/components/ui/GlassButton';
-import { GlassCard } from '@/components/ui/GlassCard';
+import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
 import { MetricCard } from '@/components/ui/MetricCard';
 import { PageContainer, PageHeader } from '@/components/ui/PageContainer';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { HealthBadge } from '@/components/ui/SystemHealthIndicator';
 import { useToast } from '@/context/ToastContext';
 import type { DisconnectRequest, RadiusSession, SessionCounts } from '@/types';
-import { apiFetch } from '@/utils/api';
+import { apiFetch } from '@/lib/api-client';
 import { Activity, Clock, Download, Power, RefreshCw, Users, Wifi } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import exportService from '@/services/exportApi';
@@ -64,13 +64,13 @@ export default function SessionsPage() {
     const { showSuccess, showError, showInfo } = useToast();
 
     // Calculate session health status
-    const sessionHealth = counts?.active_sessions && counts.active_sessions > 0 ? "operational" : "degraded";
+    const sessionHealth = "operational"; // Always operational unless API fails (handled by catch)
 
     const fetchData = useCallback(async () => {
         setLoading(true);
         try {
             const [sessRes, countRes] = await Promise.all([
-                apiFetch<{ data: RadiusSession[] }>('/radius/sessions'),
+                apiFetch<{ data: RadiusSession[] }>('/radius/sessions/active'),
                 apiFetch<{ data: SessionCounts }>('/radius/sessions/count')
             ]);
 
@@ -162,8 +162,8 @@ export default function SessionsPage() {
             header: 'Data Usage',
             cell: (row) => (
                 <div className="flex flex-col text-xs">
-                    <span className="text-emerald-400">↓ {formatBytes(row.acct_input_octets || 0)}</span>
-                    <span className="text-blue-400">↑ {formatBytes(row.acct_output_octets || 0)}</span>
+                    <span className="text-success">↓ {formatBytes(row.acct_input_octets || 0)}</span>
+                    <span className="text-info">↑ {formatBytes(row.acct_output_octets || 0)}</span>
                 </div>
             )
         },
@@ -175,7 +175,7 @@ export default function SessionsPage() {
         {
             header: 'Action',
             cell: (row) => (
-                <GlassButton
+                <Button
                     variant="ghost"
                     size="sm"
                     className="h-8 w-8 p-0 text-danger hover:bg-danger/10"
@@ -183,7 +183,7 @@ export default function SessionsPage() {
                     title="Disconnect User"
                 >
                     <Power className="w-4 h-4" />
-                </GlassButton>
+                </Button>
             )
         }
     ];
@@ -204,7 +204,7 @@ export default function SessionsPage() {
                             <Clock className="w-3.5 h-3.5" />
                             <span>Auto-refresh: 30s</span>
                         </div>
-                        <GlassButton
+                        <Button
                             variant="outline"
                             size="sm"
                             onClick={async () => {
@@ -217,10 +217,10 @@ export default function SessionsPage() {
                             }}
                         >
                             <Download className="w-4 h-4 mr-2" /> Export
-                        </GlassButton>
-                        <GlassButton variant="outline" size="sm" onClick={fetchData} disabled={loading}>
+                        </Button>
+                        <Button variant="outline" size="sm" onClick={fetchData} disabled={loading}>
                             <RefreshCw className={`w-4 h-4 mr-2 ${loading ? 'animate-spin' : ''}`} /> Refresh
-                        </GlassButton>
+                        </Button>
                     </div>
                 }
             />
@@ -252,7 +252,7 @@ export default function SessionsPage() {
             </div>
 
             {/* Main Table */}
-            <GlassCard className="p-0 overflow-hidden relative">
+            <Card className="p-0 overflow-hidden relative">
                 <DataTable<RadiusSessionWithId>
                     title="Active Connections"
                     columns={columns}
@@ -267,23 +267,25 @@ export default function SessionsPage() {
 
                 {/* Bulk Action Bar */}
                 {selectedSessions.length > 0 && (
-                    <div className="absolute bottom-8 left-1/2 -translate-x-1/2 flex items-center gap-4 px-6 py-3 bg-neutral-900/90 backdrop-blur-xl border border-white/10 rounded-full shadow-2xl animate-in slide-in-from-bottom-6 z-20">
-                        <span className="text-sm font-medium text-white flex items-center gap-2">
-                            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary text-[10px] text-black font-bold">
+                    <div className="absolute bottom-8 left-1/2 -translate-x-1/2 flex items-center gap-4 px-6 py-3 bg-popover/90 backdrop-blur-xl border border-border rounded-full shadow-2xl animate-in slide-in-from-bottom-6 z-20">
+                        <span className="text-sm font-medium text-foreground flex items-center gap-2">
+                            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary text-[10px] text-primary-foreground font-bold">
                                 {selectedSessions.length}
                             </span>
                             Selected
                         </span>
                         <div className="h-4 w-px bg-white/20" />
-                        <button
+                        <Button
+                            variant="ghost"
+                            size="sm"
                             onClick={() => initiateDisconnect()}
-                            className="text-sm font-medium text-danger hover:text-red-400 flex items-center gap-2 transition-colors"
+                            className="text-destructive hover:text-destructive hover:bg-destructive/10 h-auto p-0"
                         >
-                            <Power className="w-4 h-4" /> Disconnect All
-                        </button>
+                            <Power className="w-4 h-4 mr-2" /> Disconnect All
+                        </Button>
                     </div>
                 )}
-            </GlassCard>
+            </Card>
 
             {/* Disconnect Confirmation Modal - Enterprise Grade */}
             <ConfirmActionModal

@@ -1,11 +1,12 @@
 from datetime import datetime
-from enum import Enum
-from typing import Any
+from enum import StrEnum
+from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel, ConfigDict
 
 
-class ReportType(str, Enum):
+
+class ReportType(StrEnum):
     DAILY = "daily"
     WEEKLY = "weekly"
     MONTHLY = "monthly"
@@ -17,7 +18,7 @@ class ReportType(str, Enum):
     USAGE = "usage"
 
 
-class ReportFormat(str, Enum):
+class ReportFormat(StrEnum):
     PDF = "pdf"
     CSV = "csv"
     HTML = "html"

@@ -4,7 +4,7 @@
  * Client for Zabbix monitoring integration: hosts, problems, and metrics.
  */
 
-import { apiFetch } from "@/utils/api";
+import { apiFetch } from "@/lib/api-client";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 

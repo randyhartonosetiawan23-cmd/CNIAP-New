@@ -1,8 +1,11 @@
 import uuid
-from datetime import date
+from typing import TYPE_CHECKING
 
-from app.domains.academic.models.calendar_event import EventType
 from pydantic import BaseModel, ConfigDict
+
+    from datetime import date
+
+    from app.domains.academic.models.calendar_event import EventType
 
 
 class AcademicCalendarEventBase(BaseModel):

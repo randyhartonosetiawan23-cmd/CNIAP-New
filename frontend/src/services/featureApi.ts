@@ -4,7 +4,7 @@
  * API client for managing feature flags.
  */
 
-import { apiFetch } from "@/utils/api";
+import { apiFetch } from "@/lib/api-client";
 
 export interface FeatureFlag {
     id: number;
@@ -28,8 +28,8 @@ class FeatureApi {
      * Get all feature flags
      */
     async getAll(): Promise<FeatureFlag[]> {
-        const data = await apiFetch<{ data: FeatureFlag[] }>("/features");
-        return data.data || [];
+        const data = await apiFetch<FeatureFlag[]>("/features");
+        return data || [];
     }
 
     /**
@@ -37,8 +37,8 @@ class FeatureApi {
      */
     async getByName(name: string): Promise<FeatureFlag | null> {
         try {
-            const data = await apiFetch<{ data: FeatureFlag }>(`/features/${name}`);
-            return data.data;
+            const data = await apiFetch<FeatureFlag>(`/features/${name}`);
+            return data;
         } catch {
             return null;
         }
@@ -49,8 +49,8 @@ class FeatureApi {
      */
     async isEnabled(name: string): Promise<boolean> {
         try {
-            const data = await apiFetch<{ data: { enabled: boolean } }>(`/features/${name}/status`);
-            return data.data?.enabled ?? false;
+            const data = await apiFetch<{ enabled: boolean }>(`/features/${name}/status`);
+            return data?.enabled ?? false;
         } catch {
             return false;
         }
@@ -60,11 +60,11 @@ class FeatureApi {
      * Toggle feature on/off (SuperAdmin only)
      */
     async toggle(name: string, enabled: boolean): Promise<FeatureFlag> {
-        const data = await apiFetch<{ data: FeatureFlag }>(`/features/${name}`, {
+        const data = await apiFetch<FeatureFlag>(`/features/${name}`, {
             method: "PUT",
             body: JSON.stringify({ is_enabled: enabled }),
         });
-        return data.data;
+        return data;
     }
 
     /**

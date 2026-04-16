@@ -51,7 +51,5 @@ export { GlobalContextBar } from './GlobalContextBar';
 
 // Layout Components
 export { EmptyState, type EmptyStateType } from './EmptyState';
-export { GlassButton } from './GlassButton';
-export { GlassCard } from './GlassCard';
 export { PageContainer, PageHeader } from './PageContainer';
 

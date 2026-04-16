@@ -1,5 +1,5 @@
 /**
- * k6 Load Test - Campus NMS API
+ * k6 Load Test - CNIAP Enterprise API
  * 
  * Tests API performance under load:
  * - Login endpoint
@@ -146,7 +146,7 @@ export function handleSummary(data) {
 function textSummary(data, options) {
     const { metrics, root_group } = data;
 
-    let summary = '\n=== Campus NMS API Load Test Results ===\n\n';
+    let summary = '\n=== CNIAP Enterprise API Load Test Results ===\n\n';
 
     summary += `Total Requests: ${metrics.http_reqs.values.count}\n`;
     summary += `Failed Requests: ${metrics.http_req_failed?.values.passes || 0}\n`;

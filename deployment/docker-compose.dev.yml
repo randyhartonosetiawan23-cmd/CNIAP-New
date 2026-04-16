@@ -40,7 +40,7 @@ services:
     <<: *service_defaults
     init: true
     # [PERF] PostgreSQL 18: 3x AIO performance, UUIDv7, skip scan
-    image: timescale/timescaledb:2.23.1-pg18
+    image: timescale/timescaledb:2.24.0-pg18
     container_name: cniap-v2-db-timescale
     restart: unless-stopped
     env_file:
@@ -49,6 +49,7 @@ services:
     volumes:
       - postgres_data_dev:/var/lib/postgresql/data
       - ../backend/scripts/init-db:/docker-entrypoint-initdb.d:ro
+      - ../certs/postgres:/var/lib/postgresql/certs_source:ro
     ports:
       - "127.0.0.1:5432:5432"
     healthcheck:
@@ -69,23 +70,31 @@ services:
       POSTGRES_RANDOM_PAGE_COST: ${POSTGRES_RANDOM_PAGE_COST:-1.1}
       POSTGRES_EFFECTIVE_IO_CONCURRENCY: ${POSTGRES_EFFECTIVE_IO_CONCURRENCY:-200}
       POSTGRES_WORK_MEM: ${POSTGRES_WORK_MEM:-16MB}
+    # [PERF 2026-02-25] Override max_connections from default 100 → 300 for 5000+ user capacity
+    # [PERF 2026-03-01] Apply all tuning parameters via command line (-c flags)
+    command: >-
+      sh -c "mkdir -p /var/lib/postgresql/certs && cp -Lr /var/lib/postgresql/certs_source/* /var/lib/postgresql/certs/ && chown -R postgres:postgres /var/lib/postgresql/certs && chmod 600 /var/lib/postgresql/certs/server.key && chmod 644 /var/lib/postgresql/certs/server.crt /var/lib/postgresql/certs/ca.crt && exec docker-entrypoint.sh postgres -N 300 -c shared_buffers=1GB -c effective_cache_size=3GB -c work_mem=16MB -c maintenance_work_mem=256MB -c random_page_cost=1.1 -c effective_io_concurrency=200 -c checkpoint_completion_target=0.9 -c max_wal_size=2GB -c jit=off -c idle_in_transaction_session_timeout=300000 -c log_lock_waits=on -c log_min_duration_statement=500 -c log_checkpoints=on -c autovacuum_vacuum_cost_delay=2ms -c autovacuum_max_workers=3 -c ssl=on -c ssl_cert_file=/var/lib/postgresql/certs/server.crt -c ssl_key_file=/var/lib/postgresql/certs/server.key -c ssl_ca_file=/var/lib/postgresql/certs/ca.crt"
+    # [PERF 32GB] shared_buffers=1GB (25% of 4GB limit), effective_cache_size=3GB (75%)
+    # Hard-coded values prevent docker-compose ${VAR} substitution issues at compose-up time.
     deploy:
       resources:
         limits:
           cpus: "2.0"
-          memory: 1G # [PERF] Increased for High Performance Profile
+          memory: 4G # [CRITICAL FIX] Was 1GB with 2.5GB shared_buffers → OOM risk under load
+        reservations:
+          memory: 1G # Guaranteed minimum for PG startup
     networks:
-      - nms_network_dev
+      - nms_bridge_2026
 
   redis:
     <<: *service_defaults
     init: true
-    # [PERF] Redis 8.4.0: 30% faster caching, FT.HYBRID, atomic slot migration
-    image: redis:8.4.0-alpine
+    # [PERF] Redis 8.6.1: 30% faster caching, FT.HYBRID, atomic slot migration
+    image: redis:8.6.1-alpine
     container_name: cniap-v2-cache-redis
     restart: unless-stopped
     # [SECURITY] Password authentication enabled in dev
-    command: redis-server --maxmemory 96mb --maxmemory-policy allkeys-lru --requirepass "${REDIS_PASSWORD:-dev_redis_pass_2025}"
+    command: redis-server --maxmemory 96mb --maxmemory-policy allkeys-lru --requirepass "${REDIS_PASSWORD:-dev_redis_pass_2025}" --tls-port 6379 --port 0 --tls-cert-file /etc/redis/certs/server.crt --tls-key-file /etc/redis/certs/server.key --tls-ca-cert-file /etc/redis/certs/ca.crt --tls-auth-clients optional
     env_file:
       - ./environments/shared/common.env
       - ./environments/dev/infrastructure.env
@@ -93,10 +102,11 @@ services:
       - "127.0.0.1:6379:6379"
     volumes:
       - redis_data_dev:/data
+      - ../certs/redis:/etc/redis/certs:ro
     healthcheck:
       test:
         - CMD-SHELL
-        - redis-cli -a "${REDIS_PASSWORD:-dev_redis_pass_2025}" PING || exit 1
+        - redis-cli --tls --cert /etc/redis/certs/client.crt --key /etc/redis/certs/client.key --cacert /etc/redis/certs/ca.crt -a "${REDIS_PASSWORD:-dev_redis_pass_2025}" PING || exit 1
       interval: 10s
       timeout: 5s
       retries: 12
@@ -107,12 +117,13 @@ services:
           cpus: "0.5"
           memory: 128M # [OPTIMIZED] Reduced from 512M
     networks:
-      - nms_network_dev
+      - nms_bridge_2026
 
   rabbitmq:
     <<: *service_defaults
     init: true
-    image: rabbitmq:4.2-management-alpine
+    # [PERF] RabbitMQ 4.2.4: Native KHEP, 2x quorum queue throughput
+    image: rabbitmq:4.2.4-management-alpine
     container_name: cniap-v2-broker-rabbitmq
     restart: unless-stopped
     env_file:
@@ -122,12 +133,13 @@ services:
     volumes:
       - rabbitmq_data_dev:/var/lib/rabbitmq
       - ./rabbitmq/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
+      - ../certs/rabbitmq:/etc/rabbitmq/certs:ro
     ports:
       - "127.0.0.1:5672:5672"
       - "127.0.0.1:15672:15672"
     healthcheck:
       # [FIX] Use stricter port connectivity check to ensure AMQP is fully ready
-      test: ["CMD-SHELL", "rabbitmq-diagnostics -q check_port_connectivity || exit 1"]
+      test: [ "CMD-SHELL", "rabbitmq-diagnostics -q check_port_connectivity || exit 1" ]
       interval: 10s
       timeout: 10s
       retries: 20
@@ -143,7 +155,7 @@ services:
         soft: 4096
         hard: 8192
     networks:
-      - nms_network_dev
+      - nms_bridge_2026
 
   # ==================================================================
   # 3. ZABBIX MONITORING STACK
@@ -151,8 +163,8 @@ services:
   zabbix-db:
     <<: *service_defaults
     init: true
-    # [PERF] PostgreSQL 18 for Zabbix 7.4 compatibility
-    image: postgres:18-alpine
+    # [PERF] PostgreSQL 18.2 for Zabbix 7.4 compatibility
+    image: postgres:18.2-alpine
     # NOTE: Zabbix starts by default (no profile)
     container_name: cniap-v2-monitoring-db
     restart: unless-stopped
@@ -162,7 +174,7 @@ services:
     volumes:
       - zabbix_db_data_dev:/var/lib/postgresql/data
     networks:
-      - nms_network_dev
+      - nms_bridge_2026
     healthcheck:
       # [FIX] Using postgres user for compatibility with Zabbix Docker image
       test: [ "CMD-SHELL", "pg_isready -U postgres -d zabbix || exit 1" ]
@@ -180,12 +192,12 @@ services:
     # Zabbix server needs some caps and aggressive checks, keeping minimal hardening
     init: true
     # [PERF] Zabbix 7.4.6: PostgreSQL 18.x support, improved stability
-    image: zabbix/zabbix-server-pgsql:alpine-7.4.6
+    image: zabbix/zabbix-server-pgsql:alpine-7.4.7
     # NOTE: Zabbix starts by default (no profile)
     container_name: cniap-v2-monitoring-server
     restart: unless-stopped
     ports:
-      - "127.0.0.1:10051:10051"  # Zabbix agent connections - internal only
+      - "127.0.0.1:10051:10051" # Zabbix agent connections - internal only
     env_file:
       - ./environments/shared/common.env
       - ./environments/dev/zabbix.env
@@ -193,7 +205,7 @@ services:
       zabbix-db:
         condition: service_healthy
     networks:
-      - nms_network_dev
+      - nms_bridge_2026
     healthcheck:
       test: [ "CMD", "nc", "-z", "localhost", "10051" ]
       interval: 30s
@@ -201,15 +213,22 @@ services:
       retries: 3
     security_opt:
       - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 512M # [OPT] Actual usage 51MB; cap prevents runaway GC/spike
+        reservations:
+          memory: 64M
 
   zabbix-web:
     init: true
-    image: zabbix/zabbix-web-nginx-pgsql:alpine-7.4.6
+    image: zabbix/zabbix-web-nginx-pgsql:alpine-7.4.7
     # NOTE: Zabbix starts by default (no profile)
     container_name: cniap-v2-monitoring-web
     restart: unless-stopped
     ports:
-      - "127.0.0.1:8081:8080"  # Monitoring UI - localhost only
+      - "127.0.0.1:8081:8080" # Monitoring UI - localhost only
     env_file:
       - ./environments/shared/common.env
       - ./environments/dev/zabbix.env
@@ -217,7 +236,7 @@ services:
       zabbix-server:
         condition: service_started
     networks:
-      - nms_network_dev
+      - nms_bridge_2026
     healthcheck:
       test: [ "CMD-SHELL", "curl -f http://localhost:8080/ || exit 1" ]
       interval: 30s
@@ -225,8 +244,14 @@ services:
       retries: 3
     security_opt:
       - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 384M # [OPT] Actual usage 146MB; nginx+php-fpm UI cap
+        reservations:
+          memory: 96M
 
-  # ==================================================================
   radius:
     <<: *backend_defaults
     build:
@@ -235,19 +260,19 @@ services:
     container_name: cniap-v2-auth-radius
     restart: unless-stopped
     ports:
-      - "1812:1812/udp"
-      - "1813:1813/udp"
+      - "127.0.0.1:1812:1812/udp" # [SECURITY] Localhost only
+      - "127.0.0.1:1813:1813/udp" # [SECURITY] Localhost only
     env_file:
       - ./environments/shared/common.env
       - ./environments/dev/infrastructure.env
       - ./environments/dev/backend.env
     volumes:
-      - ../backend/radius-config:/etc/raddb:ro
+      - ../backend/radius-config:/etc/freeradius:ro
     depends_on:
       db:
         condition: service_healthy
     networks:
-      - nms_network_dev
+      - nms_bridge_2026
     # Radius may need specific caps for binding UDP or managing sessions
     # Dropping ALL might break it if it needs NET_ADMIN (unlikely for simple auth)
     # Reverting to default capabilities usually safe for dev, but let's try strict.
@@ -258,8 +283,10 @@ services:
     deploy:
       resources:
         limits:
-          cpus: "2.0"
-          memory: 1G
+          cpus: "1.0" # [OPT] Was 2.0; actual 0% CPU idle — FreeRADIUS spikes briefly
+          memory: 512M # [OPT] Was 1GB; actual usage 46MB (5%) — right-sized
+        reservations:
+          memory: 64M
 
   rust_engine:
     <<: *service_defaults
@@ -273,19 +300,23 @@ services:
       - ./environments/shared/common.env
       - ./environments/dev/infrastructure.env
       - ./environments/dev/rust_engine.env
+    volumes:
+      - ../certs:/app/certs:ro
     ports:
-      - "127.0.0.1:8090:8090"  # HTTP API - internal only
-      - "127.0.0.1:5514:5514/udp"  # Syslog DNS - internal only
+      # - "127.0.0.1:8090:8090" # HTTP API - internal only
+      - "127.0.0.1:5514:5514/udp" # Syslog DNS - internal only
     depends_on:
       db:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
+      redis:
+        condition: service_healthy
     networks:
-      - nms_network_dev
+      - nms_bridge_2026
     # [HEALTHCHECK] Rust Engine - HTTP health endpoint with API Key
     healthcheck:
-      test: ["CMD-SHELL", "export KEY=$${INTERNAL_API_KEY:-}; curl -sf -H \"X-API-Key: $$KEY\" http://localhost:8090/health > /dev/null || exit 1"]
+      test: [ "CMD-SHELL", "export KEY=$${INTERNAL_API_KEY:-}; curl -sf -H \"X-API-Key: $$KEY\" http://localhost:8090/health > /dev/null || exit 1" ]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -311,8 +342,10 @@ services:
       - ./environments/shared/common.env
       - ./environments/dev/infrastructure.env
       - ./environments/dev/go_engine.env
-    ports:
-      - "127.0.0.1:8091:8091"  # HTTP API - internal only
+    volumes:
+      - ../certs:/app/certs:ro
+    # ports:
+    #   - "127.0.0.1:8091:8091" # HTTP API - internal only
     environment:
       RABBITMQ_GO_QUEUE: "go_engine_jobs"
       SNMP_COMMUNITY: "${SNMP_DEFAULT_COMMUNITY:-cniap_dev_2025}"
@@ -327,10 +360,10 @@ services:
       zabbix-web:
         condition: service_healthy
     networks:
-      - nms_network_dev
+      - nms_bridge_2026
     # [HEALTHCHECK] Go Engine - HTTP health endpoint with API Key
     healthcheck:
-      test: ["CMD-SHELL", "export KEY=$${INTERNAL_API_KEY:-}; wget -qO- --header=\"X-API-Key: $$KEY\" http://localhost:8091/health > /dev/null || exit 1"]
+      test: [ "CMD-SHELL", "export KEY=$${INTERNAL_API_KEY:-}; wget -qO- --header=\"X-API-Key: $$KEY\" http://localhost:8091/health > /dev/null || exit 1" ]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -353,7 +386,7 @@ services:
     # [FIX] init: true (above) ensures tini runs as PID 1
     restart: unless-stopped
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     # [SECURITY] Frontend only gets PUBLIC config - NO DATABASE SECRETS!
     env_file:
       - ./environments/shared/common.env
@@ -361,8 +394,8 @@ services:
     environment:
       NODE_ENV: development
       CI: "true"
-    user: root  # [FIX] Run as root to avoid volume permission issues
-    command: ["sh", "-c", "corepack enable && pnpm install && pnpm run dev"]
+    user: root # [FIX] Run as root to avoid volume permission issues
+    command: [ "sh", "-c", "corepack enable && pnpm install && pnpm run dev" ]
     volumes:
       - ../frontend:/app
       - frontend_node_modules_dev:/app/node_modules
@@ -370,10 +403,10 @@ services:
       backend:
         condition: service_started
     networks:
-      - nms_network_dev
+      - nms_bridge_2026
     # [HEALTHCHECK] Frontend - pgrep next-server process
     healthcheck:
-      test: ["CMD-SHELL", "pgrep -f next-server || exit 1"]
+      test: [ "CMD-SHELL", "pgrep -f next-server || exit 1" ]
       interval: 30s
       timeout: 10s
       retries: 5
@@ -384,8 +417,10 @@ services:
     deploy:
       resources:
         limits:
-          cpus: "1.0"  # Max 1 CPU core for dev
-          memory: 1536M  # 1.5GB limit (Next.js dev needs ~800MB-1.2GB)
+          cpus: "1.0" # Max 1 CPU core for dev
+          memory: 2G # [OPT] Was 4GB; actual 248MB (6%). 2GB safe for Next.js SSR dev mode
+        reservations:
+          memory: 256M
 
   backend:
     <<: *backend_defaults
@@ -399,16 +434,20 @@ services:
     restart: unless-stopped
     environment:
       PYTHONUNBUFFERED: "1"
+      TINI_SUBREAPER: "1"
       # Zabbix credentials loaded from env_file (backend.dev.env)
-    # [PERF] Multi-worker mode + Auto Migration & Seeding (via script)
-    # Use 'docker restart cniap-core-backend' after code changes
+      # [PERF] Multi-worker mode + Auto Migration & Seeding (via script)
+      # Use 'docker restart cniap-core-backend' after code changes
     command: [ "./start-dev.sh" ]
     volumes:
       - ../backend:/app
-      - ../ansible:/app/ansible:ro  # Ansible playbooks & inventory
-      - /app/.venv
+      - ../certs/postgres/ca.crt:/app/root.crt:ro
+      - ../certs/rabbitmq:/app/certs/rabbitmq:ro
+      - ../certs/redis:/app/certs/redis:ro
+      - ../ansible:/app/ansible:ro # Ansible playbooks & inventory
+      - /app/.venv # [CRITICAL] Protect image-baked venv from bind-mount wipe
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     depends_on:
       db:
         condition: service_healthy
@@ -424,14 +463,16 @@ services:
       retries: 30
       start_period: 300s
     networks:
-      - nms_network_dev
+      - nms_bridge_2026
     # Using User 1001 for Dev might cause permission issues with Mounted Volumes
     # if the host user is not 1001. We'll skip forcing USER here for smoother Dev UX.
     deploy:
       resources:
         limits:
-          cpus: "1.0" # [PERF] Sufficient for 1 worker
-          memory: 2048M # [PERF] Increased for Argon2 + 2 workers
+          cpus: "2.0" # [OPT] Increased from 1.0 — FastAPI with ML scoring + Argon2 needs burst CPU
+          memory: 3G # [OPT] Was 4GB; actual 1.45GB (36%). 3GB covers ML spikes + Argon2
+        reservations:
+          memory: 512M # Soft guarantee — backend must start even under memory pressure
 
   # ==================================================================
   # 5. BACKGROUND WORKERS
@@ -448,9 +489,11 @@ services:
     restart: unless-stopped
     environment:
       PYTHONUNBUFFERED: "1"
+      TINI_SUBREAPER: "1"
+      PYTHONWARNINGS: "ignore::SyntaxWarning:pyeapi"
     # [PERF] Optimized for dev: no --reload, limited workers
     # NOTE: Add --reload back when actively developing task functions
-    command: [ "taskiq", "worker", "app.core.taskiq_broker:broker", "app.tasks.generation", "app.tasks.automation_tasks", "app.tasks.maintenance_tasks", "app.tasks.privacy_cleanup_task", "--workers", "1", "--max-tasks-per-child", "100", "--no-configure-logging" ]
+    command: [ "taskiq", "worker", "app.core.taskiq_broker:broker", "app.tasks.generation", "app.tasks.automation_tasks", "app.tasks.maintenance_tasks", "app.tasks.privacy_cleanup_task", "app.tasks.dns_aggregation", "app.tasks.backup_task", "app.tasks.anomaly_digest", "app.tasks.metrics_aggregation", "app.tasks.ml_training", "app.tasks.notifications", "app.tasks.radius_maintenance", "app.tasks.reports", "app.tasks.traffic_aggregation", "app.tasks.zabbix_sync", "app.tasks.academic_policy_task", "app.domains.analytics.tasks.report_tasks", "app.domains.billing.tasks.quota_tasks", "app.domains.identity.tasks", "--workers", "1", "--max-tasks-per-child", "100", "--no-configure-logging" ]
     depends_on:
       backend:
         condition: service_healthy
@@ -462,9 +505,12 @@ services:
         condition: service_healthy
     volumes:
       - ../backend:/app
-      - /app/.venv
+      - ../certs/postgres/ca.crt:/app/root.crt:ro
+      - ../certs/rabbitmq:/app/certs/rabbitmq:ro
+      - ../certs/redis:/app/certs/redis:ro
+      - /app/.venv # [CRITICAL] Protect image-baked venv from bind-mount wipe
     networks:
-      - nms_network_dev
+      - nms_bridge_2026
     # [HEALTHCHECK] Worker - check taskiq process is running (using /proc)
     healthcheck:
       test: [ "CMD-SHELL", "grep -q 'taskiq worker' /proc/*/cmdline 2>/dev/null || exit 1" ]
@@ -475,8 +521,10 @@ services:
     deploy:
       resources:
         limits:
-          cpus: "0.5"
-          memory: 512M # [FIX] Increased from 256M - worker was at 91% usage
+          cpus: "1.0" # [OPT] Increased from 0.5 — taskiq worker processes CPU-bound tasks
+          memory: 1G # Actual 476MB (47%) — leave headroom for ML tasks
+        reservations:
+          memory: 256M
 
   taskiq_scheduler:
     <<: *backend_defaults
@@ -490,8 +538,10 @@ services:
     restart: unless-stopped
     environment:
       PYTHONUNBUFFERED: "1"
+      TINI_SUBREAPER: "1"
+      PYTHONWARNINGS: "ignore::SyntaxWarning:pyeapi"
     # [PERF] Scheduler doesn't need --reload, runs periodic tasks
-    command: [ "taskiq", "scheduler", "app.core.taskiq_scheduler:scheduler", "app.tasks.dns_aggregation", "--no-configure-logging" ]
+    command: [ "taskiq", "scheduler", "app.core.taskiq_scheduler:scheduler", "app.tasks.dns_aggregation", "app.tasks.backup_task", "app.tasks.traffic_aggregation", "app.tasks.anomaly_digest", "app.tasks.ml_training", "app.tasks.maintenance_tasks", "app.tasks.privacy_cleanup_task", "app.tasks.automation_tasks", "app.tasks.radius_maintenance", "app.tasks.zabbix_sync", "app.tasks.academic_policy_task", "app.domains.analytics.tasks.report_tasks", "--no-configure-logging" ]
     depends_on:
       backend:
         condition: service_healthy
@@ -503,9 +553,12 @@ services:
         condition: service_healthy
     volumes:
       - ../backend:/app
-      - /app/.venv
+      - ../certs/postgres/ca.crt:/app/root.crt:ro
+      - ../certs/rabbitmq:/app/certs/rabbitmq:ro
+      - ../certs/redis:/app/certs/redis:ro
+      - /app/.venv # [CRITICAL] Protect image-baked venv from bind-mount wipe
     networks:
-      - nms_network_dev
+      - nms_bridge_2026
     # [HEALTHCHECK] Scheduler - check taskiq process is running (using /proc)
     healthcheck:
       test: [ "CMD-SHELL", "grep -q 'taskiq scheduler' /proc/*/cmdline 2>/dev/null || exit 1" ]
@@ -516,15 +569,17 @@ services:
     deploy:
       resources:
         limits:
-          cpus: "0.25"
-          memory: 512M # [FIX] Increased from 128M per user request
+          cpus: "0.5" # [OPT] Increased from 0.25 — cron scheduling + ML aggregation needs burst CPU
+          memory: 768M # Actual 232MB (30%) — headroom for aggregation spikes
+        reservations:
+          memory: 128M
 
   # ==================================================================
   # 6. TOOLS (PgAdmin)
   # ==================================================================
   pgadmin:
     init: true
-    image: dpage/pgadmin4:9.10
+    image: dpage/pgadmin4:9.12
     profiles: [ "tools" ]
     container_name: cniap-v2-tool-pgadmin
     restart: unless-stopped
@@ -537,13 +592,13 @@ services:
       PGADMIN_CONFIG_SERVER_MODE: "False"
     volumes:
       - pgadmin_data_dev:/var/lib/pgadmin
-    ports:
-      - "127.0.0.1:5050:80"
+    # ports:
+    #   - "127.0.0.1:5050:80"
     depends_on:
       db:
         condition: service_healthy
     networks:
-      - nms_network_dev
+      - nms_bridge_2026
     security_opt:
       - no-new-privileges:true
     deploy:
@@ -565,5 +620,7 @@ volumes:
 
 
 networks:
-  nms_network_dev:
+  nms_bridge_2026:
     driver: bridge
+  traefik-net:
+    external: true

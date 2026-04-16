@@ -1,10 +1,12 @@
 from datetime import datetime
-from enum import Enum
+from enum import StrEnum
+from typing import TYPE_CHECKING
 
 from pydantic import BaseModel
 
 
-class TrafficSourceType(str, Enum):
+
+class TrafficSourceType(StrEnum):
     DNS = "dns"
     NETFLOW = "netflow"
 

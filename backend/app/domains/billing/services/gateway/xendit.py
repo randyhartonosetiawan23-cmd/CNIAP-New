@@ -1,5 +1,5 @@
 """
-Xendit Payment Gateway - Campus NMS vNext
+Xendit Payment Gateway - CNIAP Enterprise v2.3.0
 
 Full integration with Xendit payment gateway (Indonesia/SEA).
 Supports:
@@ -13,7 +13,6 @@ Supports:
 Reference: https://developers.xendit.co/
 """
 
-from __future__ import annotations
 
 import base64
 from datetime import UTC, datetime, timedelta
@@ -96,7 +95,7 @@ class XenditGateway(PaymentGateway):
         client_key: str | None = None,
         is_production: bool = False,
         webhook_token: str | None = None,
-    ):
+    ) -> None:
         """
         Initialize Xendit gateway.
 
@@ -112,6 +111,16 @@ class XenditGateway(PaymentGateway):
     @property
     def name(self) -> str:
         return "xendit"
+
+    @property
+    def supports_cancel(self) -> bool:
+        """Xendit supports VA expiry and e-wallet void as cancellation."""
+        return True
+
+    @property
+    def supports_refund(self) -> bool:
+        """Xendit supports refunds via the /refunds API."""
+        return True
 
     @property
     def base_url(self) -> str:
@@ -160,8 +169,9 @@ class XenditGateway(PaymentGateway):
                 data = response.json()
 
                 if response.status_code == 401:
+                    msg = "Invalid API credentials"
                     raise GatewayAuthError(
-                        "Invalid API credentials",
+                        msg,
                         code="AUTH_ERROR",
                         response=data,
                     )
@@ -178,13 +188,15 @@ class XenditGateway(PaymentGateway):
                 return data
 
             except httpx.TimeoutException as e:
+                msg = "Connection timeout to Xendit"
                 raise GatewayConnectionError(
-                    "Connection timeout to Xendit",
+                    msg,
                     code="TIMEOUT",
                 ) from e
             except httpx.RequestError as e:
+                msg = f"Connection error: {e}"
                 raise GatewayConnectionError(
-                    f"Connection error: {e}",
+                    msg,
                     code="CONNECTION_ERROR",
                 ) from e
 
@@ -243,7 +255,8 @@ class XenditGateway(PaymentGateway):
             raise
         except Exception as e:
             logger.exception("xendit.va_error", order_id=request.order_id, error=str(e))
-            raise GatewayError(f"VA creation failed: {e}") from e
+            msg = f"VA creation failed: {e}"
+            raise GatewayError(msg) from e
 
     # ==========================================================================
     # E-WALLET
@@ -317,9 +330,12 @@ class XenditGateway(PaymentGateway):
             raise
         except Exception as e:
             logger.exception(
-                "xendit.ewallet_error", order_id=request.order_id, error=str(e)
+                "xendit.ewallet_error",
+                order_id=request.order_id,
+                error=str(e),
             )
-            raise GatewayError(f"E-Wallet payment failed: {e}") from e
+            msg = f"E-Wallet payment failed: {e}"
+            raise GatewayError(msg) from e
 
     # ==========================================================================
     # QRIS
@@ -363,9 +379,12 @@ class XenditGateway(PaymentGateway):
             raise
         except Exception as e:
             logger.exception(
-                "xendit.qris_error", order_id=request.order_id, error=str(e)
+                "xendit.qris_error",
+                order_id=request.order_id,
+                error=str(e),
             )
-            raise GatewayError(f"QRIS creation failed: {e}") from e
+            msg = f"QRIS creation failed: {e}"
+            raise GatewayError(msg) from e
 
     # ==========================================================================
     # RETAIL OUTLET
@@ -416,9 +435,12 @@ class XenditGateway(PaymentGateway):
             raise
         except Exception as e:
             logger.exception(
-                "xendit.retail_error", order_id=request.order_id, error=str(e)
+                "xendit.retail_error",
+                order_id=request.order_id,
+                error=str(e),
             )
-            raise GatewayError(f"Retail payment failed: {e}") from e
+            msg = f"Retail payment failed: {e}"
+            raise GatewayError(msg) from e
 
     # ==========================================================================
     # UNIFIED CREATE PAYMENT
@@ -453,8 +475,9 @@ class XenditGateway(PaymentGateway):
         if not method:
             return await self.create_qris_payment(request)
 
+        msg = f"Unsupported payment method: {method}"
         raise GatewayValidationError(
-            f"Unsupported payment method: {method}",
+            msg,
             code="INVALID_PAYMENT_METHOD",
         )
 
@@ -477,7 +500,7 @@ class XenditGateway(PaymentGateway):
 
         # Get callback token from header
         callback_token = headers.get("x-callback-token") or headers.get(
-            "X-CALLBACK-TOKEN"
+            "X-CALLBACK-TOKEN",
         )
 
         # Verify token if webhook_token is configured
@@ -574,12 +597,12 @@ class XenditGateway(PaymentGateway):
             return None
         try:
             # Try ISO format
-            return datetime.fromisoformat(timestamp.replace("Z", "+00:00"))
+            return datetime.fromisoformat(timestamp)
         except ValueError:
             try:
                 # Try alternative format
                 return datetime.strptime(timestamp, "%Y-%m-%dT%H:%M:%S.%fZ").replace(
-                    tzinfo=UTC
+                    tzinfo=UTC,
                 )
             except ValueError:
                 return None
@@ -613,7 +636,7 @@ class XenditGateway(PaymentGateway):
                     raw_response=va,
                 )
         except GatewayError:
-            pass
+            logger.debug("xendit.status.va_not_found", order_id=order_id)
 
         # Try E-Wallet status
         try:
@@ -632,7 +655,7 @@ class XenditGateway(PaymentGateway):
                     raw_response=charge,
                 )
         except GatewayError:
-            pass
+            logger.debug("xendit.status.ewallet_not_found", order_id=order_id)
 
         # If not found, return pending
         return PaymentResult(
@@ -641,6 +664,163 @@ class XenditGateway(PaymentGateway):
             status="pending",
             error_message="Payment not found in any channel",
         )
+
+    # ==========================================================================
+    # CANCELLATION & REFUND
+    # ==========================================================================
+
+    async def cancel_payment(self, order_id: str) -> PaymentResult:
+        """
+        Cancel a payment by expiring VA or voiding e-wallet charge.
+
+        Strategy:
+        - Virtual Account: set expiration_date to now (immediately expires)
+        - E-Wallet: void the charge via /ewallets/charges/{id}/void
+        - Other types: return failed (cancellation not possible)
+        """
+        # Try to expire VA first
+        try:
+            va_data = await self._request(
+                "GET",
+                f"/callback_virtual_accounts?external_id={order_id}",
+            )
+            va_list = va_data if isinstance(va_data, list) else []
+            if va_list:
+                va = va_list[0]
+                va_id = va.get("id")
+                data = await self._request(
+                    "PATCH",
+                    f"/callback_virtual_accounts/{va_id}",
+                    json_data={"expiration_date": datetime.now(UTC).isoformat()},
+                )
+                logger.info(
+                    "xendit.cancel.va_expired",
+                    order_id=order_id,
+                    va_id=va_id,
+                )
+                return PaymentResult(
+                    success=True,
+                    order_id=order_id,
+                    external_id=va_id,
+                    status="cancelled",
+                    payment_type="virtual_account",
+                    raw_response=data,
+                )
+        except GatewayError:
+            logger.debug("xendit.cancel.va_not_found", order_id=order_id)
+
+        # Try to void e-wallet charge
+        try:
+            ew_data = await self._request(
+                "GET",
+                f"/ewallets/charges?reference_id={order_id}",
+            )
+            charges = ew_data.get("data", []) if isinstance(ew_data, dict) else []
+            if charges:
+                charge_id = charges[0].get("id")
+                void_data = await self._request(
+                    "POST",
+                    f"/ewallets/charges/{charge_id}/void",
+                    json_data={},
+                )
+                logger.info(
+                    "xendit.cancel.ewallet_voided",
+                    order_id=order_id,
+                    charge_id=charge_id,
+                )
+                return PaymentResult(
+                    success=True,
+                    order_id=order_id,
+                    external_id=charge_id,
+                    status="cancelled",
+                    payment_type="ewallet",
+                    raw_response=void_data,
+                )
+        except GatewayError:
+            logger.debug("xendit.cancel.ewallet_not_found", order_id=order_id)
+
+        # Payment type cannot be cancelled
+        logger.warning(
+            "xendit.cancel.unsupported",
+            order_id=order_id,
+            note="Payment type does not support cancellation",
+        )
+        return PaymentResult(
+            success=False,
+            order_id=order_id,
+            status="failed",
+            error_message="Payment type does not support cancellation (QRIS/retail)",
+        )
+
+    async def refund_payment(
+        self,
+        order_id: str,
+        amount: int | None = None,
+        reason: str | None = None,
+    ) -> PaymentResult:
+        """
+        Refund a settled payment via Xendit /refunds API.
+
+        Supports: E-Wallets (OVO, Dana, ShopeePay, LinkAja), credit cards.
+        Not supported: VA payments (Xendit does not offer VA refunds).
+
+        Reference: https://developers.xendit.co/api-reference/#create-refund
+        """
+        # Find the charge/payment ID by querying e-wallet charges
+        charge_id: str | None = None
+        try:
+            ew_data = await self._request(
+                "GET",
+                f"/ewallets/charges?reference_id={order_id}",
+            )
+            charges = ew_data.get("data", []) if isinstance(ew_data, dict) else []
+            if charges:
+                charge_id = charges[0].get("id")
+        except GatewayError:
+            pass
+
+        params: dict[str, Any] = {
+            "reference_id": order_id,
+        }
+        if charge_id:
+            params["charge_id"] = charge_id  # used for ewallet refunds
+        if amount:
+            params["amount"] = amount
+        if reason:
+            params["reason"] = reason
+
+        try:
+            data = await self._request(
+                "POST",
+                "/refunds",
+                json_data=params,
+                idempotency_key=f"refund-{order_id}",
+            )
+            logger.info(
+                "xendit.refund.success",
+                order_id=order_id,
+                refund_id=data.get("id"),
+                amount=amount,
+            )
+            return PaymentResult(
+                success=True,
+                order_id=order_id,
+                external_id=data.get("id"),
+                status="refunded",
+                amount=amount or data.get("refund_amount", 0),
+                currency=data.get("currency", "IDR"),
+                raw_response=data,
+            )
+        except GatewayError:
+            raise
+        except Exception as e:
+            logger.exception(
+                "xendit.refund.error",
+                order_id=order_id,
+                error=str(e),
+            )
+            msg = f"Refund failed: {e}"
+            raise GatewayError(msg) from e
 
     # ==========================================================================
     # EXPIRATION
@@ -665,4 +845,5 @@ class XenditGateway(PaymentGateway):
         except GatewayError:
             raise
         except Exception as e:
-            raise GatewayError(f"VA expiration failed: {e}") from e
+            msg = f"VA expiration failed: {e}"
+            raise GatewayError(msg) from e

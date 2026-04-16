@@ -1,11 +1,11 @@
 /**
- * Automation API Service - Campus NMS Frontend
+ * Automation API Service - CNIAP Enterprise Frontend
  * 
  * Connects to backend /api/v1/automation/* endpoints
  * for network device automation (backup, command, push)
  */
 
-import { apiFetch } from "@/utils/api";
+import { apiFetch } from "@/lib/api-client";
 
 // ============================================================================
 // Types matching backend models
@@ -66,14 +66,48 @@ export interface AutomationJob {
     error: string | null;
 }
 
-// Config Template for ZTP
-export interface ConfigTemplate {
-    id: string;
+// --- Ansible Local ---
+export interface PlaybookRunRequest {
+    playbook: string;
+    extra_vars?: Record<string, unknown>;
+    limit?: string;
+    tags?: string[];
+    check_mode?: boolean;
+}
+
+export interface JobResponse {
+    job_id: string;
+    status: string;
+    message: string;
+    data?: unknown;
+}
+
+// --- AWX (Ansible Controller) ---
+export interface AWXTemplate {
+    id: number;
     name: string;
-    vendor: string;
-    content: string;
-    description?: string;
+    description: string;
+    playbook: string;
+    ask_variables_on_launch: boolean;
+    ask_limit_on_launch: boolean;
+}
+
+export interface AWXJobLaunch {
+    job_id: number;
+    status: string;
+    message: string;
+    url: string;
     created_at: string;
+}
+
+export interface AWXJobStatus {
+    job_id: number;
+    status: string;
+    started: string | null;
+    finished: string | null;
+    elapsed: number;
+    failed: boolean;
+    can_view_stdout: boolean;
 }
 
 // ============================================================================
@@ -155,45 +189,97 @@ export const automationService = {
         return apiFetch<VendorsResponse>('/automation/vendors');
     },
 
+    // === Ansible Local (Direct) ===
+
+    getAnsibleStatus: async () => {
+        return apiFetch<{ available: boolean; message: string }>('/automation/ansible-local/status');
+    },
+
+    runPlaybook: async (request: PlaybookRunRequest) => {
+        return apiFetch<JobResponse>('/automation/ansible-local/run', {
+            method: 'POST',
+            body: JSON.stringify(request)
+        });
+    },
+
+    upgradeFirmware: async (deviceName: string, version: string, preCheck: boolean = true) => {
+        return apiFetch<JobResponse>('/automation/ansible-local/upgrade', {
+            method: 'POST',
+            body: JSON.stringify({
+                device_name: deviceName,
+                firmware_version: version,
+                pre_check: preCheck,
+                post_check: true
+            })
+        });
+    },
+
+    // === AWX (Ansible Controller) ===
+
+    listAWXTemplates: async () => {
+        return apiFetch<AWXTemplate[]>('/automation/awx/templates');
+    },
+
+    launchAWXJob: async (templateId: number, extraVars: Record<string, unknown> = {}, limit?: string) => {
+        return apiFetch<AWXJobLaunch>('/automation/awx/jobs/trigger', {
+            method: 'POST',
+            body: JSON.stringify({
+                template_id: templateId,
+                extra_vars: extraVars,
+                limit: limit
+            })
+        });
+    },
+
+    getAWXJobStatus: async (jobId: number) => {
+        return apiFetch<AWXJobStatus>(`/automation/awx/jobs/${jobId}/status`);
+    },
+
+    getAWXJobStdout: async (jobId: number) => {
+        return apiFetch<{ job_id: number; stdout: string }>(`/automation/awx/jobs/${jobId}/stdout`);
+    },
+
+    // === Helper Functions ===
+    
+    /**
+     * Get user-friendly vendor display name
+     */
+    getVendorDisplayName: (vendor: string): string => {
+        const vendorNames: Record<string, string> = {
+            'mikrotik': 'MikroTik',
+            'cisco_ios': 'Cisco IOS',
+            'cisco_nxos': 'Cisco Nexus',
+            'juniper': 'Juniper',
+            'aruba': 'Aruba',
+            'huawei': 'Huawei',
+            'netgear': 'NETGEAR',
+            'ruijie': 'Ruijie',
+            'hp_procurve': 'HP ProCurve',
+            'fortinet': 'Fortinet',
+        };
+        return vendorNames[vendor.toLowerCase()] || vendor.charAt(0).toUpperCase() + vendor.slice(1);
+    },
+
     // === Config Templates ===
 
     /**
-     * Get list of config templates for ZTP
+     * Get list of config templates
      */
     getTemplates: async (): Promise<ConfigTemplate[]> => {
-        const res = await apiFetch<{ items: ConfigTemplate[] }>('/automation/templates');
-        return res.items || [];
-    },
-
-    // === Helper Methods ===
-
-    /**
-     * Check if a vendor uses NAPALM (structured data)
-     */
-    isNapalmVendor: (vendor: VendorInfo): boolean => {
-        return vendor.preferred === 'napalm';
-    },
-
-    /**
-     * Get vendor display name (formatted)
-     */
-    getVendorDisplayName: (vendor: string): string => {
-        const names: Record<string, string> = {
-            'cisco_ios': 'Cisco IOS',
-            'cisco_xe': 'Cisco IOS-XE',
-            'cisco_nxos': 'Cisco NX-OS',
-            'mikrotik': 'MikroTik RouterOS',
-            'ruijie': 'Ruijie RGOS',
-            'ubiquiti': 'UniFi Switch',
-            'ubiquiti_udm': 'UniFi Dream Machine',
-            'netgear': 'Netgear ProSafe',
-            'juniper': 'Juniper Junos',
-            'aruba': 'Aruba AOS-CX',
-            'huawei': 'Huawei',
-            'generic': 'Generic (Linux)',
-        };
-        return names[vendor] || vendor;
+        const response = await apiFetch<{ templates: ConfigTemplate[] }>('/automation/templates');
+        return response.templates || [];
     },
 };
+
+// Config Template type for ZTP
+export interface ConfigTemplate {
+    id: string;
+    name: string;
+    vendor: string;
+    content: string;
+    description?: string;
+    created_at: string;
+    updated_at: string;
+}
 
 export default automationService;

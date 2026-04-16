@@ -1,17 +1,17 @@
+from datetime import datetime
 """
 AWX/Ansible Tower Schemas.
 
 Pydantic models for AWX integration API.
 """
 
-from __future__ import annotations
 
-from datetime import datetime
-from typing import Any, ClassVar
+from typing import TYPE_CHECKING, Any
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
-from app.domains.automation.services.awx_service import AWXJobStatus
+
+    from app.domains.automation.services.awx_service import AWXJobStatus
 
 # ==============================================================================
 # REQUEST SCHEMAS
@@ -35,14 +35,15 @@ class AWXJobTriggerRequest(BaseModel):
         description="Playbook tags to run",
     )
 
-    class Config:
-        json_schema_extra: ClassVar[dict[str, Any]] = {
+    model_config = ConfigDict(
+        json_schema_extra={
             "example": {
                 "template_id": 1,
                 "extra_vars": {"backup_type": "full"},
                 "limit": "cisco_switches",
-            }
-        }
+            },
+        },
+    )
 
 
 class AWXBackupRequest(BaseModel):
@@ -66,15 +67,16 @@ class AWXUpgradeRequest(BaseModel):
     pre_check: bool = Field(True, description="Run pre-upgrade checks")
     post_check: bool = Field(True, description="Run post-upgrade verification")
 
-    class Config:
-        json_schema_extra: ClassVar[dict[str, Any]] = {
+    model_config = ConfigDict(
+        json_schema_extra={
             "example": {
                 "device_name": "core-sw-01",
                 "firmware_version": "17.6.3",
                 "pre_check": True,
                 "post_check": True,
-            }
-        }
+            },
+        },
+    )
 
 
 # ==============================================================================
@@ -155,8 +157,7 @@ class AWXCallbackPayload(BaseModel):
     failed: bool = False
     hosts: dict[str, Any] = Field(default_factory=dict)
 
-    class Config:
-        populate_by_name = True
+    model_config = ConfigDict(populate_by_name=True)
 
 
 class AWXCallbackResponse(BaseModel):

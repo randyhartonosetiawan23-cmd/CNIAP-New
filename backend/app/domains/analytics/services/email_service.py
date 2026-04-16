@@ -7,7 +7,6 @@ Handles sending emails via SMTP for reports, alerts, and notifications.
 [SECURITY] SMTP credentials from environment only.
 """
 
-from __future__ import annotations
 
 import mimetypes
 from email.message import EmailMessage
@@ -31,7 +30,7 @@ class EmailService:
     def _is_configured(self) -> bool:
         """Check if SMTP is properly configured."""
         return bool(
-            settings.SMTP_HOST and settings.SMTP_USER and settings.SMTP_PASSWORD
+            settings.SMTP_HOST and settings.SMTP_USER and settings.SMTP_PASSWORD,
         )
 
     async def send_email(
@@ -68,7 +67,9 @@ class EmailService:
 
         message = EmailMessage()
         smtp_from = getattr(settings, "SMTP_FROM_EMAIL", None) or getattr(
-            settings, "SMTP_FROM", "noreply@cniap.local"
+            settings,
+            "SMTP_FROM",
+            "noreply@cniap.local",
         )
         from_name = getattr(settings, "SMTP_FROM_NAME", "CNIAP")
         message["From"] = f"{from_name} <{smtp_from}>"

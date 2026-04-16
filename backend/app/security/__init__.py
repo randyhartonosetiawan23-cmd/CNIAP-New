@@ -1,5 +1,5 @@
 """
-Security Module - Campus NMS
+Security Module - CNIAP Enterprise
 
 Consolidated exports for all security components.
 

@@ -37,7 +37,8 @@ async def task_aggregate_daily_traffic() -> dict:
     try:
         async with session_scope() as session:
             count = await traffic_aggregation_service.aggregate_daily(
-                session, yesterday
+                session,
+                yesterday,
             )
 
         logger.info(

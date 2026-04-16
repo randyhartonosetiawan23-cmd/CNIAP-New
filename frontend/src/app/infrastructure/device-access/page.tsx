@@ -11,12 +11,12 @@
  * - Access audit logging
  */
 
-import { GlassCard } from "@/components/ui/GlassCard";
+import { Card } from "@/components/ui/Card";
 import { PageContainer, PageHeader } from "@/components/ui/PageContainer";
 import { PremiumInput } from "@/components/ui/PremiumInput";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useToast } from "@/context/ToastContext";
-import { apiDelete, apiFetch, apiPost, apiPut } from "@/utils/api";
+import { apiDelete, apiFetch, apiPost, apiPut } from "@/lib/api-client";
 import {
     AlertTriangle,
     Check,
@@ -258,7 +258,7 @@ export default function DeviceAccessPage() {
 
             {/* Stats Overview */}
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-                <GlassCard className="p-4">
+                <Card className="p-4">
                     <div className="flex items-center gap-3">
                         <div className="p-2 bg-blue-500/20 rounded-lg">
                             <Key className="w-5 h-5 text-blue-400" />
@@ -268,9 +268,9 @@ export default function DeviceAccessPage() {
                             <p className="text-sm text-gray-400">Credentials</p>
                         </div>
                     </div>
-                </GlassCard>
+                </Card>
 
-                <GlassCard className="p-4">
+                <Card className="p-4">
                     <div className="flex items-center gap-3">
                         <div className="p-2 bg-green-500/20 rounded-lg">
                             <Server className="w-5 h-5 text-green-400" />
@@ -282,9 +282,9 @@ export default function DeviceAccessPage() {
                             <p className="text-sm text-gray-400">Managed Devices</p>
                         </div>
                     </div>
-                </GlassCard>
+                </Card>
 
-                <GlassCard className="p-4">
+                <Card className="p-4">
                     <div className="flex items-center gap-3">
                         <div className="p-2 bg-purple-500/20 rounded-lg">
                             <Network className="w-5 h-5 text-purple-400" />
@@ -294,9 +294,9 @@ export default function DeviceAccessPage() {
                             <p className="text-sm text-gray-400">Device Groups</p>
                         </div>
                     </div>
-                </GlassCard>
+                </Card>
 
-                <GlassCard className="p-4">
+                <Card className="p-4">
                     <div className="flex items-center gap-3">
                         <div className="p-2 bg-yellow-500/20 rounded-lg">
                             <Shield className="w-5 h-5 text-yellow-400" />
@@ -308,11 +308,11 @@ export default function DeviceAccessPage() {
                             <p className="text-sm text-gray-400">SNMPv3 (Secure)</p>
                         </div>
                     </div>
-                </GlassCard>
+                </Card>
             </div>
 
             {/* Credentials List */}
-            <GlassCard className="p-6 mb-6">
+            <Card className="p-6 mb-6">
                 <h3 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
                     <Lock className="w-5 h-5 text-primary-400" />
                     Credential Vault
@@ -461,10 +461,10 @@ export default function DeviceAccessPage() {
                         );
                     })}
                 </div>
-            </GlassCard>
+            </Card>
 
             {/* Device Groups */}
-            <GlassCard className="p-6">
+            <Card className="p-6">
                 <h3 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
                     <Network className="w-5 h-5 text-primary-400" />
                     Device Groups
@@ -518,7 +518,7 @@ export default function DeviceAccessPage() {
                         );
                     })}
                 </div>
-            </GlassCard>
+            </Card>
 
             {/* Add/Edit Modal */}
             {showModal && (

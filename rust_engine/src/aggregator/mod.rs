@@ -3,7 +3,7 @@
 //! Time-window based aggregation for flow data.
 //! Supports 1-minute and 5-minute buckets.
 //!
-//! **Status**: Reserved for future integration with NetflowService
+//! **Status**: Integrated with NetflowService and FlowWriter.
 #![allow(dead_code)]
 
 use std::collections::HashMap;
@@ -116,7 +116,7 @@ pub enum WindowType {
 impl FlowAggregator {
     pub fn new(output_tx: mpsc::Sender<AggregationResult>) -> Self {
         Self {
-            bucket_1min: TimeBucket::new(60),
+            bucket_1min: TimeBucket::new(30), // Target audit: minimal 10-60 detik (dijadikan 30s)
             bucket_5min: TimeBucket::new(300),
             output_tx,
         }
@@ -124,7 +124,10 @@ impl FlowAggregator {
 
     /// Process incoming flows
     pub async fn run(&mut self, mut flow_rx: mpsc::Receiver<Vec<ParsedFlow>>) {
-        info!("Flow aggregator started");
+        info!("Flow aggregator started wiht 30s and 300s windows");
+        
+        // FIX: Menggunakan interval alih-alih membuat sleep future baru setiap iterasi loop
+        let mut interval = tokio::time::interval(Duration::from_secs(1));
 
         loop {
             tokio::select! {
@@ -133,9 +136,9 @@ impl FlowAggregator {
                         self.bucket_1min.add_flow(flow);
                         self.bucket_5min.add_flow(flow);
                     }
-                    debug!("Processed {} flows", flows.len());
+                    debug!("Processed {} flows in aggregator", flows.len());
                 }
-                _ = tokio::time::sleep(Duration::from_secs(1)) => {
+                _ = interval.tick() => {
                     // Check for flush
                     if self.bucket_1min.should_flush() {
                         self.flush_bucket(WindowType::OneMinute).await;
@@ -192,9 +195,24 @@ impl FlowAggregator {
 mod tests {
     use super::*;
 
+    fn make_flow(src: [u8; 4], dst: [u8; 4], proto: u8, bytes: u32, packets: u32) -> ParsedFlow {
+        ParsedFlow {
+            src_ip: Ipv4Addr::from(src),
+            dst_ip: Ipv4Addr::from(dst),
+            src_port: 12345,
+            dst_port: 80,
+            protocol: proto,
+            packets,
+            bytes,
+            tcp_flags: 0,
+            timestamp: 1_700_000_000,
+            exporter: Ipv4Addr::new(10, 0, 0, 254),
+        }
+    }
+
     #[test]
     fn test_flow_aggregation() {
-        let mut bucket = TimeBucket::new(60);
+        let mut bucket = TimeBucket::new(30);
 
         let flow = ParsedFlow {
             src_ip: Ipv4Addr::new(192, 168, 1, 1),
@@ -217,5 +235,102 @@ mod tests {
         assert_eq!(agg.packets, 200);
         assert_eq!(agg.bytes, 100000);
         assert_eq!(agg.flow_count, 2);
+    }
+
+    #[test]
+    fn test_different_flows_create_separate_keys() {
+        let mut bucket = TimeBucket::new(60);
+        let flow_a = make_flow([10, 0, 0, 1], [10, 0, 0, 2], 6, 1500, 1);
+        let flow_b = make_flow([10, 0, 0, 3], [10, 0, 0, 4], 6, 500, 1);
+
+        bucket.add_flow(&flow_a);
+        bucket.add_flow(&flow_b);
+
+        assert_eq!(bucket.flows.len(), 2, "Different 5-tuples must produce different keys");
+    }
+
+    #[test]
+    fn test_same_key_accumulates_bytes_and_packets() {
+        let mut bucket = TimeBucket::new(60);
+        let flow = make_flow([192, 168, 1, 1], [8, 8, 8, 8], 17, 200, 5);
+
+        for _ in 0..4 {
+            bucket.add_flow(&flow);
+        }
+
+        let agg = bucket.flows.values().next().unwrap();
+        assert_eq!(agg.bytes, 800, "bytes should accumulate across same key");
+        assert_eq!(agg.packets, 20, "packets should accumulate across same key");
+        assert_eq!(agg.flow_count, 4);
+    }
+
+    #[test]
+    fn test_protocol_distinguishes_flow_key() {
+        let mut bucket = TimeBucket::new(60);
+        // TCP vs UDP with same addresses/ports → different keys
+        let tcp_flow = make_flow([10, 1, 1, 1], [10, 2, 2, 2], 6, 100, 1);
+        let udp_flow = make_flow([10, 1, 1, 1], [10, 2, 2, 2], 17, 100, 1);
+
+        bucket.add_flow(&tcp_flow);
+        bucket.add_flow(&udp_flow);
+
+        assert_eq!(bucket.flows.len(), 2);
+    }
+
+    #[test]
+    fn test_should_flush_fires_for_zero_window() {
+        // A bucket with window_secs=0 should always return true after creation.
+        let bucket = TimeBucket::new(0);
+        // Wait a tick so elapsed() > 0.
+        std::thread::sleep(std::time::Duration::from_millis(10));
+        assert!(bucket.should_flush(), "0-second window should flush immediately");
+    }
+
+    #[test]
+    fn test_should_not_flush_fresh_bucket_large_window() {
+        let bucket = TimeBucket::new(3600); // 1-hour window
+        assert!(
+            !bucket.should_flush(),
+            "A fresh bucket with a 1-hour window must NOT flush immediately"
+        );
+    }
+
+    #[test]
+    fn test_reset_clears_flows_and_resets_timer() {
+        let mut bucket = TimeBucket::new(60);
+        let flow = make_flow([1, 2, 3, 4], [5, 6, 7, 8], 6, 100, 1);
+        bucket.add_flow(&flow);
+        assert_eq!(bucket.flows.len(), 1);
+
+        bucket.reset();
+        assert!(bucket.flows.is_empty(), "reset() must clear all flows");
+    }
+
+    #[test]
+    fn test_first_seen_last_seen_timestamps() {
+        let mut bucket = TimeBucket::new(60);
+        let mut flow = make_flow([10, 0, 0, 1], [10, 0, 0, 2], 6, 100, 1);
+        flow.timestamp = 1_000;
+        bucket.add_flow(&flow);
+
+        flow.timestamp = 2_000;
+        bucket.add_flow(&flow);
+
+        let agg = bucket.flows.values().next().unwrap();
+        assert_eq!(agg.first_seen, 1_000, "first_seen must be earliest timestamp");
+        assert_eq!(agg.last_seen, 2_000, "last_seen must be updated to latest timestamp");
+    }
+
+    #[test]
+    fn test_flow_key_clone_and_partial_eq() {
+        let key = FlowKey {
+            src_ip: Ipv4Addr::new(1, 2, 3, 4),
+            dst_ip: Ipv4Addr::new(5, 6, 7, 8),
+            src_port: 1234,
+            dst_port: 5678,
+            protocol: 6,
+        };
+        let key2 = key.clone();
+        assert_eq!(key, key2);
     }
 }

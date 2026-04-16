@@ -8,6 +8,11 @@ Services:
 - forecasting_service: Long-term growth forecasting
 - recommendation_engine: Actionable AI recommendations
 - orchestrator: Central coordinator for all AI components
+
+ML Pipeline (Tier 2+3):
+- ml.training_service: Nightly training pipeline (IsolationForest, LSTM/GRU)
+- ml.inference_service: Runtime model serving
+- ml.persistence: Model versioning and registry
 """
 
 from app.domains.ai.services.anomaly_service import ai_anomaly_service

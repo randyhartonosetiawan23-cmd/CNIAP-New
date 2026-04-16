@@ -1,6 +1,6 @@
-from datetime import datetime
 from typing import TYPE_CHECKING
 
+from datetime import datetime
 from sqlalchemy import Column, DateTime, text
 from sqlmodel import Field, Relationship, SQLModel
 
@@ -27,39 +27,50 @@ class RadiusBandwidthProfileBase(SQLModel):
 
     # 2. Burst Limit (Optional)
     upload_burst_limit: int | None = Field(
-        default=None, description="Upload burst limit in bps"
+        default=None,
+        description="Upload burst limit in bps",
     )
     download_burst_limit: int | None = Field(
-        default=None, description="Download burst limit in bps"
+        default=None,
+        description="Download burst limit in bps",
     )
 
     # 3. Burst Threshold (Optional)
     upload_burst_threshold: int | None = Field(
-        default=None, description="Upload burst threshold in bps"
+        default=None,
+        description="Upload burst threshold in bps",
     )
     download_burst_threshold: int | None = Field(
-        default=None, description="Download burst threshold in bps"
+        default=None,
+        description="Download burst threshold in bps",
     )
 
     # 4. Burst Time (Optional)
     upload_burst_time: int | None = Field(
-        default=None, description="Upload burst time in seconds"
+        default=None,
+        description="Upload burst time in seconds",
     )
     download_burst_time: int | None = Field(
-        default=None, description="Download burst time in seconds"
+        default=None,
+        description="Download burst time in seconds",
     )
 
     # 5. Priority (Optional) 1-8
     priority: int | None = Field(
-        default=8, ge=1, le=8, description="Queue Priority (1=Highest, 8=Lowest)"
+        default=8,
+        ge=1,
+        le=8,
+        description="Queue Priority (1=Highest, 8=Lowest)",
     )
 
     # 6. Min Limit (Limit At) (Optional) - Guaranteed Bandwidth
     upload_min_limit: int | None = Field(
-        default=None, description="Guaranteed Upload limit in bps (Limit At)"
+        default=None,
+        description="Guaranteed Upload limit in bps (Limit At)",
     )
     download_min_limit: int | None = Field(
-        default=None, description="Guaranteed Download limit in bps (Limit At)"
+        default=None,
+        description="Guaranteed Download limit in bps (Limit At)",
     )
 
 
@@ -78,12 +89,9 @@ class RadiusBandwidthProfileRead(RadiusBandwidthProfileBase):
 
     mikrotik_rate_limit: str | None = None
 
-    def get_mikrotik_rate_limit_string(self) -> str:
-        # Re-implement or reuse logic?
-        # For simple Pydantic model this method might not be automatically serialized
-        # unless computed field. But we'll keep logic in Table or move to mixin/util.
-        # For now, let's keep it simple.
-        pass
+    def get_mikrotik_rate_limit_string(self) -> str | None:
+        """Return the stored Mikrotik rate limit string (populated at query time)."""
+        return self.mikrotik_rate_limit
 
 
 # ==============================================================================
@@ -105,7 +113,9 @@ class RadiusBandwidthProfile(RadiusBandwidthProfileBase, table=True):
     created_at: datetime = Field(
         default_factory=utcnow,
         sa_column=Column(
-            DateTime(timezone=True), server_default=text("now()"), nullable=False
+            DateTime(timezone=True),
+            server_default=text("now()"),
+            nullable=False,
         ),
     )
     updated_at: datetime | None = Field(
@@ -116,7 +126,7 @@ class RadiusBandwidthProfile(RadiusBandwidthProfileBase, table=True):
 
     # Relations
     radius_profiles: list["RadiusProfile"] = Relationship(
-        back_populates="bandwidth_profile"
+        back_populates="bandwidth_profile",
     )
 
     def get_mikrotik_rate_limit_string(self) -> str:
@@ -152,7 +162,7 @@ class RadiusBandwidthProfile(RadiusBandwidthProfileBase, table=True):
                 self.priority != 8,
                 self.upload_min_limit,
                 self.download_min_limit,
-            ]
+            ],
         ):
             return base
 

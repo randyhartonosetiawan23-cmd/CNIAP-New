@@ -1,0 +1,136 @@
+version: 2
+updates:
+  # Backend - Python dependencies
+  - package-ecosystem: "pip"
+    directory: "/backend"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "02:00"
+    open-pull-requests-limit: 5
+    reviewers:
+      - "randyhartonosetiawan23-cmd"
+    labels:
+      - "dependencies"
+      - "backend"
+      - "python"
+    commit-message:
+      prefix: "deps(backend)"
+      include: "scope"
+    # Group minor and patch updates
+    groups:
+      dev-dependencies:
+        dependency-type: "development"
+        update-types:
+          - "minor"
+          - "patch"
+      production-dependencies:
+        dependency-type: "production"
+        update-types:
+          - "patch"
+
+  # Frontend - Node dependencies (pnpm via npm ecosystem)
+  - package-ecosystem: "npm"
+    directory: "/frontend"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "02:00"
+    open-pull-requests-limit: 5
+    reviewers:
+      - "randyhartonosetiawan23-cmd"
+    labels:
+      - "dependencies"
+      - "frontend"
+      - "pnpm"
+    commit-message:
+      prefix: "deps(frontend)"
+      include: "scope"
+    groups:
+      dev-dependencies:
+        dependency-type: "development"
+        update-types:
+          - "minor"
+          - "patch"
+      production-dependencies:
+        dependency-type: "production"
+        update-types:
+          - "patch"
+
+  # Rust Engine - Cargo dependencies
+  - package-ecosystem: "cargo"
+    directory: "/rust_engine"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "02:00"
+    open-pull-requests-limit: 5
+    reviewers:
+      - "randyhartonosetiawan23-cmd"
+    labels:
+      - "dependencies"
+      - "rust-engine"
+      - "cargo"
+    commit-message:
+      prefix: "deps(rust)"
+      include: "scope"
+    groups:
+      all-dependencies:
+        update-types:
+          - "minor"
+          - "patch"
+
+  # Go Engine - Go modules
+  - package-ecosystem: "gomod"
+    directory: "/go_engine"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "02:00"
+    open-pull-requests-limit: 5
+    reviewers:
+      - "randyhartonosetiawan23-cmd"
+    labels:
+      - "dependencies"
+      - "go-engine"
+      - "gomod"
+    commit-message:
+      prefix: "deps(go)"
+      include: "scope"
+    groups:
+      all-dependencies:
+        update-types:
+          - "minor"
+          - "patch"
+
+  # Docker - Base images
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "02:00"
+    open-pull-requests-limit: 3
+    reviewers:
+      - "randyhartonosetiawan23-cmd"
+    labels:
+      - "dependencies"
+      - "docker"
+    commit-message:
+      prefix: "deps(docker)"
+
+  # GitHub Actions
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "02:00"
+    open-pull-requests-limit: 3
+    reviewers:
+      - "randyhartonosetiawan23-cmd"
+    labels:
+      - "dependencies"
+      - "github-actions"
+    commit-message:
+      prefix: "ci"

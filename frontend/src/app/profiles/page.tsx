@@ -18,7 +18,7 @@
 import { DataTable } from '@/components/ui/DataTable';
 import { Modal } from '@/components/ui/Modal';
 import type { BandwidthProfile, BandwidthProfileCreate } from '@/types';
-import { apiFetch } from '@/utils/api';
+import { apiFetch } from '@/lib/api-client';
 import React, { useEffect, useState } from 'react';
 
 export default function ProfilesPage() {

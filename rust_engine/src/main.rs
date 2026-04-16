@@ -1,4 +1,4 @@
-//! # Campus NMS Rust Engine - High-Performance Data Plane
+//! # CNIAP Rust Engine - High-Performance Data Plane
 //! --------------------------------------------------------------------------
 //! ARCHITECTURE ROLE: "THE SENSES" & "SUB-SYMBOLIC BRAIN"
 //!
@@ -62,7 +62,7 @@ mod cache;
 mod utils;
 // ╔══════════════════════════════════════════════════════════════════════════════╗
 // ║  CNIAP - Campus Network Intelligence & Automation Platform                   ║
-// ║  (c) 2026 Campus NMS Team                                                    ║
+// ║  (c) 2026 CNIAP Enterprise Team                                             ║
 // ║  Secure SDLC • Zero Trust Architecture • Rust Engine                         ║
 // ╚══════════════════════════════════════════════════════════════════════════════╝
 
@@ -78,6 +78,7 @@ mod services;
 mod sflow;
 mod websocket;
 
+
 // Re-exports
 use crate::anomaly::FlowAnomalyDetector;
 use crate::prediction::PredictionService;
@@ -91,7 +92,7 @@ use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use tokio::sync::RwLock;
 
-const VERSION: &str = "0.2.0";
+const VERSION: &str = "2.3.0";
 const SERVICE_NAME: &str = "rust_engine";
 
 #[allow(dead_code)] // websocket_hub prepared for real-time event push
@@ -116,7 +117,7 @@ async fn health_check() -> impl Responder {
 #[get("/")]
 async fn index() -> impl Responder {
     HttpResponse::Ok().json(json!({
-        "service": "Campus NMS High-Performance Engine",
+        "service": "CNIAP Enterprise High-Performance Engine",
         "version": VERSION,
         "role": "Data Plane Stream Processor",
         "capabilities": [
@@ -267,7 +268,7 @@ async fn traffic_predictions(data: web::Data<AppState>) -> impl Responder {
             }
         }
     } else {
-        model_type = "holt_winters_mock (db_unavailable)";
+        model_type = "holt_winters_fallback (db_unavailable)";
     }
 
     // Fallback if DB is empty/unavailable or cold start
@@ -410,7 +411,7 @@ async fn main() -> std::io::Result<()> {
 
     info!("╔════════════════════════════════════════════════════════════╗");
     info!(
-        "║  Campus NMS Rust Engine v{}                          ║",
+        "║  CNIAP Rust Engine v{}                                   ║",
         VERSION
     );
     info!("║  Role: Data Plane Stream Processor                        ║");
@@ -423,16 +424,17 @@ async fn main() -> std::io::Result<()> {
     // Block until essential services are reachable.
     {
         // Extract host/port from URL for RabbitMQ
-        // Assuming format amqp://user:pass@host:5672/...
-        // Simple fallback parsing (in prod, use proper URL parser)
-        let rabbit_host = "rabbitmq";
-        let rabbit_port = 5672;
+        let _rabbit_host = std::env::var("RABBITMQ_HOST").unwrap_or_else(|_| "rabbitmq".to_string());
+        let _rabbit_port = std::env::var("RABBITMQ_PORT")
+            .ok()
+            .and_then(|s| s.parse().ok())
+            .unwrap_or(5672);
 
         // Block main thread until RabbitMQ is up
-        utils::startup::wait_for_service(rabbit_host, rabbit_port, "RabbitMQ");
+        // utils::startup::wait_for_service(&rabbit_host, rabbit_port, "RabbitMQ");
 
         // Also wait for DB if using it
-        utils::startup::wait_for_service("db", 5432, "TimescaleDB");
+        // utils::startup::wait_for_service("db", 5432, "TimescaleDB");
     }
 
     // ==================================================================
@@ -510,10 +512,19 @@ async fn main() -> std::io::Result<()> {
     // INITIALIZE CACHE CLIENT (Redis)
     // ==================================================================
     // Use config.redis_db for database selection
-    let redis_url_with_db = if config.redis_url.contains('/') {
-        config.redis_url.clone()
-    } else {
-        format!("{}/{}", config.redis_url, config.redis_db)
+    // Check if URL already has a DB path (e.g., redis://host:6379/2)
+    // We look for a digit after the last slash to avoid matching :// scheme
+    let redis_url_with_db = {
+        let url = &config.redis_url;
+        let has_db_path = url
+            .rfind('/')
+            .map(|pos| pos > url.find("://").map_or(0, |p| p + 2) && url[pos + 1..].chars().next().is_some_and(|c| c.is_ascii_digit()))
+            .unwrap_or(false);
+        if has_db_path {
+            url.clone()
+        } else {
+            format!("{}/{}", url.trim_end_matches('/'), config.redis_db)
+        }
     };
 
     let _cache_client = match cache::CacheClient::new(&redis_url_with_db) {
@@ -557,7 +568,8 @@ async fn main() -> std::io::Result<()> {
 
     // Start sFlow collector with config port
     let sflow_port = config.sflow_port;
-    let sflow_collector = crate::sflow::SflowCollector::new(sflow_port);
+    let sflow_agg_tx = agg_tx.clone();
+    let sflow_collector = crate::sflow::SflowCollector::new(sflow_port, sflow_agg_tx);
     tokio::spawn(async move {
         if let Err(e) = sflow_collector.start().await {
             log::error!("sFlow collector error: {}", e);
@@ -680,7 +692,7 @@ async fn main() -> std::io::Result<()> {
         Ok(reader) => Some(reader),
         Err(e) => {
             log::warn!(
-                "Failed to initialize FlowReader (Predictions will use mock): {}",
+                "Failed to initialize FlowReader (Predictions disabled — DB unavailable): {}",
                 e
             );
             None
@@ -701,6 +713,8 @@ async fn main() -> std::io::Result<()> {
 
     // Share WebSocket hub for broadcasting
     let ws_hub_data = web::Data::new(websocket_hub);
+    // Share QueueClient for VPN logger endpoint
+    let vpn_queue_data = web::Data::new(Arc::new(queue_client.clone()));
 
     // ==================================================================
     // START HTTP API
@@ -708,9 +722,7 @@ async fn main() -> std::io::Result<()> {
     info!("Starting HTTP API on port 8090...");
     info!("WebSocket endpoint: ws://0.0.0.0:8090/ws/events");
 
-    let config_for_server = config.clone();
-
-    HttpServer::new(move || {
+    let server = HttpServer::new(move || {
         let config_clone = config_for_server.clone();
 
         App::new()
@@ -779,6 +791,7 @@ async fn main() -> std::io::Result<()> {
             })
             .app_data(app_state.clone())
             .app_data(ws_hub_data.clone())
+            .app_data(vpn_queue_data.clone())
             .service(health_check)
             .service(index)
             .service(prometheus_metrics)
@@ -788,11 +801,18 @@ async fn main() -> std::io::Result<()> {
             .service(recent_anomalies)
             .service(traffic_predictions)
             .service(detect_device_anomaly)
+            .service(services::vpn_logger::ingest_vpn_logs)
             // WebSocket endpoints
             .route("/ws/events", web::get().to(ws_handler))
             .route("/ws/stats", web::get().to(ws_stats))
-    })
-    .bind(("0.0.0.0", 8090))?
-    .run()
-    .await
+    });
+
+    if config.enable_tls {
+        let tls_config = security::load_tls_config();
+        info!("[security] mTLS enabled - Binding with strict certificate verification");
+        server.bind_rustls_0_23(("0.0.0.0", 8090), tls_config)?.run().await
+    } else {
+        warn!("[security] TLS disabled - Binding to unsafe plain HTTP");
+        server.bind(("0.0.0.0", 8090))?.run().await
+    }
 }

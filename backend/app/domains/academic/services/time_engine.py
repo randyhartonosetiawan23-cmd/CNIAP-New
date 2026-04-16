@@ -1,4 +1,5 @@
 from datetime import UTC, datetime, time
+from typing import TYPE_CHECKING
 from zoneinfo import ZoneInfo
 
 from app.domains.academic.schemas.calendar_schemas import (
@@ -6,7 +7,9 @@ from app.domains.academic.schemas.calendar_schemas import (
     TimeContext,
 )
 from app.domains.academic.services.calendar_service import CalendarService
-from sqlmodel import Session
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 # Campus Logic Configuration
 CAMPUS_TIMEZONE = "Asia/Jakarta"
@@ -22,11 +25,11 @@ class TimeEngine:
     Provides contextual time awareness for AI and Policies.
     """
 
-    def __init__(self, session: Session) -> None:
+    def __init__(self, session: AsyncSession) -> None:
         self.calendar_service = CalendarService(session)
         self.tz = ZoneInfo(CAMPUS_TIMEZONE)
 
-    def get_context(self, timestamp: datetime | None = None) -> TimeContext:
+    async def get_context(self, timestamp: datetime | None = None) -> TimeContext:
         """
         Get the rich time context for a given timestamp (or now).
         """
@@ -58,7 +61,7 @@ class TimeEngine:
             )
 
         # Calendar Context
-        active_event_model = self.calendar_service.get_active_event(current_date)
+        active_event_model = await self.calendar_service.get_active_event(current_date)
         active_event = None
 
         # Determine Day Type

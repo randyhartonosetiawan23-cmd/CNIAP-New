@@ -1,6 +1,6 @@
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, status
 
 from app.api import deps
 from app.domains.billing.schemas.billing import (
@@ -37,7 +37,9 @@ async def read_bandwidth_profiles(
     limit: int = 100,
 ) -> list[BandwidthProfilePublic]:
     profiles = await bandwidth_profile_service.get_multi(
-        session, skip=skip, limit=limit
+        session,
+        skip=skip,
+        limit=limit,
     )
     return [BandwidthProfilePublic.model_validate(p) for p in profiles]
 
@@ -45,6 +47,7 @@ async def read_bandwidth_profiles(
 @router.post(
     "/bandwidth-profiles",
     dependencies=[Depends(deps.PermissionChecker(Permission.BILLING_WRITE))],
+    status_code=status.HTTP_201_CREATED,
 )
 async def create_bandwidth_profile(
     *,
@@ -53,7 +56,9 @@ async def create_bandwidth_profile(
     current_user: deps.CurrentUserDep,
 ) -> BandwidthProfilePublic:
     profile = await bandwidth_profile_service.create(
-        session, obj_in=profile_in, created_by=current_user.username
+        session,
+        obj_in=profile_in,
+        created_by=current_user.username,
     )
     return BandwidthProfilePublic.model_validate(profile)
 
@@ -87,7 +92,10 @@ async def update_bandwidth_profile(
     if not profile:
         raise HTTPException(status_code=404, detail="Bandwidth Profile not found")
     updated = await bandwidth_profile_service.update(
-        session, db_obj=profile, obj_in=profile_in, updated_by=current_user.username
+        session,
+        db_obj=profile,
+        obj_in=profile_in,
+        updated_by=current_user.username,
     )
     return BandwidthProfilePublic.model_validate(updated)
 
@@ -127,6 +135,7 @@ async def read_internet_plans(
 @router.post(
     "/internet-plans",
     dependencies=[Depends(deps.PermissionChecker(Permission.BILLING_WRITE))],
+    status_code=status.HTTP_201_CREATED,
 )
 async def create_internet_plan(
     *,
@@ -135,7 +144,9 @@ async def create_internet_plan(
     current_user: deps.CurrentUserDep,
 ) -> InternetPlanPublic:
     plan = await internet_plan_service.create(
-        session, obj_in=plan_in, created_by=current_user.username
+        session,
+        obj_in=plan_in,
+        created_by=current_user.username,
     )
     return InternetPlanPublic.model_validate(plan)
 
@@ -169,7 +180,10 @@ async def update_internet_plan(
     if not plan:
         raise HTTPException(status_code=404, detail="Internet Plan not found")
     updated = await internet_plan_service.update(
-        session, db_obj=plan, obj_in=plan_in, updated_by=current_user.username
+        session,
+        db_obj=plan,
+        obj_in=plan_in,
+        updated_by=current_user.username,
     )
     return InternetPlanPublic.model_validate(updated)
 
@@ -207,7 +221,9 @@ async def generate_vouchers(
     Generate batch of vouchers.
     """
     batch = await voucher_service.generate_batch(
-        session, request=request, generated_by=current_user.username
+        session,
+        request=request,
+        generated_by=current_user.username,
     )
     return VoucherBatchPublic.model_validate(batch)
 
@@ -430,7 +446,7 @@ async def get_user_usage(
         200: {
             "content": {"image/png": {}},
             "description": "QR Code image for the voucher",
-        }
+        },
     },
 )
 async def get_voucher_qr(
@@ -497,7 +513,7 @@ async def get_voucher_qr(
         200: {
             "content": {"image/png": {}},
             "description": "QR Code image for the voucher",
-        }
+        },
     },
 )
 async def get_voucher_qr_by_code(

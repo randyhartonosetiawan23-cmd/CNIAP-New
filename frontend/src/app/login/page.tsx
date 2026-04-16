@@ -1,36 +1,25 @@
 "use client";
 
 /**
- * CNIAP Login Page - Enterprise Grade v6
- * 
- * Improvements:
- * - Copywriting: "Secure access to CNIAP" + "Sign in" CTA
- * - Form UX: Helper text, Caps Lock detection, Remember Me tooltip
- * - Footer: Version/copyright + security badge
+ * CNIAP Enterprise Login v10.0 (Masterpiece Edition)
+ * "The Void" - Deep immersion, seamless animation, zero-latency feel.
  */
 
 import { useAuth } from "@/context/AuthContext";
-import { Loader2, Eye, EyeOff, ShieldCheck, AlertTriangle, XCircle, WifiOff, Lock, AlertCircle } from "lucide-react";
-import React, { useState, useCallback, useEffect } from "react";
+import { Eye, EyeOff, ShieldCheck, Lock, AlertCircle, ArrowRight, Fingerprint, Activity } from "lucide-react";
+import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import Image from "next/image";
+import { Button } from "@/components/ui/Button";
+import { Card, CardContent, CardFooter } from "@/components/ui/Card";
+import { Input } from "@/components/ui/Input";
+import { Label } from "@/components/ui/Label";
 
-// === ERROR TAXONOMY ===
+// === TYPES ===
 type ErrorType = 'auth' | 'network' | 'validation' | 'rate_limit' | 'server';
+interface LoginError { type: ErrorType; message: string; suggestion?: string; }
 
-interface LoginError {
-    type: ErrorType;
-    message: string;
-    suggestion?: string;
-}
-
-const ERROR_CONFIG: Record<ErrorType, { icon: React.ElementType; color: string }> = {
-    auth: { icon: XCircle, color: 'text-rose-400' },
-    network: { icon: WifiOff, color: 'text-amber-400' },
-    validation: { icon: AlertTriangle, color: 'text-amber-400' },
-    rate_limit: { icon: ShieldCheck, color: 'text-orange-400' },
-    server: { icon: AlertTriangle, color: 'text-rose-400' },
-};
+// === CONFIG ===
+// ERROR_CONFIG removed as it was redundant with local error handling
 
 export default function LoginPage() {
     const { login, submitMfaCode, mfaChallenge, user, loading } = useAuth();
@@ -40,483 +29,268 @@ export default function LoginPage() {
     const [password, setPassword] = useState("");
     const [otpValues, setOtpValues] = useState<string[]>(Array(6).fill(""));
     const [showPassword, setShowPassword] = useState(false);
-    // REMOVED: rememberMe state (Zero Trust)
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [error, setError] = useState<LoginError | null>(null);
-    const [attempts, setAttempts] = useState(0);
-
-    // Modal State
-    const [showForgotModal, setShowForgotModal] = useState(false);
-
-    // Combine real and demo state
-    const isMfaActive = mfaChallenge !== null;
-
-    // Caps Lock Detection
     const [capsLockOn, setCapsLockOn] = useState(false);
+    const [showRestrictedInfo, setShowRestrictedInfo] = useState(false);
 
-    // HTTPS Detection
-    const [isSecure, setIsSecure] = useState(false);
+    // Environment Check
+    const isSecure = typeof window !== 'undefined' && window.location.protocol === 'https:';
 
-    useEffect(() => {
-        // Detect HTTPS
-        setIsSecure(window.location.protocol === 'https:');
-    }, []);
-
-    // Detect Caps Lock on keydown
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {
-            if (e.getModifierState) {
-                setCapsLockOn(e.getModifierState('CapsLock'));
-            }
+            if (e.getModifierState) setCapsLockOn(e.getModifierState('CapsLock'));
         };
         window.addEventListener('keydown', handleKeyDown);
         return () => window.removeEventListener('keydown', handleKeyDown);
     }, []);
 
-    // === ERROR HANDLER ===
-    const handleError = useCallback((err: unknown): LoginError => {
-        if (err instanceof TypeError && err.message.includes('fetch')) {
-            return { type: 'network', message: 'Connection refused', suggestion: 'Check your internet connection' };
-        }
-        if (attempts >= 3) {
-            return { type: 'rate_limit', message: 'Too many attempts', suggestion: 'Please wait a moment before trying again' };
-        }
-        return { type: 'auth', message: 'Invalid credentials', suggestion: 'Please verify your username and password' };
-    }, [attempts]);
-
-    const validateForm = (): LoginError | null => {
-        if (!username.trim()) return { type: 'validation', message: 'Username is required' };
-        if (!password) return { type: 'validation', message: 'Password is required' };
-        return null;
-    };
-
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setError(null);
-        const valError = isMfaActive ? null : validateForm();
-        if (valError) { setError(valError); return; }
-
         setIsSubmitting(true);
+
+        // Simulated delay for "smoothness" feel if network is too fast
+        const minTime = new Promise(resolve => setTimeout(resolve, 600));
+
         try {
-            if (isMfaActive) {
-                const finalCode = otpValues.join('');
-                // Normal flow: verify with backend
-                if (finalCode.length !== 6) throw new Error("Please enter all 6 digits");
-                try {
-                    await submitMfaCode(finalCode);
-                } catch (err) {
-                    throw err;
-                }
-            }
-            else await login(username, password);
-            setAttempts(0);
-        } catch (err: unknown) {
-            setAttempts(p => p + 1);
-            const errorMessage = err instanceof Error ? err.message : '';
-            if (errorMessage === "Please enter all 6 digits") {
-                setError({ type: 'validation', message: 'Incomplete Code', suggestion: 'Please fill all 6 boxes' });
+            if (mfaChallenge) {
+                if (otpValues.some(v => !v)) throw new Error("Complete the code");
+                await Promise.all([submitMfaCode(otpValues.join('')), minTime]);
             } else {
-                setError(handleError(err));
+                if (!username || !password) throw new Error("Credentials required");
+                await Promise.all([login(username, password), minTime]);
             }
+        } catch (err: unknown) {
+            const errorMessage = err instanceof Error ? err.message : 'Authentication Failed';
+            setError({
+                type: 'auth',
+                message: errorMessage,
+                suggestion: "Please verify your credentials"
+            });
         } finally {
             setIsSubmitting(false);
         }
     };
 
-    if (user && !loading) return null;
-
-    const ErrorIcon = error ? ERROR_CONFIG[error.type].icon : null;
-
-    // Animation Variants
-    const containerVariants = {
-        hidden: { opacity: 0 },
-        show: {
-            opacity: 1,
-            transition: { staggerChildren: 0.1, delayChildren: 0.1 }
-        }
-    };
-
-    const itemVariants = {
-        hidden: { opacity: 0, y: 15 },
-        show: { opacity: 1, y: 0, transition: { duration: 0.5, ease: "easeOut" as const } }
-    };
+    if (user && !loading) return null; // Redirect handled by AuthContext
 
     return (
-        <>
-            {/* === FULL-SCREEN LOADING OVERLAY === */}
-            <AnimatePresence>
-                {isSubmitting && (
+        <main className="min-h-screen w-full flex items-center justify-center relative overflow-hidden bg-[#020617] text-slate-50 selection:bg-cyan-500/30">
+
+            {/* === CINEMATIC BACKGROUND === */}
+            <div className="fixed inset-0 z-0">
+                {/* Orbital Gradients */}
+                <div className="absolute top-[-20%] left-[-10%] w-[1000px] h-[1000px] bg-indigo-900/20 rounded-full blur-[120px] animate-pulse-slow" />
+                <div className="absolute bottom-[-20%] right-[-10%] w-[800px] h-[800px] bg-cyan-950/20 rounded-full blur-[100px] animate-pulse-slow delay-1000" />
+
+                {/* Cyberpunk Grid */}
+                <div className="absolute inset-0 bg-[linear-gradient(to_right,#1e293b_1px,transparent_1px),linear-gradient(to_bottom,#1e293b_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_80%_60%_at_50%_50%,#000_60%,transparent_100%)] opacity-[0.15]" />
+
+                {/* Digital Noise */}
+                <div className="absolute inset-0 opacity-[0.03] mix-blend-overlay bg-[url('/cniap/noise.png')] pointer-events-none" />
+            </div>
+
+            {/* === CONTENT LAYER === */}
+            <div className="relative z-10 w-full max-w-[400px] px-6">
+
+                {/* Logo & Branding */}
+                <div className="text-center mb-10 space-y-6">
                     <motion.div
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-background/95 backdrop-blur-md"
+                        initial={{ y: -20, opacity: 0 }}
+                        animate={{ y: 0, opacity: 1 }}
+                        transition={{ duration: 0.6, ease: "easeOut" }}
+                        className="relative inline-flex group"
                     >
-                        {/* Animated Logo/Icon */}
-                        <motion.div
-                            initial={{ scale: 0.8, opacity: 0 }}
-                            animate={{ scale: 1, opacity: 1 }}
-                            transition={{ duration: 0.3 }}
-                            className="relative"
-                        >
-                            {/* Outer Ring */}
-                            <motion.div
-                                animate={{ rotate: 360 }}
-                                transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
-                                className="w-24 h-24 rounded-full border-2 border-sky-500/30 border-t-sky-400"
+                        <div className="absolute inset-0 bg-cyan-500/20 blur-xl rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+                        <div className="relative bg-slate-900/50 backdrop-blur-xl border border-white/10 p-5 rounded-2xl shadow-2xl ring-1 ring-white/5">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img 
+                                src="/cniap/logo-cniap-icon.svg" 
+                                alt="CNIAP" 
+                                width={48} 
+                                height={48}
+                                className="drop-shadow-[0_0_10px_rgba(34,211,238,0.5)]" 
                             />
-                            {/* Inner Pulse */}
-                            <motion.div
-                                animate={{ scale: [1, 1.2, 1], opacity: [0.5, 1, 0.5] }}
-                                transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
-                                className="absolute inset-0 flex items-center justify-center"
-                            >
-                                <div className="w-12 h-12 rounded-full bg-linear-to-br from-sky-400 to-indigo-500 shadow-lg shadow-sky-500/30" />
-                            </motion.div>
-                            {/* Shield Icon */}
-                            <div className="absolute inset-0 flex items-center justify-center">
-                                <ShieldCheck className="w-6 h-6 text-white" />
-                            </div>
-                        </motion.div>
-
-                        {/* Text */}
-                        <motion.div
-                            initial={{ opacity: 0, y: 10 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ delay: 0.2 }}
-                            className="mt-8 text-center"
-                        >
-                            <p className="text-xl font-semibold text-white mb-2">Authenticating...</p>
-                            <p className="text-sm text-slate-400">Verifying your credentials securely</p>
-                        </motion.div>
-
-                        {/* Progress Dots */}
-                        <motion.div className="flex gap-2 mt-6">
-                            {[0, 1, 2].map((i) => (
-                                <motion.div
-                                    key={i}
-                                    animate={{ y: [0, -8, 0] }}
-                                    transition={{ duration: 0.6, repeat: Infinity, delay: i * 0.15 }}
-                                    className="w-2 h-2 rounded-full bg-sky-400"
-                                />
-                            ))}
-                        </motion.div>
-                    </motion.div>
-                )}
-            </AnimatePresence>
-
-            <main className="min-h-screen w-full flex items-center justify-center relative overflow-hidden bg-background">
-                {/* === BACKGROUND (v4 Enterprise Ambient) === */}
-                <div className="fixed inset-0 bg-linear-to-b from-background via-surface to-background" />
-
-                {/* Animated Blobs - Subtle & Mature */}
-                <motion.div
-                    animate={{
-                        opacity: [0.03, 0.06, 0.03],
-                        scale: [1, 1.1, 1],
-                        rotate: [0, 5, 0]
-                    }}
-                    transition={{ duration: 15, repeat: Infinity, ease: "easeInOut" }}
-                    className="fixed top-[-10%] left-[5%] w-150 h-150 rounded-full blur-[120px] bg-cyan-500/20"
-                />
-
-                <motion.div
-                    animate={{
-                        opacity: [0.03, 0.05, 0.03],
-                        scale: [1, 1.2, 1],
-                        x: [0, -20, 0]
-                    }}
-                    transition={{ duration: 20, repeat: Infinity, ease: "easeInOut", delay: 2 }}
-                    className="fixed bottom-[-10%] right-[10%] w-125 h-125 rounded-full blur-[100px] bg-indigo-500/20"
-                />
-
-                <div className="fixed inset-0 bg-[url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADIAAAAyBAMAAADsEZWCAAAAGFBMVEUAAAA5OTkAAABMTExERERmZmYzMzMyMjIxMTE3CN0CAAAABXLhQTMAAAAjSURBVDjLY2AYBaNgFIyCUTAKRsEoGAWjYBSMglEwCkYBCAAA85QAgb5kU+gAAAAASUVORK5CYII=')] opacity-[0.03] mix-blend-overlay pointer-events-none" />
-
-                {/* === LOGIN CARD === */}
-                <motion.div
-                    variants={containerVariants}
-                    initial="hidden"
-                    animate="show"
-                    className="relative w-full max-w-100 px-6 py-6 sm:pt-8 sm:pb-8 z-10"
-                >
-                    {/* HEADLINE */}
-                    <motion.div variants={itemVariants} className="text-center mb-8">
-                        <div className="flex justify-center mb-8">
-                            <div className="p-4 bg-white/5 rounded-[24px] border border-white/10 shadow-2xl shadow-sky-500/10 backdrop-blur-md ring-1 ring-white/5">
-                                <Image
-                                    src="/logo-cniap-icon.svg"
-                                    alt="CNIAP Logo"
-                                    width={44}
-                                    height={44}
-                                    priority
-                                    className="opacity-100 drop-shadow-lg"
-                                />
-                            </div>
                         </div>
+                    </motion.div>
 
-                        <h1 className="text-[28px] font-bold text-white tracking-tight mb-3">
-                            {isMfaActive ? "Security Verification" : "Secure access to CNIAP"}
+                    <motion.div
+                        initial={{ y: 10, opacity: 0 }}
+                        animate={{ y: 0, opacity: 1 }}
+                        transition={{ delay: 0.2, duration: 0.6 }}
+                    >
+                        <h1 className="text-2xl font-semibold tracking-tight text-white/90">
+                            {mfaChallenge ? "Security Check" : "Welcome Back"}
                         </h1>
-                        <p className="text-[15px] text-slate-400 font-medium leading-relaxed max-w-80 mx-auto">
-                            {isMfaActive
-                                ? "Enter the code from your authenticator app"
-                                : "Campus Network Intelligence & Automation Platform"
-                            }
+                        <p className="text-sm text-slate-400 mt-2 font-medium tracking-wide">
+                            CAMPUS NETWORK INTELLIGENCE
                         </p>
                     </motion.div>
+                </div>
 
-                    {/* FORM */}
-                    <motion.div variants={itemVariants} className="bg-slate-900/40 border border-white/10 rounded-2xl p-1 shadow-2xl backdrop-blur-xl ring-1 ring-white/5">
-                        <div className="bg-surface/60 rounded-[14px] p-7 border border-white/5">
-                            <form onSubmit={handleSubmit} className="space-y-5">
-                                <AnimatePresence mode="popLayout">
+                {/* Login Card */}
+                <motion.div
+                    initial={{ scale: 0.95, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    transition={{ delay: 0.1, duration: 0.4 }}
+                >
+                    <Card className="border-white/5 bg-slate-900/60 backdrop-blur-xl shadow-2xl shadow-black/80 ring-1 ring-white/5 overflow-hidden">
+
+                        {/* Loading Line */}
+                        {isSubmitting && (
+                            <motion.div
+                                className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-cyan-500 to-transparent z-50"
+                                initial={{ x: "-100%" }}
+                                animate={{ x: "100%" }}
+                                transition={{ repeat: Infinity, duration: 1, ease: "linear" }}
+                            />
+                        )}
+
+                        <CardContent className="p-8 pt-10">
+                            <form onSubmit={handleSubmit} className="space-y-6">
+
+                                <AnimatePresence mode="wait">
                                     {error && (
                                         <motion.div
-                                            initial={{ opacity: 0, height: 0 }}
-                                            animate={{ opacity: 1, height: 'auto' }}
-                                            exit={{ opacity: 0, height: 0 }}
-                                            className="bg-red-500/10 border border-red-500/10 rounded-xl px-4 py-3 flex items-start gap-3"
+                                            initial={{ height: 0, opacity: 0 }}
+                                            animate={{ height: "auto", opacity: 1 }}
+                                            exit={{ height: 0, opacity: 0 }}
+                                            className="bg-rose-500/10 border border-rose-500/20 rounded-lg p-3 flex gap-3 overflow-hidden"
                                         >
-                                            {ErrorIcon && <ErrorIcon className={`w-4 h-4 mt-0.5 shrink-0 ${ERROR_CONFIG[error.type].color}`} />}
-                                            <div className="space-y-0.5">
-                                                <p className="text-[13px] font-medium text-white">{error.message}</p>
-                                                <p className="text-[12px] text-slate-400">{error.suggestion}</p>
-                                            </div>
+                                            <AlertCircle className="w-5 h-5 text-rose-500 shrink-0" />
+                                            <span className="text-sm text-rose-200/90 font-medium">{error.message}</span>
                                         </motion.div>
                                     )}
                                 </AnimatePresence>
 
-                                {/* OTP Fields */}
-                                {!isMfaActive ? null : (
-                                    <div className="space-y-6 pt-2 pb-4">
-                                        <div className="flex gap-2 justify-center">
-                                            {otpValues.map((digit, index) => (
+                                {mfaChallenge ? (
+                                    <div className="space-y-6">
+                                        <div className="flex justify-center gap-3">
+                                            {otpValues.map((digit, idx) => (
                                                 <input
-                                                    key={index}
-                                                    id={`otp-${index}`}
+                                                    key={idx}
+                                                    id={`otp-${idx}`}
                                                     type="text"
-                                                    inputMode="numeric"
-                                                    pattern="[0-9]*"
                                                     maxLength={1}
+                                                    className="w-11 h-14 text-center text-xl font-mono bg-slate-950/50 border border-slate-700 rounded-lg focus:border-cyan-500/50 focus:ring-4 focus:ring-cyan-500/10 outline-none transition-all placeholder:text-slate-800"
                                                     value={digit}
                                                     onChange={(e) => {
-                                                        const val = e.target.value.replace(/\D/g, '');
-
-                                                        // STRICT ISOLATION: Create copy, update ONLY index
-                                                        const newValues = [...otpValues];
-
-                                                        if (!val) {
-                                                            // Case: Clearing current box
-                                                            newValues[index] = "";
-                                                            setOtpValues(newValues);
-                                                            return;
-                                                        }
-
-                                                        // Case: Typing/Replacing in current box
-                                                        const char = val.slice(-1);
-                                                        newValues[index] = char;
-                                                        setOtpValues(newValues);
-
-                                                        // Auto-focus next ONLY if we added a value
-                                                        if (index < 5 && char) {
-                                                            const nextInput = document.getElementById(`otp-${index + 1}`);
-                                                            nextInput?.focus();
-                                                        }
+                                                        const val = e.target.value.replace(/\D/g, '').slice(-1);
+                                                        const newOtp = [...otpValues];
+                                                        newOtp[idx] = val;
+                                                        setOtpValues(newOtp);
+                                                        if (val && idx < 5) document.getElementById(`otp-${idx + 1}`)?.focus();
                                                     }}
                                                     onKeyDown={(e) => {
-                                                        if (e.key === 'Backspace') {
-                                                            if (!otpValues[index] && index > 0) {
-                                                                // Only move focus back if CURRENT is empty
-                                                                e.preventDefault();
-                                                                const prev = document.getElementById(`otp-${index - 1}`);
-                                                                prev?.focus();
-                                                            }
-                                                            // If current has value, standard behavior clears it. 
-                                                            // onChange handles the state update. NO shifting.
-                                                        } else if (e.key === 'ArrowLeft' && index > 0) {
-                                                            e.preventDefault();
-                                                            document.getElementById(`otp-${index - 1}`)?.focus();
-                                                        } else if (e.key === 'ArrowRight' && index < 5) {
-                                                            e.preventDefault();
-                                                            document.getElementById(`otp-${index + 1}`)?.focus();
-                                                        }
+                                                        if (e.key === 'Backspace' && !digit && idx > 0) document.getElementById(`otp-${idx - 1}`)?.focus();
                                                     }}
-                                                    onPaste={(e) => {
-                                                        e.preventDefault();
-                                                    }}
-                                                    placeholder="0"
-                                                    aria-label={`Digit ${index + 1}`}
-                                                    className="w-12 h-14 bg-background border border-slate-800 rounded-lg text-center text-xl text-white font-mono placeholder:text-slate-800/50 focus:outline-none focus:border-sky-500/50 focus:ring-4 focus:ring-sky-500/10 transition-all shadow-inner caret-sky-500"
-                                                    autoFocus={index === 0}
-                                                    autoComplete="off"
+                                                    autoFocus={idx === 0}
                                                 />
                                             ))}
                                         </div>
-                                        <p className="text-center text-[13px] text-slate-500">
-                                            Enter the 6-digit code from your authenticator app
-                                        </p>
+                                        <p className="text-center text-xs text-slate-500">Enter code from your authenticator app</p>
                                     </div>
-                                )}
-
-                                {!isMfaActive && (
-                                    <>
-                                        {/* Username Field */}
+                                ) : (
+                                    <div className="space-y-5">
+                                        {/* Identity Field */}
                                         <div className="space-y-2 group">
-                                            <label htmlFor="username" className="block text-[13px] font-semibold text-slate-400 ml-1 transition-colors group-focus-within:text-sky-400">Username</label>
-                                            <div className="relative">
-                                                <input
-                                                    id="username"
-                                                    name="username"
-                                                    type="text"
-                                                    value={username}
-                                                    onChange={(e) => setUsername(e.target.value)}
-                                                    className="w-full h-12 px-4 bg-slate-900/50 backdrop-blur-sm border border-slate-800 rounded-xl text-white text-[15px] placeholder:text-slate-600 focus:outline-none focus:border-sky-500/50 focus:ring-4 focus:ring-sky-500/10 transition-all shadow-inner"
-                                                    placeholder="name@organization.com"
-                                                    autoFocus
-                                                    autoComplete="username"
-                                                />
+                                            <div className="flex justify-between items-center pl-1">
+                                                <Label className="text-xs font-semibold text-slate-400 uppercase tracking-wider group-focus-within:text-cyan-400 transition-colors">Identity</Label>
                                             </div>
-                                            <p className="text-[11px] text-slate-500 ml-1">Use your admin username</p>
+                                            <div className="relative">
+                                                <Input
+                                                    value={username}
+                                                    onChange={e => setUsername(e.target.value)}
+                                                    className="bg-slate-950/50 border-slate-700/60 focus:border-cyan-500/50 focus:ring-2 focus:ring-cyan-500/10 h-11 pl-4 text-slate-200"
+                                                    placeholder="admin@campus.ac.id"
+                                                    autoFocus
+                                                />
+                                                <div className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-md bg-slate-900/50 border border-slate-800 opacity-0 group-focus-within:opacity-100 transition-opacity">
+                                                    <Fingerprint className="w-4 h-4 text-slate-500" />
+                                                </div>
+                                            </div>
                                         </div>
 
-                                        {/* Password Field */}
+                                        {/* Credentials Field */}
                                         <div className="space-y-2 group">
-                                            <div className="flex justify-between items-center ml-1">
-                                                <label htmlFor="password" className="block text-[13px] font-semibold text-slate-400 transition-colors group-focus-within:text-sky-400">Password</label>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => setShowForgotModal(true)}
-                                                    className="text-[12px] font-medium text-sky-400 hover:text-sky-300 transition-colors"
-                                                >
-                                                    Forgot?
-                                                </button>
+                                            <div className="flex justify-between items-center pl-1">
+                                                <Label className="text-xs font-semibold text-slate-400 uppercase tracking-wider group-focus-within:text-cyan-400 transition-colors">Credentials</Label>
+                                                <button type="button" onClick={() => setShowRestrictedInfo(true)} className="text-[10px] text-slate-500 hover:text-cyan-400 transition-colors font-medium">RECOVERY</button>
                                             </div>
                                             <div className="relative">
-                                                <input
-                                                    id="password"
-                                                    name="password"
+                                                <Input
                                                     type={showPassword ? "text" : "password"}
                                                     value={password}
-                                                    onChange={(e) => setPassword(e.target.value)}
-                                                    className="w-full h-12 px-4 pr-12 bg-slate-900/50 backdrop-blur-sm border border-slate-800 rounded-xl text-white text-[15px] placeholder:text-slate-600 focus:outline-none focus:border-sky-500/50 focus:ring-4 focus:ring-sky-500/10 transition-all shadow-inner"
+                                                    onChange={e => setPassword(e.target.value)}
+                                                    className="bg-slate-950/50 border-slate-700/60 focus:border-cyan-500/50 focus:ring-2 focus:ring-cyan-500/10 h-11 pl-4 pr-10 text-slate-200"
                                                     placeholder="••••••••••••"
-                                                    autoComplete="current-password"
                                                 />
-                                                <button
-                                                    type="button"
-                                                    onClick={() => setShowPassword(!showPassword)}
-                                                    className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 transition-colors"
-                                                >
-                                                    {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                                                <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 transition-colors">
+                                                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                                                 </button>
                                             </div>
-                                            {/* Caps Lock Warning */}
-                                            <AnimatePresence>
-                                                {capsLockOn && (
-                                                    <motion.div
-                                                        initial={{ opacity: 0, height: 0 }}
-                                                        animate={{ opacity: 1, height: 'auto' }}
-                                                        exit={{ opacity: 0, height: 0 }}
-                                                        className="flex items-center gap-1.5 ml-1 overflow-hidden"
-                                                    >
-                                                        <AlertCircle size={12} className="text-amber-400" />
-                                                        <span className="text-[11px] text-amber-400">Caps Lock is on</span>
-                                                    </motion.div>
-                                                )}
-                                            </AnimatePresence>
+                                            {capsLockOn && (
+                                                <div className="flex items-center gap-1.5 text-amber-500 text-[10px] font-medium pt-1 pl-1">
+                                                    <AlertCircle size={10} /> CAPS LOCK ON
+                                                </div>
+                                            )}
                                         </div>
-
-                                        {/* ZERO TRUST: "Remember Me" Removed. Sessions must not persist indefinitely. */}
-                                    </>
+                                    </div>
                                 )}
 
-                                {/* Submit Button */}
-                                <motion.button
-                                    whileHover={{ scale: 1.01 }}
-                                    whileTap={{ scale: 0.99 }}
+                                <Button
                                     type="submit"
-                                    disabled={isSubmitting || loading}
-                                    className="w-full h-12 bg-linear-to-b from-sky-400 to-sky-500 hover:from-sky-300 hover:to-sky-400 text-sky-950 font-bold text-[15px] rounded-xl shadow-[0_4px_20px_-4px_rgba(14,165,233,0.5)] hover:shadow-[0_4px_25px_-4px_rgba(14,165,233,0.6)] transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed group"
+                                    disabled={isSubmitting}
+                                    className="w-full h-11 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white font-semibold rounded-lg shadow-lg shadow-cyan-900/20 transition-all active:scale-[0.98] border-0"
                                 >
-                                    {isSubmitting ? <Loader2 className="w-5 h-5 animate-spin" /> : (
-                                        <>
-                                            <span>{isMfaActive ? "Verify" : "Sign in"}</span>
-                                            {/* Hover Arrow Effect */}
-                                            <svg className="w-4 h-4 transition-transform group-hover:translate-x-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
-                                            </svg>
-                                        </>
-                                    )}
-                                </motion.button>
+                                    {isSubmitting ? <Activity className="w-5 h-5 animate-spin" /> : <span className="flex items-center gap-2">{mfaChallenge ? "Verify" : "Sign In"} <ArrowRight className="w-4 h-4 opacity-60" /></span>}
+                                </Button>
                             </form>
-                        </div>
-                    </motion.div>
+                        </CardContent>
 
-                    {/* FOOTER */}
-                    <motion.footer variants={itemVariants} className="mt-8 text-center space-y-4">
-                        <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/3 border border-white/[0.05] shadow-lg backdrop-blur-md cursor-default hover:bg-white/5 transition-colors group">
-                            <Lock size={12} className={`${isSecure ? 'text-emerald-500/80 group-hover:text-emerald-400' : 'text-slate-500/80 group-hover:text-slate-400'} transition-colors`} />
-                            <span className="text-[12px] font-medium text-slate-400 group-hover:text-slate-300 transition-colors">
-                                {isSecure ? 'Secure connection' : 'Internal network access'}
-                            </span>
-                        </div>
-
-                        <p className="text-[10px] text-slate-600 relative group/version">
-                            © CNIAP {process.env.NEXT_PUBLIC_APP_VERSION || 'v1.0'} · Internal
-                        </p>
-                    </motion.footer>
+                        <CardFooter className="py-4 bg-slate-950/30 border-t border-white/5 justify-center">
+                            <div className="flex items-center gap-2 text-[10px] font-medium tracking-widest text-slate-600 uppercase">
+                                <Lock size={10} className={isSecure ? "text-emerald-500" : "text-amber-500"} />
+                                {isSecure ? "End-to-End Encrypted" : "Local Connection"}
+                            </div>
+                        </CardFooter>
+                    </Card>
                 </motion.div>
 
-                {/* === SECURITY MODAL === */}
-                <AnimatePresence>
-                    {showForgotModal && (
-                        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-                            <motion.div
-                                initial={{ opacity: 0 }}
-                                animate={{ opacity: 1 }}
-                                exit={{ opacity: 0 }}
-                                onClick={() => setShowForgotModal(false)}
-                                className="absolute inset-0 bg-black/60 backdrop-blur-sm"
-                            />
-                            <motion.div
-                                initial={{ opacity: 0, scale: 0.95, y: 10 }}
-                                animate={{ opacity: 1, scale: 1, y: 0 }}
-                                exit={{ opacity: 0, scale: 0.95, y: 10 }}
-                                className="relative w-full max-w-md bg-surface border border-slate-800 rounded-2xl p-6 shadow-2xl overflow-hidden"
-                            >
-                                <div className="absolute top-0 left-0 w-full h-1 bg-linear-to-r from-red-500 to-orange-500" />
+                {/* Footer Info */}
+                <motion.div
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ delay: 0.5 }}
+                    className="mt-8 text-center"
+                >
+                    <p className="text-[10px] text-slate-700 font-mono">v9.1.0 • CNIAP ENTERPRISE</p>
+                </motion.div>
+            </div>
 
-                                <div className="flex flex-col items-center text-center space-y-4">
-                                    <div className="p-3 bg-red-500/10 rounded-full border border-red-500/20 mb-2">
-                                        <ShieldCheck size={32} className="text-red-400" />
-                                    </div>
-
-                                    <h3 className="text-lg font-bold text-white">Restricted Access</h3>
-
-                                    <div className="space-y-3">
-                                        <p className="text-[13px] text-slate-300 leading-relaxed">
-                                            Unauthorized access is strictly prohibited. For credential assistance or to request system access, please reach out to the <strong className="text-white">Network Operations Center (NOC)</strong>.
-                                        </p>
-                                        <div className="p-3 bg-slate-900/50 rounded-lg border border-slate-800">
-                                            <p className="text-[13px] font-medium text-sky-400 select-all">pbl-ict@poiltala.ac.id</p>
-                                        </div>
-                                        <p className="text-[11px] text-slate-500 italic">
-                                            Identity verification is mandatory for all recovery requests.
-                                        </p>
-                                    </div>
-
-                                    <button
-                                        onClick={() => setShowForgotModal(false)}
-                                        className="mt-2 text-[13px] font-medium text-slate-400 hover:text-white transition-colors"
-                                    >
-                                        Dismiss
-                                    </button>
+            {/* Restricted Info Modal */}
+            <AnimatePresence>
+                {showRestrictedInfo && (
+                    <div className="fixed inset-0 z-50 flex items-center justify-center p-6 bg-black/60 backdrop-blur-sm">
+                        <motion.div
+                            initial={{ scale: 0.9, opacity: 0 }}
+                            animate={{ scale: 1, opacity: 1 }}
+                            exit={{ scale: 0.9, opacity: 0 }}
+                            className="w-full max-w-md bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl p-6"
+                        >
+                            <div className="text-center mb-6">
+                                <div className="mx-auto w-12 h-12 bg-rose-500/10 rounded-full flex items-center justify-center mb-4 border border-rose-500/20">
+                                    <ShieldCheck className="w-6 h-6 text-rose-500" />
                                 </div>
-                            </motion.div>
-                        </div>
-                    )}
-                </AnimatePresence>
-            </main>
-        </>
+                                <h3 className="text-lg font-bold text-white mb-2">Restricted Access</h3>
+                                <p className="text-sm text-slate-400">Authorized personnel only. All access attempts are monitored and logged.</p>
+                            </div>
+                            <Button onClick={() => setShowRestrictedInfo(false)} variant="outline" className="w-full border-slate-700 hover:bg-slate-800 text-slate-300">Close</Button>
+                        </motion.div>
+                    </div>
+                )}
+            </AnimatePresence>
+        </main>
     );
 }

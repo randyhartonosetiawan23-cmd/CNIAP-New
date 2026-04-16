@@ -11,7 +11,6 @@ Standards:
 - Zero Trust: Credential isolation
 """
 
-from __future__ import annotations
 
 import asyncio
 import json
@@ -48,7 +47,7 @@ class AnsibleJobResult:
         stdout: str = "",
         stderr: str = "",
         stats: dict | None = None,
-    ):
+    ) -> None:
         self.job_id = job_id
         self.status = status  # "successful", "failed", "canceled"
         self.rc = rc  # Return code
@@ -83,7 +82,7 @@ class AnsibleRunnerService:
     - Disaster recovery
     """
 
-    def __init__(self, session: AsyncSession | None = None):
+    def __init__(self, session: AsyncSession | None = None) -> None:
         self.session = session
         self._runner_available = self._check_runner()
 
@@ -153,7 +152,7 @@ class AnsibleRunnerService:
         )
 
         # Run in thread pool to not block
-        result = await asyncio.get_event_loop().run_in_executor(
+        return await asyncio.get_event_loop().run_in_executor(
             None,
             self._run_playbook_sync,
             job_id,
@@ -163,8 +162,6 @@ class AnsibleRunnerService:
             tags or [],
             check_mode,
         )
-
-        return result
 
     def _run_playbook_sync(
         self,

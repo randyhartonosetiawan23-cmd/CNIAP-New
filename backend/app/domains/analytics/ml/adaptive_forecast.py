@@ -1,4 +1,4 @@
-"""Adaptive Forecasting Engine - Campus NMS vNext.
+"""Adaptive Forecasting Engine - CNIAP Enterprise v2.3.0.
 
 [DEPRECATION WARNING] This module is a FALLBACK implementation only.
 The primary Holt-Winters implementation is in Rust Engine:
@@ -53,7 +53,7 @@ class AdaptiveForecaster:
         alpha: float = 0.6,  # Level smoothing (Higher = more responsive)
         beta: float = 0.3,  # Trend smoothing
         gamma: float = 0.1,  # Seasonality smoothing
-    ):
+    ) -> None:
         warnings.warn(
             "AdaptiveForecaster is deprecated in production. "
             "Use Rust Engine /api/v1/predictions for better performance.",
@@ -87,7 +87,7 @@ class AdaptiveForecaster:
                     series[
                         self.season_length * j : self.season_length * j
                         + self.season_length
-                    ]
+                    ],
                 )
                 / self.season_length
             )
@@ -105,7 +105,9 @@ class AdaptiveForecaster:
         return [seasonals[i] for i in range(self.season_length)]
 
     def predict(
-        self, series: list[float], n_preds: int = 1
+        self,
+        series: list[float],
+        n_preds: int = 1,
     ) -> tuple[list[float], list[float]]:
         """
         Train on series and predict n_preds future steps.
@@ -161,7 +163,7 @@ class AdaptiveForecaster:
 
         mean_res = sum(clean_residuals) / len(clean_residuals)
         std_dev = math.sqrt(
-            sum((r - mean_res) ** 2 for r in clean_residuals) / len(clean_residuals)
+            sum((r - mean_res) ** 2 for r in clean_residuals) / len(clean_residuals),
         )
         margin = 1.96 * std_dev  # 95% Confidence
 
@@ -179,14 +181,16 @@ class AdaptiveForecaster:
 
             preds.append(forecast)
             uppers.append(
-                forecast + margin + (k * margin * 0.1)
+                forecast + margin + (k * margin * 0.1),
             )  # Widen confidence over time
             lowers.append(max(0.0, forecast - margin - (k * margin * 0.1)))
 
         return preds, lowers, uppers
 
     def _simple_predict(
-        self, series: list[float], n_preds: int
+        self,
+        series: list[float],
+        n_preds: int,
     ) -> tuple[list[float], list[float], list[float]]:
         """Fallback: Simple Exponential Smoothing."""
         if not series:
@@ -205,7 +209,7 @@ class AdaptiveForecaster:
         if len(residuals) > 1:
             mean_res = sum(residuals) / len(residuals)
             std_dev = math.sqrt(
-                sum((r - mean_res) ** 2 for r in residuals) / len(residuals)
+                sum((r - mean_res) ** 2 for r in residuals) / len(residuals),
             )
 
         margin = 2.5 * std_dev

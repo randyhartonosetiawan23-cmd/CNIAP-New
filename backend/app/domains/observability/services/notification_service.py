@@ -1,16 +1,18 @@
 """
-Notification Service - Campus NMS vNext.
+Notification Service - CNIAP Enterprise v2.3.0.
 """
 
-from __future__ import annotations
 
 import uuid
+from typing import TYPE_CHECKING
 
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import col, select
 from structlog import get_logger
 
 from app.domains.observability.models.notification import Notification, NotificationType
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger("service.notification")
 
@@ -45,7 +47,10 @@ class NotificationService:
         await session.refresh(notification)
 
         logger.info(
-            "notification.created", id=str(notification.id), user_id=user_id, type=type
+            "notification.created",
+            id=str(notification.id),
+            user_id=user_id,
+            type=type,
         )
         return notification
 
@@ -62,7 +67,7 @@ class NotificationService:
         stmt = select(Notification).where(Notification.user_id == user_id)
 
         if unread_only:
-            stmt = stmt.where(Notification.read == False)
+            stmt = stmt.where(not Notification.read)
 
         # Order by newest first
         stmt = stmt.order_by(col(Notification.timestamp).desc()).limit(limit)
@@ -87,7 +92,8 @@ class NotificationService:
                 return False
 
         stmt = select(Notification).where(
-            Notification.id == notification_id, Notification.user_id == user_id
+            Notification.id == notification_id,
+            Notification.user_id == user_id,
         )
         result = await session.execute(stmt)
         notification = result.scalar_one_or_none()
@@ -112,7 +118,7 @@ class NotificationService:
         """
         stmt = select(Notification).where(
             Notification.user_id == user_id,
-            Notification.read == False,
+            not Notification.read,
         )
         result = await session.execute(stmt)
         unread_notifications = result.scalars().all()

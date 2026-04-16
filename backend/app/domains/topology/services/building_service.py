@@ -1,15 +1,19 @@
+from typing import TYPE_CHECKING
+
 from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.topology.models.topology import (
     Room,
     Site,
     SiteCategory,
 )
-from app.services.base import BaseService
+from app.services.base import CRUDBase
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 
-class BuildingService(BaseService[Site, Site, Site]):
+class BuildingService(CRUDBase[Site, Site, Site]):
     """
     Service for managing Sites (Buildings).
     Includes logic for Room management within sites.
@@ -22,7 +26,10 @@ class BuildingService(BaseService[Site, Site, Site]):
         return result.scalars().first()
 
     async def create_site(
-        self, session: AsyncSession, site_in: Site, created_by: str
+        self,
+        session: AsyncSession,
+        site_in: Site,
+        created_by: str,
     ) -> Site:
         """Create a new site/building."""
         site_in.code = site_in.code.upper()
@@ -33,7 +40,11 @@ class BuildingService(BaseService[Site, Site, Site]):
         return site_in
 
     async def update_site(
-        self, session: AsyncSession, db_site: Site, site_in: Site, updated_by: str
+        self,
+        session: AsyncSession,
+        db_site: Site,
+        site_in: Site,
+        updated_by: str,
     ) -> Site:
         """Update existing site."""
         site_data = site_in.model_dump(exclude_unset=True)
@@ -65,7 +76,10 @@ class BuildingService(BaseService[Site, Site, Site]):
     # --- Room Management ---
 
     async def create_room(
-        self, session: AsyncSession, room_in: Room, created_by: str
+        self,
+        session: AsyncSession,
+        room_in: Room,
+        created_by: str,
     ) -> Room:
         """Add a room to a site."""
         room_in.created_by = created_by
@@ -75,7 +89,9 @@ class BuildingService(BaseService[Site, Site, Site]):
         return room_in
 
     async def list_rooms_by_site(
-        self, session: AsyncSession, site_id: int
+        self,
+        session: AsyncSession,
+        site_id: int,
     ) -> list[Room]:
         """Get all rooms in a site."""
         statement = select(Room).where(Room.site_id == site_id)

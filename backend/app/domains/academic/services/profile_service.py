@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from app.domains.academic.models.profile import AcademicProfile
 from app.domains.academic.schemas.profile_schema import (
@@ -7,19 +7,26 @@ from app.domains.academic.schemas.profile_schema import (
     AcademicProfileUpdate,
 )
 from app.services.base import CRUDBase
-from sqlalchemy.ext.asyncio import AsyncSession
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 
 class ProfileService(
-    CRUDBase[AcademicProfile, AcademicProfileCreate, AcademicProfileUpdate]
+    CRUDBase[AcademicProfile, AcademicProfileCreate, AcademicProfileUpdate],
 ):
     async def get_by_username(
-        self, session: AsyncSession, username: str
+        self,
+        session: AsyncSession,
+        username: str,
     ) -> AcademicProfile | None:
         return await session.get(AcademicProfile, username)
 
     async def create_or_update(
-        self, session: AsyncSession, username: str, **kwargs: Any
+        self,
+        session: AsyncSession,
+        username: str,
+        **kwargs: Any,
     ) -> AcademicProfile:
         profile = await self.get_by_username(session, username)
         if profile:
@@ -38,7 +45,9 @@ class ProfileService(
         return profile
 
     async def check_password_expiry(
-        self, session: AsyncSession, username: str
+        self,
+        session: AsyncSession,
+        username: str,
     ) -> dict[str, bool | datetime | None]:
         """
         Check if user needs to change password.
@@ -61,7 +70,9 @@ class ProfileService(
         }
 
     async def mark_password_changed(
-        self, session: AsyncSession, username: str
+        self,
+        session: AsyncSession,
+        username: str,
     ) -> AcademicProfile | None:
         profile = await self.get_by_username(session, username)
         if not profile:

@@ -4,7 +4,7 @@
  * Client for hotspot portal, vouchers, and MAC management.
  */
 
-import { apiFetch } from "@/utils/api";
+import { apiFetch } from "@/lib/api-client";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 

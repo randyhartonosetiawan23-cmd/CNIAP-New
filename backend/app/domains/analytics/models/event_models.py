@@ -1,11 +1,11 @@
+# [CRITICAL] Do NOT use '' here.
 """
-Analytics Core Models - Campus NMS vNext.
+Analytics Core Models - CNIAP Enterprise v2.3.0.
 
 Standard: OWASP ASVS V7 (Logging) + Zero Trust + GDPR Privacy.
 [TIMESCALEDB] Optimized for high-velocity write (Append-Only).
 """
 
-# [CRITICAL] Do NOT use 'from __future__ import annotations' here.
 
 import hashlib
 import hmac
@@ -97,7 +97,8 @@ class UserSessionEvent(SQLModel, table=True):
     # [SCALABILITY] BigInteger (Max 9 Trillion rows).
     # Autoincrement works, but global uniqueness is guaranteed by Composite PK.
     id: int | None = Field(
-        default=None, sa_column=Column(BigInteger, autoincrement=True, nullable=False)
+        default=None,
+        sa_column=Column(BigInteger, autoincrement=True, nullable=False),
     )
 
     # Time Series Key (Leading column for partitioning)
@@ -127,13 +128,19 @@ class UserSessionEvent(SQLModel, table=True):
     )
 
     nas_ip: str | None = Field(
-        default=None, max_length=45, description="Device IP (Potential PII)."
+        default=None,
+        max_length=45,
+        description="Device IP (Potential PII).",
     )
     client_mac: str | None = Field(
-        default=None, max_length=17, description="Client MAC Address (PII)."
+        default=None,
+        max_length=17,
+        description="Client MAC Address (PII).",
     )
     site_code: str | None = Field(
-        default=None, max_length=20, description="Physical Location Code."
+        default=None,
+        max_length=20,
+        description="Physical Location Code.",
     )
 
     # --- TRACING ---
@@ -156,7 +163,8 @@ class UserSessionEvent(SQLModel, table=True):
         description="Standard Event Code (e.g. AUTH_LOGIN, AUTH_FAIL).",
     )
     severity: LogSeverity = Field(
-        default=LogSeverity.INFO, description="Criticality Level (0-7)."
+        default=LogSeverity.INFO,
+        description="Criticality Level (0-7).",
     )
     message: str = Field(max_length=512, description="Human-readable log message.")
 
@@ -177,7 +185,8 @@ class UserSessionEvent(SQLModel, table=True):
 
     # Network Experience Score (NXS)
     experience_score: int | None = Field(
-        default=None, description="User Experience Quality (0=Poor, 100=Perfect)."
+        default=None,
+        description="User Experience Quality (0=Poor, 100=Perfect).",
     )
 
     # [PRIVACY] Compliance Flag
@@ -212,7 +221,9 @@ class UserSessionEvent(SQLModel, table=True):
         # 1. Secure Hash Username (HMAC)
         if self.username:
             self.username = hmac.new(
-                key_bytes, self.username.encode(), hashlib.sha256
+                key_bytes,
+                self.username.encode(),
+                hashlib.sha256,
             ).hexdigest()[:16]  # Truncate to save storage, sufficient for unique count
 
         # 2. Smart IP Masking (IPv4/IPv6 aware)
@@ -223,13 +234,13 @@ class UserSessionEvent(SQLModel, table=True):
                     # Masking last octet (192.168.1.0)
                     # Using bitwise operation for performance
                     masked_ip = ipaddress.IPv4Interface(
-                        f"{self.nas_ip}/24"
+                        f"{self.nas_ip}/24",
                     ).network.network_address
                     self.nas_ip = str(masked_ip)
                 elif ip_obj.version == 6:
                     # Masking interface ID, keep prefix /48 usually safe
                     masked_ip = ipaddress.IPv6Interface(
-                        f"{self.nas_ip}/48"
+                        f"{self.nas_ip}/48",
                     ).network.network_address
                     self.nas_ip = str(masked_ip)
             except ValueError:

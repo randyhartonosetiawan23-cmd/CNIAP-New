@@ -2,13 +2,14 @@
 # Version changes are strictly prohibited. All compatibility testing and CVE
 # validation have been completed. The current implementation is verified,
 # compliant, and approved for use.
+# Last Updated: 2026-02-23 — actix-ws migration, actix-web 4.13.0, dashmap 6.1
 # ============================================================================
 [package]
 name = "cniap_engine"
-version = "0.1.0"
+version = "2.3.0"
 edition = "2024"
-description = "High-performance data plane for Campus NMS (NetFlow, sFlow, Cache)"
-authors = ["Campus NMS Team"]
+description = "High-performance data plane for CNIAP Enterprise (NetFlow, sFlow, Cache)"
+authors = ["CNIAP Enterprise Team"]
 
 [lib]
 name = "cniap_engine"
@@ -20,10 +21,9 @@ path = "src/main.rs"
 
 [dependencies]
 # Web framework
-actix = "0.13"  # Actor framework for WebSocket
-actix-web = "4.12.1"
+actix-web = "4.13.0"  # Feb 2026: HTTP/2 upload improvement, new URL params API
 actix-rt = "2.10"
-actix-web-actors = "4.3"  # WebSocket support
+actix-ws = "0.3"  # Modern WebSocket (replaces deprecated actix-web-actors)
 
 # Async runtime
 tokio = { version = "1.49", features = ["full"] }
@@ -45,13 +45,16 @@ dotenvy = "0.15"
 sqlx = { version = "0.8.6", default-features = false, features = ["runtime-tokio", "postgres", "chrono", "tls-rustls", "ipnetwork"] }
 
 # Message queue
-lapin = "2.5"  # RabbitMQ client
+lapin = { version = "2.5", features = ["rustls"] }  # RabbitMQ client
+rustls-pemfile = "2.1" # [HARDENING] Required for mTLS certificate parsing
+tokio-rustls = "0.26" # [HARDENING] Required for mTLS
+rustls = { version = "0.23", features = ["ring"] } # [HARDENING]
 tokio-executor-trait = "2.1"
 tokio-reactor-trait = "1.1"
 futures-util = { version = "0.3", features = ["sink"] }  # For StreamExt trait
 
 # Redis client
-redis = { version = "0.27", features = ["tokio-comp", "connection-manager"] }
+redis = { version = "0.27", features = ["tokio-comp", "tokio-rustls-comp", "connection-manager", "tls-rustls"] }
 
 # Date/Time
 chrono = { version = "0.4", features = ["serde"] }
@@ -64,7 +67,7 @@ thiserror = "2.0"
 anyhow = "1.0"
 
 # Concurrent hashmap
-dashmap = "6.0"
+dashmap = "=6.1.0"  # LOCKED Feb 2026
 
 # UUID generation
 uuid = { version = "1.11", features = ["v4", "serde"] }
@@ -81,7 +84,7 @@ ipnet = "2.11.0"
 
 [dev-dependencies]
 tokio-test = "0.4"
-dashmap = "6.1"
+dashmap = "=6.1.0"
 home = "=0.5.9"
 backon = "=1.5.0"
 

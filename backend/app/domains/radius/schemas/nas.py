@@ -1,12 +1,12 @@
-from __future__ import annotations
+from datetime import datetime
 
 import re
-from datetime import datetime
-from typing import Any, ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar
 
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator
 
 from app.domains.radius.models import NasType, SnmpVersion
+
 
 # ============================================================================
 # Base Schema (Shared) - dipakai untuk Create/Read

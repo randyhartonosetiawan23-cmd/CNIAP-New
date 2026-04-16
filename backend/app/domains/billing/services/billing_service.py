@@ -1,12 +1,11 @@
-from __future__ import annotations
 
 import secrets
 import string
 from datetime import UTC, datetime
+from typing import TYPE_CHECKING
 
 from sqlalchemy import func
 from sqlalchemy.exc import SQLAlchemyError as SAError
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
 from structlog import get_logger
 
@@ -26,6 +25,9 @@ from app.domains.billing.schemas.billing import (
 )
 from app.services.base import CRUDBase
 
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
+
 logger = get_logger("service.billing")
 
 
@@ -35,21 +37,26 @@ logger = get_logger("service.billing")
 
 
 class BandwidthProfileService(
-    CRUDBase[BandwidthProfile, BandwidthProfileCreate, BandwidthProfileUpdate]
+    CRUDBase[BandwidthProfile, BandwidthProfileCreate, BandwidthProfileUpdate],
 ):
     """
     Service for Bandwidth Profile management (QoS).
     """
 
     async def get_by_name(
-        self, session: AsyncSession, name: str
+        self,
+        session: AsyncSession,
+        name: str,
     ) -> BandwidthProfile | None:
         stmt = select(BandwidthProfile).where(BandwidthProfile.name == name)
         res = await session.execute(stmt)
         return res.scalars().first()
 
     async def remove(  # type: ignore[override]
-        self, session: AsyncSession, *, id: int
+        self,
+        session: AsyncSession,
+        *,
+        id: int,
     ) -> BandwidthProfile | None:
         """
         Safe delete profile.
@@ -59,14 +66,17 @@ class BandwidthProfileService(
         plan_count = await session.scalar(
             select(func.count())
             .select_from(InternetPlan)
-            .where(InternetPlan.bandwidth_profile_id == id)
+            .where(InternetPlan.bandwidth_profile_id == id),
         )
         if (plan_count or 0) > 0:
             logger.warning(
-                "billing.profile.delete.blocked", profile_id=id, plan_count=plan_count
+                "billing.profile.delete.blocked",
+                profile_id=id,
+                plan_count=plan_count,
             )
+            msg = "Profile cannot be deleted because it is still in use by an Internet Plan."
             raise ValueError(
-                "Profile cannot be deleted because it is still in use by an Internet Plan."
+                msg,
             )
 
         return await super().remove(session, id=id)
@@ -78,21 +88,26 @@ class BandwidthProfileService(
 
 
 class InternetPlanService(
-    CRUDBase[InternetPlan, InternetPlanCreate, InternetPlanUpdate]
+    CRUDBase[InternetPlan, InternetPlanCreate, InternetPlanUpdate],
 ):
     """
     Service for Internet Product / Plan management.
     """
 
     async def get_by_slug(
-        self, session: AsyncSession, slug: str
+        self,
+        session: AsyncSession,
+        slug: str,
     ) -> InternetPlan | None:
         stmt = select(InternetPlan).where(InternetPlan.slug == slug)
         res = await session.execute(stmt)
         return res.scalars().first()
 
     async def remove(  # type: ignore[override]
-        self, session: AsyncSession, *, id: int
+        self,
+        session: AsyncSession,
+        *,
+        id: int,
     ) -> InternetPlan | None:
         """
         Soft delete Internet Plan.
@@ -153,7 +168,8 @@ class VoucherService:
                 chars = chars.replace(bad, "")
 
         if not chars:
-            raise ValueError("Character set empty. Check generator configuration.")
+            msg = "Character set empty. Check generator configuration."
+            raise ValueError(msg)
 
         random_part = "".join(secrets.choice(chars) for _ in range(length))
         if prefix:
@@ -177,7 +193,8 @@ class VoucherService:
         # 1. Validate Plan
         plan = await session.get(InternetPlan, request.plan_id)
         if not plan:
-            raise ValueError(f"Internet Plan ID {request.plan_id} not found.")
+            msg = f"Internet Plan ID {request.plan_id} not found."
+            raise ValueError(msg)
 
         # 2. Create Batch Record
         batch_code = (
@@ -244,7 +261,8 @@ class VoucherService:
             existing_codes.add(code)
 
         if len(vouchers_to_add) < request.quantity:
-            raise RuntimeError("Failed to generate vouchers: Too many code collisions.")
+            msg = "Failed to generate vouchers: Too many code collisions."
+            raise RuntimeError(msg)
 
         session.add_all(vouchers_to_add)
 
@@ -261,17 +279,22 @@ class VoucherService:
         except SAError as e:
             await session.rollback()
             logger.exception("billing.voucher.generate_batch.db_error", error=str(e))
-            raise RuntimeError("Failed to save voucher batch to database.") from e
+            msg = "Failed to save voucher batch to database."
+            raise RuntimeError(msg) from e
 
     async def get_voucher_by_code(
-        self, session: AsyncSession, code: str
+        self,
+        session: AsyncSession,
+        code: str,
     ) -> Voucher | None:
         stmt = select(Voucher).where(Voucher.code == code)
         res = await session.execute(stmt)
         return res.scalars().first()
 
     async def get_voucher_by_id(
-        self, session: AsyncSession, voucher_id: int
+        self,
+        session: AsyncSession,
+        voucher_id: int,
     ) -> Voucher | None:
         """Get voucher by ID."""
         return await session.get(Voucher, voucher_id)
@@ -308,10 +331,12 @@ class VoucherService:
         voucher.updated_by = revoked_by
 
         # Store revocation info in extra_data
-        voucher.extra_data["revoked_at"] = datetime.now(UTC).isoformat()
-        voucher.extra_data["revoked_by"] = revoked_by
-        voucher.extra_data["revoke_reason"] = reason
-        voucher.extra_data["previous_status"] = old_status.value
+        extra = dict(voucher.extra_data)
+        extra["revoked_at"] = datetime.now(UTC).isoformat()
+        extra["revoked_by"] = revoked_by
+        extra["revoke_reason"] = reason
+        extra["previous_status"] = old_status.value
+        voucher.extra_data = extra
 
         session.add(voucher)
         await session.commit()
@@ -345,20 +370,24 @@ class VoucherService:
             return None
 
         if voucher.status != VoucherStatus.BLOCKED:
+            msg = f"Cannot reactivate voucher with status {voucher.status.value}"
             raise ValueError(
-                f"Cannot reactivate voucher with status {voucher.status.value}"
+                msg,
             )
 
         # Restore previous status or set to GENERATED
         previous = voucher.extra_data.get(
-            "previous_status", VoucherStatus.GENERATED.value
+            "previous_status",
+            VoucherStatus.GENERATED.value,
         )
         voucher.status = VoucherStatus(previous)
         voucher.updated_by = reactivated_by
 
         # Update extra_data
-        voucher.extra_data["reactivated_at"] = datetime.now(UTC).isoformat()
-        voucher.extra_data["reactivated_by"] = reactivated_by
+        extra = dict(voucher.extra_data)
+        extra["reactivated_at"] = datetime.now(UTC).isoformat()
+        extra["reactivated_by"] = reactivated_by
+        voucher.extra_data = extra
 
         session.add(voucher)
         await session.commit()

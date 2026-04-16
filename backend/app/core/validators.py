@@ -309,7 +309,7 @@ def validate_port_range(port_range: str) -> bool:
 HOSTNAME_PATTERN = re.compile(r"^(?!-)[A-Za-z0-9-]{1,63}(?<!-)$")
 
 DOMAIN_PATTERN = re.compile(
-    r"^(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)*[a-zA-Z]{2,}$"
+    r"^(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)*[a-zA-Z]{2,}$",
 )
 
 
@@ -378,7 +378,8 @@ def pydantic_mac_validator(v: str | None) -> str | None:
         return None
     normalized = normalize_mac(v)
     if normalized is None:
-        raise ValueError(f"Invalid MAC address format: {v}")
+        msg = f"Invalid MAC address format: {v}"
+        raise ValueError(msg)
     return normalized
 
 
@@ -387,7 +388,8 @@ def pydantic_ip_validator(v: str | None) -> str | None:
     if v is None:
         return None
     if not validate_ip(v):
-        raise ValueError(f"Invalid IP address: {v}")
+        msg = f"Invalid IP address: {v}"
+        raise ValueError(msg)
     return v
 
 
@@ -396,5 +398,6 @@ def pydantic_cidr_validator(v: str | None) -> str | None:
     if v is None:
         return None
     if not is_valid_cidr(v):
-        raise ValueError(f"Invalid CIDR notation: {v}")
+        msg = f"Invalid CIDR notation: {v}"
+        raise ValueError(msg)
     return v

@@ -11,7 +11,6 @@ Syntax Reference:
     user <role> <protocol> <dst> <port> <action>
 """
 
-from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -78,7 +77,9 @@ class ArubaTemplate(ACLTemplateBase):
         return commands
 
     def generate_remove_acl(
-        self, policy_id: int, acl_name: str | None = None
+        self,
+        policy_id: int,
+        acl_name: str | None = None,
     ) -> list[str]:
         """
         Generate commands to remove an Aruba ACL and role.

@@ -5,7 +5,7 @@ Stores alerts from Zabbix and internal monitoring systems.
 """
 
 from datetime import UTC, datetime
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 
 from sqlalchemy import Column, DateTime, Index, text
@@ -18,7 +18,7 @@ def utcnow() -> datetime:
     return datetime.now(UTC)
 
 
-class AlertSeverity(str, Enum):
+class AlertSeverity(StrEnum):
     """Alert severity levels."""
 
     CRITICAL = "critical"
@@ -28,7 +28,7 @@ class AlertSeverity(str, Enum):
     INFO = "info"
 
 
-class AlertStatus(str, Enum):
+class AlertStatus(StrEnum):
     """Alert status."""
 
     ACTIVE = "active"
@@ -36,7 +36,7 @@ class AlertStatus(str, Enum):
     RESOLVED = "resolved"
 
 
-class AlertSource(str, Enum):
+class AlertSource(StrEnum):
     """Alert source system."""
 
     ZABBIX = "zabbix"
@@ -105,6 +105,12 @@ class MonitoringAlert(SQLModel, table=True):
     status: AlertStatus = Field(
         default=AlertStatus.ACTIVE,
         description="Current alert status.",
+    )
+
+    # AI Analysis
+    ai_insight: str | None = Field(
+        default=None,
+        description="AI-generated Root Cause Analysis (RCA) insight for this alert.",
     )
 
     # Timestamps
@@ -222,7 +228,7 @@ class DeviceStatus(SQLModel, table=True):
     )
 
 
-class PeriodType(str, Enum):
+class PeriodType(StrEnum):
     """Time period for aggregation."""
 
     HOUR = "hour"
@@ -301,7 +307,10 @@ class MetricsAggregate(SQLModel, table=True):
     __tablename__ = "metrics_aggregates"
     __table_args__ = (
         Index(
-            "idx_aggregates_device_period", "device_id", "period_type", "period_start"
+            "idx_aggregates_device_period",
+            "device_id",
+            "period_type",
+            "period_start",
         ),
     )
 
@@ -359,7 +368,8 @@ class MetricsAggregate(SQLModel, table=True):
 
     # Sample count for averaging
     sample_count: int = Field(
-        default=0, description="Number of data points aggregated."
+        default=0,
+        description="Number of data points aggregated.",
     )
 
     # Audit

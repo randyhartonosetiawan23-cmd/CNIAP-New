@@ -1,8 +1,7 @@
-from __future__ import annotations
+from datetime import datetime
 
 import re
-from datetime import datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from pydantic import (
     BaseModel,
@@ -20,6 +19,7 @@ from app.domains.policy.models.policy import (
     PolicyObjectType,
     PolicyScope,
 )
+
 
 # ==============================================================================
 # POLICY LOGIC STRUCTURES (Recursive & Strict)
@@ -43,7 +43,8 @@ class PolicyConditionRule(BaseModel):
     )
     op: ComparisonOp = Field(..., description="Operator perbandingan.")
     val: Any = Field(
-        ..., description="Nilai pembanding (String, Int, List, atau Regex)."
+        ...,
+        description="Nilai pembanding (String, Int, List, atau Regex).",
     )
 
 
@@ -55,11 +56,13 @@ class PolicyConditionGroup(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     op: LogicOperator = Field(
-        default=LogicOperator.AND, description="Logika penggabung (AND/OR)."
+        default=LogicOperator.AND,
+        description="Logika penggabung (AND/OR).",
     )
     # [FIX UP007] Using pipe (|) instead of Union
     rules: list[PolicyConditionRule | PolicyConditionGroup] = Field(
-        default_factory=list, description="List of conditions or sub-groups."
+        default_factory=list,
+        description="List of conditions or sub-groups.",
     )
 
 
@@ -82,7 +85,8 @@ class PolicyAction(BaseModel):
 
     # Additional parameters (e.g., URL for Webhook, Message for Log)
     params: dict[str, Any] = Field(
-        default_factory=dict, description="Additional type-specific parameters."
+        default_factory=dict,
+        description="Additional type-specific parameters.",
     )
 
     @model_validator(mode="after")
@@ -144,7 +148,8 @@ class PolicyRuleBase(BaseModel):
     )
 
     actions: list[PolicyAction] = Field(
-        default_factory=list, description="Daftar aksi yang dieksekusi."
+        default_factory=list,
+        description="Daftar aksi yang dieksekusi.",
     )
 
     # Time Constraints
@@ -189,7 +194,10 @@ class PolicyRuleUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=3, max_length=100)
     # Slug biasanya immutable, tapi jika diizinkan ubah, validasi tetap berlaku
     slug: str | None = Field(
-        default=None, min_length=3, max_length=100, pattern=r"^[a-z0-9-_]+$"
+        default=None,
+        min_length=3,
+        max_length=100,
+        pattern=r"^[a-z0-9-_]+$",
     )
     description: str | None = Field(default=None, max_length=255)
 

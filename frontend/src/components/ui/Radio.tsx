@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * [ENTERPRISE] Radio Component - Campus NMS
+ * [ENTERPRISE] Radio Component - CNIAP Enterprise
  * 
  * Features:
  * - Neon dot effect

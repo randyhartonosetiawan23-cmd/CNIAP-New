@@ -15,12 +15,16 @@
  * @author CNIAP Team
  */
 
-import { GlassCard } from '@/components/ui/GlassCard';
-import { GlassButton } from '@/components/ui/GlassButton';
+import { Card } from '@/components/ui/Card';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { PageContainer } from '@/components/ui/PageContainer';
+import { PageHeader } from '@/components/layout/PageHeader';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/Select";
 import { EmptyState } from '@/components/ui/EmptyState';
-import { Badge } from '@/components/ui/badge';
+import { Badge } from '@/components/ui/Badge';
 import { useToast } from '@/context/ToastContext';
-import { apiFetch } from '@/utils/api';
+import { apiFetch } from '@/lib/api-client';
 import {
     AlertTriangle,
     Bell,
@@ -33,7 +37,8 @@ import {
     Server,
     Shield,
     Wifi,
-    XCircle
+    XCircle,
+    Sparkles
 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -61,6 +66,7 @@ interface MonitoringAlert {
     triggered_at: string;
     resolved_at?: string;
     description?: string;
+    ai_insight?: string;
 }
 
 interface AlertStats {
@@ -81,6 +87,7 @@ type UnifiedAlert = {
     host: string;
     timestamp: string;
     description?: string;
+    ai_insight?: string;
 };
 
 // =============================================================================
@@ -88,10 +95,10 @@ type UnifiedAlert = {
 // =============================================================================
 
 const severityConfig: Record<string, { label: string; color: string; icon: React.ReactNode }> = {
-    critical: { label: 'Critical', color: 'bg-red-500/20 text-red-400 border-red-500/30', icon: <XCircle className="w-4 h-4" /> },
-    high: { label: 'High', color: 'bg-orange-500/20 text-orange-400 border-orange-500/30', icon: <AlertTriangle className="w-4 h-4" /> },
-    warning: { label: 'Warning', color: 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30', icon: <AlertTriangle className="w-4 h-4" /> },
-    info: { label: 'Info', color: 'bg-blue-500/20 text-blue-400 border-blue-500/30', icon: <Bell className="w-4 h-4" /> },
+    critical: { label: 'Critical', color: 'bg-destructive/10 text-destructive border-destructive/20', icon: <XCircle className="w-4 h-4" /> },
+    high: { label: 'High', color: 'bg-orange-500/10 text-orange-500 border-orange-500/20', icon: <AlertTriangle className="w-4 h-4" /> },
+    warning: { label: 'Warning', color: 'bg-warning/10 text-warning border-warning/20', icon: <AlertTriangle className="w-4 h-4" /> },
+    info: { label: 'Info', color: 'bg-info/10 text-info border-info/20', icon: <Bell className="w-4 h-4" /> },
 };
 
 const mapZabbixSeverity = (severity: string): 'critical' | 'high' | 'warning' | 'info' => {
@@ -187,6 +194,7 @@ export default function AlertsPage() {
                     host: a.host || 'System',
                     timestamp: a.triggered_at,
                     description: a.description,
+                    ai_insight: a.ai_insight,
                 });
             });
 
@@ -277,129 +285,129 @@ export default function AlertsPage() {
     // ==========================================================================
 
     return (
-        <div className="p-6 space-y-6">
-            {/* Header */}
-            <div className="flex items-center justify-between">
-                <div>
-                    <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
-                        <Bell className="w-6 h-6 text-primary" />
-                        Alerts Center
-                    </h1>
-                    <p className="text-sm text-foreground-muted mt-1">
-                        Unified view of all system alerts and notifications
-                    </p>
-                </div>
-                <div className="flex items-center gap-2">
-                    <GlassButton
-                        variant={autoRefresh ? 'primary' : 'outline'}
-                        size="sm"
-                        onClick={() => setAutoRefresh(!autoRefresh)}
-                    >
-                        {autoRefresh ? <Bell className="w-4 h-4" /> : <BellOff className="w-4 h-4" />}
-                        {autoRefresh ? 'Auto-refresh ON' : 'Auto-refresh OFF'}
-                    </GlassButton>
-                    <GlassButton
-                        variant="outline"
-                        size="sm"
-                        onClick={() => fetchData()}
-                        disabled={isRefreshing}
-                    >
-                        <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
-                        Refresh
-                    </GlassButton>
-                </div>
-            </div>
+        <PageContainer>
+            <PageHeader
+                title="Alerts Center"
+                subtitle="Unified view of infrastructure, RADIUS, and traffic alerts from all sources."
+                icon={Bell}
+                breadcrumbs={[{ label: 'Alerts' }]}
+                actions={
+                    <div className="flex items-center gap-2">
+                        <Button
+                            variant={autoRefresh ? 'default' : 'outline'}
+                            size="sm"
+                            onClick={() => setAutoRefresh(!autoRefresh)}
+                        >
+                            {autoRefresh ? <Bell className="w-4 h-4" /> : <BellOff className="w-4 h-4" />}
+                            {autoRefresh ? 'Auto-refresh ON' : 'Auto-refresh OFF'}
+                        </Button>
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => fetchData()}
+                            disabled={isRefreshing}
+                        >
+                            <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
+                            Refresh
+                        </Button>
+                    </div>
+                }
+            />
 
             {/* Stats Cards */}
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-                <GlassCard variant="glass" className="p-4 text-center">
+                <Card className="p-4 text-center bg-surface/40 backdrop-blur-md border border-white/10">
                     <div className="text-2xl font-bold text-foreground">{stats.total}</div>
-                    <div className="text-xs text-foreground-muted">Total Alerts</div>
-                </GlassCard>
-                <GlassCard variant="glass" className="p-4 text-center border-red-500/30">
-                    <div className="text-2xl font-bold text-red-400">{stats.critical}</div>
-                    <div className="text-xs text-foreground-muted">Critical</div>
-                </GlassCard>
-                <GlassCard variant="glass" className="p-4 text-center border-orange-500/30">
-                    <div className="text-2xl font-bold text-orange-400">{stats.high}</div>
-                    <div className="text-xs text-foreground-muted">High</div>
-                </GlassCard>
-                <GlassCard variant="glass" className="p-4 text-center border-yellow-500/30">
-                    <div className="text-2xl font-bold text-yellow-400">{stats.warning}</div>
-                    <div className="text-xs text-foreground-muted">Warning</div>
-                </GlassCard>
-                <GlassCard variant="glass" className="p-4 text-center border-blue-500/30">
-                    <div className="text-2xl font-bold text-blue-400">{stats.acknowledged}</div>
-                    <div className="text-xs text-foreground-muted">Acknowledged</div>
-                </GlassCard>
-                <GlassCard variant="glass" className="p-4 text-center border-green-500/30">
-                    <div className="text-2xl font-bold text-green-400">{stats.resolved_today}</div>
-                    <div className="text-xs text-foreground-muted">Resolved</div>
-                </GlassCard>
+                    <div className="text-xs text-muted-foreground">Total Alerts</div>
+                </Card>
+                <Card className="p-4 text-center bg-surface/40 backdrop-blur-md border border-destructive/30">
+                    <div className="text-2xl font-bold text-destructive">{stats.critical}</div>
+                    <div className="text-xs text-muted-foreground">Critical</div>
+                </Card>
+                <Card className="p-4 text-center bg-surface/40 backdrop-blur-md border border-orange-500/30">
+                    <div className="text-2xl font-bold text-orange-500">{stats.high}</div>
+                    <div className="text-xs text-muted-foreground">High</div>
+                </Card>
+                <Card className="p-4 text-center bg-surface/40 backdrop-blur-md border border-warning/30">
+                    <div className="text-2xl font-bold text-warning">{stats.warning}</div>
+                    <div className="text-xs text-muted-foreground">Warning</div>
+                </Card>
+                <Card className="p-4 text-center bg-surface/40 backdrop-blur-md border border-info/30">
+                    <div className="text-2xl font-bold text-info">{stats.acknowledged}</div>
+                    <div className="text-xs text-muted-foreground">Acknowledged</div>
+                </Card>
+                <Card className="p-4 text-center bg-surface/40 backdrop-blur-md border border-success/30">
+                    <div className="text-2xl font-bold text-success">{stats.resolved_today}</div>
+                    <div className="text-xs text-muted-foreground">Resolved</div>
+                </Card>
             </div>
 
             {/* Filters */}
-            <GlassCard variant="glass" className="p-4">
+            <Card className="p-4 bg-surface/40 backdrop-blur-md border border-white/10">
                 <div className="flex flex-wrap items-center gap-4">
                     <div className="flex items-center gap-2">
                         <Filter className="w-4 h-4 text-foreground-muted" />
                         <span className="text-sm font-medium text-foreground">Filters:</span>
                     </div>
 
-                    {/* Search */}
-                    <div className="relative flex-1 min-w-[200px]">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground-muted" />
-                        <input
-                            type="text"
-                            placeholder="Search alerts..."
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                            className="w-full pl-10 pr-4 py-2 bg-surface-highlight border border-border rounded-lg text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary/50"
-                        />
+                    <div className="flex flex-wrap items-center gap-4">
+                        {/* Search */}
+                        <div className="relative flex-1 min-w-[200px]">
+                            <Input
+                                placeholder="Search alerts..."
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                                className="bg-surface-highlight pl-9"
+                            />
+                            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                        </div>
+
+                        {/* Severity Filter */}
+                        <Select value={severityFilter} onValueChange={setSeverityFilter}>
+                            <SelectTrigger className="w-[140px] bg-surface-highlight">
+                                <SelectValue placeholder="Severity" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="all">All Severities</SelectItem>
+                                <SelectItem value="critical">Critical</SelectItem>
+                                <SelectItem value="high">High</SelectItem>
+                                <SelectItem value="warning">Warning</SelectItem>
+                                <SelectItem value="info">Info</SelectItem>
+                            </SelectContent>
+                        </Select>
+
+                        {/* Source Filter */}
+                        <Select value={sourceFilter} onValueChange={setSourceFilter}>
+                            <SelectTrigger className="w-[140px] bg-surface-highlight">
+                                <SelectValue placeholder="Source" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="all">All Sources</SelectItem>
+                                <SelectItem value="zabbix">Zabbix</SelectItem>
+                                <SelectItem value="monitoring">Monitoring</SelectItem>
+                                <SelectItem value="radius">RADIUS</SelectItem>
+                                <SelectItem value="traffic">Traffic</SelectItem>
+                            </SelectContent>
+                        </Select>
+
+                        {/* Status Filter */}
+                        <Select value={statusFilter} onValueChange={setStatusFilter}>
+                            <SelectTrigger className="w-[140px] bg-surface-highlight">
+                                <SelectValue placeholder="Status" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="all">All Status</SelectItem>
+                                <SelectItem value="active">Active</SelectItem>
+                                <SelectItem value="acknowledged">Acknowledged</SelectItem>
+                                <SelectItem value="resolved">Resolved</SelectItem>
+                            </SelectContent>
+                        </Select>
                     </div>
-
-                    {/* Severity Filter */}
-                    <select
-                        value={severityFilter}
-                        onChange={(e) => setSeverityFilter(e.target.value)}
-                        className="px-3 py-2 bg-surface-highlight border border-border rounded-lg text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
-                    >
-                        <option value="all">All Severities</option>
-                        <option value="critical">Critical</option>
-                        <option value="high">High</option>
-                        <option value="warning">Warning</option>
-                        <option value="info">Info</option>
-                    </select>
-
-                    {/* Source Filter */}
-                    <select
-                        value={sourceFilter}
-                        onChange={(e) => setSourceFilter(e.target.value)}
-                        className="px-3 py-2 bg-surface-highlight border border-border rounded-lg text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
-                    >
-                        <option value="all">All Sources</option>
-                        <option value="zabbix">Zabbix</option>
-                        <option value="monitoring">Monitoring</option>
-                        <option value="radius">RADIUS</option>
-                        <option value="traffic">Traffic</option>
-                    </select>
-
-                    {/* Status Filter */}
-                    <select
-                        value={statusFilter}
-                        onChange={(e) => setStatusFilter(e.target.value)}
-                        className="px-3 py-2 bg-surface-highlight border border-border rounded-lg text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
-                    >
-                        <option value="all">All Status</option>
-                        <option value="active">Active</option>
-                        <option value="acknowledged">Acknowledged</option>
-                        <option value="resolved">Resolved</option>
-                    </select>
                 </div>
-            </GlassCard>
+            </Card>
 
             {/* Alerts List */}
-            <GlassCard variant="glass" className="overflow-hidden">
+            <Card className="overflow-hidden bg-surface/40 backdrop-blur-md border border-white/10">
                 <div className="p-4 border-b border-border">
                     <h2 className="text-lg font-semibold text-foreground">
                         Active Alerts ({filteredAlerts.length})
@@ -478,18 +486,27 @@ export default function AlertsPage() {
                                                         {alert.description}
                                                     </p>
                                                 )}
+                                                {alert.ai_insight && (
+                                                    <div className="mt-2 p-3 rounded-lg bg-indigo-500/10 border border-indigo-500/20 text-sm text-indigo-200">
+                                                        <div className="flex items-center gap-1.5 font-semibold text-indigo-400 mb-1">
+                                                            <Sparkles className="w-3.5 h-3.5" />
+                                                            AI RCA Insight
+                                                        </div>
+                                                        <p className="leading-relaxed whitespace-pre-wrap">{alert.ai_insight}</p>
+                                                    </div>
+                                                )}
                                             </div>
 
                                             {/* Actions */}
                                             {alert.status === 'active' && alert.source === 'zabbix' && (
-                                                <GlassButton
+                                                <Button
                                                     variant="outline"
                                                     size="sm"
                                                     onClick={() => handleAcknowledge(alert)}
                                                 >
                                                     <CheckCircle2 className="w-4 h-4" />
                                                     Acknowledge
-                                                </GlassButton>
+                                                </Button>
                                             )}
                                         </div>
                                     </motion.div>
@@ -498,7 +515,7 @@ export default function AlertsPage() {
                         </AnimatePresence>
                     </div>
                 )}
-            </GlassCard>
+            </Card>
 
             {/* Source Legend */}
             <div className="flex items-center justify-center gap-6 text-sm text-foreground-muted">
@@ -515,6 +532,6 @@ export default function AlertsPage() {
                     RADIUS (Sessions)
                 </span>
             </div>
-        </div>
+        </PageContainer>
     );
 }

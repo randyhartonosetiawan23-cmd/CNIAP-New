@@ -1,12 +1,24 @@
 import type { NextConfig } from "next";
 import bundleAnalyzer from "@next/bundle-analyzer";
+import withPWAInit from "@ducanh2912/next-pwa";
 
 const withBundleAnalyzer = bundleAnalyzer({
   enabled: process.env.ANALYZE === "true",
 });
 
+const withPWA = withPWAInit({
+  dest: "public",
+  disable: process.env.NODE_ENV === "development",
+  cacheOnFrontEndNav: true,
+  aggressiveFrontEndNavCaching: true,
+  reloadOnOnline: true,
+  workboxOptions: {
+    disableDevLogs: true,
+  },
+});
+
 /**
- * Next.js Configuration for Campus NMS Frontend
+ * Next.js Configuration for CNIAP Enterprise Frontend
  *
  * [SECURITY] Server Actions allowedOrigins:
  * - DEV: Expanded list for local/LAN/Docker access
@@ -16,9 +28,17 @@ const withBundleAnalyzer = bundleAnalyzer({
  * - These origins are allowed to invoke server actions
  * - Requests from unlisted origins will be rejected
  */
+const isProd = process.env.NODE_ENV === "production";
+
 const nextConfig: NextConfig = {
   serverExternalPackages: ["pino", "pino-pretty"],
   output: "standalone",
+  basePath: "/cniap",
+  assetPrefix: "/cniap",
+  trailingSlash: true,
+
+  // [PERF] Disable Power header (swcMinify is default in Next.js 13+)
+  poweredByHeader: false,
 
   // [PERF] Dev-only optimizations to reduce memory & CPU usage
   ...(process.env.NODE_ENV === "development" && {
@@ -29,31 +49,54 @@ const nextConfig: NextConfig = {
     serverActions: {
       // [SECURITY] Allowed origins for Server Actions
       // Format: "host:port" (no protocol)
-      allowedOrigins: [
-        // Localhost variants
-        "localhost:3000",
-        "127.0.0.1:3000",
+      allowedOrigins: isProd
+        ? [
+          // Production: only real domains
+          "campus-nms.politala.ac.id",
+          "api.campus-nms.politala.ac.id",
+        ]
+        : [
+          // Localhost variants
+          "localhost:3000",
+          "127.0.0.1:3000",
 
-        // Docker container names
-        "frontend:3000",
+          // Docker container names
+          "frontend:3000",
 
-        // WSL Bridge & Ubuntu IPs
-        "172.20.16.1:3000",
-        "172.20.20.95:3000",
+          // WSL Bridge & Ubuntu IPs
+          "172.20.16.1:3000",
+          "172.20.20.95:3000",
 
-        // LAN IPs (Windows host, common dev machines)
-        "10.20.0.229:3000",
-        "10.20.1.26:3000",
-        "10.20.0.14:3000",
+          // LAN IPs (Windows host, common dev machines)
+          "10.20.0.229:3000",
+          "10.20.1.26:3000",
 
-        // Additional common dev scenarios
-        "0.0.0.0:3000",
+          // User Provided IP
+          "10.200.0.254:3000",
+          "10.20.0.14:3000",
 
-        // TODO: In PRODUCTION, restrict this list to the actual domain (e.g., "nms.campus.ac.id")
-        // and remove localhost/0.0.0.0 entries.
-      ],
+          // Additional common dev scenarios
+          "0.0.0.0:3000",
+
+          // VPN and Server IPs
+          "10.200.0.254:3000",
+          "10.0.0.3:3000", // Client VPN IP
+
+          // Traefik Domains (Production)
+          "campus-nms.politala.ac.id",
+          "api.campus-nms.politala.ac.id",
+        ],
     },
   },
+
+  // [DEV] Allowed origins for HMR/dev resources (_next/*)
+  allowedDevOrigins: [
+    "10.200.0.254",
+    "localhost",
+    "127.0.0.1",
+    "campus-nms.politala.ac.id",
+    "api.campus-nms.politala.ac.id",
+  ],
 
   // [Privacy] Disable Next.js telemetry
   // Also set via NEXT_TELEMETRY_DISABLED=1 in Dockerfile
@@ -88,14 +131,32 @@ const nextConfig: NextConfig = {
             key: "Content-Security-Policy",
             value: [
               "default-src 'self'",
-              "script-src 'self' 'unsafe-inline' 'unsafe-eval'", // Next.js requires unsafe-inline/eval
+              // Next.js 15 requires unsafe-inline for React hydration.
+              // 'unsafe-eval' is needed by some charting libs (Recharts/D3).
+              // In production, tighten by replacing with hash/nonce approach.
+              "script-src 'self' 'unsafe-inline'" + (isProd ? "" : " 'unsafe-eval'"),
               "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-              "font-src 'self' https://fonts.gstatic.com",
+              "font-src 'self' data: https://fonts.gstatic.com",
               "img-src 'self' data: https: blob:",
-              "connect-src 'self' http://localhost:* https://*",
-              "frame-ancestors 'none'",
+              // connect-src: dev allows localhost/* and LAN; prod restricts to known endpoints
+              isProd
+                ? [
+                  "connect-src 'self'",
+                  "https://campus-nms.politala.ac.id",
+                  "https://api.campus-nms.politala.ac.id",
+                  "wss://api.campus-nms.politala.ac.id",
+                ].join(" ")
+                : "connect-src 'self' http://localhost:* ws://localhost:* https://* wss://* http://10.200.0.254:* ws://10.200.0.254:*",
+              // [SECURITY] Prevent plugin-based attacks (Flash, Java, etc.)
+              "object-src 'none'",
+              // [SECURITY] Restrict base tag hijacking
               "base-uri 'self'",
+              // [SECURITY] Prevent form exfiltration
               "form-action 'self'",
+              // [SECURITY] Prevent iframe embedding from any origin
+              "frame-ancestors 'none'",
+              // [SECURITY] Allow service workers only from same origin
+              "worker-src 'self' blob:",
             ].join("; "),
           },
         ],
@@ -121,9 +182,16 @@ const nextConfig: NextConfig = {
         destination: "/login",
         permanent: true,
       },
+      // [PROD] Redirect bare root to /cniap (basePath)
+      {
+        source: "/",
+        destination: "/cniap",
+        basePath: false,
+        permanent: false,
+      },
     ];
   },
 };
 
-export default withBundleAnalyzer(nextConfig);
 
+export default withBundleAnalyzer(withPWA(nextConfig));

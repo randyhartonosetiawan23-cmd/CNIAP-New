@@ -1,0 +1,21 @@
+mikrotik:
+  host: "10.200.0.1"
+  port: 2924 # SSH port
+  user: "ICT_s3rver_Monitoring"
+  password: "Super123@"
+  radius_secret: "Another@lie09"
+
+zabbix:
+  enabled: true
+  # Add other zabbix config if needed, usually passed via env vars or detected
+
+go_engine:
+  path: "./go_engine"
+  strict_lint: true
+
+rust_engine:
+  path: "./rust_engine"
+  strict_lint: true
+
+backend:
+  path: "./backend"

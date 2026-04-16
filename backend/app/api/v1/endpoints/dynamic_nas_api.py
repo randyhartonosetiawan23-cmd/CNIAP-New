@@ -1,11 +1,15 @@
-from typing import Any
+from typing import TYPE_CHECKING, Any
+from app.api.deps import SessionDep
 
+import structlog
 from fastapi import APIRouter
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
-from app.api.deps import SessionDep
 from app.domains.radius.services.dynamic_nas_service import dynamic_nas_service
 
+
+logger = structlog.get_logger("app.api.dynamic_nas")
 router = APIRouter()
 
 
@@ -24,12 +28,17 @@ async def adopt_nas_endpoint(
     """
     try:
         nas = await dynamic_nas_service.try_adopt_nas(
-            session, request.ip_address, request.secret
+            session,
+            request.ip_address,
+            request.secret,
         )
         if not nas:
             return {"status": "ignored", "reason": "Already exists or policy denied"}
 
-        return {"status": "adopted", "nas": nas.nasname, "id": nas.id}
+        return JSONResponse(
+            content={"status": "adopted", "nas": nas.nasname, "id": nas.id},
+            status_code=201,
+        )
     except Exception:
-        # [SECURITY] Return graceful error instead of 500
+        logger.exception("dynamic_nas.adopt.error", ip_address=request.ip_address)
         return {"status": "error", "message": "Adoption failed"}

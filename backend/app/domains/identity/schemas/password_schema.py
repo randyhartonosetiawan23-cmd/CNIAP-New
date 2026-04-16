@@ -1,13 +1,13 @@
+from datetime import datetime
 """
-[SECURITY] Password Management Schemas - Campus NMS vNext
+[SECURITY] Password Management Schemas - CNIAP Enterprise v2.3.0
 [OWASP ASVS V2.1] Credential Security Requirements
 [ZERO-TRUST] Secure password change and reset flows
 """
 
-from __future__ import annotations
 
 import re
-from datetime import datetime
+from typing import TYPE_CHECKING
 
 from pydantic import (
     BaseModel,
@@ -17,6 +17,7 @@ from pydantic import (
     field_validator,
     model_validator,
 )
+
 
 # ==============================================================================
 # PASSWORD CHANGE SCHEMAS (Authenticated User)

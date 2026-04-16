@@ -6,17 +6,19 @@ Bulk User Import Service - CSV User Import.
 [PERF] Batch processing with progress tracking.
 """
 
-from __future__ import annotations
 
 import csv
 import io
+from typing import TYPE_CHECKING
 
 from pydantic import BaseModel, SecretStr, ValidationError
-from sqlalchemy.ext.asyncio import AsyncSession
 from structlog import get_logger
 
 from app.domains.radius.schemas.radius_user import RadiusUserCreate
 from app.domains.radius.services.radius_service import radius_service
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger("service.import")
 
@@ -108,12 +110,14 @@ class ImportService:
         # Validate headers
         required_headers = {"username", "password"}
         if not reader.fieldnames:
-            raise ValueError("CSV file is empty or has no headers")
+            msg = "CSV file is empty or has no headers"
+            raise ValueError(msg)
 
         headers = set(reader.fieldnames)
         missing = required_headers - headers
         if missing:
-            raise ValueError(f"Missing required columns: {', '.join(missing)}")
+            msg = f"Missing required columns: {', '.join(missing)}"
+            raise ValueError(msg)
 
         # Process rows
         total_rows = 0
@@ -134,7 +138,7 @@ class ImportService:
                             row=row_num,
                             username="(empty)",
                             error="Username is empty",
-                        )
+                        ),
                     )
                     failed += 1
                     continue
@@ -149,16 +153,15 @@ class ImportService:
                         )
                         skipped += 1
                         continue
-                    else:
-                        errors.append(
-                            ImportRowError(
-                                row=row_num,
-                                username=username,
-                                error="User already exists",
-                            )
-                        )
-                        failed += 1
-                        continue
+                    errors.append(
+                        ImportRowError(
+                            row=row_num,
+                            username=username,
+                            error="User already exists",
+                        ),
+                    )
+                    failed += 1
+                    continue
 
                 # Build user create request
                 password = row.get("password", "").strip()
@@ -189,14 +192,14 @@ class ImportService:
             except ValidationError as e:
                 # Pydantic validation error
                 error_msg = "; ".join(
-                    [f"{err['loc'][0]}: {err['msg']}" for err in e.errors()]
+                    [f"{err['loc'][0]}: {err['msg']}" for err in e.errors()],
                 )
                 errors.append(
                     ImportRowError(
                         row=row_num,
                         username=username,
                         error=error_msg,
-                    )
+                    ),
                 )
                 failed += 1
                 logger.warning(
@@ -213,7 +216,7 @@ class ImportService:
                         row=row_num,
                         username=username,
                         error=str(e),
-                    )
+                    ),
                 )
                 failed += 1
                 logger.warning(
@@ -230,7 +233,7 @@ class ImportService:
                         row=row_num,
                         username=username,
                         error=f"Unexpected error: {type(e).__name__}",
-                    )
+                    ),
                 )
                 failed += 1
                 logger.exception(

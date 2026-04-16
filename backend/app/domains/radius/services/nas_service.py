@@ -1,12 +1,10 @@
-from __future__ import annotations
 
 import secrets
 import string
 from ipaddress import AddressValueError, ip_address
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from sqlalchemy.exc import SQLAlchemyError as SAError
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
 from structlog import get_logger
 
@@ -14,6 +12,9 @@ from app.domains.observability.services.zabbix_service import zabbix_service
 from app.domains.radius.models import Nas
 from app.domains.radius.schemas.nas import NasCreate, NasUpdate
 from app.services.base import CRUDBase
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger("service.nas")
 
@@ -141,9 +142,12 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
             existing = await self.get_by_nasname(session, nasname)
         except SAError as e:
             logger.exception(
-                "nas.create.dependency_query_error", nasname=nasname, error=str(e)
+                "nas.create.dependency_query_error",
+                nasname=nasname,
+                error=str(e),
             )
-            raise RuntimeError("Failed to read NAS data from database.") from e
+            msg = "Failed to read NAS data from database."
+            raise RuntimeError(msg) from e
 
         if existing is not None:
             logger.warning(
@@ -151,7 +155,8 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                 nasname=nasname,
                 existing_id=existing.id,
             )
-            raise ValueError(f"NAS with nasname '{nasname}' is already registered.")
+            msg = f"NAS with nasname '{nasname}' is already registered."
+            raise ValueError(msg)
 
         # Never log secret!
         logger.info(
@@ -163,11 +168,24 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
             created_by=created_by,
         )
 
+        # [FIX] SecretStr handling: Ensure we pass raw string to DB, not '**********'
+        # jsonable_encoder used in CRUDBase.create will mask SecretStr.
+        # We invoke model_dump and extract the value manually.
+        create_data = obj_in.model_dump()
+        if obj_in.secret:
+            create_data["secret"] = obj_in.secret.get_secret_value()
+
         try:
-            nas = await super().create(session, obj_in=obj_in, created_by=created_by)
+            # Pass dict to super().create (runtime compatible with CRUDBase)
+            nas = await super().create(
+                session,
+                obj_in=create_data,
+                created_by=created_by,
+            )
         except SAError as e:
             logger.exception("nas.create.failed", nasname=nasname, error=str(e))
-            raise RuntimeError("Failed to save NAS to database.") from e
+            msg = "Failed to save NAS to database."
+            raise RuntimeError(msg) from e
 
         logger.info(
             "nas.create.success",
@@ -231,7 +249,8 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                 nasname=db_obj.nasname,
                 error=str(e),
             )
-            raise RuntimeError("Failed to update NAS in database.") from e
+            msg = "Failed to update NAS in database."
+            raise RuntimeError(msg) from e
 
         if secret_rotated:
             logger.info(
@@ -255,16 +274,22 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
         if nas.is_monitored:
             await zabbix_service.ensure_host_registered(nas)
         elif monitored_before and not nas.is_monitored:
-            # If monitoring was disabled, maybe remove from Zabbix or Disable host
-            # For now, let's keep it simple: just ensure sync if monitored.
-            # If we strictly want to remove:
-
-            pass
+            # Monitoring was disabled — keep DB record, skip Zabbix removal for now.
+            # Implement zabbix_service.disable_host() when Zabbix write-back is needed.
+            logger.info(
+                "nas.update.monitoring_disabled",
+                nas_id=str(nas.id),
+                note="Zabbix host not removed — implement disable_host() if needed.",
+            )
 
         return nas
 
     async def remove(
-        self, session: AsyncSession, *, id: Any, hard_delete: bool = False
+        self,
+        session: AsyncSession,
+        *,
+        id: Any,
+        hard_delete: bool = False,
     ) -> Nas | None:
         """Override remove to cleanup Zabbix host."""
         obj = await session.get(self.model, id)

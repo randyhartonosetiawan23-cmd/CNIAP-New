@@ -5,13 +5,11 @@ Aggregates device metrics for hour/day/week/month/year periods.
 Calculates min/max/avg statistics and peak times.
 """
 
-from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
-from typing import Any, ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar
 
 from sqlalchemy import func, select
-from sqlalchemy.ext.asyncio import AsyncSession
 from structlog import get_logger
 
 from app.domains.observability.models.monitoring_model import (
@@ -19,6 +17,9 @@ from app.domains.observability.models.monitoring_model import (
     MetricsAggregate,
     PeriodType,
 )
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger("service.metrics_aggregation")
 
@@ -91,10 +92,18 @@ class MetricsAggregationService:
 
         # Find peak times
         peak_in_time = await self._find_peak_time(
-            session, device_id, period_start, period_end, "speed_in"
+            session,
+            device_id,
+            period_start,
+            period_end,
+            "speed_in",
         )
         peak_out_time = await self._find_peak_time(
-            session, device_id, period_start, period_end, "speed_out"
+            session,
+            device_id,
+            period_start,
+            period_end,
+            "speed_out",
         )
 
         # Create or update aggregate
@@ -185,7 +194,7 @@ class MetricsAggregationService:
         if target_hour is None:
             now = datetime.now(UTC)
             target_hour = now.replace(minute=0, second=0, microsecond=0) - timedelta(
-                hours=1
+                hours=1,
             )
 
         # Get all devices with data in this hour
@@ -194,7 +203,10 @@ class MetricsAggregationService:
         count = 0
         for device_id in device_ids:
             result = await self.aggregate_period(
-                session, device_id, PeriodType.HOUR, target_hour
+                session,
+                device_id,
+                PeriodType.HOUR,
+                target_hour,
             )
             if result:
                 count += 1
@@ -216,7 +228,10 @@ class MetricsAggregationService:
         if target_date is None:
             now = datetime.now(UTC)
             target_date = now.replace(
-                hour=0, minute=0, second=0, microsecond=0
+                hour=0,
+                minute=0,
+                second=0,
+                microsecond=0,
             ) - timedelta(days=1)
 
         device_ids = await self._get_devices_with_data(session, target_date)
@@ -224,7 +239,10 @@ class MetricsAggregationService:
         count = 0
         for device_id in device_ids:
             result = await self.aggregate_period(
-                session, device_id, PeriodType.DAY, target_date
+                session,
+                device_id,
+                PeriodType.DAY,
+                target_date,
             )
             if result:
                 count += 1

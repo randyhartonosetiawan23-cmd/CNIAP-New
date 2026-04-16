@@ -1,5 +1,5 @@
 #!/bin/bash
-# Campus NMS API Endpoint Testing Script
+# CNIAP Enterprise API Endpoint Testing Script
 # Usage: ./test_endpoints.sh
 
 BASE_URL="http://localhost:8000"
@@ -213,7 +213,7 @@ print_summary() {
 # Main
 main() {
     echo "=================================="
-    echo "  Campus NMS API Test Suite"
+    echo "  CNIAP Enterprise API Test Suite"
     echo "=================================="
 
     test_health

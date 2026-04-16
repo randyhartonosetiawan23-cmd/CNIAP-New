@@ -3,7 +3,7 @@
 import { useSyncExternalStore, useState, useEffect } from "react";
 import dynamic from "next/dynamic";
 import "leaflet/dist/leaflet.css";
-import { GlassCard } from "@/components/ui/GlassCard";
+import { Card } from "@/components/ui/Card";
 import { Maximize2, Minimize2, AlertCircle } from "lucide-react";
 import topologyService, { type Site } from "@/services/topologyApi";
 
@@ -95,35 +95,35 @@ export default function NetworkMap() {
 
     if (!isClient) {
         return (
-            <GlassCard className="h-100 flex items-center justify-center">
+            <Card className="h-100 flex items-center justify-center">
                 <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-primary"></div>
-            </GlassCard>
+            </Card>
         );
     }
 
     // Loading State
     if (isLoading) {
         return (
-            <GlassCard className="h-100 flex items-center justify-center flex-col gap-4">
+            <Card className="h-100 flex items-center justify-center flex-col gap-4">
                 <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-primary"></div>
                 <p className="text-sm text-gray-400">Loading Network Topology...</p>
-            </GlassCard>
+            </Card>
         );
     }
 
     // Error State
     if (error) {
         return (
-            <GlassCard className="h-100 flex items-center justify-center flex-col gap-4">
+            <Card className="h-100 flex items-center justify-center flex-col gap-4">
                 <AlertCircle className="h-8 w-8 text-red-500" />
                 <p className="text-sm text-red-400">{error}</p>
                 <button onClick={() => window.location.reload()} className="text-xs underline text-gray-400">Retry</button>
-            </GlassCard>
+            </Card>
         );
     }
 
     return (
-        <GlassCard className={`relative transition-all duration-500 ease-in-out ${isExpanded ? "fixed inset-4 z-50 h-[calc(100vh-2rem)]" : "h-100"}`}>
+        <Card className={`relative transition-all duration-500 ease-in-out ${isExpanded ? "fixed inset-4 z-50 h-[calc(100vh-2rem)]" : "h-100"}`}>
             {/* Header / Controls */}
             <div className="absolute top-4 right-4 z-[1000] flex gap-2">
                 <button
@@ -181,7 +181,7 @@ export default function NetworkMap() {
                     </div>
                 )}
             </MapContainer>
-        </GlassCard>
+        </Card>
     );
 }
 

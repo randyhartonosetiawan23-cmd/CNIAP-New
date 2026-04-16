@@ -1,5 +1,6 @@
+# [CRITICAL] REMOVED '' to prevent
 """
-Analytics Engine Models - Campus NMS vNext.
+Analytics Engine Models - CNIAP Enterprise v2.3.0.
 
 Standard: OWASP ASVS V7 (Logging) + Zero Trust + GDPR Privacy.
 Convention: Better Comments (# [SECURITY], # [PERF], # [AUDIT], etc.)
@@ -13,11 +14,10 @@ Convention: Better Comments (# [SECURITY], # [PERF], # [AUDIT], etc.)
 - Primary partitioning key is usually 'timestamp' or 'usage_date'.
 """
 
-# [CRITICAL] REMOVED 'from __future__ import annotations' to prevent
 # Circular Reference errors in SQLModel Relationships.
 
 from datetime import UTC, datetime
-from enum import Enum
+from enum import StrEnum
 from typing import Any, Optional
 
 from sqlalchemy import (
@@ -43,7 +43,7 @@ def utcnow() -> datetime:
 # ==============================================================================
 
 
-class ModelType(str, Enum):
+class ModelType(StrEnum):
     """Type of ML model for analytics."""
 
     ANOMALY = "anomaly"  # IsolationForest, AutoEncoder
@@ -52,7 +52,7 @@ class ModelType(str, Enum):
     SCORING = "scoring"  # Weighted Composite Score
 
 
-class HealthStatus(str, Enum):
+class HealthStatus(StrEnum):
     """Device/AP health status classification."""
 
     HEALTHY = "healthy"
@@ -61,7 +61,7 @@ class HealthStatus(str, Enum):
     UNKNOWN = "unknown"
 
 
-class GrowthStatus(str, Enum):
+class GrowthStatus(StrEnum):
     """Location growth status classification."""
 
     STABLE = "stable"
@@ -70,7 +70,7 @@ class GrowthStatus(str, Enum):
     DECLINING = "declining"
 
 
-class AlertSeverity(str, Enum):
+class AlertSeverity(StrEnum):
     """Security alert severity levels."""
 
     INFO = "info"
@@ -78,7 +78,7 @@ class AlertSeverity(str, Enum):
     CRITICAL = "critical"
 
 
-class AnomalyType(str, Enum):
+class AnomalyType(StrEnum):
     """Types of detected anomalies."""
 
     TRAFFIC = "traffic"  # Spike/Drop in bandwidth
@@ -87,7 +87,7 @@ class AnomalyType(str, Enum):
     SECURITY = "security"  # Brute force, known signature
 
 
-class ForecastHorizon(str, Enum):
+class ForecastHorizon(StrEnum):
     """Time horizons for capacity forecasting."""
 
     DAYS_7 = "7_days"
@@ -95,7 +95,7 @@ class ForecastHorizon(str, Enum):
     DAYS_90 = "90_days"
 
 
-class UxGrade(str, Enum):
+class UxGrade(StrEnum):
     """User experience grade classification."""
 
     A = "A"  # Excellent (90-100)
@@ -187,15 +187,16 @@ class AnalyticsModelRegistry(SQLModel, table=True):
     created_at: datetime = Field(
         default_factory=utcnow,
         sa_column=Column(
-            DateTime(timezone=True), server_default=text("now()"), nullable=False
+            DateTime(timezone=True),
+            server_default=text("now()"),
+            nullable=False,
         ),
     )
     created_by: str | None = Field(default=None, max_length=64)
 
-    # Relationships (Using String Forward References for Safety)
     anomalies: list["AnalyticsUserAnomaly"] = Relationship(back_populates="registry")
     forecasts: list["AnalyticsCapacityForecast"] = Relationship(
-        back_populates="registry"
+        back_populates="registry",
     )
 
 
@@ -247,18 +248,23 @@ class AnalyticsTrainingJob(SQLModel, table=True):
     )
 
     scheduled_at: datetime | None = Field(
-        default=None, sa_column=Column(DateTime(timezone=True))
+        default=None,
+        sa_column=Column(DateTime(timezone=True)),
     )
     started_at: datetime | None = Field(
-        default=None, sa_column=Column(DateTime(timezone=True))
+        default=None,
+        sa_column=Column(DateTime(timezone=True)),
     )
     completed_at: datetime | None = Field(
-        default=None, sa_column=Column(DateTime(timezone=True))
+        default=None,
+        sa_column=Column(DateTime(timezone=True)),
     )
     created_at: datetime = Field(
         default_factory=utcnow,
         sa_column=Column(
-            DateTime(timezone=True), server_default=text("now()"), nullable=False
+            DateTime(timezone=True),
+            server_default=text("now()"),
+            nullable=False,
         ),
     )
     created_by: str | None = Field(default=None, max_length=64)
@@ -283,11 +289,15 @@ class AnalyticsUserDailyUsage(SQLModel, table=True):
     )
 
     id: int | None = Field(
-        default=None, sa_column=Column(BigInteger, primary_key=True, autoincrement=True)
+        default=None,
+        sa_column=Column(BigInteger, primary_key=True, autoincrement=True),
     )
 
     username: str = Field(
-        max_length=64, nullable=False, index=True, description="RADIUS username"
+        max_length=64,
+        nullable=False,
+        index=True,
+        description="RADIUS username",
     )
     usage_date: datetime = Field(
         sa_column=Column(DateTime(timezone=True), nullable=False),
@@ -324,7 +334,9 @@ class AnalyticsUserDailyUsage(SQLModel, table=True):
     created_at: datetime = Field(
         default_factory=utcnow,
         sa_column=Column(
-            DateTime(timezone=True), server_default=text("now()"), nullable=False
+            DateTime(timezone=True),
+            server_default=text("now()"),
+            nullable=False,
         ),
     )
 
@@ -344,12 +356,13 @@ class AnalyticsUserAnomaly(SQLModel, table=True):
     )
 
     id: int | None = Field(
-        default=None, sa_column=Column(BigInteger, primary_key=True, autoincrement=True)
+        default=None,
+        sa_column=Column(BigInteger, primary_key=True, autoincrement=True),
     )
 
     username: str = Field(max_length=64, nullable=False, index=True)
     analysis_date: datetime = Field(
-        sa_column=Column(DateTime(timezone=True), nullable=False)
+        sa_column=Column(DateTime(timezone=True), nullable=False),
     )
 
     # Score (0.0 - 1.0)
@@ -369,15 +382,21 @@ class AnalyticsUserAnomaly(SQLModel, table=True):
 
     model_registry_id: int = Field(
         sa_column=Column(
-            Integer, ForeignKey("analytics_model_registry.id"), nullable=False
-        )
+            Integer,
+            ForeignKey("analytics_model_registry.id"),
+            nullable=False,
+        ),
     )
-    registry: "AnalyticsModelRegistry" = Relationship(back_populates="anomalies")
+    registry: Optional["AnalyticsModelRegistry"] = Relationship(
+        back_populates="anomalies",
+    )
 
     created_at: datetime = Field(
         default_factory=utcnow,
         sa_column=Column(
-            DateTime(timezone=True), server_default=text("now()"), nullable=False
+            DateTime(timezone=True),
+            server_default=text("now()"),
+            nullable=False,
         ),
     )
 
@@ -396,14 +415,15 @@ class AnalyticsApHourlyStats(SQLModel, table=True):
     )
 
     id: int | None = Field(
-        default=None, sa_column=Column(BigInteger, primary_key=True, autoincrement=True)
+        default=None,
+        sa_column=Column(BigInteger, primary_key=True, autoincrement=True),
     )
 
     nas_id: int = Field(
-        sa_column=Column(Integer, ForeignKey("nas.id"), nullable=False, index=True)
+        sa_column=Column(Integer, ForeignKey("nas.id"), nullable=False, index=True),
     )
     timestamp_hour: datetime = Field(
-        sa_column=Column(DateTime(timezone=True), nullable=False)
+        sa_column=Column(DateTime(timezone=True), nullable=False),
     )
 
     client_count: int = Field(default=0, nullable=False)
@@ -425,7 +445,9 @@ class AnalyticsApHourlyStats(SQLModel, table=True):
     created_at: datetime = Field(
         default_factory=utcnow,
         sa_column=Column(
-            DateTime(timezone=True), server_default=text("now()"), nullable=False
+            DateTime(timezone=True),
+            server_default=text("now()"),
+            nullable=False,
         ),
     )
 
@@ -440,16 +462,20 @@ class AnalyticsVlanDailyStats(SQLModel, table=True):
     __table_args__ = (Index("ix_vds_vlan_date", "vlan_id", "stats_date", unique=True),)
 
     id: int | None = Field(
-        default=None, sa_column=Column(BigInteger, primary_key=True, autoincrement=True)
+        default=None,
+        sa_column=Column(BigInteger, primary_key=True, autoincrement=True),
     )
 
     vlan_id: int = Field(
         sa_column=Column(
-            Integer, ForeignKey("ipam_vlans.id"), nullable=False, index=True
-        )
+            Integer,
+            ForeignKey("ipam_vlans.id"),
+            nullable=False,
+            index=True,
+        ),
     )
     stats_date: datetime = Field(
-        sa_column=Column(DateTime(timezone=True), nullable=False)
+        sa_column=Column(DateTime(timezone=True), nullable=False),
     )
 
     peak_client_count: int = Field(default=0, nullable=False)
@@ -465,7 +491,9 @@ class AnalyticsVlanDailyStats(SQLModel, table=True):
     created_at: datetime = Field(
         default_factory=utcnow,
         sa_column=Column(
-            DateTime(timezone=True), server_default=text("now()"), nullable=False
+            DateTime(timezone=True),
+            server_default=text("now()"),
+            nullable=False,
         ),
     )
 
@@ -485,12 +513,17 @@ class AnalyticsPeakPatterns(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
 
     entity_type: str = Field(
-        max_length=32, nullable=False, description="ap, vlan, site"
+        max_length=32,
+        nullable=False,
+        description="ap, vlan, site",
     )
     entity_id: int = Field(nullable=False)
 
     day_of_week: int = Field(
-        ge=0, le=6, nullable=False, description="0=Monday, 6=Sunday"
+        ge=0,
+        le=6,
+        nullable=False,
+        description="0=Monday, 6=Sunday",
     )
     hour_of_day: int = Field(ge=0, le=23, nullable=False)
 
@@ -521,14 +554,15 @@ class AnalyticsApHealth(SQLModel, table=True):
     )
 
     id: int | None = Field(
-        default=None, sa_column=Column(BigInteger, primary_key=True, autoincrement=True)
+        default=None,
+        sa_column=Column(BigInteger, primary_key=True, autoincrement=True),
     )
 
     nas_id: int = Field(
-        sa_column=Column(Integer, ForeignKey("nas.id"), nullable=False, index=True)
+        sa_column=Column(Integer, ForeignKey("nas.id"), nullable=False, index=True),
     )
     timestamp_hour: datetime = Field(
-        sa_column=Column(DateTime(timezone=True), nullable=False)
+        sa_column=Column(DateTime(timezone=True), nullable=False),
     )
 
     client_count: int = Field(default=0, nullable=False)
@@ -542,7 +576,9 @@ class AnalyticsApHealth(SQLModel, table=True):
     created_at: datetime = Field(
         default_factory=utcnow,
         sa_column=Column(
-            DateTime(timezone=True), server_default=text("now()"), nullable=False
+            DateTime(timezone=True),
+            server_default=text("now()"),
+            nullable=False,
         ),
     )
 
@@ -556,14 +592,15 @@ class AnalyticsApAnomaly(SQLModel, table=True):
     __tablename__ = "analytics_ap_anomaly"
 
     id: int | None = Field(
-        default=None, sa_column=Column(BigInteger, primary_key=True, autoincrement=True)
+        default=None,
+        sa_column=Column(BigInteger, primary_key=True, autoincrement=True),
     )
 
     nas_id: int = Field(
-        sa_column=Column(Integer, ForeignKey("nas.id"), nullable=False, index=True)
+        sa_column=Column(Integer, ForeignKey("nas.id"), nullable=False, index=True),
     )
     timestamp_hour: datetime = Field(
-        sa_column=Column(DateTime(timezone=True), nullable=False)
+        sa_column=Column(DateTime(timezone=True), nullable=False),
     )
 
     anomaly_score: float = Field(nullable=False, ge=0.0, le=1.0)
@@ -583,7 +620,9 @@ class AnalyticsApAnomaly(SQLModel, table=True):
     created_at: datetime = Field(
         default_factory=utcnow,
         sa_column=Column(
-            DateTime(timezone=True), server_default=text("now()"), nullable=False
+            DateTime(timezone=True),
+            server_default=text("now()"),
+            nullable=False,
         ),
     )
 
@@ -599,10 +638,10 @@ class AnalyticsApScore(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
 
     nas_id: int = Field(
-        sa_column=Column(Integer, ForeignKey("nas.id"), nullable=False, index=True)
+        sa_column=Column(Integer, ForeignKey("nas.id"), nullable=False, index=True),
     )
     score_date: datetime = Field(
-        sa_column=Column(DateTime(timezone=True), nullable=False)
+        sa_column=Column(DateTime(timezone=True), nullable=False),
     )
 
     health_score: float = Field(ge=0.0, le=100.0, nullable=False)
@@ -622,7 +661,9 @@ class AnalyticsApScore(SQLModel, table=True):
     created_at: datetime = Field(
         default_factory=utcnow,
         sa_column=Column(
-            DateTime(timezone=True), server_default=text("now()"), nullable=False
+            DateTime(timezone=True),
+            server_default=text("now()"),
+            nullable=False,
         ),
     )
 
@@ -666,12 +707,14 @@ class AnalyticsUserProfile(SQLModel, table=True):
     )
 
     profiled_at: datetime = Field(
-        sa_column=Column(DateTime(timezone=True), nullable=False)
+        sa_column=Column(DateTime(timezone=True), nullable=False),
     )
     created_at: datetime = Field(
         default_factory=utcnow,
         sa_column=Column(
-            DateTime(timezone=True), server_default=text("now()"), nullable=False
+            DateTime(timezone=True),
+            server_default=text("now()"),
+            nullable=False,
         ),
     )
 
@@ -688,7 +731,8 @@ class AnalyticsDeviceBehavior(SQLModel, table=True):
     )
 
     id: int | None = Field(
-        default=None, sa_column=Column(BigInteger, primary_key=True, autoincrement=True)
+        default=None,
+        sa_column=Column(BigInteger, primary_key=True, autoincrement=True),
     )
 
     mac_address: str = Field(max_length=17, nullable=False, index=True)
@@ -731,7 +775,8 @@ class AnalyticsAuthFailures(SQLModel, table=True):
     )
 
     id: int | None = Field(
-        default=None, sa_column=Column(BigInteger, primary_key=True, autoincrement=True)
+        default=None,
+        sa_column=Column(BigInteger, primary_key=True, autoincrement=True),
     )
 
     username: str | None = Field(default=None, max_length=64, index=True)
@@ -742,10 +787,10 @@ class AnalyticsAuthFailures(SQLModel, table=True):
     )
 
     window_start: datetime = Field(
-        sa_column=Column(DateTime(timezone=True), nullable=False)
+        sa_column=Column(DateTime(timezone=True), nullable=False),
     )
     window_end: datetime = Field(
-        sa_column=Column(DateTime(timezone=True), nullable=False)
+        sa_column=Column(DateTime(timezone=True), nullable=False),
     )
 
     failure_count: int = Field(nullable=False)
@@ -756,7 +801,9 @@ class AnalyticsAuthFailures(SQLModel, table=True):
     created_at: datetime = Field(
         default_factory=utcnow,
         sa_column=Column(
-            DateTime(timezone=True), server_default=text("now()"), nullable=False
+            DateTime(timezone=True),
+            server_default=text("now()"),
+            nullable=False,
         ),
     )
 
@@ -774,7 +821,8 @@ class AnalyticsSecurityAlerts(SQLModel, table=True):
     )
 
     id: int | None = Field(
-        default=None, sa_column=Column(BigInteger, primary_key=True, autoincrement=True)
+        default=None,
+        sa_column=Column(BigInteger, primary_key=True, autoincrement=True),
     )
 
     alert_type: str = Field(max_length=64, nullable=False, index=True)
@@ -792,13 +840,16 @@ class AnalyticsSecurityAlerts(SQLModel, table=True):
     is_acknowledged: bool = Field(default=False, index=True)
     acknowledged_by: str | None = Field(default=None, max_length=64)
     acknowledged_at: datetime | None = Field(
-        default=None, sa_column=Column(DateTime(timezone=True))
+        default=None,
+        sa_column=Column(DateTime(timezone=True)),
     )
 
     created_at: datetime = Field(
         default_factory=utcnow,
         sa_column=Column(
-            DateTime(timezone=True), server_default=text("now()"), nullable=False
+            DateTime(timezone=True),
+            server_default=text("now()"),
+            nullable=False,
         ),
     )
 
@@ -812,14 +863,15 @@ class AnalyticsSuspiciousTraffic(SQLModel, table=True):
     __tablename__ = "analytics_suspicious_traffic"
 
     id: int | None = Field(
-        default=None, sa_column=Column(BigInteger, primary_key=True, autoincrement=True)
+        default=None,
+        sa_column=Column(BigInteger, primary_key=True, autoincrement=True),
     )
 
     username: str | None = Field(default=None, max_length=64, index=True)
     source_ip: str = Field(max_length=45, nullable=False, index=True)
 
     detection_time: datetime = Field(
-        sa_column=Column(DateTime(timezone=True), nullable=False)
+        sa_column=Column(DateTime(timezone=True), nullable=False),
     )
     traffic_type: str = Field(max_length=32, nullable=False)
 
@@ -838,7 +890,9 @@ class AnalyticsSuspiciousTraffic(SQLModel, table=True):
     created_at: datetime = Field(
         default_factory=utcnow,
         sa_column=Column(
-            DateTime(timezone=True), server_default=text("now()"), nullable=False
+            DateTime(timezone=True),
+            server_default=text("now()"),
+            nullable=False,
         ),
     )
 
@@ -860,14 +914,15 @@ class AnalyticsDeviceAvailability(SQLModel, table=True):
     )
 
     id: int | None = Field(
-        default=None, sa_column=Column(BigInteger, primary_key=True, autoincrement=True)
+        default=None,
+        sa_column=Column(BigInteger, primary_key=True, autoincrement=True),
     )
 
     nas_id: int = Field(
-        sa_column=Column(Integer, ForeignKey("nas.id"), nullable=False, index=True)
+        sa_column=Column(Integer, ForeignKey("nas.id"), nullable=False, index=True),
     )
     availability_date: datetime = Field(
-        sa_column=Column(DateTime(timezone=True), nullable=False)
+        sa_column=Column(DateTime(timezone=True), nullable=False),
     )
 
     uptime_minutes: int = Field(default=0, nullable=False)
@@ -881,7 +936,9 @@ class AnalyticsDeviceAvailability(SQLModel, table=True):
     created_at: datetime = Field(
         default_factory=utcnow,
         sa_column=Column(
-            DateTime(timezone=True), server_default=text("now()"), nullable=False
+            DateTime(timezone=True),
+            server_default=text("now()"),
+            nullable=False,
         ),
     )
 
@@ -899,10 +956,10 @@ class AnalyticsSlaMetrics(SQLModel, table=True):
     entity_id: int = Field(nullable=False)
 
     period_start: datetime = Field(
-        sa_column=Column(DateTime(timezone=True), nullable=False)
+        sa_column=Column(DateTime(timezone=True), nullable=False),
     )
     period_end: datetime = Field(
-        sa_column=Column(DateTime(timezone=True), nullable=False)
+        sa_column=Column(DateTime(timezone=True), nullable=False),
     )
 
     uptime_percentage: float = Field(ge=0.0, le=100.0, nullable=False)
@@ -931,13 +988,14 @@ class AnalyticsEventCorrelations(SQLModel, table=True):
     __tablename__ = "analytics_event_correlations"
 
     id: int | None = Field(
-        default=None, sa_column=Column(BigInteger, primary_key=True, autoincrement=True)
+        default=None,
+        sa_column=Column(BigInteger, primary_key=True, autoincrement=True),
     )
 
     source_event_id: int = Field(nullable=False)
     source_event_type: str = Field(max_length=64, nullable=False)
     event_time: datetime = Field(
-        sa_column=Column(DateTime(timezone=True), nullable=False)
+        sa_column=Column(DateTime(timezone=True), nullable=False),
     )
 
     affected_users_count: int = Field(default=0, nullable=False)
@@ -976,7 +1034,7 @@ class AnalyticsCapacityForecast(SQLModel, table=True):
 
     forecast_horizon: ForecastHorizon = Field(nullable=False)
     forecast_date: datetime = Field(
-        sa_column=Column(DateTime(timezone=True), nullable=False)
+        sa_column=Column(DateTime(timezone=True), nullable=False),
     )
 
     predicted_value: float = Field(nullable=False)
@@ -984,7 +1042,8 @@ class AnalyticsCapacityForecast(SQLModel, table=True):
     confidence_upper: float | None = Field(default=None)
 
     threshold_reach_date: datetime | None = Field(
-        default=None, sa_column=Column(DateTime(timezone=True))
+        default=None,
+        sa_column=Column(DateTime(timezone=True)),
     )
     current_utilization: float | None = Field(default=None, ge=0.0, le=100.0)
     recommendation: str | None = Field(default=None, max_length=255)
@@ -993,14 +1052,16 @@ class AnalyticsCapacityForecast(SQLModel, table=True):
         default=None,
         sa_column=Column(Integer, ForeignKey("analytics_model_registry.id")),
     )
-    registry: Optional["AnalyticsModelRegistry"] = Relationship(
-        back_populates="forecasts"
+    registry: Optional["AnalyticsModelRegistry"] = Relationship(  # noqa: UP037 UP045
+        back_populates="forecasts",
     )
 
     created_at: datetime = Field(
         default_factory=utcnow,
         sa_column=Column(
-            DateTime(timezone=True), server_default=text("now()"), nullable=False
+            DateTime(timezone=True),
+            server_default=text("now()"),
+            nullable=False,
         ),
     )
 
@@ -1015,16 +1076,16 @@ class AnalyticsLocationGrowth(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
 
     site_id: int = Field(
-        sa_column=Column(Integer, ForeignKey("sites.id"), nullable=False, index=True)
+        sa_column=Column(Integer, ForeignKey("sites.id"), nullable=False, index=True),
     )
     building_id: int | None = Field(default=None)
     floor: int | None = Field(default=None)
 
     period_start: datetime = Field(
-        sa_column=Column(DateTime(timezone=True), nullable=False)
+        sa_column=Column(DateTime(timezone=True), nullable=False),
     )
     period_end: datetime = Field(
-        sa_column=Column(DateTime(timezone=True), nullable=False)
+        sa_column=Column(DateTime(timezone=True), nullable=False),
     )
 
     client_growth_rate: float = Field(default=0.0, nullable=False)
@@ -1057,7 +1118,7 @@ class AnalyticsConfigImpact(SQLModel, table=True):
     config_type: str = Field(max_length=64, nullable=False)
     config_target: str = Field(max_length=128, nullable=False)
     change_timestamp: datetime = Field(
-        sa_column=Column(DateTime(timezone=True), nullable=False)
+        sa_column=Column(DateTime(timezone=True), nullable=False),
     )
 
     before_metrics: dict[str, Any] = Field(
@@ -1090,15 +1151,18 @@ class AnalyticsUxScore(SQLModel, table=True):
     )
 
     id: int | None = Field(
-        default=None, sa_column=Column(BigInteger, primary_key=True, autoincrement=True)
+        default=None,
+        sa_column=Column(BigInteger, primary_key=True, autoincrement=True),
     )
 
     entity_type: str = Field(
-        max_length=32, nullable=False, description="user, ap, site"
+        max_length=32,
+        nullable=False,
+        description="user, ap, site",
     )
     entity_id: str = Field(max_length=128, nullable=False)
     score_date: datetime = Field(
-        sa_column=Column(DateTime(timezone=True), nullable=False)
+        sa_column=Column(DateTime(timezone=True), nullable=False),
     )
 
     ux_score: float = Field(ge=0.0, le=100.0, nullable=False)
@@ -1119,6 +1183,8 @@ class AnalyticsUxScore(SQLModel, table=True):
     created_at: datetime = Field(
         default_factory=utcnow,
         sa_column=Column(
-            DateTime(timezone=True), server_default=text("now()"), nullable=False
+            DateTime(timezone=True),
+            server_default=text("now()"),
+            nullable=False,
         ),
     )

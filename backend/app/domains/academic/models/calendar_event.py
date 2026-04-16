@@ -1,11 +1,11 @@
 import uuid
 from datetime import date
-from enum import Enum
+from enum import StrEnum
 
 from sqlmodel import Field, SQLModel
 
 
-class EventType(str, Enum):
+class EventType(StrEnum):
     HOLIDAY = "holiday"
     EXAM = "exam"
     BREAK = "break"

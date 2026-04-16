@@ -10,16 +10,14 @@ Connects Policy Engine with other CNIAP domains:
 Zero Trust Principle: Continuous context evaluation.
 """
 
-from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
 from structlog import get_logger
 
 if TYPE_CHECKING:
-    pass
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger("policy.domain_integration")
 
@@ -150,11 +148,11 @@ class AnalyticsIntegration:
         """Convert numeric risk score to level."""
         if score >= 0.8:
             return "critical"
-        elif score >= 0.6:
+        if score >= 0.6:
             return "high"
-        elif score >= 0.4:
+        if score >= 0.4:
             return "medium"
-        elif score >= 0.2:
+        if score >= 0.2:
             return "low"
         return "minimal"
 

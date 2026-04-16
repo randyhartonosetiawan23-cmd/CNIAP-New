@@ -29,6 +29,7 @@ class MFADisableRequest(BaseModel):
 
 class MFARecoveryCodesResponse(BaseModel):
     recovery_codes: list[str] = Field(
-        ..., description="List of plaintext recovery codes. Shown ONLY ONCE."
+        ...,
+        description="List of plaintext recovery codes. Shown ONLY ONCE.",
     )
     message: str = "Please save these codes safely. They will not be shown again."

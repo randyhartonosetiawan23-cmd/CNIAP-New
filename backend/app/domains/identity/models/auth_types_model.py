@@ -1,25 +1,28 @@
+# [CRITICAL] Do NOT use '' here.
 """
-Authentication Types - Campus NMS vNext
+Authentication Types - CNIAP Enterprise v2.3.0
 Standard: Zero Trust RBAC (Granular Permissions).
 Enhanced: OWASP ASVS V4 Compliance + Audit Trail.
 """
 
-# [CRITICAL] Do NOT use 'from __future__ import annotations' here.
 # We explicitly use typing classes to ensure maximum compatibility with
 # SQLModel/Pydantic serialization without future annotations.
 
-from collections.abc import Iterable, Mapping, Sequence
-from enum import Enum
+from enum import StrEnum
+from typing import TYPE_CHECKING
 
 from structlog import get_logger
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Mapping, Sequence
 
 # Logger untuk tracking anomali permission
 logger = get_logger(__name__)
 
 
-class Permission(str, Enum):
+class Permission(StrEnum):
     """
-    Daftar izin atomik (granular permissions) untuk Campus NMS.
+    Daftar izin atomik (granular permissions) untuk CNIAP Enterprise.
 
     Prinsip Desain (Zero Trust):
     - **Explicit Trust**: Hanya string yang terdaftar di sini yang valid.
@@ -395,21 +398,19 @@ def permissions_to_codes(perms: Iterable[Permission]) -> list[str]:
 
 def is_critical_permission(permission: Permission | str) -> bool:
     """Cek apakah permission termasuk kategori berbahaya."""
-    if isinstance(permission, str):
+    if isinstance(permission, str) and permission not in PERMISSION_BY_VALUE:
+        # If it's a raw string not in our Enum, it could be an unknown code
+        # But if it IS an Enum object, it will be in CRITICAL_PERMISSIONS if we check directly
         perm_obj = PERMISSION_BY_VALUE.get(permission)
-        if perm_obj is None:
-            return False
-        return perm_obj in CRITICAL_PERMISSIONS
+        return perm_obj in CRITICAL_PERMISSIONS if perm_obj else False
     return permission in CRITICAL_PERMISSIONS
 
 
 def is_read_only_permission(permission: Permission | str) -> bool:
     """Check if permission is read-only."""
-    if isinstance(permission, str):
+    if isinstance(permission, str) and permission not in PERMISSION_BY_VALUE:
         perm_obj = PERMISSION_BY_VALUE.get(permission)
-        if perm_obj is None:
-            return False
-        return perm_obj in READ_ONLY_PERMISSIONS
+        return perm_obj in READ_ONLY_PERMISSIONS if perm_obj else False
     return permission in READ_ONLY_PERMISSIONS
 
 

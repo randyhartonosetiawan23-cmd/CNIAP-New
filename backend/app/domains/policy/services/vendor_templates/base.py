@@ -8,12 +8,11 @@ Security:
 - OWASP ASVS V5.3: Command injection prevention
 """
 
-from __future__ import annotations
 
 import ipaddress
 import re
 from abc import ABC, abstractmethod
-from enum import Enum
+from enum import StrEnum
 from typing import TYPE_CHECKING, Any
 
 from structlog import get_logger
@@ -24,7 +23,7 @@ if TYPE_CHECKING:
 logger = get_logger("policy.vendor_template")
 
 
-class VendorType(str, Enum):
+class VendorType(StrEnum):
     """Supported network device vendors."""
 
     CISCO_IOS = "cisco_ios"
@@ -69,11 +68,12 @@ class ACLTemplateBase(ABC):
         Returns:
             List of CLI commands to execute in order
         """
-        pass
 
     @abstractmethod
     def generate_remove_acl(
-        self, policy_id: int, acl_name: str | None = None
+        self,
+        policy_id: int,
+        acl_name: str | None = None,
     ) -> list[str]:
         """
         Generate commands to remove a policy.
@@ -85,7 +85,6 @@ class ACLTemplateBase(ABC):
         Returns:
             List of CLI commands to remove the ACL
         """
-        pass
 
     def sanitize_acl_name(self, name: str, policy_id: int) -> str:
         """

@@ -1,9 +1,12 @@
-from typing import Any
 from uuid import UUID
+from typing import TYPE_CHECKING, Any
 
-from fastapi import APIRouter, Depends, HTTPException
+import structlog
+from fastapi import APIRouter, Depends, HTTPException, status
 
 from app.api import deps
+
+logger = structlog.get_logger("app.api.organization")
 from app.domains.academic.schemas.organization_schema import (
     DepartmentCreate,
     DepartmentRead,
@@ -25,6 +28,7 @@ router = APIRouter()
 @router.get("/faculties", response_model=list[FacultyRead])
 async def list_faculties(
     session: deps.SessionDep,
+    current_user: deps.CurrentUserDep,
     skip: int = 0,
     limit: int = 100,
 ) -> Any:
@@ -32,7 +36,7 @@ async def list_faculties(
     try:
         return await faculty_service.get_multi(session, skip=skip, limit=limit)
     except Exception:
-        # [SECURITY] Return empty list instead of 500 error
+        logger.exception("org.faculties.list.error")
         return []
 
 
@@ -40,6 +44,7 @@ async def list_faculties(
     "/faculties",
     response_model=FacultyRead,
     dependencies=[Depends(deps.PermissionChecker(Permission.IAM_WRITE))],
+    status_code=status.HTTP_201_CREATED,
 )
 async def create_faculty(
     *,
@@ -54,6 +59,7 @@ async def create_faculty(
 async def get_faculty(
     *,
     session: deps.SessionDep,
+    current_user: deps.CurrentUserDep,
     faculty_id: UUID,
 ) -> Any:
     """Get faculty by ID."""
@@ -69,6 +75,7 @@ async def get_faculty(
 @router.get("/departments", response_model=list[DepartmentRead])
 async def list_departments(
     session: deps.SessionDep,
+    current_user: deps.CurrentUserDep,
     skip: int = 0,
     limit: int = 100,
     faculty_id: UUID | None = None,
@@ -79,7 +86,10 @@ async def list_departments(
             return await department_service.get_by_faculty(session, faculty_id)
         return await department_service.get_multi(session, skip=skip, limit=limit)
     except Exception:
-        # [SECURITY] Return empty list instead of 500 error
+        logger.exception(
+            "org.departments.list.error",
+            faculty_id=str(faculty_id) if faculty_id else None,
+        )
         return []
 
 
@@ -87,6 +97,7 @@ async def list_departments(
     "/departments",
     response_model=DepartmentRead,
     dependencies=[Depends(deps.PermissionChecker(Permission.IAM_WRITE))],
+    status_code=status.HTTP_201_CREATED,
 )
 async def create_department(
     *,

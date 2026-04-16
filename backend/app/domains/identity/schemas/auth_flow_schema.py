@@ -1,13 +1,13 @@
+from datetime import datetime
 """
-[SECURITY] Authentication Flow Schemas - Campus NMS vNext
+[SECURITY] Authentication Flow Schemas - CNIAP Enterprise v2.3.0
 [OWASP ASVS V2] Authentication Verification Requirements
 [ZERO-TRUST] Device fingerprinting and session binding
 """
 
-from __future__ import annotations
 
 import re
-from datetime import datetime
+from typing import TYPE_CHECKING
 
 from pydantic import (
     BaseModel,
@@ -17,7 +17,8 @@ from pydantic import (
     field_validator,
 )
 
-from app.domains.identity.schemas.user_schema import UserWithPermissions
+
+    from app.domains.identity.schemas.user_schema import UserWithPermissions
 
 # ==============================================================================
 # LOGIN REQUEST SCHEMAS
@@ -261,10 +262,13 @@ class PasswordChangeRequest(BaseModel):
     """[SECURITY] Password change request - uses request body, NOT query params."""
 
     current_password: SecretStr = Field(
-        ..., description="Current password for verification"
+        ...,
+        description="Current password for verification",
     )
     new_password: SecretStr = Field(
-        ..., min_length=12, description="New password (min 12 chars)"
+        ...,
+        min_length=12,
+        description="New password (min 12 chars)",
     )
 
     @field_validator("new_password")
@@ -273,13 +277,17 @@ class PasswordChangeRequest(BaseModel):
         """[OWASP ASVS V2.1.7] Enforce password complexity."""
         password = v.get_secret_value()
         if not re.search(r"[A-Z]", password):
-            raise ValueError("Password must contain at least one uppercase letter.")
+            msg = "Password must contain at least one uppercase letter."
+            raise ValueError(msg)
         if not re.search(r"[a-z]", password):
-            raise ValueError("Password must contain at least one lowercase letter.")
+            msg = "Password must contain at least one lowercase letter."
+            raise ValueError(msg)
         if not re.search(r"\d", password):
-            raise ValueError("Password must contain at least one digit.")
+            msg = "Password must contain at least one digit."
+            raise ValueError(msg)
         if not re.search(r"[!@#$%^&*(),.?\":{}|<>]", password):
-            raise ValueError("Password must contain at least one special character.")
+            msg = "Password must contain at least one special character."
+            raise ValueError(msg)
         return v
 
 
@@ -289,7 +297,9 @@ class PasswordResetExpiredRequest(BaseModel):
     username: str = Field(..., description="Username or email")
     current_password: SecretStr = Field(..., description="Current (expired) password")
     new_password: SecretStr = Field(
-        ..., min_length=12, description="New password (min 12 chars)"
+        ...,
+        min_length=12,
+        description="New password (min 12 chars)",
     )
 
     @field_validator("new_password")
@@ -298,11 +308,15 @@ class PasswordResetExpiredRequest(BaseModel):
         """[OWASP ASVS V2.1.7] Enforce password complexity."""
         password = v.get_secret_value()
         if not re.search(r"[A-Z]", password):
-            raise ValueError("Password must contain at least one uppercase letter.")
+            msg = "Password must contain at least one uppercase letter."
+            raise ValueError(msg)
         if not re.search(r"[a-z]", password):
-            raise ValueError("Password must contain at least one lowercase letter.")
+            msg = "Password must contain at least one lowercase letter."
+            raise ValueError(msg)
         if not re.search(r"\d", password):
-            raise ValueError("Password must contain at least one digit.")
+            msg = "Password must contain at least one digit."
+            raise ValueError(msg)
         if not re.search(r"[!@#$%^&*(),.?\":{}|<>]", password):
-            raise ValueError("Password must contain at least one special character.")
+            msg = "Password must contain at least one special character."
+            raise ValueError(msg)
         return v

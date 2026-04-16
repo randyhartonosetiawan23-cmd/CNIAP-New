@@ -1,11 +1,12 @@
-from __future__ import annotations
-
 from datetime import datetime
+
+from typing import TYPE_CHECKING
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.domains.radius.models import TrackingMode
 from app.domains.radius.schemas.radius_common import RadiusAttribute
+
 
 # ============================================================================
 # PROFILE ATTRIBUTE SCHEMA
@@ -17,8 +18,6 @@ class RadiusProfileAttributeSchema(RadiusAttribute):
     Schema untuk atribut dalam Profile/Group.
     Mewarisi validasi ketat dari RadiusAttribute (Common).
     """
-
-    pass
 
 
 # ============================================================================
@@ -64,12 +63,15 @@ class RadiusProfileBase(BaseModel):
 
     # [ACCESS CONTROL]
     simultaneous_use: int | None = Field(default=None, ge=1)
+    session_timeout: int | None = Field(default=None, ge=1)
     schedule_days: list[str] | None = None
     schedule_start_time: str | None = Field(
-        default=None, pattern=r"^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$"
+        default=None,
+        pattern=r"^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$",
     )
     schedule_end_time: str | None = Field(
-        default=None, pattern=r"^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$"
+        default=None,
+        pattern=r"^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$",
     )
 
     @field_validator("name")
@@ -86,8 +88,6 @@ class RadiusProfileBase(BaseModel):
 class RadiusProfileCreate(RadiusProfileBase):
     """Payload create profile."""
 
-    pass
-
 
 class RadiusProfileUpdate(BaseModel):
     """Payload update profile (Partial)."""
@@ -95,7 +95,10 @@ class RadiusProfileUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
     name: str | None = Field(
-        default=None, min_length=2, max_length=64, pattern=r"^[A-Za-z0-9_.\-]+$"
+        default=None,
+        min_length=2,
+        max_length=64,
+        pattern=r"^[A-Za-z0-9_.\-]+$",
     )
     description: str | None = Field(default=None, max_length=200)
     tracking_mode: TrackingMode | None = None
@@ -107,6 +110,7 @@ class RadiusProfileUpdate(BaseModel):
     bandwidth_profile_id: int | None = None
 
     simultaneous_use: int | None = None
+    session_timeout: int | None = None
     schedule_days: list[str] | None = None
     schedule_start_time: str | None = None
     schedule_end_time: str | None = None

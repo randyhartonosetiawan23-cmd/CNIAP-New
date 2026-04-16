@@ -14,8 +14,8 @@ func TestAddMessageAuthenticator(t *testing.T) {
 	packet := radius.New(radius.CodeDisconnectRequest, []byte("secret"))
 
 	// Add format attributes
-	rfc2865.UserName_Add(packet, []byte("user"))
-	rfc2865.NASIPAddress_Add(packet, []byte{192, 168, 1, 1})
+	_ = rfc2865.UserName_Add(packet, []byte("user"))
+	_ = rfc2865.NASIPAddress_Add(packet, []byte{192, 168, 1, 1})
 
 	// Calculate and add HMAC
 	if err := client.AddMessageAuthenticator(packet, secret); err != nil {

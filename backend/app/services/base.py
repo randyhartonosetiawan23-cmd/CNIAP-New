@@ -1,16 +1,18 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
-from typing import Any, TypeVar
+from typing import TYPE_CHECKING, Any, TypeVar
 
 from fastapi.encoders import jsonable_encoder
 from pydantic import BaseModel
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql import func
-from sqlalchemy.sql.expression import Select
 from sqlmodel import SQLModel, select
 from structlog import get_logger
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
+    from sqlalchemy.sql.expression import Select
 
 # Generic Type Variables
 ModelType = TypeVar("ModelType", bound=SQLModel)
@@ -92,7 +94,7 @@ class CRUDBase[
 
         # [SECURE SDLC] Default hide soft-deleted items
         if filter_soft_deleted and hasattr(self.model, "is_deleted"):
-            stmt_base = stmt_base.where(not self.model.is_deleted)
+            stmt_base = stmt_base.where(self.model.is_deleted.is_(False))
 
         # 1. Query Total (Count Optimized)
         stmt_count = select(func.count()).select_from(stmt_base.subquery())
@@ -124,7 +126,13 @@ class CRUDBase[
         - Commit & refresh otomatis.
         - Menangani IntegrityError dan menulis log dengan structlog.
         """
-        obj_in_data = jsonable_encoder(obj_in)
+        obj_in_data = obj_in if isinstance(obj_in, dict) else obj_in.model_dump()
+
+        # [SECURITY] Handle SecretStr and other pydantic objects for SQLAlchemy
+        for field, value in obj_in_data.items():
+            if hasattr(value, "get_secret_value"):
+                obj_in_data[field] = value.get_secret_value()
+
         db_obj = self.model(**obj_in_data)  # type: ignore[call-arg]
 
         # [AUDIT TRAIL] Inject creator username jika ada kolom created_by
@@ -145,8 +153,9 @@ class CRUDBase[
                 error=str(e.orig),
             )
             # Bungkus pesan agar tidak terlalu bocor ke client
+            msg = "Constraint violation (duplicate key / referensi tidak valid)."
             raise ValueError(
-                "Constraint violation (duplicate key / referensi tidak valid)."
+                msg,
             ) from e
         except Exception as e:  # pragma: no cover - generic safety net
             await session.rollback()
@@ -190,6 +199,11 @@ class CRUDBase[
             if field not in obj_data:
                 # Field tak dikenal di model → lewati
                 continue
+
+            # [SECURITY] Handle SecretStr and other pydantic objects for SQLAlchemy
+            if hasattr(value, "get_secret_value"):
+                value = value.get_secret_value()  # noqa: PLW2901
+
             setattr(db_obj, field, value)
 
         # Audit ringan: updated_at & updated_by (kalau ada di model)
@@ -212,7 +226,8 @@ class CRUDBase[
                 model=getattr(self.model, "__tablename__", self.model.__name__),
                 error=str(e.orig),
             )
-            raise ValueError("Constraint violation saat update data.") from e
+            msg = "Constraint violation saat update data."
+            raise ValueError(msg) from e
         except Exception as e:  # pragma: no cover
             await session.rollback()
             logger.exception(
@@ -227,7 +242,11 @@ class CRUDBase[
     # ------------------------------------------------------------------
 
     async def remove(
-        self, session: AsyncSession, *, id: Any, hard_delete: bool = False
+        self,
+        session: AsyncSession,
+        *,
+        id: Any,
+        hard_delete: bool = False,
     ) -> ModelType | None:
         """
         Delete record.
@@ -263,8 +282,9 @@ class CRUDBase[
                 model=getattr(self.model, "__tablename__", self.model.__name__),
                 error=str(e.orig),
             )
+            msg = "Tidak bisa menghapus data karena masih direferensikan (constraint)."
             raise ValueError(
-                "Tidak bisa menghapus data karena masih direferensikan (constraint)."
+                msg,
             ) from e
         except Exception as e:  # pragma: no cover
             await session.rollback()

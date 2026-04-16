@@ -1,10 +1,10 @@
+# [CRITICAL] Do NOT use '' here.
 """
 User Identity Models - Campus NMS vNext.
 
 Standard: OWASP ASVS V2 (Authentication) + V4 (Access Control).
 """
 
-# [CRITICAL] Do NOT use 'from __future__ import annotations' here.
 # Use explicit typing.Optional, typing.List, typing.Dict for compatibility.
 
 import uuid

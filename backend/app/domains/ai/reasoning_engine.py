@@ -1,14 +1,17 @@
+from datetime import datetime
 """
 AI Reasoning Engine (Operational Intelligence Layer)
 Purpose: Correlate disparate signals (Zabbix, Radius, Logs) to form actionable hypotheses.
 """
 
-from datetime import datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel
 
-from app.domains.analytics.ml.anomaly_service import anomaly_service
+from app.domains.ai.services.anomaly_service import (
+    ai_anomaly_service as anomaly_service,
+)
+
 
 # Risk Thresholds
 HIGH_RISK_THRESHOLD = 0.7
@@ -73,7 +76,7 @@ class ReasoningEngine:
                             recommended_action="Check AP uplink and RF interference.",
                             contributing_signals=[ap, *matches],
                             risk_level="medium",
-                        )
+                        ),
                     )
 
         # 2. Switch Down Root Cause
@@ -87,13 +90,15 @@ class ReasoningEngine:
                     recommended_action="Verify upstream switch status via Console.",
                     contributing_signals=down_signals,
                     risk_level="high",
-                )
+                ),
             )
 
         return hypotheses
 
     def analyze_with_ml(
-        self, signals: list[Signal], usage_data: list[dict[str, Any]]
+        self,
+        signals: list[Signal],
+        usage_data: list[dict[str, Any]],
     ) -> list[Hypothesis]:
         """
         Phase 2: Hybrid Analysis.
@@ -107,7 +112,8 @@ class ReasoningEngine:
             return hypotheses
 
         anomalies = anomaly_service.detect_anomalies(
-            usage_data, features=["bytes_total", "duration_seconds", "packets_total"]
+            usage_data,
+            features=["bytes_total", "duration_seconds", "packets_total"],
         )
 
         for anomaly in anomalies:

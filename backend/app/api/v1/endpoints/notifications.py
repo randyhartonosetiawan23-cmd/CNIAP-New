@@ -1,15 +1,18 @@
+from app.api.deps import CurrentUserDep, SessionDep
+import uuid
 """
 Notifications API Endpoint
 """
 
-import uuid
-from typing import Annotated, Any, ClassVar
+from typing import TYPE_CHECKING, Annotated, Any
 
 from fastapi import APIRouter, HTTPException, Query, status
 from pydantic import BaseModel
 
-from app.api.deps import CurrentUserDep, SessionDep
 from app.domains.observability.services.notification_service import notification_service
+
+
+    
 
 router = APIRouter()
 
@@ -23,10 +26,7 @@ class NotificationResponse(BaseModel):
     read: bool
     link: str | None = None
 
-    # Custom config to serialize datetime/uuid if needed,
-    # but FastAPI/Pydantic usually handles it.
-    class Config:
-        json_encoders: ClassVar[dict] = {uuid.UUID: str}
+    # Pydantic v2 handles UUID serialization automatically
 
 
 class NotificationList(BaseModel):
@@ -43,7 +43,9 @@ async def get_notifications(
     Get recent notifications for the current user.
     """
     notifications = await notification_service.get_recent_notifications(
-        session, user_id=current_user.id, limit=limit
+        session,
+        user_id=current_user.id,
+        limit=limit,
     )
     return {"data": notifications}
 
@@ -56,11 +58,14 @@ async def mark_notification_read(
 ) -> Any:
     """Mark a specific notification as read."""
     success = await notification_service.mark_as_read(
-        session, notification_id=notification_id, user_id=current_user.id
+        session,
+        notification_id=notification_id,
+        user_id=current_user.id,
     )
     if not success:
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Notification not found"
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Notification not found",
         )
     return {"success": True}
 
@@ -72,7 +77,8 @@ async def mark_all_read(
 ) -> Any:
     """Mark all notifications as read."""
     count = await notification_service.mark_all_as_read(
-        session, user_id=current_user.id
+        session,
+        user_id=current_user.id,
     )
     return {"success": True, "count": count}
 

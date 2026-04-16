@@ -10,10 +10,9 @@ Responsibilities:
 - Cache real-time stats in Redis for dashboard widgets
 """
 
-from __future__ import annotations
 
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from structlog import get_logger
 
@@ -25,9 +24,6 @@ from app.common.schemas.messages_schema import (
 from app.core.cache import cache
 from app.core.messaging import send_to_rust_engine
 from app.domains.analytics.services.enrichment_service import enrichment_service
-
-if TYPE_CHECKING:
-    pass
 
 logger = get_logger("app.services.flow")
 

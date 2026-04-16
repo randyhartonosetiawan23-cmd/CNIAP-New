@@ -98,7 +98,7 @@ func TestMessageEnvelope_Parse(t *testing.T) {
 		"source": "backend",
 		"destination": "go_engine",
 		"message_type": "coa.disconnect",
-		"timestamp": "2025-12-21T17:00:00Z",
+		"timestamp": "2026-12-21T17:00:00Z",
 		"payload": {"username": "testuser", "nas_ip": "192.168.1.1"},
 		"correlation_id": "corr-001"
 	}`)
@@ -228,7 +228,7 @@ func TestPayload_SNMPPoll(t *testing.T) {
 
 	data := []byte(`{
 		"target": "192.168.1.1",
-		"community": "public",
+		"community": "cniap_dev_2026",
 		"oids": [".1.3.6.1.2.1.1.1.0", ".1.3.6.1.2.1.1.3.0"]
 	}`)
 

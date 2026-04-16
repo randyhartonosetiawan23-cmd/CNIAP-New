@@ -1,0 +1,111 @@
+# ==============================================================================
+# Traefik v3 Static Configuration — CNIAP Enterprise
+# Best-practice production setup:
+#   - HTTP → HTTPS redirect (80 → 443)
+#   - TLS via Let's Encrypt ACME (ALPN-01 challenge)
+#   - Docker provider (label-driven routing)
+#   - File provider (dynamic middleware in ./dynamic/)
+#   - Structured JSON access log + truncated error log
+#   - Prometheus metrics endpoint (localhost only)
+#   - Ping healthcheck endpoint
+# ==============================================================================
+
+# ---------------------------------------------------------------
+# API / Dashboard  (disabled in prod; restricted in staging)
+# ---------------------------------------------------------------
+api:
+  dashboard: false          # Never expose Traefik dashboard in prod
+  insecure: false
+
+# ---------------------------------------------------------------
+# Entry Points
+# ---------------------------------------------------------------
+entryPoints:
+  # -- Plain HTTP: only used to redirect everything to HTTPS
+  web:
+    address: ":80"
+    http:
+      redirections:
+        entryPoint:
+          to: websecure
+          scheme: https
+          permanent: true   # 301 → SEO-safe
+
+  # -- HTTPS: primary entrypoint
+  websecure:
+    address: ":443"
+    http:
+      tls:
+        certResolver: letsencrypt
+        domains:
+          - main: "campus-nms.politala.ac.id"
+            sans:
+              - "api.campus-nms.politala.ac.id"
+      middlewares:
+        - security-headers@file          # Applied globally to all HTTPS routes
+    http3:
+      advertisedPort: 443               # HTTP/3 (QUIC) support
+
+  # -- Internal metrics (never exposed to public)
+  metrics:
+    address: ":8899"
+
+# ---------------------------------------------------------------
+# Providers
+# ---------------------------------------------------------------
+providers:
+  # Docker: read labels from running containers
+  docker:
+    endpoint: "unix:///var/run/docker.sock"
+    network: nms_network_prod           # Only route containers on this network
+    exposedByDefault: false             # [SECURITY] Explicit opt-in per container
+    watch: true                         # Hot-reload on container events
+
+  # File: dynamic config (middlewares, manual routes, TLS options)
+  file:
+    directory: /etc/traefik/dynamic     # Mounted volume
+    watch: true
+
+# ---------------------------------------------------------------
+# Certificate Resolvers — Let's Encrypt
+# ---------------------------------------------------------------
+certificatesResolvers:
+  letsencrypt:
+    acme:
+      email: "admin@politala.ac.id"
+      storage: /data/acme.json          # Persistent volume — never commit this
+      # TLS-ALPN-01: works without opening port 80, only needs 443
+      tlsChallenge: {}
+
+# ---------------------------------------------------------------
+# Logs
+# ---------------------------------------------------------------
+log:
+  level: "WARN"                         # INFO in staging, WARN in prod
+  format: json
+
+accessLog:
+  format: json
+  bufferingSize: 100
+  fields:
+    headers:
+      defaultMode: drop                 # [PRIVACY] Drop all headers by default
+      names:
+        User-Agent: keep
+        X-Request-Id: keep
+
+# ---------------------------------------------------------------
+# Metrics — Prometheus (internal only, scraped by Prometheus sidecar)
+# ---------------------------------------------------------------
+metrics:
+  prometheus:
+    entryPoint: metrics
+    addEntryPointsLabels: true
+    addRoutersLabels: true
+    addServicesLabels: true
+
+# ---------------------------------------------------------------
+# Ping (healthcheck endpoint)
+# ---------------------------------------------------------------
+ping:
+  entryPoint: metrics                   # Reuse internal entrypoint

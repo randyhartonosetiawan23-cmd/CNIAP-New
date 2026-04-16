@@ -1,4 +1,3 @@
-from __future__ import annotations
 
 from typing import Literal
 
@@ -14,7 +13,8 @@ class LoginRequest(BaseModel):
     username: str = Field(..., description="Email or Username")
     password: str = Field(..., description="Plaintext password")
     otp_code: str | None = Field(
-        default=None, description="6-digit TOTP code (if MFA enabled)"
+        default=None,
+        description="6-digit TOTP code (if MFA enabled)",
     )
 
 
@@ -25,7 +25,8 @@ class MFAResponse(BaseModel):
     """
 
     mfa_required: Literal[True] = Field(
-        True, description="Flag indicating 2nd factor needed"
+        True,
+        description="Flag indicating 2nd factor needed",
     )
     mfa_type: str = Field("totp", description="Type of MFA required (totp, email, etc)")
     session_token: str | None = Field(

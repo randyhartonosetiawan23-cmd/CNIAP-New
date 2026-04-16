@@ -4,7 +4,6 @@ Rust Policy Integration Service.
 [POLICY] Handles communication with Rust Engine for policy offloading.
 """
 
-from __future__ import annotations
 
 import json
 import time
@@ -35,7 +34,8 @@ class RustPolicyService:
 
             ssl_context = get_rabbitmq_ssl_context()
             connection = await connect_robust(
-                settings.rabbitmq_url, ssl_context=ssl_context
+                settings.rabbitmq_url,
+                ssl_context=ssl_context,
             )
             async with connection:
                 channel = await connection.channel()
@@ -61,7 +61,6 @@ class RustPolicyService:
         except Exception as e:
             logger.exception("Failed to sync policies to Rust Engine", error=str(e))
             # Critical error but don't crash main app flow
-            pass
 
     async def check_policy_status(self) -> dict:
         """

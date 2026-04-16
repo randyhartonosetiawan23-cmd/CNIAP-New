@@ -1,5 +1,6 @@
+from typing import TYPE_CHECKING
+
 from sqlalchemy import delete
-from sqlalchemy.ext.asyncio import AsyncSession
 from structlog import get_logger
 
 from app.domains.radius.models.radius_models import (
@@ -9,11 +10,15 @@ from app.domains.radius.models.radius_models import (
     RadiusProfileAttribute,
 )
 from app.domains.radius.schemas.radius_common import RadiusAttributeKind
-from app.domains.radius.schemas.radius_profile import (
-    RadiusProfileCreate,
-    RadiusProfileUpdate,
-)
 from app.domains.radius.services.radius_qos_service import qos_service
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
+
+    from app.domains.radius.schemas.radius_profile import (
+        RadiusProfileCreate,
+        RadiusProfileUpdate,
+    )
 
 logger = get_logger("service.radius.profile")
 
@@ -25,7 +30,9 @@ class RadiusProfileService:
     """
 
     async def _sync_profile_to_radius(
-        self, session: AsyncSession, profile: RadiusProfile
+        self,
+        session: AsyncSession,
+        profile: RadiusProfile,
     ) -> None:
         """
         Sync RadiusProfile -> RadGroupCheck / RadGroupReply.
@@ -35,10 +42,10 @@ class RadiusProfileService:
 
         # 1. Clear existing group attributes
         await session.execute(
-            delete(RadGroupReply).where(RadGroupReply.groupname == profile.name)
+            delete(RadGroupReply).where(RadGroupReply.groupname == profile.name),
         )
         await session.execute(
-            delete(RadGroupCheck).where(RadGroupCheck.groupname == profile.name)
+            delete(RadGroupCheck).where(RadGroupCheck.groupname == profile.name),
         )
 
         # 2. Sync Custom Attributes
@@ -70,7 +77,8 @@ class RadiusProfileService:
                 bandwidth_id=profile.bandwidth_profile_id,
             )
             qos_attrs = await qos_service.resolve_bandwidth_profile(
-                session, profile.bandwidth_profile_id
+                session,
+                profile.bandwidth_profile_id,
             )
 
             for attr_name, op, val in qos_attrs:
@@ -98,7 +106,18 @@ class RadiusProfileService:
             )
             session.add(sess_limit)
 
-        # 4b. Schedule / Login-Time (Check Attribute)
+        # 4b. Session-Timeout (Reply Attribute)
+        if profile.session_timeout:
+            timeout_limit = RadGroupReply(
+                groupname=profile.name,
+                attribute="Session-Timeout",
+                op="=",
+                value=str(profile.session_timeout),
+                comment="NMS Session Timeout",
+            )
+            session.add(timeout_limit)
+
+        # 4c. Schedule / Login-Time (Check Attribute)
         if (
             profile.schedule_days
             and profile.schedule_start_time
@@ -133,7 +152,10 @@ class RadiusProfileService:
         logger.info("radius.profile.sync.success", profile=profile.name)
 
     async def create_profile(
-        self, session: AsyncSession, payload: RadiusProfileCreate, created_by: str
+        self,
+        session: AsyncSession,
+        payload: RadiusProfileCreate,
+        created_by: str,
     ) -> RadiusProfile:
         """Create NMS Profile and sync to RADIUS."""
         db_obj = RadiusProfile(
@@ -142,6 +164,7 @@ class RadiusProfileService:
             tracking_mode=payload.tracking_mode,
             bandwidth_profile_id=payload.bandwidth_profile_id,
             simultaneous_use=payload.simultaneous_use,
+            session_timeout=payload.session_timeout,
             schedule_days=payload.schedule_days,
             schedule_start_time=payload.schedule_start_time,
             schedule_end_time=payload.schedule_end_time,
@@ -203,6 +226,8 @@ class RadiusProfileService:
         # Update Access Control Fields
         if payload.simultaneous_use is not None:
             db_obj.simultaneous_use = payload.simultaneous_use
+        if payload.session_timeout is not None:
+            db_obj.session_timeout = payload.session_timeout
         if payload.schedule_days is not None:
             db_obj.schedule_days = payload.schedule_days
         if payload.schedule_start_time is not None:
@@ -243,7 +268,7 @@ class RadiusProfileService:
             await session.execute(
                 update(RadUserGroup)
                 .where(RadUserGroup.groupname == old_name)
-                .values(groupname=db_obj.name)
+                .values(groupname=db_obj.name),
             )
 
         # Re-Sync

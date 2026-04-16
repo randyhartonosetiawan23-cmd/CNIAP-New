@@ -91,7 +91,8 @@ class DNSTopDomainsHourly(SQLModel, table=True):
     domain: str = Field(sa_column=Column(Text, nullable=False))
 
     category: str | None = Field(
-        default="Uncategorized", sa_column=Column(String(50), nullable=True)
+        default="Uncategorized",
+        sa_column=Column(String(50), nullable=True),
     )
 
     hit_count: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))

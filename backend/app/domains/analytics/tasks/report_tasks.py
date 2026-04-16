@@ -43,7 +43,9 @@ async def generate_daily_report_task() -> None:
             # ideally we save to disk/object storage and email link/attachment.
             # For now, just log success and size.
             logger.info(
-                "report.daily.success", filename=result.filename, size=len(result.data)
+                "report.daily.success",
+                filename=result.filename,
+                size=len(result.data),
             )
 
             # [IMPLEMENTED] Notify via Telegram
@@ -80,7 +82,9 @@ async def generate_weekly_report_task() -> None:
             )
             result = await report_service.generate_report(session, req)
             logger.info(
-                "report.weekly.success", filename=result.filename, size=len(result.data)
+                "report.weekly.success",
+                filename=result.filename,
+                size=len(result.data),
             )
 
             # [IMPLEMENTED] Notify via Telegram
@@ -160,7 +164,8 @@ async def generate_executive_report_task() -> None:
 
             if success:
                 logger.info(
-                    "report.executive.sent", recipients=settings.REPORTING_RECIPIENTS
+                    "report.executive.sent",
+                    recipients=settings.REPORTING_RECIPIENTS,
                 )
             else:
                 logger.error("report.executive.email_failed")

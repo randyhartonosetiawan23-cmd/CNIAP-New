@@ -5,15 +5,16 @@
  * Enterprise user profile with activity overview
  */
 
-import { GlassButton } from "@/components/ui/GlassButton";
-import { GlassCard } from "@/components/ui/GlassCard";
+import { Button } from "@/components/ui/Button";
+import { EnhancedButton } from "@/components/ui/EnhancedButton";
+import { Card } from "@/components/ui/Card";
 import { Modal } from "@/components/ui/Modal";
 import { PageContainer, PageHeader } from "@/components/ui/PageContainer";
 import { HealthBadge, type SystemHealth } from "@/components/ui/SystemHealthIndicator";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@/components/ui/Badge";
 import { useToast } from "@/context/ToastContext";
 import type { RadiusSession, RadiusUser } from "@/types";
-import { apiFetch } from "@/utils/api";
+import { apiFetch } from "@/lib/api-client";
 import {
     AlertTriangle,
     ArrowLeft,
@@ -79,7 +80,7 @@ export default function UserDetailPage() {
             setUser(userData as UserDetail);
 
             // Fetch user sessions
-            const sessData = await apiFetch<{ data: RadiusSession[] }>(`/radius/sessions?username=${username}`);
+            const sessData = await apiFetch<{ data: RadiusSession[] }>(`/radius/sessions/active?username=${username}`);
             setSessions(sessData.data || []);
         } catch (err) {
             console.error("Failed to fetch user detail:", err);
@@ -144,9 +145,9 @@ export default function UserDetailPage() {
                     <User className="w-12 h-12 mx-auto text-muted-foreground mb-4" />
                     <h2 className="text-xl font-bold text-foreground">User Not Found</h2>
                     <p className="text-muted-foreground mt-2">The user &quot;{username}&quot; does not exist.</p>
-                    <GlassButton variant="outline" className="mt-4" onClick={() => router.push("/radius-users")}>
+                    <Button variant="outline" className="mt-4" onClick={() => router.push("/radius-users")}>
                         <ArrowLeft className="w-4 h-4 mr-2" /> Back to Users
-                    </GlassButton>
+                    </Button>
                 </div>
             </PageContainer>
         );
@@ -163,23 +164,23 @@ export default function UserDetailPage() {
                 description={`${username} • ${activeSessions} active session${activeSessions !== 1 ? "s" : ""}`}
                 actions={
                     <div className="flex gap-2">
-                        <GlassButton variant="ghost" size="sm" onClick={() => router.push("/radius-users")}>
+                        <Button variant="ghost" size="sm" onClick={() => router.push("/radius-users")}>
                             <ArrowLeft className="w-4 h-4 mr-2" /> Back
-                        </GlassButton>
-                        <GlassButton variant="ghost" size="sm" onClick={fetchData}>
+                        </Button>
+                        <Button variant="ghost" size="sm" onClick={fetchData}>
                             <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
-                        </GlassButton>
-                        <GlassButton variant="outline" size="sm" onClick={() => setShowDisconnectModal(true)}>
+                        </Button>
+                        <Button variant="outline" size="sm" onClick={() => setShowDisconnectModal(true)}>
                             <Power className="w-4 h-4 mr-2" /> Disconnect All
-                        </GlassButton>
-                        <GlassButton
+                        </Button>
+                        <Button
                             variant="outline"
                             size="sm"
                             className="text-danger border-danger/30 hover:bg-danger/10"
                             onClick={() => setShowDisableModal(true)}
                         >
                             <Shield className="w-4 h-4 mr-2" /> Disable
-                        </GlassButton>
+                        </Button>
                     </div>
                 }
             />
@@ -188,7 +189,7 @@ export default function UserDetailPage() {
                 {/* Left Column - User Profile */}
                 <div className="space-y-6">
                     {/* Profile Card */}
-                    <GlassCard className="p-6">
+                    <Card className="p-6">
                         <div className="flex items-center gap-4 mb-6">
                             <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center">
                                 <User className="w-8 h-8 text-primary" />
@@ -235,10 +236,10 @@ export default function UserDetailPage() {
                                 </div>
                             </div>
                         </div>
-                    </GlassCard>
+                    </Card>
 
                     {/* Stats Card */}
-                    <GlassCard className="p-6">
+                    <Card className="p-6">
                         <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-4">
                             Usage Statistics
                         </h3>
@@ -268,12 +269,12 @@ export default function UserDetailPage() {
                                 <p className="text-[10px] text-muted-foreground uppercase">Uploaded</p>
                             </div>
                         </div>
-                    </GlassCard>
+                    </Card>
                 </div>
 
                 {/* Right Column - Sessions */}
                 <div className="lg:col-span-2">
-                    <GlassCard className="p-6">
+                    <Card className="p-6">
                         <h3 className="text-lg font-semibold text-foreground mb-4">Active Sessions</h3>
                         {sessions.length > 0 ? (
                             <div className="space-y-3">
@@ -312,7 +313,7 @@ export default function UserDetailPage() {
                                 <p>No active sessions for this user</p>
                             </div>
                         )}
-                    </GlassCard>
+                    </Card>
                 </div>
             </div>
 
@@ -336,17 +337,17 @@ export default function UserDetailPage() {
                     </div>
 
                     <div className="flex justify-end gap-3 pt-2">
-                        <GlassButton variant="ghost" onClick={() => setShowDisconnectModal(false)}>
+                        <Button variant="ghost" onClick={() => setShowDisconnectModal(false)}>
                             Cancel
-                        </GlassButton>
-                        <GlassButton
-                            variant="primary"
+                        </Button>
+                        <EnhancedButton
+                            variant="default"
                             className="bg-warning hover:bg-warning/80 text-black"
                             onClick={handleDisconnect}
                             isLoading={actionLoading}
                         >
                             Disconnect All
-                        </GlassButton>
+                        </EnhancedButton>
                     </div>
                 </div>
             </Modal>
@@ -371,17 +372,17 @@ export default function UserDetailPage() {
                     </div>
 
                     <div className="flex justify-end gap-3 pt-2">
-                        <GlassButton variant="ghost" onClick={() => setShowDisableModal(false)}>
+                        <Button variant="ghost" onClick={() => setShowDisableModal(false)}>
                             Cancel
-                        </GlassButton>
-                        <GlassButton
-                            variant="primary"
+                        </Button>
+                        <EnhancedButton
+                            variant="default"
                             className="bg-danger hover:bg-danger/80 text-white border-danger/50"
                             onClick={handleDisableUser}
                             isLoading={actionLoading}
                         >
                             Disable Account
-                        </GlassButton>
+                        </EnhancedButton>
                     </div>
                 </div>
             </Modal>

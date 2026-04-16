@@ -18,10 +18,10 @@ import ReactFlow, {
 import 'reactflow/dist/style.css';
 import dagre from 'dagre';
 import { Loader2, RefreshCw, LayoutTemplate } from 'lucide-react';
-import { apiFetch } from '@/utils/api';
+import { apiFetch } from '@/lib/api-client';
 // import { topologyApi, TopologyGraph } from '@/services/topologyApi'; // Deprecated
 import DeviceNode from './DeviceNode';
-import { GlassButton } from '@/components/ui/GlassButton';
+import { Button } from '@/components/ui/Button';
 
 // Define types locally if not yet in a shared schema file
 interface TopologyNode {
@@ -162,12 +162,12 @@ export default function TopologyMapV2() {
                 <Controls className="bg-surface border-border fill-foreground" />
 
                 <Panel position="top-right" className="bg-surface/80 p-2 rounded-lg border border-border flex gap-2 backdrop-blur-md">
-                    <GlassButton size="icon" variant="ghost" onClick={fetchData} title="Refresh Data">
+                    <Button size="icon" variant="ghost" onClick={fetchData} title="Refresh Data">
                         <RefreshCw className="h-4 w-4" />
-                    </GlassButton>
-                    <GlassButton size="icon" variant="ghost" title="Auto Layout">
+                    </Button>
+                    <Button size="icon" variant="ghost" title="Auto Layout">
                         <LayoutTemplate className="h-4 w-4" />
-                    </GlassButton>
+                    </Button>
                 </Panel>
 
                 <Panel position="bottom-center" className="bg-surface/90 backdrop-blur-md text-xs text-foreground-muted px-4 py-2 rounded-full border border-border mb-6 shadow-xl">

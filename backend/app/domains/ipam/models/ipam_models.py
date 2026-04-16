@@ -1,16 +1,15 @@
+# [CRITICAL] Do NOT use '' here.
 """
-IPAM Models - Campus NMS vNext.
+IPAM Models - CNIAP Enterprise v2.3.0.
 
 Standard: RFC 1918 (Private IP) + Zero Trust Network Segmentation.
 """
 
-# [CRITICAL] Do NOT use 'from __future__ import annotations' here.
 # Use explicit typing.Optional, typing.List, typing.Dict for compatibility.
 
 import ipaddress
 from datetime import UTC, datetime
-from enum import Enum
-from typing import TYPE_CHECKING, Optional
+from enum import StrEnum
 
 from pydantic import model_validator
 from sqlalchemy import (
@@ -28,9 +27,6 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import ARRAY, CIDR, INET, JSONB
 from sqlmodel import Field, Relationship, SQLModel
 
-if TYPE_CHECKING:
-    from app.domains.topology.models.topology import Site
-
 
 def utcnow() -> datetime:
     """Helper timestamp UTC timezone-aware."""
@@ -42,7 +38,7 @@ def utcnow() -> datetime:
 # ==============================================================================
 
 
-class VlanCategory(str, Enum):
+class VlanCategory(StrEnum):
     """
     Kategori VLAN untuk strategi segmentasi jaringan (Zero Trust).
     """
@@ -59,7 +55,7 @@ class VlanCategory(str, Enum):
     OTHER = "other"
 
 
-class SecurityZone(str, Enum):
+class SecurityZone(StrEnum):
     """
     Zona Keamanan untuk Policy Firewall Otomatis.
     """
@@ -110,7 +106,9 @@ class Vlan(SQLModel, table=True):
     category: VlanCategory = Field(
         default=VlanCategory.OTHER,
         sa_column=Column(
-            SaEnum(VlanCategory, native_enum=False), nullable=False, index=True
+            SaEnum(VlanCategory, native_enum=False),
+            nullable=False,
+            index=True,
         ),
         description="Kategori untuk policy automation.",
     )
@@ -128,7 +126,8 @@ class Vlan(SQLModel, table=True):
     # [ENTERPRISE] Soft Delete & Concurrency
     is_active: bool = Field(default=True)
     is_deleted: bool = Field(
-        default=False, description="Soft delete flag untuk audit trail."
+        default=False,
+        description="Soft delete flag untuk audit trail.",
     )
     version: int = Field(
         default=1,
@@ -140,7 +139,9 @@ class Vlan(SQLModel, table=True):
     created_at: datetime = Field(
         default_factory=utcnow,
         sa_column=Column(
-            DateTime(timezone=True), server_default=text("now()"), nullable=False
+            DateTime(timezone=True),
+            server_default=text("now()"),
+            nullable=False,
         ),
     )
     updated_at: datetime | None = Field(
@@ -152,11 +153,12 @@ class Vlan(SQLModel, table=True):
 
     # Relationships
     # String forward ref to Site
-    site: Optional["Site"] = Relationship(
-        back_populates="vlans", sa_relationship_kwargs={"lazy": "selectin"}
-    )
+    # site: Site | None = Relationship(
+    #     back_populates="vlans", sa_relationship_kwargs={"lazy": "selectin"}
+    # )
     subnets: list["Subnet"] = Relationship(
-        back_populates="vlan", sa_relationship_kwargs={"lazy": "selectin"}
+        back_populates="vlan",
+        sa_relationship_kwargs={"lazy": "selectin"},
     )
 
     def __repr__(self) -> str:
@@ -219,7 +221,9 @@ class Subnet(SQLModel, table=True):
 
     # VLAN Association
     vlan_id: int | None = Field(
-        default=None, foreign_key="ipam_vlans.id", nullable=True
+        default=None,
+        foreign_key="ipam_vlans.id",
+        nullable=True,
     )
 
     # Site Association (Bisa redundant dgn VLAN, tapi berguna untuk L3-only subnets)
@@ -249,7 +253,8 @@ class Subnet(SQLModel, table=True):
     # Utilization Stats (Cached/Computed via Background Job)
     total_hosts: int | None = Field(default=None, description="Total usable IPs")
     used_hosts: int = Field(
-        default=0, description="Jumlah IP terpakai (update berkala)."
+        default=0,
+        description="Jumlah IP terpakai (update berkala).",
     )
     utilization_pct: float = Field(default=0.0, description="Persentase penggunaan.")
 
@@ -268,7 +273,9 @@ class Subnet(SQLModel, table=True):
     created_at: datetime = Field(
         default_factory=utcnow,
         sa_column=Column(
-            DateTime(timezone=True), server_default=text("now()"), nullable=False
+            DateTime(timezone=True),
+            server_default=text("now()"),
+            nullable=False,
         ),
     )
     updated_at: datetime | None = Field(
@@ -279,15 +286,17 @@ class Subnet(SQLModel, table=True):
     updated_by: str | None = Field(default=None, max_length=64)
 
     # Relationships
-    vlan: Vlan | None = Relationship(
-        back_populates="subnets", sa_relationship_kwargs={"lazy": "selectin"}
+    vlan: "Vlan" = Relationship(
+        back_populates="subnets",
+        sa_relationship_kwargs={"lazy": "selectin"},
     )
     # String forward ref to Site
-    site: Optional["Site"] = Relationship(
-        back_populates="subnets", sa_relationship_kwargs={"lazy": "selectin"}
-    )
+    # site: Site | None = Relationship(
+    #     back_populates="subnets", sa_relationship_kwargs={"lazy": "selectin"}
+    # )
     ip_addresses: list["IPAddress"] = Relationship(
-        back_populates="subnet", sa_relationship_kwargs={"lazy": "selectin"}
+        back_populates="subnet",
+        sa_relationship_kwargs={"lazy": "selectin"},
     )
 
     # --------------------------------------------------------------------------
@@ -295,7 +304,7 @@ class Subnet(SQLModel, table=True):
     # --------------------------------------------------------------------------
 
     @model_validator(mode="after")
-    def validate_subnet_logic(self) -> "Subnet":
+    def validate_subnet_logic(self) -> Subnet:
         """
         Validasi logika jaringan yang ketat (Strict Network Logic).
         Memastikan integritas data IPAM dengan Clean Code principles.
@@ -341,10 +350,10 @@ class Subnet(SQLModel, table=True):
 
     def _validate_and_normalize_cidr(self) -> None:
         """Deprecated: Logic moved to main validator for clearer flow."""
-        pass
 
     def _validate_gateway(
-        self, network: ipaddress.IPv4Network | ipaddress.IPv6Network
+        self,
+        network: ipaddress.IPv4Network | ipaddress.IPv6Network,
     ) -> None:
         """Helper: Validasi logika Gateway."""
         try:
@@ -366,7 +375,8 @@ class Subnet(SQLModel, table=True):
                 raise ValueError(msg)
 
     def _validate_dhcp_range(
-        self, network: ipaddress.IPv4Network | ipaddress.IPv6Network
+        self,
+        network: ipaddress.IPv4Network | ipaddress.IPv6Network,
     ) -> None:
         """Helper: Validasi logika DHCP Range."""
         try:
@@ -392,7 +402,7 @@ class Subnet(SQLModel, table=True):
             raise ValueError(msg)
 
 
-class IPAddressStatus(str, Enum):
+class IPAddressStatus(StrEnum):
     """Status IP Address Individual."""
 
     ACTIVE = "active"  # Sedang digunakan (Pingable / Allocated)
@@ -430,7 +440,9 @@ class IPAddress(SQLModel, table=True):
     status: IPAddressStatus = Field(
         default=IPAddressStatus.AVAILABLE,
         sa_column=Column(
-            SaEnum(IPAddressStatus, native_enum=False), nullable=False, index=True
+            SaEnum(IPAddressStatus, native_enum=False),
+            nullable=False,
+            index=True,
         ),
     )
 
@@ -462,8 +474,9 @@ class IPAddress(SQLModel, table=True):
         sa_column=Column(DateTime(timezone=True), onupdate=text("now()")),
     )
 
-    subnet: Subnet = Relationship(
-        back_populates="ip_addresses", sa_relationship_kwargs={"lazy": "selectin"}
+    subnet: "Subnet" = Relationship(
+        back_populates="ip_addresses",
+        sa_relationship_kwargs={"lazy": "selectin"},
     )
 
 
@@ -472,7 +485,7 @@ class IPAddress(SQLModel, table=True):
 # ==============================================================================
 
 
-class IPRangePurpose(str, Enum):
+class IPRangePurpose(StrEnum):
     """Purpose of the IP range reservation."""
 
     DHCP_POOL = "dhcp_pool"  # Dynamic allocation
@@ -524,7 +537,9 @@ class IPRange(SQLModel, table=True):
     purpose: IPRangePurpose = Field(
         default=IPRangePurpose.RESERVED,
         sa_column=Column(
-            SaEnum(IPRangePurpose, native_enum=False), nullable=False, index=True
+            SaEnum(IPRangePurpose, native_enum=False),
+            nullable=False,
+            index=True,
         ),
     )
 
@@ -546,7 +561,9 @@ class IPRange(SQLModel, table=True):
     created_at: datetime = Field(
         default_factory=utcnow,
         sa_column=Column(
-            DateTime(timezone=True), server_default=text("now()"), nullable=False
+            DateTime(timezone=True),
+            server_default=text("now()"),
+            nullable=False,
         ),
     )
     updated_at: datetime | None = Field(
@@ -556,7 +573,7 @@ class IPRange(SQLModel, table=True):
     created_by: str | None = Field(default=None, max_length=64)
 
     # Relationship
-    subnet: Subnet = Relationship(sa_relationship_kwargs={"lazy": "selectin"})
+    subnet: "Subnet" = Relationship(sa_relationship_kwargs={"lazy": "selectin"})
 
     def __repr__(self) -> str:
         return f"<IPRange(start='{self.start_address}', end='{self.end_address}', purpose={self.purpose})>"

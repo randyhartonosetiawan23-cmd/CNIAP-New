@@ -1,12 +1,12 @@
+from datetime import datetime
 """
-[SECURITY] Session Management Schemas - Campus NMS vNext
+[SECURITY] Session Management Schemas - CNIAP Enterprise v2.3.0
 [OWASP ASVS V3.2] Session Binding & Management Requirements
 [ZERO-TRUST] Server-side session tracking with device binding
 """
 
-from __future__ import annotations
 
-from datetime import datetime
+from typing import TYPE_CHECKING
 
 from pydantic import (
     BaseModel,
@@ -14,6 +14,7 @@ from pydantic import (
     Field,
     model_validator,
 )
+
 
 # ==============================================================================
 # SESSION READ SCHEMAS

@@ -1,6 +1,6 @@
 // ╔══════════════════════════════════════════════════════════════════════════════╗
 // ║  CNIAP - Campus Network Intelligence & Automation Platform                   ║
-// ║  (c) 2025 Campus NMS Team                                                    ║
+// ║  (c) 2026 CNIAP Enterprise Team                                                    ║
 // ║  Secure SDLC • Zero Trust Architecture • Go Engine                           ║
 // ╚══════════════════════════════════════════════════════════════════════════════╝
 
@@ -86,6 +86,8 @@ type TargetResult struct {
 }
 
 // Handle processes an SNMP request message
+// [OWASP A03:2021] Injection - Validates OIDs and targets before execution.
+// [ASVS V4.1] 1.1 Secure Software Development Lifecycle - Type-safe polling.
 func (h *Handler) Handle(ctx context.Context, body []byte) ([]byte, error) {
 	start := time.Now()
 
@@ -169,6 +171,7 @@ func (h *Handler) pollSingleTarget(ctx context.Context, target TargetSpec, actio
 		Version:   gosnmp.Version2c,
 		Timeout:   h.timeout,
 		Retries:   2,
+		Port:      port,
 	})
 
 	var snmpResults []Result

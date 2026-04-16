@@ -1,208 +1,295 @@
 """
 TimescaleDB Optimization Engine
 -------------------------------
-Target: PostgreSQL 18 + TimescaleDB 2.23
+Target: PostgreSQL 18 + TimescaleDB 2.24
 Purpose: Enforce "HDD Turbo Mode" (Compression, Aggregation, Retention)
          on every application startup / migration.
 
 Logic: Idempotent Checks (IF NOT EXISTS).
+       Each section is isolated so one failure doesn't roll back others.
 Target: 'radacct' (Hot/Warm/Cold Tiering).
 """
 
+from typing import TYPE_CHECKING
+
 from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncSession
 from structlog import get_logger
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger("app.db.timescale")
 
 
-async def ensure_optimization(session: AsyncSession) -> None:
-    """
-    [CRITICAL] Enforce TimescaleDB optimizations.
-    Called by safe_migrate.py after schema creation.
-    """
-    logger.info("timescaledb.optimization.start")
-
-    try:
-        # 1. CONVERT TO HYPERTABLE
-        # ---------------------------------------------------------
-
-        # [NEW] UserSessionEvent (Log Stream)
-        result = await session.execute(
-            text(
-                "SELECT 1 FROM timescaledb_information.hypertables WHERE hypertable_name = 'user_session_events'"
-            )
+async def _drop_analytics_relation(session: AsyncSession, name: str) -> None:
+    """Drop an analytics relation regardless of its type (table, materialized view, etc.)."""
+    relkind_result = await session.execute(
+        text("SELECT relkind FROM pg_class WHERE relname = :name"),
+        {"name": name},
+    )
+    relkind = relkind_result.scalar()
+    if relkind is None:
+        return  # Doesn't exist
+    if relkind == "r":
+        await session.execute(text(f"DROP TABLE IF EXISTS {name} CASCADE"))
+    elif relkind == "m":
+        await session.execute(
+            text(f"DROP MATERIALIZED VIEW IF EXISTS {name} CASCADE"),
         )
-        if not result.scalar():
-            logger.info("timescaledb.user_session_events.converting")
+    elif relkind == "v":
+        await session.execute(text(f"DROP VIEW IF EXISTS {name} CASCADE"))
+    else:
+        # Fallback: try table then view
+        await session.execute(text(f"DROP TABLE IF EXISTS {name} CASCADE"))
 
-            # [FIX] Dynamically find the PK name to ensure we drop the right constraint
-            # This handles cases where Alembic or Postgres auto-generated a different name
-            pk_result = await session.execute(
-                text(
-                    "SELECT conname FROM pg_constraint WHERE conrelid = 'user_session_events'::regclass AND contype = 'p'"
-                )
-            )
-            pk_name = pk_result.scalar()
 
-            if pk_name:
-                logger.info("timescaledb.user_session_events.pk_drop", pk=pk_name)
-                await session.execute(
-                    text(
-                        f"ALTER TABLE user_session_events DROP CONSTRAINT IF EXISTS {pk_name} CASCADE"
-                    )
-                )
-
-            # Recreate PK (Composite: timestamp + id)
-            # Note: The model already defines this composite PK, but if existing DB was standard,
-            # we ensure it matches Timescale requirement.
-            await session.execute(
-                text("ALTER TABLE user_session_events ADD PRIMARY KEY (timestamp, id)")
-            )
-
-            # Convert
-            await session.execute(
-                text(
-                    "SELECT create_hypertable('user_session_events', 'timestamp', if_not_exists => TRUE, migrate_data => TRUE)"
-                )
-            )
-            logger.info("timescaledb.user_session_events.converted")
-
-        # Check if compression is enabled for user_session_events
-        result = await session.execute(
-            text(
-                "SELECT 1 FROM timescaledb_information.compression_settings WHERE hypertable_name = 'user_session_events'"
-            )
+async def _ensure_hypertable_user_session_events(session: AsyncSession) -> None:
+    """Convert user_session_events to hypertable with compression + retention."""
+    result = await session.execute(
+        text(
+            "SELECT 1 FROM timescaledb_information.hypertables "
+            "WHERE hypertable_name = 'user_session_events'",
+        ),
+    )
+    if not result.scalar():
+        # Check table exists first
+        table_check = await session.execute(
+            text("SELECT to_regclass('public.user_session_events')"),
         )
-        if not result.scalar():
-            logger.info("timescaledb.user_session_events.compression.enabling")
+        if not table_check.scalar():
+            logger.info(
+                "timescaledb.user_session_events.skipped",
+                reason="table not found",
+            )
+            return
+
+        logger.info("timescaledb.user_session_events.converting")
+
+        # Dynamically find the PK name to ensure we drop the right constraint
+        pk_result = await session.execute(
+            text(
+                "SELECT conname FROM pg_constraint "
+                "WHERE conrelid = 'user_session_events'::regclass AND contype = 'p'",
+            ),
+        )
+        pk_name = pk_result.scalar()
+
+        if pk_name:
+            logger.info("timescaledb.user_session_events.pk_drop", pk=pk_name)
             await session.execute(
-                text("""
+                text(
+                    f"ALTER TABLE user_session_events DROP CONSTRAINT IF EXISTS {pk_name} CASCADE",
+                ),
+            )
+
+        # Recreate PK (Composite: timestamp + id) for TimescaleDB partitioning
+        await session.execute(
+            text("ALTER TABLE user_session_events ADD PRIMARY KEY (timestamp, id)"),
+        )
+
+        await session.execute(
+            text(
+                "SELECT create_hypertable('user_session_events', 'timestamp', "
+                "if_not_exists => TRUE, migrate_data => TRUE)",
+            ),
+        )
+        logger.info("timescaledb.user_session_events.converted")
+
+    # Compression
+    result = await session.execute(
+        text(
+            "SELECT 1 FROM timescaledb_information.compression_settings "
+            "WHERE hypertable_name = 'user_session_events'",
+        ),
+    )
+    if not result.scalar():
+        logger.info("timescaledb.user_session_events.compression.enabling")
+        await session.execute(
+            text("""
                 ALTER TABLE user_session_events SET (
                     timescaledb.compress,
                     timescaledb.compress_segmentby = 'event_type, severity',
                     timescaledb.compress_orderby = 'timestamp DESC'
                 );
-            """)
-            )
-            # Policy: Compress logs older than 3 days (Hot -> Warm)
-            job_check = await session.execute(
-                text(
-                    "SELECT 1 FROM timescaledb_information.jobs WHERE application_name LIKE '%Compression Policy%' AND hypertable_name = 'user_session_events'"
-                )
-            )
-            if not job_check.scalar():
-                await session.execute(
-                    text(
-                        "SELECT add_compression_policy('user_session_events', INTERVAL '3 days')"
-                    )
-                )
-
-        # Check retention policy for user_session_events
-        policy_check = await session.execute(
-            text(
-                "SELECT 1 FROM timescaledb_information.jobs WHERE application_name LIKE '%Retention Policy%' AND hypertable_name = 'user_session_events'"
-            )
+            """),
         )
-        if not policy_check.scalar():
-            # Retain high-volume raw logs for 90 days (Compliance)
-            await session.execute(
-                text(
-                    "SELECT add_retention_policy('user_session_events', INTERVAL '90 days')"
-                )
-            )
-
-        # [EXISTING] RadAcct logic follows...
-        # Check if radacct is already a hypertable
-        result = await session.execute(
+        job_check = await session.execute(
             text(
-                "SELECT 1 FROM timescaledb_information.hypertables WHERE hypertable_name = 'radacct'"
-            )
+                "SELECT 1 FROM timescaledb_information.jobs "
+                "WHERE application_name LIKE '%Compression Policy%' "
+                "AND hypertable_name = 'user_session_events'",
+            ),
         )
-        if not result.scalar():
-            logger.info("timescaledb.radacct.converting")
-            # We must drop constraints that conflict with partitioning
+        if not job_check.scalar():
             await session.execute(
                 text(
-                    "ALTER TABLE radacct DROP CONSTRAINT IF EXISTS radacct_pkey CASCADE"
-                )
-            )
-            await session.execute(
-                text(
-                    "ALTER TABLE radacct DROP CONSTRAINT IF EXISTS radacct_acctuniqueid_key CASCADE"
-                )
-            )
-            await session.execute(
-                text("DROP INDEX IF EXISTS ix_radacct_unique_session")
+                    "SELECT add_compression_policy('user_session_events', INTERVAL '3 days')",
+                ),
             )
 
-            # Enforce NOT NULL on partition column
-            await session.execute(
-                text("ALTER TABLE radacct ALTER COLUMN acctstarttime SET NOT NULL")
-            )
-
-            # Recreate PK (Composite)
-            await session.execute(
-                text(
-                    "ALTER TABLE radacct ADD PRIMARY KEY (acctuniqueid, acctstarttime)"
-                )
-            )
-
-            # Convert
-            await session.execute(
-                text(
-                    "SELECT create_hypertable('radacct', 'acctstarttime', if_not_exists => TRUE, migrate_data => TRUE)"
-                )
-            )
-            logger.info("timescaledb.radacct.converted")
-        else:
-            logger.debug("timescaledb.radacct.exists")
-
-        # 2. ENABLE COMPRESSION (HDD OPTIMIZATION)
-        # ---------------------------------------------------------
-        # Check if compression is enabled
-        result = await session.execute(
+    # Retention (90 days)
+    policy_check = await session.execute(
+        text(
+            "SELECT 1 FROM timescaledb_information.jobs "
+            "WHERE application_name LIKE '%Retention Policy%' "
+            "AND hypertable_name = 'user_session_events'",
+        ),
+    )
+    if not policy_check.scalar():
+        await session.execute(
             text(
-                "SELECT 1 FROM timescaledb_information.compression_settings WHERE hypertable_name = 'radacct'"
-            )
+                "SELECT add_retention_policy('user_session_events', INTERVAL '90 days')",
+            ),
         )
-        if not result.scalar():
-            logger.info("timescaledb.compression.enabling")
-            await session.execute(
-                text("""
+
+
+async def _ensure_hypertable_radacct(session: AsyncSession) -> None:
+    """Convert radacct to hypertable with compression."""
+    result = await session.execute(
+        text(
+            "SELECT 1 FROM timescaledb_information.hypertables "
+            "WHERE hypertable_name = 'radacct'",
+        ),
+    )
+    if not result.scalar():
+        # Check table exists first
+        table_check = await session.execute(
+            text("SELECT to_regclass('public.radacct')"),
+        )
+        if not table_check.scalar():
+            logger.info("timescaledb.radacct.skipped", reason="table not found")
+            return
+
+        logger.info("timescaledb.radacct.converting")
+        # Drop constraints that conflict with partitioning
+        await session.execute(
+            text("ALTER TABLE radacct DROP CONSTRAINT IF EXISTS radacct_pkey CASCADE"),
+        )
+        await session.execute(
+            text(
+                "ALTER TABLE radacct DROP CONSTRAINT IF EXISTS radacct_acctuniqueid_key CASCADE",
+            ),
+        )
+        await session.execute(
+            text("DROP INDEX IF EXISTS ix_radacct_unique_session"),
+        )
+
+        # Enforce NOT NULL on partition column
+        await session.execute(
+            text("ALTER TABLE radacct ALTER COLUMN acctstarttime SET NOT NULL"),
+        )
+
+        # Recreate PK (Composite)
+        await session.execute(
+            text(
+                "ALTER TABLE radacct ADD PRIMARY KEY (acctuniqueid, acctstarttime)",
+            ),
+        )
+
+        await session.execute(
+            text(
+                "SELECT create_hypertable('radacct', 'acctstarttime', "
+                "if_not_exists => TRUE, migrate_data => TRUE)",
+            ),
+        )
+        logger.info("timescaledb.radacct.converted")
+    else:
+        logger.debug("timescaledb.radacct.exists")
+
+    # Compression
+    result = await session.execute(
+        text(
+            "SELECT 1 FROM timescaledb_information.compression_settings "
+            "WHERE hypertable_name = 'radacct'",
+        ),
+    )
+    if not result.scalar():
+        logger.info("timescaledb.compression.enabling")
+        await session.execute(
+            text("""
                 ALTER TABLE radacct SET (
                     timescaledb.compress,
                     timescaledb.compress_segmentby = 'nasipaddress, username',
                     timescaledb.compress_orderby = 'acctstarttime DESC'
                 );
-            """)
-            )
-
-            # Add Policy (Compress > 1 Day)
-            # Check if policy exists first to avoid error
-            job_check = await session.execute(
-                text(
-                    "SELECT 1 FROM timescaledb_information.jobs WHERE application_name LIKE '%Compression Policy%' AND hypertable_name = 'radacct'"
-                )
-            )
-            if not job_check.scalar():
-                await session.execute(
-                    text("SELECT add_compression_policy('radacct', INTERVAL '1 day')")
-                )
-            logger.info("timescaledb.compression.enabled")
-
-        # 3. CONTINUOUS AGGREGATES
-        # ---------------------------------------------------------
-        # HOURLY VIEW
-        # We use explicit check because 'IF NOT EXISTS' in CREATE MATERIALIZED VIEW
-        # doesn't always handle 'WITH (timescaledb.continuous)' gracefully in all versions without warnings.
-        view_check = await session.execute(
-            text("SELECT to_regclass('public.analytics_hourly_usage')")
+            """),
         )
-        if not view_check.scalar():
-            logger.info("timescaledb.view.hourly.creating")
+        job_check = await session.execute(
+            text(
+                "SELECT 1 FROM timescaledb_information.jobs "
+                "WHERE application_name LIKE '%Compression Policy%' "
+                "AND hypertable_name = 'radacct'",
+            ),
+        )
+        if not job_check.scalar():
             await session.execute(
-                text("""
+                text("SELECT add_compression_policy('radacct', INTERVAL '1 day')"),
+            )
+        logger.info("timescaledb.compression.enabled")
+
+    # Retention (7 days)
+    policy_check = await session.execute(
+        text(
+            "SELECT 1 FROM timescaledb_information.jobs "
+            "WHERE application_name LIKE '%Retention Policy%' "
+            "AND hypertable_name = 'radacct'",
+        ),
+    )
+    if not policy_check.scalar():
+        await session.execute(
+            text("SELECT add_retention_policy('radacct', INTERVAL '7 days')"),
+        )
+
+
+async def _ensure_continuous_aggregates(session: AsyncSession) -> None:
+    """Create continuous aggregates on radacct (hourly + daily) with policies."""
+    # Verify radacct is a hypertable (prerequisite)
+    result = await session.execute(
+        text(
+            "SELECT 1 FROM timescaledb_information.hypertables "
+            "WHERE hypertable_name = 'radacct'",
+        ),
+    )
+    if not result.scalar():
+        logger.warning(
+            "timescaledb.aggregates.skipped",
+            reason="radacct is not a hypertable yet",
+        )
+        return
+
+    # --- HOURLY VIEW ---
+    # Check for proper continuous aggregate (not just any relation)
+    cagg_check = await session.execute(
+        text(
+            "SELECT 1 FROM timescaledb_information.continuous_aggregates "
+            "WHERE view_name = 'analytics_hourly_usage'",
+        ),
+    )
+    if not cagg_check.scalar():
+        # Drop stale relation (could be a regular table from SQLModel or a non-continuous view)
+        stale_check = await session.execute(
+            text("SELECT to_regclass('public.analytics_hourly_usage')"),
+        )
+        if stale_check.scalar():
+            # Determine relation type to use correct DROP command
+            relkind_result = await session.execute(
+                text(
+                    "SELECT relkind FROM pg_class WHERE relname = 'analytics_hourly_usage'",
+                ),
+            )
+            relkind = relkind_result.scalar()
+            logger.warning(
+                "timescaledb.view.hourly.stale",
+                relkind=relkind,
+                action="dropping stale relation to recreate as continuous aggregate",
+            )
+            # Drop daily first (may depend on hourly)
+            await _drop_analytics_relation(session, "analytics_daily_usage")
+            await _drop_analytics_relation(session, "analytics_hourly_usage")
+
+        logger.info("timescaledb.view.hourly.creating")
+        await session.execute(
+            text("""
                 CREATE MATERIALIZED VIEW analytics_hourly_usage
                 WITH (timescaledb.continuous) AS
                 SELECT
@@ -216,37 +303,50 @@ async def ensure_optimization(session: AsyncSession) -> None:
                 FROM radacct
                 GROUP BY bucket, username, nas_ip
                 WITH NO DATA;
-            """)
-            )
-            # Add Refresh Policy
-            await session.execute(
-                text("""
+            """),
+        )
+        await session.execute(
+            text("""
                 SELECT add_continuous_aggregate_policy('analytics_hourly_usage',
                     start_offset => INTERVAL '3 days',
                     end_offset => INTERVAL '1 hour',
                     schedule_interval => INTERVAL '30 minutes');
-            """)
-            )
-            # Add Compression (Warm Tier)
-            await session.execute(
-                text(
-                    "ALTER MATERIALIZED VIEW analytics_hourly_usage SET (timescaledb.compress = true)"
-                )
-            )
-            await session.execute(
-                text(
-                    "SELECT add_compression_policy('analytics_hourly_usage', INTERVAL '7 days')"
-                )
-            )
-
-        # DAILY VIEW
-        view_check = await session.execute(
-            text("SELECT to_regclass('public.analytics_daily_usage')")
+            """),
         )
-        if not view_check.scalar():
-            logger.info("timescaledb.view.daily.creating")
-            await session.execute(
-                text("""
+        await session.execute(
+            text(
+                "ALTER MATERIALIZED VIEW analytics_hourly_usage "
+                "SET (timescaledb.compress = true)",
+            ),
+        )
+        await session.execute(
+            text(
+                "SELECT add_compression_policy('analytics_hourly_usage', INTERVAL '7 days')",
+            ),
+        )
+
+    # --- DAILY VIEW ---
+    cagg_check = await session.execute(
+        text(
+            "SELECT 1 FROM timescaledb_information.continuous_aggregates "
+            "WHERE view_name = 'analytics_daily_usage'",
+        ),
+    )
+    if not cagg_check.scalar():
+        # Drop stale non-continuous relation if it exists
+        stale_check = await session.execute(
+            text("SELECT to_regclass('public.analytics_daily_usage')"),
+        )
+        if stale_check.scalar():
+            logger.warning(
+                "timescaledb.view.daily.stale",
+                action="dropping stale relation to recreate as continuous aggregate",
+            )
+            await _drop_analytics_relation(session, "analytics_daily_usage")
+
+        logger.info("timescaledb.view.daily.creating")
+        await session.execute(
+            text("""
                 CREATE MATERIALIZED VIEW analytics_daily_usage
                 WITH (timescaledb.continuous) AS
                 SELECT
@@ -260,71 +360,151 @@ async def ensure_optimization(session: AsyncSession) -> None:
                 FROM analytics_hourly_usage
                 GROUP BY day_bucket, username, nas_ip
                 WITH NO DATA;
-            """)
-            )
-            # Add Refresh Policy
-            await session.execute(
-                text("""
+            """),
+        )
+        await session.execute(
+            text("""
                 SELECT add_continuous_aggregate_policy('analytics_daily_usage',
                     start_offset => INTERVAL '1 month',
                     end_offset => INTERVAL '1 day',
                     schedule_interval => INTERVAL '1 day');
-            """)
-            )
-            # Add Compression (Cold Tier)
-            await session.execute(
-                text(
-                    "ALTER MATERIALIZED VIEW analytics_daily_usage SET (timescaledb.compress = true)"
-                )
-            )
-            await session.execute(
-                text(
-                    "SELECT add_compression_policy('analytics_daily_usage', INTERVAL '1 month')"
-                )
-            )
-
-        # 4. RETENTION POLICIES
-        # ---------------------------------------------------------
-        # RadAcct (7 Days)
-        policy_check = await session.execute(
-            text(
-                "SELECT 1 FROM timescaledb_information.jobs WHERE application_name LIKE '%Retention Policy%' AND hypertable_name = 'radacct'"
-            )
+            """),
         )
-        if not policy_check.scalar():
-            await session.execute(
-                text("SELECT add_retention_policy('radacct', INTERVAL '7 days')")
-            )
+        await session.execute(
+            text(
+                "ALTER MATERIALIZED VIEW analytics_daily_usage "
+                "SET (timescaledb.compress = true)",
+            ),
+        )
+        await session.execute(
+            text(
+                "SELECT add_compression_policy('analytics_daily_usage', INTERVAL '1 month')",
+            ),
+        )
 
-        # Hourly (6 Months)
+    # Retention policies for continuous aggregates
+    for view_name, interval in [
+        ("analytics_hourly_usage", "6 months"),
+        ("analytics_daily_usage", "5 years"),
+    ]:
         policy_check = await session.execute(
             text(
-                "SELECT 1 FROM timescaledb_information.jobs WHERE application_name LIKE '%Retention Policy%' AND hypertable_name = 'analytics_hourly_usage'"
-            )
+                "SELECT 1 FROM timescaledb_information.jobs "
+                "WHERE application_name LIKE '%Retention Policy%' "
+                "AND hypertable_name = :view_name",
+            ),
+            {"view_name": view_name},
         )
         if not policy_check.scalar():
             await session.execute(
                 text(
-                    "SELECT add_retention_policy('analytics_hourly_usage', INTERVAL '6 months')"
-                )
+                    f"SELECT add_retention_policy('{view_name}', INTERVAL '{interval}')",
+                ),
             )
 
-        # Daily (5 Years)
-        policy_check = await session.execute(
-            text(
-                "SELECT 1 FROM timescaledb_information.jobs WHERE application_name LIKE '%Retention Policy%' AND hypertable_name = 'analytics_daily_usage'"
-            )
+
+async def _ensure_flow_stats_tables(session: AsyncSession) -> None:
+    """Create flow_stats_1min and flow_stats_5min hypertables for Rust engine.
+
+    These tables are consumed by the Rust NetFlow/sFlow engine and are not
+    managed by SQLModel/Alembic (the Rust engine writes directly).
+    """
+    for table_name, interval, retention in [
+        ("flow_stats_1min", "1 minute", "7 days"),
+        ("flow_stats_5min", "5 minutes", "30 days"),
+    ]:
+        # Check if table already exists
+        table_check = await session.execute(
+            text(f"SELECT to_regclass('public.{table_name}')"),
         )
-        if not policy_check.scalar():
-            await session.execute(
-                text(
-                    "SELECT add_retention_policy('analytics_daily_usage', INTERVAL '5 years')"
-                )
-            )
+        if table_check.scalar():
+            logger.debug("timescaledb.%s.exists", table_name)
+            continue
 
-        logger.info("timescaledb.optimization.complete")
+        logger.info("timescaledb.%s.creating", table_name)
+        await session.execute(
+            text(f"""
+                CREATE TABLE {table_name} (
+                    time        TIMESTAMPTZ NOT NULL,
+                    src_ip      INET NOT NULL,
+                    dst_ip      INET NOT NULL,
+                    src_port    INTEGER,
+                    dst_port    INTEGER,
+                    protocol    SMALLINT,
+                    bytes       BIGINT DEFAULT 0,
+                    packets     BIGINT DEFAULT 0,
+                    client_ip   INET,
+                    device_id   INTEGER
+                );
+            """),
+        )
+        await session.execute(
+            text(
+                f"SELECT create_hypertable('{table_name}', 'time', "
+                f"chunk_time_interval => INTERVAL '{interval}')",
+            ),
+        )
+        # Retention policy
+        await session.execute(
+            text(
+                f"SELECT add_retention_policy('{table_name}', INTERVAL '{retention}')",
+            ),
+        )
+        logger.info("timescaledb.%s.created", table_name)
 
+
+async def ensure_optimization(session: AsyncSession) -> None:
+    """
+    [CRITICAL] Enforce TimescaleDB optimizations.
+    Called by safe_migrate.py after schema creation.
+
+    Each section is isolated in its own try/except so one failure
+    doesn't roll back or block the others.
+    """
+    logger.info("timescaledb.optimization.start")
+    errors: list[str] = []
+
+    # 0. FLOW STATS TABLES (Rust engine dependency)
+    try:
+        await _ensure_flow_stats_tables(session)
+        await session.commit()
     except Exception as e:
-        logger.exception("timescaledb.optimization.error", error=str(e))
-        # We don't raise here to avoid blocking app startup,
-        # but we log CRITICAL because DB is not optimized.
+        await session.rollback()
+        errors.append(f"flow_stats: {e}")
+        logger.exception("timescaledb.flow_stats.error", error=str(e))
+
+    # 1. HYPERTABLE: user_session_events
+    try:
+        await _ensure_hypertable_user_session_events(session)
+        await session.commit()
+    except Exception as e:
+        await session.rollback()
+        errors.append(f"user_session_events: {e}")
+        logger.exception("timescaledb.user_session_events.error", error=str(e))
+
+    # 2. HYPERTABLE: radacct
+    try:
+        await _ensure_hypertable_radacct(session)
+        await session.commit()
+    except Exception as e:
+        await session.rollback()
+        errors.append(f"radacct: {e}")
+        logger.exception("timescaledb.radacct.error", error=str(e))
+
+    # 3. CONTINUOUS AGGREGATES (depends on radacct hypertable)
+    try:
+        await _ensure_continuous_aggregates(session)
+        await session.commit()
+    except Exception as e:
+        await session.rollback()
+        errors.append(f"continuous_aggregates: {e}")
+        logger.exception("timescaledb.aggregates.error", error=str(e))
+
+    if errors:
+        logger.error(
+            "timescaledb.optimization.partial",
+            errors=errors,
+            msg="Some optimizations failed; see individual errors above",
+        )
+    else:
+        logger.info("timescaledb.optimization.complete")

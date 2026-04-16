@@ -1,4 +1,4 @@
-//! Campus NMS Engine Library
+//! CNIAP Enterprise Engine Library
 //!
 //! High-performance data plane for NetFlow, sFlow, and flow aggregation.
 //!
@@ -20,3 +20,4 @@ pub mod security;
 pub mod services;
 pub mod sflow;
 pub mod websocket;
+pub mod utils;

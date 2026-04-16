@@ -4,9 +4,8 @@ Dashboard Configuration API Endpoints.
 Allows users to create, read, update, delete their dashboard configurations.
 """
 
-from __future__ import annotations
-
-from typing import Any
+from datetime import UTC, datetime
+from typing import TYPE_CHECKING, Any
 
 from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel, Field
@@ -14,6 +13,7 @@ from structlog import get_logger
 
 from app.api.deps import CurrentUserDep, SessionDep
 from app.domains.analytics.services.dashboard_service import dashboard_service
+
 
 router = APIRouter()
 logger = get_logger("api.dashboard")
@@ -84,7 +84,8 @@ async def list_dashboards(
     Get all dashboard configurations for the current user.
     """
     dashboards = await dashboard_service.get_user_dashboards(
-        session, int(current_user.id or 0)
+        session,
+        int(current_user.id or 0),
     )
     return {
         "status": "success",
@@ -114,7 +115,9 @@ async def get_dashboard(
     Get a specific dashboard configuration.
     """
     dashboard = await dashboard_service.get_dashboard(
-        session, dashboard_id, current_user.id
+        session,
+        dashboard_id,
+        current_user.id,
     )
     if not dashboard:
         raise HTTPException(
@@ -137,7 +140,9 @@ async def get_dashboard(
 
 
 @router.post(
-    "/configs", summary="Create Dashboard", status_code=status.HTTP_201_CREATED
+    "/configs",
+    summary="Create Dashboard",
+    status_code=status.HTTP_201_CREATED,
 )
 async def create_dashboard(
     session: SessionDep,
@@ -153,7 +158,8 @@ async def create_dashboard(
 
     if not current_user.id:
         raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED, detail="User ID not found"
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="User ID not found",
         )
     dashboard = await dashboard_service.create_dashboard(
         session,
@@ -187,7 +193,8 @@ async def update_dashboard(
 
     if not current_user.id:
         raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED, detail="User ID not found"
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="User ID not found",
         )
     dashboard = await dashboard_service.update_dashboard(
         session,
@@ -222,7 +229,8 @@ async def delete_dashboard(
     """
     if not current_user.id:
         raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED, detail="User ID not found"
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="User ID not found",
         )
     success = await dashboard_service.delete_dashboard(
         session,
@@ -465,3 +473,443 @@ async def get_traffic_widget(
     except Exception as e:
         logger.exception("dashboard.traffic_widget.failed", error=str(e))
         return {"status": "success", "data": {}}
+
+
+@router.get("/data/sessions-summary", summary="Sessions Summary Widget")
+async def get_sessions_summary(
+    session: SessionDep,
+) -> dict[str, Any]:
+    """
+    Get sessions summary with distribution breakdown.
+    [PERF] Cached for 15 seconds.
+    """
+    try:
+        from app.core.cache import cache
+        from app.domains.analytics.services.widget_data_service import (
+            widget_data_service,
+        )
+
+        cache_key = "dashboard:sessions_summary"
+        cached_data = await cache.get(cache_key)
+        if cached_data:
+            return {"status": "success", "data": cached_data}
+
+        data = await widget_data_service.get_sessions_summary(session)
+        await cache.set(cache_key, data, ttl=15)
+        return {"status": "success", "data": data}
+    except Exception as e:
+        logger.exception("dashboard.sessions_summary.failed", error=str(e))
+        return {
+            "status": "success",
+            "data": {
+                "total_active": 0,
+                "peak_today": 0,
+                "avg_duration_minutes": 0,
+                "trend_percentage": 0,
+                "by_type": {"wifi": 0, "wired": 0, "vpn": 0},
+                "by_location": [],
+            },
+        }
+
+
+@router.get("/data/quick-stats", summary="Quick Stats Widget")
+async def get_quick_stats(
+    session: SessionDep,
+) -> dict[str, Any]:
+    """
+    Get quick stats with sparklines.
+    [PERF] Cached for 30 seconds.
+    """
+    try:
+        from app.core.cache import cache
+        from app.domains.analytics.services.widget_data_service import (
+            widget_data_service,
+        )
+
+        cache_key = "dashboard:quick_stats"
+        cached_data = await cache.get(cache_key)
+        if cached_data:
+            return {"status": "success", "data": cached_data}
+
+        data = await widget_data_service.get_quick_stats(session)
+        await cache.set(cache_key, data, ttl=30)
+        return {"status": "success", "data": data}
+    except Exception as e:
+        logger.exception("dashboard.quick_stats.failed", error=str(e))
+        return {
+            "status": "success",
+            "data": {
+                "stats": [
+                    {
+                        "id": "users",
+                        "label": "Active Users",
+                        "value": "0",
+                        "trend": 0,
+                        "icon": "users",
+                        "color": "primary",
+                    },
+                    {
+                        "id": "bandwidth",
+                        "label": "Bandwidth",
+                        "value": "0 MB",
+                        "trend": 0,
+                        "icon": "network",
+                        "color": "info",
+                    },
+                    {
+                        "id": "threats",
+                        "label": "Threats",
+                        "value": "0",
+                        "trend": 0,
+                        "icon": "shield",
+                        "color": "danger",
+                    },
+                    {
+                        "id": "uptime",
+                        "label": "Uptime",
+                        "value": "100%",
+                        "trend": 0,
+                        "icon": "server",
+                        "color": "success",
+                    },
+                ],
+                "last_updated": "",
+            },
+        }
+
+
+@router.get("/data/alerts-feed", summary="Alerts Feed Widget")
+async def get_alerts_feed(
+    session: SessionDep,
+) -> dict[str, Any]:
+    """
+    Get real-time alerts feed.
+    [PERF] Cached for 10 seconds.
+    """
+    try:
+        from app.core.cache import cache
+        from app.domains.analytics.services.widget_data_service import (
+            widget_data_service,
+        )
+
+        cache_key = "dashboard:alerts_feed"
+        cached_data = await cache.get(cache_key)
+        if cached_data:
+            return {"status": "success", "data": cached_data}
+
+        data = await widget_data_service.get_alerts_feed(session)
+        await cache.set(cache_key, data, ttl=10)
+        return {"status": "success", "data": data}
+    except Exception as e:
+        logger.exception("dashboard.alerts_feed.failed", error=str(e))
+        return {
+            "status": "success",
+            "data": {
+                "alerts": [],
+                "summary": {"critical": 0, "warning": 0, "info": 0},
+            },
+        }
+
+
+@router.get("/data/system-health", summary="System Health Widget")
+async def get_system_health(
+    session: SessionDep,
+) -> dict[str, Any]:
+    """
+    Get consolidated system health status.
+    [PERF] Cached for 30 seconds.
+    """
+    try:
+        from app.core.cache import cache
+        from app.domains.analytics.services.widget_data_service import (
+            widget_data_service,
+        )
+
+        cache_key = "dashboard:system_health"
+        cached_data = await cache.get(cache_key)
+        if cached_data:
+            return {"status": "success", "data": cached_data}
+
+        data = await widget_data_service.get_system_health(session)
+        await cache.set(cache_key, data, ttl=30)
+        return {"status": "success", "data": data}
+    except Exception as e:
+        logger.exception("dashboard.system_health.failed", error=str(e))
+        return {
+            "status": "success",
+            "data": {
+                "overallHealth": "unknown",
+                "healthScore": 0,
+                "systems": [],
+                "lastCheck": "",
+                "alerts": {"critical": 0, "warning": 0},
+            },
+        }
+
+
+@router.get("/data/radius-accounting", summary="RADIUS Accounting Widget")
+async def get_radius_accounting(
+    session: SessionDep,
+) -> dict[str, Any]:
+    """
+    Get RADIUS accounting metrics.
+    [PERF] Cached for 15 seconds.
+    """
+    try:
+        from app.core.cache import cache
+        from app.domains.analytics.services.widget_data_service import (
+            widget_data_service,
+        )
+
+        cache_key = "dashboard:radius_accounting"
+        cached_data = await cache.get(cache_key)
+        if cached_data:
+            return {"status": "success", "data": cached_data}
+
+        data = await widget_data_service.get_radius_accounting(session)
+        await cache.set(cache_key, data, ttl=15)
+        return {"status": "success", "data": data}
+    except Exception as e:
+        logger.exception("dashboard.radius_accounting.failed", error=str(e))
+        return {
+            "status": "success",
+            "data": {
+                "totalSessions24h": 0,
+                "activeSessions": 0,
+                "authSuccess": 0,
+                "authFailed": 0,
+                "avgSessionDuration": 0,
+                "totalDataTransferred": "0 GB",
+                "peakConcurrentUsers": 0,
+                "recentActivity": [],
+            },
+        }
+
+
+@router.get("/data/policy-compliance", summary="Policy Compliance Widget")
+async def get_policy_compliance(
+    session: SessionDep,
+) -> dict[str, Any]:
+    """
+    Get policy compliance status.
+    [PERF] Cached for 60 seconds.
+    """
+    try:
+        from app.core.cache import cache
+        from app.domains.analytics.services.widget_data_service import (
+            widget_data_service,
+        )
+
+        cache_key = "dashboard:policy_compliance"
+        cached_data = await cache.get(cache_key)
+        if cached_data:
+            return {"status": "success", "data": cached_data}
+
+        data = await widget_data_service.get_policy_compliance(session)
+        await cache.set(cache_key, data, ttl=60)
+        return {"status": "success", "data": data}
+    except Exception as e:
+        logger.exception("dashboard.policy_compliance.failed", error=str(e))
+        return {
+            "status": "success",
+            "data": {
+                "overallScore": 0,
+                "totalPolicies": 0,
+                "compliant": 0,
+                "nonCompliant": 0,
+                "categories": [],
+            },
+        }
+
+
+# =============================================================================
+# WIDGET MANAGER COMPAT ENDPOINTS (/dashboard/default, /dashboard/{id})
+# These mirror /dashboard/configs/* but return DashboardLayout-shaped JSON
+# that matches the frontend WidgetManager interface.
+# =============================================================================
+
+
+class DashboardLayoutSave(BaseModel):
+    """Dashboard layout body sent by WidgetManager on save."""
+
+    name: str | None = None
+    description: str | None = None
+    widgets: list[dict[str, Any]] = Field(default_factory=list)
+    gridSize: dict[str, int] | None = None
+    updatedAt: str | None = None
+
+
+def _config_to_layout(d: Any) -> dict[str, Any]:
+    """Convert a DashboardConfig DB object to frontend DashboardLayout shape."""
+    return {
+        "id": str(d.id),
+        "name": d.name,
+        "description": d.description,
+        "widgets": d.widgets or [],
+        "gridSize": (d.layout or {}).get("gridSize", {"cols": 12, "rows": 8}),
+        "createdAt": d.created_at.isoformat(),
+        "updatedAt": (d.updated_at or d.created_at).isoformat(),
+    }
+
+
+@router.get("/default", summary="Get Default Dashboard Layout (WidgetManager)")
+async def get_default_dashboard_layout(
+    session: SessionDep,
+    current_user: CurrentUserDep,
+) -> dict[str, Any]:
+    """
+    Return the user's default dashboard in DashboardLayout format.
+    Falls back to an empty scaffold if no default is configured.
+    Compatible with frontend WidgetManager's loadDefaultLayout().
+    """
+    dashboards = await dashboard_service.get_user_dashboards(
+        session,
+        int(current_user.id or 0),
+    )
+    # Prefer is_default=True; otherwise use the first available dashboard
+    default = next(
+        (d for d in dashboards if d.is_default), dashboards[0] if dashboards else None,
+    )
+    if default:
+        return _config_to_layout(default)
+    # No dashboard saved yet – return empty scaffold
+    now = datetime.now(UTC).isoformat()
+    return {
+        "id": "default",
+        "name": "Default Dashboard",
+        "description": None,
+        "widgets": [],
+        "gridSize": {"cols": 12, "rows": 8},
+        "createdAt": now,
+        "updatedAt": now,
+    }
+
+
+@router.get("/{dashboard_id}", summary="Get Dashboard Layout by ID (WidgetManager)")
+async def get_dashboard_layout_by_id(
+    dashboard_id: str,
+    session: SessionDep,
+    current_user: CurrentUserDep,
+) -> dict[str, Any]:
+    """
+    Return a specific dashboard in DashboardLayout format by integer ID.
+    Compatible with frontend WidgetManager's loadLayoutData(id).
+    """
+    try:
+        did = int(dashboard_id)
+    except ValueError:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Invalid dashboard ID — must be a numeric integer",
+        )
+
+    dashboard = await dashboard_service.get_dashboard(
+        session,
+        did,
+        int(current_user.id or 0),
+    )
+    if not dashboard:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Dashboard {dashboard_id} not found",
+        )
+    return _config_to_layout(dashboard)
+
+
+@router.put("/{dashboard_id}", summary="Save Dashboard Layout (WidgetManager)")
+async def save_dashboard_layout(
+    dashboard_id: str,
+    data: DashboardLayoutSave,
+    session: SessionDep,
+    current_user: CurrentUserDep,
+) -> dict[str, Any]:
+    """
+    Persist a DashboardLayout from the frontend WidgetManager.
+    - Numeric IDs update the existing dashboard config.
+    - ID "default" or non-numeric creates a new default dashboard (upsert).
+    """
+    user_id = int(current_user.id or 0)
+    layout_blob = {"gridSize": data.gridSize or {"cols": 12, "rows": 8}}
+
+    # Try to resolve numeric dashboard ID
+    try:
+        did = int(dashboard_id)
+    except ValueError:
+        did = None
+
+    if did is not None:
+        existing = await dashboard_service.get_dashboard(session, did, user_id)
+        if existing:
+            updated = await dashboard_service.update_dashboard(
+                session=session,
+                dashboard_id=did,
+                user_id=user_id,
+                name=data.name,
+                widgets=data.widgets,
+                layout=layout_blob,
+            )
+            return _config_to_layout(updated) if updated else {"status": "saved"}
+
+    # Upsert: find existing default or create new one
+    dashboards = await dashboard_service.get_user_dashboards(session, user_id)
+    existing_default = next((d for d in dashboards if d.is_default), None)
+    if existing_default:
+        updated = await dashboard_service.update_dashboard(
+            session=session,
+            dashboard_id=existing_default.id,
+            user_id=user_id,
+            name=data.name or existing_default.name,
+            widgets=data.widgets,
+            layout=layout_blob,
+        )
+        return _config_to_layout(updated) if updated else {"status": "saved"}
+
+    # Create brand-new default dashboard
+    new_dashboard = await dashboard_service.create_dashboard(
+        session=session,
+        user_id=user_id,
+        name=data.name or "Default Dashboard",
+        description=data.description,
+        widgets=data.widgets,
+        layout=layout_blob,
+        is_default=True,
+    )
+    return _config_to_layout(new_dashboard)
+
+
+@router.get("/data/threat-intelligence", summary="Threat Intelligence Widget")
+async def get_threat_intelligence(
+    session: SessionDep,
+) -> dict[str, Any]:
+    """
+    Get threat intelligence data from security logs.
+    [PERF] Cached for 30 seconds for real-time updates.
+    """
+    try:
+        from app.core.cache import cache
+        from app.domains.analytics.services.widget_data_service import (
+            widget_data_service,
+        )
+
+        cache_key = "dashboard:threat_intelligence"
+        cached_data = await cache.get(cache_key)
+        if cached_data:
+            return {"status": "success", "data": cached_data}
+
+        data = await widget_data_service.get_threat_intelligence(session)
+        await cache.set(cache_key, data, ttl=30)
+        return {"status": "success", "data": data}
+    except Exception as e:
+        logger.exception("dashboard.threat_intelligence.failed", error=str(e))
+        return {
+            "status": "success",
+            "data": {
+                "riskScore": 0,
+                "totalThreats24h": 0,
+                "blocked24h": 0,
+                "activeIncidents": 0,
+                "topCountries": [],
+                "recentThreats": [],
+                "threatsByType": [],
+            },
+        }

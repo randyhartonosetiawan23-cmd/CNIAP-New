@@ -5,13 +5,11 @@ Manages time-based access restrictions.
 [SECURITY] Used by RADIUS to determine access.
 """
 
-from __future__ import annotations
 
 from datetime import time
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
 from structlog import get_logger
 
 from app.domains.policy.models.time import (
@@ -19,6 +17,9 @@ from app.domains.policy.models.time import (
     PolicySchedule,
     TimeBasedPolicy,
 )
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger("service.time_policy")
 
@@ -192,14 +193,14 @@ class TimePolicyService:
                         "policy_id": policy.id,
                         "bandwidth_limit": None,
                     }
-                elif policy.action == PolicyAction.DENY:
+                if policy.action == PolicyAction.DENY:
                     return {
                         "allowed": False,
                         "reason": f"denied_by:{policy.name}",
                         "policy_id": policy.id,
                         "bandwidth_limit": None,
                     }
-                elif policy.action == PolicyAction.LIMIT:
+                if policy.action == PolicyAction.LIMIT:
                     return {
                         "allowed": True,
                         "reason": f"limited_by:{policy.name}",

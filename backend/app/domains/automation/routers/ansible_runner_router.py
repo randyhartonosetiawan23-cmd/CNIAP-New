@@ -33,10 +33,13 @@ class PlaybookRunRequest(BaseModel):
 
     playbook: str = Field(..., description="Playbook filename", max_length=100)
     extra_vars: dict[str, Any] | None = Field(
-        default=None, description="Extra variables"
+        default=None,
+        description="Extra variables",
     )
     limit: str | None = Field(
-        default=None, description="Limit hosts pattern", max_length=100
+        default=None,
+        description="Limit hosts pattern",
+        max_length=100,
     )
     tags: list[str] | None = Field(default=None, description="Tags to run")
     check_mode: bool = Field(default=False, description="Dry run mode")

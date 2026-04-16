@@ -81,13 +81,12 @@ class TelegramService:
                 if response.status_code == 200:
                     logger.info("telegram.sent", chat_id=target_chat)
                     return True
-                else:
-                    logger.error(
-                        "telegram.send_failed",
-                        status=response.status_code,
-                        response=response.text[:200],
-                    )
-                    return False
+                logger.error(
+                    "telegram.send_failed",
+                    status=response.status_code,
+                    response=response.text[:200],
+                )
+                return False
 
         except httpx.HTTPError as e:
             logger.exception("telegram.http_error", error=str(e))

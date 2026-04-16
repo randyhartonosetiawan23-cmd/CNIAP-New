@@ -1,14 +1,16 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
-import { PageContainer, PageHeader } from "@/components/ui/PageContainer";
-import { GlassCard } from "@/components/ui/GlassCard";
-import { Button } from "@/components/ui/button";
-import { Progress } from "@/components/ui/progress";
-import { Badge } from "@/components/ui/badge";
-import { Plus, Network, Server, RefreshCw, LayoutGrid, List } from "lucide-react";
+import { PageContainer } from "@/components/ui/PageContainer"; // Fixed import
+import { PageHeader } from "@/components/layout/PageHeader"; // Switched to Layout PageHeader
+import { Card } from "@/components/ui/Card";
+import { Button } from "@/components/ui/Button";
+import { Progress } from "@/components/ui/Progress";
+import { StatusBadge } from "@/components/ui/StatusBadge";
+import { Plus, Network, Server, RefreshCw, LayoutGrid, List, Activity, AlertCircle, Globe } from "lucide-react";
 import { DataTable } from "@/components/ui/DataTable";
-import { apiFetch } from "@/utils/api";
+import { MetricCard } from "@/components/ui/MetricCard";
+import { apiFetch } from "@/lib/api-client";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/context/ToastContext";
 
@@ -66,9 +68,11 @@ export default function IPAMDashboard() {
             header: "Status",
             accessorKey: "is_monitored" as keyof Subnet,
             cell: (item: Subnet) => (
-                <Badge variant={item.is_monitored ? "default" : "secondary"}>
-                    {item.is_monitored ? "Monitored" : "Manual"}
-                </Badge>
+                <StatusBadge
+                    status={item.is_monitored ? "active" : "neutral"}
+                    label={item.is_monitored ? "Monitored" : "Manual"}
+                    size="sm"
+                />
             )
         }
     ];
@@ -77,27 +81,43 @@ export default function IPAMDashboard() {
         <PageContainer>
             <PageHeader
                 title="IP Address Management"
-                description="Manage subnets, IP assignments, and VLANs."
+                subtitle="Manage subnets, IP assignments, and VLANs."
+                icon={Globe}
+                breadcrumbs={[
+                    { label: "Provisioning" },
+                    { label: "IPAM", href: "/ipam" }
+                ]}
                 actions={
                     <div className="flex gap-2">
-                        <div className="flex bg-white/5 border border-white/10 rounded-lg p-1 mr-2">
-                            <button
+                        <div className="flex bg-surface-highlight border border-border rounded-lg p-1 mr-2 gap-1">
+                            <Button
+                                variant="ghost"
+                                size="sm"
                                 onClick={() => setViewMode('grid')}
-                                className={`p-1.5 rounded-md transition-all ${viewMode === 'grid' ? 'bg-primary/20 text-primary' : 'text-muted-foreground hover:text-foreground'}`}
+                                className={`h-7 px-2 ${viewMode === 'grid' ? 'bg-background shadow-sm text-foreground' : 'text-muted-foreground hover:bg-transparent hover:text-foreground'}`}
                             >
                                 <LayoutGrid className="h-4 w-4" />
-                            </button>
-                            <button
+                            </Button>
+                            <Button
+                                variant="ghost"
+                                size="sm"
                                 onClick={() => setViewMode('list')}
-                                className={`p-1.5 rounded-md transition-all ${viewMode === 'list' ? 'bg-primary/20 text-primary' : 'text-muted-foreground hover:text-foreground'}`}
+                                className={`h-7 px-2 ${viewMode === 'list' ? 'bg-background shadow-sm text-foreground' : 'text-muted-foreground hover:bg-transparent hover:text-foreground'}`}
                             >
                                 <List className="h-4 w-4" />
-                            </button>
+                            </Button>
                         </div>
-                        <Button variant="outline" onClick={fetchSubnets}>
+                        <Button
+                            variant="outline"
+                            onClick={fetchSubnets}
+                            className="bg-white/5 border-white/10 hover:bg-white/10 text-slate-300"
+                        >
                             <RefreshCw className="h-4 w-4 mr-2" /> Refresh
                         </Button>
-                        <Button onClick={() => router.push('/ipam/subnets/new')}>
+                        <Button
+                            onClick={() => router.push('/ipam/subnets/new')}
+                            className="shadow-lg shadow-primary/20"
+                        >
                             <Plus className="h-4 w-4 mr-2" /> New Subnet
                         </Button>
                     </div>
@@ -105,53 +125,57 @@ export default function IPAMDashboard() {
             />
 
             {viewMode === 'grid' ? (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    {/* Stats Summary - Only show in Grid for now (or move above) */}
-                    <GlassCard className="col-span-1 md:col-span-2 lg:col-span-3 grid grid-cols-2 md:grid-cols-4 gap-4">
-                        <div className="p-4 border-r border-border/50">
-                            <div className="text-sm text-muted-foreground">Total Subnets</div>
-                            <div className="text-2xl font-bold">{subnets.length}</div>
-                        </div>
-                        <div className="p-4 border-r border-border/50">
-                            <div className="text-sm text-muted-foreground">Total IPs Managed</div>
-                            <div className="text-2xl font-bold">--</div>
-                        </div>
-                        <div className="p-4 border-r border-border/50">
-                            <div className="text-sm text-muted-foreground">Avg Utilization</div>
-                            <div className="text-2xl font-bold text-cyan-400">
-                                {subnets.length > 0
-                                    ? Math.round(subnets.reduce((acc, s) => acc + s.utilization_pct, 0) / subnets.length)
-                                    : 0}%
-                            </div>
-                        </div>
-                        <div className="p-4">
-                            <div className="text-sm text-muted-foreground">Active Alerts</div>
-                            <div className="text-2xl font-bold text-green-400">0</div>
-                        </div>
-                    </GlassCard>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                    {/* Stats Summary - Utilizing MetricCard for consistency */}
+                    <div className="col-span-1 md:col-span-2 lg:col-span-4 grid grid-cols-1 md:grid-cols-4 gap-4 mb-2">
+                        <MetricCard
+                            title="Total Subnets"
+                            value={subnets.length}
+                            icon={<Network className="h-4 w-4 text-primary" />}
+                        />
+                        <MetricCard
+                            title="Total IPs Managed"
+                            value="--"
+                            icon={<Server className="h-4 w-4 text-info" />}
+                        />
+                        <MetricCard
+                            title="Avg Utilization"
+                            value={`${subnets.length > 0 ? Math.round(subnets.reduce((acc, s) => acc + s.utilization_pct, 0) / subnets.length) : 0}%`}
+                            icon={<Activity className="h-4 w-4 text-indigo-400" />}
+                            trend={{ value: 0, isPositive: true, label: "Normal" }}
+                        />
+                        <MetricCard
+                            title="Active Alerts"
+                            value={0}
+                            icon={<AlertCircle className="h-4 w-4 text-success" />}
+                        />
+                    </div>
 
                     {subnets.map(subnet => (
-                        <GlassCard key={subnet.id} className="relative group hover:border-primary/50 transition-colors cursor-pointer" onClick={() => router.push(`/ipam/subnets/${subnet.id}`)}>
+                        <Card key={subnet.id} className="relative group hover:border-primary/50 transition-colors cursor-pointer" onClick={() => router.push(`/ipam/subnets/${subnet.id}`)}>
                             <div className="flex justify-between items-start mb-4">
                                 <div className="flex items-center gap-3">
-                                    <div className="p-2 bg-blue-500/10 rounded-lg">
-                                        <Network className="h-6 w-6 text-blue-500" />
+                                    <div className="p-2 bg-primary/10 rounded-lg">
+                                        <Network className="h-6 w-6 text-primary" />
                                     </div>
                                     <div>
-                                        <h3 className="font-bold text-lg">{subnet.name}</h3>
+                                        <h3 className="font-bold text-lg text-foreground">{subnet.name}</h3>
                                         <div className="text-xs font-mono text-muted-foreground">{subnet.cidr}</div>
                                     </div>
                                 </div>
-                                <Badge variant={subnet.is_monitored ? "default" : "secondary"}>
-                                    {subnet.is_monitored ? "Monitored" : "Manual"}
-                                </Badge>
+                                <StatusBadge
+                                    status={subnet.is_monitored ? "active" : "neutral"}
+                                    label={subnet.is_monitored ? "Monitored" : "Manual"}
+                                    size="sm"
+                                    pulse={subnet.is_monitored}
+                                />
                             </div>
 
                             <div className="space-y-4">
                                 <div>
                                     <div className="flex justify-between text-xs mb-1">
-                                        <span>Utilization</span>
-                                        <span className={subnet.utilization_pct > 80 ? "text-red-400" : "text-cyan-400"}>
+                                        <span className="text-muted-foreground">Utilization</span>
+                                        <span className={subnet.utilization_pct > 80 ? "text-destructive font-bold" : "text-primary"}>
                                             {subnet.utilization_pct}%
                                         </span>
                                     </div>
@@ -166,7 +190,7 @@ export default function IPAMDashboard() {
                                     <div>VLAN: {subnet.vlan_id || "-"}</div>
                                 </div>
                             </div>
-                        </GlassCard>
+                        </Card>
                     ))}
                 </div>
             ) : (

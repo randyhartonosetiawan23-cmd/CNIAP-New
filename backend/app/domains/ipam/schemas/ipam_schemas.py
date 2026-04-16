@@ -1,8 +1,7 @@
-from __future__ import annotations
-
+from datetime import datetime
 import ipaddress
 import re
-from datetime import datetime
+from typing import TYPE_CHECKING
 
 from pydantic import (
     BaseModel,
@@ -11,9 +10,6 @@ from pydantic import (
     field_validator,
     model_validator,
 )
-
-from app.core.validators import is_valid_cidr, normalize_mac, validate_ip
-from app.domains.ipam.models import IPAddressStatus, SecurityZone, VlanCategory
 
 # ==============================================================================
 # VLAN SCHEMAS
@@ -77,7 +73,10 @@ class VlanUpdate(BaseModel):
 
     vid: int | None = Field(default=None, ge=1, le=4094)
     name: str | None = Field(
-        default=None, min_length=2, max_length=64, pattern=r"^[a-zA-Z0-9_\-\s\.]+$"
+        default=None,
+        min_length=2,
+        max_length=64,
+        pattern=r"^[a-zA-Z0-9_\-\s\.]+$",
     )
     description: str | None = Field(default=None, max_length=200)
     category: VlanCategory | None = None
@@ -125,7 +124,8 @@ class SubnetBase(BaseModel):
         description="Network CIDR (e.g., 203.0.113.0/24).",
     )
     gateway: str | None = Field(
-        default=None, description="Gateway IP inside the subnet."
+        default=None,
+        description="Gateway IP inside the subnet.",
     )
 
     security_zone: SecurityZone = Field(default=SecurityZone.TRUSTED)

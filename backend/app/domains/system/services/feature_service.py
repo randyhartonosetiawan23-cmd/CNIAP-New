@@ -5,13 +5,15 @@ Provides caching for fast feature checks in middleware.
 """
 
 from datetime import UTC, datetime
-from typing import ClassVar
+from typing import TYPE_CHECKING, ClassVar
 
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
 from structlog import get_logger
 
 from app.domains.system.models.feature_flag import FEATURE_REGISTRY, FeatureFlag
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger("feature_service")
 
@@ -81,7 +83,9 @@ class FeatureService:
         return result.scalars().first()
 
     async def get_by_category(
-        self, session: AsyncSession, category: str
+        self,
+        session: AsyncSession,
+        category: str,
     ) -> list[FeatureFlag]:
         """Get features by category."""
         stmt = select(FeatureFlag).where(FeatureFlag.category == category)

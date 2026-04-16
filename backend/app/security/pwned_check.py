@@ -41,7 +41,9 @@ async def is_password_pwned(password: str) -> bool:
 
         if response.status_code != 200:
             logger.warning(
-                "pwned.api_error", status=response.status_code, url=response.url
+                "pwned.api_error",
+                status=response.status_code,
+                url=response.url,
             )
             return False  # Fail open
 

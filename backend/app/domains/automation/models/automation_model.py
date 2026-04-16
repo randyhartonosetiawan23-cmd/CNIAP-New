@@ -1,15 +1,15 @@
+# [CRITICAL] Do NOT use '' here.
 """
-Automation Models - Campus NMS vNext.
+Automation Models - CNIAP Enterprise v2.3.0.
 
 Standard: Infrastructure as Code (IaC) + Secure Configuration Management.
 """
 
-# [CRITICAL] Do NOT use 'from __future__ import annotations' here.
 # Use explicit typing.Optional, typing.List, typing.Dict for compatibility.
 
 import re
 from datetime import UTC, datetime
-from enum import Enum
+from enum import StrEnum
 from typing import TYPE_CHECKING, Any, Optional
 
 from sqlalchemy import (
@@ -68,7 +68,7 @@ SENSITIVE_PATTERN = re.compile(
 # ==============================================================================
 
 
-class ConfigJobStatus(str, Enum):
+class ConfigJobStatus(StrEnum):
     """Automation Job Execution Status."""
 
     PENDING = "pending"
@@ -81,7 +81,7 @@ class ConfigJobStatus(str, Enum):
     CANCELLED = "cancelled"
 
 
-class TemplateStatus(str, Enum):
+class TemplateStatus(StrEnum):
     """Template Lifecycle (ITIL Change Management)."""
 
     DRAFT = "draft"
@@ -90,7 +90,7 @@ class TemplateStatus(str, Enum):
     DEPRECATED = "deprecated"
 
 
-class NasVendor(str, Enum):
+class NasVendor(StrEnum):
     """Specific vendor for parsing & syntax highlighting."""
 
     # Router/Switch Vendors
@@ -140,10 +140,16 @@ class ConfigTemplate(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
 
     name: str = Field(
-        unique=True, index=True, max_length=100, description="Unique Template Name."
+        unique=True,
+        index=True,
+        max_length=100,
+        description="Unique Template Name.",
     )
     slug: str = Field(
-        unique=True, index=True, max_length=100, description="URL-friendly identifier."
+        unique=True,
+        index=True,
+        max_length=100,
+        description="URL-friendly identifier.",
     )
 
     vendor: NasVendor = Field(
@@ -177,7 +183,9 @@ class ConfigTemplate(SQLModel, table=True):
     status: TemplateStatus = Field(
         default=TemplateStatus.DRAFT,
         sa_column=Column(
-            SaEnum(TemplateStatus, native_enum=False), nullable=False, index=True
+            SaEnum(TemplateStatus, native_enum=False),
+            nullable=False,
+            index=True,
         ),
         description="Only APPROVED status can be executed in Production.",
     )
@@ -201,7 +209,9 @@ class ConfigTemplate(SQLModel, table=True):
     created_at: datetime = Field(
         default_factory=utcnow,
         sa_column=Column(
-            DateTime(timezone=True), server_default=text("now()"), nullable=False
+            DateTime(timezone=True),
+            server_default=text("now()"),
+            nullable=False,
         ),
     )
     updated_at: datetime | None = Field(
@@ -229,7 +239,10 @@ class ConfigTemplateVersion(SQLModel, table=True):
     __table_args__ = (
         Index("ix_config_template_versions_template", "template_id"),
         Index(
-            "ix_config_template_versions_version", "template_id", "version", unique=True
+            "ix_config_template_versions_version",
+            "template_id",
+            "version",
+            unique=True,
         ),
         Index(
             "ix_config_template_versions_schema",
@@ -259,19 +272,23 @@ class ConfigTemplateVersion(SQLModel, table=True):
     )
 
     change_message: str | None = Field(
-        default=None, max_length=255, description="Reason for change."
+        default=None,
+        max_length=255,
+        description="Reason for change.",
     )
 
     created_at: datetime = Field(
         default_factory=utcnow,
         sa_column=Column(
-            DateTime(timezone=True), server_default=text("now()"), nullable=False
+            DateTime(timezone=True),
+            server_default=text("now()"),
+            nullable=False,
         ),
     )
     created_by: str | None = Field(default=None, max_length=64)
 
     # Relationship - ConfigTemplate is already defined above
-    template: ConfigTemplate = Relationship(back_populates="versions")
+    template: "ConfigTemplate" = Relationship(back_populates="versions")
 
 
 # ==============================================================================
@@ -303,14 +320,15 @@ class ConfigDeployment(SQLModel, table=True):
     template_id: int | None = Field(
         default=None,
         sa_column=Column(
-            Integer, ForeignKey("config_templates.id", ondelete="SET NULL")
+            Integer,
+            ForeignKey("config_templates.id", ondelete="SET NULL"),
         ),
     )
     # Relationship - ConfigTemplate is already defined above
-    template: ConfigTemplate | None = Relationship(back_populates="deployments")
+    template: Optional["ConfigTemplate"] = Relationship(back_populates="deployments")
 
     target_nas_id: int = Field(foreign_key="nas.id", nullable=False)
-    # String forward reference to Nas model to avoid circular import issues
+    # Nas is imported globally at module top
     target_nas: Optional["Nas"] = Relationship()
 
     # Input Variables (Sanitized)
@@ -351,27 +369,36 @@ class ConfigDeployment(SQLModel, table=True):
     )
 
     config_snapshot_before: str | None = Field(
-        default=None, sa_column=Column(Text), description="Running-config before push."
+        default=None,
+        sa_column=Column(Text),
+        description="Running-config before push.",
     )
     config_snapshot_after: str | None = Field(
-        default=None, sa_column=Column(Text), description="Running-config after push."
+        default=None,
+        sa_column=Column(Text),
+        description="Running-config after push.",
     )
 
     scheduled_at: datetime = Field(
         default_factory=utcnow,
         sa_column=Column(
-            DateTime(timezone=True), server_default=text("now()"), nullable=False
+            DateTime(timezone=True),
+            server_default=text("now()"),
+            nullable=False,
         ),
     )
     started_at: datetime | None = Field(
-        default=None, sa_column=Column(DateTime(timezone=True))
+        default=None,
+        sa_column=Column(DateTime(timezone=True)),
     )
     finished_at: datetime | None = Field(
-        default=None, sa_column=Column(DateTime(timezone=True))
+        default=None,
+        sa_column=Column(DateTime(timezone=True)),
     )
 
     executed_by: str = Field(
-        max_length=64, description="Initiator Username (Immutable Audit)."
+        max_length=64,
+        description="Initiator Username (Immutable Audit).",
     )
 
     # --------------------------------------------------------------------------
@@ -394,13 +421,14 @@ class ConfigDeployment(SQLModel, table=True):
         if self.execution_log:
             # Replace value with '********' but keep key/prefix
             self.execution_log = SENSITIVE_PATTERN.sub(
-                r"\1\2********", self.execution_log
+                r"\1\2********",
+                self.execution_log,
             )
 
     @staticmethod
     def _redact_data(
         *,
-        data: dict[str, Any] | list | str | int | float | bool | None,
+        data: dict[str, Any] | list | str | float | bool | None,
     ) -> dict[str, Any] | list | str | int | float | bool | None:
         """
         Recursive helper for masking JSON data structure (Dict/List).
@@ -436,7 +464,7 @@ class ConfigBackup(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
 
     nas_id: int = Field(foreign_key="nas.id", nullable=False)
-    # String forward reference
+    # Nas is imported globally at module top
     nas: Optional["Nas"] = Relationship()
 
     # Content (Full Text)
@@ -447,21 +475,28 @@ class ConfigBackup(SQLModel, table=True):
 
     # Metadata
     platform: str | None = Field(
-        default=None, max_length=50, description="Platform driver (e.g. ios, ros)."
+        default=None,
+        max_length=50,
+        description="Platform driver (e.g. ios, ros).",
     )
     version: str | None = Field(
-        default=None, max_length=100, description="OS Version detected."
+        default=None,
+        max_length=100,
+        description="OS Version detected.",
     )
 
     # Status
     is_latest: bool = Field(
-        default=False, description="Flag to mark latest successful backup."
+        default=False,
+        description="Flag to mark latest successful backup.",
     )
 
     created_at: datetime = Field(
         default_factory=utcnow,
         sa_column=Column(
-            DateTime(timezone=True), server_default=text("now()"), nullable=False
+            DateTime(timezone=True),
+            server_default=text("now()"),
+            nullable=False,
         ),
     )
     created_by: str | None = Field(default="system", max_length=64)

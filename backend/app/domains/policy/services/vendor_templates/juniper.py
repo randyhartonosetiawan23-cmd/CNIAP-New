@@ -11,7 +11,6 @@ Syntax Reference:
     set firewall family inet filter <name> term <term> then <action>
 """
 
-from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -53,49 +52,49 @@ class JuniperTemplate(ACLTemplateBase):
         # Add description
         commands.append(
             f"set firewall family inet filter {filter_name} term {term_name} "
-            f"/* CNIAP Policy {policy.id}: {policy.name} */"
+            f"/* CNIAP Policy {policy.id}: {policy.name} */",
         )
 
         # Add conditions
         if conditions.get("src_ip"):
             commands.append(
                 f"set firewall family inet filter {filter_name} term {term_name} "
-                f"from source-address {conditions['src_ip']}"
+                f"from source-address {conditions['src_ip']}",
             )
 
         if conditions.get("dst_ip"):
             commands.append(
                 f"set firewall family inet filter {filter_name} term {term_name} "
-                f"from destination-address {conditions['dst_ip']}"
+                f"from destination-address {conditions['dst_ip']}",
             )
 
         if conditions.get("protocol") and conditions["protocol"] != "ip":
             commands.append(
                 f"set firewall family inet filter {filter_name} term {term_name} "
-                f"from protocol {conditions['protocol']}"
+                f"from protocol {conditions['protocol']}",
             )
 
         if conditions.get("dst_port"):
             commands.append(
                 f"set firewall family inet filter {filter_name} term {term_name} "
-                f"from destination-port {conditions['dst_port']}"
+                f"from destination-port {conditions['dst_port']}",
             )
 
         if conditions.get("src_port"):
             commands.append(
                 f"set firewall family inet filter {filter_name} term {term_name} "
-                f"from source-port {conditions['src_port']}"
+                f"from source-port {conditions['src_port']}",
             )
 
         # Add action
         commands.append(
-            f"set firewall family inet filter {filter_name} term {term_name} then {action}"
+            f"set firewall family inet filter {filter_name} term {term_name} then {action}",
         )
 
         # Add logging if action is discard
         if action == "discard":
             commands.append(
-                f"set firewall family inet filter {filter_name} term {term_name} then log"
+                f"set firewall family inet filter {filter_name} term {term_name} then log",
             )
 
         # Commit changes
@@ -105,7 +104,9 @@ class JuniperTemplate(ACLTemplateBase):
         return commands
 
     def generate_remove_acl(
-        self, policy_id: int, acl_name: str | None = None
+        self,
+        policy_id: int,
+        acl_name: str | None = None,
     ) -> list[str]:
         """
         Generate commands to remove a Juniper firewall filter.

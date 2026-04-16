@@ -5,16 +5,17 @@ Account Security Service - Login Protection & Lockout.
 [SECURITY] Brute-force prevention with progressive delays.
 """
 
-from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from sqlalchemy.ext.asyncio import AsyncSession
 from structlog import get_logger
 
 from app.core.config import settings
 from app.domains.observability.models.audit_model import AuditLog
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger("service.account_security")
 
@@ -32,7 +33,7 @@ class LoginAttempt:
         username: str,
         attempts: int = 0,
         locked_until: datetime | None = None,
-    ):
+    ) -> None:
         self.username = username
         self.attempts = attempts
         self.locked_until = locked_until
@@ -119,7 +120,7 @@ class AccountSecurityService:
         # Check if we should lock
         if attempt.attempts >= self.max_attempts:
             attempt.locked_until = datetime.now(UTC) + timedelta(
-                seconds=self.lockout_duration
+                seconds=self.lockout_duration,
             )
 
             logger.warning(
@@ -200,7 +201,7 @@ class AccountSecurityService:
             from app.domains.identity.models.user_model import AdminUser
 
             result = await session.execute(
-                select(AdminUser).where(AdminUser.email == username)
+                select(AdminUser).where(AdminUser.email == username),
             )
             user = result.scalars().first()
 
@@ -213,7 +214,6 @@ class AccountSecurityService:
         except Exception:
             logger.exception("auth.unlock_db_failed", username=username)
             # Continue even if DB update fails, relying on in-memory clear
-            pass
 
         logger.info(
             "auth.account_unlocked",

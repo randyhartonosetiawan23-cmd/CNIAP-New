@@ -9,7 +9,7 @@ PREVIOUS_TAG=${2:-""}
 
 if [ -z "$VERSION" ]; then
     echo "Usage: ./generate-release-notes.sh <version> [previous_tag]"
-    echo "Example: ./generate-release-notes.sh v2.2.1 v2.2.0"
+    echo "Example: ./generate-release-notes.sh v2.2.1 v2.3.0"
     exit 1
 fi
 

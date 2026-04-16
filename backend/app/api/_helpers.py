@@ -8,12 +8,15 @@ of main dependency functions.
 from __future__ import annotations
 
 import ipaddress
+from typing import TYPE_CHECKING
 
 from fastapi import HTTPException, status
 from structlog import get_logger
 
 from app.core.config import settings
-from app.domains.identity.models.user_model import AdminUser
+
+if TYPE_CHECKING:
+    from app.domains.identity.models.user_model import AdminUser
 
 logger = get_logger("app.api.deps._helpers")
 

@@ -1,11 +1,9 @@
-from __future__ import annotations
 
 from datetime import UTC, datetime
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Any, Literal
 
 from sqlalchemy import distinct, func, text
 from sqlalchemy.exc import SQLAlchemyError as SAError
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import delete, select
 from structlog import get_logger
 
@@ -27,6 +25,9 @@ from app.domains.radius.schemas.radius_user import (
     RadiusUserRead,
     RadiusUserUpdate,
 )
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger("service.radius")
 
@@ -105,7 +106,8 @@ class RadiusService:
                     "radius.create_user.duplicate",
                     username=user_in.username,
                 )
-                raise ValueError("RADIUS username already registered.")
+                msg = "RADIUS username already registered."
+                raise ValueError(msg)
 
             # 1. Primary Entry: Password (RadCheck)
             # [SECURITY] Ideally use NT-Password if FreeRADIUS supports it,
@@ -144,8 +146,9 @@ class RadiusService:
                         username=user_in.username,
                         attribute=attr.attribute,
                     )
+                    msg = "Custom attribute cannot modify Cleartext-Password."
                     raise ValueError(
-                        "Custom attribute cannot modify Cleartext-Password."
+                        msg,
                     )
 
                 if attr.kind == RadiusAttributeKind.CHECK:
@@ -182,7 +185,8 @@ class RadiusService:
         except SAError as exc:
             await session.rollback()
             logger.exception("radius.create_user.db_error")
-            raise RuntimeError("Failed to save RADIUS user to database.") from exc
+            msg = "Failed to save RADIUS user to database."
+            raise RuntimeError(msg) from exc
         except Exception:
             await session.rollback()
             logger.exception("radius.create_user.failed")
@@ -252,7 +256,7 @@ class RadiusService:
                     value=c.value,
                     # Can be hardened further if we want is_sensitive per-attribute flag
                     is_sensitive=False,
-                )
+                ),
             )
 
         # All RadReply -> custom REPLY
@@ -266,7 +270,7 @@ class RadiusService:
                     op=op_literal_reply,
                     value=r.value,
                     is_sensitive=False,
-                )
+                ),
             )
 
         # 5. Form RadiusUserRead schema
@@ -361,7 +365,7 @@ class RadiusService:
                         op=c.op,  # type: ignore
                         value=c.value,
                         is_sensitive=False,
-                    )
+                    ),
                 )
 
             # Replies
@@ -373,7 +377,7 @@ class RadiusService:
                         op=r.op,  # type: ignore
                         value=r.value,
                         is_sensitive=False,
-                    )
+                    ),
                 )
 
             results.append(
@@ -385,7 +389,7 @@ class RadiusService:
                     custom_attributes=custom_attrs,
                     created_at=getattr(primary, "created_at", None),
                     created_by=getattr(primary, "created_by", None),
-                )
+                ),
             )
 
         logger.info("radius.get_users_details_bulk.success", count=len(results))
@@ -418,7 +422,8 @@ class RadiusService:
             return None
 
         primary = next(
-            (c for c in checks if c.attribute == RADCHECK_PASSWORD_ATTR), None
+            (c for c in checks if c.attribute == RADCHECK_PASSWORD_ATTR),
+            None,
         )
 
         try:
@@ -437,7 +442,7 @@ class RadiusService:
             if user_in.groups is not None:
                 # Delete existing groups
                 await session.execute(
-                    delete(RadUserGroup).where(RadUserGroup.username == username)
+                    delete(RadUserGroup).where(RadUserGroup.username == username),
                 )
                 # Add new groups
                 for idx, group in enumerate(user_in.groups):
@@ -483,10 +488,12 @@ class RadiusService:
         checks = await self._get_radchecks_for_user(session, username)
         if not checks:
             logger.warning("radius.update_password.not_found", username=username)
-            raise ValueError("User not found")
+            msg = "User not found"
+            raise ValueError(msg)
 
         primary = next(
-            (c for c in checks if c.attribute == RADCHECK_PASSWORD_ATTR), None
+            (c for c in checks if c.attribute == RADCHECK_PASSWORD_ATTR),
+            None,
         )
 
         try:
@@ -541,10 +548,10 @@ class RadiusService:
             # Delete in 3 tables
             await session.execute(delete(RadReply).where(RadReply.username == username))
             await session.execute(
-                delete(RadUserGroup).where(RadUserGroup.username == username)
+                delete(RadUserGroup).where(RadUserGroup.username == username),
             )
             result = await session.execute(
-                delete(RadCheck).where(RadCheck.username == username)
+                delete(RadCheck).where(RadCheck.username == username),
             )
 
             deleted_count: int | None = getattr(result, "rowcount", None)
@@ -564,7 +571,8 @@ class RadiusService:
         except SAError as exc:
             await session.rollback()
             logger.exception("radius.delete_user.db_error", username=username)
-            raise RuntimeError("Failed to delete RADIUS user from database.") from exc
+            msg = "Failed to delete RADIUS user from database."
+            raise RuntimeError(msg) from exc
         except Exception:
             await session.rollback()
             logger.exception("radius.delete_user.failed", username=username)
@@ -595,7 +603,8 @@ class RadiusService:
         - start & end expected in UTC (or consistent timezone).
         """
         if start >= end:
-            raise ValueError("Parameter start must be < end.")
+            msg = "Parameter start must be < end."
+            raise ValueError(msg)
 
         logger.info(
             "radius.usage.timeseries.start",
@@ -615,10 +624,10 @@ class RadiusService:
             stmt = select(
                 AnalyticsHourlyUsage.bucket.label("bucket_start"),
                 AnalyticsHourlyUsage.total_upload.label(
-                    "bytes_in"
+                    "bytes_in",
                 ),  # Upload = Input to NAS
                 AnalyticsHourlyUsage.total_download.label(
-                    "bytes_out"
+                    "bytes_out",
                 ),  # Download = Output from NAS
             ).where(
                 AnalyticsHourlyUsage.username == username,
@@ -651,7 +660,7 @@ class RadiusService:
             # Much faster than aggregating raw RadAcct
             stmt = select(
                 func.date_trunc(granularity, AnalyticsDailyUsage.day_bucket).label(
-                    "bucket_start"
+                    "bucket_start",
                 ),
                 func.sum(AnalyticsDailyUsage.total_upload).label("bytes_in"),
                 func.sum(AnalyticsDailyUsage.total_download).label("bytes_out"),
@@ -670,7 +679,8 @@ class RadiusService:
             rows = res.all()
         except SAError as exc:
             logger.exception("radius.usage.timeseries.db_error", username=username)
-            raise RuntimeError("Failed to read accounting data from database.") from exc
+            msg = "Failed to read accounting data from database."
+            raise RuntimeError(msg) from exc
 
         buckets: list[RadiusUsageBucket] = []
         for bucket_start, bytes_in, bytes_out in rows:
@@ -679,7 +689,7 @@ class RadiusService:
                     bucket_start=bucket_start,
                     bytes_in=int(bytes_in or 0),
                     bytes_out=int(bytes_out or 0),
-                )
+                ),
             )
 
         summary = RadiusUsageSummary(
@@ -714,7 +724,8 @@ class RadiusService:
         - total_bytes_in / total_bytes_out / total_mib
         """
         if start >= end:
-            raise ValueError("Parameter start must be < end.")
+            msg = "Parameter start must be < end."
+            raise ValueError(msg)
 
         logger.info(
             "radius.usage.total.start",
@@ -732,7 +743,7 @@ class RadiusService:
             func.coalesce(
                 func.sum(
                     AnalyticsDailyUsage.total_sessions
-                    * AnalyticsDailyUsage.avg_duration
+                    * AnalyticsDailyUsage.avg_duration,
                 ),
                 0,
             ),
@@ -750,8 +761,9 @@ class RadiusService:
             bytes_in, bytes_out, total_sessions, total_duration = res.one()
         except SAError as exc:
             logger.exception("radius.usage.total.db_error", username=username)
+            msg = "Failed to read accounting summary from database."
             raise RuntimeError(
-                "Failed to read accounting summary from database."
+                msg,
             ) from exc
 
         bytes_in = int(bytes_in or 0)
@@ -791,15 +803,18 @@ class RadiusService:
         - total_bandwidth_today: sum of upload+download for today (bytes)
         """
         today_start = datetime.now(UTC).replace(
-            hour=0, minute=0, second=0, microsecond=0
+            hour=0,
+            minute=0,
+            second=0,
+            microsecond=0,
         )
 
         total_users_stmt = select(func.count(distinct(RadCheck.username))).where(
-            RadCheck.attribute == RADCHECK_PASSWORD_ATTR
+            RadCheck.attribute == RADCHECK_PASSWORD_ATTR,
         )
 
         active_sessions_stmt = select(func.count()).where(
-            RadAcct.acctstoptime.is_(None)
+            RadAcct.acctstoptime.is_(None),
         )  # type: ignore[union-attr]
 
         bandwidth_stmt = select(

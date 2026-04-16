@@ -1,8 +1,12 @@
-from fastapi import Request, Response
+from typing import TYPE_CHECKING
+
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
 from structlog import get_logger
 
 from app.core.config import settings
+
+if TYPE_CHECKING:
+    from fastapi import Request, Response
 
 logger = get_logger("core.middleware")
 
@@ -21,7 +25,9 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
     """
 
     async def dispatch(
-        self, request: Request, call_next: RequestResponseEndpoint
+        self,
+        request: Request,
+        call_next: RequestResponseEndpoint,
     ) -> Response:
         response = await call_next(request)
 

@@ -1,5 +1,7 @@
 import React from "react";
 import { cn } from "@/lib/utils";
+import { Input } from "@/components/ui/Input";
+import { Label } from "@/components/ui/Label";
 
 export interface PremiumInputProps
     extends React.InputHTMLAttributes<HTMLInputElement> {
@@ -8,37 +10,38 @@ export interface PremiumInputProps
     icon?: React.ReactNode;
 }
 
+/**
+ * @deprecated Use canonical <Input> and <Label> instead.
+ * This component is kept for backward compatibility but styled to match the new design system.
+ */
 export const PremiumInput = React.forwardRef<HTMLInputElement, PremiumInputProps>(
     ({ className, type, label, error, icon, ...props }, ref) => {
         return (
-            <div className="group relative w-full space-y-1">
+            <div className="space-y-2 w-full">
                 {label && (
-                    <label className="text-xs font-semibold uppercase tracking-wider text-foreground-muted transition-colors group-focus-within:text-primary">
+                    <Label className={cn(error && "text-destructive")}>
                         {label}
-                    </label>
+                    </Label>
                 )}
-                <div className="relative flex items-center">
+                <div className="relative">
                     {icon && (
-                        <div className="absolute left-3 text-foreground-muted transition-colors group-focus-within:text-primary">
+                        <div className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none">
                             {icon}
                         </div>
                     )}
-                    <input
+                    <Input
+                        ref={ref}
                         type={type}
                         className={cn(
-                            "flex h-10 w-full rounded-lg border border-border bg-background/50 px-3 py-2 text-sm text-foreground placeholder:text-foreground-muted/50 focus:outline-none focus:ring-1 disabled:cursor-not-allowed disabled:opacity-50",
-                            "transition-all duration-200",
-                            "focus:border-primary focus:ring-primary focus:shadow-[0_0_8px_var(--color-primary-glow)]",
-                            icon && "pl-10",
-                            error && "border-danger focus:border-danger focus:ring-danger",
+                            icon && "pl-9",
+                            error && "border-destructive focus-visible:ring-destructive",
                             className
                         )}
-                        ref={ref}
                         {...props}
                     />
                 </div>
                 {error && (
-                    <p className="text-xs font-medium text-danger animate-slide-down">
+                    <p className="text-[0.8rem] font-medium text-destructive">
                         {error}
                     </p>
                 )}
@@ -47,3 +50,4 @@ export const PremiumInput = React.forwardRef<HTMLInputElement, PremiumInputProps
     }
 );
 PremiumInput.displayName = "PremiumInput";
+

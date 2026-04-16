@@ -1,8 +1,7 @@
-from __future__ import annotations
+from datetime import datetime
 
 import re
-from datetime import datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from pydantic import (
     BaseModel,
@@ -17,6 +16,7 @@ from app.domains.automation.models.automation_model import (
     NasVendor,
     TemplateStatus,
 )
+
 
 # ==============================================================================
 # CONFIG TEMPLATE SCHEMAS
@@ -157,7 +157,10 @@ class ConfigTemplateUpdate(BaseModel):
 
     name: str | None = Field(default=None, min_length=3, max_length=100)
     slug: str | None = Field(
-        default=None, min_length=3, max_length=100, pattern=r"^[a-z0-9-_]+$"
+        default=None,
+        min_length=3,
+        max_length=100,
+        pattern=r"^[a-z0-9-_]+$",
     )
     vendor: NasVendor | None = None
     content: str | None = None

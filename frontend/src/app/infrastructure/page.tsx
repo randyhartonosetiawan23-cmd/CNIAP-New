@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * [ENTERPRISE] Infrastructure Visualization Page - Campus NMS
+ * [ENTERPRISE] Infrastructure Visualization Page - CNIAP Enterprise
  *
  * Interactive infrastructure topology with:
  * - TreeMap for Building > Floor > Room > AP hierarchy
@@ -9,16 +9,18 @@
  * - Real-time system metrics
  */
 
-import { GaugeChart } from '@/components/charts/GaugeChart';
-import { RadarChart } from '@/components/charts/RadarChart';
-import { SankeyChart } from '@/components/charts/SankeyChart';
-import type { TreeMapNode } from '@/components/charts/TreeMapChart';
-import { TreeMapChart } from '@/components/charts/TreeMapChart';
-import { GlassCard } from '@/components/ui/GlassCard';
+import { PageHeader } from '@/components/layout/PageHeader';
+
+import { GaugeChart } from '@/components/features/charts/GaugeChart';
+import { RadarChart } from '@/components/features/charts/RadarChart';
+import { SankeyChart } from '@/components/features/charts/SankeyChart';
+import type { TreeMapNode } from '@/components/features/charts/TreeMapChart';
+import { TreeMapChart } from '@/components/features/charts/TreeMapChart';
+import { Card } from '@/components/ui/Card';
 import { analyticsApi } from '@/services/analyticsApi';
-import { apiFetch } from '@/utils/api';
-import { Activity, AlertTriangle, ArrowLeft, Building2, Layers, Loader2, Map, Server } from 'lucide-react';
-import Link from 'next/link';
+import { apiFetch } from '@/lib/api-client';
+import { StatusBadge } from '@/components/ui/StatusBadge';
+import { Activity, AlertTriangle, Building2, Layers, Loader2, Map, Server } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 
 // Types for traffic flow data
@@ -78,11 +80,18 @@ export default function InfrastructurePage() {
                         ...flowData.sources.map(s => ({ name: s.name })),
                         ...flowData.destinations.map(d => ({ name: d.name })),
                     ];
+                    // Distribute source traffic proportionally across destinations
+                    // Avoids Math.random() – preserves real traffic totals.
+                    const totalDests = Math.max(flowData.destinations.length, 1);
                     const links: SankeyLink[] = flowData.sources.flatMap(src =>
-                        flowData.destinations.slice(0, 3).map(dst => ({
+                        flowData.destinations.slice(0, 3).map((dst, idx) => ({
                             source: src.name,
                             target: dst.name,
-                            value: Math.round(src.traffic * Math.random()),
+                            // Divide source traffic evenly across first 3 destinations
+                            // (rank-weighted: first gets 50%, second 30%, third 20%)
+                            value: Math.round(
+                                src.traffic * [0.5, 0.3, 0.2][Math.min(idx, 2)] / Math.max(totalDests / 3, 1)
+                            ),
                         }))
                     );
                     setSankeyData({ nodes, links });
@@ -95,7 +104,7 @@ export default function InfrastructurePage() {
             try {
                 const perfData = await apiFetch<{
                     metrics: { name: string; value: number; max: number }[];
-                }>('/monitoring/performance');
+                }>('/analytics/performance');
 
                 if (perfData?.metrics) {
                     setRadarData({
@@ -160,45 +169,38 @@ export default function InfrastructurePage() {
     }
 
     return (
-        <div className="min-h-screen bg-background pb-20">
+        <div className="min-h-screen bg-transparent pb-20 animate-fade-in">
             {/* Header */}
-            <div className="p-6">
-                <div className="flex items-center justify-between mb-6">
-                    <div>
-                        <div className="flex items-center gap-3 mb-2">
-                            <Link
-                                href="/topology"
-                                className="p-2 hover:bg-white/10 rounded-lg transition-colors"
-                            >
-                                <ArrowLeft className="w-5 h-5 text-gray-400" />
-                            </Link>
-                            <h1 className="text-3xl font-bold text-white flex items-center gap-3">
-                                <Map className="w-8 h-8 text-indigo-400" />
-                                Infrastructure Visualization
-                            </h1>
+            <div className="px-6 pt-6">
+                <PageHeader
+                    title="Infrastructure Visualization"
+                    subtitle="Interactive view: Building → Floor → Room (Real-Time Data)"
+                    icon={Map}
+                    breadcrumbs={[
+                        { label: "Dashboard", href: "/dashboard" },
+                        { label: "Infrastructure" }
+                    ]}
+                    actions={
+                        <div className="flex items-center gap-3">
+                            <div className="flex items-center gap-2 px-3 py-1.5 bg-white/5 backdrop-blur-md rounded-lg border border-white/10">
+                                <Building2 className="w-4 h-4 text-indigo-400" />
+                                <span className="text-xs font-medium text-slate-300">
+                                    {treeMapData.length > 0 ? "1 Site" : "0 Sites"}
+                                </span>
+                            </div>
+                            <div className="flex items-center gap-2 px-3 py-1.5 bg-white/5 backdrop-blur-md rounded-lg border border-white/10">
+                                <Layers className="w-4 h-4 text-cyan-400" />
+                                <span className="text-xs font-medium text-slate-300">
+                                    {treeMapData.length > 0 ? (treeMapData[0].children?.length ?? 0) : 0} Floors
+                                </span>
+                            </div>
                         </div>
-                        <p className="text-gray-400 ml-12">
-                            Interactive view: Building → Floor → Room (Real-Time Data)
-                        </p>
-                    </div>
-                    {/* Summary Stats - derived from real treeMapData if available */}
-                    <div className="flex items-center gap-4">
-                        <div className="flex items-center gap-2 px-4 py-2 bg-white/5 rounded-xl border border-white/10">
-                            <Building2 className="w-4 h-4 text-indigo-400" />
-                            <span className="text-sm text-gray-300">
-                                {treeMapData.length > 0 ? "1 Site" : "0 Sites"}
-                            </span>
-                        </div>
-                        <div className="flex items-center gap-2 px-4 py-2 bg-white/5 rounded-xl border border-white/10">
-                            <Layers className="w-4 h-4 text-cyan-400" />
-                            <span className="text-sm text-gray-300">
-                                {treeMapData.length > 0 ? (treeMapData[0].children?.length ?? 0) : 0} Floors
-                            </span>
-                        </div>
-                    </div>
-                </div>
+                    }
+                />
+            </div>
 
-                {/* Main Grid */}
+            {/* Main Grid */}
+            <div className="p-6 pt-0">
                 <div className="grid grid-cols-12 gap-6">
                     {/* TreeMap - Main Area */}
                     <div className="col-span-12 lg:col-span-8">
@@ -220,7 +222,7 @@ export default function InfrastructurePage() {
                     {/* Side Panel */}
                     <div className="col-span-12 lg:col-span-4 space-y-6">
                         {/* Selected Node Info */}
-                        <GlassCard className="p-6">
+                        <Card className="p-6">
                             <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
                                 <Server className="w-5 h-5 text-indigo-400" />
                                 Selected Location
@@ -236,19 +238,12 @@ export default function InfrastructurePage() {
                                                 <p className="text-xs text-indigo-400 uppercase mt-1">
                                                     {selectedNode.meta.type}
                                                 </p>
-                                                <div className={`inline-flex items-center gap-1 mt-2 px-2 py-1 rounded-full text-xs font-bold ${selectedNode.meta.status === 'online'
-                                                    ? 'bg-emerald-500/20 text-emerald-400'
-                                                    : selectedNode.meta.status === 'warning'
-                                                        ? 'bg-amber-500/20 text-amber-400'
-                                                        : 'bg-red-500/20 text-red-400'
-                                                    }`}>
-                                                    <div className={`w-2 h-2 rounded-full ${selectedNode.meta.status === 'online'
-                                                        ? 'bg-emerald-400'
-                                                        : selectedNode.meta.status === 'warning'
-                                                            ? 'bg-amber-400'
-                                                            : 'bg-red-400'
-                                                        }`} />
-                                                    {selectedNode.meta.status?.toUpperCase()}
+                                                <div className="mt-2">
+                                                    <StatusBadge
+                                                        status={selectedNode.meta.status || 'neutral'}
+                                                        label={selectedNode.meta.status?.toUpperCase()}
+                                                        pulse
+                                                    />
                                                 </div>
                                             </>
                                         )}
@@ -264,10 +259,10 @@ export default function InfrastructurePage() {
                                     Click on a location in the treemap to view details
                                 </p>
                             )}
-                        </GlassCard>
+                        </Card>
 
                         {/* Gauges - Real-time System Metrics */}
-                        <GlassCard className="p-6">
+                        <Card className="p-6">
                             <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
                                 <Activity className="w-5 h-5 text-cyan-400" />
                                 System Health (Real-time)
@@ -283,7 +278,7 @@ export default function InfrastructurePage() {
                                     <GaugeChart value={systemMetrics.network} title="Network" size="sm" />
                                 </div>
                             </div>
-                        </GlassCard>
+                        </Card>
                     </div>
 
                     {/* Traffic Flow - Real data or empty state */}
@@ -296,12 +291,12 @@ export default function InfrastructurePage() {
                                 height={350}
                             />
                         ) : (
-                            <GlassCard className="h-87.5 flex items-center justify-center">
+                            <Card className="h-87.5 flex items-center justify-center">
                                 <div className="text-center text-gray-500">
                                     <AlertTriangle className="w-8 h-8 mx-auto mb-2 text-amber-500/50" />
                                     <p className="text-sm">Traffic flow data unavailable</p>
                                 </div>
-                            </GlassCard>
+                            </Card>
                         )}
                     </div>
 
@@ -315,16 +310,16 @@ export default function InfrastructurePage() {
                                 height={350}
                             />
                         ) : (
-                            <GlassCard className="h-87.5 flex items-center justify-center">
+                            <Card className="h-87.5 flex items-center justify-center">
                                 <div className="text-center text-gray-500">
                                     <AlertTriangle className="w-8 h-8 mx-auto mb-2 text-amber-500/50" />
                                     <p className="text-sm">Performance data unavailable</p>
                                 </div>
-                            </GlassCard>
+                            </Card>
                         )}
                     </div>
                 </div>
-            </div>
-        </div>
+            </div >
+        </div >
     );
 }

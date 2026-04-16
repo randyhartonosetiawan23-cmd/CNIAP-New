@@ -9,14 +9,18 @@ Security Middleware - Request ID Correlation & Response Compression.
 from __future__ import annotations
 
 import uuid
-from collections.abc import Awaitable, Callable
+from typing import TYPE_CHECKING
 
 from fastapi import Request, Response
 from starlette.middleware.base import BaseHTTPMiddleware
-from starlette.types import ASGIApp
 from structlog import get_logger
 
 from app.core.config import settings
+
+if TYPE_CHECKING:
+    from collections.abc import Awaitable, Callable
+
+    from starlette.types import ASGIApp
 
 logger = get_logger("middleware.security")
 
@@ -133,7 +137,8 @@ class MTLSMiddleware(BaseHTTPMiddleware):
         elif self.verify_mode == "optional":
             if cert_present and cert_verified != "SUCCESS":
                 logger.warning(
-                    "mtls.optional_verification_failed", ip=request.client.host
+                    "mtls.optional_verification_failed",
+                    ip=request.client.host,
                 )
 
         return await call_next(request)

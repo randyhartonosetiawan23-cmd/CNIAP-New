@@ -75,7 +75,7 @@ func (s *Service) Start(ctx context.Context) error {
 }
 
 func (s *Service) serve(ctx context.Context) {
-	defer s.conn.Close()
+	defer func() { _ = s.conn.Close() }()
 	buf := make([]byte, 1500)
 
 	for {
@@ -83,7 +83,7 @@ func (s *Service) serve(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		default:
-			s.conn.SetReadDeadline(time.Now().Add(1 * time.Second))
+			_ = s.conn.SetReadDeadline(time.Now().Add(1 * time.Second))
 			n, remoteAddr, err := s.conn.ReadFromUDP(buf)
 			if err != nil {
 				if strings.Contains(err.Error(), "timeout") {
@@ -138,7 +138,7 @@ func (s *Service) handlePacket(ctx context.Context, packet []byte, remoteAddr *n
 
 		// [INTEGRATION] Publish Boot Event to Backend
 		// Create payload map
-		payload := map[string]interface{}{
+		payload := map[string]any{
 			"event":     "ztp_boot",
 			"mac":       macStr,
 			"ip":        profile.IP,
@@ -267,7 +267,7 @@ func (s *Service) sendReply(msgType byte, xid []byte, mac []byte, profile *ZtpPr
 	resp[idx] = OptionEnd
 
 	dstAddr := &net.UDPAddr{IP: net.IPv4bcast, Port: 68}
-	s.conn.WriteToUDP(resp[:idx+1], dstAddr)
+	_, _ = s.conn.WriteToUDP(resp[:idx+1], dstAddr)
 
 	slog.Debug("ZTP DHCP Reply Sent",
 		"type", msgType,
@@ -309,7 +309,7 @@ func (s *Service) getBootFileForVendor(vendor string) string {
 // parseDNSServers splits DNS server string and parses IPs
 func (s *Service) parseDNSServers(dnsStr string) []net.IP {
 	var servers []net.IP
-	for _, server := range strings.Split(dnsStr, ",") {
+	for server := range strings.SplitSeq(dnsStr, ",") {
 		server = strings.TrimSpace(server)
 		ip := net.ParseIP(server)
 		if ip != nil {

@@ -2,11 +2,11 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { PageContainer, PageHeader } from "@/components/ui/PageContainer";
-import { GlassCard } from "@/components/ui/GlassCard";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Progress } from "@/components/ui/progress";
-import { apiFetch, apiPost } from "@/utils/api";
+import { Card } from "@/components/ui/Card";
+import { Button } from "@/components/ui/Button";
+import { Badge } from "@/components/ui/Badge";
+import { Progress } from "@/components/ui/Progress";
+import { apiFetch, apiPost } from "@/lib/api-client";
 import { useToast } from "@/context/ToastContext";
 import {
     Activity, RefreshCw, Play, Square, Zap, Server,
@@ -122,7 +122,7 @@ export default function NetFlowBrowserPage() {
 
             {/* Collector Stats */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-                <GlassCard className="p-4">
+                <Card className="p-4">
                     <div className="flex items-center gap-3">
                         <div className={`p-2 rounded-lg ${stats?.status === 'active' ? 'bg-green-500/20' : 'bg-gray-500/20'}`}>
                             <Zap className={`h-5 w-5 ${stats?.status === 'active' ? 'text-green-400' : 'text-gray-400'}`} />
@@ -132,9 +132,9 @@ export default function NetFlowBrowserPage() {
                             <div className="text-xs text-muted-foreground">Flows/sec</div>
                         </div>
                     </div>
-                </GlassCard>
+                </Card>
 
-                <GlassCard className="p-4">
+                <Card className="p-4">
                     <div className="flex items-center gap-3">
                         <div className="p-2 rounded-lg bg-cyan-500/20">
                             <Activity className="h-5 w-5 text-cyan-400" />
@@ -144,9 +144,9 @@ export default function NetFlowBrowserPage() {
                             <div className="text-xs text-muted-foreground">Throughput</div>
                         </div>
                     </div>
-                </GlassCard>
+                </Card>
 
-                <GlassCard className="p-4">
+                <Card className="p-4">
                     <div className="flex items-center gap-3">
                         <div className="p-2 rounded-lg bg-purple-500/20">
                             <Server className="h-5 w-5 text-purple-400" />
@@ -156,9 +156,9 @@ export default function NetFlowBrowserPage() {
                             <div className="text-xs text-muted-foreground">Active Exporters</div>
                         </div>
                     </div>
-                </GlassCard>
+                </Card>
 
-                <GlassCard className="p-4">
+                <Card className="p-4">
                     <div className="flex items-center gap-3">
                         <div className="p-2 rounded-lg bg-orange-500/20">
                             <Clock className="h-5 w-5 text-orange-400" />
@@ -172,11 +172,11 @@ export default function NetFlowBrowserPage() {
                             <div className="text-xs text-muted-foreground">Last Update</div>
                         </div>
                     </div>
-                </GlassCard>
+                </Card>
             </div>
 
             {/* Top Talkers */}
-            <GlassCard>
+            <Card>
                 <div className="flex items-center justify-between mb-4">
                     <h3 className="text-lg font-semibold flex items-center gap-2">
                         <Globe className="w-5 h-5 text-primary" /> Top Talkers
@@ -230,7 +230,7 @@ export default function NetFlowBrowserPage() {
                         <p className="text-xs mt-1">Start the collector to begin capturing traffic.</p>
                     </div>
                 )}
-            </GlassCard>
+            </Card>
         </PageContainer>
     );
 }

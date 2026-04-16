@@ -16,17 +16,18 @@ Performance targets:
 - Memory per cached result: < 1KB
 """
 
-from __future__ import annotations
 
 import asyncio
 import time
 from collections import OrderedDict
-from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from functools import wraps
-from typing import Any
+from typing import TYPE_CHECKING, Any, Self
 
 from structlog import get_logger
+
+if TYPE_CHECKING:
+    from collections.abc import Awaitable, Callable
 
 logger = get_logger("ai.performance")
 
@@ -56,7 +57,7 @@ class TTLCache[K, T]:
     - Zero-copy retrieval for immutable values
     """
 
-    def __init__(self, max_size: int = 1000, default_ttl: float = 60.0):
+    def __init__(self, max_size: int = 1000, default_ttl: float = 60.0) -> None:
         self._cache: OrderedDict[K, CacheEntry[T]] = OrderedDict()
         self._max_size = max_size
         self._default_ttl = default_ttl
@@ -221,7 +222,7 @@ class BatchProcessor[T]:
         processor: Callable[[Any], Awaitable[T]],
         max_concurrency: int = 10,
         timeout_per_item: float = 5.0,
-    ):
+    ) -> None:
         self._processor = processor
         self._max_concurrency = max_concurrency
         self._timeout = timeout_per_item
@@ -293,7 +294,7 @@ class PerformanceCollector:
     - Memory-efficient circular buffer
     """
 
-    def __init__(self, max_samples: int = 10000):
+    def __init__(self, max_samples: int = 10000) -> None:
         self._samples: list[LatencyMetric] = []
         self._max_samples = max_samples
         self._total_operations = 0
@@ -368,17 +369,21 @@ class Timer:
             ...
     """
 
-    def __init__(self, collector: PerformanceCollector | None = None, name: str = ""):
+    def __init__(
+        self,
+        collector: PerformanceCollector | None = None,
+        name: str = "",
+    ) -> None:
         self._start: float = 0
         self._end: float = 0
         self._collector = collector
         self._name = name
 
-    def __enter__(self) -> Timer:
+    def __enter__(self) -> Self:
         self._start = time.perf_counter()
         return self
 
-    def __exit__(self, *args: Any) -> None:
+    def __exit__(self, *args: object) -> None:
         self._end = time.perf_counter()
         if self._collector and self._name:
             self._collector.record(self._name, self.elapsed_ms)
@@ -433,7 +438,7 @@ class ResourceLimiter:
         self,
         max_concurrent: int = 50,
         max_per_second: float = 100.0,
-    ):
+    ) -> None:
         self._semaphore = asyncio.Semaphore(max_concurrent)
         self._max_per_second = max_per_second
         self._tokens = max_per_second
@@ -466,12 +471,13 @@ class ResourceLimiter:
         """Release the concurrency slot."""
         self._semaphore.release()
 
-    async def __aenter__(self) -> ResourceLimiter:
+    async def __aenter__(self) -> Self:
         if not await self.acquire():
-            raise ResourceWarning("Rate limit exceeded")
+            msg = "Rate limit exceeded"
+            raise ResourceWarning(msg)
         return self
 
-    async def __aexit__(self, *args: Any) -> None:
+    async def __aexit__(self, *args: object) -> None:
         self.release()
 
 

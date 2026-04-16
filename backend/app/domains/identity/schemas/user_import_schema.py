@@ -1,4 +1,3 @@
-from __future__ import annotations
 
 from pydantic import BaseModel, EmailStr, Field, field_validator
 
@@ -16,14 +15,16 @@ class UserImportRow(BaseModel):
 
     # Optional Role/Group Mapping (String to ID logic handled in Service)
     role_slug: str | None = Field(
-        default="user", description="Slug role (mis. 'admin', 'operator')"
+        default="user",
+        description="Slug role (mis. 'admin', 'operator')",
     )
 
     @field_validator("username")
     @classmethod
     def validate_username(cls, v: str) -> str:
         if not v.replace("_", "").replace("-", "").isalnum():
-            raise ValueError("Username must be alphanumeric (dash/underscore allowed)")
+            msg = "Username must be alphanumeric (dash/underscore allowed)"
+            raise ValueError(msg)
         return v.lower()
 
 

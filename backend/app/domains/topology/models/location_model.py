@@ -1,13 +1,13 @@
+# [CRITICAL] Do NOT use '' here.
 """
-Location Tracking Models - Campus NMS vNext
+Location Tracking Models - CNIAP Enterprise v2.3.0
 Enhanced: Privacy Compliance (GDPR/CCPA) + Data Retention + Zero Trust
 """
 
-# [CRITICAL] Do NOT use 'from __future__ import annotations' here.
 # Use explicit typing.Optional, typing.List, typing.Dict for compatibility.
 
 from datetime import UTC, datetime
-from enum import Enum
+from enum import StrEnum
 
 from sqlalchemy import BigInteger, Column, DateTime, Index, text
 from sqlmodel import Field, SQLModel
@@ -23,7 +23,7 @@ def utcnow() -> datetime:
 # ==============================================================================
 
 
-class DataRetentionPolicy(str, Enum):
+class DataRetentionPolicy(StrEnum):
     """
     Data retention policies for compliance.
 
@@ -37,7 +37,7 @@ class DataRetentionPolicy(str, Enum):
     PERMANENT = "permanent"  # No expiry (requires justification)
 
 
-class PrivacyLevel(str, Enum):
+class PrivacyLevel(StrEnum):
     """
     Privacy classification for location data.
 
@@ -88,10 +88,14 @@ class UserCurrentLocation(SQLModel, table=True):
 
     # Human Readable Labels (Untuk Dashboard tanpa Join)
     site_code: str | None = Field(
-        default=None, max_length=20, description="Kode Gedung (mis. GDG-A)"
+        default=None,
+        max_length=20,
+        description="Kode Gedung (mis. GDG-A)",
     )
     room_name: str | None = Field(
-        default=None, max_length=100, description="Nama Ruangan"
+        default=None,
+        max_length=100,
+        description="Nama Ruangan",
     )
 
     last_seen: datetime = Field(
@@ -110,7 +114,9 @@ class UserCurrentLocation(SQLModel, table=True):
 
     # Context
     session_id: str = Field(
-        index=True, max_length=64, description="Link ke RadAcct Acct-Session-Id"
+        index=True,
+        max_length=64,
+        description="Link ke RadAcct Acct-Session-Id",
     )
     ip_address: str = Field(max_length=45)
 
@@ -228,7 +234,8 @@ class UserLocationHistory(SQLModel, table=True):
     )
 
     event_type: str = Field(
-        max_length=50, description="ROAMING, BUILDING_CHANGE, NEW_SESSION"
+        max_length=50,
+        description="ROAMING, BUILDING_CHANGE, NEW_SESSION",
     )
 
     # Building/Site Changes (Codes/Names)
@@ -353,13 +360,13 @@ def calculate_retention_expiry(
 
     if policy == DataRetentionPolicy.PERMANENT:
         return None
-    elif policy == DataRetentionPolicy.REALTIME:
+    if policy == DataRetentionPolicy.REALTIME:
         return created_at + timedelta(hours=24)
-    elif policy == DataRetentionPolicy.SHORT_TERM:
+    if policy == DataRetentionPolicy.SHORT_TERM:
         return created_at + timedelta(days=30)
-    elif policy == DataRetentionPolicy.MEDIUM_TERM:
+    if policy == DataRetentionPolicy.MEDIUM_TERM:
         return created_at + timedelta(days=90)
-    elif policy == DataRetentionPolicy.LONG_TERM:
+    if policy == DataRetentionPolicy.LONG_TERM:
         return created_at + timedelta(days=365)
 
     # Default to 90 days if unknown

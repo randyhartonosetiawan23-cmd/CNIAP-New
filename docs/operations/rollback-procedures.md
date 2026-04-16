@@ -159,7 +159,7 @@ git push origin rollback/emergency-$(date +%Y%m%d) --force
 
 ```bash
 # If release tag is problematic
-git checkout v2.1.0  # Previous stable release
+git checkout v2.2.0.0  # Previous stable release
 git checkout -b hotfix/rollback-v2.2.0
 
 # Build and deploy from stable tag

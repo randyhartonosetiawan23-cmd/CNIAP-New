@@ -1,10 +1,55 @@
 from datetime import datetime
+from typing import TYPE_CHECKING
 from uuid import UUID, uuid4
 
 import sqlalchemy as sa
 from sqlmodel import Field, SQLModel
 
 from app.domains.ai.schemas import AnomalySeverity
+from typing import TYPE_CHECKING
+
+
+class ModelMetricsHistory(SQLModel, table=True):
+    """
+    Time-series record of ML model evaluation metrics per training run.
+    Enables model drift detection and performance tracking over time.
+    """
+
+    __tablename__ = "model_metrics_history"
+
+    id: UUID = Field(default_factory=uuid4, primary_key=True)
+    recorded_at: datetime = Field(
+        default_factory=datetime.now,
+        sa_type=sa.DateTime(timezone=True),
+        index=True,
+    )
+
+    # Model identity
+    model_name: str = Field(index=True)  # e.g. "isolation_forest_v1.2.0"
+    model_version: str  # e.g. "v1.2.0"
+    tier: int = Field(default=2)  # 2=sklearn, 3=LSTM
+
+    # Classification metrics (Tier 2)
+    f1_score: float | None = Field(default=None)
+    precision_score: float | None = Field(default=None)
+    recall_score: float | None = Field(default=None)
+    accuracy: float | None = Field(default=None)
+    auc_roc: float | None = Field(default=None)
+
+    # Regression / deep-learning metrics (Tier 3)
+    loss_train: float | None = Field(default=None)
+    loss_val: float | None = Field(default=None)
+    mae: float | None = Field(default=None)
+    rmse: float | None = Field(default=None)
+
+    # Training context
+    samples_used: int | None = Field(default=None)
+    training_secs: float | None = Field(default=None)
+    epochs: int | None = Field(default=None)
+    notes: str | None = Field(default=None)
+
+    # Link to analytics_training_jobs (optional)
+    training_job_id: UUID | None = Field(default=None)
 
 
 class AnomalyEvent(SQLModel, table=True):

@@ -1,21 +1,27 @@
 from datetime import UTC, datetime
+from typing import TYPE_CHECKING
+
+from sqlalchemy import func, select
 
 from app.domains.academic.models.graduate_model import GraduateRule, GraduateRuleStatus
 from app.domains.academic.models.profile import AcademicProfile
 from app.domains.radius.models.radius_models import RadCheck
-from sqlalchemy import func, select
-from sqlalchemy.ext.asyncio import AsyncSession
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 
 class GraduateService:
     async def preview_affected_users(
-        self, session: AsyncSession, batch_year: int
+        self,
+        session: AsyncSession,
+        batch_year: int,
     ) -> dict:
         """
         Preview how many users would be affected by this batch year.
         """
         stmt = select(func.count(AcademicProfile.username)).where(
-            AcademicProfile.batch_year == batch_year
+            AcademicProfile.batch_year == batch_year,
         )
         count = (await session.execute(stmt)).scalar() or 0
 
@@ -36,14 +42,16 @@ class GraduateService:
         """
         rule = await session.get(GraduateRule, rule_id)
         if not rule:
-            raise ValueError("Rule not found")
+            msg = "Rule not found"
+            raise ValueError(msg)
 
         if rule.status == GraduateRuleStatus.PROCESSED:
-            raise ValueError("Rule already processed")
+            msg = "Rule already processed"
+            raise ValueError(msg)
 
         # 1. Get targeted usernames
         stmt = select(AcademicProfile.username).where(
-            AcademicProfile.batch_year == rule.target_batch_year
+            AcademicProfile.batch_year == rule.target_batch_year,
         )
         usernames = (await session.execute(stmt)).scalars().all()
 
@@ -67,7 +75,8 @@ class GraduateService:
         for username in usernames:
             # Check if exists
             stmt_chk = select(RadCheck).where(
-                RadCheck.username == username, RadCheck.attribute == "Simultaneous-Use"
+                RadCheck.username == username,
+                RadCheck.attribute == "Simultaneous-Use",
             )
             existing = (await session.execute(stmt_chk)).scalars().first()
 
@@ -76,7 +85,10 @@ class GraduateService:
                 session.add(existing)
             else:
                 new_check = RadCheck(
-                    username=username, attribute="Simultaneous-Use", op=":=", value="0"
+                    username=username,
+                    attribute="Simultaneous-Use",
+                    op=":=",
+                    value="0",
                 )
                 session.add(new_check)
             count += 1

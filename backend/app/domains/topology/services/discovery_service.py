@@ -14,19 +14,20 @@ Integration:
 - Updates: topology.devices, topology.interfaces tables
 """
 
-from __future__ import annotations
 
 import json
 import uuid
 from datetime import UTC, datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
 from structlog import get_logger
 
 from app.core.taskiq_broker import broker
 from app.domains.radius.models import Nas as NAS
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger("service.discovery")
 
@@ -69,10 +70,12 @@ class DiscoveryService:
         targets = self._expand_cidr(cidr)
 
         if not targets:
-            raise ValueError(f"Invalid or empty CIDR: {cidr}")
+            msg = f"Invalid or empty CIDR: {cidr}"
+            raise ValueError(msg)
 
         if len(targets) > 254:
-            raise ValueError(f"CIDR too large: {len(targets)} hosts (max 254)")
+            msg = f"CIDR too large: {len(targets)} hosts (max 254)"
+            raise ValueError(msg)
 
         # Build SNMP request for Go Engine
         snmp_request = {
@@ -236,8 +239,20 @@ class DiscoveryService:
 
         try:
             network = IPv4Network(cidr, strict=False)
-            # Limit to first 254 hosts for safety
-            hosts = list(network.hosts())[:254]
+            if network.num_addresses > 256:  # Allow 254 hosts + network/broadcast
+                # For safety, if user asks for /8, we just return empty or error?
+                # The service `start_network_scan` raises if len > 254.
+                # So we can just return a truncated list or let the caller check raw network size?
+                # Caller calls _expand_cidr then checks len.
+                # If we truncate here, caller won't know it was too large.
+                # BETTER: Just return first 255 items so caller sees it's too big.
+                pass
+
+            # Efficient slice without building full list
+            import itertools
+
+            # Get up to 255 items to trigger the "too large" check
+            hosts = list(itertools.islice(network.hosts(), 255))
             return [str(ip) for ip in hosts]
         except ValueError:
             logger.exception("discovery.cidr.invalid", cidr=cidr)
@@ -303,7 +318,8 @@ class DiscoveryService:
         # Check if NAS already exists
         existing = await session.execute(select(NAS).where(NAS.nasname == ip))
         if existing.scalar_one_or_none():
-            raise ValueError(f"NAS with IP {ip} already exists")
+            msg = f"NAS with IP {ip} already exists"
+            raise ValueError(msg)
 
         # Create new NAS
         nas = NAS(

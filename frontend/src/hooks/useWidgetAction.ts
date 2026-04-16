@@ -1,7 +1,7 @@
 /* eslint-disable no-console */
 import { useToast } from '@/context/ToastContext';
 import type { WidgetAction } from '@/types/widget';
-import { apiFetch } from '@/utils/api';
+import { apiFetch } from '@/lib/api-client';
 import { useRouter } from 'next/navigation';
 import { useCallback } from 'react';
 
@@ -52,7 +52,7 @@ export const useWidgetAction = () => {
 
                 case 'emit_event':
                     // Dispatch custom event for other widgets to listen
-                    const event = new CustomEvent(action.target, { detail: { ...action.params, ...context } });
+                    const event = new CustomEvent(action.target || 'widget-event', { detail: { ...action.params, ...context } });
                     window.dispatchEvent(event);
                     break;
 

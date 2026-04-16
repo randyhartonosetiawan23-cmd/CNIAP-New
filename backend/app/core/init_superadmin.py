@@ -44,10 +44,24 @@ async def ensure_superadmin_exists() -> bool:
     2. Only creates if COUNT(admin_users) == 0 (absolute zero)
     3. Forces password change on first login
     4. Full audit logging
+    5. [2026] Hardened: try/except wraps all operations to prevent silent startup crash.
 
     Returns:
-        bool: True if a new super admin was created, False if skipped.
+        bool: True if a new super admin was created, False if skipped or failed.
     """
+    try:
+        return await _ensure_superadmin_exists_internal()
+    except Exception:
+        logger.exception(
+            "superadmin.init.failed",
+            reason="Unexpected exception during superadmin initialization",
+            action="Check model configuration and database connectivity",
+        )
+        return False
+
+
+async def _ensure_superadmin_exists_internal() -> bool:
+    """Internal implementation — called by ensure_superadmin_exists()."""
     # [SECURITY] Environment kill switch - allows disabling after first run
     if os.getenv("DISABLE_AUTO_SUPERADMIN", "").lower() in ("true", "1", "yes"):
         logger.info(
@@ -59,7 +73,7 @@ async def ensure_superadmin_exists() -> bool:
     async with async_session_factory() as session:
         # [SECURITY] Count ALL admin users - must be exactly ZERO
         count_result = await session.execute(
-            select(func.count()).select_from(AdminUser)
+            select(func.count()).select_from(AdminUser),
         )
         total_admins = count_result.scalar() or 0
 

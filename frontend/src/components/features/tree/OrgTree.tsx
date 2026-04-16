@@ -2,7 +2,7 @@ import { useState, useMemo, useCallback } from "react";
 import type { TreeNode } from "./TreeItem";
 import { TreeItem } from "./TreeItem";
 import { Search, RotateCw } from "lucide-react";
-import { apiFetch } from "@/utils/api";
+import { apiFetch } from "@/lib/api-client";
 
 interface TopologyNodeResponse {
     id: string;

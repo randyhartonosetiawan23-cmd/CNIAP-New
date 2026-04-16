@@ -2,16 +2,16 @@
 
 import React, { useState, useEffect } from "react";
 import { PageContainer, PageHeader } from "@/components/ui/PageContainer";
-import { GlassCard } from "@/components/ui/GlassCard";
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import { Input } from "@/components/ui/input";
-import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
+import { Card } from "@/components/ui/Card";
+import { Button } from "@/components/ui/Button";
+import { Label } from "@/components/ui/Label";
+import { Input } from "@/components/ui/Input";
+import { Alert, AlertTitle, AlertDescription } from "@/components/ui/Alert";
 import {
     Select, SelectContent, SelectItem, SelectTrigger, SelectValue
-} from "@/components/ui/select";
+} from "@/components/ui/Select";
 import { useToast } from "@/context/ToastContext";
-import { apiFetch } from "@/utils/api";
+import { apiFetch } from "@/lib/api-client";
 import { FileText, Download, Calendar, Loader2 } from "lucide-react";
 import { format, subDays } from "date-fns";
 
@@ -110,7 +110,7 @@ export default function ReportsPage() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 {/* Configuration Panel */}
                 <div className="md:col-span-2">
-                    <GlassCard className="p-6 space-y-6">
+                    <Card className="p-6 space-y-6">
                         <div className="space-y-4">
                             <div className="space-y-2">
                                 <Label>Report Type</Label>
@@ -195,12 +195,12 @@ export default function ReportsPage() {
                                 </Button>
                             </div>
                         </div>
-                    </GlassCard>
+                    </Card>
                 </div>
 
                 {/* Sidebar / Info */}
                 <div className="space-y-6">
-                    <GlassCard className="p-6 bg-primary/5 border-primary/20">
+                    <Card className="p-6 bg-primary/5 border-primary/20">
                         <h3 className="font-semibold text-lg flex items-center mb-2">
                             <Calendar className="mr-2 h-5 w-5 text-primary" />
                             Scheduled Reports
@@ -211,7 +211,7 @@ export default function ReportsPage() {
                         <Button variant="outline" size="sm" className="w-full">
                             Configure Schedule
                         </Button>
-                    </GlassCard>
+                    </Card>
 
                     <Alert>
                         <AlertTitle>Note</AlertTitle>

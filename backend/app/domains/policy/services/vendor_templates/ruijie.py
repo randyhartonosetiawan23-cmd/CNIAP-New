@@ -8,7 +8,6 @@ Generates Extended ACL commands compatible with:
 Syntax is largely compatible with Cisco IOS.
 """
 
-from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -42,15 +41,15 @@ class RuijieTemplate(CiscoIOSTemplate):
         commands = super().generate_acl(policy)
 
         # Replace 'write memory' with Ruijie equivalent if needed
-        commands = [
+        return [
             cmd if cmd != "write memory" else "copy running-config startup-config"
             for cmd in commands
         ]
 
-        return commands
-
     def generate_remove_acl(
-        self, policy_id: int, acl_name: str | None = None
+        self,
+        policy_id: int,
+        acl_name: str | None = None,
     ) -> list[str]:
         """Generate commands to remove a Ruijie ACL."""
         commands = super().generate_remove_acl(policy_id, acl_name)

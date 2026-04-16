@@ -84,7 +84,8 @@ async def test_analytics_usage_trends(override_auth):
 
         async with app.router.lifespan_context(app):
             async with AsyncClient(
-                transport=transport, base_url="http://localhost"
+                transport=transport,
+                base_url="http://localhost",
             ) as client:
                 response = await client.get(
                     f"{settings.API_V1_STR}/analytics/usage/trends?period=hourly&limit=10",
@@ -132,7 +133,8 @@ async def test_analytics_top_users(override_auth):
 
         async with app.router.lifespan_context(app):
             async with AsyncClient(
-                transport=transport, base_url="http://localhost"
+                transport=transport,
+                base_url="http://localhost",
             ) as client:
                 response = await client.get(
                     f"{settings.API_V1_STR}/analytics/usage/top-users?limit=5",

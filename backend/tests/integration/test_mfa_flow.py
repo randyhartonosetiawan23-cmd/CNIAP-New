@@ -28,7 +28,8 @@ async def test_mfa_flow(async_client: AsyncClient, superuser: AdminUser, db_sess
 
     # 2. Step 1: Login without OTP
     response = await async_client.post(
-        f"{settings.API_V1_STR}/login/access-token", json=login_data
+        f"{settings.API_V1_STR}/login/access-token",
+        json=login_data,
     )
     assert response.status_code == 200
     data = response.json()
@@ -45,7 +46,8 @@ async def test_mfa_flow(async_client: AsyncClient, superuser: AdminUser, db_sess
     login_data_with_otp = {**login_data, "otp_code": valid_code}
 
     response = await async_client.post(
-        f"{settings.API_V1_STR}/login/access-token", json=login_data_with_otp
+        f"{settings.API_V1_STR}/login/access-token",
+        json=login_data_with_otp,
     )
     assert response.status_code == 200
     token_data = response.json()
@@ -57,6 +59,7 @@ async def test_mfa_flow(async_client: AsyncClient, superuser: AdminUser, db_sess
     # 4. Step 3: Login with Invalid OTP
     login_data_invalid = {**login_data, "otp_code": "000000"}
     response = await async_client.post(
-        f"{settings.API_V1_STR}/login/access-token", json=login_data_invalid
+        f"{settings.API_V1_STR}/login/access-token",
+        json=login_data_invalid,
     )
     assert response.status_code == 401

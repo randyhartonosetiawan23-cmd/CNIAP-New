@@ -1,17 +1,21 @@
 "use client";
 
-import React, { useState } from "react";
-import { GlassCard } from "@/components/ui/GlassCard";
-import { PremiumInput } from "@/components/ui/PremiumInput";
-import { GlassButton } from "@/components/ui/GlassButton";
+import React, { useState, useEffect } from "react";
+import { Card } from "@/components/ui/Card";
+import { Input } from "@/components/ui/Input";
+import { Label } from "@/components/ui/Label";
+import { Button } from "@/components/ui/Button";
 import { VoucherPreview } from "./VoucherPreview";
-import { Ticket, Zap, Printer } from "lucide-react";
-import { apiFetch } from "@/utils/api";
+import { Ticket, Zap, Printer, Loader2 } from "lucide-react";
+import { apiFetch } from "@/lib/api-client";
 import { useToast } from "@/context/ToastContext";
+import type { RadiusGroup } from "@/services/radiusApi";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/Select";
 
 interface VoucherConfig {
     quantity: number;
     profile: string;
+    profileId?: number;
     duration: string;
     prefix: string;
     length: number;
@@ -34,127 +38,157 @@ export const VoucherGenerator = () => {
         customText: "Login at wifi.portal"
     });
 
+    const [templates, setTemplates] = useState<any[]>([]);
     const [loading, setLoading] = useState(false);
     const { showSuccess, showError } = useToast();
 
-    // Helper: Random String
-    const generateCode = () => {
-        const charset = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // No I, 1, O, 0
-        let res = "";
-        for (let i = 0; i < config.length; i++) res += charset.charAt(Math.floor(Math.random() * charset.length));
-        return config.prefix ? `${config.prefix}-${res}` : res;
-    };
+    // Load Voucher Templates from API
+    useEffect(() => {
+        apiFetch<any[]>("/hotspot/templates")
+            .then(data => {
+                setTemplates(data);
+                if (data.length > 0) {
+                    setConfig(prev => ({ ...prev, profileId: data[0].id, profile: data[0].name }));
+                }
+            })
+            .catch(() => {
+                showError("Error", "Could not load voucher templates.");
+            });
+    }, []);
 
     const handleGenerate = async () => {
+        if (!config.profileId && templates.length > 0) {
+            setConfig({ ...config, profileId: templates[0].id });
+        }
+
         setLoading(true);
         try {
-            // Emulate batch creation logic
-            // In a real scenario, this loops API calls
-            const codes = [];
-            for (let i = 0; i < config.quantity; i++) {
-                const username = generateCode();
-                const password = username; // Simple voucher: pass = user
+            await apiFetch('/hotspot/vouchers/generate', {
+                method: 'POST',
+                body: JSON.stringify({
+                    template_id: config.profileId || (templates.length > 0 ? templates[0].id : 1),
+                    count: config.quantity
+                })
+            });
 
-                await apiFetch('/radius/users', {
-                    method: 'POST',
-                    body: JSON.stringify({
-                        username,
-                        password,
-                        groups: [config.profile],
-                        comment: `Voucher Batch ${new Date().toISOString()}`
-                    })
-                });
-                codes.push(username);
-            }
-
-            showSuccess("Batch Complete", `Generated ${config.quantity} vouchers.`);
-        } catch {
-            showError("Generation Failed", "Could not complete batch.");
+            showSuccess("Batch Started", `Generating ${config.quantity} vouchers in the background.`);
+        } catch (err: any) {
+            showError("Generation Failed", err.message || "Could not complete batch.");
         } finally {
             setLoading(false);
         }
     };
 
     return (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 h-full">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 h-full animate-fade-in">
             {/* Left: Configuration */}
             <div className="space-y-6">
-                <GlassCard className="p-6 space-y-4">
+                <Card className="p-6 space-y-4">
                     <div className="flex items-center gap-2 mb-4">
                         <Ticket className="w-5 h-5 text-primary" />
                         <h3 className="text-lg font-semibold">Generate Vouchers</h3>
                     </div>
 
                     <div className="grid grid-cols-2 gap-4">
-                        <PremiumInput
-                            label="Quantity"
-                            type="number"
-                            min={1}
-                            max={100}
-                            value={config.quantity}
-                            onChange={(e) => setConfig({ ...config, quantity: parseInt(e.target.value) || 1 })}
-                        />
-                        <PremiumInput
-                            label="Code Length"
-                            type="number"
-                            min={4}
-                            max={12}
-                            value={config.length}
-                            onChange={(e) => setConfig({ ...config, length: parseInt(e.target.value) || 6 })}
-                        />
+                        <div className="space-y-2">
+                            <Label>Quantity</Label>
+                            <Input
+                                type="number"
+                                min={1}
+                                max={100}
+                                value={config.quantity}
+                                onChange={(e) => setConfig({ ...config, quantity: parseInt(e.target.value) || 1 })}
+                            />
+                        </div>
+                        <div className="space-y-2">
+                            <Label>Code Length</Label>
+                            <Input
+                                type="number"
+                                min={4}
+                                max={12}
+                                value={config.length}
+                                onChange={(e) => setConfig({ ...config, length: parseInt(e.target.value) || 6 })}
+                            />
+                        </div>
                     </div>
 
-                    <PremiumInput
-                        label="Profile Group"
-                        placeholder="e.g. 2Mbps-Guest"
-                        value={config.profile}
-                        onChange={(e) => setConfig({ ...config, profile: e.target.value })}
-                    />
+                    <div className="space-y-2">
+                        <Label>Profile Group</Label>
+                        {templates.length > 0 ? (
+                            <Select
+                                value={config.profileId?.toString() || templates[0].id.toString()}
+                                onValueChange={(val) => {
+                                    const t = templates.find(x => x.id.toString() === val);
+                                    setConfig({ ...config, profileId: parseInt(val), profile: t?.name || "" });
+                                }}
+                            >
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Select profile" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {templates.map(g => (
+                                        <SelectItem key={g.id} value={g.id.toString()}>{g.name}</SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        ) : (
+                            <Input
+                                placeholder="e.g. 2Mbps-Guest"
+                                value={config.profile}
+                                onChange={(e) => setConfig({ ...config, profile: e.target.value })}
+                            />
+                        )}
+                    </div>
 
                     <div className="space-y-2">
-                        <label className="text-sm font-medium text-foreground-muted">Template Theme</label>
+                        <Label className="text-muted-foreground">Template Theme</Label>
                         <div className="flex gap-2">
                             {['var(--color-success)', 'var(--color-info)', 'var(--color-warning)', 'var(--color-danger)'].map(c => (
                                 <button
                                     key={c}
                                     onClick={() => setTemplate({ ...template, color: c })}
-                                    className={`w-8 h-8 rounded-full border-2 transition-transform ${template.color === c ? 'border-white scale-110' : 'border-transparent scale-100'}`}
+                                    className={`w-8 h-8 rounded-full border-2 transition-transform ${template.color === c ? 'border-foreground scale-110' : 'border-transparent scale-100'}`}
                                     style={{ backgroundColor: c }}
+                                    aria-label={`Select color ${c}`}
                                 />
                             ))}
                         </div>
                     </div>
 
-                    <GlassButton
-                        variant="primary"
+                    <Button
+                        variant="default"
                         size="lg"
                         className="w-full mt-4"
                         onClick={handleGenerate}
-                        isLoading={loading}
+                        disabled={loading}
                     >
-                        <Zap className="mr-2 w-4 h-4" />
-                        Generate {config.quantity} Vouchers
-                    </GlassButton>
-                </GlassCard>
+                        {loading ? (
+                            <Loader2 className="mr-2 w-4 h-4 animate-spin" />
+                        ) : (
+                            <Zap className="mr-2 w-4 h-4" />
+                        )}
+                        {loading ? "Generating..." : `Generate ${config.quantity} Vouchers`}
+                    </Button>
+                </Card>
             </div>
 
             {/* Right: Visualizer */}
             <div className="space-y-6">
                 <div className="flex items-center justify-between">
                     <h3 className="text-lg font-semibold">Live Preview</h3>
-                    <GlassButton variant="outline" size="sm">
+                    <Button variant="outline" size="sm">
                         <Printer className="mr-2 w-4 h-4" /> Power Print
-                    </GlassButton>
+                    </Button>
                 </div>
 
-                <div className="flex flex-col items-center justify-center p-10 bg-black/20 rounded-2xl border border-white/5 min-h-100">
+                <div className="flex flex-col items-center justify-center p-10 bg-black/20 rounded-2xl border border-white/5 min-h-[400px]">
                     <VoucherPreview
                         template={template}
                         code={`${config.prefix ? config.prefix + '-' : ''}X7K9-M2N4`}
                         profile={config.profile || "Standard"}
                         duration="One Time"
                     />
-                    <p className="mt-8 text-sm text-foreground-muted text-center max-w-md">
+                    <p className="mt-8 text-sm text-muted-foreground text-center max-w-md">
                         This is a preview of how the printed ticket will look.
                         The QR code allows users to login immediately by scanning.
                     </p>

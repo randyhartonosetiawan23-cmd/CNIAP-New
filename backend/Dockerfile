@@ -15,7 +15,7 @@
 # ==============================================================================
 
 # Stage 1: Builder (Dependencies & Compilation)
-FROM python:3.13.11-slim-bookworm AS builder
+FROM python:3.14.2-slim-bookworm AS builder
 
 WORKDIR /app
 
@@ -43,9 +43,13 @@ COPY pyproject.toml uv.lock ./
 COPY app/__init__.py ./app/__init__.py
 
 # [Build] Install dependencies based on environment
+# [ML] Deep learning deps use PyTorch CPU-only index (configured in pyproject.toml)
 ARG INSTALL_DEV=false
+ARG INSTALL_DEEPLEARNING=false
 RUN if [ "$INSTALL_DEV" = "true" ] ; then \
     uv sync --extra dev --extra analytics ; \
+    elif [ "$INSTALL_DEEPLEARNING" = "true" ] ; then \
+    uv sync --no-dev --extra analytics --extra deeplearning ; \
     else \
     uv sync --no-dev --extra analytics ; \
     fi
@@ -53,13 +57,13 @@ RUN if [ "$INSTALL_DEV" = "true" ] ; then \
 # ==============================================================================
 # Stage 2: Runner (Production Image)
 # ==============================================================================
-FROM python:3.13.11-slim-bookworm AS runner
+FROM python:3.14.2-slim-bookworm AS runner
 
 # [Security] OCI Labels for traceability
-LABEL org.opencontainers.image.title="Campus NMS - Backend API"
+LABEL org.opencontainers.image.title="CNIAP Enterprise - Backend API"
 LABEL org.opencontainers.image.description="FastAPI backend for Campus Network Management System"
 LABEL org.opencontainers.image.vendor="CNIAP"
-LABEL org.opencontainers.image.version="2.2.0"
+LABEL org.opencontainers.image.version="2.3.0"
 LABEL org.opencontainers.image.licenses="MIT"
 LABEL security.owasp.compliance="Top10-2021"
 LABEL security.asvs.level="L2"
@@ -87,7 +91,14 @@ ENV PATH="/app/.venv/bin:$PATH" \
     PYTHONPATH="/app" \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONHASHSEED=random
+    PYTHONHASHSEED=random \
+    # [PERF 3.14] PEP 667: Enable inline locals (faster frame access)
+    PYTHONOPTIMIZE=1 \
+    # [PERF 3.14] JIT compilation hint — requires LLVM JIT build variant (experimental)
+    # PYTHON_JIT=1 \
+    # [DEBUG] Uncomment for detailed GC stats in development
+    # PYTHONTRACEMALLOC=1
+    UV_COMPILE_BYTECODE=1
 
 # [Security] Copy application code
 COPY . .
@@ -95,7 +106,9 @@ COPY . .
 # [Zero Trust] Create non-root user with specific UID/GID FIRST
 RUN groupadd --gid 1001 nms_api \
     && useradd --uid 1001 --gid 1001 --no-create-home --shell /sbin/nologin nms_api \
-    && mkdir -p /tmp/ml_cache && chown nms_api:nms_api /tmp/ml_cache
+    && mkdir -p /tmp/ml_cache && chown nms_api:nms_api /tmp/ml_cache \
+    && mkdir -p /app/models/anomaly /app/models/forecast /app/models/metadata \
+    && chown -R nms_api:nms_api /app/models
 
 # [Zero Trust] Switch to non-root user
 USER nms_api

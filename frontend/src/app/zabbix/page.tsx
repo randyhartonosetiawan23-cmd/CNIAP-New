@@ -1,24 +1,31 @@
 'use client';
 
-import { GlassCard } from '@/components/ui/GlassCard';
-import { GlassButton } from '@/components/ui/GlassButton';
+import { Card } from '@/components/ui/Card';
+import { Button } from "@/components/ui/Button";
+import { EnhancedButton } from "@/components/ui/EnhancedButton";
+import { PageContainer } from '@/components/ui/PageContainer';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { useToast } from '@/context/ToastContext';
-import { apiFetch } from '@/utils/api';
+import { apiFetch } from '@/lib/api-client';
 import {
     Activity,
     AlertTriangle,
     CheckCircle2,
     ExternalLink,
-    Filter,
     RefreshCw,
     Server,
     Power,
     Search,
-    History as HistoryIcon
+    History as HistoryIcon,
+    Sparkles
 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
-import { EmptyState } from '@/components/ui/EmptyState';
 import { AnimatePresence, motion } from 'framer-motion';
+
+import { EmptyState } from '@/components/ui/EmptyState';
+import { Input } from '@/components/ui/Input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/Select';
+import { Textarea } from '@/components/ui/Textarea';
 
 // =============================================================================
 // TYPES
@@ -56,6 +63,7 @@ interface MonitoringAlert {
     host: string;
     triggered_at: string;
     description?: string;
+    ai_insight?: string;
 }
 
 // =============================================================================
@@ -186,55 +194,57 @@ export default function ZabbixPage() {
     };
 
     return (
-        <div className="space-y-6 animate-in fade-in duration-500 pb-20">
-            {/* Enterprise Header */}
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                <div>
-                    <h1 className="text-2xl font-bold text-white flex items-center gap-2 tracking-tight">
-                        <Activity className="w-7 h-7 text-indigo-400" />
-                        Infrastructure Intelligence
-                    </h1>
-                    <p className="text-muted-foreground mt-1 text-sm bg-linear-to-r from-muted-foreground to-transparent bg-clip-text">
-                        Unified observability plane via Zabbix Engine
-                    </p>
-                </div>
-                <div className="flex items-center gap-3">
-                    <div className="bg-black/20 p-1 rounded-xl border border-white/5 flex items-center shadow-inner">
-                        <button
-                            onClick={() => setActiveTab('problems')}
-                            className={`px-4 py-1.5 rounded-lg text-sm font-medium transition-all ${activeTab === 'problems' ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-500/20' : 'text-foreground-muted hover:text-foreground hover:bg-white/5'}`}
+        <PageContainer>
+            <PageHeader
+                title="Infrastructure Intelligence"
+                subtitle="Unified observability plane via Zabbix Engine"
+                icon={Activity}
+                breadcrumbs={[{ label: 'Infrastructure' }, { label: 'Zabbix' }]}
+                actions={
+                    <div className="flex items-center gap-3">
+                        <div className="bg-surface/40 backdrop-blur-md p-1 rounded-xl border border-white/10 flex items-center shadow-inner">
+                            <Button
+                                variant={activeTab === 'problems' ? 'default' : 'ghost'}
+                                size="sm"
+                                onClick={() => setActiveTab('problems')}
+                                className={activeTab === 'problems' ? 'shadow-lg shadow-indigo-500/20' : ''}
+                            >
+                                Alerts {problems.length > 0 && <span className="ml-1.5 px-1.5 py-0.5 text-[10px] rounded-full bg-white/20">{problems.length}</span>}
+                            </Button>
+                            <Button
+                                variant={activeTab === 'hosts' ? 'default' : 'ghost'}
+                                size="sm"
+                                onClick={() => setActiveTab('hosts')}
+                                className={activeTab === 'hosts' ? 'shadow-lg shadow-indigo-500/20' : ''}
+                            >
+                                Hosts
+                            </Button>
+                            <Button
+                                variant={activeTab === 'history' ? 'default' : 'ghost'}
+                                size="sm"
+                                onClick={() => setActiveTab('history')}
+                                className={activeTab === 'history' ? 'shadow-lg shadow-indigo-500/20' : ''}
+                            >
+                                History
+                            </Button>
+                        </div>
+                        <EnhancedButton
+                            onClick={() => fetchData()}
+                            disabled={isRefreshing}
+                            size="sm"
+                            variant="secondary"
+                            isLoading={isRefreshing}
                         >
-                            Alerts {problems.length > 0 && <span className="ml-1.5 px-1.5 py-0.5 text-[10px] rounded-full bg-white/20">{problems.length}</span>}
-                        </button>
-                        <button
-                            onClick={() => setActiveTab('hosts')}
-                            className={`px-4 py-1.5 rounded-lg text-sm font-medium transition-all ${activeTab === 'hosts' ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-500/20' : 'text-foreground-muted hover:text-foreground hover:bg-white/5'}`}
-                        >
-                            Hosts
-                        </button>
-                        <button
-                            onClick={() => setActiveTab('history')}
-                            className={`px-4 py-1.5 rounded-lg text-sm font-medium transition-all ${activeTab === 'history' ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-500/20' : 'text-foreground-muted hover:text-foreground hover:bg-white/5'}`}
-                        >
-                            History
-                        </button>
+                            <RefreshCw className={`w-4 h-4 mr-2 ${isRefreshing ? 'animate-spin' : ''}`} />
+                            Refresh
+                        </EnhancedButton>
                     </div>
-
-                    <GlassButton
-                        onClick={() => fetchData()}
-                        disabled={isRefreshing}
-                        size="sm"
-                        variant="secondary"
-                        isLoading={isRefreshing}
-                    >
-                        <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
-                    </GlassButton>
-                </div>
-            </div>
+                }
+            />
 
             {/* KPI Overlay */}
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                <GlassCard className="p-5 flex flex-col justify-between group hover:border-emerald-500/30 transition-all">
+                <Card className="p-5 flex flex-col justify-between group hover:border-emerald-500/30 transition-all">
                     <div className="flex justify-between items-start">
                         <div className="p-2.5 rounded-lg bg-emerald-500/10 text-emerald-400 group-hover:bg-emerald-500/20 transition-colors border border-emerald-500/10">
                             <CheckCircle2 className="w-5 h-5" />
@@ -245,9 +255,9 @@ export default function ZabbixPage() {
                         <h3 className="text-3xl font-bold text-white tracking-tight">{onlineHosts}</h3>
                         <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mt-1">Available Hosts</p>
                     </div>
-                </GlassCard>
+                </Card>
 
-                <GlassCard className="p-5 flex flex-col justify-between group hover:border-rose-500/30 transition-all">
+                <Card className="p-5 flex flex-col justify-between group hover:border-rose-500/30 transition-all">
                     <div className="flex justify-between items-start">
                         <div className="p-2.5 rounded-lg bg-rose-500/10 text-rose-400 group-hover:bg-rose-500/20 transition-colors border border-rose-500/10">
                             <Server className="w-5 h-5" />
@@ -258,9 +268,9 @@ export default function ZabbixPage() {
                         <h3 className="text-3xl font-bold text-white tracking-tight">{offlineHosts}</h3>
                         <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mt-1">Unreachable</p>
                     </div>
-                </GlassCard>
+                </Card>
 
-                <GlassCard className="p-5 flex flex-col justify-between group hover:border-amber-500/30 transition-all">
+                <Card className="p-5 flex flex-col justify-between group hover:border-amber-500/30 transition-all">
                     <div className="flex justify-between items-start">
                         <div className="p-2.5 rounded-lg bg-amber-500/10 text-amber-400 group-hover:bg-amber-500/20 transition-colors border border-amber-500/10">
                             <AlertTriangle className="w-5 h-5" />
@@ -271,9 +281,9 @@ export default function ZabbixPage() {
                         <h3 className="text-3xl font-bold text-white tracking-tight">{filteredProblems.length}</h3>
                         <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mt-1">Critical Events</p>
                     </div>
-                </GlassCard>
+                </Card>
 
-                <GlassCard className="p-5 flex flex-col justify-between group hover:border-indigo-500/30 transition-all">
+                <Card className="p-5 flex flex-col justify-between group hover:border-indigo-500/30 transition-all">
                     <div className="flex justify-between items-start">
                         <div className="p-2.5 rounded-lg bg-indigo-500/10 text-indigo-400 group-hover:bg-indigo-500/20 transition-colors border border-indigo-500/10">
                             <ExternalLink className="w-5 h-5" />
@@ -285,30 +295,30 @@ export default function ZabbixPage() {
                         </a>
                         <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mt-1">Advanced Mgmt</p>
                     </div>
-                </GlassCard>
+                </Card>
             </div>
 
             {/* TAB CONTENT: ALERTS */}
             {activeTab === 'problems' && (
-                <GlassCard className="overflow-hidden flex flex-col h-150 animate-in slide-in-from-bottom-2 fade-in duration-300 shadow-2xl">
+                <Card className="overflow-hidden flex flex-col h-150 animate-in slide-in-from-bottom-2 fade-in duration-300 shadow-2xl">
                     <div className="p-4 border-b border-white/5 flex items-center justify-between bg-white/[0.02]">
                         <h2 className="text-sm font-bold text-white flex items-center gap-2 uppercase tracking-wider">
                             <AlertTriangle className="w-4 h-4 text-amber-400" />
                             Problem Stream
                         </h2>
                         <div className="flex items-center gap-3">
-                            <div className="relative">
-                                <Filter className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
-                                <select
-                                    value={severityFilter}
-                                    onChange={(e) => setSeverityFilter(e.target.value)}
-                                    className="bg-black/20 border border-white/10 rounded-lg text-xs font-medium text-foreground-muted pl-9 pr-8 py-1.5 focus:outline-none focus:ring-1 focus:ring-primary/50 appearance-none hover:bg-white/5 transition-colors cursor-pointer"
-                                >
-                                    <option value="all">All Severities</option>
-                                    <option value="5">Disaster</option>
-                                    <option value="4">High</option>
-                                    <option value="3">Average</option>
-                                </select>
+                            <div className="relative w-[180px]">
+                                <Select value={severityFilter} onValueChange={setSeverityFilter}>
+                                    <SelectTrigger>
+                                        <SelectValue placeholder="All Severities" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="all">All Severities</SelectItem>
+                                        <SelectItem value="5">Disaster</SelectItem>
+                                        <SelectItem value="4">High</SelectItem>
+                                        <SelectItem value="3">Average</SelectItem>
+                                    </SelectContent>
+                                </Select>
                             </div>
                         </div>
                     </div>
@@ -345,12 +355,15 @@ export default function ZabbixPage() {
                                                 {new Date(parseInt(problem.clock) * 1000).toLocaleTimeString()}
                                             </td>
                                             <td className="py-3 px-4 text-right">
-                                                <button
+                                                <EnhancedButton
                                                     onClick={() => setAckEventId(problem.eventid)}
-                                                    className="px-3 py-1.5 rounded-[6px] bg-primary/10 hover:bg-primary/20 text-primary text-[10px] font-bold border border-primary/20 transition-all opacity-0 group-hover:opacity-100 focus:opacity-100 hover:scale-105 active:scale-95"
+                                                    variant="ghost"
+                                                    size="sm"
+                                                    className="opacity-0 group-hover:opacity-100 focus:opacity-100"
+                                                    isLoading={isAckSubmitting && ackEventId === problem.eventid}
                                                 >
                                                     ACKNOWLEDGE
-                                                </button>
+                                                </EnhancedButton>
                                             </td>
                                         </tr>
                                     ))}
@@ -362,25 +375,25 @@ export default function ZabbixPage() {
                             </div>
                         )}
                     </div>
-                </GlassCard>
+                </Card>
             )}
 
             {/* TAB CONTENT: HOSTS (Console) */}
             {activeTab === 'hosts' && (
-                <GlassCard className="overflow-hidden flex flex-col h-150 animate-in slide-in-from-bottom-2 fade-in duration-300 shadow-2xl">
+                <Card className="overflow-hidden flex flex-col h-150 animate-in slide-in-from-bottom-2 fade-in duration-300 shadow-2xl">
                     <div className="p-4 border-b border-white/5 flex items-center justify-between bg-white/[0.02]">
                         <h2 className="text-sm font-bold text-white flex items-center gap-2 uppercase tracking-wider">
                             <Server className="w-4 h-4 text-indigo-400" />
                             Managed Assets
                         </h2>
                         <div className="relative w-64">
-                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
-                            <input
+                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground z-10" />
+                            <Input
                                 type="text"
                                 placeholder="Search hosts..."
                                 value={hostSearch}
                                 onChange={(e) => setHostSearch(e.target.value)}
-                                className="w-full bg-black/20 border border-white/10 rounded-lg text-xs font-medium text-foreground-muted pl-9 pr-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-primary/50 appearance-none hover:bg-white/5 transition-colors"
+                                className="pl-9 h-8"
                             />
                         </div>
                     </div>
@@ -415,35 +428,28 @@ export default function ZabbixPage() {
                                                     <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground bg-white/5 px-2 py-0.5 rounded-sm border border-white/10">Unknown</span>}
                                         </td>
                                         <td className="py-3 px-4 text-right">
-                                            <button
+                                            <EnhancedButton
                                                 onClick={() => toggleHostStatus(host)}
                                                 disabled={processingHostId === host.hostid}
-                                                className={`
-                                                    inline-flex items-center gap-1.5 px-3 py-1 rounded-[6px] border text-[10px] font-bold uppercase tracking-wider transition-all
-                                                    ${host.status === '0'
-                                                        ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20 hover:bg-rose-500/10 hover:text-rose-400 hover:border-rose-500/20'
-                                                        : 'bg-white/5 text-muted-foreground border-white/10 hover:bg-emerald-500/10 hover:text-emerald-400 hover:border-emerald-500/20'}
-                                                `}
+                                                variant={host.status === '0' ? 'secondary' : 'ghost'}
+                                                size="sm"
+                                                isLoading={processingHostId === host.hostid}
                                             >
-                                                {processingHostId === host.hostid ? (
-                                                    <RefreshCw className="w-3 h-3 animate-spin" />
-                                                ) : (
-                                                    <Power className="w-3 h-3" />
-                                                )}
+                                                {!processingHostId && <Power className="w-3 h-3 mr-1.5" />}
                                                 {host.status === '0' ? 'Enabled' : 'Disabled'}
-                                            </button>
+                                            </EnhancedButton>
                                         </td>
                                     </tr>
                                 ))}
                             </tbody>
                         </table>
                     </div>
-                </GlassCard>
+                </Card>
             )}
 
             {/* TAB CONTENT: HISTORY - NEW */}
             {activeTab === 'history' && (
-                <GlassCard className="overflow-hidden flex flex-col h-150 animate-in slide-in-from-bottom-2 fade-in duration-300 shadow-2xl">
+                <Card className="overflow-hidden flex flex-col h-150 animate-in slide-in-from-bottom-2 fade-in duration-300 shadow-2xl">
                     <div className="p-4 border-b border-white/5 flex items-center justify-between bg-white/[0.02]">
                         <h2 className="text-sm font-bold text-white flex items-center gap-2 uppercase tracking-wider">
                             <HistoryIcon className="w-4 h-4 text-indigo-400" />
@@ -476,9 +482,18 @@ export default function ZabbixPage() {
                                                     {alert.severity}
                                                 </span>
                                             </td>
-                                            <td className="py-3 px-4">
+                                            <td className="py-3 px-4 align-top">
                                                 <span className="text-sm text-foreground font-medium block">{alert.title}</span>
-                                                {alert.description && <span className="text-xs text-muted-foreground truncate max-w-md block opacity-70">{alert.description}</span>}
+                                                {alert.description && <span className="text-xs text-muted-foreground truncate max-w-md block opacity-70 mt-0.5">{alert.description}</span>}
+                                                {alert.ai_insight && (
+                                                    <div className="mt-2 p-2.5 rounded bg-indigo-500/10 border border-indigo-500/20 text-xs text-indigo-200">
+                                                        <div className="flex items-center gap-1.5 font-bold text-indigo-400 mb-1">
+                                                            <Sparkles className="w-3 h-3" />
+                                                            AI RCA Insight
+                                                        </div>
+                                                        <p className="leading-relaxed whitespace-pre-wrap">{alert.ai_insight}</p>
+                                                    </div>
+                                                )}
                                             </td>
                                             <td className="py-3 px-4">
                                                 <div className="flex items-center gap-2 text-xs">
@@ -506,7 +521,7 @@ export default function ZabbixPage() {
                             </tbody>
                         </table>
                     </div>
-                </GlassCard>
+                </Card>
             )}
 
             {/* Acknowledge Modal */}
@@ -533,20 +548,20 @@ export default function ZabbixPage() {
                             <form onSubmit={handleAcknowledge} className="p-6 space-y-4">
                                 <div>
                                     <label className="block text-[10px] font-bold text-muted-foreground mb-2 uppercase tracking-wider">Audit Message</label>
-                                    <textarea
+                                    <Textarea
                                         value={ackMessage}
                                         onChange={(e) => setAckMessage(e.target.value)}
-                                        className="w-full h-24 px-3 py-2 bg-black/20 border border-white/10 rounded-xl text-sm text-foreground focus:ring-2 focus:ring-primary/50 resize-none transition-all focus:bg-white/5"
+                                        className="min-h-[100px]"
                                         placeholder="e.g. Investigating root cause..."
                                         autoFocus
                                         required
                                     />
                                 </div>
                                 <div className="flex items-center justify-end gap-3 pt-2">
-                                    <GlassButton type="button" variant="ghost" onClick={() => setAckEventId(null)}>Cancel</GlassButton>
-                                    <GlassButton type="submit" disabled={isAckSubmitting || !ackMessage.trim()} variant="primary" isLoading={isAckSubmitting} className="shadow-lg shadow-primary/20">
+                                    <Button type="button" variant="ghost" onClick={() => setAckEventId(null)}>Cancel</Button>
+                                    <EnhancedButton type="submit" disabled={isAckSubmitting || !ackMessage.trim()} variant="default" isLoading={isAckSubmitting} className="shadow-lg shadow-primary/20">
                                         Confirm
-                                    </GlassButton>
+                                    </EnhancedButton>
                                 </div>
                             </form>
                         </motion.div>
@@ -558,9 +573,9 @@ export default function ZabbixPage() {
             <div className={`mt-8 ${isFullscreen ? 'fixed inset-0 z-40 bg-black' : ''}`}>
                 <div className="flex items-center justify-between p-2">
                     <p className="text-[10px] text-muted-foreground uppercase tracking-widest font-bold">Zabbix Dashboard View</p>
-                    <button onClick={() => setIsFullscreen(!isFullscreen)} className="text-[10px] font-bold text-primary hover:text-white transition-colors uppercase tracking-wider">
+                    <Button onClick={() => setIsFullscreen(!isFullscreen)} variant="ghost" size="sm">
                         {isFullscreen ? 'Exit Fullscreen' : 'Maximize'}
-                    </button>
+                    </Button>
                 </div>
                 <div className={`${isFullscreen ? 'h-screen' : 'h-[0px] overflow-hidden'} transition-all bg-black border border-white/10 rounded-xl`}>
                     <iframe
@@ -571,6 +586,6 @@ export default function ZabbixPage() {
                     />
                 </div>
             </div>
-        </div>
+        </PageContainer>
     );
 }

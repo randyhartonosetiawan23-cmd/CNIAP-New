@@ -1,6 +1,6 @@
 'use client';
 
-import { InfoTooltip } from './tooltip';
+import { InfoTooltip } from './Tooltip';
 import { Database, Radio, Activity, Clock, User } from 'lucide-react';
 
 // =============================================================================

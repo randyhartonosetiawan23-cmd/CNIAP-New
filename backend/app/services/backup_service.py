@@ -24,7 +24,7 @@ logger = get_logger("service.database_backup")
 # [SEC] S108: Use configurable path instead of hardcoded /tmp
 BACKUP_DIR = (
     Path(
-        getattr(settings, "BACKUP_DIR", tempfile.gettempdir()) or tempfile.gettempdir()
+        getattr(settings, "BACKUP_DIR", tempfile.gettempdir()) or tempfile.gettempdir(),
     )
     / "backups"
 )
@@ -103,9 +103,10 @@ class DatabaseBackupService:
                     "filename": f.name,
                     "size_mb": round(f.stat().st_size / (1024 * 1024), 2),
                     "created_at": datetime.fromtimestamp(
-                        f.stat().st_ctime, tz=UTC
+                        f.stat().st_ctime,
+                        tz=UTC,
                     ).isoformat(),
-                }
+                },
             )
         return sorted(backups, key=lambda x: x["created_at"], reverse=True)
 

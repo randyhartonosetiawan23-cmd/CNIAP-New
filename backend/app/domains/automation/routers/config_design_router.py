@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, status
 
 from app.api import deps
 from app.domains.automation.schemas.automation import (
@@ -36,6 +36,7 @@ async def read_templates(
 @router.post(
     "/templates",
     dependencies=[Depends(deps.PermissionChecker(Permission.DEVICE_CONFIG))],
+    status_code=status.HTTP_201_CREATED,
 )
 async def create_template(
     *,
@@ -44,7 +45,9 @@ async def create_template(
     current_user: deps.CurrentUserDep,
 ) -> ConfigTemplatePublic:
     template = await config_template_service.create(
-        session, obj_in=template_in, created_by=current_user.username
+        session,
+        obj_in=template_in,
+        created_by=current_user.username,
     )
     return ConfigTemplatePublic.model_validate(template)
 
@@ -78,7 +81,10 @@ async def update_template(
     if not template:
         raise HTTPException(status_code=404, detail="Config Template not found")
     updated = await config_template_service.update(
-        session, db_obj=template, obj_in=template_in, updated_by=current_user.username
+        session,
+        db_obj=template,
+        obj_in=template_in,
+        updated_by=current_user.username,
     )
     return ConfigTemplatePublic.model_validate(updated)
 
@@ -116,6 +122,8 @@ async def deploy_config(
     Trigger config deployment job.
     """
     job = await config_deployment_service.create_job(
-        session, request=request, executed_by=current_user.username
+        session,
+        request=request,
+        executed_by=current_user.username,
     )
     return ConfigDeploymentPublic.model_validate(job)

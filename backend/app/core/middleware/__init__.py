@@ -1,5 +1,5 @@
 """
-Middleware Package - Campus NMS
+Middleware Package - CNIAP Enterprise
 ================================
 Re-exports all middleware components.
 """

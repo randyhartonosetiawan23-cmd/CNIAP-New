@@ -47,7 +47,8 @@ class TestRoleService:
         assert role.slug == "another_role"
 
     async def test_safe_delete_system_role_fails(
-        self, db_session: AsyncSession
+        self,
+        db_session: AsyncSession,
     ) -> None:
         """Test that system roles cannot be deleted."""
         # Setup
@@ -59,7 +60,9 @@ class TestRoleService:
         )
         fake_uuid = uuid.uuid4()
         role = await role_service.create(
-            db_session, obj_in=role_in, created_by=fake_uuid
+            db_session,
+            obj_in=role_in,
+            created_by=fake_uuid,
         )
 
         # Manually set is_system = True in DB
@@ -81,7 +84,9 @@ class TestRoleService:
         )
         fake_uuid = uuid.uuid4()
         role = await role_service.create(
-            db_session, obj_in=role_in, created_by=fake_uuid
+            db_session,
+            obj_in=role_in,
+            created_by=fake_uuid,
         )
 
         # 2. Assign to User
@@ -120,7 +125,9 @@ class TestRoleService:
         )
         fake_uuid = uuid.uuid4()
         role = await role_service.create(
-            db_session, obj_in=role_in, created_by=fake_uuid
+            db_session,
+            obj_in=role_in,
+            created_by=fake_uuid,
         )
 
         # Test

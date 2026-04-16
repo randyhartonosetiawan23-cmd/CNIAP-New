@@ -11,19 +11,20 @@ Standards:
 - Change management best practices
 """
 
-from __future__ import annotations
 
 import json
 from datetime import UTC, datetime
-from enum import Enum
-from typing import Any
+from enum import StrEnum
+from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel, Field
 from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
 from structlog import get_logger
 
 from app.domains.policy.models.policy import PolicyRule
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger("policy.history")
 
@@ -33,7 +34,7 @@ logger = get_logger("policy.history")
 # ==============================================================================
 
 
-class DeploymentStatus(str, Enum):
+class DeploymentStatus(StrEnum):
     """Deployment status."""
 
     PENDING = "pending"
@@ -97,7 +98,7 @@ class PolicyHistoryStorage:
     Production: Switch to Redis or database table
     """
 
-    def __init__(self, max_history: int = 50):
+    def __init__(self, max_history: int = 50) -> None:
         self._history: list[DeploymentSnapshot] = []
         self._max_history = max_history
 
@@ -178,7 +179,7 @@ class PolicyDiffService:
                     policy_name=policy.get("name", "unknown"),
                     change_type="added",
                     new_value=policy,
-                )
+                ),
             )
 
         # Removed policies
@@ -190,7 +191,7 @@ class PolicyDiffService:
                     policy_name=policy.get("name", "unknown"),
                     change_type="removed",
                     old_value=policy,
-                )
+                ),
             )
 
         # Modified policies
@@ -206,7 +207,7 @@ class PolicyDiffService:
                         change_type="modified",
                         old_value=old_p,
                         new_value=new_p,
-                    )
+                    ),
                 )
             else:
                 diff.unchanged_count += 1
@@ -245,7 +246,8 @@ class PolicyDiffService:
             # Handle dict/list comparison
             if isinstance(old_val, (dict, list)) or isinstance(new_val, (dict, list)):
                 if json.dumps(old_val, sort_keys=True) != json.dumps(
-                    new_val, sort_keys=True
+                    new_val,
+                    sort_keys=True,
                 ):
                     return True
             elif old_val != new_val:

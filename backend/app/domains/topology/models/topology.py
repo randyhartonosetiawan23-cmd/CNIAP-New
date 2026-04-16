@@ -1,11 +1,11 @@
 """
-Topology Models - Campus NMS vNext.
+Topology Models - CNIAP Enterprise v2.3.0.
 
 Standard: OWASP ASVS V4.1 (Access Control) + TIA-942 (Data Center).
 """
 
 from datetime import UTC, datetime
-from enum import Enum
+from enum import StrEnum
 from typing import TYPE_CHECKING, Any
 
 from pydantic import field_validator
@@ -26,7 +26,6 @@ from sqlmodel import Field, Relationship, SQLModel
 
 # [CIRCULAR IMPORT HANDLER]
 if TYPE_CHECKING:
-    from app.domains.ipam.models import Subnet, Vlan
     from app.domains.radius.models import Nas, NetworkEndpoint
 
 
@@ -40,7 +39,7 @@ def utcnow() -> datetime:
 # ==============================================================================
 
 
-class SiteCategory(str, Enum):
+class SiteCategory(StrEnum):
     """
     Physical Location Category.
     Important for network segmentation strategy (VLAN Policy, QoS, etc.).
@@ -78,7 +77,7 @@ class SiteCategory(str, Enum):
     OTHER = "other"
 
 
-class RoomFunction(str, Enum):
+class RoomFunction(StrEnum):
     """
     Room Function - affects monitoring priority & power backup strategy.
     """
@@ -104,7 +103,7 @@ class RoomFunction(str, Enum):
     OTHER = "other"
 
 
-class RackType(str, Enum):
+class RackType(StrEnum):
     FULL_CABINET = "42u_cabinet"  # Standard Data Center
     HALF_CABINET = "24u_cabinet"
     WALL_MOUNT = "wall_mount"  # Wall Rack (CCTV/AP Switch)
@@ -113,13 +112,13 @@ class RackType(str, Enum):
     OUTDOOR_BOX = "outdoor_box"  # Outdoor Box (IP65)
 
 
-class RackWidth(str, Enum):
+class RackWidth(StrEnum):
     STANDARD = "19_inch"  # Majority of devices
     WIDE = "23_inch"  # Telco / legacy
     COMPACT = "10_inch"  # SOHO / mini rack
 
 
-class OperationalStatus(str, Enum):
+class OperationalStatus(StrEnum):
     """Asset Operational Status."""
 
     PLANNED = "planned"  # Being planned / under construction
@@ -164,7 +163,9 @@ class Site(SQLModel, table=True):
     category: SiteCategory = Field(
         default=SiteCategory.ACADEMIC,
         sa_column=Column(
-            SaEnum(SiteCategory, native_enum=False), nullable=False, index=True
+            SaEnum(SiteCategory, native_enum=False),
+            nullable=False,
+            index=True,
         ),
         description="Site category (academic, dormitory, datacenter, etc.).",
     )
@@ -255,26 +256,28 @@ class Site(SQLModel, table=True):
 
     # --- RELATIONSHIPS ---
     rooms: list["Room"] = Relationship(
-        back_populates="site", sa_relationship_kwargs={"lazy": "selectin"}
+        back_populates="site",
+        sa_relationship_kwargs={"lazy": "selectin"},
     )
 
     # Relations to Devices (NAS & IoT/Endpoints) - sync with models.radius
-    # [FIX] Use explicit string forward refs for TYPE_CHECKING imports
     devices: list["Nas"] = Relationship(
-        back_populates="site", sa_relationship_kwargs={"lazy": "selectin"}
+        back_populates="site",
+        sa_relationship_kwargs={"lazy": "selectin"},
     )
     endpoints: list["NetworkEndpoint"] = Relationship(
-        back_populates="site", sa_relationship_kwargs={"lazy": "selectin"}
+        back_populates="site",
+        sa_relationship_kwargs={"lazy": "selectin"},
     )
 
     # [IPAM] Relations to Subnet & VLAN
     # [FIX] Use explicit string forward refs for TYPE_CHECKING imports
-    subnets: list["Subnet"] = Relationship(
-        back_populates="site", sa_relationship_kwargs={"lazy": "selectin"}
-    )
-    vlans: list["Vlan"] = Relationship(
-        back_populates="site", sa_relationship_kwargs={"lazy": "selectin"}
-    )
+    # subnets: list["Subnet"] = Relationship(
+    #     back_populates="site", sa_relationship_kwargs={"lazy": "selectin"}
+    # )
+    # vlans: list["Vlan"] = Relationship(
+    #     back_populates="site", sa_relationship_kwargs={"lazy": "selectin"}
+    # )
 
     @field_validator("code")
     @classmethod
@@ -389,16 +392,19 @@ class Room(SQLModel, table=True):
     )
 
     # --- RELATIONSHIPS ---
-    site: Site = Relationship(
-        back_populates="rooms", sa_relationship_kwargs={"lazy": "selectin"}
+    site: "Site" = Relationship(
+        back_populates="rooms",
+        sa_relationship_kwargs={"lazy": "selectin"},
     )
     racks: list["Rack"] = Relationship(
-        back_populates="room", sa_relationship_kwargs={"lazy": "selectin"}
+        back_populates="room",
+        sa_relationship_kwargs={"lazy": "selectin"},
     )
 
     # [BI-DIRECTIONAL] NAS devices directly mapped to this room (e.g., AP on ceiling)
     nas_devices: list["Nas"] = Relationship(
-        back_populates="room", sa_relationship_kwargs={"lazy": "selectin"}
+        back_populates="room",
+        sa_relationship_kwargs={"lazy": "selectin"},
     )
 
 
@@ -540,14 +546,15 @@ class Rack(SQLModel, table=True):
     )
 
     # --- RELATIONSHIPS ---
-    room: Room = Relationship(
-        back_populates="racks", sa_relationship_kwargs={"lazy": "selectin"}
+    room: "Room" = Relationship(
+        back_populates="racks",
+        sa_relationship_kwargs={"lazy": "selectin"},
     )
 
     # Relations to Devices (NAS) installed in this Rack
-    # [FIX] Use explicit string forward ref
     devices: list["Nas"] = Relationship(
-        back_populates="rack", sa_relationship_kwargs={"lazy": "selectin"}
+        back_populates="rack",
+        sa_relationship_kwargs={"lazy": "selectin"},
     )
 
 
@@ -556,7 +563,7 @@ class Rack(SQLModel, table=True):
 # ==============================================================================
 
 
-class LinkType(str, Enum):
+class LinkType(StrEnum):
     """Type of physical/logical link."""
 
     FIBER = "fiber"
@@ -651,7 +658,9 @@ class TopologyLink(SQLModel, table=True):
     created_at: datetime = Field(
         default_factory=utcnow,
         sa_column=Column(
-            DateTime(timezone=True), server_default=text("now()"), nullable=False
+            DateTime(timezone=True),
+            server_default=text("now()"),
+            nullable=False,
         ),
     )
     updated_at: datetime | None = Field(
@@ -665,11 +674,11 @@ class TopologyLink(SQLModel, table=True):
         sa_relationship_kwargs={
             "foreign_keys": "[TopologyLink.source_nas_id]",
             "lazy": "selectin",
-        }
+        },
     )
     target_nas: "Nas" = Relationship(
         sa_relationship_kwargs={
             "foreign_keys": "[TopologyLink.target_nas_id]",
             "lazy": "selectin",
-        }
+        },
     )

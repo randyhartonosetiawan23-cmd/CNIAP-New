@@ -1,5 +1,5 @@
 """
-Authentication Utilities - Campus NMS.
+Authentication Utilities - CNIAP Enterprise.
 
 Provides IP extraction, geolocation lookup, and security context helpers.
 
@@ -9,17 +9,15 @@ Standards:
 - NIST SP 800-207 (Zero Trust)
 """
 
-from __future__ import annotations
 
 import ipaddress
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from fastapi import Request
 from structlog import get_logger
 
 if TYPE_CHECKING:
-    pass
+    from fastapi import Request
 
 logger = get_logger("auth.utils")
 
@@ -61,7 +59,8 @@ class GeoIPProvider:
     """
 
     async def lookup(self, ip: str) -> GeoIPData:
-        raise NotImplementedError("Subclasses must implement lookup method.")
+        msg = "Subclasses must implement lookup method."
+        raise NotImplementedError(msg)
 
 
 class StubGeoIPProvider(GeoIPProvider):
@@ -128,7 +127,7 @@ def _create_geoip_provider() -> GeoIPProvider:
     if provider_type == "maxmind":
         logger.info("geoip.provider_initialized", provider="maxmind")
         return MaxMindGeoIPProvider()
-    elif provider_type == "stub":
+    if provider_type == "stub":
         if settings.is_prod:
             logger.error(
                 "geoip.stub_not_allowed_in_production",
@@ -139,10 +138,9 @@ def _create_geoip_provider() -> GeoIPProvider:
             return MaxMindGeoIPProvider()
         logger.warning("geoip.stub_provider_active", env=settings.ENVIRONMENT)
         return StubGeoIPProvider()
-    else:
-        # Default to MaxMind for unknown providers
-        logger.warning("geoip.unknown_provider", provider=provider_type)
-        return MaxMindGeoIPProvider()
+    # Default to MaxMind for unknown providers
+    logger.warning("geoip.unknown_provider", provider=provider_type)
+    return MaxMindGeoIPProvider()
 
 
 # ==============================================================================
@@ -200,8 +198,7 @@ def get_client_ip(request: Request) -> str:
     x_forwarded_for = request.headers.get("X-Forwarded-For")
     if x_forwarded_for:
         # Get first IP (real client) from comma-separated list
-        client_ip = x_forwarded_for.split(",")[0].strip()
-        return client_ip
+        return x_forwarded_for.split(",")[0].strip()
 
     # 2. Check X-Real-IP (Nginx)
     x_real_ip = request.headers.get("X-Real-IP")

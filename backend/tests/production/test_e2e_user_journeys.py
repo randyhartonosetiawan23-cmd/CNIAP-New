@@ -1,5 +1,5 @@
 """
-End-to-End User Journey Tests - Campus NMS.
+End-to-End User Journey Tests - CNIAP Enterprise.
 
 Tests complete user flows from start to finish:
 - Health check journey
@@ -44,7 +44,7 @@ async def e2e_admin_user(db_session: AsyncSession) -> AdminUser:
 
     # Check if user already exists
     stmt = select(AdminUser).where(
-        AdminUser.username == settings.FIRST_SUPERUSER_USERNAME
+        AdminUser.username == settings.FIRST_SUPERUSER_USERNAME,
     )
     result = await db_session.execute(stmt)
     existing_user = result.scalars().first()
@@ -59,7 +59,7 @@ async def e2e_admin_user(db_session: AsyncSession) -> AdminUser:
         email=settings.FIRST_SUPERUSER_EMAIL,
         full_name="E2E Test Admin",
         hashed_password=get_password_hash(
-            settings.FIRST_SUPERUSER_PASSWORD.get_secret_value()
+            settings.FIRST_SUPERUSER_PASSWORD.get_secret_value(),
         ),
         admin_role=AdminRole.SUPER_ADMIN,
         is_active=True,

@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * [SECURITY] Enhanced Authentication Context - Campus NMS
+ * [SECURITY] Enhanced Authentication Context - CNIAP Enterprise
  * [OWASP ASVS V3] Session Management
  * [ZERO-TRUST] Token validation on mount + 2-Step MFA Flow
  */
@@ -12,7 +12,7 @@ import {
   isTokenExpired,
   removeToken,
   setToken,
-} from "@/utils/api";
+} from "@/lib/api-client";
 import { useRouter } from "next/navigation";
 import React, {
   createContext,
@@ -185,8 +185,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(loginData.user);
 
     // [SECURITY] Force password change if required
+    const searchParams = new URLSearchParams(window.location.search);
+    const redirectPath = searchParams.get("redirect");
+
     if (loginData.user.require_password_change) {
-      router.push("/settings/password?force=true");
+      router.push("/auth/force-password-change");
+    } else if (redirectPath) {
+      // [UX] Handle Infrastructure Tools (External)
+      if (redirectPath.startsWith('/infra/') || redirectPath.includes('/infra/')) {
+        window.location.href = redirectPath;
+        return;
+      }
+
+      // If the redirect path already starts with /cniap, strip it because router.push adds it back
+      const cleanPath = redirectPath.startsWith("/cniap")
+        ? redirectPath.substring(6)
+        : (redirectPath.startsWith("/") ? redirectPath : `/${redirectPath}`);
+      router.push(cleanPath || "/dashboard");
     } else {
       router.push("/dashboard");
     }
@@ -219,8 +234,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setPendingCredentials(null);
 
     // [SECURITY] Force password change if required
+    const searchParams = new URLSearchParams(window.location.search);
+    const redirectPath = searchParams.get("redirect");
+
     if (data.user.require_password_change) {
-      router.push("/settings/password?force=true");
+      router.push("/auth/force-password-change");
+    } else if (redirectPath) {
+      // [UX] Handle Infrastructure Tools (External)
+      if (redirectPath.startsWith('/infra/') || redirectPath.includes('/infra/')) {
+        window.location.href = redirectPath;
+        return;
+      }
+
+      // If the redirect path already starts with /cniap, strip it because router.push adds it back
+      const cleanPath = redirectPath.startsWith("/cniap")
+        ? redirectPath.substring(6)
+        : (redirectPath.startsWith("/") ? redirectPath : `/${redirectPath}`);
+      router.push(cleanPath || "/dashboard");
     } else {
       router.push("/dashboard");
     }
@@ -248,7 +278,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setUser(null);
       setMfaChallenge(null);
       setPendingCredentials(null);
-      router.push("/login");
+      router.push("/cniap/login");
     }
   }, [router]);
 

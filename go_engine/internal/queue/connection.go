@@ -11,8 +11,12 @@ package queue
 
 import (
 	"context"
+	"crypto/tls"
+	"crypto/x509"
 	"fmt"
 	"log"
+	"os"
+	"strings"
 	"sync"
 	"time"
 
@@ -60,7 +64,38 @@ func NewConnection(url string) *Connection {
 func (c *Connection) Connect() error {
 	log.Println("[queue] Connecting to RabbitMQ...")
 
-	conn, err := amqp.Dial(c.url)
+	var conn *amqp.Connection
+	var err error
+
+	if strings.HasPrefix(c.url, "amqps://") {
+		tlsConfig := &tls.Config{InsecureSkipVerify: true}
+
+		certPath := "/app/certs/rabbitmq/client.crt"
+		keyPath := "/app/certs/rabbitmq/client.key"
+		caPath := "/app/certs/rabbitmq/ca.crt"
+
+		if _, errStat := os.Stat(certPath); errStat == nil {
+			cert, errTL := tls.LoadX509KeyPair(certPath, keyPath)
+			if errTL == nil {
+				tlsConfig.Certificates = []tls.Certificate{cert}
+
+				caData, errRD := os.ReadFile(caPath)
+				if errRD == nil {
+					caPool := x509.NewCertPool()
+					if caPool.AppendCertsFromPEM(caData) {
+						tlsConfig.RootCAs = caPool
+						tlsConfig.InsecureSkipVerify = false
+					}
+				}
+				log.Printf("[queue] Loaded mTLS client certificates from %s", certPath)
+			}
+		}
+
+		conn, err = amqp.DialTLS(c.url, tlsConfig)
+	} else {
+		conn, err = amqp.Dial(c.url)
+	}
+
 	if err != nil {
 		return fmt.Errorf("failed to connect: %w", err)
 	}

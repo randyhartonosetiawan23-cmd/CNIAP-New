@@ -4,7 +4,7 @@
  * Client for IP Address Management: subnets, allocations, and VLAN management.
  */
 
-import { apiFetch } from "@/utils/api";
+import { apiFetch } from "@/lib/api-client";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 

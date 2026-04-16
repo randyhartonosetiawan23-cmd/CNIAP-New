@@ -1,7 +1,8 @@
 from datetime import datetime
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
+
 
 
 # Base Schema
@@ -70,8 +71,7 @@ class DeviceCredentialRead(DeviceCredentialBase):
     has_password: bool = False
     has_private_key: bool = False
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 # Group Schema (Simple placeholder as requested by Frontend)

@@ -1,21 +1,21 @@
+from datetime import datetime
 """
-Payment Gateway Base - Campus NMS vNext
+Payment Gateway Base - CNIAP Enterprise v2.3.0
 
 Abstract base class for payment gateway integrations.
 All gateway implementations must inherit from this.
 """
 
-from __future__ import annotations
 
 import hashlib
 import hmac
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
-from datetime import datetime
-from enum import Enum
-from typing import Any
+from enum import StrEnum
+from typing import TYPE_CHECKING, Any
 
 from structlog import get_logger
+
 
 logger = get_logger("gateway.base")
 
@@ -28,7 +28,7 @@ class GatewayError(Exception):
         message: str,
         code: str | None = None,
         response: dict[str, Any] | None = None,
-    ):
+    ) -> None:
         super().__init__(message)
         self.code = code
         self.response = response or {}
@@ -37,22 +37,16 @@ class GatewayError(Exception):
 class GatewayConnectionError(GatewayError):
     """Network/connection error with gateway."""
 
-    pass
-
 
 class GatewayAuthError(GatewayError):
     """Authentication error (invalid API key)."""
-
-    pass
 
 
 class GatewayValidationError(GatewayError):
     """Validation error from gateway."""
 
-    pass
 
-
-class PaymentType(str, Enum):
+class PaymentType(StrEnum):
     """Supported payment types across gateways."""
 
     BANK_TRANSFER = "bank_transfer"
@@ -163,7 +157,7 @@ class PaymentGateway(ABC):
         server_key: str,
         client_key: str | None = None,
         is_production: bool = False,
-    ):
+    ) -> None:
         """
         Initialize gateway with API credentials.
 
@@ -180,13 +174,28 @@ class PaymentGateway(ABC):
     @abstractmethod
     def name(self) -> str:
         """Gateway name identifier."""
-        pass
 
     @property
+    def supports_cancel(self) -> bool:
+        """
+        Whether this gateway supports payment cancellation.
+
+        Override and return True in subclasses that implement cancel_payment().
+        """
+        return False
+
+    @property
+    def supports_refund(self) -> bool:
+        """
+        Whether this gateway supports payment refunds.
+
+        Override and return True in subclasses that implement refund_payment().
+        """
+        return False
+
     @abstractmethod
     def base_url(self) -> str:
         """Base URL for API calls."""
-        pass
 
     @abstractmethod
     async def create_payment(self, request: PaymentRequest) -> PaymentResult:
@@ -202,7 +211,6 @@ class PaymentGateway(ABC):
         Raises:
             GatewayError: On gateway error
         """
-        pass
 
     @abstractmethod
     async def verify_callback(
@@ -225,7 +233,6 @@ class PaymentGateway(ABC):
         Raises:
             GatewayError: On verification failure
         """
-        pass
 
     @abstractmethod
     async def check_status(self, order_id: str) -> PaymentResult:
@@ -238,7 +245,6 @@ class PaymentGateway(ABC):
         Returns:
             PaymentResult with current status
         """
-        pass
 
     async def cancel_payment(self, order_id: str) -> PaymentResult:
         """
@@ -246,7 +252,8 @@ class PaymentGateway(ABC):
 
         Override in subclass if gateway supports cancellation.
         """
-        raise NotImplementedError(f"{self.name} does not support payment cancellation")
+        msg = f"{self.name} does not support payment cancellation"
+        raise NotImplementedError(msg)
 
     async def refund_payment(
         self,
@@ -259,7 +266,8 @@ class PaymentGateway(ABC):
 
         Override in subclass if gateway supports refunds.
         """
-        raise NotImplementedError(f"{self.name} does not support refunds")
+        msg = f"{self.name} does not support refunds"
+        raise NotImplementedError(msg)
 
     # ==========================================================================
     # UTILITY METHODS

@@ -1,19 +1,27 @@
 /**
  * [ENTERPRISE] RADIUS API Service - CNIAP
- * 
+ *
  * Client for RADIUS user/group/profile management.
+ * Types aligned with backend: app/domains/radius/schemas/radius_user.py
+ * Endpoints aligned with backend: app/domains/radius/router.py
  */
 
-import { apiFetch } from "@/utils/api";
+import { apiFetch } from "@/lib/api-client";
+import type { RadiusAttribute } from "@/types";
 
-// ─── Types ───────────────────────────────────────────────────────────────────
+// ─── Types (aligned with backend RadiusUserRead) ─────────────────────────────
+
+export type { RadiusAttribute };
 
 export interface RadiusUser {
     id: number;
     username: string;
-    group_name?: string;
+    comment?: string;
     is_active: boolean;
-    created_at: string;
+    groups: string[];
+    custom_attributes: RadiusAttribute[];
+    created_at: string | null;
+    created_by: string | null;
 }
 
 export interface RadiusGroup {
@@ -24,48 +32,97 @@ export interface RadiusGroup {
     check_attributes: Record<string, string>;
 }
 
-export interface RadiusSession {
-    id: number;
+/** Backend: ActiveSession schema */
+export interface ActiveSession {
     username: string;
-    nas_ip_address: string;
-    framed_ip_address?: string;
-    session_time: number;
-    input_octets: number;
-    output_octets: number;
-    start_time: string;
-    stop_time?: string;
+    nas_ip_address: string | null;
+    framed_ip_address: string | null;
+    acct_session_id: string | null;
+    acct_start_time: string | null;
+    acct_input_octets: number;
+    acct_output_octets: number;
+    duration_seconds: number | null;
+}
+
+export interface UsageSummary {
+    username: string;
+    total_bytes_in: number;
+    total_bytes_out: number;
+    total_sessions: number;
+    total_duration_seconds: number;
 }
 
 // ─── API Functions ───────────────────────────────────────────────────────────
 
-export async function getRadiusUsers(params?: { search?: string; limit?: number }) {
+/**
+ * List Radius Users (backend accepts `q` for search, not `search`)
+ */
+export async function getRadiusUsers(params?: { q?: string; skip?: number; limit?: number }) {
     const searchParams = new URLSearchParams();
-    if (params?.search) searchParams.set("search", params.search);
+    if (params?.q) searchParams.set("q", params.q);
+    if (params?.skip) searchParams.set("skip", params.skip.toString());
     if (params?.limit) searchParams.set("limit", params.limit.toString());
 
     return apiFetch<RadiusUser[]>(`/radius/users?${searchParams}`);
 }
 
-export async function getRadiusUser(id: number) {
-    return apiFetch<RadiusUser>(`/radius/users/${id}`);
+/**
+ * Get single Radius user by username (NOT id)
+ * Backend path: /users/{username}
+ */
+export async function getRadiusUser(username: string) {
+    return apiFetch<RadiusUser>(`/radius/users/${encodeURIComponent(username)}`);
 }
 
-export async function createRadiusUser(data: Partial<RadiusUser> & { password: string }) {
-    return apiFetch<RadiusUser>("/radius/users", {
+export interface RadiusUserCreatePayload {
+    username: string;
+    password: string;
+    comment?: string;
+    groups?: string[];
+    custom_attributes?: RadiusAttribute[];
+}
+
+/**
+ * Create Radius user
+ * Backend returns { status: string; username: string }, NOT RadiusUser
+ */
+export async function createRadiusUser(data: RadiusUserCreatePayload) {
+    return apiFetch<{ status: string; username: string }>("/radius/users", {
         method: "POST",
         body: JSON.stringify(data),
     });
 }
 
-export async function updateRadiusUser(id: number, data: Partial<RadiusUser>) {
-    return apiFetch<RadiusUser>(`/radius/users/${id}`, {
-        method: "PATCH",
-        body: JSON.stringify(data),
-    });
+export interface RadiusUserUpdatePayload {
+    password?: string;
+    comment?: string;
+    groups?: string[];
+    is_active?: boolean;
 }
 
-export async function deleteRadiusUser(id: number) {
-    return apiFetch(`/radius/users/${id}`, { method: "DELETE" });
+/**
+ * Update Radius user by username
+ * Backend returns { status: string; username: string }
+ */
+export async function updateRadiusUser(username: string, data: RadiusUserUpdatePayload) {
+    return apiFetch<{ status: string; username: string }>(
+        `/radius/users/${encodeURIComponent(username)}`,
+        {
+            method: "PATCH",
+            body: JSON.stringify(data),
+        },
+    );
+}
+
+/**
+ * Delete Radius user by username
+ * Backend returns { status: string; message: string }
+ */
+export async function deleteRadiusUser(username: string) {
+    return apiFetch<{ status: string; message: string }>(
+        `/radius/users/${encodeURIComponent(username)}`,
+        { method: "DELETE" },
+    );
 }
 
 // Groups
@@ -77,19 +134,22 @@ export async function getRadiusGroup(id: number) {
     return apiFetch<RadiusGroup>(`/radius/groups/${id}`);
 }
 
-// Sessions
-export async function getActiveSessions(params?: { limit?: number }) {
+// Sessions (backend path: /sessions/active NOT /coa)
+export async function getActiveSessions(params?: {
+    limit?: number;
+    nas_ip?: string;
+    username?: string;
+}) {
     const searchParams = new URLSearchParams();
     if (params?.limit) searchParams.set("limit", params.limit.toString());
+    if (params?.nas_ip) searchParams.set("nas_ip", params.nas_ip);
+    if (params?.username) searchParams.set("username", params.username);
 
-    return apiFetch<RadiusSession[]>(`/radius/sessions/active?${searchParams}`);
+    return apiFetch<ActiveSession[]>(`/radius/sessions/active?${searchParams}`);
 }
 
-export async function disconnectSession(sessionId: string) {
-    return apiFetch(`/radius/coa/disconnect`, {
-        method: "POST",
-        body: JSON.stringify({ session_id: sessionId }),
-    });
+export async function getSessionCounts() {
+    return apiFetch<Record<string, number>>("/radius/sessions/count");
 }
 
 // Usage Stats
@@ -101,58 +161,57 @@ export async function getRadiusStats() {
     }>("/radius/stats");
 }
 
-// ─── CoA (Change of Authorization) ───────────────────────────────────────────
+export async function getUserDistribution() {
+    return apiFetch<{ name: string; users: number }[]>("/radius/users/stats/distribution");
+}
 
-export interface CoABandwidthRequest {
+// ─── CoA (Change of Authorization) – via /sessions/* endpoints ───────────────
+
+export interface SessionDisconnectRequest {
+    nas_ip: string;
+    nas_secret?: string;
+    username?: string;
+    session_id?: string;
+}
+
+export interface ChangeBandwidthRequest {
     username: string;
-    nas_ip?: string;
+    nas_ip: string;
     max_down_kbps: number;
     max_up_kbps: number;
-}
-
-export interface CoAVlanRequest {
-    username: string;
-    nas_ip?: string;
-    vlan_id: number;
-}
-
-export interface CoAResponse {
-    success: boolean;
-    message: string;
-    nas_ip?: string;
-    request_id?: string;
+    vendor?: string;
 }
 
 /**
  * Send CoA to change user bandwidth limit in real-time
- * @param request - Bandwidth change parameters
+ * Backend path: /sessions/bandwidth (NOT /coa/bandwidth)
  */
-export async function changeBandwidth(request: CoABandwidthRequest): Promise<CoAResponse> {
-    return apiFetch<CoAResponse>("/radius/coa/bandwidth", {
+export async function changeBandwidth(
+    request: ChangeBandwidthRequest,
+): Promise<{ status: string; message: string }> {
+    return apiFetch<{ status: string; message: string }>("/radius/sessions/bandwidth", {
         method: "POST",
         body: JSON.stringify(request),
     });
 }
 
 /**
- * Send CoA to change user VLAN in real-time
- * @param request - VLAN change parameters
+ * Send disconnect request for a session (PoD - Packet of Disconnect)
+ * Backend path: /sessions/disconnect (NOT /coa/disconnect)
  */
-export async function changeVlan(request: CoAVlanRequest): Promise<CoAResponse> {
-    return apiFetch<CoAResponse>("/radius/coa/vlan", {
+export async function disconnectSession(
+    request: SessionDisconnectRequest,
+): Promise<{ status: string; message: string }> {
+    return apiFetch<{ status: string; message: string }>("/radius/sessions/disconnect", {
         method: "POST",
         body: JSON.stringify(request),
     });
 }
 
 /**
- * Send disconnect request for a user (PoD - Packet of Disconnect)
- * @param username - Target username
- * @param nasIp - Optional NAS IP (auto-detected if not provided)
+ * Get user usage summary
+ * Backend: /users/{username}/usage
  */
-export async function disconnectUser(username: string, nasIp?: string): Promise<CoAResponse> {
-    return apiFetch<CoAResponse>("/radius/coa/disconnect", {
-        method: "POST",
-        body: JSON.stringify({ username, nas_ip: nasIp }),
-    });
+export async function getUserUsage(username: string): Promise<UsageSummary> {
+    return apiFetch<UsageSummary>(`/radius/users/${encodeURIComponent(username)}/usage`);
 }

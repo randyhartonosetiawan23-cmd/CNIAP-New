@@ -1,7 +1,7 @@
 import { Handle, Position } from 'reactflow';
 import { Server, Router, Wifi, Shield } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { GlassCard } from '@/components/ui/GlassCard';
+import { Card } from '@/components/ui/Card';
 
 const VendorIcon = ({ vendor }: { vendor: string }) => {
     const v = (vendor || '').toLowerCase();
@@ -22,22 +22,22 @@ const DeviceIcon = ({ type }: { type: string }) => {
 const StatusRing = ({ status, riskScore }: { status: string; riskScore?: number }) => {
     // Status Code: 1=Available, 2=Unavailable
     let color = 'border-border';
-    let glow = '';
+    let pulse = '';
 
     if (status === '1') {
         color = 'border-success';
         if (riskScore && riskScore < 70) {
-            glow = 'animate-pulse shadow-[0_0_15px_var(--color-warning)] border-warning'; // High Risk
+            pulse = 'animate-pulse shadow-[0_0_15px_var(--color-warning)] border-warning'; // High Risk
         } else {
-            glow = 'shadow-[0_0_10px_var(--color-success-dim)]';
+            pulse = 'shadow-[0_0_10px_var(--color-success-dim)]';
         }
     } else if (status === '2') {
         color = 'border-danger';
-        glow = 'shadow-[0_0_15px_var(--color-danger-dim)]';
+        pulse = 'shadow-[0_0_15px_var(--color-danger-dim)]';
     }
 
     return (
-        <div className={cn("absolute -inset-1 rounded-xl border-2 pointer-events-none transition-all duration-500", color, glow)} style={{ opacity: 0.6 }} />
+        <div className={cn("absolute -inset-1 rounded-xl border-2 pointer-events-none transition-all duration-500", color, pulse)} style={{ opacity: 0.6 }} />
     );
 };
 
@@ -48,7 +48,7 @@ export default function DeviceNode({ data }: { data: { zabbix_status: string; ri
         <div className="relative group min-w-45">
             <StatusRing status={data.zabbix_status} riskScore={data.risk_score} />
 
-            <GlassCard variant="glass" className="p-3 !bg-surface/90 !backdrop-blur-md">
+            <Card className="p-3 !bg-surface/90 !backdrop-blur-md">
                 {/* Header */}
                 <div className="flex items-center gap-3 mb-2">
                     <div className="bg-surface-highlight p-2 rounded-lg border border-white/5">
@@ -101,7 +101,7 @@ export default function DeviceNode({ data }: { data: { zabbix_status: string; ri
                         {data.os || 'GENERIC'}
                     </span>
                 </div>
-            </GlassCard>
+            </Card>
 
             <Handle type="target" position={Position.Top} className="!bg-foreground-muted !w-2 !h-2" />
             <Handle type="source" position={Position.Bottom} className="!bg-foreground-muted !w-2 !h-2" />

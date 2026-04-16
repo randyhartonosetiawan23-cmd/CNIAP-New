@@ -66,7 +66,9 @@ async def process_ztp_event(message: IncomingMessage) -> None:
                 logger.info("ztp.workflow.starting", target=ip)
                 nornir = await get_nornir_service(session)
                 result = await nornir.provision_new_device(
-                    ip=ip, vendor=vendor or "cisco_ios", mac=mac
+                    ip=ip,
+                    vendor=vendor or "cisco_ios",
+                    mac=mac,
                 )
 
                 # 3. Log Result
@@ -74,7 +76,9 @@ async def process_ztp_event(message: IncomingMessage) -> None:
                     logger.info("ztp.workflow.success", target=ip)
                 else:
                     logger.error(
-                        "ztp.workflow.failed", target=ip, error=result.get("error")
+                        "ztp.workflow.failed",
+                        target=ip,
+                        error=result.get("error"),
                     )
 
             logger.info("ztp.event.processed", mac=mac)
@@ -100,7 +104,8 @@ async def start_ztp_listener() -> None:
 
             ssl_context = get_rabbitmq_ssl_context()
             connection = await connect_robust(
-                settings.rabbitmq_url, ssl_context=ssl_context
+                settings.rabbitmq_url,
+                ssl_context=ssl_context,
             )
 
             async with connection:

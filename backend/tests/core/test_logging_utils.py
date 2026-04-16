@@ -30,7 +30,8 @@ class TestIPAnonymizer:
         assert result1 == result2
 
     def test_hash_ip_different_for_different_ips(
-        self, anonymizer: IPAnonymizer
+        self,
+        anonymizer: IPAnonymizer,
     ) -> None:
         """Different IPs should produce different hashes."""
         hash1 = anonymizer._hash_ip("192.168.1.1")

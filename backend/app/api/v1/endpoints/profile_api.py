@@ -1,6 +1,6 @@
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, status
 
 from app.api import deps
 from app.domains.academic.schemas.profile_schema import (
@@ -48,6 +48,7 @@ async def read_profile_by_username(
     "/",
     response_model=AcademicProfileRead,
     dependencies=[Depends(deps.PermissionChecker(Permission.IAM_WRITE))],
+    status_code=status.HTTP_201_CREATED,
 )
 async def create_profile(
     *,

@@ -4,10 +4,10 @@ Core Logic for Mobility Tracking & Roaming Analysis.
 """
 
 from datetime import UTC, datetime
+from typing import TYPE_CHECKING
 
 from sqlalchemy import select
 from sqlalchemy.orm import joinedload
-from sqlmodel import Session
 
 from app.domains.radius.models import Nas, RadiusProfile, RadUserGroup, TrackingMode
 from app.domains.topology.models.location_model import (
@@ -15,6 +15,9 @@ from app.domains.topology.models.location_model import (
     UserLocationHistory,
 )
 from app.domains.topology.models.topology import Rack, Room, Site
+
+if TYPE_CHECKING:
+    from sqlmodel import Session
 
 
 def utcnow() -> datetime:
@@ -43,7 +46,8 @@ def get_user_tracking_mode(session: Session, username: str) -> TrackingMode:
 
 
 def resolve_ap_location(
-    session: Session, ap_name: str
+    session: Session,
+    ap_name: str,
 ) -> tuple[Nas | None, Room | None, Site | None]:
     """
     Cari detail lokasi berdasarkan identitas AP (NAS-IP-Address atau NAS-Identifier).

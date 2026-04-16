@@ -1,5 +1,5 @@
 """
-Reporting API - Campus NMS vNext
+Reporting API - CNIAP Enterprise v2.3.0
 [DOMAIN] Network Analytics
 [LAYER] API Router
 [STATUS] Standardized (2026-01-25)
@@ -7,11 +7,15 @@ Reporting API - Campus NMS vNext
 Purpose: Generate and download system reports (PDF/CSV).
 """
 
-from app.api import deps
+from typing import TYPE_CHECKING
+
 from app.core.responses import StandardJSONResponse
-from app.domains.analytics.schemas.report_schema import ReportRequest
 from app.domains.analytics.services.report_service import report_service
 from fastapi import APIRouter, HTTPException, Response
+
+if TYPE_CHECKING:
+    from app.api import deps
+    from app.domains.analytics.schemas.report_schema import ReportRequest
 
 router = APIRouter(tags=["Reporting"])
 
@@ -34,7 +38,8 @@ async def generate_report(
     try:
         # Generate report content (bytes)
         content, filename, media_type = await report_service.generate_report(
-            session, request
+            session,
+            request,
         )
 
         return Response(
@@ -52,7 +57,8 @@ async def generate_report(
         logger = get_logger("api.reports")
         logger.exception("report.generate.failed", error=str(e))
         raise HTTPException(
-            status_code=500, detail=f"Report generation failed: {e!s}"
+            status_code=500,
+            detail=f"Report generation failed: {e!s}",
         ) from e
 
 
@@ -88,5 +94,5 @@ async def get_report_types() -> StandardJSONResponse:
                 "name": "Network Capacity Report",
                 "description": "Peak usage and trend analysis",
             },
-        ]
+        ],
     )

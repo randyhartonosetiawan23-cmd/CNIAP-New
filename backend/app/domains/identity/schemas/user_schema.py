@@ -1,9 +1,8 @@
-from __future__ import annotations
+from datetime import datetime
+import uuid
 
 import re
-import uuid
-from datetime import datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from pydantic import (
     BaseModel,
@@ -15,6 +14,8 @@ from pydantic import (
 )
 
 from app.domains.identity.models.auth_types_model import parse_permission_codes
+
+    
 
 # ============================================================================
 # BASE: Properti Bersama
@@ -145,7 +146,10 @@ class UserUpdate(BaseModel, PasswordValidationMixin):
     """
 
     username: str | None = Field(
-        default=None, min_length=3, max_length=50, pattern=r"^[a-zA-Z0-9._@-]+$"
+        default=None,
+        min_length=3,
+        max_length=50,
+        pattern=r"^[a-zA-Z0-9._@-]+$",
     )
     email: EmailStr | None = None
     full_name: str | None = Field(default=None, max_length=100)

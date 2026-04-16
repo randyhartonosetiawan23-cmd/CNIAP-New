@@ -12,11 +12,10 @@ Detection Methods:
 [ENRICHMENT] Includes MAC vendor info for better threat context.
 """
 
-from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
-from enum import Enum
+from enum import StrEnum
 from typing import TYPE_CHECKING, Final
 
 from sqlalchemy import func, select
@@ -45,7 +44,7 @@ MAX_LOOKBACK_MINUTES: Final[int] = 1440  # 24 hours
 # ==============================================================================
 
 
-class SpoofingSeverity(str, Enum):
+class SpoofingSeverity(StrEnum):
     """[AUDIT] Severity levels for spoofing alerts."""
 
     LOW = "LOW"
@@ -54,7 +53,7 @@ class SpoofingSeverity(str, Enum):
     CRITICAL = "CRITICAL"
 
 
-class SpoofingType(str, Enum):
+class SpoofingType(StrEnum):
     """[AUDIT] Types of spoofing detected."""
 
     USER_HOPPING = "user_hopping"

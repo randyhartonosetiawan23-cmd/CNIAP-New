@@ -2,7 +2,7 @@
 
 **Status:** Accepted
 
-**Date:** 2025-09-15
+**Date:** 2026-09-15
 
 **Deciders:** Randy Hartono Setiawan (Technical Lead)
 

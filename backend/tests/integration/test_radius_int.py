@@ -19,7 +19,10 @@ async def test_user_creation_populates_radcheck(db_session):
     password = "SuperSecurePassword"
 
     rad_entry = RadCheck(
-        username=username, attribute="Cleartext-Password", op=":=", value=password
+        username=username,
+        attribute="Cleartext-Password",
+        op=":=",
+        value=password,
     )
     db_session.add(rad_entry)
     await db_session.commit()
@@ -41,7 +44,10 @@ async def test_radreply_bandwidth_attributes(db_session):
 
     # Download Limit
     reply_down = RadReply(
-        username=username, attribute="Mikrotik-Rate-Limit", op="=", value="5M/5M"
+        username=username,
+        attribute="Mikrotik-Rate-Limit",
+        op="=",
+        value="5M/5M",
     )
     db_session.add(reply_down)
     await db_session.commit()

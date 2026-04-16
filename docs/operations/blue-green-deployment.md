@@ -81,7 +81,7 @@ services:
 
   # Load balancer (Traefik)
   traefik:
-    image: traefik:v2.10
+    image: traefik:v2.2.00
     command:
       - "--providers.docker=true"
       - "--entrypoints.web.address=:80"

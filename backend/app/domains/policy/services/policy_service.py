@@ -1,5 +1,5 @@
 """
-Policy Service - Campus NMS vNext
+Policy Service - CNIAP Enterprise v2.3.0
 Purpose: Zero Trust Policy Engine with dynamic condition evaluation
 
 Standards:
@@ -8,14 +8,12 @@ Standards:
 - OWASP ASVS V4.1 (Access Control)
 """
 
-from __future__ import annotations
 
 import ipaddress
 import re
 from typing import TYPE_CHECKING, Any
 
 from fastapi.encoders import jsonable_encoder
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
 from structlog import get_logger
 
@@ -32,7 +30,7 @@ from app.domains.policy.services.rust_policy_service import rust_policy_service
 from app.services.base import CRUDBase
 
 if TYPE_CHECKING:
-    pass
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger("service.policy")
 
@@ -140,7 +138,10 @@ class PolicyService(CRUDBase[PolicyRule, PolicyRuleCreate, PolicyRuleUpdate]):
     ) -> PolicyRule:
         """Update rule + Sync Rust."""
         obj = await super().update(
-            session, db_obj=db_obj, obj_in=obj_in, updated_by=updated_by
+            session,
+            db_obj=db_obj,
+            obj_in=obj_in,
+            updated_by=updated_by,
         )
         await self._trigger_rust_sync(session)
         return obj
@@ -229,7 +230,7 @@ class PolicyService(CRUDBase[PolicyRule, PolicyRuleCreate, PolicyRuleUpdate]):
 
             # Initialize TimeEngine with current session
             time_engine = TimeEngine(session)
-            time_ctx = time_engine.get_context()
+            time_ctx = await time_engine.get_context()
 
             # Flatten TimeContext for OPA-style policy matching
             context["Time-Is-Working-Hours"] = str(time_ctx.is_working_hours).lower()
@@ -412,10 +413,10 @@ class PolicyService(CRUDBase[PolicyRule, PolicyRuleCreate, PolicyRuleUpdate]):
             if not rules:
                 return True
 
-            if operator == LogicOperator.OR.value or operator == "OR":
+            if operator in (LogicOperator.OR.value, "OR"):
                 return any(self._evaluate_conditions(r, context) for r in rules)
-            else:  # AND (default)
-                return all(self._evaluate_conditions(r, context) for r in rules)
+            # AND (default)
+            return all(self._evaluate_conditions(r, context) for r in rules)
 
         # Single condition rule
         return self._evaluate_single_condition(conditions, context)
@@ -473,33 +474,33 @@ class PolicyService(CRUDBase[PolicyRule, PolicyRuleCreate, PolicyRuleUpdate]):
         if op in ("eq", ComparisonOp.EQ.value):
             return str(actual).lower() == str(expected).lower()
 
-        elif op in ("neq", ComparisonOp.NEQ.value):
+        if op in ("neq", ComparisonOp.NEQ.value):
             return str(actual).lower() != str(expected).lower()
 
-        elif op in ("in", ComparisonOp.IN.value):
+        if op in ("in", ComparisonOp.IN.value):
             if isinstance(expected, list):
                 return str(actual).lower() in [str(v).lower() for v in expected]
             return str(actual).lower() in str(expected).lower()
 
-        elif op in ("not_in", ComparisonOp.NOT_IN.value):
+        if op in ("not_in", ComparisonOp.NOT_IN.value):
             if isinstance(expected, list):
                 return str(actual).lower() not in [str(v).lower() for v in expected]
             return str(actual).lower() not in str(expected).lower()
 
-        elif op in ("contains", ComparisonOp.CONTAINS.value):
+        if op in ("contains", ComparisonOp.CONTAINS.value):
             return str(expected).lower() in str(actual).lower()
 
-        elif op in ("regex", ComparisonOp.REGEX.value):
+        if op in ("regex", ComparisonOp.REGEX.value):
             pattern = re.compile(str(expected), re.IGNORECASE)
             return bool(pattern.search(str(actual)))
 
-        elif op in ("gt", ComparisonOp.GT.value):
+        if op in ("gt", ComparisonOp.GT.value):
             return float(actual) > float(expected)
 
-        elif op in ("lt", ComparisonOp.LT.value):
+        if op in ("lt", ComparisonOp.LT.value):
             return float(actual) < float(expected)
 
-        elif op in ("ip_subnet", ComparisonOp.IP_SUBNET.value):
+        if op in ("ip_subnet", ComparisonOp.IP_SUBNET.value):
             try:
                 ip = ipaddress.ip_address(str(actual))
                 network = ipaddress.ip_network(str(expected), strict=False)

@@ -81,8 +81,8 @@ impl Config {
             // RabbitMQ - build URL with proper encoding
             rabbitmq_url: build_rabbitmq_url(),
 
-            // Redis
-            redis_url: env::var("REDIS_URL").unwrap_or_else(|_| "redis://redis:6379".to_string()),
+            // Redis — build URL from individual vars if REDIS_URL not set
+            redis_url: env::var("REDIS_URL").unwrap_or_else(|_| build_redis_url()),
             redis_db: env::var("REDIS_DB")
                 .ok()
                 .and_then(|s| s.parse().ok())
@@ -121,7 +121,7 @@ impl Config {
             aggregation_window_secs: env::var("AGGREGATION_WINDOW_SECS")
                 .ok()
                 .and_then(|s| s.parse().ok())
-                .unwrap_or(300), // 5 minutes
+                .unwrap_or(60), // [SYNC] Synchronized to 1 minute as per 2026 standard
             batch_insert_size: env::var("BATCH_INSERT_SIZE")
                 .ok()
                 .and_then(|s| s.parse().ok())
@@ -166,8 +166,13 @@ impl Config {
 fn build_rabbitmq_url() -> String {
     let host = env::var("RABBITMQ_HOST").unwrap_or_else(|_| "rabbitmq".to_string());
     let port = env::var("RABBITMQ_PORT").unwrap_or_else(|_| "5672".to_string());
-    let user = env::var("RABBITMQ_USER").unwrap_or_else(|_| "guest".to_string());
-    let pass = env::var("RABBITMQ_PASS").unwrap_or_else(|_| "guest".to_string());
+    // Accept both RABBITMQ_USER and RABBITMQ_DEFAULT_USER (Docker RabbitMQ standard)
+    let user = env::var("RABBITMQ_USER")
+        .or_else(|_| env::var("RABBITMQ_DEFAULT_USER"))
+        .unwrap_or_else(|_| "guest".to_string());
+    let pass = env::var("RABBITMQ_PASS")
+        .or_else(|_| env::var("RABBITMQ_DEFAULT_PASS"))
+        .unwrap_or_else(|_| "guest".to_string());
 
     // [SSL/TLS] Support amqps scheme
     let use_ssl = env::var("RABBITMQ_USE_SSL")
@@ -179,6 +184,25 @@ fn build_rabbitmq_url() -> String {
     let encoded_pass = urlencoding::encode(&pass);
 
     format!("{scheme}://{user}:{encoded_pass}@{host}:{port}/%2f")
+}
+
+/// Build Redis URL from individual environment variables
+/// Falls back to unauthenticated localhost if nothing is set
+fn build_redis_url() -> String {
+    let host = env::var("REDIS_HOST").unwrap_or_else(|_| "redis".to_string());
+    let port = env::var("REDIS_PORT").unwrap_or_else(|_| "6379".to_string());
+    let pass = env::var("REDIS_PASSWORD").unwrap_or_default();
+    let db = env::var("REDIS_DB").unwrap_or_else(|_| "2".to_string());
+
+    let use_ssl = env::var("REDIS_SSL").map(|v| v == "true" || v == "1").unwrap_or(false);
+    let scheme = if use_ssl { "rediss" } else { "redis" };
+
+    if pass.is_empty() {
+        format!("{}://{}:{}/{}", scheme, host, port, db)
+    } else {
+        let encoded = urlencoding::encode(&pass);
+        format!("{}://:{}@{}:{}/{}", scheme, encoded, host, port, db)
+    }
 }
 
 impl Default for Config {

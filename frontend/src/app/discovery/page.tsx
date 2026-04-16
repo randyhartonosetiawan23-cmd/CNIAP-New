@@ -1,9 +1,14 @@
 "use client";
 
-import { Badge } from "@/components/ui/badge";
-import { EnhancedButton } from "@/components/ui/EnhancedButton";
-import { GlassCard } from "@/components/ui/GlassCard";
-import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { Input } from "@/components/ui/Input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/Select";
+import { PageContainer } from "@/components/ui/PageContainer"; // Fixed import
+import { PageHeader } from "@/components/layout/PageHeader"; // Switched to Layout PageHeader
+import { DataTable } from '@/components/ui/DataTable';
+import type { Column } from '@/components/ui/DataTable';
 import type { ScanResult, SNMPDeviceInfo } from "@/services/discoveryApi";
 import discoveryService from "@/services/discoveryApi";
 import {
@@ -19,7 +24,8 @@ import {
     Search,
     Server,
     Wifi,
-    XCircle
+    XCircle,
+    Share2 // Added icon for PageHeader
 } from "lucide-react";
 import { useEffect, useState } from "react";
 
@@ -146,6 +152,69 @@ export default function DiscoveryPage() {
         }
     };
 
+    // Column Definitions for DataTable
+    const columns: Column<SNMPDeviceInfo>[] = [
+        {
+            header: 'Device',
+            cell: (device: SNMPDeviceInfo) => (
+                <div className="flex items-center gap-3">
+                    <div className="p-2 rounded-lg bg-primary/10 text-primary">
+                        {getDeviceIcon(device)}
+                    </div>
+                    <div>
+                        <span className="font-medium text-foreground block">
+                            {device.sys_name || "Unknown"}
+                        </span>
+                        <p className="text-xs text-muted-foreground">{device.sys_contact || "—"}</p>
+                    </div>
+                </div>
+            )
+        },
+        { header: 'IP Address', accessorKey: 'ip', cell: (d) => <span className="font-mono">{d.ip}</span> },
+        { header: 'System Description', accessorKey: 'sys_descr', cell: (d) => <span className="text-sm truncate max-w-[200px] block" title={d.sys_descr || ''}>{d.sys_descr || "—"}</span> },
+        { header: 'Location', accessorKey: 'sys_location', cell: (d) => <span className="text-muted-foreground text-sm">{d.sys_location || "—"}</span> },
+        {
+            header: 'Uptime',
+            accessorKey: 'sys_uptime',
+            cell: (device) => (
+                <span className="text-muted-foreground text-sm font-mono">
+                    {device.sys_uptime ? `${Math.floor(device.sys_uptime / 86400)}d ${Math.floor((device.sys_uptime % 86400) / 3600)}h` : "—"}
+                </span>
+            )
+        },
+        {
+            header: 'Status',
+            accessorKey: 'status',
+            cell: (device) => (
+                <div className="flex flex-col gap-1">
+                    <Badge variant={device.status === "online" ? "success" : device.status === "offline" ? "destructive" : "outline"}>
+                        {device.status}
+                    </Badge>
+                    {device.error && (
+                        <p className="text-xs text-destructive max-w-[150px] truncate" title={device.error}>{device.error}</p>
+                    )}
+                </div>
+            )
+        },
+        {
+            header: 'Actions',
+            cell: (device) => (
+                <div className="flex justify-end gap-1">
+                    <Button
+                        variant="ghost"
+                        size="sm"
+                        title="Promote to NAS"
+                        onClick={() => handlePromoteToNAS(device)}
+                        disabled={device.status !== 'online'}
+                        className="hover:text-primary hover:bg-primary/10"
+                    >
+                        <Plus className="h-4 w-4" />
+                    </Button>
+                </div>
+            )
+        }
+    ];
+
     // Stats
     const stats = {
         total: devices.length,
@@ -156,107 +225,113 @@ export default function DiscoveryPage() {
     };
 
     return (
-        <div className="flex-1 space-y-6 p-6">
+        <PageContainer>
             {/* Header */}
-            <div className="flex items-center justify-between">
-                <div>
-                    <h1 className="text-3xl font-bold text-white">Network Discovery</h1>
-                    <p className="text-gray-400">
-                        {isScanning ? "Scanning..." : "Scan networks and discover devices via SNMP/SSH"}
-                    </p>
-                </div>
-                <EnhancedButton
-                    variant="secondary"
-                    leftIcon={<RefreshCw className="h-4 w-4" />}
-                    onClick={() => window.location.reload()}
-                >
-                    Refresh
-                </EnhancedButton>
-            </div>
+            <PageHeader
+                title="Network Discovery"
+                subtitle={isScanning ? "Scanning..." : "Scan networks and discover devices via SNMP/SSH"}
+                icon={Share2}
+                breadcrumbs={[
+                    { label: "Operations" },
+                    { label: "Active Operations", href: "/discovery" }
+                ]}
+                actions={
+                    <Button
+                        variant="outline"
+                        onClick={() => window.location.reload()}
+                        className="bg-white/5 border-white/10 hover:bg-white/10 text-slate-300"
+                    >
+                        <RefreshCw className="h-4 w-4 mr-2" /> Refresh
+                    </Button>
+                }
+            />
 
             {/* Stats */}
             <div className="grid gap-4 md:grid-cols-5">
-                <GlassCard className="p-4">
+                <Card className="p-4 hover:border-primary/50 transition-colors">
                     <div className="flex items-center justify-between mb-2">
-                        <span className="text-sm text-gray-400">Total Devices</span>
-                        <Radar className="h-4 w-4 text-blue-400" />
+                        <span className="text-sm text-muted-foreground">Total Devices</span>
+                        <Radar className="h-4 w-4 text-primary" />
                     </div>
-                    <div className="text-2xl font-bold text-white">{stats.total}</div>
-                    <p className="text-xs text-gray-500">{stats.online} online</p>
-                </GlassCard>
+                    <div className="text-2xl font-bold text-foreground">{stats.total}</div>
+                    <p className="text-xs text-muted-foreground">{stats.online} online</p>
+                </Card>
 
-                <GlassCard className="p-4">
+                <Card className="p-4 hover:border-success/50 transition-colors">
                     <div className="flex items-center justify-between mb-2">
-                        <span className="text-sm text-gray-400">Online</span>
-                        <CheckCircle className="h-4 w-4 text-green-400" />
+                        <span className="text-sm text-muted-foreground">Online</span>
+                        <CheckCircle className="h-4 w-4 text-success" />
                     </div>
-                    <div className="text-2xl font-bold text-white">{stats.online}</div>
-                </GlassCard>
+                    <div className="text-2xl font-bold text-foreground">{stats.online}</div>
+                </Card>
 
-                <GlassCard className="p-4">
+                <Card className="p-4 hover:border-destructive/50 transition-colors">
                     <div className="flex items-center justify-between mb-2">
-                        <span className="text-sm text-gray-400">Offline</span>
-                        <XCircle className="h-4 w-4 text-red-400" />
+                        <span className="text-sm text-muted-foreground">Offline</span>
+                        <XCircle className="h-4 w-4 text-destructive" />
                     </div>
-                    <div className="text-2xl font-bold text-white">{stats.offline}</div>
-                </GlassCard>
+                    <div className="text-2xl font-bold text-foreground">{stats.offline}</div>
+                </Card>
 
-                <GlassCard className="p-4">
+                <Card className="p-4 hover:border-warning/50 transition-colors">
                     <div className="flex items-center justify-between mb-2">
-                        <span className="text-sm text-gray-400">Errors</span>
-                        <HelpCircle className="h-4 w-4 text-yellow-400" />
+                        <span className="text-sm text-muted-foreground">Errors</span>
+                        <HelpCircle className="h-4 w-4 text-warning" />
                     </div>
-                    <div className="text-2xl font-bold text-white">{stats.error}</div>
-                </GlassCard>
+                    <div className="text-2xl font-bold text-foreground">{stats.error}</div>
+                </Card>
 
-                <GlassCard className="p-4">
+                <Card className="p-4 hover:border-border transition-colors">
                     <div className="flex items-center justify-between mb-2">
-                        <span className="text-sm text-gray-400">Active Scans</span>
-                        <Clock className="h-4 w-4 text-gray-400" />
+                        <span className="text-sm text-muted-foreground">Active Scans</span>
+                        <Clock className="h-4 w-4 text-muted-foreground" />
                     </div>
-                    <div className="text-2xl font-bold text-white">{stats.scansActive}</div>
-                </GlassCard>
+                    <div className="text-2xl font-bold text-foreground">{stats.scansActive}</div>
+                </Card>
             </div>
 
             {/* Scan Controls */}
-            <GlassCard className="p-4">
-                <h3 className="text-lg font-semibold text-white mb-4">Start New Scan</h3>
-                <div className="flex gap-4">
-                    <Input
-                        placeholder="Enter network CIDR (e.g., 192.168.1.0/24)"
-                        value={newNetwork}
-                        onChange={(e) => setNewNetwork(e.target.value)}
-                        containerClassName="flex-1"
-                    />
-                    <Input
-                        placeholder="SNMP Community"
-                        value={snmpCommunity}
-                        onChange={(e) => setSnmpCommunity(e.target.value)}
-                        containerClassName="w-40"
-                    />
-                    <EnhancedButton
-                        variant="primary"
-                        leftIcon={isScanning ? <Loader2 className="h-4 w-4 animate-spin" /> : <Radar className="h-4 w-4" />}
+            <Card className="p-6">
+                <h3 className="text-lg font-semibold text-foreground mb-4">Start New Scan</h3>
+                <div className="flex gap-4 items-end">
+                    <div className="flex-1">
+                        <Input
+                            placeholder="Enter network CIDR (e.g., 192.168.1.0/24)"
+                            value={newNetwork}
+                            onChange={(e) => setNewNetwork(e.target.value)}
+                        />
+                    </div>
+                    <div className="w-40">
+                        <Input
+                            placeholder="SNMP Community"
+                            value={snmpCommunity}
+                            onChange={(e) => setSnmpCommunity(e.target.value)}
+                        />
+                    </div>
+                    <Button
+                        variant="default"
                         onClick={handleStartScan}
                         disabled={isScanning || !newNetwork.trim()}
+                        className="mb-[1px]" // Alignment tweak for inputs label space
                     >
+                        {isScanning ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Radar className="h-4 w-4 mr-2" />}
                         {isScanning ? "Scanning..." : "Scan Network"}
-                    </EnhancedButton>
+                    </Button>
                 </div>
 
                 {/* Active Scans */}
                 {activeScans.length > 0 && (
-                    <div className="mt-4 space-y-2">
-                        <h4 className="text-sm font-medium text-gray-400">Active Scans</h4>
+                    <div className="mt-6 space-y-2">
+                        <h4 className="text-sm font-medium text-muted-foreground">Active Scans</h4>
                         {activeScans.slice(0, 5).map((scan) => (
-                            <div key={scan.request_id} className="flex items-center justify-between p-3 rounded bg-white/5">
+                            <div key={scan.request_id} className="flex items-center justify-between p-3 rounded-lg bg-surface-highlight border border-border">
                                 <div className="flex items-center gap-3">
-                                    {scan.status === 'scanning' && <Loader2 className="h-4 w-4 animate-spin text-blue-400" />}
-                                    {scan.status === 'completed' && <CheckCircle className="h-4 w-4 text-green-400" />}
-                                    {scan.status === 'error' && <XCircle className="h-4 w-4 text-red-400" />}
-                                    <span className="font-mono text-white text-sm">{scan.cidr}</span>
+                                    {scan.status === 'scanning' && <Loader2 className="h-4 w-4 animate-spin text-primary" />}
+                                    {scan.status === 'completed' && <CheckCircle className="h-4 w-4 text-success" />}
+                                    {scan.status === 'error' && <XCircle className="h-4 w-4 text-destructive" />}
+                                    <span className="font-mono text-foreground text-sm">{scan.cidr}</span>
                                 </div>
-                                <div className="flex items-center gap-4 text-sm text-gray-400">
+                                <div className="flex items-center gap-4 text-sm text-muted-foreground">
                                     {scan.result && <span>{scan.result.total_hosts} hosts</span>}
                                     {scan.result && <span>{scan.result.discovered_devices.filter(d => d.status === 'online').length} online</span>}
                                     <span className="text-xs">{new Date(scan.startedAt).toLocaleTimeString()}</span>
@@ -265,119 +340,41 @@ export default function DiscoveryPage() {
                         ))}
                     </div>
                 )}
-            </GlassCard>
+            </Card>
 
             {/* Device List */}
-            <GlassCard className="overflow-hidden">
-                <div className="p-4 border-b border-white/10">
-                    <div className="flex items-center justify-between">
-                        <div>
-                            <h3 className="text-lg font-semibold text-white">Discovered Devices</h3>
-                            <p className="text-sm text-gray-400">Click &quot;+&quot; to promote device to RADIUS NAS</p>
-                        </div>
-                        <div className="flex gap-2">
-                            <Input
-                                placeholder="Search IP, hostname..."
-                                value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
-                                leftIcon={<Search className="h-4 w-4" />}
-                                containerClassName="w-64"
-                            />
-                            <select
-                                value={filterStatus}
-                                onChange={(e) => setFilterStatus(e.target.value)}
-                                className="bg-white/10 border border-white/20 rounded-lg px-3 py-2 text-white text-sm"
-                            >
-                                <option value="all">All Status</option>
-                                <option value="online">Online</option>
-                                <option value="offline">Offline</option>
-                                <option value="error">Error</option>
-                            </select>
-                        </div>
+            <div className="flex items-center justify-end gap-2 mb-4">
+                <div className="flex gap-2 w-full md:w-auto">
+                    <div className="w-64 relative">
+                        <Input
+                            placeholder="Search IP, hostname..."
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            className="pl-9"
+                        />
+                        <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
                     </div>
+                    <Select value={filterStatus} onValueChange={setFilterStatus}>
+                        <SelectTrigger className="w-[140px]">
+                            <SelectValue placeholder="Status" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="all">All Status</SelectItem>
+                            <SelectItem value="online">Online</SelectItem>
+                            <SelectItem value="offline">Offline</SelectItem>
+                            <SelectItem value="error">Error</SelectItem>
+                        </SelectContent>
+                    </Select>
                 </div>
+            </div>
 
-                <div className="overflow-x-auto">
-                    {filteredDevices.length === 0 ? (
-                        <div className="p-12 text-center">
-                            <Radar className="h-12 w-12 text-gray-600 mx-auto mb-4" />
-                            <p className="text-gray-400">No devices discovered yet</p>
-                            <p className="text-sm text-gray-500 mt-2">Start a network scan to discover devices</p>
-                        </div>
-                    ) : (
-                        <table className="w-full">
-                            <thead>
-                                <tr className="border-b border-white/10 bg-white/5">
-                                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase">Device</th>
-                                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase">IP Address</th>
-                                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase">System Description</th>
-                                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase">Location</th>
-                                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase">Uptime</th>
-                                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase">Status</th>
-                                    <th className="px-4 py-3 w-24"></th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {filteredDevices.map((device, idx) => (
-                                    <tr
-                                        key={`${device.ip}-${idx}`}
-                                        className="border-b border-white/5 hover:bg-white/5 transition-colors"
-                                    >
-                                        <td className="px-4 py-3">
-                                            <div className="flex items-center gap-3">
-                                                <div className="p-2 rounded-lg bg-white/10">
-                                                    {getDeviceIcon(device)}
-                                                </div>
-                                                <div>
-                                                    <span className="font-medium text-white">
-                                                        {device.sys_name || "Unknown"}
-                                                    </span>
-                                                    <p className="text-xs text-gray-500">{device.sys_contact || "—"}</p>
-                                                </div>
-                                            </div>
-                                        </td>
-                                        <td className="px-4 py-3">
-                                            <span className="font-mono text-white">{device.ip}</span>
-                                        </td>
-                                        <td className="px-4 py-3">
-                                            <span className="text-white text-sm">{device.sys_descr || "—"}</span>
-                                        </td>
-                                        <td className="px-4 py-3">
-                                            <span className="text-gray-400 text-sm">{device.sys_location || "—"}</span>
-                                        </td>
-                                        <td className="px-4 py-3">
-                                            <span className="text-gray-400 text-sm">
-                                                {device.sys_uptime ? `${Math.floor(device.sys_uptime / 86400)}d ${Math.floor((device.sys_uptime % 86400) / 3600)}h` : "—"}
-                                            </span>
-                                        </td>
-                                        <td className="px-4 py-3">
-                                            <Badge variant={device.status === "online" ? "success" : device.status === "offline" ? "destructive" : "muted"}>
-                                                {device.status}
-                                            </Badge>
-                                            {device.error && (
-                                                <p className="text-xs text-red-400 mt-1">{device.error}</p>
-                                            )}
-                                        </td>
-                                        <td className="px-4 py-3">
-                                            <div className="flex gap-1">
-                                                <EnhancedButton
-                                                    variant="ghost"
-                                                    size="sm"
-                                                    title="Promote to NAS"
-                                                    onClick={() => handlePromoteToNAS(device)}
-                                                    disabled={device.status !== 'online'}
-                                                >
-                                                    <Plus className="h-4 w-4" />
-                                                </EnhancedButton>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    )}
-                </div>
-            </GlassCard>
-        </div>
+            <DataTable
+                title="Discovered Devices"
+                data={filteredDevices.map(device => ({ ...device, id: device.ip }))}
+                columns={columns}
+                enableSearch={false} // Custom search above
+                pageSize={10}
+            />
+        </PageContainer>
     );
 }

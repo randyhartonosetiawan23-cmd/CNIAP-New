@@ -1,6 +1,6 @@
 """
 API Validation & Error Handling Tests
-Campus NMS vNext
+CNIAP Enterprise v2.3.0
 
 Tests input validation and error response formats:
 - Field validation (required, max length, format)
@@ -22,7 +22,9 @@ class TestRequiredFieldValidation:
 
     @pytest.mark.asyncio
     async def test_missing_required_username(
-        self, async_client: AsyncClient, admin_token_headers
+        self,
+        async_client: AsyncClient,
+        admin_token_headers,
     ):
         """Creating user without username should fail."""
         response = await async_client.post(
@@ -39,7 +41,9 @@ class TestRequiredFieldValidation:
 
     @pytest.mark.asyncio
     async def test_missing_required_email(
-        self, async_client: AsyncClient, admin_token_headers
+        self,
+        async_client: AsyncClient,
+        admin_token_headers,
     ):
         """Creating user without email should fail."""
         response = await async_client.post(
@@ -60,7 +64,9 @@ class TestMaxLengthValidation:
 
     @pytest.mark.asyncio
     async def test_username_max_length(
-        self, async_client: AsyncClient, admin_token_headers
+        self,
+        async_client: AsyncClient,
+        admin_token_headers,
     ):
         """Username exceeding max length should be rejected."""
         long_username = "a" * 300  # Exceeds typical 64-100 char limit
@@ -78,7 +84,9 @@ class TestMaxLengthValidation:
 
     @pytest.mark.asyncio
     async def test_description_max_length(
-        self, async_client: AsyncClient, admin_token_headers
+        self,
+        async_client: AsyncClient,
+        admin_token_headers,
     ):
         """Description exceeding max length should be rejected."""
         long_desc = "x" * 10000  # Very long description
@@ -102,7 +110,9 @@ class TestEmailFormatValidation:
 
     @pytest.mark.asyncio
     async def test_invalid_email_format(
-        self, async_client: AsyncClient, admin_token_headers
+        self,
+        async_client: AsyncClient,
+        admin_token_headers,
     ):
         """Invalid email formats should be rejected."""
         invalid_emails = [
@@ -131,7 +141,9 @@ class TestUUIDFormatValidation:
 
     @pytest.mark.asyncio
     async def test_invalid_uuid_format(
-        self, async_client: AsyncClient, admin_token_headers
+        self,
+        async_client: AsyncClient,
+        admin_token_headers,
     ):
         """Invalid UUIDs should be rejected."""
         invalid_uuids = [
@@ -159,7 +171,9 @@ class TestEnumValidation:
 
     @pytest.mark.asyncio
     async def test_invalid_enum_value(
-        self, async_client: AsyncClient, admin_token_headers
+        self,
+        async_client: AsyncClient,
+        admin_token_headers,
     ):
         """Invalid enum values should be rejected."""
         # /radius/nas is correct (no slash defined in router)
@@ -181,7 +195,9 @@ class TestNumericRangeValidation:
 
     @pytest.mark.asyncio
     async def test_negative_port_number(
-        self, async_client: AsyncClient, admin_token_headers
+        self,
+        async_client: AsyncClient,
+        admin_token_headers,
     ):
         """Negative port numbers should be rejected."""
         response = await async_client.post(
@@ -199,7 +215,9 @@ class TestNumericRangeValidation:
 
     @pytest.mark.asyncio
     async def test_bandwidth_limit_too_high(
-        self, async_client: AsyncClient, admin_token_headers
+        self,
+        async_client: AsyncClient,
+        admin_token_headers,
     ):
         """Unreasonably high bandwidth limits should be handled."""
         # Hotspot templates usually at /hotspot/templates/ or /hotspot/templates
@@ -236,7 +254,7 @@ class TestErrorResponseFormat:
     async def test_401_response_format(self, async_client: AsyncClient):
         """401 responses should have consistent format."""
         response = await async_client.get(
-            f"{settings.API_V1_STR}/users/me"
+            f"{settings.API_V1_STR}/users/me",
         )  # Corrected path
         assert response.status_code in [
             401,
@@ -256,7 +274,9 @@ class TestErrorResponseFormat:
 
     @pytest.mark.asyncio
     async def test_404_response_format(
-        self, async_client: AsyncClient, admin_token_headers
+        self,
+        async_client: AsyncClient,
+        admin_token_headers,
     ):
         """404 responses should have consistent format."""
         response = await async_client.get(
@@ -268,7 +288,9 @@ class TestErrorResponseFormat:
 
     @pytest.mark.asyncio
     async def test_422_validation_error_format(
-        self, async_client: AsyncClient, admin_token_headers
+        self,
+        async_client: AsyncClient,
+        admin_token_headers,
     ):
         """422 validation errors should have detailed info."""
         response = await async_client.post(
@@ -287,7 +309,9 @@ class TestEdgeCaseHandling:
 
     @pytest.mark.asyncio
     async def test_empty_string_values(
-        self, async_client: AsyncClient, admin_token_headers
+        self,
+        async_client: AsyncClient,
+        admin_token_headers,
     ):
         """Empty strings should be handled appropriately."""
         response = await async_client.post(
@@ -303,7 +327,9 @@ class TestEdgeCaseHandling:
 
     @pytest.mark.asyncio
     async def test_whitespace_only_values(
-        self, async_client: AsyncClient, admin_token_headers
+        self,
+        async_client: AsyncClient,
+        admin_token_headers,
     ):
         """Whitespace-only values should be rejected or trimmed."""
         response = await async_client.post(
@@ -319,7 +345,9 @@ class TestEdgeCaseHandling:
 
     @pytest.mark.asyncio
     async def test_unicode_characters(
-        self, async_client: AsyncClient, admin_token_headers
+        self,
+        async_client: AsyncClient,
+        admin_token_headers,
     ):
         """Unicode characters should be handled properly."""
         response = await async_client.post(
@@ -337,7 +365,9 @@ class TestEdgeCaseHandling:
 
     @pytest.mark.asyncio
     async def test_special_characters_in_names(
-        self, async_client: AsyncClient, admin_token_headers
+        self,
+        async_client: AsyncClient,
+        admin_token_headers,
     ):
         """Special characters should be handled."""
         special_names = [
@@ -368,7 +398,9 @@ class TestDateValidation:
 
     @pytest.mark.asyncio
     async def test_invalid_date_format(
-        self, async_client: AsyncClient, admin_token_headers
+        self,
+        async_client: AsyncClient,
+        admin_token_headers,
     ):
         """Invalid date formats should be rejected."""
         # Using reports endpoint which likely uses date params
@@ -381,7 +413,9 @@ class TestDateValidation:
 
     @pytest.mark.asyncio
     async def test_future_date_handling(
-        self, async_client: AsyncClient, admin_token_headers
+        self,
+        async_client: AsyncClient,
+        admin_token_headers,
     ):
         """Future dates should be handled appropriately."""
         future_date = (datetime.now() + timedelta(days=365)).isoformat()
@@ -399,7 +433,9 @@ class TestPaginationValidation:
 
     @pytest.mark.asyncio
     async def test_negative_page_number(
-        self, async_client: AsyncClient, admin_token_headers
+        self,
+        async_client: AsyncClient,
+        admin_token_headers,
     ):
         """Negative page numbers should be rejected."""
         response = await async_client.get(
@@ -421,7 +457,9 @@ class TestPaginationValidation:
 
     @pytest.mark.asyncio
     async def test_excessive_page_size(
-        self, async_client: AsyncClient, admin_token_headers
+        self,
+        async_client: AsyncClient,
+        admin_token_headers,
     ):
         """Excessive page sizes should be capped."""
         response = await async_client.get(
@@ -451,7 +489,8 @@ async def admin_token_headers(async_client: AsyncClient, superuser) -> dict[str,
         "password": settings.FIRST_SUPERUSER_PASSWORD.get_secret_value(),
     }
     response = await async_client.post(
-        f"{settings.API_V1_STR}/login/access-token", json=login_data
+        f"{settings.API_V1_STR}/login/access-token",
+        json=login_data,
     )
     # Ensure login succeeded
     assert response.status_code == 200, (
@@ -459,7 +498,7 @@ async def admin_token_headers(async_client: AsyncClient, superuser) -> dict[str,
     )
     tokens = response.json()
     access_token = tokens.get("access_token") or tokens.get("data", {}).get(
-        "access_token"
+        "access_token",
     )
     assert access_token, f"No access_token in response: {tokens}"
     return {"Authorization": f"Bearer {access_token}"}

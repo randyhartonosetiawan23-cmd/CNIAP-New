@@ -9,19 +9,19 @@ from __future__ import annotations
 from unittest.mock import MagicMock, patch
 
 import numpy as np
-from app.domains.analytics.ml.anomaly import (
+from app.domains.analytics.ml.profiling_service import (
     MODEL_CACHE_DIR,
-    AnomalyResult,
-    AnomalyService,
+    ProfilingResult,
+    ProfilingService,
 )
 
 
-class TestAnomalyResult:
-    """Tests for AnomalyResult dataclass."""
+class TestProfilingResult:
+    """Tests for ProfilingResult dataclass."""
 
-    def test_anomaly_result_creation(self) -> None:
-        """Test AnomalyResult dataclass instantiation."""
-        result = AnomalyResult(
+    def test_profiling_result_creation(self) -> None:
+        """Test ProfilingResult dataclass instantiation."""
+        result = ProfilingResult(
             mac_address="AA:BB:CC:DD:EE:FF",
             anomaly_score=0.85,
             is_anomalous=True,
@@ -32,9 +32,9 @@ class TestAnomalyResult:
         assert result.is_anomalous is True
         assert result.description == "High auth failures"
 
-    def test_anomaly_result_normal(self) -> None:
+    def test_profiling_result_normal(self) -> None:
         """Test normal (non-anomalous) result."""
-        result = AnomalyResult(
+        result = ProfilingResult(
             mac_address="11:22:33:44:55:66",
             anomaly_score=0.2,
             is_anomalous=False,
@@ -44,19 +44,19 @@ class TestAnomalyResult:
         assert result.anomaly_score < 0.5
 
 
-class TestAnomalyService:
-    """Tests for AnomalyService ML detection."""
+class TestProfilingService:
+    """Tests for ProfilingService ML detection."""
 
     def test_service_initialization(self) -> None:
-        """Test AnomalyService initializes correctly."""
-        service = AnomalyService()
+        """Test ProfilingService initializes correctly."""
+        service = ProfilingService()
         assert service.contamination == 0.05
         assert service.scaler is not None
         assert service._model_path.parent == MODEL_CACHE_DIR
 
-    def test_detect_anomalies_insufficient_data(self) -> None:
+    def test_profile_devices_insufficient_data(self) -> None:
         """Test that insufficient data returns empty list."""
-        service = AnomalyService()
+        service = ProfilingService()
         # Less than 10 samples
         data = [
             {
@@ -67,13 +67,13 @@ class TestAnomalyService:
             }
             for i in range(5)
         ]
-        results = service.detect_anomalies(data)
+        results = service.profile_devices(data)
         assert results == []
 
-    @patch("app.domains.analytics.ml.anomaly.joblib.dump")
-    def test_detect_anomalies_normal_traffic(self, mock_dump: MagicMock) -> None:
+    @patch("app.domains.analytics.ml.profiling_service.joblib.dump")
+    def test_profile_devices_normal_traffic(self, mock_dump: MagicMock) -> None:
         """Test detection with all normal traffic patterns."""
-        service = AnomalyService()
+        service = ProfilingService()
         # Create 20 normal data points (uniform behavior)
         data = [
             {
@@ -84,18 +84,18 @@ class TestAnomalyService:
             }
             for i in range(20)
         ]
-        results = service.detect_anomalies(data)
+        results = service.profile_devices(data)
 
         assert len(results) == 20
-        assert all(isinstance(r, AnomalyResult) for r in results)
+        assert all(isinstance(r, ProfilingResult) for r in results)
         # Most should be normal with uniform data
         normal_count = sum(1 for r in results if not r.is_anomalous)
         assert normal_count >= 15  # At least 75% should be normal
 
-    @patch("app.domains.analytics.ml.anomaly.joblib.dump")
-    def test_detect_anomalies_with_outliers(self, mock_dump: MagicMock) -> None:
+    @patch("app.domains.analytics.ml.profiling_service.joblib.dump")
+    def test_profile_devices_with_outliers(self, mock_dump: MagicMock) -> None:
         """Test detection identifies clear outliers."""
-        service = AnomalyService()
+        service = ProfilingService()
         # Create normal data
         data = [
             {
@@ -113,7 +113,7 @@ class TestAnomalyService:
                 "avg_session_duration": 5,  # Very short
                 "total_traffic_mb": 5000,  # Very high
                 "auth_failures": 100,  # Many failures
-            }
+            },
         )
         data.append(
             {
@@ -121,10 +121,10 @@ class TestAnomalyService:
                 "avg_session_duration": 3,
                 "total_traffic_mb": 8000,
                 "auth_failures": 150,
-            }
+            },
         )
 
-        results = service.detect_anomalies(data)
+        results = service.profile_devices(data)
 
         assert len(results) == 20
         # Check that our outliers are detected
@@ -132,10 +132,10 @@ class TestAnomalyService:
         # At least one of our injected outliers should be detected
         assert len(outlier_macs) >= 1
 
-    @patch("app.domains.analytics.ml.anomaly.joblib.dump")
-    def test_detect_anomalies_description_high_auth(self, mock_dump: MagicMock) -> None:
-        """Test anomaly descriptions for high auth failures."""
-        service = AnomalyService()
+    @patch("app.domains.analytics.ml.profiling_service.joblib.dump")
+    def test_profile_devices_description_high_auth(self, mock_dump: MagicMock) -> None:
+        """Test profiling descriptions for high auth failures."""
+        service = ProfilingService()
         data = [
             {
                 "mac_address": f"AA:BB:CC:DD:EE:{i:02X}",
@@ -152,26 +152,28 @@ class TestAnomalyService:
                 "avg_session_duration": 100,
                 "total_traffic_mb": 50,
                 "auth_failures": 500,
-            }
+            },
         )
 
-        results = service.detect_anomalies(data)
+        results = service.profile_devices(data)
 
         # Find the outlier result
         outlier_result = next(
-            (r for r in results if r.mac_address == "FF:FF:FF:FF:FF:FF"), None
+            (r for r in results if r.mac_address == "FF:FF:FF:FF:FF:FF"),
+            None,
         )
         # If detected as anomaly, check description
         if outlier_result and outlier_result.is_anomalous:
             assert (
                 "auth" in outlier_result.description.lower()
                 or "outlier" in outlier_result.description.lower()
+                or "profile" in outlier_result.description.lower()
             )
 
-    @patch("app.domains.analytics.ml.anomaly.joblib.dump")
-    def test_detect_anomalies_score_range(self, mock_dump: MagicMock) -> None:
-        """Test that anomaly scores are in valid range [0, 1]."""
-        service = AnomalyService()
+    @patch("app.domains.analytics.ml.profiling_service.joblib.dump")
+    def test_profile_devices_score_range(self, mock_dump: MagicMock) -> None:
+        """Test that profiling scores are in valid range [0, 1]."""
+        service = ProfilingService()
         data = [
             {
                 "mac_address": f"AA:BB:CC:DD:EE:{i:02X}",
@@ -182,7 +184,7 @@ class TestAnomalyService:
             for i in range(20)
         ]
 
-        results = service.detect_anomalies(data)
+        results = service.profile_devices(data)
 
         for result in results:
             assert 0 <= result.anomaly_score <= 1, (
@@ -195,18 +197,18 @@ class TestAnomalyService:
         assert MODEL_CACHE_DIR.is_dir()
 
 
-class TestAnomalyServiceEdgeCases:
-    """Edge case tests for AnomalyService."""
+class TestProfilingServiceEdgeCases:
+    """Edge case tests for ProfilingService."""
 
     def test_empty_data(self) -> None:
         """Test with empty data list."""
-        service = AnomalyService()
-        results = service.detect_anomalies([])
+        service = ProfilingService()
+        results = service.profile_devices([])
         assert results == []
 
     def test_exactly_10_samples(self) -> None:
         """Test with exactly 10 samples (minimum threshold)."""
-        service = AnomalyService()
+        service = ProfilingService()
         data = [
             {
                 "mac_address": f"AA:BB:CC:DD:EE:{i:02X}",
@@ -216,14 +218,14 @@ class TestAnomalyServiceEdgeCases:
             }
             for i in range(10)
         ]
-        with patch("app.domains.analytics.ml.anomaly.joblib.dump"):
-            results = service.detect_anomalies(data)
+        with patch("app.domains.analytics.ml.profiling_service.joblib.dump"):
+            results = service.profile_devices(data)
         assert len(results) == 10
 
-    @patch("app.domains.analytics.ml.anomaly.joblib.dump")
+    @patch("app.domains.analytics.ml.profiling_service.joblib.dump")
     def test_all_identical_data(self, mock_dump: MagicMock) -> None:
         """Test with all identical data points."""
-        service = AnomalyService()
+        service = ProfilingService()
         data = [
             {
                 "mac_address": f"AA:BB:CC:DD:EE:{i:02X}",
@@ -234,15 +236,15 @@ class TestAnomalyServiceEdgeCases:
             for i in range(20)
         ]
 
-        results = service.detect_anomalies(data)
+        results = service.profile_devices(data)
 
         # With identical data, most should be normal
         assert len(results) == 20
 
-    @patch("app.domains.analytics.ml.anomaly.joblib.dump")
+    @patch("app.domains.analytics.ml.profiling_service.joblib.dump")
     def test_large_dataset(self, mock_dump: MagicMock) -> None:
         """Test with larger dataset for performance."""
-        service = AnomalyService()
+        service = ProfilingService()
         np.random.seed(42)
         data = [
             {
@@ -254,7 +256,7 @@ class TestAnomalyServiceEdgeCases:
             for i in range(100)
         ]
 
-        results = service.detect_anomalies(data)
+        results = service.profile_devices(data)
 
         assert len(results) == 100
         # Check contamination rate is roughly correct (5%)

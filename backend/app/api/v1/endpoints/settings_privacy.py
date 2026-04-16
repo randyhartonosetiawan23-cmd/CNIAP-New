@@ -4,14 +4,14 @@ Privacy Settings API - System Configuration Endpoints.
 [SECURITY] Admin-only endpoints for managing privacy and retention settings.
 """
 
-from typing import Annotated
+from typing import TYPE_CHECKING
+from app.api.deps import SessionDep, SuperUserDep
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter
 from pydantic import BaseModel, Field
-from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.core.config import settings
-from app.db.session import get_session
+
 
 router = APIRouter(prefix="/settings/privacy", tags=["Settings"])
 
@@ -43,7 +43,8 @@ class RetentionOption(BaseModel):
 
 @router.get("")
 async def get_privacy_settings(
-    _session: Annotated[AsyncSession, Depends(get_session)],
+    _session: SessionDep,
+    current_user: SuperUserDep,
 ) -> PrivacyConfigResponse:
     """
     Get current privacy and retention settings.
@@ -59,7 +60,7 @@ async def get_privacy_settings(
 
 
 @router.get("/options")
-async def get_retention_options() -> list[RetentionOption]:
+async def get_retention_options(current_user: SuperUserDep) -> list[RetentionOption]:
     """
     Get available retention period options for dropdown.
 
@@ -74,7 +75,7 @@ async def get_retention_options() -> list[RetentionOption]:
         RetentionOption(value=30, label="30 days", warning=False),
         RetentionOption(value=90, label="90 days (Recommended)", warning=False),
         RetentionOption(value=180, label="6 months", warning=False),
-        RetentionOption(value=365, label="1 year", warning=365 >= threshold),
+        RetentionOption(value=365, label="1 year", warning=threshold <= 365),
         RetentionOption(value=730, label="2 years", warning=True),
     ]
 
@@ -82,7 +83,8 @@ async def get_retention_options() -> list[RetentionOption]:
 @router.put("")
 async def update_privacy_settings(
     config: PrivacyConfigUpdate,
-    _session: Annotated[AsyncSession, Depends(get_session)],
+    _session: SessionDep,
+    current_user: SuperUserDep,
 ) -> PrivacyConfigResponse:
     """
     Update privacy and retention settings.

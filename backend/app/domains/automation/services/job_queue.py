@@ -13,18 +13,20 @@ Standards:
 - Async-first design
 """
 
-from __future__ import annotations
 
 import asyncio
+import contextlib
 from collections import deque
-from collections.abc import Callable, Coroutine
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
-from enum import Enum
-from typing import Any
+from enum import Enum, StrEnum
+from typing import TYPE_CHECKING, Any
 from uuid import UUID, uuid4
 
 from structlog import get_logger
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Coroutine
 
 logger = get_logger("automation.queue")
 
@@ -59,7 +61,7 @@ class QueueConfig:
 # ==============================================================================
 
 
-class JobStatus(str, Enum):
+class JobStatus(StrEnum):
     """Status of automation job."""
 
     PENDING = "pending"
@@ -164,7 +166,7 @@ class JobQueue:
         await queue.wait_for_job(job.id)
     """
 
-    def __init__(self, config: QueueConfig | None = None):
+    def __init__(self, config: QueueConfig | None = None) -> None:
         self.config = config or QueueConfig()
 
         # Queues by priority (higher = first)
@@ -225,10 +227,8 @@ class JobQueue:
 
         if self._processor_task:
             self._processor_task.cancel()
-            try:
+            with contextlib.suppress(asyncio.CancelledError):
                 await self._processor_task
-            except asyncio.CancelledError:
-                pass
             self._processor_task = None
 
         # Cancel running jobs
@@ -265,8 +265,9 @@ class JobQueue:
             total_pending = sum(len(q) for q in self._pending.values())
             if total_pending >= self.config.max_queue_size:
                 self._stats["rejected"] += 1
+                msg = f"Queue full ({total_pending}/{self.config.max_queue_size})"
                 raise ValueError(
-                    f"Queue full ({total_pending}/{self.config.max_queue_size})"
+                    msg,
                 )
 
             job = AutomationJob(

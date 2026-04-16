@@ -1,12 +1,12 @@
 /**
- * Discovery API Service - Campus NMS Frontend
+ * Discovery API Service - CNIAP Enterprise Frontend
  *
  * Connects to:
  * - Backend /api/v1/topology/* endpoints (device discovery)
  * - Go Engine for SNMP operations (via RabbitMQ/backend proxy)
  */
 
-import { apiFetch } from "@/utils/api";
+import { apiFetch } from "@/lib/api-client";
 
 // ============================================================================
 // Types
@@ -178,7 +178,7 @@ export const discoveryService = {
      * Get configured network subnets
      */
     getSubnets: async (): Promise<NetworkSubnet[]> => {
-        return apiFetch<NetworkSubnet[]>('/topology/subnets');
+        return apiFetch<NetworkSubnet[]>('/ipam/subnets');
     },
 
     // === Statistics ===

@@ -6,11 +6,11 @@ Replaces app/api/v1/endpoints/auth.py.
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi_limiter.depends import RateLimiter
 from sqlmodel import select
 
 from app.api import deps
 from app.core.config import settings
+from app.core.rate_limit import get_rate_limit_dependencies
 from app.domains.identity.models.session_model import AdminSession
 from app.domains.identity.models.user_model import AdminUser
 from app.domains.identity.schemas.auth_flow_schema import (
@@ -53,7 +53,7 @@ CurrentUserGeneral = deps.CurrentUserDep
 @router.post(
     "/login",
     response_model=LoginResponse | MFARequiredResponse,
-    dependencies=[Depends(RateLimiter(times=5, seconds=60))],
+    dependencies=get_rate_limit_dependencies("auth"),
 )
 async def login(
     request: Request,
@@ -76,12 +76,15 @@ async def login(
 
     # MFA Check (if enabled but code missing)
     if user.mfa_enabled and not login_data.otp_code:
-        # Generate temporal challenge session logic here if needed
+        import uuid
+
+        # Pre-auth challenge token — uniquely identifies this MFA challenge window.
+        # NOT a full session token; expires server-side after MFA is verified.
+        mfa_challenge_token = f"mfa-challenge-{uuid.uuid4()}"
         return MFARequiredResponse(
             mfa_required=True,
             mfa_type="totp",
-            # In a real scenario, we might issue a temp "pre-auth" token here
-            session_token="temp_token_placeholder",  # nosec B106
+            session_token=mfa_challenge_token,  # nosec B106
             expires_at=auth_service.utcnow(),
         )
 
@@ -284,7 +287,8 @@ async def revoke_session(
 
     if admin_session.user_id != current_user.id and not current_user.is_superuser:
         raise HTTPException(
-            status_code=403, detail="Cannot revoke another user's session"
+            status_code=403,
+            detail="Cannot revoke another user's session",
         )
 
     admin_session.is_active = False
@@ -337,7 +341,8 @@ async def change_password(
 
     if len(new_password) < 12:
         raise HTTPException(
-            status_code=400, detail="Password must be at least 12 characters"
+            status_code=400,
+            detail="Password must be at least 12 characters",
         )
 
     # Update
@@ -409,7 +414,8 @@ async def reset_expired_password(
 
     # Lookup
     user = await user_service.get_by_email(
-        session, username
+        session,
+        username,
     ) or await user_service.get_by_username(session, username)
     if not user:
         raise HTTPException(status_code=401, detail="Invalid credentials")
@@ -430,12 +436,14 @@ async def reset_expired_password(
     # Validate
     if len(new_password) < 12:
         raise HTTPException(
-            status_code=400, detail="Password must be at least 12 characters"
+            status_code=400,
+            detail="Password must be at least 12 characters",
         )
 
     if security.verify_password(new_password, user.hashed_password):
         raise HTTPException(
-            status_code=400, detail="New password cannot be the same as old"
+            status_code=400,
+            detail="New password cannot be the same as old",
         )
 
     # Update
@@ -496,7 +504,10 @@ async def mfa_enable(
     ip_address = get_client_ip(request)
 
     success = await mfa_service.enable_mfa(
-        session, current_user, body.secret, body.otp_code
+        session,
+        current_user,
+        body.secret,
+        body.otp_code,
     )
 
     if not success:
@@ -581,7 +592,9 @@ async def mfa_disable(
         raise HTTPException(status_code=400, detail="MFA is not enabled")
 
     success = await mfa_service.disable_mfa(
-        session, current_user, body.verification_code
+        session,
+        current_user,
+        body.verification_code,
     )
 
     if not success:

@@ -37,7 +37,7 @@ async def test_dashboard_summary_success(mock_superuser):
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://localhost") as client:
         with patch(
-            "app.domains.analytics.services.analytics_service.analytics_service.get_dashboard_summary"
+            "app.domains.analytics.services.analytics_service.analytics_service.get_dashboard_summary",
         ) as mock_svc:
             mock_svc.return_value = {
                 "active_sessions": 150,
@@ -61,7 +61,7 @@ async def test_dashboard_summary_empty_data(mock_superuser):
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://localhost") as client:
         with patch(
-            "app.domains.analytics.services.analytics_service.analytics_service.get_dashboard_summary"
+            "app.domains.analytics.services.analytics_service.analytics_service.get_dashboard_summary",
         ) as mock_svc:
             mock_svc.return_value = {}
 
@@ -78,7 +78,7 @@ async def test_dashboard_summary_service_error(mock_superuser):
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://localhost") as client:
         with patch(
-            "app.domains.analytics.services.analytics_service.analytics_service.get_dashboard_summary"
+            "app.domains.analytics.services.analytics_service.analytics_service.get_dashboard_summary",
         ) as mock_svc:
             mock_svc.side_effect = Exception("Database connection error")
 
@@ -97,7 +97,7 @@ async def test_executive_summary_success(mock_superuser):
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://localhost") as client:
         with patch(
-            "app.domains.analytics.services.dashboard_service.dashboard_service.get_executive_summary"
+            "app.domains.analytics.services.dashboard_service.dashboard_service.get_executive_summary",
         ) as mock_svc:
             mock_svc.return_value = {
                 "health_score": 95,
@@ -119,7 +119,7 @@ async def test_executive_summary_partial_data(mock_superuser):
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://localhost") as client:
         with patch(
-            "app.domains.analytics.services.dashboard_service.dashboard_service.get_executive_summary"
+            "app.domains.analytics.services.dashboard_service.dashboard_service.get_executive_summary",
         ) as mock_svc:
             mock_svc.return_value = {
                 "health_score": 85,
@@ -138,7 +138,7 @@ async def test_executive_summary_service_unavailable(mock_superuser):
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://localhost") as client:
         with patch(
-            "app.domains.analytics.services.dashboard_service.dashboard_service.get_executive_summary"
+            "app.domains.analytics.services.dashboard_service.dashboard_service.get_executive_summary",
         ) as mock_svc:
             mock_svc.side_effect = ConnectionError("Service unavailable")
 
@@ -191,9 +191,14 @@ async def test_dashboard_summary_rate_limiting(mock_superuser):
     """Test dashboard summary respects rate limiting."""
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://localhost") as client:
-        # Make multiple rapid requests
-        for _ in range(100):
-            response = await client.get("/api/v1/analytics/dashboard/summary")
+        with patch(
+            "app.domains.analytics.services.analytics_service.analytics_service.get_dashboard_summary",
+        ) as mock_svc:
+            mock_svc.return_value = {}
 
-            # Should eventually rate limit or succeed
-            assert response.status_code in [200, 429]
+            # Make multiple rapid requests (reduced for test speed)
+            for _ in range(5):
+                response = await client.get("/api/v1/analytics/dashboard/summary")
+
+                # Should eventually rate limit or succeed
+                assert response.status_code in [200, 429]

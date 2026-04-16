@@ -4,19 +4,18 @@ Metrics API Endpoints.
 Provides time-series metrics with aggregation by period (hour/day/week/month/year).
 """
 
-from __future__ import annotations
-
 from datetime import datetime
-from typing import Annotated, Any
+from typing import TYPE_CHECKING, Annotated, Any
+from app.api.deps import CurrentUserDep, SessionDep
 
 from fastapi import APIRouter, Query
 from pydantic import BaseModel
 
-from app.api.deps import CurrentUserDep, SessionDep
 from app.domains.observability.models.monitoring_model import PeriodType
 from app.domains.observability.services.metrics_aggregation_service import (
     metrics_aggregation_service,
 )
+
 
 router = APIRouter()
 
@@ -90,7 +89,7 @@ class RealtimeMetricsResponse(BaseModel):
 @router.get("/devices")
 async def get_monitored_devices(
     session: SessionDep,
-    _current_user: CurrentUserDep,
+    current_user: CurrentUserDep,
 ) -> dict[str, Any]:
     """
     Get list of monitored devices with basic metrics info.
@@ -148,10 +147,11 @@ async def get_monitored_devices(
 @router.get("/{device_id}/aggregates")
 async def get_metrics_aggregates(
     session: SessionDep,
-    _current_user: CurrentUserDep,
+    current_user: CurrentUserDep,
     device_id: int,
     period: Annotated[
-        str, Query(enum=["hour", "day", "week", "month", "year"])
+        str,
+        Query(enum=["hour", "day", "week", "month", "year"]),
     ] = "day",
     limit: Annotated[int, Query(ge=1, le=365)] = 30,
 ) -> dict[str, Any]:
@@ -163,7 +163,10 @@ async def get_metrics_aggregates(
     period_type = PeriodType(period)
 
     aggregates = await metrics_aggregation_service.get_aggregates(
-        session, device_id, period_type, limit
+        session,
+        device_id,
+        period_type,
+        limit,
     )
 
     data = [
@@ -184,10 +187,12 @@ async def get_metrics_aggregates(
                 avg_bps=agg.speed_out_avg,
             ),
             peak_download=PeakInfo(
-                speed_bps=agg.speed_in_max, occurred_at=agg.peak_in_time
+                speed_bps=agg.speed_in_max,
+                occurred_at=agg.peak_in_time,
             ),
             peak_upload=PeakInfo(
-                speed_bps=agg.speed_out_max, occurred_at=agg.peak_out_time
+                speed_bps=agg.speed_out_max,
+                occurred_at=agg.peak_out_time,
             ),
             client_count_min=agg.client_count_min,
             client_count_max=agg.client_count_max,
@@ -203,7 +208,7 @@ async def get_metrics_aggregates(
 @router.get("/{device_id}/peaks")
 async def get_peak_speeds(
     session: SessionDep,
-    _current_user: CurrentUserDep,
+    current_user: CurrentUserDep,
     device_id: int,
     period: Annotated[str, Query(enum=["hour", "day", "week", "month"])] = "day",
     limit: Annotated[int, Query(ge=1, le=90)] = 7,
@@ -216,7 +221,10 @@ async def get_peak_speeds(
     period_type = PeriodType(period)
 
     peaks = await metrics_aggregation_service.get_peak_speeds(
-        session, device_id, period_type, limit
+        session,
+        device_id,
+        period_type,
+        limit,
     )
 
     return {
@@ -230,7 +238,7 @@ async def get_peak_speeds(
 @router.get("/top-bandwidth")
 async def get_top_bandwidth_devices(
     session: SessionDep,
-    _current_user: CurrentUserDep,
+    current_user: CurrentUserDep,
     period: Annotated[str, Query(enum=["hour", "day", "week", "month"])] = "day",
     limit: Annotated[int, Query(ge=1, le=100)] = 10,
 ) -> dict[str, Any]:
@@ -250,7 +258,7 @@ async def get_top_bandwidth_devices(
         select(  # type: ignore[call-overload]
             MetricsAggregate.device_id,
             func.sum(
-                MetricsAggregate.total_bytes_in + MetricsAggregate.total_bytes_out
+                MetricsAggregate.total_bytes_in + MetricsAggregate.total_bytes_out,
             ).label("total_bytes"),
             func.max(MetricsAggregate.speed_in_max).label("peak_in"),
             func.max(MetricsAggregate.speed_out_max).label("peak_out"),
@@ -259,8 +267,8 @@ async def get_top_bandwidth_devices(
         .group_by(MetricsAggregate.device_id)
         .order_by(
             func.sum(
-                MetricsAggregate.total_bytes_in + MetricsAggregate.total_bytes_out
-            ).desc()
+                MetricsAggregate.total_bytes_in + MetricsAggregate.total_bytes_out,
+            ).desc(),
         )
         .limit(limit)
     )
@@ -301,7 +309,7 @@ async def get_top_bandwidth_devices(
 @router.get("/summary")
 async def get_metrics_summary(
     session: SessionDep,
-    _current_user: CurrentUserDep,
+    current_user: CurrentUserDep,
 ) -> dict[str, Any]:
     """
     Get overall metrics summary.
@@ -336,7 +344,7 @@ async def get_metrics_summary(
     # Yesterday's totals for comparison
     yesterday_stmt = select(
         func.sum(
-            MetricsAggregate.total_bytes_in + MetricsAggregate.total_bytes_out
+            MetricsAggregate.total_bytes_in + MetricsAggregate.total_bytes_out,
         ).label("total"),
     ).where(
         MetricsAggregate.period_type == PeriodType.HOUR,  # type: ignore[arg-type]

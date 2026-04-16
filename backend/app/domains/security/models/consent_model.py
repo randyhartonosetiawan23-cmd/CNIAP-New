@@ -11,7 +11,8 @@ class ConsentTracking(SQLModel, table=True):
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True, index=True)
     user_id: str = Field(index=True, description="User who consented")
     consent_type: str = Field(
-        index=True, description="terms_of_service, cookie_policy, etc."
+        index=True,
+        description="terms_of_service, cookie_policy, etc.",
     )
     version: str = Field(default="1.0", description="Document version consented to")
     granted_at: datetime = Field(
@@ -21,5 +22,6 @@ class ConsentTracking(SQLModel, table=True):
     ip_address: str | None = Field(default=None)
     user_agent: str | None = Field(default=None)
     revoked_at: datetime | None = Field(
-        default=None, sa_column=Column(DateTime(timezone=True))
+        default=None,
+        sa_column=Column(DateTime(timezone=True)),
     )

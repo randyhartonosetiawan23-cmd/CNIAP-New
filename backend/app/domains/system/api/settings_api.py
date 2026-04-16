@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import TYPE_CHECKING, Annotated
 
 from app.api import deps
 from app.domains.system.schemas.setting_schema import (
@@ -7,7 +7,9 @@ from app.domains.system.schemas.setting_schema import (
 )
 from app.domains.system.services.setting_service import settings_service
 from fastapi import APIRouter, Depends, HTTPException
-from sqlmodel.ext.asyncio.session import AsyncSession
+
+if TYPE_CHECKING:
+    from sqlmodel.ext.asyncio.session import AsyncSession
 
 router = APIRouter(tags=["System Configuration"])
 
@@ -36,7 +38,7 @@ async def get_settings_by_group(
                 type=s.type,
                 description=s.description,
                 is_secret=s.is_secret,
-            )
+            ),
         )
     return result
 
@@ -53,7 +55,10 @@ async def update_settings_group(
         raise HTTPException(status_code=403, detail="Admin access required")
 
     updated = await settings_service.update_bulk(
-        session, group, update, current_user.username
+        session,
+        group,
+        update,
+        current_user.username,
     )
     return [
         SystemSettingRead(

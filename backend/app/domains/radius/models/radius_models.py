@@ -1,5 +1,5 @@
 """
-Radius Models - Campus NMS vNext
+Radius Models - CNIAP Enterprise v2.3.0
 ---------------------------------
 File: radius_models.py
 Purpose: Defines the database schema for FreeRADIUS integration and NMS enhancements.
@@ -16,11 +16,11 @@ Features: Rich Commenting (User Manager Style), Security Masking, Optimistic Loc
 
 import ipaddress
 import re
-from datetime import datetime
-from enum import Enum
+from enum import StrEnum
 from typing import TYPE_CHECKING, Any, Optional
 
 from pydantic import field_validator
+from datetime import datetime
 from sqlalchemy import (
     BigInteger,
     Column,
@@ -28,6 +28,7 @@ from sqlalchemy import (
     Index,
     Integer,
     String,
+    Text,
     UniqueConstraint,
     text,
 )
@@ -37,12 +38,12 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlmodel import Field, Relationship, SQLModel
 
+from app.domains.radius.models.radius_utils import utcnow
+from app.security.encryption import EncryptedString
+
 if TYPE_CHECKING:
     from app.domains.radius.models.radius_qos import RadiusBandwidthProfile
     from app.domains.topology.models.topology import Rack, Room, Site
-
-
-from app.domains.radius.models.radius_utils import utcnow
 
 # ==============================================================================
 # ENUMS & CONSTANTS
@@ -52,7 +53,7 @@ from app.domains.radius.models.radius_utils import utcnow
 MAC_REGEX = re.compile(r"^([0-9A-Fa-f]{2}[:-]){5}([0-9A-Fa-f]{2})$")
 
 
-class NasType(str, Enum):
+class NasType(StrEnum):
     """Vendor Network Access Server (Dictionary Check)."""
 
     MIKROTIK = "mikrotik"
@@ -70,7 +71,7 @@ class NasType(str, Enum):
     OTHER = "other"
 
 
-class EndpointAuthMode(str, Enum):
+class EndpointAuthMode(StrEnum):
     """Authentication Mode for Endpoint / IoT."""
 
     DOT1X = "dot1x"  # EAP-TLS / PEAP (High Security)
@@ -79,7 +80,7 @@ class EndpointAuthMode(str, Enum):
     STATIC_ONLY = "static_only"  # Inventory only, no RADIUS auth
 
 
-class SnmpVersion(str, Enum):
+class SnmpVersion(StrEnum):
     """SNMP Version for Polling."""
 
     V1 = "v1"
@@ -87,7 +88,7 @@ class SnmpVersion(str, Enum):
     V3 = "v3"
 
 
-class TrackingMode(str, Enum):
+class TrackingMode(StrEnum):
     """
     User Location Tracking Mode (Privacy vs Visibility).
     """
@@ -138,7 +139,9 @@ class RadCheck(SQLModel, table=True):
     created_at: datetime = Field(
         default_factory=utcnow,
         sa_column=Column(
-            DateTime(timezone=True), server_default=text("now()"), index=True
+            DateTime(timezone=True),
+            server_default=text("now()"),
+            index=True,
         ),
     )
     updated_at: datetime | None = Field(
@@ -148,7 +151,7 @@ class RadCheck(SQLModel, table=True):
     created_by: str | None = Field(default=None, max_length=64)
 
     # [FIX ANN101] Explicit self typing
-    def __repr__(self: "RadCheck") -> str:
+    def __repr__(self: RadCheck) -> str:
         """[SECURITY] Masking value to prevent leak in logs."""
         return f"<RadCheck(username='{self.username}', attr='{self.attribute}', value='*****')>"
 
@@ -249,7 +252,9 @@ class RadReply(SQLModel, table=True):
     created_at: datetime = Field(
         default_factory=utcnow,
         sa_column=Column(
-            DateTime(timezone=True), server_default=text("now()"), index=True
+            DateTime(timezone=True),
+            server_default=text("now()"),
+            index=True,
         ),
     )
     updated_at: datetime | None = Field(
@@ -294,20 +299,30 @@ class RadiusProfile(SQLModel, table=True):
 
     # 1. Device Limit (Simultaneous-Use)
     simultaneous_use: int | None = Field(
-        default=None, description="Max concurrent sessions allowed."
+        default=None,
+        description="Max concurrent sessions allowed.",
+    )
+
+    # 1.5 Session Limit (Session-Timeout)
+    session_timeout: int | None = Field(
+        default=None,
+        description="Max session duration in seconds.",
     )
 
     # 2. Time Schedule (Login-Time)
     # Format simplified: List of Days + Start/End Time window
     # e.g. days=["Mon", "Tue"], start="08:00", end="17:00" -> "MoTu0800-1700"
     schedule_days: list[str] | None = Field(
-        default=None, sa_column=Column(ARRAY(String), nullable=True)
+        default=None,
+        sa_column=Column(ARRAY(String), nullable=True),
     )
     schedule_start_time: str | None = Field(
-        default=None, description="HH:MM format (e.g., '08:00')"
+        default=None,
+        description="HH:MM format (e.g., '08:00')",
     )
     schedule_end_time: str | None = Field(
-        default=None, description="HH:MM format (e.g., '17:00')"
+        default=None,
+        description="HH:MM format (e.g., '17:00')",
     )
 
     # [CONCURRENCY] Optimistic Locking
@@ -319,7 +334,9 @@ class RadiusProfile(SQLModel, table=True):
     created_at: datetime = Field(
         default_factory=utcnow,
         sa_column=Column(
-            DateTime(timezone=True), server_default=text("now()"), nullable=False
+            DateTime(timezone=True),
+            server_default=text("now()"),
+            nullable=False,
         ),
     )
     updated_at: datetime | None = Field(
@@ -339,10 +356,12 @@ class RadiusProfile(SQLModel, table=True):
 
     # [QoS] High-Level Bandwidth Profile
     bandwidth_profile_id: int | None = Field(
-        default=None, foreign_key="radius_bandwidth_profiles.id", nullable=True
+        default=None,
+        foreign_key="radius_bandwidth_profiles.id",
+        nullable=True,
     )
     bandwidth_profile: Optional["RadiusBandwidthProfile"] = Relationship(
-        back_populates="radius_profiles", sa_relationship_kwargs={"lazy": "selectin"}
+        sa_relationship_kwargs={"lazy": "selectin"},
     )
 
 
@@ -354,7 +373,10 @@ class RadiusProfileAttribute(SQLModel, table=True):
     __tablename__ = "radius_profile_attributes"
     __table_args__ = (
         UniqueConstraint(
-            "profile_id", "attribute", "op", name="uq_radius_profile_attr"
+            "profile_id",
+            "attribute",
+            "op",
+            name="uq_radius_profile_attr",
         ),
     )
 
@@ -373,8 +395,9 @@ class RadiusProfileAttribute(SQLModel, table=True):
     )
     comment: str | None = Field(default=None, max_length=200)
 
-    profile: RadiusProfile = Relationship(
-        back_populates="attributes", sa_relationship_kwargs={"lazy": "selectin"}
+    profile: "RadiusProfile" = Relationship(
+        back_populates="attributes",
+        sa_relationship_kwargs={"lazy": "selectin"},
     )
 
 
@@ -495,23 +518,24 @@ class RadAcct(SQLModel, table=True):
         sa_column=Column(BigInteger, autoincrement=True, primary_key=True),
     )
 
-    acctsessionid: str = Field(index=True, max_length=64, nullable=False)
-    acctuniqueid: str = Field(max_length=32, nullable=False)
+    acctsessionid: str = Field(sa_column=Column(Text, nullable=False, index=True))
+    acctuniqueid: str = Field(sa_column=Column(Text, nullable=False))
 
-    username: str | None = Field(index=True, max_length=64, nullable=True)
-    groupname: str | None = Field(max_length=64, nullable=True)
-    realm: str | None = Field(max_length=64, nullable=True)
+    username: str | None = Field(sa_column=Column(Text, nullable=True, index=True))
+    groupname: str | None = Field(sa_column=Column(Text, nullable=True))
+    realm: str | None = Field(sa_column=Column(Text, nullable=True))
 
-    nasipaddress: str = Field(index=True, max_length=45, nullable=False)
-    nasportid: str | None = Field(max_length=15, nullable=True)
-    nasporttype: str | None = Field(max_length=32, nullable=True)
+    nasipaddress: str = Field(sa_column=Column(Text, nullable=False, index=True))
+    nasportid: str | None = Field(sa_column=Column(Text, nullable=True))
+    nasporttype: str | None = Field(sa_column=Column(Text, nullable=True))
 
     acctstarttime: datetime | None = Field(
         default=None,
         sa_column=Column(DateTime(timezone=True), nullable=False, index=True),
     )
     acctupdatetime: datetime | None = Field(
-        default=None, sa_column=Column(DateTime(timezone=True), nullable=True)
+        default=None,
+        sa_column=Column(DateTime(timezone=True), nullable=True),
     )
     acctstoptime: datetime | None = Field(
         default=None,
@@ -525,18 +549,24 @@ class RadAcct(SQLModel, table=True):
     acctinputoctets: int | None = Field(sa_column=Column(BigInteger, nullable=True))
     acctoutputoctets: int | None = Field(sa_column=Column(BigInteger, nullable=True))
 
-    calledstationid: str = Field(max_length=50, default="", nullable=False)
-    callingstationid: str = Field(max_length=50, default="", nullable=False)
+    calledstationid: str = Field(
+        default="",
+        sa_column=Column(Text, nullable=False),
+    )
+    callingstationid: str = Field(
+        default="",
+        sa_column=Column(Text, nullable=False),
+    )
 
-    acctterminatecause: str | None = Field(max_length=32, nullable=True)
-    servicetype: str | None = Field(max_length=32, nullable=True)
-    framedprotocol: str | None = Field(max_length=32, nullable=True)
-    framedipaddress: str | None = Field(max_length=45, nullable=True)
+    acctterminatecause: str | None = Field(sa_column=Column(Text, nullable=True))
+    servicetype: str | None = Field(sa_column=Column(Text, nullable=True))
+    framedprotocol: str | None = Field(sa_column=Column(Text, nullable=True))
+    framedipaddress: str | None = Field(sa_column=Column(Text, nullable=True))
 
     # [COMPATIBILITY] Standard FreeRADIUS fields restored
-    acctauthentic: str | None = Field(max_length=32, nullable=True)
-    connectinfo_start: str | None = Field(max_length=50, nullable=True)
-    connectinfo_stop: str | None = Field(max_length=50, nullable=True)
+    acctauthentic: str | None = Field(sa_column=Column(Text, nullable=True))
+    connectinfo_start: str | None = Field(sa_column=Column(Text, nullable=True))
+    connectinfo_stop: str | None = Field(sa_column=Column(Text, nullable=True))
 
 
 class RadPostAuth(SQLModel, table=True):
@@ -596,7 +626,8 @@ class RadIPPool(SQLModel, table=True):
     callingstationid: str = Field(max_length=30, nullable=False)
 
     expiry_time: datetime | None = Field(
-        default=None, sa_column=Column(DateTime(timezone=True), nullable=True)
+        default=None,
+        sa_column=Column(DateTime(timezone=True), nullable=True),
     )
 
     username: str = Field(max_length=64, nullable=False)
@@ -651,7 +682,8 @@ class Nas(SQLModel, table=True):
     )
 
     # [SECURITY] Shared Secret RADIUS (Sensitive)
-    secret: str = Field(max_length=60, nullable=False)
+    # Using EncryptedString to ensure data is encrypted at rest (H01-FIX)
+    secret: str = Field(sa_column=Column(EncryptedString(255), nullable=False))
 
     ports: int | None = Field(default=None, nullable=True)
     server: str | None = Field(max_length=64, nullable=True)
@@ -659,7 +691,8 @@ class Nas(SQLModel, table=True):
     # [RUST INTEGRATION] SNMP Configuration
     # Rust Engine SNMP Poller will use these credentials.
     community: str | None = Field(
-        max_length=50, nullable=True, description="SNMP Community String"
+        sa_column=Column(EncryptedString(255), nullable=True),
+        description="SNMP Community String",
     )
     snmp_version: SnmpVersion = Field(
         default=SnmpVersion.V2C,
@@ -675,7 +708,8 @@ class Nas(SQLModel, table=True):
     # Link to Zabbix Host ID for inventory synchronization.
     zabbix_host_id: str | None = Field(default=None, max_length=64, index=True)
     is_monitored: bool = Field(
-        default=True, description="Enable monitoring via Rust Poller/Zabbix."
+        default=True,
+        description="Enable monitoring via Rust Poller/Zabbix.",
     )
 
     description: str | None = Field(max_length=200, nullable=True)
@@ -702,7 +736,9 @@ class Nas(SQLModel, table=True):
     created_at: datetime = Field(
         default_factory=utcnow,
         sa_column=Column(
-            DateTime(timezone=True), server_default=text("now()"), index=True
+            DateTime(timezone=True),
+            server_default=text("now()"),
+            index=True,
         ),
     )
     updated_at: datetime | None = Field(
@@ -726,16 +762,20 @@ class Nas(SQLModel, table=True):
 
     # Relasi
     site: Optional["Site"] = Relationship(
-        back_populates="devices", sa_relationship_kwargs={"lazy": "selectin"}
+        back_populates="devices",
+        sa_relationship_kwargs={"lazy": "selectin"},
     )
     rack: Optional["Rack"] = Relationship(
-        back_populates="devices", sa_relationship_kwargs={"lazy": "selectin"}
+        back_populates="devices",
+        sa_relationship_kwargs={"lazy": "selectin"},
     )
     room: Optional["Room"] = Relationship(
-        back_populates="nas_devices", sa_relationship_kwargs={"lazy": "selectin"}
+        back_populates="nas_devices",
+        sa_relationship_kwargs={"lazy": "selectin"},
     )
     endpoints: list["NetworkEndpoint"] = Relationship(
-        back_populates="nas", sa_relationship_kwargs={"lazy": "selectin"}
+        back_populates="nas",
+        sa_relationship_kwargs={"lazy": "selectin"},
     )
 
     # --- VALIDATORS ---
@@ -743,7 +783,7 @@ class Nas(SQLModel, table=True):
     # [FIX ANN102] Explicit cls typing
     @field_validator("nasname")
     @classmethod
-    def validate_ip_or_host(cls: type["Nas"], v: str) -> str:
+    def validate_ip_or_host(cls: type[Nas], v: str) -> str:
         """Ensure NAS Name is a valid IP Address or simple Hostname."""
         try:
             # Try parse as IP
@@ -763,7 +803,7 @@ class Nas(SQLModel, table=True):
         return v
 
     # [FIX ANN101] Explicit self typing
-    def __repr__(self: "Nas") -> str:
+    def __repr__(self: Nas) -> str:
         """Masking secret when debugging object."""
         return f"<Nas(id={self.id}, nasname='{self.nasname}', secret='*****')>"
 
@@ -794,7 +834,9 @@ class NetworkEndpoint(SQLModel, table=True):
     auth_mode: EndpointAuthMode = Field(
         default=EndpointAuthMode.MAB_BYPASS,
         sa_column=Column(
-            SaEnum(EndpointAuthMode, native_enum=False), nullable=False, index=True
+            SaEnum(EndpointAuthMode, native_enum=False),
+            nullable=False,
+            index=True,
         ),
     )
 
@@ -812,7 +854,9 @@ class NetworkEndpoint(SQLModel, table=True):
     created_at: datetime = Field(
         default_factory=utcnow,
         sa_column=Column(
-            DateTime(timezone=True), server_default=text("now()"), index=True
+            DateTime(timezone=True),
+            server_default=text("now()"),
+            index=True,
         ),
     )
     updated_at: datetime | None = Field(
@@ -822,11 +866,13 @@ class NetworkEndpoint(SQLModel, table=True):
     created_by: str | None = Field(default=None, max_length=64)
 
     # Relation
-    nas: Nas | None = Relationship(
-        back_populates="endpoints", sa_relationship_kwargs={"lazy": "selectin"}
+    nas: Optional["Nas"] = Relationship(
+        back_populates="endpoints",
+        sa_relationship_kwargs={"lazy": "selectin"},
     )
     site: Optional["Site"] = Relationship(
-        back_populates="endpoints", sa_relationship_kwargs={"lazy": "selectin"}
+        back_populates="endpoints",
+        sa_relationship_kwargs={"lazy": "selectin"},
     )
 
     # --- VALIDATORS ---
@@ -834,7 +880,7 @@ class NetworkEndpoint(SQLModel, table=True):
     # [FIX ANN102] Explicit cls typing
     @field_validator("mac_address")
     @classmethod
-    def validate_mac_address(cls: type["NetworkEndpoint"], v: str) -> str:
+    def validate_mac_address(cls: type[NetworkEndpoint], v: str) -> str:
         """
         Normalize MAC Address to standard IEEE 802 format (XX:XX:XX:XX:XX:XX).
         Accepts input: AA-BB-CC..., aabbcc..., AA:BB:CC...
@@ -848,5 +894,4 @@ class NetworkEndpoint(SQLModel, table=True):
             raise ValueError(msg)
 
         # Reformat to XX:XX:XX:XX:XX:XX
-        formatted_mac = ":".join(clean_mac[i : i + 2] for i in range(0, 12, 2))
-        return formatted_mac
+        return ":".join(clean_mac[i : i + 2] for i in range(0, 12, 2))

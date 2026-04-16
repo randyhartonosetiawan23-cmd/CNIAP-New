@@ -1,25 +1,25 @@
+from datetime import datetime
 """
-Hotspot Platform Schemas - Campus NMS vNext
+Hotspot Platform Schemas - CNIAP Enterprise v2.3.0
 Standard: OWASP ASVS + GDPR Compliance + Zero Trust
 Matches: models/hotspot.py
 """
 
-from __future__ import annotations
 
-from datetime import datetime
-from enum import Enum
-from typing import Any
+from enum import StrEnum
+from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from app.domains.identity.models.auth_event import AuthEventType
+
+    from app.domains.identity.models.auth_event import AuthEventType
 
 # ==============================================================================
 # ENUMS (Mirror from models)
 # ==============================================================================
 
 
-class OAuthProvider(str, Enum):
+class OAuthProvider(StrEnum):
     """Supported OAuth providers."""
 
     GOOGLE = "google"
@@ -28,7 +28,7 @@ class OAuthProvider(str, Enum):
     GITHUB = "github"
 
 
-class DeviceStatus(str, Enum):
+class DeviceStatus(StrEnum):
     """Status of registered user devices."""
 
     ACTIVE = "active"
@@ -36,7 +36,7 @@ class DeviceStatus(str, Enum):
     EXPIRED = "expired"
 
 
-class VoucherStatus(str, Enum):
+class VoucherStatus(StrEnum):
     ACTIVE = "active"
     USED = "used"
     EXPIRED = "expired"
@@ -57,7 +57,8 @@ class UserOAuthIdentityBase(BaseModel):
     email: str = Field(..., max_length=255, description="Email from OAuth provider")
     email_verified: bool = Field(default=False, description="Whether email is verified")
     consent_given: bool = Field(
-        default=True, description="User consented to data storage"
+        default=True,
+        description="User consented to data storage",
     )
 
 
@@ -65,16 +66,21 @@ class UserOAuthIdentityCreate(UserOAuthIdentityBase):
     """Schema for creating OAuth identity via OAuth callback."""
 
     provider_user_id: str = Field(
-        ..., max_length=255, description="User ID from OAuth provider (sub claim)"
+        ...,
+        max_length=255,
+        description="User ID from OAuth provider (sub claim)",
     )
     profile_data: dict[str, Any] = Field(
-        default_factory=dict, description="OAuth profile data"
+        default_factory=dict,
+        description="OAuth profile data",
     )
     access_token_hash: str | None = Field(
-        default=None, description="Hashed access token"
+        default=None,
+        description="Hashed access token",
     )
     refresh_token_encrypted: str | None = Field(
-        default=None, description="Encrypted refresh token"
+        default=None,
+        description="Encrypted refresh token",
     )
     token_expires_at: datetime | None = None
 
@@ -118,10 +124,14 @@ class AccessDeviceBase(BaseModel):
         description="MAC address (XX:XX:XX:XX:XX:XX)",
     )
     device_name: str | None = Field(
-        default=None, max_length=100, description="User-friendly device name"
+        default=None,
+        max_length=100,
+        description="User-friendly device name",
     )
     device_type: str | None = Field(
-        default=None, max_length=50, description="smartphone, laptop, tablet"
+        default=None,
+        max_length=50,
+        description="smartphone, laptop, tablet",
     )
 
     @field_validator("mac_address", mode="before")
@@ -138,7 +148,8 @@ class AccessDeviceCreate(AccessDeviceBase):
 
     oauth_identity_id: int = Field(..., description="Owner OAuth identity ID")
     is_auto_login_enabled: bool = Field(
-        default=True, description="Allow auto-login via MAC"
+        default=True,
+        description="Allow auto-login via MAC",
     )
 
 

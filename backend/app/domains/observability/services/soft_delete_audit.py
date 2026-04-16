@@ -5,15 +5,16 @@ Soft Delete Audit Service - Enterprise-grade deletion tracking.
 [GDPR] Data deletion audit trail for compliance.
 """
 
-from __future__ import annotations
 
 from datetime import UTC, datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from sqlalchemy.ext.asyncio import AsyncSession
 from structlog import get_logger
 
 from app.domains.observability.models.audit_model import AuditLog
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger("service.soft_delete_audit")
 

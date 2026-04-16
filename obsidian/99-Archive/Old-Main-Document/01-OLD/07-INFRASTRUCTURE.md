@@ -294,7 +294,7 @@ make test
 
 # Security audit
 make audit
-# → bandit, npm audit
+# → bandit, pnpm audit
 ```
 
 #### Shell Access
@@ -441,7 +441,7 @@ logging:
 | Backend unhealthy        | `make logs-backend`  | Check DB connection          |
 | Redis connection refused | `make status`        | Verify REDIS_PASSWORD        |
 | RabbitMQ slow start      | `make logs-rabbit`   | Wait 2 min, retry            |
-| Frontend not loading     | `make logs-frontend` | Check npm install            |
+| Frontend not loading     | `make logs-frontend` | Check pnpm install            |
 
 ### Debug Commands
 

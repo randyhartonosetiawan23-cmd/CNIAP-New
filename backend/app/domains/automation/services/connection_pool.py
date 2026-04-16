@@ -17,19 +17,17 @@ Standards:
 - Thread-safe operations
 """
 
-from __future__ import annotations
 
 import asyncio
 import threading
 import time
-from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, TypeVar
 
 from structlog import get_logger
 
 if TYPE_CHECKING:
-    pass
+    from collections.abc import Callable
 
 logger = get_logger("automation.pool")
 
@@ -114,7 +112,7 @@ class ConnectionPool:
             result = conn.send_command("show version")
     """
 
-    def __init__(self, config: PoolConfig | None = None):
+    def __init__(self, config: PoolConfig | None = None) -> None:
         self.config = config or PoolConfig()
         self._pool: dict[str, list[PooledConnection]] = {}
         self._lock = threading.RLock()
@@ -187,14 +185,16 @@ class ConnectionPool:
                 self._cleanup_idle_sync()
                 total = sum(len(conns) for conns in self._pool.values())
                 if total >= self.config.max_connections:
+                    msg = f"Connection pool exhausted ({total}/{self.config.max_connections})"
                     raise ConnectionError(
-                        f"Connection pool exhausted ({total}/{self.config.max_connections})"
+                        msg,
                     )
 
             host_conns = self._pool.get(host, [])
             if len(host_conns) >= self.config.max_per_host:
+                msg = f"Too many connections to {host} ({len(host_conns)}/{self.config.max_per_host})"
                 raise ConnectionError(
-                    f"Too many connections to {host} ({len(host_conns)}/{self.config.max_per_host})"
+                    msg,
                 )
 
         # Create connection outside lock (may block)
@@ -289,7 +289,9 @@ class ConnectionPool:
                             pooled.connection.disconnect()
                     except Exception as e:
                         logger.debug(
-                            "pool.close_all_error", host=pooled.host, error=str(e)
+                            "pool.close_all_error",
+                            host=pooled.host,
+                            error=str(e),
                         )
 
             closed = sum(len(conns) for conns in self._pool.values())
@@ -323,7 +325,7 @@ class InventoryCache:
     Reduces database queries for inventory loading.
     """
 
-    def __init__(self, ttl: int = 60):
+    def __init__(self, ttl: int = 60) -> None:
         self.ttl = ttl
         self._cache: CachedInventory | None = None
         self._lock = threading.RLock()

@@ -1,13 +1,16 @@
 import logging
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
 
 from app.domains.system.models.system_setting import SystemSetting
-from app.domains.system.schemas.setting_schema import (
-    SettingsGroupUpdate,
-)
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
+
+    from app.domains.system.schemas.setting_schema import (
+        SettingsGroupUpdate,
+    )
 
 logger = logging.getLogger(__name__)
 
@@ -18,15 +21,20 @@ class SettingsService:
         return result.scalars().all()
 
     async def get_by_group(
-        self, session: AsyncSession, group: str
+        self,
+        session: AsyncSession,
+        group: str,
     ) -> list[SystemSetting]:
         result = await session.execute(
-            select(SystemSetting).where(SystemSetting.group == group)
+            select(SystemSetting).where(SystemSetting.group == group),
         )
         return result.scalars().all()
 
     async def get_value(
-        self, session: AsyncSession, key: str, default: Any = None
+        self,
+        session: AsyncSession,
+        key: str,
+        default: Any = None,
     ) -> Any:
         setting = await session.get(SystemSetting, key)
         if not setting:
@@ -34,7 +42,11 @@ class SettingsService:
         return self._cast_value(setting.value, setting.type)
 
     async def update_bulk(
-        self, session: AsyncSession, group: str, update: SettingsGroupUpdate, user: str
+        self,
+        session: AsyncSession,
+        group: str,
+        update: SettingsGroupUpdate,
+        user: str,
     ) -> list[SystemSetting]:
         """Update multiple settings in a group"""
         updated_settings = []
@@ -46,7 +58,9 @@ class SettingsService:
                 # Basic validation
                 if setting.group != group:
                     logger.warning(
-                        "Attempt to update setting %s in wrong group %s", key, group
+                        "Attempt to update setting %s in wrong group %s",
+                        key,
+                        group,
                     )
                     continue
 

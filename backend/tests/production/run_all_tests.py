@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Master Test Runner - Campus NMS
+Master Test Runner - CNIAP Enterprise
 ================================
 Runs all production validation tests in sequence.
 

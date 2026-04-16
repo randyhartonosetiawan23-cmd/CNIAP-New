@@ -1,8 +1,10 @@
 "use client";
 
-import { GlassCard } from "@/components/ui/GlassCard";
+import { Card } from "@/components/ui/Card";
 import { Tabs, TabPanel } from "@/components/ui/Tabs";
-import { InfoTooltip } from "@/components/ui/tooltip";
+import { InfoTooltip } from "@/components/ui/Tooltip";
+import { PageContainer } from "@/components/ui/PageContainer";
+import { PageHeader } from "@/components/layout/PageHeader";
 import { useAuth } from "@/context/AuthContext";
 import { authApi } from "@/services/authApi";
 import type { Session } from "@/services/authApi";
@@ -145,23 +147,15 @@ export default function ProfilePage() {
     if (!user) return null;
 
     return (
-        <div className="space-y-6">
-            <div className="flex items-center justify-between">
-                <div>
-                    <h1 className="text-3xl font-bold bg-linear-to-r from-primary-400 to-primary-200 bg-clip-text text-transparent flex items-center gap-3">
-                        <User className="w-8 h-8 text-primary-400" />
-                        My Profile
-                        <InfoTooltip
-                            title="Profile & Security"
-                            content="View your account details, change password, and manage active sessions."
-                            detail="Passwords use Argon2id hashing with OWASP-recommended settings"
-                        />
-                    </h1>
-                    <p className="text-slate-400 mt-1">Manage your account settings and security</p>
-                </div>
-            </div>
+        <PageContainer>
+            <PageHeader
+                title="My Profile"
+                subtitle="Manage your account settings and security preferences"
+                icon={User}
+                breadcrumbs={[{ label: 'Profile' }]}
+            />
 
-            <GlassCard className="p-6">
+            <Card className="p-6">
                 <div className="flex flex-col md:flex-row gap-6 items-start">
                     <div className="w-24 h-24 rounded-full bg-primary-500/20 flex items-center justify-center text-primary-300 text-4xl font-bold border border-primary-500/30">
                         {user.username.charAt(0).toUpperCase()}
@@ -181,7 +175,7 @@ export default function ProfilePage() {
                         </div>
                     </div>
                 </div>
-            </GlassCard>
+            </Card>
 
             {/* Define Tabs Config */}
             <Tabs
@@ -194,10 +188,10 @@ export default function ProfilePage() {
                 onChange={setActiveTab}
             />
 
-            <GlassCard className="mt-6">
+            <Card className="mt-6">
                 <TabPanel value="overview" activeTab={activeTab}>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6 p-6">
-                        <GlassCard className="p-6">
+                        <Card className="p-6">
                             <div className="flex items-center gap-3 mb-4">
                                 <div className="p-2 rounded-lg bg-emerald-500/10 text-emerald-400">
                                     <User size={20} />
@@ -224,14 +218,14 @@ export default function ProfilePage() {
                                     <span className="text-slate-200 font-mono text-sm">{user.public_id}</span>
                                 </div>
                             </div>
-                        </GlassCard>
+                        </Card>
                         {/* Future Stats or Activity could go here */}
                     </div>
                 </TabPanel>
 
                 <TabPanel value="security" activeTab={activeTab}>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6 p-6">
-                        <GlassCard className="p-6">
+                        <Card className="p-6">
                             <div className="flex items-center gap-3 mb-4">
                                 <div className="p-2 rounded-lg bg-amber-500/10 text-amber-400">
                                     <Key size={20} />
@@ -300,9 +294,9 @@ export default function ProfilePage() {
                                     </button>
                                 </div>
                             </form>
-                        </GlassCard>
+                        </Card>
 
-                        <GlassCard className="p-6">
+                        <Card className="p-6">
                             <div className="flex items-center gap-3 mb-4">
                                 <div className="p-2 rounded-lg bg-blue-500/10 text-blue-400">
                                     <Shield size={20} />
@@ -424,7 +418,7 @@ export default function ProfilePage() {
                                     )}
                                 </div>
                             )}
-                        </GlassCard>
+                        </Card>
                     </div>
                 </TabPanel>
 
@@ -475,7 +469,7 @@ export default function ProfilePage() {
                         )}
                     </div>
                 </TabPanel>
-            </GlassCard>
-        </div>
+            </Card>
+        </PageContainer>
     );
 }

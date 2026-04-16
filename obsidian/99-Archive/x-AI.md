@@ -4,7 +4,7 @@
 
 > **Version:** 3.0 (Updated: 2025-12-11)
 > **Status:** Active Development
-> **Goal:** Transform Campus NMS into comprehensive Campus Network Intelligence & Access Platform - equivalent to SolarWinds NPM + RadiusDesk++ + daloRADIUS + IPAM for campus environment.
+> **Goal:** Transform CNIAP Enterprise into comprehensive Campus Network Intelligence & Access Platform - equivalent to SolarWinds NPM + RadiusDesk++ + daloRADIUS + IPAM for campus environment.
 
 ---
 
@@ -716,13 +716,13 @@ open http://localhost:8000/docs
 
 ```bash
 # Start dev server
-cd frontend && npm run dev
+cd frontend && pnpm dev
 
 # Build for production
-npm run build
+pnpm run build
 
 # Lint & format
-npm run lint
+pnpm run lint
 ```
 
 ### G.4. Quick Health Check

@@ -4,11 +4,13 @@ import { format } from "date-fns";
 import { motion } from "framer-motion";
 import { AlertTriangle, Calendar, Monitor, Play, Plus, Shield, Square, Zap } from "lucide-react";
 import { useEffect, useState } from "react";
-
 import academicApi, { type AcademicYear, type Semester, type ExamSchedule } from "@/services/academicApi";
+import { PageContainer } from "@/components/ui/PageContainer";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { CalendarPolicyView } from "@/components/features/academic/CalendarPolicyView";
 
 export default function AcademicPage() {
-    const [activeTab, setActiveTab] = useState<"exams" | "semesters" | "years">("exams");
+    const [activeTab, setActiveTab] = useState<"calendar" | "exams" | "semesters" | "years">("calendar");
 
     // Data State
     const [years, setYears] = useState<AcademicYear[]>([]);
@@ -30,7 +32,7 @@ export default function AcademicPage() {
                 } else if (activeTab === "semesters") {
                     const data = await academicApi.getSemesters();
                     setSemesters(data);
-                } else if (activeTab === "exams") {
+                } else if (activeTab === "exams" || activeTab === "calendar") {
                     const data = await academicApi.getExams();
                     setExams(data);
                 }
@@ -65,37 +67,29 @@ export default function AcademicPage() {
 
 
     return (
-        <div className="space-y-6">
-            <div className="flex flex-col md:flex-row gap-4 justify-between items-start md:items-center">
-                <div>
-                    <h1 className="text-2xl font-bold tracking-tight" style={{ color: "var(--color-foreground)" }}>
-                        Academic Management
-                    </h1>
-                    <p className="text-sm font-medium mt-1" style={{ color: "var(--color-foreground-muted)" }}>
-                        Manage academic years, semesters, and exam schedules (bandwidth boosting &amp; policy enforcement).
-                    </p>
-                </div>
-
-                <div className="flex gap-2">
+        <PageContainer>
+            <PageHeader
+                title="Academic Management"
+                subtitle="Manage academic years, semesters, and exam schedules (bandwidth boosting & policy enforcement)."
+                icon={Calendar}
+                breadcrumbs={[{ label: "Academic" }]}
+                actions={
                     <button
                         className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all hover:scale-105 active:scale-95 shadow-lg shadow-primary/20"
-                        style={{
-                            background: "var(--gradient-primary)",
-                            color: "white",
-                        }}
+                        style={{ background: "var(--gradient-primary)", color: "white" }}
                     >
                         <Plus className="w-4 h-4" />
                         Create New
                     </button>
-                </div>
-            </div>
+                }
+            />
 
             {/* Tabs */}
             <div className="flex gap-1 p-1 rounded-xl w-fit" style={{ background: "var(--color-background-secondary)", border: "1px solid var(--color-border)" }}>
-                {["exams", "semesters", "years"].map((tab) => (
+                {["calendar", "exams", "semesters", "years"].map((tab) => (
                     <button
                         key={tab}
-                        onClick={() => setActiveTab(tab as "exams" | "semesters" | "years")}
+                        onClick={() => setActiveTab(tab as typeof activeTab)}
                         className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${activeTab === tab ? "shadow-md" : "hover:bg-white/5"
                             }`}
                         style={{
@@ -120,6 +114,14 @@ export default function AcademicPage() {
                     <div className="text-center py-20 opacity-50">Loading...</div>
                 ) : (
                     <>
+                        {activeTab === "calendar" && (
+                            <CalendarPolicyView 
+                                exams={exams} 
+                                onSelectExam={(_exam) => {
+                                    setActiveTab("exams");
+                                }}
+                            />
+                        )}
                         {activeTab === "exams" && (
                             <div className="grid gap-4">
                                 {exams.length === 0 && <div className="p-8 text-center opacity-50">No exam schedules found.</div>}
@@ -232,6 +234,6 @@ export default function AcademicPage() {
                     </>
                 )}
             </motion.div>
-        </div>
+        </PageContainer>
     );
 }

@@ -146,7 +146,10 @@ async def test_feature_service_flow(db_session: AsyncSession):
         if feat.is_core:
             # Try disable core
             success, msg = await feature_service.toggle(
-                db_session, feat.name, False, "admin"
+                db_session,
+                feat.name,
+                False,
+                "admin",
             )
             assert not success
             assert "Core feature" in msg
@@ -154,7 +157,10 @@ async def test_feature_service_flow(db_session: AsyncSession):
             # Toggle normal
             new_state = not feat.is_enabled
             success, msg = await feature_service.toggle(
-                db_session, feat.name, new_state, "admin"
+                db_session,
+                feat.name,
+                new_state,
+                "admin",
             )
             assert success
             assert await feature_service.is_enabled(db_session, feat.name) == new_state

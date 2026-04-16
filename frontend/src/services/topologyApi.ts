@@ -1,11 +1,13 @@
 /**
  * Topology API Service
- * 
+ *
  * Provides access to sites, rooms, devices, and network graph visualization.
  * [SECURE SDLC] standard: Typed responses, Error handling.
+ *
+ * Types aligned with backend: app/domains/topology/schemas/visual.py
  */
 
-import { apiFetch } from "@/utils/api";
+import { apiFetch } from "@/lib/api-client";
 
 export interface Site {
     id: number;
@@ -14,30 +16,52 @@ export interface Site {
     category: string;
     status: string;
     description?: string;
+    contact_name?: string;
+    contact_phone?: string;
+    address?: string;
     latitude?: number;
     longitude?: number;
+    tags?: string[];
+    comment?: string;
+    extra_data?: Record<string, unknown>;
     created_at: string;
+    updated_at?: string;
+    created_by?: string;
+    updated_by?: string;
 }
+
+/**
+ * Node types from backend: site, room, rack, device, endpoint
+ * Backend schema: app/domains/topology/schemas/visual.py → NodeType
+ */
+export type TopologyNodeType = 'site' | 'room' | 'rack' | 'device' | 'endpoint';
+
+/**
+ * Edge types from backend: contains (hierarchy), connected (link)
+ * Backend schema: app/domains/topology/schemas/visual.py → EdgeType
+ */
+export type TopologyEdgeType = 'contains' | 'connected';
 
 export interface TopologyNode {
     id: string;
+    type: TopologyNodeType;
     label: string;
-    type: 'router' | 'switch' | 'ap' | 'server' | 'firewall';
-    status: 'online' | 'offline' | 'warning';
-    ip?: string;
-    site_id?: number;
+    data: Record<string, unknown>;
+    parent_id?: string;
 }
 
-export interface TopologyLink {
+export interface TopologyEdge {
+    id: string;
     source: string;
     target: string;
-    type: 'fiber' | 'copper' | 'wireless';
-    status: 'active' | 'down';
+    type: TopologyEdgeType;
+    label?: string;
 }
 
 export interface TopologyGraph {
     nodes: TopologyNode[];
-    links: TopologyLink[];
+    edges: TopologyEdge[];
+    meta?: Record<string, unknown>;
 }
 
 export const topologyService = {

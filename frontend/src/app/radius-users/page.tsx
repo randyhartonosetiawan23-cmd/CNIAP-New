@@ -16,16 +16,17 @@
  */
 
 import { DataTable } from '@/components/ui/DataTable';
-import { GlassButton } from '@/components/ui/GlassButton';
+import { Button } from '@/components/ui/Button';
+import { EnhancedButton } from '@/components/ui/EnhancedButton';
 import { MetricCard } from '@/components/ui/MetricCard';
 import { Modal } from '@/components/ui/Modal';
 import { PageContainer, PageHeader } from '@/components/ui/PageContainer';
-import { PremiumInput } from '@/components/ui/PremiumInput';
+import { Input } from '@/components/ui/Input';
 import { StatusBadge } from '@/components/ui/StatusBadge';
-import { Textarea } from '@/components/ui/textarea';
+import { Textarea } from '@/components/ui/Textarea';
 import { useToast } from '@/context/ToastContext';
 import type { RadiusUser, RadiusUserCreate, RadiusUserUpdate } from '@/types';
-import { apiFetch } from '@/utils/api';
+import { apiFetch } from '@/lib/api-client';
 import { Activity, ChevronRight, Download, History, Key, Plus, ShieldCheck, User, Users, X } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useRouter } from 'next/navigation';
@@ -197,12 +198,12 @@ export default function RadiusUsersPage() {
                     className="flex items-center gap-3 cursor-pointer group"
                     onClick={() => router.push(`/radius-users/${u.username}`)}
                 >
-                    <div className="w-9 h-9 rounded-full bg-linear-to-br from-primary/20 to-primary/10 flex items-center justify-center text-primary font-bold text-xs uppercase ring-1 ring-primary/20 group-hover:ring-primary/50 transition-all shadow-lg shadow-primary/5">
+                    <div className="w-9 h-9 rounded-full bg-primary/20 flex items-center justify-center text-primary font-bold text-xs uppercase ring-1 ring-primary/20 group-hover:ring-primary/50 transition-all shadow-lg shadow-primary/5">
                         {u.username.substring(0, 2)}
                     </div>
                     <div className="flex-1">
                         <p className="font-medium text-foreground group-hover:text-primary transition-colors">{u.username}</p>
-                        <p className="text-[10px] text-foreground-muted uppercase tracking-wider">Cleartext-Auth</p>
+                        <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Cleartext-Auth</p>
                     </div>
                     <ChevronRight className="w-4 h-4 text-muted-foreground opacity-0 -translate-x-2 group-hover:translate-x-0 group-hover:opacity-100 transition-all duration-300" />
                 </div>
@@ -213,8 +214,8 @@ export default function RadiusUsersPage() {
             cell: (u: RadiusUser) => (
                 <div className="flex flex-wrap gap-1.5">
                     {u.groups.length > 0 ? u.groups.map(g => (
-                        <StatusBadge key={g} status="info" label={g} size="sm" className="bg-blue-500/10 text-blue-400 border-blue-500/20" />
-                    )) : <span className="text-xs text-foreground-muted italic opacity-50">No Profile Assigned</span>}
+                        <StatusBadge key={g} status="info" label={g} size="sm" className="bg-info/10 text-info border-info/20" />
+                    )) : <span className="text-xs text-muted-foreground italic opacity-50">No Profile Assigned</span>}
                 </div>
             )
         },
@@ -225,7 +226,7 @@ export default function RadiusUsersPage() {
                     status={u.is_active === false ? 'destructive' : 'success'}
                     label={u.is_active === false ? 'Disabled' : 'Active'}
                     pulse={u.is_active !== false}
-                    className={u.is_active !== false ? "shadow-[0_0_10px_-3px_rgba(16,185,129,0.4)]" : ""}
+                    className={u.is_active !== false ? "shadow-[0_0_10px_-3px_rgba(var(--color-success),0.4)]" : ""}
                 />
             )
         },
@@ -238,9 +239,9 @@ export default function RadiusUsersPage() {
             header: 'Actions',
             cell: (u: RadiusUser) => (
                 <div className="flex gap-2 justify-end">
-                    <GlassButton size="sm" variant="ghost" onClick={() => openUsageStats(u.username)} title="View Usage">
+                    <Button size="sm" variant="ghost" onClick={() => openUsageStats(u.username)} title="View Usage">
                         <Activity className="w-4 h-4 text-primary" />
-                    </GlassButton>
+                    </Button>
                 </div>
             )
         }
@@ -259,7 +260,7 @@ export default function RadiusUsersPage() {
                     description="Manage network authentication identities, PPPoE accounts, and Hotspot vouchers."
                     actions={
                         <div className="flex gap-2">
-                            <GlassButton
+                            <Button
                                 variant="outline"
                                 size="sm"
                                 onClick={async () => {
@@ -272,10 +273,10 @@ export default function RadiusUsersPage() {
                                 }}
                             >
                                 <Download className="w-4 h-4 mr-2" /> Export
-                            </GlassButton>
-                            <GlassButton variant="primary" size="sm" onClick={openCreate} className="shadow-lg shadow-primary/20">
+                            </Button>
+                            <EnhancedButton variant="default" size="sm" onClick={openCreate} className="shadow-lg shadow-primary/20">
                                 <Plus className="w-4 h-4 mr-2" /> Add User
-                            </GlassButton>
+                            </EnhancedButton>
                         </div>
                     }
                 />
@@ -285,21 +286,21 @@ export default function RadiusUsersPage() {
                     <MetricCard
                         title="Total Identities"
                         value={metrics.total.toString()}
-                        icon={<Users className="w-5 h-5 text-indigo-400" />}
+                        icon={<Users className="w-5 h-5 text-primary" />}
                         trend={{ value: 2.5, isPositive: true, label: "vs last week" }}
-                        className="bg-linear-to-br from-surface to-surface/50 border-white/5 hover:border-indigo-500/30 transition-all"
+                        className="hover:border-primary/30 transition-all"
                     />
                     <MetricCard
                         title="Active Accounts"
                         value={metrics.active.toString()}
-                        icon={<Activity className="w-5 h-5 text-emerald-400" />}
-                        className="bg-linear-to-br from-surface to-surface/50 border-white/5 hover:border-emerald-500/30 transition-all"
+                        icon={<Activity className="w-5 h-5 text-success" />}
+                        className="hover:border-success/30 transition-all"
                     />
                     <MetricCard
                         title="Policy Compliant"
                         value={`${Math.round((metrics.withGroups / metrics.total || 0) * 100)}%`}
-                        icon={<ShieldCheck className="w-5 h-5 text-amber-400" />}
-                        className="bg-linear-to-br from-surface to-surface/50 border-white/5 hover:border-amber-500/30 transition-all"
+                        icon={<ShieldCheck className="w-5 h-5 text-warning" />}
+                        className="hover:border-warning/30 transition-all"
                     />
                 </div>
 
@@ -326,43 +327,53 @@ export default function RadiusUsersPage() {
                 size="md"
             >
                 <form onSubmit={handleSubmit} className="space-y-6">
-                    <PremiumInput
-                        label="Username"
-                        required
-                        disabled={!!editingUser}
-                        value={formData.username}
-                        onChange={e => setFormData({ ...formData, username: e.target.value })}
-                        placeholder="john.doe"
-                        icon={<User className="w-4 h-4" />}
-                    />
+                    <div>
+                        <label className="block text-sm font-medium mb-1">Username <span className="text-red-500">*</span></label>
+                        <div className="relative">
+                            <Input
+                                required
+                                disabled={!!editingUser}
+                                value={formData.username}
+                                onChange={e => setFormData({ ...formData, username: e.target.value })}
+                                placeholder="john.doe"
+                                className="pl-9"
+                            />
+                            <User className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                        </div>
+                    </div>
 
-                    <PremiumInput
-                        label={editingUser ? 'Reset Password (Optional)' : 'Password'}
-                        type="text"
-                        required={!editingUser}
-                        value={formData.password}
-                        onChange={e => setFormData({ ...formData, password: e.target.value })}
-                        placeholder={editingUser ? "Unchanged" : "SecurePassword123!"}
-                        icon={<Key className="w-4 h-4" />}
-                    />
+                    <div>
+                        <label className="block text-sm font-medium mb-1">{editingUser ? 'Reset Password (Optional)' : 'Password'} {!editingUser && <span className="text-red-500">*</span>}</label>
+                        <div className="relative">
+                            <Input
+                                type="text"
+                                required={!editingUser}
+                                value={formData.password}
+                                onChange={e => setFormData({ ...formData, password: e.target.value })}
+                                placeholder={editingUser ? "Unchanged" : "SecurePassword123!"}
+                                className="pl-9"
+                            />
+                            <Key className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                        </div>
+                    </div>
 
                     <div className="space-y-2">
                         <label className="text-xs font-semibold text-foreground-muted uppercase tracking-wider block">
                             Assign Groups
                         </label>
                         <div className="flex gap-2">
-                            <PremiumInput
+                            <Input
                                 value={newGroup}
                                 onChange={e => setNewGroup(e.target.value)}
                                 placeholder="e.g. 50Mbps-Profile"
                                 onKeyDown={e => e.key === 'Enter' && (e.preventDefault(), addGroup())}
                                 className="flex-1"
                             />
-                            <GlassButton type="button" variant="secondary" onClick={addGroup} size="icon">
+                            <Button type="button" variant="secondary" onClick={addGroup} size="icon">
                                 <Plus className="w-4 h-4" />
-                            </GlassButton>
+                            </Button>
                         </div>
-                        <div className="flex flex-wrap gap-2 min-h-12 p-3 rounded-lg bg-black/20 border border-white/5">
+                        <div className="flex flex-wrap gap-2 min-h-12 p-3 rounded-lg bg-surface-highlight border border-border">
                             {formData.groups.map(g => (
                                 <div key={g} className="flex items-center gap-1 pl-3 pr-1 py-1 rounded-full bg-primary/10 text-primary text-xs font-medium border border-primary/20 animate-in zoom-in duration-200">
                                     {g}
@@ -391,12 +402,12 @@ export default function RadiusUsersPage() {
                     />
 
                     <div className="flex justify-end gap-3 pt-4 border-t border-white/5">
-                        <GlassButton type="button" variant="ghost" onClick={() => setIsModalOpen(false)}>
+                        <Button type="button" variant="ghost" onClick={() => setIsModalOpen(false)}>
                             Cancel
-                        </GlassButton>
-                        <GlassButton type="submit" variant="primary" isLoading={loading && isModalOpen}>
+                        </Button>
+                        <EnhancedButton type="submit" variant="default" isLoading={loading && isModalOpen}>
                             {editingUser ? 'Save Changes' : 'Create Identity'}
-                        </GlassButton>
+                        </EnhancedButton>
                     </div>
                 </form>
             </Modal>
@@ -468,9 +479,9 @@ export default function RadiusUsersPage() {
                         </div>
                     )}
                     <div className="flex justify-end pt-2 border-t border-white/5">
-                        <GlassButton variant="ghost" onClick={() => setIsUsageModalOpen(false)}>
+                        <Button variant="ghost" onClick={() => setIsUsageModalOpen(false)}>
                             Close
-                        </GlassButton>
+                        </Button>
                     </div>
                 </div>
             </Modal >

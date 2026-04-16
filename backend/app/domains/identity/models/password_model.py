@@ -1,15 +1,15 @@
+# [CRITICAL] Do NOT use '' here.
 """
-Password Security Models - Campus NMS vNext
+Password Security Models - CNIAP Enterprise v2.3.0
 Standard: OWASP ASVS V2.1 (Password Security)
 Feature: Password history & policy enforcement
 """
 
-# [CRITICAL] Do NOT use 'from __future__ import annotations' here.
 # Use explicit typing.Optional, typing.List, typing.Dict for compatibility.
 
 from datetime import UTC, datetime
 
-from sqlalchemy import Column, DateTime, Index, text
+from sqlalchemy import Column, DateTime, ForeignKey, Index, Integer, text
 from sqlmodel import Field, SQLModel
 
 
@@ -81,7 +81,9 @@ class PasswordHistory(SQLModel, table=True):
 
     # Optional: IP address where password was changed
     changed_from_ip: str | None = Field(
-        default=None, max_length=45, description="IP address of password change request"
+        default=None,
+        max_length=45,
+        description="IP address of password change request",
     )
 
     def __repr__(self) -> str:
@@ -122,7 +124,14 @@ class PasswordResetToken(SQLModel, table=True):
 
     id: int | None = Field(default=None, primary_key=True)
 
-    user_id: int = Field(foreign_key="admin_users.id", nullable=False, index=True)
+    user_id: int = Field(
+        sa_column=Column(
+            Integer,
+            ForeignKey("admin_users.id", ondelete="CASCADE"),
+            nullable=False,
+            index=True,
+        ),
+    )
 
     # Cryptographically random token (e.g., secrets.token_urlsafe(32))
     token: str = Field(
@@ -137,7 +146,9 @@ class PasswordResetToken(SQLModel, table=True):
     created_at: datetime = Field(
         default_factory=utcnow,
         sa_column=Column(
-            DateTime(timezone=True), server_default=text("now()"), nullable=False
+            DateTime(timezone=True),
+            server_default=text("now()"),
+            nullable=False,
         ),
     )
     expires_at: datetime = Field(
@@ -148,7 +159,8 @@ class PasswordResetToken(SQLModel, table=True):
     # Single use flag
     used: bool = Field(default=False, description="True after token is consumed")
     used_at: datetime | None = Field(
-        default=None, sa_column=Column(DateTime(timezone=True), nullable=True)
+        default=None,
+        sa_column=Column(DateTime(timezone=True), nullable=True),
     )
 
     # Request context (for audit)

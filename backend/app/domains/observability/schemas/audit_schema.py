@@ -1,14 +1,13 @@
+from datetime import datetime
 """
-[SECURITY] Audit & Security Log Schemas - Campus NMS vNext
+[SECURITY] Audit & Security Log Schemas - CNIAP Enterprise v2.3.0
 [OWASP ASVS V7.1] Security Logging Requirements
 [ZERO-TRUST] Comprehensive audit trail for compliance
 """
 
-from __future__ import annotations
 
-from datetime import datetime
-from enum import Enum
-from typing import Any
+from enum import StrEnum
+from typing import TYPE_CHECKING, Any
 
 from pydantic import (
     BaseModel,
@@ -17,12 +16,13 @@ from pydantic import (
     field_validator,
 )
 
+
 # ==============================================================================
 # ENUMS
 # ==============================================================================
 
 
-class AuditSeverity(str, Enum):
+class AuditSeverity(StrEnum):
     """[AUDIT] Tingkat keparahan log."""
 
     DEBUG = "debug"
@@ -32,7 +32,7 @@ class AuditSeverity(str, Enum):
     CRITICAL = "critical"
 
 
-class IPAccessAction(str, Enum):
+class IPAccessAction(StrEnum):
     """[ZERO-TRUST] Jenis aksi IP access control."""
 
     ALLOW = "allow"
@@ -216,8 +216,6 @@ class IPAccessRuleBase(BaseModel):
 
 class IPAccessRuleCreate(IPAccessRuleBase):
     """[ZERO-TRUST] Payload pembuatan rule IP access."""
-
-    pass
 
 
 class IPAccessRuleUpdate(BaseModel):

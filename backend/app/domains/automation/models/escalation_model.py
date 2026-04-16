@@ -1,3 +1,4 @@
+# NOTE: strictly no '' for SQLModel compatibility
 """
 Alert Escalation Rules Model.
 
@@ -5,26 +6,21 @@ Defines escalation tiers for monitoring alerts.
 When alert remains unacknowledged, escalate to next tier.
 """
 
-# NOTE: strictly no 'from __future__ import annotations' for SQLModel compatibility
 
 from datetime import UTC, datetime
-from enum import Enum
-from typing import TYPE_CHECKING
+from enum import StrEnum
 
 from sqlalchemy import Column, DateTime, text
 from sqlalchemy import String as SaString
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlmodel import Field, SQLModel
 
-if TYPE_CHECKING:
-    pass
-
 
 def utcnow() -> datetime:
     return datetime.now(UTC)
 
 
-class EscalationLevel(str, Enum):
+class EscalationLevel(StrEnum):
     """Escalation priority levels."""
 
     L1 = "l1"  # First response - e.g., NOC team

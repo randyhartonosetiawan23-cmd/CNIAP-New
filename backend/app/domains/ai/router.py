@@ -14,10 +14,11 @@ Provides:
 from datetime import UTC, datetime
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from structlog import get_logger
 
 from app.api import deps
+from app.core.rate_limit import get_rate_limit_dependencies
 from app.domains.ai.schemas import AIInsight, ForecastMetric, SecurityEarlyWarning
 from app.domains.ai.services.anomaly_service import ai_anomaly_service
 from app.domains.ai.services.forecasting_service import forecasting_service
@@ -106,7 +107,7 @@ async def get_full_analysis() -> dict[str, Any]:
     "/security/early-warning",
     dependencies=[Depends(deps.PermissionChecker(Permission.SECURITY_READ))],
 )
-async def get_security_warnings() -> SecurityEarlyWarning:
+async def get_security_warnings(session: deps.SessionDep) -> SecurityEarlyWarning:
     """
     Get AI-detected early warnings:
     - Port scans
@@ -115,7 +116,7 @@ async def get_security_warnings() -> SecurityEarlyWarning:
     - New devices
     """
     try:
-        return await ai_anomaly_service.analyze_security_posture()
+        return await ai_anomaly_service.analyze_security_posture(session=session)
     except Exception:
         # [SECURITY] Return empty warning instead of 500 error
         return SecurityEarlyWarning(anomalies=[], risk_score=0, active_threats=0)
@@ -145,20 +146,24 @@ async def get_growth_forecast() -> list[ForecastMetric]:
 @router.get(
     "/security-posture",
     dependencies=[Depends(deps.PermissionChecker(Permission.SECURITY_READ))],
-    include_in_schema=False,  # Hide from OpenAPI (use /security/early-warning)
+    summary="Security Posture (Widget Alias)",
+    description="Alias of `/ai/security/early-warning` — returns security posture data in the shape expected by the SecurityPostureWidget frontend component.",
+    tags=["AI & Automation"],
 )
-async def get_security_posture_alias() -> SecurityEarlyWarning:
-    """[ALIAS] Frontend compatibility for /ai/security-posture."""
-    return await get_security_warnings()
+async def get_security_posture_alias(session: deps.SessionDep) -> SecurityEarlyWarning:
+    """Widget-compatible alias for AI security posture. Delegates to /ai/security/early-warning."""
+    return await get_security_warnings(session)
 
 
 @router.get(
     "/forecasts",
     dependencies=[Depends(deps.PermissionChecker(Permission.REPORT_READ))],
-    include_in_schema=False,  # Hide from OpenAPI (use /forecast/growth)
+    summary="Forecasts (Widget Alias)",
+    description="Alias of `/ai/forecast/growth` — returns list of ForecastMetric in the shape expected by the AiForecaster frontend component.",
+    tags=["AI & Automation"],
 )
 async def get_forecasts_alias() -> list[ForecastMetric]:
-    """[ALIAS] Frontend compatibility for /ai/forecasts."""
+    """Widget-compatible alias for AI growth forecasts. Delegates to /ai/forecast/growth."""
     return await get_growth_forecast()
 
 
@@ -166,7 +171,7 @@ async def get_forecasts_alias() -> list[ForecastMetric]:
     "/insights",
     dependencies=[Depends(deps.PermissionChecker(Permission.REPORT_READ))],
 )
-async def get_ai_insights() -> list[AIInsight]:
+async def get_ai_insights(session: deps.SessionDep) -> list[AIInsight]:
     """
     Get AI-generated insights combining anomalies and forecasts.
 
@@ -175,11 +180,15 @@ async def get_ai_insights() -> list[AIInsight]:
     - Capacity predictions with recommendations
     - Performance optimization suggestions
     """
+    from app.domains.ai.ml.networks import ONNX_AVAILABLE
+
+    engine_type = "onnx" if ONNX_AVAILABLE else "torch"
+
     try:
         insights: list[AIInsight] = []
 
         # 1. Analyze security anomalies
-        security = await ai_anomaly_service.analyze_security_posture()
+        security = await ai_anomaly_service.analyze_security_posture(session=session)
         if security.risk_score > 50:
             insights.extend(
                 [
@@ -190,9 +199,10 @@ async def get_ai_insights() -> list[AIInsight]:
                         description=anomaly.description,
                         confidence=anomaly.confidence_score,
                         timestamp=anomaly.timestamp.isoformat(),
+                        engine=engine_type,
                     )
                     for anomaly in security.anomalies[:5]
-                ]
+                ],
             )
 
         # 2. Get forecasts and generate recommendations
@@ -212,11 +222,12 @@ async def get_ai_insights() -> list[AIInsight]:
                     ),
                     confidence=0.85,
                     timestamp=datetime.now(UTC).isoformat(),
+                    engine=engine_type,
                 )
                 for forecast in forecasts
                 if forecast.is_growth
                 and forecast.trend_percentage > GROWTH_THRESHOLD_PERCENT
-            ]
+            ],
         )
 
         # 3. Add general recommendations based on risk score
@@ -229,7 +240,8 @@ async def get_ai_insights() -> list[AIInsight]:
                     description=f"Risk score is {security.risk_score}/100. Review active threats and consider additional monitoring.",
                     confidence=0.9,
                     timestamp=datetime.now(UTC).isoformat(),
-                )
+                    engine="heuristic",
+                ),
             )
 
         return insights
@@ -250,16 +262,20 @@ async def get_ai_insights() -> list[AIInsight]:
 )
 async def get_recommendations(
     category: Annotated[
-        RecommendationCategory | None, Query(description="Filter by category")
+        RecommendationCategory | None,
+        Query(description="Filter by category"),
     ] = None,
     priority: Annotated[
-        RecommendationPriority | None, Query(description="Filter by priority")
+        RecommendationPriority | None,
+        Query(description="Filter by priority"),
     ] = None,
     status: Annotated[
-        RecommendationStatus | None, Query(description="Filter by status")
+        RecommendationStatus | None,
+        Query(description="Filter by status"),
     ] = None,
     limit: Annotated[
-        int, Query(ge=1, le=100, description="Maximum number of results")
+        int,
+        Query(ge=1, le=100, description="Maximum number of results"),
     ] = 20,
 ) -> list[dict[str, Any]]:
     """
@@ -288,7 +304,7 @@ async def get_recommendations(
     "/recommendations/generate",
     dependencies=[Depends(deps.PermissionChecker(Permission.SECURITY_READ))],
 )
-async def generate_recommendations() -> dict[str, Any]:
+async def generate_recommendations(session: deps.SessionDep) -> dict[str, Any]:
     """
     Manually trigger recommendation generation.
 
@@ -299,7 +315,7 @@ async def generate_recommendations() -> dict[str, Any]:
         # Build context from current state
         from app.domains.ai.services.recommendation_engine import RecommendationContext
 
-        security = await ai_anomaly_service.analyze_security_posture()
+        security = await ai_anomaly_service.analyze_security_posture(session=session)
         forecasts = await forecasting_service.get_growth_forecast()
 
         # Try to get correlation data
@@ -348,6 +364,7 @@ async def generate_recommendations() -> dict[str, Any]:
 async def update_recommendation_status(
     recommendation_id: str,
     status: RecommendationStatus,
+    current_user: deps.CurrentUserDep,
 ) -> dict[str, Any]:
     """
     Update the status of a recommendation.
@@ -359,17 +376,24 @@ async def update_recommendation_status(
     """
     try:
         # [AUTH] User extracted from JWT token via dependency injection
-        # current_user available via deps.CurrentUserDep if needed
-        # For audit trail, we use "api_user" placeholder (actual user logged in middleware)
+        # Actual user logged via JWT dependency for audit trailing
         updated = await recommendation_engine.update_status(
-            recommendation_id, status, by_user="api_user"
+            recommendation_id,
+            status,
+            by_user=current_user.username,
         )
         if updated:
             return {"success": True, "id": recommendation_id, "status": status.value}
-        return {"success": False, "error": "Recommendation not found"}
+        raise HTTPException(
+            status_code=404, detail=f"Recommendation {recommendation_id} not found",
+        )
+    except HTTPException:
+        raise
     except Exception as e:
         logger.exception("ai.recommendations.update.failed", error=str(e))
-        return {"success": False, "error": str(e)}
+        raise HTTPException(
+            status_code=500, detail="Failed to update recommendation status",
+        )
 
 
 @router.get(
@@ -457,7 +481,470 @@ async def get_performance_stats() -> dict[str, Any]:
             },
         }
     except ImportError:
-        return {"error": "Performance module not available"}
+        raise HTTPException(
+            status_code=503, detail="Performance monitoring module not available",
+        )
     except Exception as e:
         logger.exception("ai.performance.stats.failed", error=str(e))
-        return {"error": str(e)}
+        raise HTTPException(
+            status_code=500, detail="Failed to retrieve performance stats",
+        )
+
+
+# ==============================================================================
+# Anomaly History Endpoints
+# ==============================================================================
+
+
+@router.get(
+    "/anomalies/history",
+    dependencies=[
+        Depends(deps.PermissionChecker(Permission.SECURITY_READ)),
+        *get_rate_limit_dependencies("global"),
+    ],
+)
+async def get_anomaly_history(
+    session: deps.SessionDep,
+    hours: Annotated[
+        int,
+        Query(ge=1, le=168, description="Look-back window in hours (max 7 days)"),
+    ] = 24,
+    severity: Annotated[
+        str | None,
+        Query(description="Filter by severity: low, medium, high, critical"),
+    ] = None,
+    limit: Annotated[
+        int,
+        Query(ge=1, le=200, description="Maximum number of events"),
+    ] = 50,
+) -> dict[str, Any]:
+    """
+    Get historical anomaly events persisted by the RabbitMQ consumer.
+
+    Events are enriched by the ForensicIntelligenceEngine with:
+    - Narrative explanations
+    - Contextual severity scores
+    - Recommended actions
+
+    Use `hours` to control the look-back window (1–168 hours).
+    """
+    try:
+        from datetime import timedelta
+
+        from sqlmodel import select
+
+        from app.domains.ai.models.ai_core_models import AnomalyEvent as AnomalyEventDB
+        from app.domains.ai.schemas import AnomalySeverity
+
+        cutoff = datetime.now(UTC) - timedelta(hours=hours)
+        query = select(AnomalyEventDB).where(AnomalyEventDB.timestamp >= cutoff)
+        if severity:
+            try:
+                sev = AnomalySeverity(severity.lower())
+                query = query.where(AnomalyEventDB.severity == sev)
+            except ValueError:
+                pass  # Invalid severity string — ignore filter
+
+        query = query.order_by(AnomalyEventDB.timestamp.desc()).limit(limit)
+        result = await session.execute(query)
+        events = result.scalars().all()
+
+        return {
+            "total": len(events),
+            "hours": hours,
+            "events": [
+                {
+                    "id": str(e.id),
+                    "timestamp": e.timestamp.isoformat(),
+                    "type": e.type,
+                    "severity": e.severity.value if e.severity else "unknown",
+                    "description": e.description,
+                    "affected_entity": e.affected_entity,
+                    "confidence_score": e.confidence_score,
+                    "action_taken": e.action_taken,
+                    "is_resolved": e.is_resolved,
+                    "source": e.source,
+                    "narrative_report": e.narrative_report,
+                }
+                for e in events
+            ],
+        }
+    except Exception as e:
+        logger.exception("ai.anomaly_history.failed", error=str(e))
+        return {"total": 0, "hours": hours, "events": []}
+
+
+@router.patch(
+    "/anomalies/{anomaly_id}/resolve",
+    dependencies=[
+        Depends(deps.PermissionChecker(Permission.SECURITY_WRITE)),
+        *get_rate_limit_dependencies("write"),
+    ],
+)
+async def resolve_anomaly(
+    anomaly_id: str,
+    session: deps.SessionDep,
+    current_user: deps.CurrentUserDep,
+) -> dict[str, Any]:
+    """
+    Mark a persisted anomaly as resolved.
+
+    Resolved anomalies are excluded from active_threats count
+    and future action_required calculations.
+    """
+    try:
+        import uuid
+
+        from sqlmodel import select
+
+        from app.domains.ai.models.ai_core_models import AnomalyEvent as AnomalyEventDB
+
+        query = select(AnomalyEventDB).where(
+            AnomalyEventDB.id == uuid.UUID(anomaly_id),
+        )
+        result = await session.execute(query)
+        event = result.scalar_one_or_none()
+
+        if not event:
+            raise HTTPException(
+                status_code=404, detail=f"Anomaly {anomaly_id} not found",
+            )
+
+        event.is_resolved = True
+        event.action_taken = f"resolved_by:{current_user.username}"
+        session.add(event)
+        await session.commit()
+
+        logger.info(
+            "anomaly.resolved",
+            id=anomaly_id,
+            by_user=current_user.username,
+        )
+        return {"success": True, "id": anomaly_id, "resolved_by": current_user.username}
+
+    except HTTPException:
+        raise
+    except ValueError:
+        raise HTTPException(
+            status_code=422, detail="Invalid anomaly ID format — must be a valid UUID",
+        )
+    except Exception as e:
+        logger.exception("ai.anomaly_resolve.failed", error=str(e))
+        raise HTTPException(status_code=500, detail="Failed to resolve anomaly")
+
+
+# ==============================================================================
+# ML Model Management Endpoints
+# ==============================================================================
+
+
+@router.get(
+    "/models/status",
+    dependencies=[
+        Depends(deps.PermissionChecker(Permission.SYSTEM_READ)),
+        *get_rate_limit_dependencies("global"),
+    ],
+)
+async def get_model_status() -> dict[str, Any]:
+    """
+    Get status of ML models (IsolationForest, LOF, LSTM, Autoencoder).
+
+    Returns:
+    - Whether persistent models are trained and available
+    - Model version and loading metadata per model type
+    - Tier 1 (stateless fallback) vs Tier 2/3 (persistent models) status
+    """
+    try:
+        from app.domains.ai.ml.inference_service import ml_inference_service
+
+        status = ml_inference_service.get_status()
+        return {
+            "tier1_active": True,  # IsolationForest fallback always available
+            "tier2_active": ml_inference_service.has_persistent_models,
+            "persistent_models_available": ml_inference_service.has_persistent_models,
+            **status,
+        }
+    except Exception as e:
+        logger.exception("ai.model_status.failed", error=str(e))
+        return {
+            "tier1_active": True,
+            "tier2_active": False,
+            "persistent_models_available": False,
+            "error": str(e),
+        }
+
+
+@router.post(
+    "/models/train",
+    dependencies=[
+        Depends(deps.PermissionChecker(Permission.SYSTEM_MAINTENANCE)),
+        *get_rate_limit_dependencies("strict"),
+    ],
+)
+async def trigger_model_training() -> dict[str, Any]:
+    """
+    Trigger ML model retraining pipeline.
+
+    Training phases:
+    1. Tier 2: IsolationForest + LOF (from recent sessions)
+    2. Tier 3: LSTM Traffic Forecasting (from flow data)
+    3. Tier 3: LSTM Anomaly Autoencoder (from anomaly patterns)
+
+    This is an async background operation — response is immediate.
+    Check `/ai/models/status` for training completion.
+    """
+    try:
+        import asyncio
+
+        from app.domains.ai.ml.training_service import ml_training_service
+
+        if ml_training_service.is_training:
+            return {
+                "success": False,
+                "status": "already_running",
+                "message": "Training pipeline is already in progress.",
+            }
+
+        # Fire-and-forget background training
+        async def _train() -> None:
+            try:
+                await ml_training_service.run_full_training_pipeline(max_hours=2)
+                logger.info("ai.model_training.completed")
+            except Exception as train_err:
+                logger.exception("ai.model_training.failed", error=str(train_err))
+
+        task = asyncio.create_task(_train())
+        task.add_done_callback(lambda t: t.exception() if not t.cancelled() else None)
+
+        return {
+            "success": True,
+            "status": "training_started",
+            "message": "Model training initiated in background. Check /ai/models/status for updates.",
+        }
+    except Exception as e:
+        logger.exception("ai.model_train.failed", error=str(e))
+        raise HTTPException(status_code=500, detail="Failed to initiate model training")
+
+
+# ==============================================================================
+# AI Reasoning Engine Endpoints
+# ==============================================================================
+
+
+@router.post(
+    "/reasoning/analyze",
+    dependencies=[
+        Depends(deps.PermissionChecker(Permission.SECURITY_READ)),
+        *get_rate_limit_dependencies("write"),
+    ],
+)
+async def run_reasoning_analysis(
+    signals: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """
+    Run the hybrid Reasoning Engine on a set of signals.
+
+    Accepts signals from any source (RADIUS, Zabbix, Syslog) and returns
+    correlated hypotheses with confidence scores and recommended actions.
+
+    Signal format:
+    ```json
+    {
+        "source": "radius",
+        "severity": "warning",
+        "entity_id": "user@example.com",
+        "message": "Authentication failure",
+        "timestamp": "2026-03-01T12:00:00Z"
+    }
+    ```
+    """
+    try:
+        from app.domains.ai.reasoning_engine import ReasoningEngine, Signal
+
+        engine = ReasoningEngine()
+        parsed_signals = []
+        for s in signals:
+            try:
+                parsed_signals.append(
+                    Signal(
+                        source=s.get("source", "unknown"),
+                        severity=s.get("severity", "info"),
+                        entity_id=s.get("entity_id", "unknown"),
+                        message=s.get("message", ""),
+                        timestamp=datetime.fromisoformat(
+                            s.get("timestamp", datetime.now(UTC).isoformat()),
+                        ),
+                        metadata=s.get("metadata", {}),
+                    ),
+                )
+            except Exception:
+                continue  # Skip malformed signals
+
+        hypotheses = engine.analyze(parsed_signals)
+
+        return {
+            "signals_processed": len(parsed_signals),
+            "hypotheses": [
+                {
+                    "confidence_score": h.confidence_score,
+                    "summary": h.summary,
+                    "root_cause_candidate": h.root_cause_candidate,
+                    "recommended_action": h.recommended_action,
+                    "risk_level": h.risk_level,
+                    "contributing_signals_count": len(h.contributing_signals),
+                }
+                for h in hypotheses
+            ],
+        }
+    except Exception as e:
+        logger.exception("ai.reasoning.analyze.failed", error=str(e))
+        return {"signals_processed": 0, "hypotheses": [], "error": str(e)}
+
+
+# ==============================================================================
+# Widget-Compatible Aliases
+# ==============================================================================
+# [COMPAT] These endpoints return shapes expected by frontend widget components
+
+
+@router.get(
+    "/anomalies/recent",
+    dependencies=[Depends(deps.PermissionChecker(Permission.SECURITY_READ))],
+    summary="Recent Anomaly Alerts (Widget)",
+    description="Returns the last N anomaly events in `{ alerts: [...] }` shape expected by the **AnomalyAlertWidget** dashboard component. Sourced from `anomaly_events` table, last 24 hours.",
+    tags=["AI & Automation"],
+    responses={
+        200: {
+            "description": "List of recent anomaly alerts",
+            "content": {
+                "application/json": {
+                    "example": {
+                        "alerts": [
+                            {
+                                "id": "uuid",
+                                "timestamp": "2026-03-04T10:00:00Z",
+                                "severity": "high",
+                                "type": "bandwidth_spike",
+                                "message": "Anomaly detected",
+                                "source": "ai-engine",
+                                "acknowledged": False,
+                            },
+                        ],
+                    },
+                },
+            },
+        },
+    },
+)
+async def get_recent_anomalies(
+    session: deps.SessionDep,
+    limit: Annotated[int, Query(ge=1, le=50, description="Max alerts to return")] = 10,
+) -> dict[str, Any]:
+    """
+    Widget-compatible endpoint for AnomalyAlertWidget.
+    Returns `{ alerts: [...] }` shape from the last 24 hours of anomaly_events.
+    """
+    try:
+        from datetime import timedelta
+
+        from sqlmodel import select
+
+        from app.domains.ai.models.ai_core_models import AnomalyEvent as AnomalyEventDB
+
+        cutoff = datetime.now(UTC) - timedelta(hours=24)
+        query = (
+            select(AnomalyEventDB)
+            .where(AnomalyEventDB.timestamp >= cutoff)
+            .order_by(AnomalyEventDB.timestamp.desc())
+            .limit(limit)
+        )
+        result = await session.execute(query)
+        events = result.scalars().all()
+
+        alerts = [
+            {
+                "id": str(e.id),
+                "timestamp": e.timestamp.isoformat(),
+                "severity": e.severity.value if e.severity else "info",
+                "type": e.type or "unknown",
+                "message": e.description or f"Anomaly detected: {e.type}",
+                "source": e.source or "ai-engine",
+                "acknowledged": bool(e.is_resolved),
+            }
+            for e in events
+        ]
+        return {"alerts": alerts}
+    except Exception as e:
+        logger.warning("ai.anomalies.recent.failed", error=str(e))
+        return {"alerts": []}
+
+
+@router.get(
+    "/predictions/trend",
+    dependencies=[Depends(deps.PermissionChecker(Permission.REPORT_READ))],
+    summary="Trend Predictions (Widget)",
+    description="Returns `{ forecasts: [...] }` in camelCase shape expected by the **TrendForecastWidget** dashboard component. Each item includes `metric`, `currentValue`, `predictedValue`, `trend`, `confidence`, and optional `alertMessage`.",
+    tags=["AI & Automation"],
+    responses={
+        200: {
+            "description": "Trend forecasts for dashboard widget",
+            "content": {
+                "application/json": {
+                    "example": {
+                        "forecasts": [
+                            {
+                                "metric": "bandwidth_usage",
+                                "currentValue": 85.2,
+                                "predictedValue": 94.1,
+                                "predictedTime": "2026-03-11T10:00:00Z",
+                                "trend": "increasing",
+                                "confidence": 0.82,
+                                "alert": True,
+                                "alertMessage": "Capacity review recommended",
+                            },
+                        ],
+                    },
+                },
+            },
+        },
+    },
+)
+async def get_predictions_trend() -> dict[str, Any]:
+    """
+    Widget-compatible endpoint for TrendForecastWidget.
+    Returns `{ forecasts: [...] }` with camelCase fields and trend direction.
+    Sourced from forecasting_service.get_growth_forecast().
+    """
+    try:
+        from datetime import timedelta
+
+        metrics = await forecasting_service.get_growth_forecast()
+        now = datetime.now(UTC)
+
+        forecasts = [
+            {
+                "metric": m.metric_name,
+                "currentValue": m.current_value,
+                "predictedValue": m.predicted_value,
+                "predictedTime": (now + timedelta(days=7)).isoformat(),
+                "trend": (
+                    "increasing"
+                    if m.is_growth and m.trend_percentage > 2
+                    else "decreasing"
+                    if not m.is_growth and m.trend_percentage < -2
+                    else "stable"
+                ),
+                "confidence": 0.82,
+                "alert": m.is_growth and abs(m.trend_percentage) > 15,
+                "alertMessage": (
+                    f"{m.metric_name} growing {m.trend_percentage:.1f}% — capacity review recommended"
+                    if m.is_growth and abs(m.trend_percentage) > 15
+                    else None
+                ),
+            }
+            for m in metrics
+        ]
+        return {"forecasts": forecasts}
+    except Exception as e:
+        logger.warning("ai.predictions.trend.failed", error=str(e))
+        return {"forecasts": []}

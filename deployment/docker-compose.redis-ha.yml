@@ -4,19 +4,20 @@ services:
   redis-master:
     image: redis:8.4.0-alpine
     container_name: cniap-redis-master
-    command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
+    command: [ "redis-server", "/usr/local/etc/redis/redis.conf" ]
     volumes:
       - ./redis-ha/master.conf:/usr/local/etc/redis/redis.conf:ro
       - redis_master_data:/data
     env_file:
       - ./environments/shared/common.env
+      - ./environments/dev/infrastructure.env
     networks:
       - nms_network_prod
 
   redis-slave-1:
     image: redis:8.4.0-alpine
     container_name: cniap-redis-slave-1
-    command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
+    command: [ "redis-server", "/usr/local/etc/redis/redis.conf" ]
     volumes:
       - ./redis-ha/slave.conf:/usr/local/etc/redis/redis.conf:ro
       - redis_slave1_data:/data
@@ -24,13 +25,14 @@ services:
       - redis-master
     env_file:
       - ./environments/shared/common.env
+      - ./environments/dev/infrastructure.env
     networks:
       - nms_network_prod
 
   redis-slave-2:
     image: redis:8.4.0-alpine
     container_name: cniap-redis-slave-2
-    command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
+    command: [ "redis-server", "/usr/local/etc/redis/redis.conf" ]
     volumes:
       - ./redis-ha/slave.conf:/usr/local/etc/redis/redis.conf:ro
       - redis_slave2_data:/data
@@ -38,13 +40,14 @@ services:
       - redis-master
     env_file:
       - ./environments/shared/common.env
+      - ./environments/dev/infrastructure.env
     networks:
       - nms_network_prod
 
   sentinel-1:
     image: redis:8.4.0-alpine
     container_name: cniap-sentinel-1
-    command: ["redis-sentinel", "/usr/local/etc/redis/sentinel.conf"]
+    command: [ "redis-sentinel", "/usr/local/etc/redis/sentinel.conf" ]
     volumes:
       - ./redis-ha/sentinel.conf:/usr/local/etc/redis/sentinel.conf
     environment:
@@ -53,13 +56,14 @@ services:
       - redis-master
     env_file:
       - ./environments/shared/common.env
+      - ./environments/dev/infrastructure.env
     networks:
       - nms_network_prod
 
   sentinel-2:
     image: redis:8.4.0-alpine
     container_name: cniap-sentinel-2
-    command: ["redis-sentinel", "/usr/local/etc/redis/sentinel.conf"]
+    command: [ "redis-sentinel", "/usr/local/etc/redis/sentinel.conf" ]
     volumes:
       - ./redis-ha/sentinel.conf:/usr/local/etc/redis/sentinel.conf
     environment:
@@ -68,13 +72,14 @@ services:
       - redis-master
     env_file:
       - ./environments/shared/common.env
+      - ./environments/dev/infrastructure.env
     networks:
       - nms_network_prod
 
   sentinel-3:
     image: redis:8.4.0-alpine
     container_name: cniap-sentinel-3
-    command: ["redis-sentinel", "/usr/local/etc/redis/sentinel.conf"]
+    command: [ "redis-sentinel", "/usr/local/etc/redis/sentinel.conf" ]
     volumes:
       - ./redis-ha/sentinel.conf:/usr/local/etc/redis/sentinel.conf
     environment:
@@ -90,6 +95,7 @@ volumes:
   redis_master_data:
   redis_slave1_data:
   redis_slave2_data:
+
 
 networks:
   nms_network_prod:

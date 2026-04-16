@@ -3,6 +3,9 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 
 from app.api import deps
+from app.common.schemas import PaginatedResponse
+from app.core.pagination import PageParams, paginate
+from app.core.rate_limit import get_rate_limit_dependencies
 from app.core.responses import StandardJSONResponse
 from app.domains.identity.models.auth_types_model import Permission
 from app.domains.identity.schemas.user_schema import UserCreate, UserPublic, UserUpdate
@@ -15,25 +18,29 @@ router = APIRouter()
 @router.get(
     "/",
     dependencies=[Depends(deps.PermissionChecker(Permission.IAM_READ))],
-    response_model=dict[str, list[UserPublic]],
+    response_model=PaginatedResponse[UserPublic],
 )
 async def read_users(
     session: deps.SessionDep,
-    skip: int = 0,
-    limit: int = 100,
+    params: Annotated[PageParams, Depends()],
 ) -> Any:
     """
-    Retrieve users.
+    Retrieve users with standard pagination (page/size query params).
     """
-    users = await user_service.get_multi(session, skip=skip, limit=limit)
-    return StandardJSONResponse(
-        content=[UserPublic.model_validate(u).model_dump(mode="json") for u in users]
+    users, total = await user_service.get_multi_with_total(
+        session,
+        skip=params.skip,
+        limit=params.size,
     )
+    return paginate(users, total, params, UserPublic)
 
 
 @router.post(
     "/import-csv",
-    dependencies=[Depends(deps.PermissionChecker(Permission.IAM_WRITE))],
+    dependencies=[
+        Depends(deps.PermissionChecker(Permission.IAM_WRITE)),
+        *get_rate_limit_dependencies("strict"),
+    ],
 )
 async def import_users_csv(
     *,
@@ -81,7 +88,9 @@ async def create_user(
             detail="The user with this email already exists in the system.",
         )
     user = await user_service.create(
-        session, obj_in=user_in, created_by=current_user.username
+        session,
+        obj_in=user_in,
+        created_by=current_user.username,
     )
     return StandardJSONResponse(
         content=UserPublic.model_validate(user).model_dump(mode="json"),
@@ -109,7 +118,7 @@ async def read_user_by_id(
             detail="The user with this id does not exist in the system",
         )
     return StandardJSONResponse(
-        content=UserPublic.model_validate(user).model_dump(mode="json")
+        content=UserPublic.model_validate(user).model_dump(mode="json"),
     )
 
 
@@ -135,7 +144,10 @@ async def update_user(
             detail="The user with this id does not exist in the system",
         )
     updated = await user_service.update(
-        session, db_obj=user, obj_in=user_in, updated_by=current_user.username
+        session,
+        db_obj=user,
+        obj_in=user_in,
+        updated_by=current_user.username,
     )
     return StandardJSONResponse(
         content=UserPublic.model_validate(updated).model_dump(mode="json"),

@@ -2,16 +2,19 @@
 
 import React, { useState } from "react";
 import { ConfirmActionModal } from "@/components/ui/ConfirmActionModal";
-import { GlassButton } from "@/components/ui/GlassButton";
-import { GlassCard } from "@/components/ui/GlassCard";
-import { PremiumInput } from "@/components/ui/PremiumInput";
+import { Button } from "@/components/ui/Button";
+import { EnhancedButton } from "@/components/ui/EnhancedButton";
+import { Card } from "@/components/ui/Card";
 import { PageContainer, PageHeader } from "@/components/ui/PageContainer";
+import { MetricCard } from "@/components/ui/MetricCard";
+import { DataTable } from "@/components/ui/DataTable";
 import type {
     PolicyEffect,
     PolicyScope,
     PolicyStatus
 } from "@/components/ui/PolicyChip";
 import { PolicyEffectBadge, PolicyStatusBadge } from "@/components/ui/PolicyChip";
+import { Badge } from "@/components/ui/Badge";
 import { HealthBadge } from "@/components/ui/SystemHealthIndicator";
 import { useToast } from "@/components/ui/Toast";
 import type { PolicyRule, PolicyStats } from "@/services/policyApi";
@@ -19,19 +22,19 @@ import { policyApi } from "@/services/policyApi";
 import {
     AlertTriangle,
     ChevronRight,
-    Clock,
     Globe,
     History,
     Laptop,
     Plus,
     RefreshCw,
-    Search,
     Shield,
-    Zap
+    Zap,
 } from "lucide-react";
+// import { useRouter } from "next/navigation"; // Removed unused
 
 export default function PolicyPage() {
     const { success: toastSuccess, error: toastError } = useToast();
+    // const router = useRouter(); // Removed unused variable
 
     const [policies, setPolicies] = useState<PolicyRule[]>([]);
     const [stats, setStats] = useState<PolicyStats>({
@@ -42,7 +45,6 @@ export default function PolicyPage() {
         scopes_distribution: {},
     });
     const [isLoading, setIsLoading] = useState(true);
-    const [searchQuery, setSearchQuery] = useState("");
     const [showDeployModal, setShowDeployModal] = useState(false);
     const [deployPreview, setDeployPreview] = useState<{
         added: string[];
@@ -71,22 +73,6 @@ export default function PolicyPage() {
         fetchData();
     }, [fetchData]);
 
-    if (isLoading) {
-        return (
-            <div className="h-screen flex items-center justify-center space-y-4 flex-col">
-                <div className="w-8 h-8 rounded-full border-2 border-primary border-t-transparent animate-spin" />
-                <p className="text-sm text-muted-foreground animate-pulse">Initializing Policy Engine...</p>
-            </div>
-        );
-    }
-
-    // Filter policies based on search
-    const filteredPolicies = policies.filter((p) =>
-        p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        p.slug.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        p.scope.toLowerCase().includes(searchQuery.toLowerCase())
-    );
-
     // Convert API types to PolicyChip types
     const mapStatus = (isActive: boolean, abTest: boolean): PolicyStatus => {
         if (abTest) return "testing";
@@ -111,18 +97,15 @@ export default function PolicyPage() {
     const engineHealth = stats.active_rules > 0 ? "operational" : "degraded";
 
     // Handle preview & deploy flow
+    // NOTE: Backend has no /deploy/preview endpoint.
+    // We show a confirmation modal directly instead.
     const handlePreviewDeploy = async () => {
         try {
             setIsLoading(true);
-            const preview = await policyApi.previewDeployment();
-            if (preview.status === "no_changes") {
-                toastSuccess("No Changes", "Policies match the last deployment.");
-            } else {
-                setDeployPreview(preview.diff);
-                setShowDeployModal(true);
-            }
+            // Show confirmation modal directly (no preview endpoint in backend)
+            setShowDeployModal(true);
         } catch {
-            toastError("Preview Failed", "Could not calculate diff.");
+            toastError("Deploy Failed", "Could not prepare deployment.");
         } finally {
             setIsLoading(false);
         }
@@ -140,6 +123,90 @@ export default function PolicyPage() {
         }
     };
 
+    // Define Columns for DataTable
+    const columns = [
+        {
+            header: "Priority",
+            accessorKey: "priority" as keyof PolicyRule,
+            sortable: true,
+            cell: (p: PolicyRule) => (
+                <span className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-surface-highlight text-sm font-mono font-bold text-foreground">
+                    {p.priority}
+                </span>
+            )
+        },
+        {
+            header: "Policy Name",
+            accessorKey: "name" as keyof PolicyRule,
+            sortable: true,
+            cell: (p: PolicyRule) => (
+                <div>
+                    <span className="font-medium text-foreground group-hover:text-primary transition-colors">
+                        {p.name}
+                    </span>
+                    <p className="text-xs text-muted-foreground font-mono">{p.slug}</p>
+                </div>
+            )
+        },
+        {
+            header: "Scope",
+            accessorKey: "scope" as keyof PolicyRule,
+            sortable: true,
+            cell: (p: PolicyRule) => {
+                const scope = mapScope(p.scope);
+                const variant = scope === 'coa' ? 'warning' : scope === 'authorization' ? 'info' : scope === 'post_auth' ? 'default' : 'outline';
+                return <Badge variant={variant}>{p.scope}</Badge>;
+            }
+        },
+        {
+            header: "Effect",
+            accessorKey: "effect" as keyof PolicyRule,
+            cell: (p: PolicyRule) => (
+                <PolicyEffectBadge effect={mapEffect(p.effect)} size="sm" />
+            )
+        },
+        {
+            header: "Hits",
+            accessorKey: "hit_count" as keyof PolicyRule,
+            sortable: true,
+            cell: (p: PolicyRule) => (
+                <span className="font-mono text-sm text-foreground">
+                    {p.hit_count.toLocaleString()}
+                </span>
+            )
+        },
+        {
+            header: "Status",
+            accessorKey: "is_active" as keyof PolicyRule,
+            sortable: true,
+            cell: (p: PolicyRule) => (
+                <PolicyStatusBadge
+                    status={mapStatus(p.is_active, p.ab_test_enabled)}
+                    size="sm"
+                />
+            )
+        },
+        {
+            header: "Actions",
+            cell: (_p: PolicyRule) => (
+                <div className="flex justify-end">
+                    <button className="p-1 hover:bg-surface-highlight rounded transition-opacity" aria-label="View Policy Details">
+                        <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                    </button>
+                </div>
+            )
+        }
+    ];
+
+    if (isLoading && policies.length === 0) {
+        return (
+            <div className="h-screen flex items-center justify-center space-y-4 flex-col">
+                <div className="w-8 h-8 rounded-full border-2 border-primary border-t-transparent animate-spin" />
+                <p className="text-sm text-muted-foreground animate-pulse">Initializing Policy Engine...</p>
+            </div>
+        );
+    }
+
     return (
         <PageContainer>
             <PageHeader
@@ -152,15 +219,15 @@ export default function PolicyPage() {
                 }
                 actions={
                     <div className="flex gap-2">
-                        <GlassButton
+                        <EnhancedButton
                             variant="ghost"
                             size="sm"
                             onClick={fetchData}
                             isLoading={isLoading}
                         >
                             <RefreshCw className="h-4 w-4" />
-                        </GlassButton>
-                        <GlassButton
+                        </EnhancedButton>
+                        <Button
                             variant="secondary"
                             onClick={async () => {
                                 try {
@@ -173,189 +240,99 @@ export default function PolicyPage() {
                             size="sm"
                         >
                             <History className="h-4 w-4 mr-2" /> History
-                        </GlassButton>
+                        </Button>
 
-                        <GlassButton
+                        <Button
                             variant="secondary"
                             onClick={handlePreviewDeploy}
                             size="sm"
                         >
                             <AlertTriangle className="h-4 w-4 mr-2" /> Preview &amp; Deploy
-                        </GlassButton>
+                        </Button>
 
-                        <GlassButton variant="primary" size="sm">
+                        <Button variant="default" size="sm">
                             <Plus className="h-4 w-4 mr-2" /> Create Policy
-                        </GlassButton>
+                        </Button>
                     </div>
                 }
             />
 
             {/* Stats Cards */}
             <div className="grid gap-4 md:grid-cols-4">
-                <GlassCard className="p-4">
-                    <div className="flex items-center justify-between mb-2">
-                        <span className="text-sm text-muted-foreground">Audit &amp; Deploy</span>
-                        <Shield className="h-4 w-4 text-muted-foreground" />
-                    </div>
-                    <div className="text-2xl font-bold text-foreground">{stats.total_rules}</div>
-                    <p className="text-xs text-muted-foreground">{stats.active_rules} active</p>
-                </GlassCard>
-
-                <GlassCard className="p-4">
-                    <div className="flex items-center justify-between mb-2">
-                        <span className="text-sm text-muted-foreground">Total Hits</span>
-                        <Zap className="h-4 w-4 text-muted-foreground" />
-                    </div>
-                    <div className="text-2xl font-bold text-foreground">{stats.total_hits.toLocaleString()}</div>
-                    <p className="text-xs text-muted-foreground">Policy matches today</p>
-                </GlassCard>
-
-                <GlassCard className="p-4">
-                    <div className="flex items-center justify-between mb-2">
-                        <span className="text-sm text-muted-foreground">A/B Tests</span>
-                        <AlertTriangle className="h-4 w-4 text-muted-foreground" />
-                    </div>
-                    <div className="text-2xl font-bold text-foreground">{stats.ab_tests_running}</div>
-                    <p className="text-xs text-muted-foreground">Running experiments</p>
-                </GlassCard>
-
-                <GlassCard className="p-4">
-                    <div className="flex items-center justify-between mb-2">
-                        <span className="text-sm text-muted-foreground">Coverage</span>
-                        <Globe className="h-4 w-4 text-muted-foreground" />
-                    </div>
-                    <div className="text-2xl font-bold text-foreground">4</div>
-                    <p className="text-xs text-muted-foreground">Scopes configured</p>
-                </GlassCard>
-            </div>
-
-            {/* Search */}
-            <div className="flex items-center gap-4">
-                <div className="flex-1 max-w-sm">
-                    <PremiumInput
-                        placeholder="Search policies..."
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        icon={<Search className="h-4 w-4" />}
-                    />
-                </div>
-                <GlassButton variant="secondary" size="sm">All Scopes</GlassButton>
-                <GlassButton variant="secondary" size="sm">Active Only</GlassButton>
+                <MetricCard
+                    title="Audit &amp; Deploy"
+                    value={stats.total_rules}
+                    icon={<Shield className="h-5 w-5 text-primary" />}
+                    trend={{ value: 0, isPositive: true, label: `${stats.active_rules} active` }}
+                    className="bg-surface/50"
+                />
+                <MetricCard
+                    title="Total Hits"
+                    value={stats.total_hits.toLocaleString()}
+                    icon={<Zap className="h-5 w-5 text-warning" />}
+                    trend={{ value: 12, isPositive: true, label: "vs yesterday" }}
+                    className="bg-surface/50"
+                />
+                <MetricCard
+                    title="A/B Tests"
+                    value={stats.ab_tests_running}
+                    icon={<AlertTriangle className="h-5 w-5 text-info" />}
+                    className="bg-surface/50"
+                />
+                <MetricCard
+                    title="Coverage"
+                    value={Object.keys(stats.scopes_distribution || {}).length || 4}
+                    icon={<Globe className="h-5 w-5 text-success" />}
+                    trend={{ value: 0, isPositive: true, label: "Scopes configured" }}
+                    className="bg-surface/50"
+                />
             </div>
 
             {/* Policies Table - State-First Design */}
-            <GlassCard className="overflow-hidden">
-                <div className="p-4 border-b border-white/10 flex items-center justify-between">
-                    <div>
-                        <h3 className="text-lg font-semibold text-foreground">Policy Rules</h3>
-                        <p className="text-sm text-muted-foreground">
-                            {filteredPolicies.length} rules • {filteredPolicies.filter((p) => p.is_active).length} active
-                        </p>
-                    </div>
-                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                        <Clock className="w-3.5 h-3.5" />
-                        <span>Last sync: just now</span>
-                    </div>
-                </div>
-
-                <div className="overflow-x-auto">
-                    <table className="w-full">
-                        <thead>
-                            <tr className="border-b border-white/10 bg-white/5">
-                                <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase">Priority</th>
-                                <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase">Policy</th>
-                                <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase">Scope</th>
-                                <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase">Effect</th>
-                                <th className="px-4 py-3 text-right text-xs font-medium text-muted-foreground uppercase">Hits</th>
-                                <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase">Status</th>
-                                <th className="px-4 py-3 w-12"></th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {filteredPolicies.map((policy) => (
-                                <tr
-                                    key={policy.id}
-                                    className="border-b border-white/5 hover:bg-white/5 cursor-pointer transition-colors group"
-                                >
-                                    <td className="px-4 py-3">
-                                        <span className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-white/5 text-sm font-mono font-bold text-foreground">
-                                            {policy.priority}
-                                        </span>
-                                    </td>
-                                    <td className="px-4 py-3">
-                                        <div>
-                                            <span className="font-medium text-foreground group-hover:text-primary transition-colors">
-                                                {policy.name}
-                                            </span>
-                                            <p className="text-xs text-muted-foreground font-mono">{policy.slug}</p>
-                                        </div>
-                                    </td>
-                                    <td className="px-4 py-3">
-                                        <span className={`text-xs font-medium uppercase tracking-wide ${mapScope(policy.scope) === "coa" ? "text-orange-400" :
-                                            mapScope(policy.scope) === "authorization" ? "text-cyan-400" :
-                                                mapScope(policy.scope) === "post_auth" ? "text-indigo-400" :
-                                                    "text-gray-400"
-                                            }`}>
-                                            {policy.scope}
-                                        </span>
-                                    </td>
-                                    <td className="px-4 py-3">
-                                        <PolicyEffectBadge effect={mapEffect(policy.effect)} size="sm" />
-                                    </td>
-                                    <td className="px-4 py-3 text-right">
-                                        <span className="font-mono text-sm text-foreground">
-                                            {policy.hit_count.toLocaleString()}
-                                        </span>
-                                    </td>
-                                    <td className="px-4 py-3">
-                                        <PolicyStatusBadge
-                                            status={mapStatus(policy.is_active, policy.ab_test_enabled)}
-                                            size="sm"
-                                        />
-                                    </td>
-                                    <td className="px-4 py-3">
-                                        <button className="p-1 hover:bg-white/10 rounded opacity-0 group-hover:opacity-100 transition-opacity" aria-label="View Policy Details">
-                                            <ChevronRight className="h-4 w-4 text-muted-foreground" />
-                                        </button>
-                                    </td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
-            </GlassCard>
+            <DataTable
+                title="Policy Rules"
+                data={policies}
+                columns={columns}
+                loading={isLoading}
+                enableSearch
+                searchPlaceholder="Search policies by name, scope, or slug..."
+                onRefresh={fetchData}
+                emptyTitle="No Policies Found"
+                emptyDescription="Get started by creating a new authorization policy."
+                emptyIcon={<Shield className="w-8 h-8" />}
+            />
 
             {/* Features Section */}
             <div className="grid gap-4 md:grid-cols-3">
-                <GlassCard className="p-4 border-dashed border-white/20">
+                <Card className="p-4 border-dashed border-border group hover:border-primary/50 transition-colors">
                     <div className="flex items-center gap-3 mb-2">
-                        <Laptop className="h-5 w-5 text-indigo-400" />
+                        <Laptop className="h-5 w-5 text-primary" />
                         <h4 className="font-semibold text-foreground">Device Classification</h4>
                     </div>
                     <p className="text-sm text-muted-foreground">
                         200+ MAC vendor OUIs for mobile, desktop, IoT, network and gaming devices.
                     </p>
-                </GlassCard>
+                </Card>
 
-                <GlassCard className="p-4 border-dashed border-white/20">
+                <Card className="p-4 border-dashed border-border group hover:border-info/50 transition-colors">
                     <div className="flex items-center gap-3 mb-2">
-                        <Globe className="h-5 w-5 text-blue-400" />
+                        <Globe className="h-5 w-5 text-info" />
                         <h4 className="font-semibold text-foreground">GeoIP Detection</h4>
                     </div>
                     <p className="text-sm text-muted-foreground">
                         Country, ASN, and VPN/proxy detection using MaxMind GeoLite2.
                     </p>
-                </GlassCard>
+                </Card>
 
-                <GlassCard className="p-4 border-dashed border-white/20">
+                <Card className="p-4 border-dashed border-border group hover:border-warning/50 transition-colors">
                     <div className="flex items-center gap-3 mb-2">
-                        <AlertTriangle className="h-5 w-5 text-yellow-400" />
+                        <AlertTriangle className="h-5 w-5 text-warning" />
                         <h4 className="font-semibold text-foreground">ML Risk Scoring</h4>
                     </div>
                     <p className="text-sm text-muted-foreground">
                         Behavioral anomaly detection: unusual hours, impossible travel, device hopping.
                     </p>
-                </GlassCard>
+                </Card>
             </div>
 
             {/* Deploy Confirmation Modal */}

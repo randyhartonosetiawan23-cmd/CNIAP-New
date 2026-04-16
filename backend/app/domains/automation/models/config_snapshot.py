@@ -1,16 +1,14 @@
+from uuid import UUID
 """
 Configuration Snapshot Models.
 
 Database models for storing configuration snapshots and rollback history.
 """
 
-from __future__ import annotations
+from enum import StrEnum
+from typing import TYPE_CHECKING
 
 from datetime import datetime
-from enum import Enum
-from typing import TYPE_CHECKING
-from uuid import UUID
-
 from sqlalchemy import DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy import Enum as SQLEnum
 from sqlalchemy.dialects.postgresql import UUID as PGUUID
@@ -18,11 +16,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.models.base import Base
 
-if TYPE_CHECKING:
-    pass
-
-
-class RollbackStatus(str, Enum):
+class RollbackStatus(StrEnum):
     """Rollback execution status."""
 
     PENDING = "pending"
@@ -49,21 +43,27 @@ class ConfigSnapshot(Base):
 
     # Snapshot content
     config_type: Mapped[str] = mapped_column(
-        String(50), nullable=False, default="running"
+        String(50),
+        nullable=False,
+        default="running",
     )
     config_content: Mapped[str] = mapped_column(Text, nullable=False)
 
     # Metadata
     triggered_by: Mapped[str] = mapped_column(
-        String(100), nullable=False, default="system"
+        String(100),
+        nullable=False,
+        default="system",
     )
     deployment_job_id: Mapped[UUID | None] = mapped_column(
-        PGUUID(as_uuid=True), nullable=True
+        PGUUID(as_uuid=True),
+        nullable=True,
     )
 
     # Timestamps
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False
+        DateTime(timezone=True),
+        nullable=False,
     )
 
     # Relationships
@@ -118,10 +118,12 @@ class RollbackHistory(Base):
 
     # Timestamps
     started_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False
+        DateTime(timezone=True),
+        nullable=False,
     )
     finished_at: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True), nullable=True
+        DateTime(timezone=True),
+        nullable=True,
     )
 
     # Relationships

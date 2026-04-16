@@ -1,8 +1,17 @@
-from datetime import date
+from typing import TYPE_CHECKING
+
+from sqlmodel import select
 
 from app.domains.academic.models.calendar_event import AcademicCalendarEvent, EventType
-from app.domains.academic.schemas.calendar_schemas import AcademicCalendarEventCreate
-from sqlmodel import Session, select
+
+if TYPE_CHECKING:
+    from datetime import date
+
+    from sqlalchemy.ext.asyncio import AsyncSession
+
+    from app.domains.academic.schemas.calendar_schemas import (
+        AcademicCalendarEventCreate,
+    )
 
 
 class CalendarService:
@@ -10,26 +19,31 @@ class CalendarService:
     Service for managing Academic Calendar Events.
     """
 
-    def __init__(self, session: Session):
+    def __init__(self, session: AsyncSession) -> None:
         self.session = session
 
-    def create_event(self, event: AcademicCalendarEventCreate) -> AcademicCalendarEvent:
+    async def create_event(
+        self, event: AcademicCalendarEventCreate,
+    ) -> AcademicCalendarEvent:
         db_event = AcademicCalendarEvent.model_validate(event)
         self.session.add(db_event)
-        self.session.commit()
-        self.session.refresh(db_event)
+        await self.session.commit()
+        await self.session.refresh(db_event)
         return db_event
 
-    def get_events_by_date_range(
-        self, start: date, end: date
+    async def get_events_by_date_range(
+        self,
+        start: date,
+        end: date,
     ) -> list[AcademicCalendarEvent]:
         statement = select(AcademicCalendarEvent).where(
             AcademicCalendarEvent.start_date <= end,
             AcademicCalendarEvent.end_date >= start,
         )
-        return self.session.exec(statement).all()
+        result = await self.session.execute(statement)
+        return list(result.scalars().all())
 
-    def get_active_event(self, target_date: date) -> AcademicCalendarEvent | None:
+    async def get_active_event(self, target_date: date) -> AcademicCalendarEvent | None:
         """
         Get the specific event happening on a target date.
         Priority: Exam > Holiday > Special > Class
@@ -38,7 +52,8 @@ class CalendarService:
             AcademicCalendarEvent.start_date <= target_date,
             AcademicCalendarEvent.end_date >= target_date,
         )
-        events = self.session.exec(statement).all()
+        result = await self.session.execute(statement)
+        events = list(result.scalars().all())
 
         if not events:
             return None

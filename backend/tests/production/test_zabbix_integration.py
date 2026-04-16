@@ -106,7 +106,9 @@ def run_tests():
         if response.status_code == 200 and len(response.json()) > 0:
             host_id = response.json()[0]["hostid"]
             _check_endpoint(
-                f"Host Graphs (ID: {host_id})", f"/zabbix/hosts/{host_id}/graphs", token
+                f"Host Graphs (ID: {host_id})",
+                f"/zabbix/hosts/{host_id}/graphs",
+                token,
             )
         else:
             logger.info("   -> Skipping Graph test (No hosts found)")

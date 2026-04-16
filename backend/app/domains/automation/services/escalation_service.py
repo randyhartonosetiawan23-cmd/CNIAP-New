@@ -5,21 +5,23 @@ Manages alert escalation tiers and notifications.
 [OWASP A09] All escalations logged.
 """
 
-from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
+from typing import TYPE_CHECKING
 
 from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
 from structlog import get_logger
 
-from app.domains.automation.models.escalation import (
+from app.domains.automation.models.escalation_model import (
     AlertEscalation,
     EscalationLevel,
     EscalationRule,
 )
 from app.domains.observability.models.monitoring_model import MonitoringAlert
 from app.tasks.notifications import send_alert_email_task
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger("service.escalation")
 
@@ -196,33 +198,42 @@ class EscalationService:
             if esc.current_level == EscalationLevel.L1:
                 if esc.l1_notified_at:
                     threshold = esc.l1_notified_at + timedelta(
-                        minutes=rule.l2_delay_minutes
+                        minutes=rule.l2_delay_minutes,
                     )
                     if now >= threshold and rule.l2_contacts:
                         await self._escalate_to_level(
-                            session, esc, rule, EscalationLevel.L2
+                            session,
+                            esc,
+                            rule,
+                            EscalationLevel.L2,
                         )
                         escalated_count += 1
 
             elif esc.current_level == EscalationLevel.L2:
                 if esc.l2_notified_at:
                     threshold = esc.l2_notified_at + timedelta(
-                        minutes=rule.l3_delay_minutes
+                        minutes=rule.l3_delay_minutes,
                     )
                     if now >= threshold and rule.l3_contacts:
                         await self._escalate_to_level(
-                            session, esc, rule, EscalationLevel.L3
+                            session,
+                            esc,
+                            rule,
+                            EscalationLevel.L3,
                         )
                         escalated_count += 1
 
             elif esc.current_level == EscalationLevel.L3:
                 if esc.l3_notified_at:
                     threshold = esc.l3_notified_at + timedelta(
-                        minutes=rule.l4_delay_minutes
+                        minutes=rule.l4_delay_minutes,
                     )
                     if now >= threshold and rule.l4_contacts:
                         await self._escalate_to_level(
-                            session, esc, rule, EscalationLevel.L4
+                            session,
+                            esc,
+                            rule,
+                            EscalationLevel.L4,
                         )
                         escalated_count += 1
 

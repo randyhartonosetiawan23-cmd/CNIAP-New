@@ -1,0 +1,43 @@
+import { test, expect } from '../fixtures/helpers';
+
+test.describe('Traffic Monitoring', () => {
+    test.beforeEach(async ({ authenticatedPage: page }) => {
+        // Mock the real-time or aggregated traffic API
+        await page.route('**/api/v1/traffic/*', async (route) => {
+            const path = route.request().url();
+
+            if (path.includes('summary')) {
+                await route.fulfill({ json: { total_in: '1.5 TB', total_out: '4.2 TB', active_flows: 1250 } });
+            } else if (path.includes('top-talkers')) {
+                await route.fulfill({
+                    json: [
+                        { ip: '10.0.0.50', bytes: 500000000 },
+                        { ip: '10.0.0.82', bytes: 200000000 }
+                    ]
+                });
+            } else {
+                await route.fulfill({ json: [] });
+            }
+        });
+
+        await page.goto('/traffic');
+    });
+
+    test('should render traffic monitoring overview', async ({ authenticatedPage: page }) => {
+        await expect(page.locator('h1', { hasText: /Traffic|Lalu Lintas/i }).first()).toBeVisible();
+
+        // Check for key metrics
+        await expect(page.locator('text=1.5 TB')).toBeVisible();
+        await expect(page.locator('text=4.2 TB')).toBeVisible();
+
+        // Verify top talkers render
+        await expect(page.locator('text=10.0.0.50')).toBeVisible();
+    });
+
+    test('should have filtering or time range options', async ({ authenticatedPage: page }) => {
+        const timeFilter = page.locator('button:has-text("Last"), button:has-text("Terakhir"), select').first();
+        if (await timeFilter.count() > 0) {
+            await expect(timeFilter).toBeVisible();
+        }
+    });
+});

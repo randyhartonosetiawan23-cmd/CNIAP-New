@@ -1,10 +1,14 @@
 from datetime import datetime
-from enum import Enum
+from enum import StrEnum
+from typing import TYPE_CHECKING
 
 from pydantic import BaseModel
 
 
-class AnomalySeverity(str, Enum):
+
+class AnomalySeverity(StrEnum):
+    UNKNOWN = "unknown"
+    INFO = "info"
     LOW = "low"
     MEDIUM = "medium"
     HIGH = "high"
@@ -19,7 +23,7 @@ class AnomalyEvent(BaseModel):
     description: str
     affected_entity: str  # IP, User, or Domain
     confidence_score: float  # 0.0 to 1.0
-    action_required: bool
+    action_required: bool = False
     narrative_report: str | None = None
 
 
@@ -55,3 +59,4 @@ class AIInsight(BaseModel):
     description: str
     confidence: float  # 0.0 to 1.0
     timestamp: str  # ISO format
+    engine: str | None = "standard"

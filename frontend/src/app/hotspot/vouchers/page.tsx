@@ -2,12 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { PageContainer, PageHeader } from "@/components/ui/PageContainer";
-import { GlassCard } from "@/components/ui/GlassCard";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Card } from "@/components/ui/Card";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
+import { Label } from "@/components/ui/Label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/Select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/Table";
 import { useToast } from "@/context/ToastContext";
-import { apiFetch, apiPost } from "@/utils/api";
+import { apiFetch, apiPost } from "@/lib/api-client";
 import { RefreshCw, Printer, Ticket } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 
@@ -87,7 +89,7 @@ export default function VouchersPage() {
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
                 {/* Generator Form */}
-                <GlassCard className="lg:col-span-1 h-fit space-y-6">
+                <Card className="lg:col-span-1 h-fit space-y-6 p-6">
                     <div>
                         <h3 className="text-lg font-semibold flex items-center gap-2">
                             <Ticket className="w-5 h-5 text-primary" /> Generate Vouchers
@@ -97,21 +99,21 @@ export default function VouchersPage() {
 
                     <div className="space-y-4">
                         <div className="space-y-2">
-                            <label className="text-sm font-medium">Plan Template</label>
-                            <select
-                                className="w-full bg-background border rounded-md px-3 py-2 text-sm"
-                                value={selectedTemplate}
-                                onChange={(e) => setSelectedTemplate(e.target.value)}
-                            >
-                                <option value="" disabled>Select a plan...</option>
-                                {templates.map(t => (
-                                    <option key={t.id} value={t.id}>{t.name}</option>
-                                ))}
-                            </select>
+                            <Label>Plan Template</Label>
+                            <Select value={selectedTemplate} onValueChange={setSelectedTemplate}>
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Select a plan..." />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {templates.map(t => (
+                                        <SelectItem key={t.id} value={String(t.id)}>{t.name}</SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
                         </div>
 
                         <div className="space-y-2">
-                            <label className="text-sm font-medium">Quantity</label>
+                            <Label>Quantity</Label>
                             <Input
                                 type="number"
                                 min={1}
@@ -125,10 +127,10 @@ export default function VouchersPage() {
                             {isGenerating ? "Generating..." : "Generate Batch"}
                         </Button>
                     </div>
-                </GlassCard>
+                </Card>
 
                 {/* Batch History */}
-                <GlassCard className="lg:col-span-2">
+                <Card className="lg:col-span-2 p-6">
                     <div className="flex items-center justify-between mb-4">
                         <h3 className="text-lg font-semibold">Batch History</h3>
                         <Button variant="ghost" size="sm" onClick={fetchData}>
@@ -161,7 +163,7 @@ export default function VouchersPage() {
                                         </TableCell>
                                         <TableCell>{batch.template_name}</TableCell>
                                         <TableCell>{batch.count}</TableCell>
-                                        <TableCell className="font-mono text-xs text-muted-foreground truncate max-w-25" title={batch.batch_id}>
+                                        <TableCell className="font-mono text-xs text-muted-foreground truncate max-w-[100px]" title={batch.batch_id}>
                                             {batch.batch_id.substring(0, 8)}...
                                         </TableCell>
                                         <TableCell className="text-right">
@@ -174,7 +176,7 @@ export default function VouchersPage() {
                             )}
                         </TableBody>
                     </Table>
-                </GlassCard>
+                </Card>
             </div>
         </PageContainer>
     );

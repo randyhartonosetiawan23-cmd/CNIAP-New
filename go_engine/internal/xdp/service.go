@@ -21,6 +21,7 @@ import (
 	"bytes"
 	"context"
 	_ "embed"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net"
@@ -35,14 +36,25 @@ import (
 //go:embed filter.o
 var bpfBytecode []byte
 
+// ErrXDPDisabled is returned when XDP acceleration is not available.
+// This is a permanent condition in Docker/non-kernel environments.
+// Callers should treat this as a non-retryable error.
+var ErrXDPDisabled = errors.New("XDP disabled")
+
+// Publisher interface for reporting metrics to Zabbix/FastAPI.
+type Publisher interface {
+	Publish(ctx context.Context, queue string, messageType string, payload any, correlationID string) error
+}
+
 // XDPService manages the eBPF packet filter.
 // Supports both IPv4 and IPv6 address blocking.
 type XDPService struct {
-	logger  *slog.Logger
-	enabled bool
-	objs    *bpfObjects
-	link    link.Link
-	mu      sync.RWMutex
+	logger    *slog.Logger
+	publisher Publisher
+	enabled   bool
+	objs      *bpfObjects
+	link      link.Link
+	mu        sync.RWMutex
 }
 
 // bpfObjects matches the C structure for eBPF map access.
@@ -55,19 +67,20 @@ type bpfObjects struct {
 }
 
 func (specs *bpfObjects) Close() error {
-	specs.Blacklist.Close()
+	_ = specs.Blacklist.Close()
 	if specs.Blacklist6 != nil {
-		specs.Blacklist6.Close()
+		_ = specs.Blacklist6.Close()
 	}
-	specs.Metrics.Close()
-	specs.XdpProg.Close()
+	_ = specs.Metrics.Close()
+	_ = specs.XdpProg.Close()
 	return nil
 }
 
 // NewXDPService creates the service.
-func NewXDPService(logger *slog.Logger) *XDPService {
+func NewXDPService(logger *slog.Logger, publisher Publisher) *XDPService {
 	return &XDPService{
-		logger: logger,
+		logger:    logger,
+		publisher: publisher,
 	}
 }
 
@@ -128,7 +141,7 @@ func (s *XDPService) Load(interfaceName string) error {
 			})
 			if err != nil {
 				s.logger.Error("eBPF: Failed to attach XDP to interface", "error", err)
-				objs.Close()
+				_ = objs.Close()
 				return err
 			}
 		}
@@ -162,12 +175,25 @@ func (s *XDPService) logMetrics() {
 		var keyPass uint32 = 0
 		var keyDrop uint32 = 1
 
-		s.objs.Metrics.Lookup(&keyPass, &passCount)
-		s.objs.Metrics.Lookup(&keyDrop, &dropCount)
+		_ = s.objs.Metrics.Lookup(&keyPass, &passCount)
+		_ = s.objs.Metrics.Lookup(&keyDrop, &dropCount)
 
 		s.logger.Info("eBPF: Traffic Metrics",
 			"passed", passCount,
 			"dropped", dropCount)
+
+		// [OBSERVABILITY] Push metrics to Zabbix/Dashboard via RabbitMQ
+		if s.publisher != nil {
+			payload := map[string]any{
+				"passed":    passCount,
+				"dropped":   dropCount,
+				"timestamp": time.Now().UTC().Format(time.RFC3339),
+			}
+			// Use context.Background as this is a background routine
+			if err := s.publisher.Publish(context.Background(), "go.xdp.metrics", "XDPMetrics", payload, ""); err != nil {
+				s.logger.Error("eBPF: Failed to publish metrics", "error", err)
+			}
+		}
 
 		s.mu.RUnlock()
 	}
@@ -188,8 +214,7 @@ func (s *XDPService) BlockIP(ctx context.Context, req BlockIPRequest) error {
 	defer s.mu.RUnlock()
 
 	if !s.enabled || s.objs == nil {
-		s.logger.Warn("eBPF: Cannot block IP, XDP not enabled.", "ip", req.IP)
-		return fmt.Errorf("XDP disabled")
+		return ErrXDPDisabled
 	}
 
 	ip := net.ParseIP(req.IP)
@@ -248,8 +273,7 @@ func (s *XDPService) UnblockIP(ctx context.Context, req BlockIPRequest) error {
 	defer s.mu.RUnlock()
 
 	if !s.enabled || s.objs == nil {
-		s.logger.Warn("eBPF: Cannot unblock IP, XDP not enabled.", "ip", req.IP)
-		return fmt.Errorf("XDP disabled")
+		return ErrXDPDisabled
 	}
 
 	ip := net.ParseIP(req.IP)
@@ -298,9 +322,9 @@ func (s *XDPService) Close() {
 	defer s.mu.Unlock()
 
 	if s.link != nil {
-		s.link.Close()
+		_ = s.link.Close()
 	}
 	if s.objs != nil {
-		s.objs.Close()
+		_ = s.objs.Close()
 	}
 }

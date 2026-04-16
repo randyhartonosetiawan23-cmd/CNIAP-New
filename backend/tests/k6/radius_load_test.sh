@@ -18,7 +18,7 @@ YELLOW='\033[1;33m'
 NC='\033[0m' # No Color
 
 echo -e "${YELLOW}========================================${NC}"
-echo -e "${YELLOW}RADIUS Load Test - Campus NMS${NC}"
+echo -e "${YELLOW}RADIUS Load Test - CNIAP Enterprise${NC}"
 echo -e "${YELLOW}========================================${NC}"
 echo ""
 echo "Configuration:"

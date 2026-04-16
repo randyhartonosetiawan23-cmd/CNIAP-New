@@ -5,19 +5,21 @@ Device Access Control Service - IP/MAC Blacklist Management.
 [AUDIT] All changes logged.
 """
 
-from __future__ import annotations
 
 import ipaddress
 import re
 from datetime import UTC, datetime
+from typing import TYPE_CHECKING
 
 from pydantic import BaseModel, Field, field_validator
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
 from structlog import get_logger
 
 from app.domains.observability.models.audit_model import IPAccessControl
 from app.domains.topology.models.device_access_model import MACAccessControl
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger("service.device_access")
 
@@ -46,7 +48,8 @@ class IPRuleCreate(BaseModel):
                 ipaddress.ip_address(v)
             return v
         except ValueError as e:
-            raise ValueError(f"Invalid IP format: {e}") from e
+            msg = f"Invalid IP format: {e}"
+            raise ValueError(msg) from e
 
 
 class IPRuleRead(BaseModel):
@@ -79,7 +82,8 @@ class MACRuleCreate(BaseModel):
         # Normalize: remove separators and uppercase
         mac = re.sub(r"[^a-fA-F0-9]", "", v).upper()
         if len(mac) != 12:
-            raise ValueError("MAC address must be 12 hex characters")
+            msg = "MAC address must be 12 hex characters"
+            raise ValueError(msg)
 
         # Format as AA:BB:CC:DD:EE:FF
         return ":".join(mac[i : i + 2] for i in range(0, 12, 2))
@@ -327,7 +331,7 @@ class DeviceAccessService:
         if blacklist_rule:
             # Check expiry
             if blacklist_rule.expires_at and blacklist_rule.expires_at < datetime.now(
-                UTC
+                UTC,
             ):
                 # Expired, auto-deactivate
                 blacklist_rule.is_active = False

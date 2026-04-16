@@ -1,4 +1,4 @@
-# Production Tests - Campus NMS
+# Production Tests - CNIAP Enterprise
 # ==============================
 # This directory contains production readiness validation tests.
 

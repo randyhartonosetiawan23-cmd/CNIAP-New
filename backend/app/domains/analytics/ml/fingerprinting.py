@@ -5,7 +5,6 @@ Device Fingerprinting Service.
 [UPGRADE] Uses mac-vendor-lookup for comprehensive OUI database.
 """
 
-from __future__ import annotations
 
 import re
 from dataclasses import dataclass
@@ -112,7 +111,9 @@ class FingerprintingService:
         return ("Unknown", 0.0)
 
     def fingerprint_device(
-        self, mac_address: str, hostname: str | None = None
+        self,
+        mac_address: str,
+        hostname: str | None = None,
     ) -> DeviceFingerprint:
         """
         Identify device based on MAC and Hostname.
@@ -125,9 +126,7 @@ class FingerprintingService:
             vendor_lower = vendor.lower()
             if "apple" in vendor_lower:
                 device_type = "Apple Device"
-            elif "raspberry" in vendor_lower:
-                device_type = "IoT"
-            elif "espressif" in vendor_lower:
+            elif "raspberry" in vendor_lower or "espressif" in vendor_lower:
                 device_type = "IoT"
             elif "vmware" in vendor_lower:
                 device_type = "Virtual Machine"

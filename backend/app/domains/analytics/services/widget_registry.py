@@ -32,14 +32,17 @@ class WidgetRegistry:
                 title="Active Sessions",
                 type=WidgetType.KPI,
                 visual_config=VisualConfig(
-                    icon="Users", color_scheme="primary", grid_w=1, grid_h=1
+                    icon="Users",
+                    color_scheme="primary",
+                    grid_w=1,
+                    grid_h=1,
                 ),
                 data_source=DataSourceConfig(
                     type=DataSourceType.INTERNAL_DB,
                     target="analytics.get_active_sessions",
                     refresh_interval_sec=30,
                 ),
-            )
+            ),
         )
 
         # 2. KPI: System Health
@@ -49,14 +52,16 @@ class WidgetRegistry:
                 title="System Health",
                 type=WidgetType.KPI,
                 visual_config=VisualConfig(
-                    icon="Activity", color_scheme="success", show_sparkline=False
+                    icon="Activity",
+                    color_scheme="success",
+                    show_sparkline=False,
                 ),
                 data_source=DataSourceConfig(
                     type=DataSourceType.INTERNAL_DB,
                     target="system.get_health_summary_kpi",
                     refresh_interval_sec=60,
                 ),
-            )
+            ),
         )
 
         # 3. Chart: Traffic Trend
@@ -66,14 +71,17 @@ class WidgetRegistry:
                 title="Ingress Traffic",
                 type=WidgetType.CHART,
                 visual_config=VisualConfig(
-                    icon="Network", grid_w=2, grid_h=2, show_trend=True
+                    icon="Network",
+                    grid_w=2,
+                    grid_h=2,
+                    show_trend=True,
                 ),
                 data_source=DataSourceConfig(
                     type=DataSourceType.ZABBIX,
                     target="net.if.in[total]",
                     params={"aggregation": "avg", "period": "1h"},
                 ),
-            )
+            ),
         )
 
         # 4. List: Top Heavy Users
@@ -88,7 +96,7 @@ class WidgetRegistry:
                     target="analytics.get_top_users",
                     params={"limit": 5},
                 ),
-            )
+            ),
         )
 
         # 5. Chart: CPU Load (Cluster)
@@ -110,7 +118,7 @@ class WidgetRegistry:
                     params={"aggregation": "avg", "period": "1h"},
                     refresh_interval_sec=30,
                 ),
-            )
+            ),
         )
 
         # 6. Chart: Memory Usage (Cluster)
@@ -132,7 +140,7 @@ class WidgetRegistry:
                     params={"aggregation": "avg", "period": "1h"},
                     refresh_interval_sec=30,
                 ),
-            )
+            ),
         )
 
         # 7. List: Active Alerts
@@ -142,7 +150,10 @@ class WidgetRegistry:
                 title="Active Alerts",
                 type=WidgetType.LIST,
                 visual_config=VisualConfig(
-                    icon="AlertTriangle", grid_w=2, grid_h=3, color_scheme="rose"
+                    icon="AlertTriangle",
+                    grid_w=2,
+                    grid_h=3,
+                    color_scheme="rose",
                 ),
                 data_source=DataSourceConfig(
                     type=DataSourceType.ZABBIX,
@@ -150,7 +161,7 @@ class WidgetRegistry:
                     params={"severity": 3},
                     refresh_interval_sec=30,
                 ),
-            )
+            ),
         )
 
         # 8. KPI: AI Threat Pulse (New)
@@ -170,7 +181,7 @@ class WidgetRegistry:
                     target="analytics.get_security_pulse",
                     refresh_interval_sec=10,  # Fast refresh for realtime feel
                 ),
-            )
+            ),
         )
 
         # 9. Chart: Rust Engine Performance (New)
@@ -192,7 +203,7 @@ class WidgetRegistry:
                     target="analytics.get_engine_metrics",
                     refresh_interval_sec=5,  # Realtime monitoring
                 ),
-            )
+            ),
         )
 
         # 10. List: User Risk Leaderboard (New)
@@ -202,7 +213,10 @@ class WidgetRegistry:
                 title="Identity Risk Leaderboard",
                 type=WidgetType.LIST,
                 visual_config=VisualConfig(
-                    icon="Fingerprint", color_scheme="rose", grid_w=2, grid_h=3
+                    icon="Fingerprint",
+                    color_scheme="rose",
+                    grid_w=2,
+                    grid_h=3,
                 ),
                 data_source=DataSourceConfig(
                     type=DataSourceType.INTERNAL_DB,
@@ -210,7 +224,7 @@ class WidgetRegistry:
                     params={"limit": 5},
                     refresh_interval_sec=60,
                 ),
-            )
+            ),
         )
 
     def register(self, widget: WidgetDefinition) -> None:
@@ -230,7 +244,7 @@ class WidgetRegistry:
         # 2. Second Row: Rust Engine Performance + Ingress Traffic
         # 3. Third Row: Risk Leaderboard + Active Alerts + Top Users
 
-        layout = [
+        return [
             # Row 1: KPIs (Height 2)
             {"widget_id": "kpi_active_sessions", "x": 0, "y": 0, "w": 2, "h": 2},
             {"widget_id": "kpi_ai_threat_pulse", "x": 2, "y": 0, "w": 2, "h": 2},
@@ -261,7 +275,6 @@ class WidgetRegistry:
                 "h": 4,
             },  # Bandwidth
         ]
-        return layout
 
 
 # Global Instance

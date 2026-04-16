@@ -12,11 +12,10 @@ This engine combines insights from:
 To produce context-aware, prioritized recommendations for operators.
 """
 
-from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 from uuid import uuid4
 
@@ -25,7 +24,7 @@ from structlog import get_logger
 logger = get_logger("ai.recommendation")
 
 
-class RecommendationCategory(str, Enum):
+class RecommendationCategory(StrEnum):
     """Category of recommendation."""
 
     SECURITY = "security"
@@ -36,7 +35,7 @@ class RecommendationCategory(str, Enum):
     COMPLIANCE = "compliance"
 
 
-class RecommendationPriority(str, Enum):
+class RecommendationPriority(StrEnum):
     """Priority level for recommendation."""
 
     CRITICAL = "critical"  # Immediate action required
@@ -46,7 +45,7 @@ class RecommendationPriority(str, Enum):
     INFO = "info"  # Informational only
 
 
-class RecommendationStatus(str, Enum):
+class RecommendationStatus(StrEnum):
     """Status of recommendation."""
 
     NEW = "new"
@@ -136,11 +135,91 @@ class RecommendationEngine:
     Generates context-aware, actionable recommendations by analyzing
     data from multiple sources and applying rule-based intelligence
     combined with pattern recognition.
+
+    Storage: Redis-backed for persistence across restarts and workers.
+    Key: ai:recommendations:store (JSON dict of id → Recommendation.to_dict())
+    TTL: 7 days (recommendations auto-expire if not refreshed)
     """
 
+    _REDIS_KEY = "ai:recommendations:store"
+    _REDIS_TTL = 86400 * 7  # 7 days
+
     def __init__(self) -> None:
+        # In-memory fallback (used if Redis unavailable)
         self._recommendations: dict[str, Recommendation] = {}
         self._patterns: list[dict[str, Any]] = []
+
+    # ------------------------------------------------------------------
+    # Redis persistence helpers
+    # ------------------------------------------------------------------
+
+    async def _load_from_redis(self) -> dict[str, Recommendation]:
+        """Load recommendations from Redis into local dict. Falls back to in-memory."""
+        try:
+            from app.core.cache import cache
+
+            raw = await cache.get(self._REDIS_KEY)
+            if not raw:
+                return {}
+
+            store: dict[str, dict] = raw if isinstance(raw, dict) else {}
+            result: dict[str, Recommendation] = {}
+            for rec_id, rec_data in store.items():
+                try:
+                    result[rec_id] = self._from_dict(rec_data)
+                except Exception:
+                    continue  # Skip corrupted entries
+            return result
+        except Exception as e:
+            logger.warning("recommendations.redis_load_failed", error=str(e))
+            return self._recommendations
+
+    async def _save_to_redis(self, recommendations: dict[str, Recommendation]) -> None:
+        """Persist recommendations to Redis. Falls back to in-memory gracefully."""
+        try:
+            from app.core.cache import cache
+
+            store = {rec_id: rec.to_dict() for rec_id, rec in recommendations.items()}
+            await cache.set(self._REDIS_KEY, store, ttl=self._REDIS_TTL)
+            # Also update local cache
+            self._recommendations = recommendations
+        except Exception as e:
+            logger.warning("recommendations.redis_save_failed", error=str(e))
+            # Fall back to in-memory
+            self._recommendations = recommendations
+
+    def _from_dict(self, data: dict[str, Any]) -> Recommendation:
+        """Reconstruct a Recommendation from its serialized dict."""
+        steps = [
+            ActionStep(
+                order=s.get("order", 0),
+                action=s.get("action", ""),
+                details=s.get("details", ""),
+                automated=s.get("automated", False),
+                command=s.get("command"),
+            )
+            for s in data.get("action_steps", [])
+        ]
+        return Recommendation(
+            id=data["id"],
+            category=RecommendationCategory(data["category"]),
+            priority=RecommendationPriority(data["priority"]),
+            title=data["title"],
+            description=data["description"],
+            rationale=data.get("rationale", ""),
+            impact=data.get("impact", ""),
+            confidence=data.get("confidence", 0.5),
+            affected_entities=data.get("affected_entities", []),
+            action_steps=steps,
+            evidence=data.get("evidence", {}),
+            created_at=datetime.fromisoformat(data["created_at"]),
+            expires_at=(
+                datetime.fromisoformat(data["expires_at"])
+                if data.get("expires_at")
+                else None
+            ),
+            status=RecommendationStatus(data.get("status", "new")),
+        )
 
     async def generate_recommendations(
         self,
@@ -182,12 +261,21 @@ class RecommendationEngine:
             key=lambda r: (
                 self._priority_score(r.priority),
                 -r.confidence,
-            )
+            ),
         )
 
-        # Store recommendations
+        # Merge with existing Redis store (keep existing + add new)
+        existing = await self._load_from_redis()
         for rec in recommendations:
-            self._recommendations[rec.id] = rec
+            existing[rec.id] = rec
+
+        # Remove expired entries before saving
+        now = datetime.now(UTC)
+        existing = {
+            k: v for k, v in existing.items() if not v.expires_at or v.expires_at > now
+        }
+
+        await self._save_to_redis(existing)
 
         logger.info(
             "recommendations.generated",
@@ -197,7 +285,7 @@ class RecommendationEngine:
                     r
                     for r in recommendations
                     if r.priority == RecommendationPriority.CRITICAL
-                ]
+                ],
             ),
         )
 
@@ -319,7 +407,7 @@ class RecommendationEngine:
                     },
                     created_at=datetime.now(UTC),
                     expires_at=datetime.now(UTC) + timedelta(hours=8),
-                )
+                ),
             )
 
         # Check network health for security implications
@@ -676,7 +764,8 @@ class RecommendationEngine:
         Returns:
             Filtered list of recommendations
         """
-        recs = list(self._recommendations.values())
+        recs_dict = await self._load_from_redis()
+        recs = list(recs_dict.values())
 
         # Apply filters
         if category:
@@ -691,7 +780,8 @@ class RecommendationEngine:
         recs = [r for r in recs if not r.expires_at or r.expires_at > now]
 
         result = sorted(
-            recs, key=lambda r: (self._priority_score(r.priority), -r.confidence)
+            recs,
+            key=lambda r: (self._priority_score(r.priority), -r.confidence),
         )
 
         # Apply limit if specified
@@ -706,11 +796,13 @@ class RecommendationEngine:
         status: RecommendationStatus,
         by_user: str,
     ) -> bool:
-        """Update recommendation status."""
-        if recommendation_id not in self._recommendations:
+        """Update recommendation status in Redis store."""
+        recs = await self._load_from_redis()
+        if recommendation_id not in recs:
             return False
 
-        self._recommendations[recommendation_id].status = status
+        recs[recommendation_id].status = status
+        await self._save_to_redis(recs)
         logger.info(
             "recommendation.status_updated",
             id=recommendation_id,
@@ -726,10 +818,12 @@ class RecommendationEngine:
         by_user: str,
     ) -> bool:
         """Dismiss a recommendation with reason."""
-        if recommendation_id not in self._recommendations:
+        recs = await self._load_from_redis()
+        if recommendation_id not in recs:
             return False
 
-        self._recommendations[recommendation_id].status = RecommendationStatus.DISMISSED
+        recs[recommendation_id].status = RecommendationStatus.DISMISSED
+        await self._save_to_redis(recs)
         logger.info(
             "recommendation.dismissed",
             id=recommendation_id,

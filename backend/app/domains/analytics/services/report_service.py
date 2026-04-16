@@ -1,14 +1,12 @@
-from __future__ import annotations
 
 import csv
 import io
 import logging
 from datetime import UTC, datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from jinja2 import Environment, FileSystemLoader
 from sqlalchemy import case, func, select
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.analytics.schemas.report_schema import (
     ReportFormat,
@@ -18,6 +16,9 @@ from app.domains.analytics.schemas.report_schema import (
 )
 from app.domains.billing.models.billing import Voucher, VoucherStatus
 from app.domains.radius.models import RadAcct, RadPostAuth
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = logging.getLogger(__name__)
 
@@ -35,7 +36,9 @@ class ReportService:
         # Using inline template for simplicity for now
 
     async def generate_report(
-        self, session: AsyncSession, request: ReportRequest
+        self,
+        session: AsyncSession,
+        request: ReportRequest,
     ) -> ReportResult:
         logger.info("Generating report: %s (%s)", request.report_type, request.format)
 
@@ -44,32 +47,42 @@ class ReportService:
 
         if request.report_type == ReportType.SLA:
             data = await self._fetch_sla_data(
-                session, request.start_date, request.end_date
+                session,
+                request.start_date,
+                request.end_date,
             )
             template_name = "reports/sla_report.html"
 
         elif request.report_type == ReportType.SECURITY:
             data = await self._fetch_security_data(
-                session, request.start_date, request.end_date
+                session,
+                request.start_date,
+                request.end_date,
             )
             template_name = "reports/security_report.html"
 
         elif request.report_type == ReportType.VOUCHER:
             data = await self._fetch_voucher_data(
-                session, request.start_date, request.end_date
+                session,
+                request.start_date,
+                request.end_date,
             )
             template_name = "reports/voucher_report.html"
 
         elif request.report_type == ReportType.CAPACITY:
             data = await self._fetch_capacity_data(
-                session, request.start_date, request.end_date
+                session,
+                request.start_date,
+                request.end_date,
             )
             template_name = "reports/capacity_report.html"
 
         else:
             # Default to Usage
             data = await self._fetch_usage_data(
-                session, request.start_date, request.end_date
+                session,
+                request.start_date,
+                request.end_date,
             )
             template_name = "reports/usage_report.html"
 
@@ -83,7 +96,8 @@ class ReportService:
             content_type = "text/csv"
             ext = "csv"
         else:
-            raise NotImplementedError(f"Format {request.format} not supported")
+            msg = f"Format {request.format} not supported"
+            raise ValueError(msg)
 
         filename = f"report_{request.report_type}_{request.start_date.strftime('%Y%m%d')}.{ext}"
 
@@ -96,7 +110,10 @@ class ReportService:
         )
 
     async def _fetch_usage_data(
-        self, session: AsyncSession, start: datetime, end: datetime
+        self,
+        session: AsyncSession,
+        start: datetime,
+        end: datetime,
     ) -> list[dict[str, Any]]:
         """
         Aggregate usage by user for the given period.
@@ -141,13 +158,16 @@ class ReportService:
                     "download_mb": input_mb,
                     "upload_mb": output_mb,
                     "total_mb": input_mb + output_mb,
-                }
+                },
             )
 
         return results
 
     async def _fetch_sla_data(
-        self, session: AsyncSession, start: datetime, end: datetime
+        self,
+        session: AsyncSession,
+        start: datetime,
+        end: datetime,
     ) -> dict[str, Any]:
         """
         Fetch SLA data with real Zabbix integration for uptime and latency.
@@ -167,14 +187,15 @@ class ReportService:
             # Get SLA/availability data from Zabbix
             # Zabbix stores availability in sla.get API or via host availability
             sla_data = await zabbix_service.client.get_sla_report(
-                period_hours=period_hours
+                period_hours=period_hours,
             )
             if sla_data and "availability" in sla_data:
                 uptime = sla_data["availability"]
 
             # Get average latency from icmpping items
             latency_data = await zabbix_service.client.get_avg_latency(
-                period_hours=period_hours, item_key="icmppingsec"
+                period_hours=period_hours,
+                item_key="icmppingsec",
             )
             if latency_data:
                 # Convert seconds to ms
@@ -189,7 +210,7 @@ class ReportService:
             start_ts = int(start.timestamp())
             end_ts = int(end.timestamp())
             total_incidents = len(
-                [p for p in problems if start_ts <= int(p.get("clock", 0)) <= end_ts]
+                [p for p in problems if start_ts <= int(p.get("clock", 0)) <= end_ts],
             )
 
         except Exception as e:
@@ -198,7 +219,8 @@ class ReportService:
 
         # Calculate Auth Success Rate from RadPostAuth
         stmt_total = select(func.count()).where(
-            RadPostAuth.authdate >= start, RadPostAuth.authdate <= end
+            RadPostAuth.authdate >= start,
+            RadPostAuth.authdate <= end,
         )
         total = (await session.execute(stmt_total)).scalar() or 0
 
@@ -219,7 +241,10 @@ class ReportService:
         }
 
     async def _fetch_security_data(
-        self, session: AsyncSession, start: datetime, end: datetime
+        self,
+        session: AsyncSession,
+        start: datetime,
+        end: datetime,
     ) -> dict[str, Any]:
         # Top Auth Failures
         stmt = (
@@ -247,11 +272,14 @@ class ReportService:
                     "last_attempt": f.last_attempt,
                 }
                 for f in failures
-            ]
+            ],
         }
 
     async def _fetch_voucher_data(
-        self, session: AsyncSession, start: datetime, end: datetime
+        self,
+        session: AsyncSession,
+        start: datetime,
+        end: datetime,
     ) -> list[dict[str, Any]]:
         # Voucher stats per batch
         # Re-construct stmt with case
@@ -259,10 +287,10 @@ class ReportService:
             Voucher.batch_id,
             func.count().label("total"),
             func.sum(case((Voucher.status == VoucherStatus.ACTIVE, 1), else_=0)).label(  # type: ignore
-                "active"
+                "active",
             ),
             func.sum(case((Voucher.status == VoucherStatus.EXPIRED, 1), else_=0)).label(  # type: ignore
-                "expired"
+                "expired",
             ),
             # func.sum(case((Voucher.status == VoucherStatus.USED, 1), else_=0)).label(
             #     "exhausted"
@@ -270,7 +298,7 @@ class ReportService:
             func.literal(0).label("exhausted"),
             func.sum(
                 func.coalesce(Voucher.total_download_bytes, 0)
-                + func.coalesce(Voucher.total_upload_bytes, 0)
+                + func.coalesce(Voucher.total_upload_bytes, 0),
             ).label("traffic"),  # type: ignore
         ).group_by(Voucher.batch_id)
 
@@ -286,12 +314,15 @@ class ReportService:
                     "expired": r.expired or 0,
                     "exhausted": r.exhausted or 0,
                     "total_gb": round((r.traffic or 0) / (1024**3), 2),
-                }
+                },
             )
         return results
 
     async def _fetch_capacity_data(
-        self, session: AsyncSession, start: datetime, end: datetime
+        self,
+        session: AsyncSession,
+        start: datetime,
+        end: datetime,
     ) -> list[dict[str, Any]]:
         # Capacity trend by day
         # Group by date(acctstarttime)
@@ -301,7 +332,7 @@ class ReportService:
                 func.count().label("sessions"),
                 func.count(func.distinct(RadAcct.username)).label("users"),  # type: ignore
                 func.sum(RadAcct.acctinputoctets + RadAcct.acctoutputoctets).label(  # type: ignore
-                    "traffic"
+                    "traffic",
                 ),
             )
             .where(RadAcct.acctstarttime >= start, RadAcct.acctstarttime <= end)  # type: ignore
@@ -322,24 +353,29 @@ class ReportService:
         ]
 
     def _generate_pdf(
-        self, data: dict | list, request: ReportRequest, template_name: str
+        self,
+        data: dict | list,
+        request: ReportRequest,
+        template_name: str,
     ) -> bytes:
         # Lazy import WeasyPrint to keep core lightweight
         try:
             from weasyprint import HTML
         except ImportError:
             logger.exception(
-                "WeasyPrint not installed. Install with 'uv sync --extra reporting'"
+                "WeasyPrint not installed. Install with 'uv sync --extra reporting'",
             )
+            msg = "PDF generation library not found. Please install the 'reporting' optional dependency group."
             raise RuntimeError(
-                "PDF generation library not found. Please install the 'reporting' optional dependency group."
+                msg,
             ) from None
 
         try:
             template = self.env.get_template(template_name)
         except Exception:
             logger.exception("Template not found: %s", template_name)
-            raise RuntimeError(f"Report template {template_name} is missing") from None
+            msg = f"Report template {template_name} is missing"
+            raise RuntimeError(msg) from None
 
         html_content = template.render(
             title=f"{request.report_type.value.title()} Usage Report",
@@ -354,7 +390,8 @@ class ReportService:
             HTML(string=html_content).write_pdf(pdf_file)
         except Exception:
             logger.exception("PDF generation error")
-            raise RuntimeError("PDF generation failed") from None
+            msg = "PDF generation failed"
+            raise RuntimeError(msg) from None
 
         return pdf_file.getvalue()
 

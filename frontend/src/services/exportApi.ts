@@ -1,5 +1,5 @@
 /**
- * Export API Service - Campus NMS Frontend
+ * Export API Service - CNIAP Enterprise Frontend
  *
  * Provides CSV/XLSX export functionality for:
  * - RADIUS users
@@ -10,7 +10,7 @@
  * [OWASP A01] All exports require authentication (handled by apiFetch)
  */
 
-import { getToken } from "@/utils/api";
+import { getToken } from "@/lib/api-client";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "";
 const BASE_URL = API_URL.endsWith("/api/v1")

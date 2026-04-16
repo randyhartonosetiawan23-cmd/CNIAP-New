@@ -1,9 +1,7 @@
-from __future__ import annotations
 
-from typing import Any, ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar
 
 from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import func, select
 from structlog import get_logger
 
@@ -12,6 +10,9 @@ from app.domains.identity.models.user_model import AdminUser
 from app.domains.identity.schemas.user_schema import UserCreate, UserUpdate
 from app.security.manager import get_password_hash
 from app.services.base import CRUDBase
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger("service.user")
 
@@ -66,8 +67,8 @@ class UserService(CRUDBase[AdminUser, UserCreate, UserUpdate]):
             .select_from(AdminUser)
             .where(
                 AdminUser.admin_role == AdminRole.SUPER_ADMIN,
-                AdminUser.is_active == True,
-                AdminUser.is_deleted == False,
+                AdminUser.is_active,
+                not AdminUser.is_deleted,
             )
         )
         res = await session.execute(stmt)
@@ -81,18 +82,13 @@ class UserService(CRUDBase[AdminUser, UserCreate, UserUpdate]):
             if active_super_count <= 1:
                 is_violating = True
                 reason = "Cannot delete the last active Super Administrator."
-        else:
-            # We are updating
-            if new_active_status is False and active_super_count <= 1:
-                is_violating = True
-                reason = "Cannot deactivate the last active Super Administrator."
-            elif (
-                new_role
-                and new_role != AdminRole.SUPER_ADMIN
-                and active_super_count <= 1
-            ):
-                is_violating = True
-                reason = "Cannot demote the last active Super Administrator."
+        # We are updating
+        elif new_active_status is False and active_super_count <= 1:
+            is_violating = True
+            reason = "Cannot deactivate the last active Super Administrator."
+        elif new_role and new_role != AdminRole.SUPER_ADMIN and active_super_count <= 1:
+            is_violating = True
+            reason = "Cannot demote the last active Super Administrator."
 
         if is_violating:
             logger.error(
@@ -260,7 +256,9 @@ class UserService(CRUDBase[AdminUser, UserCreate, UserUpdate]):
             # [ZERO TRUST] Rotate token version to invalidate old sessions
             db_obj.token_version += 1
             logger.info(
-                "user.password_rotated", user_id=db_obj.id, updated_by=updated_by
+                "user.password_rotated",
+                user_id=db_obj.id,
+                updated_by=updated_by,
             )
 
         # Handle MFA Enabled Toggle
@@ -400,7 +398,9 @@ class UserService(CRUDBase[AdminUser, UserCreate, UserUpdate]):
         return db_obj
 
     async def rotate_token_version(
-        self, session: AsyncSession, db_obj: AdminUser
+        self,
+        session: AsyncSession,
+        db_obj: AdminUser,
     ) -> AdminUser:
         """
         Force logout user by incrementing token version.
@@ -420,14 +420,20 @@ class UserService(CRUDBase[AdminUser, UserCreate, UserUpdate]):
         return db_obj
 
     async def remove(
-        self, session: AsyncSession, *, id: Any, hard_delete: bool = False
+        self,
+        session: AsyncSession,
+        *,
+        id: Any,
+        hard_delete: bool = False,
     ) -> AdminUser | None:
         """
         Delete record with lockout protection.
         """
         # [PROTECTION] Prevent Administrative Lockout
         await self._check_last_superuser_integrity(
-            session, target_user_id=id, is_removal=True
+            session,
+            target_user_id=id,
+            is_removal=True,
         )
 
         return await super().remove(session, id=id, hard_delete=hard_delete)

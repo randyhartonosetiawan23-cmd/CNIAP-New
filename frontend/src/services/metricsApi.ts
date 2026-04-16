@@ -3,7 +3,7 @@
  * Device metrics, aggregations, and performance data
  */
 
-import { apiFetch } from '@/utils/api';
+import { apiFetch } from '@/lib/api-client';
 
 // =============================================================================
 // TYPES
@@ -64,8 +64,8 @@ export interface TopBandwidthDevice {
  * Get overall metrics summary
  */
 export async function getMetricsSummary(): Promise<MetricsSummary> {
-    const response = await apiFetch<{ data: MetricsSummary }>('/metrics/summary');
-    return response.data;
+    const response = await apiFetch<MetricsSummary>('/metrics/summary');
+    return response;
 }
 
 /**
@@ -82,8 +82,8 @@ export async function getMetricsAggregates(params?: {
     if (params?.device_id) searchParams.set('device_id', params.device_id.toString());
 
     const query = searchParams.toString() ? `?${searchParams.toString()}` : '';
-    const response = await apiFetch<{ data: MetricAggregate[] }>(`/metrics/aggregates${query}`);
-    return response.data;
+    const response = await apiFetch<MetricAggregate[]>(`/metrics/aggregates${query}`);
+    return response;
 }
 
 /**
@@ -98,8 +98,8 @@ export async function getPeakSpeeds(params?: {
     if (params?.limit) searchParams.set('limit', params.limit.toString());
 
     const query = searchParams.toString() ? `?${searchParams.toString()}` : '';
-    const response = await apiFetch<{ data: PeakSpeed[] }>(`/metrics/peak-speeds${query}`);
-    return response.data;
+    const response = await apiFetch<PeakSpeed[]>(`/metrics/peak-speeds${query}`);
+    return response;
 }
 
 /**
@@ -114,8 +114,8 @@ export async function getTopBandwidthDevices(params?: {
     if (params?.limit) searchParams.set('limit', params.limit.toString());
 
     const query = searchParams.toString() ? `?${searchParams.toString()}` : '';
-    const response = await apiFetch<{ data: TopBandwidthDevice[] }>(`/metrics/top-bandwidth${query}`);
-    return response.data;
+    const response = await apiFetch<TopBandwidthDevice[]>(`/metrics/top-bandwidth${query}`);
+    return response;
 }
 
 /**

@@ -1,5 +1,5 @@
 """
-Device Classifier Service - Campus NMS vNext.
+Device Classifier Service - CNIAP Enterprise v2.3.0.
 
 Classifies devices based on MAC OUI (Organizationally Unique Identifier).
 Provides device type hints (Mobile, Desktop, IoT, Network) for policy evaluation.
@@ -9,10 +9,9 @@ Standards:
 - OWASP ASVS V4.1 (Access Control)
 """
 
-from __future__ import annotations
 
 from dataclasses import dataclass
-from enum import Enum
+from enum import StrEnum
 from functools import lru_cache
 from typing import Any
 
@@ -26,7 +25,7 @@ logger = get_logger("service.device_classifier")
 # ==============================================================================
 
 
-class DeviceType(str, Enum):
+class DeviceType(StrEnum):
     """Device type classification for policy matching."""
 
     MOBILE = "mobile"  # Smartphones, tablets

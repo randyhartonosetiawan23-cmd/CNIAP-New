@@ -20,7 +20,7 @@ import (
 
 // Publisher interface for dependency injection
 type Publisher interface {
-	Publish(ctx context.Context, queue string, messageType string, payload interface{}, correlationID string) error
+	Publish(ctx context.Context, queue string, messageType string, payload any, correlationID string) error
 }
 
 // Handler processes Zabbix sync requests
@@ -137,6 +137,42 @@ func (h *Handler) Handle(ctx context.Context, body []byte) ([]byte, error) {
 		req.RequestID, resp.Status, resp.Created, resp.Updated, resp.Duration)
 
 	return json.Marshal(resp)
+}
+
+// HandleMetrics processes metrics (e.g. from XDP) and pushes them to Zabbix
+func (h *Handler) HandleMetrics(ctx context.Context, body []byte) error {
+	var payload struct {
+		Passed    uint64 `json:"passed"`
+		Dropped   uint64 `json:"dropped"`
+		Timestamp string `json:"timestamp"`
+	}
+
+	if err := json.Unmarshal(body, &payload); err != nil {
+		return fmt.Errorf("parse metrics: %w", err)
+	}
+
+	// [OBSERVABILITY] Push to Zabbix 7.0+
+	if h.client != nil {
+		// Use configured host name (falls back to "GoAutomationEngine" if unset)
+		host := h.config.HostName
+		if host == "" {
+			host = "GoAutomationEngine"
+		}
+
+		history := []HistoryValue{
+			{Host: host, Key: "cniap.xdp.passed", Value: payload.Passed},
+			{Host: host, Key: "cniap.xdp.dropped", Value: payload.Dropped},
+		}
+
+		_, err := h.client.PushHistory(ctx, history)
+		if err != nil {
+			log.Printf("[zabbix] Failed to push XDP metrics: %v", err)
+			return err
+		}
+		log.Printf("[zabbix] Successfully pushed XDP metrics (passed=%d, dropped=%d)", payload.Passed, payload.Dropped)
+	}
+
+	return nil
 }
 
 // syncHosts synchronizes hosts to Zabbix
@@ -311,7 +347,7 @@ func (h *Handler) StartPolling(ctx context.Context) {
 
 			// Publish alerts to queue for FastAPI to process
 			if h.publisher != nil && len(alerts) > 0 {
-				payload := map[string]interface{}{
+				payload := map[string]any{
 					"alerts":    alerts,
 					"count":     len(alerts),
 					"timestamp": time.Now().UTC().Format(time.RFC3339),

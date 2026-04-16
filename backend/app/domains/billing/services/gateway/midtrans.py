@@ -1,5 +1,5 @@
 """
-Midtrans Payment Gateway - Campus NMS vNext
+Midtrans Payment Gateway - CNIAP Enterprise v2.3.0
 
 Full integration with Midtrans payment gateway (Indonesia).
 Supports:
@@ -12,7 +12,6 @@ Supports:
 Reference: https://docs.midtrans.com/
 """
 
-from __future__ import annotations
 
 import base64
 from datetime import UTC, datetime
@@ -70,13 +69,23 @@ class MidtransGateway(PaymentGateway):
         client_key: str | None = None,
         is_production: bool = False,
         merchant_id: str | None = None,
-    ):
+    ) -> None:
         super().__init__(server_key, client_key, is_production)
         self.merchant_id = merchant_id
 
     @property
     def name(self) -> str:
         return "midtrans"
+
+    @property
+    def supports_cancel(self) -> bool:
+        """Midtrans Core API supports cancel via POST /{order_id}/cancel."""
+        return True
+
+    @property
+    def supports_refund(self) -> bool:
+        """Midtrans Core API supports refund via POST /{order_id}/refund."""
+        return True
 
     @property
     def base_url(self) -> str:
@@ -119,8 +128,9 @@ class MidtransGateway(PaymentGateway):
                 data = response.json()
 
                 if response.status_code == 401:
+                    msg = "Invalid API credentials"
                     raise GatewayAuthError(
-                        "Invalid API credentials",
+                        msg,
                         code="AUTH_ERROR",
                         response=data,
                     )
@@ -137,13 +147,15 @@ class MidtransGateway(PaymentGateway):
                 return data
 
             except httpx.TimeoutException as e:
+                msg = "Connection timeout to Midtrans"
                 raise GatewayConnectionError(
-                    "Connection timeout to Midtrans",
+                    msg,
                     code="TIMEOUT",
                 ) from e
             except httpx.RequestError as e:
+                msg = f"Connection error: {e}"
                 raise GatewayConnectionError(
-                    f"Connection error: {e}",
+                    msg,
                     code="CONNECTION_ERROR",
                 ) from e
 
@@ -287,9 +299,12 @@ class MidtransGateway(PaymentGateway):
             raise
         except Exception as e:
             logger.exception(
-                "midtrans.snap_error", order_id=request.order_id, error=str(e)
+                "midtrans.snap_error",
+                order_id=request.order_id,
+                error=str(e),
             )
-            raise GatewayError(f"Snap payment failed: {e}") from e
+            msg = f"Snap payment failed: {e}"
+            raise GatewayError(msg) from e
 
     # ==========================================================================
     # CORE API (Direct Payment)
@@ -319,7 +334,8 @@ class MidtransGateway(PaymentGateway):
                 order_id=request.order_id,
                 external_id=data.get("transaction_id"),
                 status=self.STATUS_MAP.get(
-                    data.get("transaction_status", "pending"), "pending"
+                    data.get("transaction_status", "pending"),
+                    "pending",
                 ),
                 payment_type=params.get("payment_type"),
                 payment_method=request.payment_method,
@@ -364,12 +380,14 @@ class MidtransGateway(PaymentGateway):
             # Parse timestamps
             if data.get("transaction_time"):
                 result.created_at = datetime.strptime(
-                    data["transaction_time"], "%Y-%m-%d %H:%M:%S"
+                    data["transaction_time"],
+                    "%Y-%m-%d %H:%M:%S",
                 ).replace(tzinfo=UTC)
 
             if data.get("expiry_time"):
                 result.expires_at = datetime.strptime(
-                    data["expiry_time"], "%Y-%m-%d %H:%M:%S"
+                    data["expiry_time"],
+                    "%Y-%m-%d %H:%M:%S",
                 ).replace(tzinfo=UTC)
 
             return result
@@ -378,9 +396,12 @@ class MidtransGateway(PaymentGateway):
             raise
         except Exception as e:
             logger.exception(
-                "midtrans.charge_error", order_id=request.order_id, error=str(e)
+                "midtrans.charge_error",
+                order_id=request.order_id,
+                error=str(e),
             )
-            raise GatewayError(f"Payment creation failed: {e}") from e
+            msg = f"Payment creation failed: {e}"
+            raise GatewayError(msg) from e
 
     # ==========================================================================
     # CALLBACK VERIFICATION
@@ -446,7 +467,8 @@ class MidtransGateway(PaymentGateway):
             settlement_time = payload.get("settlement_time")
             if settlement_time:
                 paid_at = datetime.strptime(
-                    settlement_time, "%Y-%m-%d %H:%M:%S"
+                    settlement_time,
+                    "%Y-%m-%d %H:%M:%S",
                 ).replace(tzinfo=UTC)
 
         return CallbackResult(
@@ -490,7 +512,8 @@ class MidtransGateway(PaymentGateway):
             raise
         except Exception as e:
             logger.exception("midtrans.status_error", order_id=order_id, error=str(e))
-            raise GatewayError(f"Status check failed: {e}") from e
+            msg = f"Status check failed: {e}"
+            raise GatewayError(msg) from e
 
     # ==========================================================================
     # CANCELLATION & REFUND
@@ -516,7 +539,8 @@ class MidtransGateway(PaymentGateway):
             raise
         except Exception as e:
             logger.exception("midtrans.cancel_error", order_id=order_id, error=str(e))
-            raise GatewayError(f"Cancellation failed: {e}") from e
+            msg = f"Cancellation failed: {e}"
+            raise GatewayError(msg) from e
 
     async def refund_payment(
         self,
@@ -555,4 +579,5 @@ class MidtransGateway(PaymentGateway):
             raise
         except Exception as e:
             logger.exception("midtrans.refund_error", order_id=order_id, error=str(e))
-            raise GatewayError(f"Refund failed: {e}") from e
+            msg = f"Refund failed: {e}"
+            raise GatewayError(msg) from e

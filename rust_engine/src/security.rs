@@ -15,6 +15,53 @@ use actix_web::{Error, FromRequest, HttpRequest, dev::Payload};
 use serde::{Deserialize, Serialize};
 use std::future::{Ready, ready};
 use tracing::{info, warn};
+use std::fs::File;
+use std::io::BufReader;
+use rustls::{ServerConfig, RootCertStore};
+use rustls::server::WebPkiClientVerifier;
+
+/// Load TLS configuration for Actix-web server (mTLS enabled)
+pub fn load_tls_config() -> ServerConfig {
+    let cert_file = &mut BufReader::new(File::open("certs/server.crt")
+        .expect("Failed to open server certificate"));
+    let key_file = &mut BufReader::new(File::open("certs/server.key")
+        .expect("Failed to open server key"));
+    let ca_file = &mut BufReader::new(File::open("certs/ca.crt")
+        .expect("Failed to open CA certificate"));
+
+    // [SECURITY] Load server certificate chain
+    let cert_chain = rustls_pemfile::certs(cert_file)
+        .collect::<Result<Vec<_>, _>>()
+        .expect("Failed to load certs");
+
+    // [SECURITY] Load private key
+    let keys = rustls_pemfile::pkcs8_private_keys(key_file)
+        .collect::<Result<Vec<_>, _>>()
+        .expect("Failed to load keys");
+    
+    if keys.is_empty() {
+        panic!("No private keys found in certs/server.key");
+    }
+
+    // [SECURITY] Configure client certificate verification (mTLS)
+    let mut roots = RootCertStore::empty();
+    let ca_certs = rustls_pemfile::certs(ca_file)
+        .collect::<Result<Vec<_>, _>>()
+        .expect("Failed to load CA certs");
+    
+    for cert in ca_certs {
+        roots.add(cert).expect("Failed to add CA cert to store");
+    }
+
+    let verifier = WebPkiClientVerifier::builder(Arc::new(roots))
+        .build()
+        .expect("Failed to build client verifier");
+
+    ServerConfig::builder()
+        .with_client_cert_verifier(verifier)
+        .with_single_cert(cert_chain, rustls::pki_types::PrivateKeyDer::Pkcs8(keys[0].clone()))
+        .expect("Failed to create TLS config")
+}
 
 /// Actix-web extractor for API Key authentication (Zero Trust)
 ///

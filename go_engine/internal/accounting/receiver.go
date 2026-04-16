@@ -226,7 +226,7 @@ func (r *Receiver) Start(ctx context.Context) error {
 			close(packetCh)
 			return nil
 		default:
-			conn.SetReadDeadline(time.Now().Add(1 * time.Second))
+			_ = conn.SetReadDeadline(time.Now().Add(1 * time.Second))
 			n, remoteAddr, err := conn.ReadFromUDP(buf)
 			if err != nil {
 				if netErr, ok := err.(net.Error); ok && netErr.Timeout() {
@@ -528,7 +528,7 @@ func ValidateAuthenticator(packet []byte, secret string) bool {
 	expected := h.Sum(nil)
 
 	// Compare
-	for i := 0; i < 16; i++ {
+	for i := range 16 {
 		if packet[4+i] != expected[i] {
 			return false
 		}

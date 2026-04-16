@@ -1,11 +1,11 @@
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
-from fastapi_limiter.depends import RateLimiter
+from fastapi import APIRouter, HTTPException, Request, status
 
 from app.api import deps
 from app.core.config import settings
+from app.core.rate_limit import get_rate_limit_dependencies
 from app.core.responses import StandardJSONResponse
 from app.domains.identity.models.user_model import AdminUser
 from app.domains.identity.schemas.login_schema import LoginRequest, MFAResponse
@@ -15,15 +15,13 @@ from app.domains.identity.services.auth_service import auth_service
 from app.domains.identity.services.session_service import session_service
 from app.security import manager as security
 
+if TYPE_CHECKING:
+    from app.api import deps
+
 router = APIRouter()
 
 # [SECURITY] Login rate limiting - strict in production for brute-force protection
-# Balance: 50 req/min per IP in production, disabled in testing/development
-_login_dependencies = (
-    [Depends(RateLimiter(times=settings.LOGIN_RATE_LIMIT_PER_MINUTE, seconds=60))]
-    if settings.ENVIRONMENT not in ("testing", "development")
-    else []
-)
+_login_dependencies = get_rate_limit_dependencies("auth")
 
 
 @router.post(
@@ -74,7 +72,7 @@ async def login_access_token(
         or_(
             AdminUser.email == login_data.username,
             AdminUser.username == login_data.username,
-        )
+        ),
     )
     result = await session.execute(stmt)
     user = result.scalar_one_or_none()
@@ -85,7 +83,10 @@ async def login_access_token(
         await auth_service.increment_rate_limit(login_data.username, client_ip)
         # Record failed attempt even for non-existent users (prevent enumeration)
         await account_security.record_failed_attempt(
-            session, login_data.username, client_ip, "user_not_found"
+            session,
+            login_data.username,
+            client_ip,
+            "user_not_found",
         )
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -97,7 +98,10 @@ async def login_access_token(
         # [PERF] Increment Redis rate limit counter
         await auth_service.increment_rate_limit(login_data.username, client_ip)
         result = await account_security.record_failed_attempt(
-            session, login_data.username, client_ip, "invalid_credentials"
+            session,
+            login_data.username,
+            client_ip,
+            "invalid_credentials",
         )
         # Also update user model for persistence (optional dual-layer)
         user.register_login_failure()
@@ -144,19 +148,25 @@ async def login_access_token(
         # Scenario B: OTP Provided -> Validate
         # [SECURITY] Validate TOTP
         if not user.mfa_secret:
-            # Should not happen if mfa_enabled is true, but handle defensively
-            pass
-        else:
-            totp = pyotp.TOTP(user.mfa_secret)
-            if not totp.verify(login_data.otp_code, valid_window=1):  # Allow 30s drift
-                # OTP Failed
-                await account_security.record_failed_attempt(
-                    session, login_data.username, client_ip, "invalid_mfa"
-                )
-                raise HTTPException(
-                    status_code=status.HTTP_401_UNAUTHORIZED,
-                    detail="Invalid authentication code",
-                )
+            # mfa_enabled=True but secret missing — data integrity issue.
+            # Deny login to prevent silent MFA bypass. Admin must re-enroll user.
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail="MFA configuration error. Please contact support to re-enroll.",
+            )
+        totp = pyotp.TOTP(user.mfa_secret)
+        if not totp.verify(login_data.otp_code, valid_window=1):  # Allow 30s drift
+            # OTP Failed
+            await account_security.record_failed_attempt(
+                session,
+                login_data.username,
+                client_ip,
+                "invalid_mfa",
+            )
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid authentication code",
+            )
 
     # ==========================================================================
     # Success Path
@@ -175,7 +185,7 @@ async def login_access_token(
 
     if settings.PASSWORD_ROTATION_ENABLED and user.password_changed_at:
         expiry_date = user.password_changed_at + timedelta(
-            days=settings.PASSWORD_ROTATION_DAYS
+            days=settings.PASSWORD_ROTATION_DAYS,
         )
         if datetime.now(UTC) > expiry_date:
             raise HTTPException(
@@ -194,7 +204,9 @@ async def login_access_token(
 
     # [LOCKOUT] Record successful login - resets counter
     await account_security.record_successful_login(
-        session, login_data.username, client_ip
+        session,
+        login_data.username,
+        client_ip,
     )
     # [PERF] Reset Redis rate limit and mark IP as trusted
     await auth_service.reset_rate_limit(login_data.username, client_ip)

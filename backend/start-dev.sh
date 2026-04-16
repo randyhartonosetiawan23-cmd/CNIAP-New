@@ -9,7 +9,7 @@ set -e
 # 3. Start Server (Uvicorn with Auto-Reload optional)
 # ==============================================================================
 
-echo "[start-dev] 🚀 Starting Campus NMS Backend (Dev Mode)..."
+echo "[start-dev] 🚀 Starting CNIAP Enterprise Backend (Dev Mode)..."
 export PYTHONUNBUFFERED=1
 
 # NOTE: Dependencies are baked into the Docker image during build.
@@ -19,8 +19,8 @@ export PYTHONUNBUFFERED=1
 #   docker compose up -d --build backend
 
 # 1. Wait for Critical Infrastructure (Strict Gate)
-echo "[start-dev] ⏳ Waiting for RabbitMQ (5672) and Postgres (5432)..."
-timeout 300 bash -c 'until echo > /dev/tcp/rabbitmq/5672; do sleep 1; done'
+echo "[start-dev] ⏳ Waiting for RabbitMQ (${RABBITMQ_HOST:-rabbitmq}:${RABBITMQ_PORT:-5672}) and Postgres (5432)..."
+timeout 300 bash -c "until echo > /dev/tcp/${RABBITMQ_HOST:-rabbitmq}/${RABBITMQ_PORT:-5672}; do sleep 1; done"
 echo "[start-dev] ✅ RabbitMQ is UP."
 timeout 300 bash -c 'until echo > /dev/tcp/db/5432; do sleep 1; done'
 echo "[start-dev] ✅ Postgres is UP."
@@ -28,15 +28,15 @@ echo "[start-dev] ✅ Postgres is UP."
 # 2. Database Migrations (Idempotent & Safe)
 echo "[start-dev] 📦 Running Database Migrations..."
 # Run safe migration script that handles 'already exists' errors
-python scripts/safe_migrate.py
+/app/.venv/bin/python scripts/safe_migrate.py
 echo "[start-dev] ✅ Migrations Verified."
 
 # 2. Seed Super Admin (using app.core.init_superadmin)
 echo "[start-dev] 👤 Ensuring Super Admin Exists..."
-python -c "import asyncio; from app.core.init_superadmin import ensure_superadmin_exists; asyncio.run(ensure_superadmin_exists())"
+/app/.venv/bin/python -c "import asyncio; from app.core.init_superadmin import ensure_superadmin_exists; asyncio.run(ensure_superadmin_exists())"
 echo "[start-dev] ✅ Super Admin Check Complete."
 
 # 3. Start Application
 echo "[start-dev] 📡 Starting Uvicorn Server..."
 # Using exec to replace shell with uvicorn process (signal handling)
-exec python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 1 --reload
+exec /app/.venv/bin/python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 4

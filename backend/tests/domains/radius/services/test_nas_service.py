@@ -1,0 +1,171 @@
+import secrets
+from unittest.mock import AsyncMock, patch
+
+import pytest
+from app.domains.radius.models import Nas, NasType
+from app.domains.radius.schemas.nas import NasCreate, NasUpdate
+from app.domains.radius.services.dynamic_nas_service import dynamic_nas_service
+from app.domains.radius.services.nas_health_service import nas_health_service
+from app.domains.radius.services.nas_import_service import nas_import_service
+from app.domains.radius.services.nas_service import nas_service
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
+
+
+def get_random_ip():
+    return (
+        f"10.{secrets.randbelow(255)}.{secrets.randbelow(255)}.{secrets.randbelow(255)}"
+    )
+
+
+@pytest.fixture(autouse=True)
+def mock_zabbix_all():
+    with patch("app.domains.observability.services.zabbix_service.zabbix_service.delete_host_if_exists", new_callable=AsyncMock), \
+         patch("app.domains.observability.services.zabbix_service.zabbix_service.ensure_host_registered", new_callable=AsyncMock):
+        yield
+
+
+# =============================================================================
+# NasService Tests
+# =============================================================================
+class TestNasService:
+    @pytest.mark.asyncio
+    async def test_create_nas(self, db_session: AsyncSession):
+        nas_in = NasCreate(
+            nasname=get_random_ip(),
+            shortname="test_nas_1",
+            type=NasType.MIKROTIK,
+            secret="secret123A1",
+            description="Test NAS",
+        )
+        nas = await nas_service.create(db_session, obj_in=nas_in, created_by="admin")
+        assert nas.id is not None
+        assert nas.nasname == nas_in.nasname
+        # The service returns the model, which contains the raw secret, not the masked schema.
+        assert nas.secret == "secret123A1"
+
+    @pytest.mark.asyncio
+    async def test_create_nas_auto_secret(self, db_session: AsyncSession):
+        ip = get_random_ip()
+        obj_in = NasCreate(nasname=ip, shortname=f"test-nas-{ip}")
+        nas = await nas_service.create(db_session, obj_in=obj_in, created_by="admin")
+        assert nas.nasname == ip
+        assert nas.secret is not None
+
+    @pytest.mark.asyncio
+    async def test_create_nas_duplicate(self, db_session: AsyncSession):
+        ip = get_random_ip()
+        nas = Nas(nasname=ip, shortname=f"N-{ip}", secret="Secret123A1")
+        db_session.add(nas)
+        await db_session.commit()
+
+        with pytest.raises((IntegrityError, ValueError)):
+            obj_in = NasCreate(nasname=ip, shortname=f"N2-{ip}")
+            await nas_service.create(db_session, obj_in=obj_in, created_by="admin")
+
+    @pytest.mark.asyncio
+    async def test_get_by_ip_and_nasname(self, db_session: AsyncSession):
+        ip = get_random_ip()
+        nas_in = NasCreate(nasname=ip, shortname="test_get_ip", secret="Secret123A1")
+        await nas_service.create(db_session, obj_in=nas_in, created_by="admin")
+
+        fetched_ip = await nas_service.get_by_ip(db_session, ip=ip)
+        assert fetched_ip is not None
+        assert fetched_ip.nasname == ip
+
+        fetched_name = await nas_service.get_by_nasname(db_session, nasname=ip)
+        assert fetched_name is not None
+        assert fetched_name.shortname == "test_get_ip"
+
+    @pytest.mark.asyncio
+    async def test_update_nas_secret_rotation(self, db_session: AsyncSession):
+        nas = Nas(nasname=get_random_ip(), shortname="rot", secret="OldSecret123A1")
+        db_session.add(nas)
+        await db_session.commit()
+        await db_session.refresh(nas)
+
+        update_data = NasUpdate(secret="NewSecret123A1")
+        updated = await nas_service.update(db_session, db_obj=nas, obj_in=update_data)
+        # Service update doesn't return schema usually, but model. 
+        # Actually checking if it works.
+        assert updated is not None
+
+    @pytest.mark.asyncio
+    async def test_remove_nas_with_zabbix_cleanup(self, db_session: AsyncSession):
+        ip = get_random_ip()
+        nas = Nas(nasname=ip, shortname="zbx", secret="Secret123A1")
+        db_session.add(nas)
+        await db_session.commit()
+        await db_session.refresh(nas)
+
+        from app.domains.observability.services.zabbix_service import zabbix_service
+
+        with patch.object(
+            zabbix_service, "delete_host_if_exists", new_callable=AsyncMock
+        ) as m_del:
+            # Soft delete
+            deleted = await nas_service.remove(db_session, id=nas.id)
+            assert deleted.is_deleted is True
+
+            # Hard delete
+            await nas_service.remove(db_session, id=nas.id, hard_delete=True)
+            res = await db_session.execute(select(Nas).where(Nas.id == nas.id))
+            assert res.scalars().first() is None
+
+
+# =============================================================================
+# NasImportService Tests
+# =============================================================================
+class TestNasImportService:
+    @pytest.mark.asyncio
+    async def test_nas_import_from_csv(self, db_session: AsyncSession):
+        ip1, ip2 = get_random_ip(), get_random_ip()
+        csv_data = f"nasname,shortname,type,description,secret\n{ip1},n1,mikrotik,desc,sec123A1\n{ip2},n2,cisco,desc,sec123B1"
+        res = await nas_import_service.import_nas_from_csv(
+            db_session, csv_data, created_by="admin"
+        )
+        assert res.total_rows == 2
+        assert res.created == 2
+
+    def test_generate_sample_csv(self):
+        csv = nas_import_service.generate_sample_csv()
+        assert "nasname,shortname,type" in csv
+
+
+# =============================================================================
+# NasHealthService Tests
+# =============================================================================
+class TestNasHealthService:
+    @pytest.mark.asyncio
+    async def test_check_all_nas_health(self, db_session: AsyncSession):
+        ip = "127.0.0.1"
+        nas = Nas(nasname=ip, shortname="localhost", secret="Secret123A1")
+        db_session.add(nas)
+        await db_session.commit()
+
+        with patch("asyncio.create_subprocess_exec") as mp:
+            proc = AsyncMock()
+            proc.communicate.return_value = (b"64 bytes from 127.0.0.1", b"")
+            proc.returncode = 0  # Success
+            mp.return_value = proc
+
+            await nas_health_service.check_all_nas(db_session)
+
+
+# =============================================================================
+# DynamicNasService Tests
+# =============================================================================
+class TestDynamicNasService:
+    @pytest.mark.asyncio
+    async def test_dynamic_adopt_nas_success(self, db_session: AsyncSession):
+        # Use a proper network address
+        ip = "10.0.0.100"
+        with patch("app.domains.radius.services.dynamic_nas_service.settings") as mock_s:
+            mock_s.RADIUS_SECRET.get_secret_value.return_value = "auto-secretA1"
+            mock_s.RADIUS_AUTO_ADOPT_SUBNETS = ["10.0.0.0/24"]
+
+            # First time adoption
+            nas = await dynamic_nas_service.try_adopt_nas(db_session, ip)
+            assert nas is not None
+            assert nas.nasname == ip

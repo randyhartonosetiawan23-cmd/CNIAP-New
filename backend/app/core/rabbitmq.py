@@ -28,7 +28,8 @@ def get_rabbitmq_ssl_context() -> ssl.SSLContext | None:
 
     if not settings.RABBITMQ_SSL_CACERT_FILE:
         logger.warning(
-            "rabbitmq.ssl.no_ca_file", msg="SSL enabled but no CA file provided"
+            "rabbitmq.ssl.no_ca_file",
+            msg="SSL enabled but no CA file provided",
         )
         return None
 
@@ -43,7 +44,8 @@ def get_rabbitmq_ssl_context() -> ssl.SSLContext | None:
             ssl_context.check_hostname = False
             ssl_context.verify_mode = ssl.CERT_NONE
             logger.info(
-                "rabbitmq.ssl.verification_relaxed_for_dev", env=settings.ENVIRONMENT
+                "rabbitmq.ssl.verification_relaxed_for_dev",
+                env=settings.ENVIRONMENT,
             )
         else:
             ssl_context.verify_mode = ssl.CERT_REQUIRED
@@ -82,10 +84,13 @@ class RabbitMQPublisher:
         if self._connection is None or self._connection.is_closed:
             ssl_context = get_rabbitmq_ssl_context()
             self._connection = await aio_pika.connect_robust(
-                self.url, ssl_context=ssl_context
+                self.url,
+                ssl_context=ssl_context,
             )
             logger.info(
-                "rabbitmq.connected", url=self.url.split("@")[-1], ssl=bool(ssl_context)
+                "rabbitmq.connected",
+                url=self.url.split("@")[-1],
+                ssl=bool(ssl_context),
             )  # Log safe URL
 
         if self._channel is None or self._channel.is_closed:
@@ -93,7 +98,9 @@ class RabbitMQPublisher:
             # Ensure exchange exists? We assume it's created by broker or deployment.
             # But for robustness, we can declare the standard one.
             await self._channel.declare_exchange(
-                "campus.events", type=aio_pika.ExchangeType.TOPIC, durable=True
+                "campus.events",
+                type=aio_pika.ExchangeType.TOPIC,
+                durable=True,
             )
 
         return self._channel

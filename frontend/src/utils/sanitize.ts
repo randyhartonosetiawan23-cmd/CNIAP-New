@@ -1,5 +1,5 @@
 /**
- * [SECURITY] Input Sanitization Utilities - Campus NMS
+ * [SECURITY] Input Sanitization Utilities - CNIAP Enterprise
  * [OWASP] XSS Prevention
  *
  * Usage: sanitize(userInput) before rendering or storing

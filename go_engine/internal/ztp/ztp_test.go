@@ -1,6 +1,7 @@
 package ztp
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -190,8 +191,8 @@ func TestRenderMikrotikConfig(t *testing.T) {
 	if !strings.Contains(config, "192.168.1.1") {
 		t.Error("Config should contain device IP")
 	}
-	if !strings.Contains(config, "RadiusServer") || !strings.Contains(config, "10.0.0.100") {
-		// RADIUS config
+	if !strings.Contains(config, "RADIUS Configuration") || !strings.Contains(config, "address=10.0.0.100") {
+		t.Error("Config should contain RADIUS config (address=10.0.0.100)")
 	}
 	if !strings.Contains(config, "MikroTik RouterOS Configuration") {
 		t.Error("Config should contain header comment")
@@ -254,13 +255,7 @@ func TestSupportedTemplates(t *testing.T) {
 	}
 
 	// Check mikrotik is in the list
-	found := false
-	for _, tmpl := range templates {
-		if tmpl == "mikrotik" {
-			found = true
-			break
-		}
-	}
+	found := slices.Contains(templates, "mikrotik")
 	if !found {
 		t.Error("Expected 'mikrotik' in supported templates")
 	}

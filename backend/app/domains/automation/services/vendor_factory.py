@@ -11,17 +11,13 @@ Standards:
 - Performance-first design
 """
 
-from __future__ import annotations
 
-from enum import Enum
-from typing import TYPE_CHECKING, Any
+from enum import StrEnum
+from typing import Any
 
 from structlog import get_logger
 
 from app.domains.automation.services.inventory_plugin import VENDOR_PLATFORM_MAP
-
-if TYPE_CHECKING:
-    pass
 
 logger = get_logger("automation.factory")
 
@@ -31,7 +27,7 @@ logger = get_logger("automation.factory")
 # ==============================================================================
 
 
-class OperationType(str, Enum):
+class OperationType(StrEnum):
     """Types of automation operations."""
 
     BACKUP = "backup"  # Get running config
@@ -95,7 +91,8 @@ class VendorDriverFactory:
         """
         vendor_lower = vendor.lower()
         vendor_config = VENDOR_PLATFORM_MAP.get(
-            vendor_lower, VENDOR_PLATFORM_MAP["generic"]
+            vendor_lower,
+            VENDOR_PLATFORM_MAP["generic"],
         )
 
         preferred = vendor_config.get("preferred", "napalm")
@@ -148,7 +145,8 @@ class VendorDriverFactory:
         """Get NAPALM platform for vendor."""
         vendor_lower = vendor.lower()
         vendor_config = VENDOR_PLATFORM_MAP.get(
-            vendor_lower, VENDOR_PLATFORM_MAP["generic"]
+            vendor_lower,
+            VENDOR_PLATFORM_MAP["generic"],
         )
         return vendor_config.get("napalm", "ios")
 
@@ -157,7 +155,8 @@ class VendorDriverFactory:
         """Get Netmiko platform (device_type) for vendor."""
         vendor_lower = vendor.lower()
         vendor_config = VENDOR_PLATFORM_MAP.get(
-            vendor_lower, VENDOR_PLATFORM_MAP["generic"]
+            vendor_lower,
+            VENDOR_PLATFORM_MAP["generic"],
         )
         return vendor_config.get("netmiko", "linux")
 
@@ -193,16 +192,16 @@ class VendorDriverFactory:
                 "port": port,
                 **driver_info["extras"],
             }
-        else:  # napalm
-            return {
-                "hostname": hostname,
-                "username": username,
-                "password": password,
-                "optional_args": {
-                    "port": port,
-                    **driver_info["extras"],
-                },
-            }
+        # napalm
+        return {
+            "hostname": hostname,
+            "username": username,
+            "password": password,
+            "optional_args": {
+                "port": port,
+                **driver_info["extras"],
+            },
+        }
 
 
 # ==============================================================================
@@ -243,6 +242,7 @@ def get_platform_for_driver(vendor: str, driver: str = "netmiko") -> str:
     """
     vendor_lower = vendor.lower()
     vendor_config = VENDOR_PLATFORM_MAP.get(
-        vendor_lower, VENDOR_PLATFORM_MAP["generic"]
+        vendor_lower,
+        VENDOR_PLATFORM_MAP["generic"],
     )
     return vendor_config.get(driver, "linux")

@@ -40,7 +40,9 @@ logger = get_logger("tasks.maintenance")
 async def cleanup_expired_tokens_task() -> dict[str, Any]:
     """Delete expired/revoked sessions from database."""
     async with cache.distributed_lock(
-        "maintenance:cleanup_tokens", ttl=600, blocking=False
+        "maintenance:cleanup_tokens",
+        ttl=600,
+        blocking=False,
     ) as acquired:
         if not acquired:
             return {"status": "skipped", "reason": "lock_not_acquired"}
@@ -53,7 +55,7 @@ async def cleanup_expired_tokens_task() -> dict[str, Any]:
                 now = datetime.now(UTC)
                 # Delete expired or revoked sessions
                 stmt = delete(AdminSession).where(
-                    (AdminSession.expires_at < now) | (AdminSession.is_active == False)
+                    (AdminSession.expires_at < now) | (not AdminSession.is_active),
                 )
                 result = await session.execute(stmt)
                 count = result.rowcount or 0
@@ -78,14 +80,16 @@ async def cleanup_expired_tokens_task() -> dict[str, Any]:
 async def optimize_database_task() -> dict[str, Any]:
     """Run VACUUM ANALYZE on PostgreSQL tables."""
     async with cache.distributed_lock(
-        "maintenance:optimize_db", ttl=1800, blocking=False
+        "maintenance:optimize_db",
+        ttl=1800,
+        blocking=False,
     ) as acquired:
         if not acquired:
             return {"status": "skipped", "reason": "lock_not_acquired"}
 
         logger.info("maintenance.optimize_db.started")
         try:
-            from app.core.db import engine
+            from app.db.session import engine
 
             tables = [
                 "audit_logs",
@@ -103,7 +107,7 @@ async def optimize_database_task() -> dict[str, Any]:
                 for table in tables:
                     try:
                         await raw_conn.driver_connection.execute(
-                            f"VACUUM ANALYZE {table}"
+                            f"VACUUM ANALYZE {table}",
                         )
                         vacuumed.append(table)
                     except Exception as te:
@@ -127,7 +131,9 @@ async def optimize_database_task() -> dict[str, Any]:
 async def aggregate_traffic_stats_task() -> dict[str, Any]:
     """Aggregate raw NetFlow/sFlow into hourly summaries via TimescaleDB."""
     async with cache.distributed_lock(
-        "maintenance:traffic_stats", ttl=600, blocking=False
+        "maintenance:traffic_stats",
+        ttl=600,
+        blocking=False,
     ) as acquired:
         if not acquired:
             return {"status": "skipped", "reason": "lock_not_acquired"}
@@ -137,7 +143,7 @@ async def aggregate_traffic_stats_task() -> dict[str, Any]:
             async with get_async_session() as session:
                 # Refresh continuous aggregate
                 sql = text(
-                    "CALL refresh_continuous_aggregate('netflow_hourly_stats', now() - INTERVAL '2 hours', now());"
+                    "CALL refresh_continuous_aggregate('netflow_hourly_stats', now() - INTERVAL '2 hours', now());",
                 )
                 await session.execute(sql)
                 await session.commit()
@@ -156,7 +162,9 @@ async def aggregate_traffic_stats_task() -> dict[str, Any]:
 async def cleanup_old_audit_logs_task() -> dict[str, Any]:
     """Delete audit logs older than 90 days."""
     async with cache.distributed_lock(
-        "maintenance:audit_cleanup", ttl=600, blocking=False
+        "maintenance:audit_cleanup",
+        ttl=600,
+        blocking=False,
     ) as acquired:
         if not acquired:
             return {"status": "skipped", "reason": "lock_not_acquired"}
@@ -167,7 +175,7 @@ async def cleanup_old_audit_logs_task() -> dict[str, Any]:
 
             async with get_async_session() as session:
                 cutoff = datetime.now(UTC) - timedelta(days=90)
-                stmt = delete(AuditLog).where(AuditLog.created_at < cutoff)
+                stmt = delete(AuditLog).where(AuditLog.timestamp < cutoff)
                 result = await session.execute(stmt)
                 count = result.rowcount
                 await session.commit()
@@ -186,7 +194,9 @@ async def cleanup_old_audit_logs_task() -> dict[str, Any]:
 async def cleanup_stale_jobs_task() -> dict[str, Any]:
     """Mark jobs stuck in RUNNING > 2 hours as FAILED."""
     async with cache.distributed_lock(
-        "maintenance:job_cleanup", ttl=300, blocking=False
+        "maintenance:job_cleanup",
+        ttl=300,
+        blocking=False,
     ) as acquired:
         if not acquired:
             return {"status": "skipped", "reason": "lock_not_acquired"}
@@ -227,7 +237,9 @@ async def cleanup_stale_jobs_task() -> dict[str, Any]:
 async def sync_policy_engine_task() -> dict[str, Any]:
     """Force sync active policies to Rust Engine (Self-Healing)."""
     async with cache.distributed_lock(
-        "maintenance:sync_policy_engine", ttl=300, blocking=False
+        "maintenance:sync_policy_engine",
+        ttl=300,
+        blocking=False,
     ) as acquired:
         if not acquired:
             return {"status": "skipped", "reason": "lock_not_acquired"}
@@ -253,7 +265,9 @@ async def sync_policy_engine_task() -> dict[str, Any]:
 async def enforce_quotas_task() -> dict[str, Any]:
     """Enforce RADIUS quotas."""
     async with cache.distributed_lock(
-        "maintenance:enforce_quotas", ttl=600, blocking=False
+        "maintenance:enforce_quotas",
+        ttl=600,
+        blocking=False,
     ) as acquired:
         if not acquired:
             return {"status": "skipped", "reason": "lock_not_acquired"}
@@ -279,7 +293,9 @@ async def enforce_quotas_task() -> dict[str, Any]:
 async def nas_health_check_task() -> dict[str, Any]:
     """Check health of all NAS devices via ping."""
     async with cache.distributed_lock(
-        "maintenance:nas_health", ttl=300, blocking=False
+        "maintenance:nas_health",
+        ttl=300,
+        blocking=False,
     ) as acquired:
         if not acquired:
             return {"status": "skipped", "reason": "lock_not_acquired"}
@@ -294,7 +310,8 @@ async def nas_health_check_task() -> dict[str, Any]:
             from app.domains.radius.models import Nas
 
             async with get_async_session() as session:
-                stmt = select(Nas).where(Nas.is_active == True)
+                # [FIX] Nas has no is_active field. Use is_monitored and not is_deleted.
+                stmt = select(Nas).where(Nas.is_monitored, not Nas.is_deleted)
                 result = await session.execute(stmt)
                 nas_list = result.scalars().all()
 
@@ -328,7 +345,9 @@ async def nas_health_check_task() -> dict[str, Any]:
                 await session.commit()
 
             logger.info(
-                "maintenance.nas_health.success", online=online, offline=offline
+                "maintenance.nas_health.success",
+                online=online,
+                offline=offline,
             )
             return {"status": "success", "online": online, "offline": offline}
         except Exception as e:
@@ -343,7 +362,9 @@ async def nas_health_check_task() -> dict[str, Any]:
 async def run_ai_analysis_task() -> dict[str, Any]:
     """Run comprehensive AI analysis."""
     async with cache.distributed_lock(
-        "maintenance:ai_analysis", ttl=600, blocking=False
+        "maintenance:ai_analysis",
+        ttl=600,
+        blocking=False,
     ) as acquired:
         if not acquired:
             return {"status": "skipped", "reason": "lock_not_acquired"}

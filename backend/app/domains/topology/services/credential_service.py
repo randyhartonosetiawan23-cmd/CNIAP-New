@@ -11,16 +11,21 @@ Security Standards:
 - OWASP A02:2021: Cryptographic Failures mitigation
 """
 
-from sqlalchemy.ext.asyncio import AsyncSession
+from typing import TYPE_CHECKING
+
 from sqlmodel import select
 from structlog import get_logger
 
 from app.domains.topology.models.credential_model import DeviceCredential
-from app.domains.topology.schemas.credential import (
-    DeviceCredentialCreate,
-    DeviceCredentialUpdate,
-)
 from app.security.encryption import field_encryption
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
+
+    from app.domains.topology.schemas.credential import (
+        DeviceCredentialCreate,
+        DeviceCredentialUpdate,
+    )
 
 logger = get_logger("topology.credential_service")
 
@@ -35,7 +40,10 @@ class CredentialService:
     """
 
     async def create(
-        self, session: AsyncSession, obj_in: DeviceCredentialCreate, created_by: str
+        self,
+        session: AsyncSession,
+        obj_in: DeviceCredentialCreate,
+        created_by: str,
     ) -> DeviceCredential:
         """
         Create a new device credential with encrypted secrets.
@@ -82,7 +90,10 @@ class CredentialService:
         return db_obj
 
     async def get_multi(
-        self, session: AsyncSession, skip: int = 0, limit: int = 100
+        self,
+        session: AsyncSession,
+        skip: int = 0,
+        limit: int = 100,
     ) -> list[DeviceCredential]:
         statement = select(DeviceCredential).offset(skip).limit(limit)
         results = await session.execute(statement)
@@ -111,11 +122,11 @@ class CredentialService:
             db_obj.private_key_enc = field_encryption.encrypt(data.pop("private_key"))
         if data.get("auth_password"):
             db_obj.auth_password_enc = field_encryption.encrypt(
-                data.pop("auth_password")
+                data.pop("auth_password"),
             )
         if data.get("priv_password"):
             db_obj.priv_password_enc = field_encryption.encrypt(
-                data.pop("priv_password")
+                data.pop("priv_password"),
             )
         if data.get("api_secret"):
             db_obj.api_secret_enc = field_encryption.encrypt(data.pop("api_secret"))

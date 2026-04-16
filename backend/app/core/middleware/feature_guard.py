@@ -4,14 +4,16 @@
 Returns 503 Service Unavailable if feature is disabled.
 """
 
-from typing import Annotated, Any
+from typing import TYPE_CHECKING, Annotated, Any
 
 from fastapi import Depends, HTTPException, status
-from sqlalchemy.ext.asyncio import AsyncSession
 from structlog import get_logger
 
 from app.db.session import get_session
 from app.domains.system.services.feature_service import feature_service
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger("feature_guard")
 

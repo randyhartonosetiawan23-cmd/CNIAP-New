@@ -2,8 +2,9 @@
 NetFlow/IPFIX Logging Models.
 """
 
-from datetime import datetime
+from typing import TYPE_CHECKING
 
+from datetime import datetime
 from sqlalchemy import (
     BigInteger,
     Column,
@@ -13,7 +14,6 @@ from sqlalchemy import (
     String,
 )
 from sqlmodel import Field, SQLModel
-
 
 class NetFlowLog(SQLModel, table=True):
     """
@@ -39,7 +39,8 @@ class NetFlowLog(SQLModel, table=True):
     )
 
     src_ip: str = Field(
-        sa_column=Column(String(45), nullable=False), description="Source IP Address"
+        sa_column=Column(String(45), nullable=False),
+        description="Source IP Address",
     )
 
     dst_ip: str = Field(

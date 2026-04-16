@@ -178,6 +178,30 @@ services:
     depends_on:
       - postgres
 
+  # ============================================================================
+  # 9. MONITORING (Zabbix Agent)
+  # ============================================================================
+  zabbix-agent:
+    image: zabbix/zabbix-agent2:alpine-7.4-latest
+    container_name: cniap-staging-zabbix-agent
+    hostname: zabbix-agent-staging
+    restart: unless-stopped
+    ports:
+      - "10052:10050"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks:
+      - cniap-staging
+      - nms_network_dev
+    environment:
+      - ZBX_HOSTNAME=cniap-staging-docker
+      - ZBX_SERVER_HOST=zabbix-server
+    deploy:
+      resources:
+        limits:
+          cpus: "0.2"
+          memory: 128M
+
 # ==============================================================================
 # NETWORKS
 # ==============================================================================
@@ -186,7 +210,11 @@ networks:
     driver: bridge
     ipam:
       config:
-        - subnet: 172.19.0.0/16 # Different subnet from prod
+        - subnet: 172.25.0.0/16 # Different subnet from prod and dev
+
+  nms_network_dev:
+    external: true
+    name: cniap-v2_nms_network_dev
 
 # ==============================================================================
 # VOLUMES

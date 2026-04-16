@@ -1,5 +1,8 @@
+from app.api.deps import CurrentUserDep, SessionDep
+from datetime import datetime
+import uuid
 """
-Payment Endpoints - Campus NMS vNext
+Payment Endpoints - CNIAP Enterprise v2.3.0
 Purpose: Payment transactions, methods, and reporting
 
 Use Cases:
@@ -8,21 +11,22 @@ Use Cases:
 - Admin reporting
 """
 
-from __future__ import annotations
-
-import uuid
-from datetime import datetime
 from decimal import Decimal
-from typing import Annotated, Any
+from typing import TYPE_CHECKING, Annotated, Any
 
+import structlog
 from fastapi import APIRouter, HTTPException, Query, status
 from pydantic import BaseModel
 
-from app.api.deps import CurrentUserDep, SessionDep
 from app.domains.billing.models.payment import PaymentProvider, PaymentStatus
 from app.domains.billing.services.payment_service import payment_service
 from app.domains.identity.models.user_model import AdminRole
 
+    
+
+    
+
+logger = structlog.get_logger("app.billing.payment")
 router = APIRouter()
 
 
@@ -95,18 +99,25 @@ async def list_payment_methods(
         )
         return {"status": "success", "data": methods}
     except Exception:
-        # [SECURITY] Return empty list instead of 500 error
+        logger.exception(
+            "billing.payment_methods.list.error",
+            provider=str(provider) if provider else None,
+        )
         return {"status": "success", "data": []}
 
 
-@router.post("/methods", summary="Create Payment Method")
+@router.post(
+    "/methods",
+    summary="Create Payment Method",
+    status_code=status.HTTP_201_CREATED,
+)
 async def create_payment_method(
     session: SessionDep,
     current_user: CurrentUserDep,
     data: PaymentMethodCreate,
 ) -> dict[str, Any]:
     """Create a new payment method (admin only)."""
-    if current_user.admin_role not in (AdminRole.SUPER_ADMIN, AdminRole.ADMIN):
+    if current_user.admin_role not in (AdminRole.SUPER_ADMIN, AdminRole.NET_OPS):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Admin access required",
@@ -140,7 +151,11 @@ async def create_payment_method(
 # =============================================================================
 
 
-@router.post("/transactions", summary="Create Transaction")
+@router.post(
+    "/transactions",
+    summary="Create Transaction",
+    status_code=status.HTTP_201_CREATED,
+)
 async def create_transaction(
     session: SessionDep,
     current_user: CurrentUserDep,
@@ -202,7 +217,7 @@ async def get_transaction(
         and current_user.admin_role
         not in (
             AdminRole.SUPER_ADMIN,
-            AdminRole.ADMIN,
+            AdminRole.NET_OPS,
         )
     ):
         raise HTTPException(
@@ -222,7 +237,7 @@ async def mark_as_paid(
     payment_channel: str | None = None,
 ) -> dict[str, Any]:
     """Mark a transaction as paid (admin only for manual verification)."""
-    if current_user.admin_role not in (AdminRole.SUPER_ADMIN, AdminRole.ADMIN):
+    if current_user.admin_role not in (AdminRole.SUPER_ADMIN, AdminRole.NET_OPS):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Admin access required",
@@ -285,7 +300,7 @@ async def get_daily_summary(
     date: datetime | None = None,
 ) -> dict[str, Any]:
     """Get daily transaction summary (admin only)."""
-    if current_user.admin_role not in (AdminRole.SUPER_ADMIN, AdminRole.ADMIN):  # type: ignore[attr-defined]
+    if current_user.admin_role not in (AdminRole.SUPER_ADMIN, AdminRole.NET_OPS):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Admin access required",

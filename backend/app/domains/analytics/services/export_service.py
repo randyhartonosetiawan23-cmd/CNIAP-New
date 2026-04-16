@@ -1,3 +1,4 @@
+from datetime import datetime
 """
 Export Service - CSV/Excel Data Export.
 
@@ -7,20 +8,22 @@ Export Service - CSV/Excel Data Export.
 [PERF] Lazy Loading: openpyxl imports deferred to first use.
 """
 
-from __future__ import annotations
 
 import csv
 import io
-from collections.abc import Sequence
-from datetime import datetime
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Any, Literal
 
 from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
 from structlog import get_logger
 
 from app.domains.billing.models.billing import Voucher, VoucherStatus
 from app.domains.radius.models import Nas, RadAcct, RadCheck
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+    
+
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger("service.export")
 
@@ -68,13 +71,17 @@ class ExportService:
         # Header Style
         header_font = Font(bold=True, color="FFFFFF")
         header_fill = PatternFill(
-            start_color="3B82F6", end_color="3B82F6", fill_type="solid"
+            start_color="3B82F6",
+            end_color="3B82F6",
+            fill_type="solid",
         )
 
         # Write Headers
         for col_idx, header in enumerate(headers, 1):
             cell = ws.cell(
-                row=1, column=col_idx, value=header.replace("_", " ").title()
+                row=1,
+                column=col_idx,
+                value=header.replace("_", " ").title(),
             )
             cell.font = header_font
             cell.fill = header_fill

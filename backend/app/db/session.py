@@ -1,5 +1,5 @@
 """
-[SECURITY] Database Core Module - Campus NMS vNext.
+[SECURITY] Database Core Module - CNIAP Enterprise v2.3.0.
 
 * High Performance Async Engine with TimescaleDB Support
 * OWASP A02 (Cryptographic Failures) - SSL/TLS encryption
@@ -18,7 +18,6 @@
 from __future__ import annotations
 
 import ssl
-from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from typing import TYPE_CHECKING, Any
 
@@ -36,6 +35,8 @@ from sqlalchemy.pool import NullPool
 from structlog import get_logger
 
 if TYPE_CHECKING:
+    from collections.abc import AsyncGenerator
+
     from sqlalchemy.engine import Connection
 
 logger = get_logger("app.database")
@@ -87,7 +88,9 @@ POOL_SIZE = getattr(settings, "DB_POOL_SIZE", 20)
 MAX_OVERFLOW = getattr(settings, "DB_MAX_OVERFLOW", 10)
 POOL_RECYCLE = getattr(settings, "DB_POOL_RECYCLE", 3600)  # 1 hour
 POOL_TIMEOUT = getattr(
-    settings, "DB_POOL_TIMEOUT", 30
+    settings,
+    "DB_POOL_TIMEOUT",
+    30,
 )  # [RESILIENCE] Timeout for acquiring connection
 POOL_PRE_PING = getattr(settings, "DB_POOL_PRE_PING", True)  # Self-healing
 
@@ -125,14 +128,16 @@ if settings.POSTGRES_SSL_MODE != "disable":
     if settings.DB_SSL_ROOT_CERT:
         # Custom CA Trust (e.g. self-signed)
         ssl_context = ssl.create_default_context(
-            purpose=ssl.Purpose.SERVER_AUTH, cafile=settings.DB_SSL_ROOT_CERT
+            purpose=ssl.Purpose.SERVER_AUTH,
+            cafile=settings.DB_SSL_ROOT_CERT,
         )
         # [SECURITY] Docker DNS/IP often mismatch in dev/internal networks
         # We verify the CA, but relax hostname check to allow 'db' vs 'localhost' aliases
         ssl_context.check_hostname = False
         if settings.DB_SSL_CERT and settings.DB_SSL_KEY:
             ssl_context.load_cert_chain(
-                certfile=settings.DB_SSL_CERT, keyfile=settings.DB_SSL_KEY
+                certfile=settings.DB_SSL_CERT,
+                keyfile=settings.DB_SSL_KEY,
             )
         connect_args["ssl"] = ssl_context
     else:
@@ -325,6 +330,13 @@ async def get_session() -> AsyncGenerator[AsyncSession]:
         except Exception as e:
             # [DATA INTEGRITY] Rollback on any unhandled exception
             await session.rollback()
+            # [FIX] Don't log HTTP exceptions (401/403/404) as DB errors —
+            # they are expected application-level errors propagating through
+            # the session context manager, not actual database issues.
+            from starlette.exceptions import HTTPException as StarletteHTTPException
+
+            if isinstance(e, StarletteHTTPException):
+                raise
             logger.exception(
                 "database.session.unexpected_error",
                 error=str(e),
@@ -448,7 +460,9 @@ async def verify_database_version() -> str:
                 )
             else:
                 logger.info(
-                    "database.version.verified", version=version, status="COMPLIANT"
+                    "database.version.verified",
+                    version=version,
+                    status="COMPLIANT",
                 )
 
             return str(version)

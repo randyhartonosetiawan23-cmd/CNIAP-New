@@ -1,3 +1,4 @@
+from uuid import UUID
 """
 Device Configuration Backup Service
 ====================================
@@ -15,19 +16,19 @@ Standards:
 - Multi-vendor support
 """
 
-from __future__ import annotations
 
-from typing import Any
-from uuid import UUID
+from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel
-from sqlalchemy.ext.asyncio import AsyncSession
 from structlog import get_logger
 
 from app.domains.automation.services.rollback_service import (
     CreateSnapshotRequest,
     rollback_service,
 )
+
+
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger("service.backup")
 
@@ -242,7 +243,8 @@ class BackupService:
 
         if not result["success"]:
             # If device is offline or unreachable, we propagate the error
-            raise RuntimeError(f"Nornir Backup Failed: {result.get('error')}")
+            msg = f"Nornir Backup Failed: {result.get('error')}"
+            raise RuntimeError(msg)
 
         return result.get("config", "")
 

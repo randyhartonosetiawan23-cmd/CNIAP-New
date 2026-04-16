@@ -2,15 +2,22 @@
 //!
 //! Receives sFlow samples on UDP (default port 6343)
 //! Based on sFlow v5 specification (RFC 3176)
+//!
+//! Parsed flow data is forwarded to a dedicated FlowAggregator instance,
+//! mirroring the NetflowService architecture.
 
+use crate::aggregator::{AggregationResult, FlowAggregator};
+use crate::models::ParsedFlow;
 use bytes::Bytes;
 use std::net::Ipv4Addr;
+use std::time::{SystemTime, UNIX_EPOCH};
 use tokio::net::UdpSocket;
+use tokio::sync::mpsc;
 use tracing::{debug, info, warn};
 
 /// sFlow sample types
 #[derive(Debug, Clone, Copy)]
-#[allow(dead_code)] // Will be used when sFlow parsing is fully integrated
+#[allow(dead_code)]
 pub enum SampleFormat {
     Flow = 1,
     Counter = 2,
@@ -32,31 +39,47 @@ impl TryFrom<u32> for SampleFormat {
     }
 }
 
-/// Parsed sFlow sample summary
-#[derive(Debug)]
-#[allow(dead_code)] // Will be used for sFlow statistics reporting
-pub struct SflowSampleSummary {
-    pub sample_type: u32,
-    pub sample_count: u32,
-    pub flow_samples: u32,
-    pub counter_samples: u32,
-}
+/// Internal buffer size for the sFlow → FlowAggregator channel.
+const SFLOW_CHANNEL_BUFFER: usize = 1000;
+
+/// Byte offset of the IPv4 protocol field inside an IPv4 header (no options).
+const IP_PROTO_OFFSET: usize = 9;
+/// Byte offset of src IP inside an IPv4 header.
+const IP_SRC_OFFSET: usize = 12;
+/// Byte offset of dst IP inside an IPv4 header.
+const IP_DST_OFFSET: usize = 16;
+/// Minimum IPv4 header length (no options).
+const IP_HDR_LEN: usize = 20;
+/// Ethernet frame header length (6+6+2).
+const ETH_HDR_LEN: usize = 14;
 
 pub struct SflowCollector {
     port: u16,
+    /// Sends AggregationResult from the internal FlowAggregator to the global DB writer.
+    agg_tx: mpsc::Sender<AggregationResult>,
 }
 
 impl SflowCollector {
-    pub fn new(port: u16) -> Self {
-        Self { port }
+    pub fn new(port: u16, agg_tx: mpsc::Sender<AggregationResult>) -> Self {
+        Self { port, agg_tx }
     }
 
-    /// Start the sFlow collector loop
+    /// Start the sFlow collector loop.
+    ///
+    /// Creates an internal (flow_tx → flow_rx) channel, spawns a dedicated
+    /// FlowAggregator, and processes incoming sFlow v5 UDP datagrams.
     pub async fn start(&self) -> std::io::Result<()> {
         let addr = format!("0.0.0.0:{}", self.port);
         let socket = UdpSocket::bind(&addr).await?;
-
         info!("sFlow Collector listening on {}", addr);
+
+        // Wire up internal aggregator (mirrors NetflowService pattern).
+        let (flow_tx, flow_rx) = mpsc::channel::<Vec<ParsedFlow>>(SFLOW_CHANNEL_BUFFER);
+        let aggregator_tx = self.agg_tx.clone();
+        tokio::spawn(async move {
+            let mut aggregator = FlowAggregator::new(aggregator_tx);
+            aggregator.run(flow_rx).await;
+        });
 
         let mut buf = vec![0u8; 65535];
 
@@ -65,42 +88,36 @@ impl SflowCollector {
                 Ok((size, peer)) => {
                     let data = Bytes::copy_from_slice(&buf[..size]);
 
-                    // Parse sFlow header (minimum 28 bytes)
+                    // ── sFlow v5 header ─────────────────────────────────
                     if size < 28 {
                         warn!("sFlow packet too small from {}: {} bytes", peer, size);
                         continue;
                     }
 
                     let version = u32::from_be_bytes([data[0], data[1], data[2], data[3]]);
-
                     if version != 5 {
                         warn!("Unsupported sFlow version {} from {}", version, peer);
                         continue;
                     }
 
-                    // Parse sFlow v5 datagram header
                     let agent_address_type =
                         u32::from_be_bytes([data[4], data[5], data[6], data[7]]);
 
-                    // Agent address starts at offset 8
+                    // Agent IP + header cursor
                     let (agent_ip, header_end) = match agent_address_type {
                         1 => {
-                            // IPv4
                             let ip = Ipv4Addr::new(data[8], data[9], data[10], data[11]);
                             (ip, 12)
                         },
-                        2 => {
-                            // IPv6 - skip 16 bytes
-                            (Ipv4Addr::new(0, 0, 0, 0), 24)
-                        },
+                        2 => (Ipv4Addr::new(0, 0, 0, 0), 24), // IPv6 agent — skip
                         _ => {
                             warn!("Unknown agent address type: {}", agent_address_type);
                             continue;
                         },
                     };
 
-                    if size < header_end + 12 {
-                        warn!("sFlow header incomplete");
+                    if size < header_end + 16 {
+                        warn!("sFlow header incomplete from {}", peer);
                         continue;
                     }
 
@@ -135,10 +152,14 @@ impl SflowCollector {
                         peer, agent_ip, sub_agent_id, sequence, uptime, num_samples
                     );
 
-                    // Parse samples
+                    let now_ts = SystemTime::now()
+                        .duration_since(UNIX_EPOCH)
+                        .map(|d| d.as_secs() as u32)
+                        .unwrap_or(0);
+
+                    // ── Sample loop ──────────────────────────────────────
                     let mut offset = header_end + 16;
-                    let mut flow_samples = 0u32;
-                    let mut counter_samples = 0u32;
+                    let mut parsed_flows: Vec<ParsedFlow> = Vec::new();
 
                     for _ in 0..num_samples {
                         if offset + 8 > size {
@@ -158,59 +179,203 @@ impl SflowCollector {
                             data[offset + 7],
                         ]) as usize;
 
-                        // Extract enterprise and format from sample_type
-                        let enterprise = (sample_type >> 12) & 0xFFFFF;
+                        let sample_data_start = offset + 8;
+                        let sample_data_end = sample_data_start + sample_length;
+
+                        // Guard against corrupt/truncated packets.
+                        if sample_data_end > size {
+                            break;
+                        }
+
+                        let enterprise = (sample_type >> 12) & 0x000F_FFFF;
                         let format = sample_type & 0xFFF;
 
                         if enterprise == 0 {
                             match format {
                                 1 | 3 => {
-                                    // Flow sample or expanded flow sample
-                                    flow_samples += 1;
-                                    debug!(
-                                        target: "sflow",
-                                        "Flow sample (format={}, len={})",
-                                        format, sample_length
-                                    );
+                                    // Flow sample (1) or Expanded Flow sample (3)
+                                    // Format=1 header: 28 bytes; Format=3 header: 44 bytes.
+                                    let flow_hdr_len: usize = if format == 1 { 28 } else { 44 };
+
+                                    if sample_data_start + flow_hdr_len + 4 > size {
+                                        offset = sample_data_end;
+                                        continue;
+                                    }
+
+                                    // num_elements is the last u32 of the flow-sample header.
+                                    let num_elements = u32::from_be_bytes([
+                                        data[sample_data_start + flow_hdr_len - 4],
+                                        data[sample_data_start + flow_hdr_len - 3],
+                                        data[sample_data_start + flow_hdr_len - 2],
+                                        data[sample_data_start + flow_hdr_len - 1],
+                                    ]);
+
+                                    let mut rec_offset = sample_data_start + flow_hdr_len;
+
+                                    for _ in 0..num_elements {
+                                        if rec_offset + 8 > sample_data_end {
+                                            break;
+                                        }
+
+                                        let rec_ent_fmt = u32::from_be_bytes([
+                                            data[rec_offset],
+                                            data[rec_offset + 1],
+                                            data[rec_offset + 2],
+                                            data[rec_offset + 3],
+                                        ]);
+                                        let rec_len = u32::from_be_bytes([
+                                            data[rec_offset + 4],
+                                            data[rec_offset + 5],
+                                            data[rec_offset + 6],
+                                            data[rec_offset + 7],
+                                        ]) as usize;
+
+                                        let rec_data_start = rec_offset + 8;
+                                        let rec_data_end = rec_data_start + rec_len;
+
+                                        if rec_data_end > sample_data_end {
+                                            break;
+                                        }
+
+                                        let rec_enterprise = (rec_ent_fmt >> 12) & 0x000F_FFFF;
+                                        let rec_format = rec_ent_fmt & 0xFFF;
+
+                                        // Handle Raw Packet Header (enterprise=0, format=1)
+                                        if rec_enterprise == 0 && rec_format == 1 && rec_len >= 16 {
+                                            // Raw Packet Header record layout:
+                                            // header_protocol (4) | frame_length (4) |
+                                            // stripped (4) | header_size (4) | header bytes
+                                            let header_protocol = u32::from_be_bytes([
+                                                data[rec_data_start],
+                                                data[rec_data_start + 1],
+                                                data[rec_data_start + 2],
+                                                data[rec_data_start + 3],
+                                            ]);
+                                            let frame_length = u32::from_be_bytes([
+                                                data[rec_data_start + 4],
+                                                data[rec_data_start + 5],
+                                                data[rec_data_start + 6],
+                                                data[rec_data_start + 7],
+                                            ]);
+                                            let header_size = u32::from_be_bytes([
+                                                data[rec_data_start + 12],
+                                                data[rec_data_start + 13],
+                                                data[rec_data_start + 14],
+                                                data[rec_data_start + 15],
+                                            ]) as usize;
+
+                                            let raw_hdr_start = rec_data_start + 16;
+                                            let raw_hdr_end = raw_hdr_start + header_size;
+
+                                            if raw_hdr_end > rec_data_end {
+                                                rec_offset = rec_data_end;
+                                                continue;
+                                            }
+
+                                            // Determine where IPv4 header starts:
+                                            // protocol=1  → Ethernet (skip ETH_HDR_LEN bytes)
+                                            // protocol=11 → raw IPv4
+                                            let ip_base = match header_protocol {
+                                                1 => raw_hdr_start + ETH_HDR_LEN,
+                                                11 => raw_hdr_start,
+                                                _ => {
+                                                    rec_offset = rec_data_end;
+                                                    continue;
+                                                },
+                                            };
+
+                                            // Need at least IP_HDR_LEN bytes.
+                                            if ip_base + IP_HDR_LEN > raw_hdr_end {
+                                                rec_offset = rec_data_end;
+                                                continue;
+                                            }
+
+                                            // Sanity-check: high nibble must be 4 (IPv4).
+                                            if (data[ip_base] >> 4) != 4 {
+                                                rec_offset = rec_data_end;
+                                                continue;
+                                            }
+
+                                            let ip_proto = data[ip_base + IP_PROTO_OFFSET];
+                                            let src_ip = Ipv4Addr::new(
+                                                data[ip_base + IP_SRC_OFFSET],
+                                                data[ip_base + IP_SRC_OFFSET + 1],
+                                                data[ip_base + IP_SRC_OFFSET + 2],
+                                                data[ip_base + IP_SRC_OFFSET + 3],
+                                            );
+                                            let dst_ip = Ipv4Addr::new(
+                                                data[ip_base + IP_DST_OFFSET],
+                                                data[ip_base + IP_DST_OFFSET + 1],
+                                                data[ip_base + IP_DST_OFFSET + 2],
+                                                data[ip_base + IP_DST_OFFSET + 3],
+                                            );
+
+                                            // Port extraction for TCP(6)/UDP(17).
+                                            let (src_port, dst_port) =
+                                                if (ip_proto == 6 || ip_proto == 17)
+                                                    && ip_base + IP_HDR_LEN + 4 <= raw_hdr_end
+                                                {
+                                                    let tp = ip_base + IP_HDR_LEN;
+                                                    let sp = u16::from_be_bytes([data[tp], data[tp + 1]]);
+                                                    let dp = u16::from_be_bytes([data[tp + 2], data[tp + 3]]);
+                                                    (sp, dp)
+                                                } else {
+                                                    (0u16, 0u16)
+                                                };
+
+                                            parsed_flows.push(ParsedFlow {
+                                                src_ip,
+                                                dst_ip,
+                                                src_port,
+                                                dst_port,
+                                                protocol: ip_proto,
+                                                packets: 1,
+                                                bytes: frame_length,
+                                                tcp_flags: 0,
+                                                timestamp: now_ts,
+                                                exporter: agent_ip,
+                                            });
+
+                                            debug!(
+                                                target: "sflow",
+                                                "sFlow parsed: {}:{} → {}:{} proto={} bytes={}",
+                                                src_ip, src_port, dst_ip, dst_port,
+                                                ip_proto, frame_length
+                                            );
+                                        }
+
+                                        rec_offset = rec_data_end;
+                                        // Align to 4-byte boundary.
+                                        rec_offset = (rec_offset + 3) & !3;
+                                    }
                                 },
                                 2 | 4 => {
-                                    // Counter sample or expanded counter sample
-                                    counter_samples += 1;
-                                    debug!(
-                                        target: "sflow",
-                                        "Counter sample (format={}, len={})",
-                                        format, sample_length
-                                    );
+                                    // Counter samples — no flow data to extract.
+                                    debug!(target: "sflow", "Counter sample (format={})", format);
                                 },
                                 _ => {
-                                    debug!(
-                                        target: "sflow",
-                                        "Unknown sample format: {}",
-                                        format
-                                    );
+                                    debug!(target: "sflow", "Unknown sFlow sample format: {}", format);
                                 },
                             }
                         }
 
-                        offset += 8 + sample_length;
-                        // Align to 4-byte boundary
+                        offset = sample_data_end;
+                        // Align to 4-byte boundary.
                         offset = (offset + 3) & !3;
                     }
 
-                    if flow_samples > 0 || counter_samples > 0 {
-                        debug!(
-                            target: "sflow",
-                            "Processed: {} flow samples, {} counter samples",
-                            flow_samples, counter_samples
-                        );
-                    }
-
+                    // Update global metrics.
                     crate::metrics::inc_packets();
                     crate::metrics::inc_sflow_packets();
                     crate::metrics::inc_bytes(size as u32);
+
+                    // Forward extracted flows to the aggregator.
+                    if !parsed_flows.is_empty() {
+                        let _ = flow_tx.try_send(parsed_flows);
+                    }
                 },
                 Err(e) => {
-                    warn!("Failed to receive sFlow packet: {}", e);
+                    warn!("sFlow UDP recv error: {}", e);
                 },
             }
         }
@@ -220,79 +385,69 @@ impl SflowCollector {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::aggregator::AggregationResult;
+
+    // Helper: create a dummy agg_tx for tests that don't need real output.
+    fn dummy_agg_tx() -> mpsc::Sender<AggregationResult> {
+        let (tx, _rx) = mpsc::channel::<AggregationResult>(8);
+        tx
+    }
+
+    // ── SampleFormat TryFrom ────────────────────────────────────────────────
 
     #[test]
-    fn test_sample_format_try_from_flow() {
-        let result = SampleFormat::try_from(1);
-        assert!(result.is_ok());
-        matches!(result.unwrap(), SampleFormat::Flow);
+    fn test_sample_format_flow() {
+        assert!(matches!(SampleFormat::try_from(1).unwrap(), SampleFormat::Flow));
     }
 
     #[test]
-    fn test_sample_format_try_from_counter() {
-        let result = SampleFormat::try_from(2);
-        assert!(result.is_ok());
-        matches!(result.unwrap(), SampleFormat::Counter);
+    fn test_sample_format_counter() {
+        assert!(matches!(SampleFormat::try_from(2).unwrap(), SampleFormat::Counter));
     }
 
     #[test]
-    fn test_sample_format_try_from_expanded_flow() {
-        let result = SampleFormat::try_from(3);
-        assert!(result.is_ok());
-        matches!(result.unwrap(), SampleFormat::ExpandedFlow);
+    fn test_sample_format_expanded_flow() {
+        assert!(matches!(SampleFormat::try_from(3).unwrap(), SampleFormat::ExpandedFlow));
     }
 
     #[test]
-    fn test_sample_format_try_from_expanded_counter() {
-        let result = SampleFormat::try_from(4);
-        assert!(result.is_ok());
-        matches!(result.unwrap(), SampleFormat::ExpandedCounter);
+    fn test_sample_format_expanded_counter() {
+        assert!(matches!(SampleFormat::try_from(4).unwrap(), SampleFormat::ExpandedCounter));
     }
 
     #[test]
-    fn test_sample_format_try_from_invalid() {
+    fn test_sample_format_invalid() {
         assert!(SampleFormat::try_from(0).is_err());
         assert!(SampleFormat::try_from(5).is_err());
         assert!(SampleFormat::try_from(999).is_err());
     }
 
-    #[test]
-    fn test_sflow_sample_summary_struct() {
-        let summary = SflowSampleSummary {
-            sample_type: 1,
-            sample_count: 10,
-            flow_samples: 5,
-            counter_samples: 5,
-        };
-
-        assert_eq!(summary.sample_type, 1);
-        assert_eq!(summary.sample_count, 10);
-        assert_eq!(summary.flow_samples, 5);
-        assert_eq!(summary.counter_samples, 5);
-    }
+    // ── SflowCollector construction ─────────────────────────────────────────
 
     #[test]
-    fn test_sflow_collector_new() {
-        let collector = SflowCollector::new(6343);
+    fn test_sflow_collector_new_default_port() {
+        let collector = SflowCollector::new(6343, dummy_agg_tx());
         assert_eq!(collector.port, 6343);
     }
 
     #[test]
-    fn test_sflow_collector_custom_port() {
-        let collector = SflowCollector::new(9999);
+    fn test_sflow_collector_new_custom_port() {
+        let collector = SflowCollector::new(9999, dummy_agg_tx());
         assert_eq!(collector.port, 9999);
     }
 
+    // ── Byte-level parsing helpers (pure unit tests, no network I/O) ────────
+
     #[test]
-    fn test_sflow_v5_header_parsing_simulation() {
+    fn test_sflow_v5_header_parsing() {
         let header: [u8; 28] = [
-            0, 0, 0, 5, // version = 5
-            0, 0, 0, 1, // agent address type = IPv4
-            192, 168, 1, 1, // agent IP
-            0, 0, 0, 0, // sub-agent ID
-            0, 0, 0, 100, // sequence
-            0, 0, 3, 232, // uptime = 1000
-            0, 0, 0, 2, // num samples = 2
+            0, 0, 0, 5,       // version = 5
+            0, 0, 0, 1,       // agent address type = IPv4
+            192, 168, 1, 1,   // agent IP = 192.168.1.1
+            0, 0, 0, 0,       // sub-agent ID
+            0, 0, 0, 100,     // sequence = 100
+            0, 0, 3, 232,     // uptime = 1000
+            0, 0, 0, 2,       // num_samples = 2
         ];
 
         let version = u32::from_be_bytes([header[0], header[1], header[2], header[3]]);
@@ -301,17 +456,59 @@ mod tests {
         let agent_type = u32::from_be_bytes([header[4], header[5], header[6], header[7]]);
         assert_eq!(agent_type, 1);
 
+        let agent_ip = Ipv4Addr::new(header[8], header[9], header[10], header[11]);
+        assert_eq!(agent_ip, Ipv4Addr::new(192, 168, 1, 1));
+
         let num_samples = u32::from_be_bytes([header[24], header[25], header[26], header[27]]);
         assert_eq!(num_samples, 2);
     }
 
     #[test]
-    fn test_sflow_sample_type_parsing() {
-        let sample_type: u32 = 0x00000001;
-        let enterprise = (sample_type >> 12) & 0xFFFFF;
+    fn test_enterprise_format_extraction() {
+        // Flow sample: enterprise=0, format=1
+        let sample_type: u32 = 0x0000_0001;
+        let enterprise = (sample_type >> 12) & 0x000F_FFFF;
         let format = sample_type & 0xFFF;
-
         assert_eq!(enterprise, 0);
         assert_eq!(format, 1);
+
+        // Counter sample: format=2
+        let sample_type2: u32 = 0x0000_0002;
+        assert_eq!(sample_type2 & 0xFFF, 2);
+    }
+
+    #[test]
+    fn test_ipv4_field_extraction() {
+        // Synthetic 20-byte IPv4 header: version=4, proto=17 (UDP),
+        // src=10.0.0.1, dst=10.0.0.2
+        let mut ip_hdr = [0u8; 20];
+        ip_hdr[0] = 0x45; // version=4, IHL=5
+        ip_hdr[IP_PROTO_OFFSET] = 17; // UDP
+        ip_hdr[IP_SRC_OFFSET..IP_SRC_OFFSET + 4].copy_from_slice(&[10, 0, 0, 1]);
+        ip_hdr[IP_DST_OFFSET..IP_DST_OFFSET + 4].copy_from_slice(&[10, 0, 0, 2]);
+
+        assert_eq!(ip_hdr[0] >> 4, 4);
+        assert_eq!(ip_hdr[IP_PROTO_OFFSET], 17);
+
+        let src = Ipv4Addr::new(
+            ip_hdr[IP_SRC_OFFSET],
+            ip_hdr[IP_SRC_OFFSET + 1],
+            ip_hdr[IP_SRC_OFFSET + 2],
+            ip_hdr[IP_SRC_OFFSET + 3],
+        );
+        assert_eq!(src, Ipv4Addr::new(10, 0, 0, 1));
+    }
+
+    #[test]
+    fn test_port_extraction_udp() {
+        // src_port=12345, dst_port=53
+        let transport: [u8; 4] = [
+            (12345u16 >> 8) as u8, (12345u16 & 0xFF) as u8,
+            0, 53,
+        ];
+        let src_port = u16::from_be_bytes([transport[0], transport[1]]);
+        let dst_port = u16::from_be_bytes([transport[2], transport[3]]);
+        assert_eq!(src_port, 12345);
+        assert_eq!(dst_port, 53);
     }
 }

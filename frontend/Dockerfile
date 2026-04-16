@@ -14,7 +14,7 @@
 # ==============================================================================
 
 # Stage 1: Base (Dependency Layer)
-# Node.js 22 LTS required for Next.js 15.1+
+# Node.js 22 LTS required for Next.js 16.1+
 FROM node:22-alpine AS base
 
 WORKDIR /app
@@ -64,10 +64,10 @@ RUN pnpm run build
 FROM node:22-alpine AS runner
 
 # [Security] OCI Labels for traceability
-LABEL org.opencontainers.image.title="Campus NMS - Frontend"
+LABEL org.opencontainers.image.title="CNIAP Enterprise - Frontend"
 LABEL org.opencontainers.image.description="Next.js frontend for Campus Network Management System"
 LABEL org.opencontainers.image.vendor="CNIAP"
-LABEL org.opencontainers.image.version="2.1.0"
+LABEL org.opencontainers.image.version="2.3.0"
 LABEL org.opencontainers.image.licenses="MIT"
 LABEL security.owasp.compliance="Top10-2021"
 LABEL security.asvs.level="L2"

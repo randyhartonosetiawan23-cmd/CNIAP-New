@@ -1,81 +1,80 @@
-"use client";
+/**
+ * Widget Data Hook - CNIAP v2
+ * 
+ * Reusable hook for widget data fetching with built-in:
+ * - Loading/error/empty state management
+ * - Auto-refresh support
+ * - Error handling
+ * - Last updated tracking
+ */
 
-import { useState, useEffect, useRef, useCallback } from 'react';
-import type { WidgetDefinition } from '@/types/widget';
+import { useId } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import type { WidgetState } from '@/types/widget-base';
 
-interface UseWidgetDataResult<T = unknown> {
-    data: T | null;
-    loading: boolean;
-    error: Error | null;
-    refresh: () => void;
+export interface UseWidgetDataProps<T> {
+    /** Data fetching function */
+    fetchFn: () => Promise<T>;
+    /** Auto-refresh interval in seconds (0 = disabled) */
+    refreshInterval?: number;
+    /** Enable/disable fetching */
+    enabled?: boolean;
+    /** Transform function for data */
+    transform?: (data: T) => T;
+    /** Error handler */
+    onError?: (error: Error) => void;
+    /** Unique query key for caching */
+    queryKey?: string[];
 }
 
-// In a real app, use SWR or React Query
-export function useWidgetData<T = unknown>(widget: WidgetDefinition): UseWidgetDataResult<T> {
-    const [data, setData] = useState<T | null>(null);
-    const [loading, setLoading] = useState<boolean>(true);
-    const [error, setError] = useState<Error | null>(null);
+export interface UseWidgetDataReturn<T> {
+    /** Fetched data */
+    data: T | null;
+    /** Current widget state */
+    state: WidgetState;
+    /** Manual refresh trigger */
+    refresh: () => Promise<void>;
+    /** Check if currently fetching */
+    isLoading: boolean;
+}
 
-    // To prevent race conditions
-    const abortControllerRef = useRef<AbortController | null>(null);
+/**
+ * Modern Widget Data Hook (React Query Powered)
+ * Provides global caching, background updates, and automatic state management.
+ */
+export function useWidgetData<T>({
+    fetchFn,
+    refreshInterval = 60,
+    enabled = true,
+    transform,
+    queryKey,
+}: UseWidgetDataProps<T>): UseWidgetDataReturn<T> {
+    const fallbackId = useId();
+    const resolvedQueryKey = queryKey ?? ['widget-data', fallbackId];
 
-    const fetchData = useCallback(async () => {
-        if (!widget) return;
+    const { data, isLoading, isError, error, refetch, dataUpdatedAt } = useQuery({
+        queryKey: resolvedQueryKey,
+        queryFn: fetchFn,
+        enabled: enabled,
+        refetchInterval: refreshInterval > 0 ? refreshInterval * 1000 : false,
+        select: transform, // React Query's built-in transform
+    });
 
-        // Cancel previous request
-        if (abortControllerRef.current) {
-            abortControllerRef.current.abort();
-        }
+    // Handle side-effect (onError) - note: React Query v5 removed onError callback
+    // We handle it via derived state if strict effect is needed, but for widgets,
+    // just exposing the error state is usually sufficient.
 
-        const controller = new AbortController();
-        abortControllerRef.current = controller;
+    // Map React Query state to WidgetState
+    const widgetState: WidgetState = {
+        status: isLoading ? 'loading' : isError ? 'error' : (data ? 'idle' : 'empty'),
+        error: error as Error | undefined,
+        lastUpdated: dataUpdatedAt ? new Date(dataUpdatedAt) : undefined,
+    };
 
-        setLoading(true);
-        setError(null);
-
-        try {
-            // Check if widget has a static or client-side value first? 
-            // For now, all data comes from backend API
-            const res = await fetch(`/api/v1/widgets/${widget.id}/data`, {
-                method: "POST", // POST to support complex params in future
-                signal: controller.signal,
-                headers: {
-                    'Content-Type': 'application/json'
-                }
-            });
-
-            if (!res.ok) {
-                throw new Error(`Failed to fetch data: ${res.statusText}`);
-            }
-
-            const json = await res.json();
-            setData(json.data);
-
-        } catch (err: unknown) {
-            if (err instanceof Error && err.name === 'AbortError') return;
-            console.error(`Error fetching widget data for ${widget.id}:`, err);
-            setError(err instanceof Error ? err : new Error(String(err)));
-        } finally {
-            if (!controller.signal.aborted) {
-                setLoading(false);
-            }
-        }
-    }, [widget]);
-
-    useEffect(() => {
-        fetchData();
-
-        // Auto-refresh interval
-        const intervalMs = (widget.data_source.refresh_interval_sec || 60) * 1000;
-        const interval = setInterval(fetchData, intervalMs);
-
-        return () => {
-            clearInterval(interval);
-            if (abortControllerRef.current) {
-                abortControllerRef.current.abort();
-            }
-        };
-    }, [fetchData, widget.data_source.refresh_interval_sec]);
-
-    return { data, loading, error, refresh: fetchData };
+    return {
+        data: data || null,
+        state: widgetState,
+        refresh: async () => { await refetch(); },
+        isLoading: isLoading,
+    };
 }

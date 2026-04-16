@@ -12,10 +12,10 @@
 FROM freeradius/freeradius-server:3.2.8 AS base
 
 # [Security] OCI Labels for traceability
-LABEL org.opencontainers.image.title="Campus NMS - FreeRADIUS Server"
+LABEL org.opencontainers.image.title="CNIAP Enterprise - FreeRADIUS Server"
 LABEL org.opencontainers.image.description="Enterprise RADIUS server for 802.1X authentication"
 LABEL org.opencontainers.image.vendor="CNIAP"
-LABEL org.opencontainers.image.version="3.2.8"
+LABEL org.opencontainers.image.version="2.3.0"
 LABEL org.opencontainers.image.licenses="MIT"
 LABEL security.owasp.compliance="Top10-2021"
 LABEL security.asvs.level="L2"

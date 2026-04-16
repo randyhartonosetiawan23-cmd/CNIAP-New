@@ -5,8 +5,6 @@ Device Access Control Router - IP/MAC Blacklist Management.
 [AUTH] Requires ADMIN permission
 """
 
-from __future__ import annotations
-
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -56,10 +54,12 @@ async def get_blacklist_stats(
 async def list_ip_rules(
     session: deps.SessionDep,
     rule_type: Annotated[
-        str | None, Query(description="Filter: whitelist or blacklist")
+        str | None,
+        Query(description="Filter: whitelist or blacklist"),
     ] = None,
     is_active: Annotated[
-        bool | None, Query(description="Filter by active status")
+        bool | None,
+        Query(description="Filter by active status"),
     ] = None,
     limit: int = 100,
 ) -> list[IPRuleRead]:
@@ -184,10 +184,12 @@ async def toggle_ip_rule(
 async def list_mac_rules(
     session: deps.SessionDep,
     rule_type: Annotated[
-        str | None, Query(description="Filter: whitelist or blacklist")
+        str | None,
+        Query(description="Filter: whitelist or blacklist"),
     ] = None,
     is_active: Annotated[
-        bool | None, Query(description="Filter by active status")
+        bool | None,
+        Query(description="Filter by active status"),
     ] = None,
     limit: int = 100,
 ) -> list[MACRuleRead]:
@@ -217,7 +219,7 @@ async def list_mac_rules(
                 expires_at=r.expires_at,
                 created_at=r.created_at,
                 created_by=r.created_by,
-            )
+            ),
         )
     return results
 
@@ -301,7 +303,8 @@ async def check_mac_access(
     - reason: Reason if blocked
     """
     allowed, reason = await device_access_service.check_mac_allowed(
-        session, mac_address
+        session,
+        mac_address,
     )
     # [ENRICHMENT] Add vendor info to response
     vendor = get_mac_vendor(mac_address)

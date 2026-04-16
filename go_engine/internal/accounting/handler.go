@@ -13,8 +13,8 @@ import (
 
 // Handler manages accounting records and publishes to RabbitMQ.
 type Handler struct {
-	publisher *queue.Publisher
-	cache     *cache.Client
+	publisher messagePublisher
+	cache     sessionCache
 	logger    *slog.Logger
 
 	// NAS secrets cache (NAS IP -> Secret)
@@ -22,10 +22,23 @@ type Handler struct {
 }
 
 // NewHandler creates a new accounting handler.
+// The concrete *queue.Publisher and *cache.Client satisfy the internal
+// interfaces automatically — no casting required.
 func NewHandler(publisher *queue.Publisher, cacheClient *cache.Client) *Handler {
 	return &Handler{
 		publisher: publisher,
 		cache:     cacheClient,
+		logger:    slog.Default().WithGroup("accounting.handler"),
+		secrets:   make(map[string]string),
+	}
+}
+
+// NewHandlerWithDeps creates a Handler with interface-level dependencies.
+// Use this in tests or when concrete queue/cache clients are unavailable.
+func NewHandlerWithDeps(pub MessagePublisher, cache SessionCache) *Handler {
+	return &Handler{
+		publisher: pub,
+		cache:     cache,
 		logger:    slog.Default().WithGroup("accounting.handler"),
 		secrets:   make(map[string]string),
 	}
@@ -100,7 +113,7 @@ func (h *Handler) updateSessionCache(_ context.Context, record *AccountingRecord
 	switch record.AcctStatusType {
 	case AccountingStart:
 		// Store new session
-		sessionData := map[string]interface{}{
+		sessionData := map[string]any{
 			"username":           record.Username,
 			"nas_ip":             record.NASIP,
 			"framed_ip":          record.FramedIPAddress,
@@ -110,22 +123,22 @@ func (h *Handler) updateSessionCache(_ context.Context, record *AccountingRecord
 			"status":             "active",
 		}
 		data, _ := json.Marshal(sessionData)
-		h.cache.SetCache(sessionKey, string(data), 24*time.Hour)
+		_ = h.cache.SetCache(sessionKey, string(data), 24*time.Hour)
 
 		// Add to active sessions set
-		h.cache.SetAdd("radius:active_sessions", record.AcctSessionID)
+		_ = h.cache.SetAdd("radius:active_sessions", record.AcctSessionID)
 
 		// Track user's sessions
 		userSessionKey := "radius:user_sessions:" + record.Username
-		h.cache.SetAdd(userSessionKey, record.AcctSessionID)
+		_ = h.cache.SetAdd(userSessionKey, record.AcctSessionID)
 
 	case AccountingStop:
 		// Remove from active sessions
-		h.cache.SetRemove("radius:active_sessions", record.AcctSessionID)
+		_ = h.cache.SetRemove("radius:active_sessions", record.AcctSessionID)
 
 		// Update session with final stats
 		inputBytes, outputBytes := record.CalculateTotalBytes()
-		sessionData := map[string]interface{}{
+		sessionData := map[string]any{
 			"username":           record.Username,
 			"nas_ip":             record.NASIP,
 			"framed_ip":          record.FramedIPAddress,
@@ -138,16 +151,16 @@ func (h *Handler) updateSessionCache(_ context.Context, record *AccountingRecord
 			"status":             "stopped",
 		}
 		data, _ := json.Marshal(sessionData)
-		h.cache.SetCache(sessionKey, string(data), 1*time.Hour) // Keep for 1 hour after stop
+		_ = h.cache.SetCache(sessionKey, string(data), 1*time.Hour) // Keep for 1 hour after stop
 
 		// Remove from user's sessions
 		userSessionKey := "radius:user_sessions:" + record.Username
-		h.cache.SetRemove(userSessionKey, record.AcctSessionID)
+		_ = h.cache.SetRemove(userSessionKey, record.AcctSessionID)
 
 	case AccountingInterimUpdate:
 		// Update session usage stats
 		inputBytes, outputBytes := record.CalculateTotalBytes()
-		sessionData := map[string]interface{}{
+		sessionData := map[string]any{
 			"username":           record.Username,
 			"nas_ip":             record.NASIP,
 			"framed_ip":          record.FramedIPAddress,
@@ -159,7 +172,7 @@ func (h *Handler) updateSessionCache(_ context.Context, record *AccountingRecord
 			"status":             "active",
 		}
 		data, _ := json.Marshal(sessionData)
-		h.cache.SetCache(sessionKey, string(data), 24*time.Hour)
+		_ = h.cache.SetCache(sessionKey, string(data), 24*time.Hour)
 	}
 }
 
@@ -196,7 +209,9 @@ func (h *Handler) StartSecretRefresh(ctx context.Context, interval time.Duration
 	defer ticker.Stop()
 
 	// Initial load
-	h.LoadNASSecrets(ctx)
+	if err := h.LoadNASSecrets(ctx); err != nil {
+		h.logger.Error("Failed to initial load secrets", "error", err)
+	}
 
 	for {
 		select {

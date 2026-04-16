@@ -1,11 +1,12 @@
 "use client";
 
-import { GlassCard } from "@/components/ui/GlassCard";
-import { apiFetch } from "@/utils/api";
+import { Card } from "@/components/ui/Card";
+import { PageContainer } from "@/components/ui/PageContainer";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { apiFetch } from "@/lib/api-client";
 import { formatDistanceToNow } from "date-fns";
 import {
     AlertTriangle,
-    ArrowLeft,
     Laptop,
     Loader2,
     LogOut,
@@ -13,7 +14,6 @@ import {
     Shield,
     Smartphone
 } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 interface Session {
@@ -27,7 +27,6 @@ interface Session {
 }
 
 export default function SessionsSettingsPage() {
-    const router = useRouter();
     const [loading, setLoading] = useState(true);
     const [sessions, setSessions] = useState<Session[]>([]);
     const [error, setError] = useState<string | null>(null);
@@ -74,34 +73,24 @@ export default function SessionsSettingsPage() {
     };
 
     return (
-        <div className="max-w-3xl mx-auto">
-            <button
-                onClick={() => router.back()}
-                className="flex items-center gap-2 text-gray-400 hover:text-white mb-6 transition-colors"
-            >
-                <ArrowLeft className="w-4 h-4" />
-                <span>Back to Settings</span>
-            </button>
-
-            <GlassCard>
-                <div className="flex items-center justify-between mb-8 pb-6 border-b border-white/5">
-                    <div className="flex items-center gap-4">
-                        <div className="p-3 rounded-xl bg-purple-500/20 text-purple-400">
-                            <Shield className="w-6 h-6" />
-                        </div>
-                        <div>
-                            <h1 className="text-xl font-bold text-white">Active Sessions</h1>
-                            <p className="text-sm text-gray-400">Manage devices logged into your account</p>
-                        </div>
-                    </div>
+        <PageContainer>
+            <PageHeader
+                title="Active Sessions"
+                subtitle="Manage devices currently logged into your account"
+                icon={Shield}
+                breadcrumbs={[{ label: 'Settings', href: '/settings' }, { label: 'Sessions' }]}
+                actions={
                     <button
                         onClick={fetchSessions}
-                        className="p-2 rounded-lg hover:bg-white/5 text-gray-400 hover:text-white transition-colors"
+                        className="p-2 rounded-lg hover:bg-white/5 text-foreground-muted hover:text-foreground transition-colors"
                         title="Refresh list"
                     >
-                        <RefreshCw className={`w-5 h-5 ${loading ? "animate-spin" : ""}`} />
+                        <RefreshCw className={`w-5 h-5 ${loading ? 'animate-spin' : ''}`} />
                     </button>
-                </div>
+                }
+            />
+
+            <Card>
 
                 {error && (
                     <div className="mb-6 p-4 rounded-lg bg-red-500/10 border border-red-500/20 flex items-center gap-3 text-red-400">
@@ -164,7 +153,7 @@ export default function SessionsSettingsPage() {
                         If you suspect unauthorized access, please change your password immediately.
                     </p>
                 </div>
-            </GlassCard>
-        </div>
+            </Card>
+        </PageContainer>
     );
 }

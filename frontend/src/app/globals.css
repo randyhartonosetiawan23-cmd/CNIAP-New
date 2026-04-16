@@ -1,721 +1,279 @@
 @import "tailwindcss";
 
 /* 
-  CNIAP ENTERPRISE DESIGN SYSTEM v2.0
-  Powered by Tailwind CSS v4 & CSS Variables
+  CNIAP ENTERPRISE DESIGN SYSTEM v3.0
+  "Premium Minimalist" - Midnight & Dawn
 */
 
 /* 
-  DYNAMIC THEME ENGINE 
-  The 'midnight' theme is the default Enterprise Dark Mode.
-  The 'dawn' theme is the Premium Light Mode.
-*/
-
+    THEME: MIDNIGHT (Default Dark) 
+    Concept: Deep void background, lighter cards for depth. Low border reliance.
+  */
+/* 
+    THEME: MIDNIGHT GLASS (Premium Dark) 
+    Concept: Deep void background, electric violet accents, glassmorphism.
+  */
 :root {
-  /* -------------------------------------------------------------------------
-     THEME: MIDNIGHT (Default Premium Dark)
-     Concept: "Cyber Authority" - Deep Navy & Cyan
-     Optimized for: NOC Walls, Dark Rooms, High Contrast
-     ------------------------------------------------------------------------- */
-  --midnight-background: #020617;
-  /* Slate 950 */
-  --midnight-surface: #0f172a;
-  /* Slate 900 */
-  --midnight-surface-highlight: #1e293b;
-  /* Slate 800 */
-  --midnight-border: rgba(255, 255, 255, 0.08);
+  /* 
+    THEME: MIDNIGHT (Default Dark) 
+    Concept: Deep void background, lighter cards for depth. Low border reliance.
+  */
+  --background: 222 47% 6%;
+  /* Deepest Void #020617 */
+  --foreground: 210 40% 98%;
+  /* Bright Text #f8fafc */
 
-  --midnight-text-primary: #f8fafc;
-  /* Slate 50 */
-  --midnight-text-secondary: #94a3b8;
-  /* Slate 400 */
+  /* Surfaces - Subtle layering */
+  --surface-0: 222 47% 4%;
+  /* Almost Black */
+  --surface-1: 222 47% 8%;
+  /* Slightly Lighter */
+  --surface-2: 217 33% 13%;
+  /* Component Background */
+  --surface-highlight: 217 33% 18%;
+  /* Hover State */
 
-  --midnight-primary: #06b6d4;
-  /* Cyan 500 */
-  --midnight-primary-foreground: #ffffff;
-  --midnight-primary-hover: #0891b2;
-  /* Cyan 600 */
+  --card: 222 47% 8%;
+  /* Matches Surface-1 */
+  --card-foreground: 210 40% 98%;
 
-  --midnight-accent: #3b82f6;
-  /* Blue 500 */
-  --midnight-accent-glow: rgba(59, 130, 246, 0.5);
+  --popover: 222 47% 6%;
+  --popover-foreground: 210 40% 98%;
 
-  /* -------------------------------------------------------------------------
-     THEME: DAWN (Premium Light)
-     Concept: "Executive Paper" - Warm White & Orange
-     Optimized for: PDF Reports, Daylight, Executive Dashboards
-     ------------------------------------------------------------------------- */
-  --dawn-background: #fff7ed;
-  /* Orange 50 */
-  --dawn-surface: #ffffff;
-  --dawn-surface-highlight: #ffedd5;
-  /* Orange 100 */
-  --dawn-border: rgba(234, 88, 12, 0.15);
+  /* Brand Colors - Electric Violet & Deep Blue */
+  --primary: 263 75% 65%;
+  /* Refined Violet */
+  --primary-foreground: 210 40% 98%;
 
-  --dawn-text-primary: #431407;
-  /* Orange 950 */
-  --dawn-text-secondary: #9a3412;
-  /* Orange 800 */
+  --secondary: 217 33% 15%;
+  /* Muted Blue-Grey */
+  --secondary-foreground: 210 40% 98%;
 
-  --dawn-primary: #ea580c;
-  /* Orange 600 */
-  --dawn-primary-foreground: #ffffff;
-  --dawn-primary-hover: #f97316;
-  /* Orange 500 */
+  --muted: 217 33% 12%;
+  --muted-foreground: 215 20% 65%;
 
-  --dawn-accent: #f59e0b;
-  /* Amber 500 */
-  --dawn-accent-glow: rgba(245, 158, 11, 0.3);
+  --accent: 263 70% 60%;
+  /* Slightly darker primary for hovers */
+  --accent-foreground: 210 40% 98%;
 
-  /* -------------------------------------------------------------------------
-     THEME: ABYSS (Standard Dark)
-     Concept: "Classic Admin" - Neutral Grey & Blue
-     Optimized for: Legacy Support, Standard SaaS feel
-     ------------------------------------------------------------------------- */
-  --abyss-background: #111827;
-  /* Gray 900 */
-  --abyss-surface: #1f2937;
-  /* Gray 800 */
-  --abyss-surface-highlight: #374151;
-  /* Gray 700 */
-  --abyss-border: rgba(255, 255, 255, 0.08);
+  --destructive: 346 84% 61%;
+  /* Rose Red */
+  --destructive-foreground: 210 40% 98%;
 
-  --abyss-text-primary: #f9fafb;
-  /* Gray 50 */
-  --abyss-text-secondary: #9ca3af;
-  /* Gray 400 */
-
-  --abyss-primary: #3b82f6;
-  /* Blue 500 */
-  --abyss-primary-foreground: #ffffff;
-  --abyss-primary-hover: #60a5fa;
-  /* Blue 400 */
-
-  --abyss-accent: #6366f1;
-  /* Indigo 500 */
-  --abyss-accent-glow: rgba(99, 102, 241, 0.4);
-
-  /* -------------------------------------------------------------------------
-     THEME: SLATE (Standard Light)
-     Concept: "Clean SaaS" - Pure White & Indigo
-     Optimized for: General Usage, High Readability
-     ------------------------------------------------------------------------- */
-  --slate-background: #f8fafc;
-  /* Slate 50 */
-  --slate-surface: #ffffff;
-  --slate-surface-highlight: #f1f5f9;
-  /* Slate 100 */
-  --slate-border: rgba(15, 23, 42, 0.1);
-
-  --slate-text-primary: #0f172a;
-  /* Slate 900 */
-  --slate-text-secondary: #64748b;
-  /* Slate 500 */
-
-  --slate-primary: #4f46e5;
-  /* Indigo 600 */
-  --slate-primary-foreground: #ffffff;
-  --slate-primary-hover: #6366f1;
-  /* Indigo 500 */
-
-  --slate-accent: #0ea5e9;
-  /* Sky 500 */
-  --slate-accent-glow: rgba(14, 165, 233, 0.3);
-
-  /* -------------------------------------------------------------------------
-     THEME: BIO-DIGITAL (Login Theme)
-     Concept: "Neuro-Link" - Deep Navy & Sky Blue Glow
-     Optimized for: Login, Premium feels, WCAG AA Compliant
-     WCAG 2.2 Contrast: Text 7:1, UI 4.5:1
-     ------------------------------------------------------------------------- */
-  --bio-digital-background: #0a0e17;
-  --bio-digital-surface: #0d1220;
-  --bio-digital-surface-highlight: #131b2e;
-  --bio-digital-border: rgba(14, 165, 233, 0.12);
-
-  --bio-digital-text-primary: #f1f5f9;
-  /* Slate 100 - WCAG AAA on dark */
-  --bio-digital-text-secondary: #94a3b8;
-  /* Slate 400 - WCAG AA on dark */
-
-  --bio-digital-primary: #0ea5e9;
-  /* Sky 500 */
-  --bio-digital-primary-foreground: #0c4a6e;
-  /* Sky 900 */
-  --bio-digital-primary-hover: #38bdf8;
-  /* Sky 400 */
-
-  --bio-digital-accent: #6366f1;
-  /* Indigo 500 */
-  --bio-digital-accent-glow: rgba(14, 165, 233, 0.25);
-
-  /* -------------------------------------------------------------------------
-     DESIGN TOKENS (Mapping Variables)
-     These variables are hot-swapped by the Theme Engine
-     ------------------------------------------------------------------------- */
-
-  /* Defaults to Midnight (Dark) */
-  --color-bg: var(--midnight-background);
-  --color-surface: var(--midnight-surface);
-  --color-surface-highlight: var(--midnight-surface-highlight);
-  --color-border: var(--midnight-border);
-
-  --color-text-primary: var(--midnight-text-primary);
-  --color-text-secondary: var(--midnight-text-secondary);
-
-  --color-primary: var(--midnight-primary);
-  --color-primary-fg: var(--midnight-primary-foreground);
-  --color-primary-hover: var(--midnight-primary-hover);
-
-  --color-accent: var(--midnight-accent);
-  --color-accent-glow: var(--midnight-accent-glow);
-
-  /* Common Status Colors (Shared) - WCAG 2.2 AA Compliant */
-  --color-success: #10b981;
+  --success: 160 84% 39%;
   /* Emerald 500 */
-  --color-warning: #f59e0b;
+  --success-foreground: 210 40% 98%;
+
+  --warning: 38 92% 50%;
   /* Amber 500 */
-  --color-danger: #ef4444;
-  /* Red 500 */
-  --color-info: #3b82f6;
-  /* Blue 500 */
+  --warning-foreground: 210 40% 98%;
 
-  /* -------------------------------------------------------------------------
-     SPACING SYSTEM - 8pt Grid (WCAG 2.2 Touch Targets)
-     Min touch target: 44px (--space-11)
-     ------------------------------------------------------------------------- */
-  --space-0: 0px;
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 20px;
-  --space-6: 24px;
-  --space-8: 32px;
-  --space-10: 40px;
-  --space-11: 44px;
-  /* WCAG min touch target */
-  --space-12: 48px;
-  --space-16: 64px;
-  --space-20: 80px;
-  --space-24: 96px;
+  --info: 199 89% 48%;
+  /* Sky 500 */
+  --info-foreground: 210 40% 98%;
 
-  /* Consistent Border Radius */
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
-  --radius-xl: 16px;
-  --radius-2xl: 24px;
-  --radius-full: 9999px;
+  --border: 217 33% 15%;
+  /* Ultra subtle */
+  --input: 217 33% 15%;
+  --ring: 263 75% 65%;
 
-  /* Font Families */
-  --font-sans: 'Inter', system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono', monospace;
+  --radius: 0.75rem;
+  /* 12px for modern feel */
 }
 
 /* 
-  THEME CLASSES 
-  Applied to <html> or <body> to trigger token swap
+  THEME: DAWN (Light Premium)
+  Concept: Clean, crisp, professional white/gray.
 */
+.dawn {
+  --background: 0 0% 100%;
+  /* White */
+  --foreground: 222 47% 11%;
+  /* Deep Slate Text */
+
+  --surface-0: 210 40% 98%;
+  /* Off-white */
+  --surface-1: 0 0% 100%;
+  /* White */
+  --surface-2: 210 40% 96%;
+  /* Light Gray */
+  --surface-highlight: 210 40% 93%;
+
+  --card: 0 0% 100%;
+  --card-foreground: 222 47% 11%;
+
+  --popover: 0 0% 100%;
+  --popover-foreground: 222 47% 11%;
+
+  --primary: 221 83% 53%;
+  /* Corporate Blue */
+  --primary-foreground: 0 0% 100%;
+
+  --secondary: 210 40% 96%;
+  --secondary-foreground: 222 47% 11%;
+
+  --muted: 210 40% 96%;
+  --muted-foreground: 215 16% 47%;
+
+  --accent: 210 40% 96%;
+  --accent-foreground: 222 47% 11%;
+
+  --destructive: 0 84% 60%;
+  --destructive-foreground: 210 40% 98%;
+
+  --border: 214 32% 91%;
+  --input: 214 32% 91%;
+  --ring: 221 83% 53%;
+}
 
 :root.dawn {
-  --color-bg: var(--dawn-background);
-  --color-surface: var(--dawn-surface);
-  --color-surface-highlight: var(--dawn-surface-highlight);
-  --color-border: var(--dawn-border);
-  --color-text-primary: var(--dawn-text-primary);
-  --color-text-secondary: var(--dawn-text-secondary);
-  --color-primary: var(--dawn-primary);
-  --color-primary-fg: var(--dawn-primary-foreground);
-  --color-primary-hover: var(--dawn-primary-hover);
-  --color-accent: var(--dawn-accent);
-  --color-accent-glow: var(--dawn-accent-glow);
+  --background: var(--dawn-bg);
+  --foreground: var(--dawn-fg);
+  --card: var(--dawn-card);
+  --card-foreground: var(--dawn-card-fg);
+  --popover: var(--dawn-popover);
+  --popover-foreground: var(--dawn-popover-fg);
+  --primary: var(--dawn-primary);
+  --primary-foreground: var(--dawn-primary-fg);
+  --secondary: var(--dawn-secondary);
+  --secondary-foreground: var(--dawn-secondary-fg);
+  --muted: var(--dawn-muted);
+  --muted-foreground: var(--dawn-muted-fg);
+  --accent: var(--dawn-accent);
+  --accent-foreground: var(--dawn-accent-fg);
+  --destructive: var(--dawn-destructive);
+  --destructive-foreground: var(--dawn-destructive-fg);
+  --border: var(--dawn-border);
+  --input: var(--dawn-input);
+  --ring: var(--dawn-ring);
 }
 
-:root.abyss {
-  --color-bg: var(--abyss-background);
-  --color-surface: var(--abyss-surface);
-  --color-surface-highlight: var(--abyss-surface-highlight);
-  --color-border: var(--abyss-border);
-  --color-text-primary: var(--abyss-text-primary);
-  --color-text-secondary: var(--abyss-text-secondary);
-  --color-primary: var(--abyss-primary);
-  --color-primary-fg: var(--abyss-primary-foreground);
-  --color-primary-hover: var(--abyss-primary-hover);
-  --color-accent: var(--abyss-accent);
-  --color-accent-glow: var(--abyss-accent-glow);
+
+
+@theme {
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
+
+  --color-card: hsl(var(--card));
+  --color-card-foreground: hsl(var(--card-foreground));
+
+  --color-popover: hsl(var(--popover));
+  --color-popover-foreground: hsl(var(--popover-foreground));
+
+  --color-primary: hsl(var(--primary));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+
+  --color-secondary: hsl(var(--secondary));
+  --color-secondary-foreground: hsl(var(--secondary-foreground));
+
+  --color-muted: hsl(var(--muted));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+
+  --color-accent: hsl(var(--accent));
+  --color-accent-foreground: hsl(var(--accent-foreground));
+
+  --color-destructive: hsl(var(--destructive));
+  --color-destructive-foreground: hsl(var(--destructive-foreground));
+
+  --color-border: hsl(var(--border));
+  --color-input: hsl(var(--input));
+  --color-ring: hsl(var(--ring));
+
+  --color-success: hsl(var(--success));
+  --color-warning: hsl(var(--warning));
+  --color-info: hsl(var(--info));
+
+  --color-surface-0: hsl(var(--surface-0));
+  --color-surface-1: hsl(var(--surface-1));
+  --color-surface-2: hsl(var(--surface-2));
+  --color-surface-highlight: hsl(var(--surface-highlight));
+
+  --radius-lg: var(--radius);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-sm: calc(var(--radius) - 4px);
 }
 
-:root.slate {
-  --color-bg: var(--slate-background);
-  --color-surface: var(--slate-surface);
-  --color-surface-highlight: var(--slate-surface-highlight);
-  --color-border: var(--slate-border);
-  --color-text-primary: var(--slate-text-primary);
-  --color-text-secondary: var(--slate-text-secondary);
-  --color-primary: var(--slate-primary);
-  --color-primary-fg: var(--slate-primary-foreground);
-  --color-primary-hover: var(--slate-primary-hover);
-  --color-accent: var(--slate-accent);
-  --color-accent-glow: var(--slate-accent-glow);
-}
-
-:root.bio-digital {
-  --color-bg: var(--bio-digital-background);
-  --color-surface: var(--bio-digital-surface);
-  --color-surface-highlight: var(--bio-digital-surface-highlight);
-  --color-border: var(--bio-digital-border);
-  --color-text-primary: var(--bio-digital-text-primary);
-  --color-text-secondary: var(--bio-digital-text-secondary);
-  --color-primary: var(--bio-digital-primary);
-  --color-primary-fg: var(--bio-digital-primary-foreground);
-  --color-primary-hover: var(--bio-digital-primary-hover);
-  --color-accent: var(--bio-digital-accent);
-  --color-accent-glow: var(--bio-digital-accent-glow);
-}
-
-/* 
-  GLOBAL RESET & UTILITIES
-*/
 @layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  html {
+    background-color: #020617;
+    /* Matches --midnight-bg */
+  }
+
+  html.dawn {
+    background-color: #ffffff;
+  }
+
   body {
-    background-color: var(--color-bg);
-    color: var(--color-text-primary);
-    font-family: var(--font-sans);
-    transition: background-color 0.3s ease, color 0.3s ease;
-  }
-
-  /* Custom Scrollbar */
-  ::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
-  }
-
-  ::-webkit-scrollbar-track {
-    background: transparent;
-  }
-
-  ::-webkit-scrollbar-thumb {
-    background: var(--color-surface-highlight);
-    border-radius: 99px;
-  }
-
-  ::-webkit-scrollbar-thumb:hover {
-    background: var(--color-primary);
+    background-color: hsl(var(--background));
+    color: hsl(var(--foreground));
+    @apply antialiased;
+    font-feature-settings: "rlig" 1, "calt" 1;
   }
 }
 
-/* Glassmorphism Utilities */
-/* Glassmorphism Utilities */
-.glass {
-  background: rgba(var(--color-surface), 0.7);
-  backdrop-filter: blur(12px);
-  border: 1px solid var(--color-border);
-}
+@layer components {
 
-.glass-premium {
-  background: linear-gradient(145deg, rgba(var(--color-surface), 0.9) 0%, rgba(var(--color-surface), 0.6) 100%);
-  backdrop-filter: blur(20px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.2);
-}
-
-.text-gradient-primary {
-  background: linear-gradient(135deg, rgb(var(--color-primary-light)) 0%, rgb(var(--color-primary)) 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
-
-.drop-shadow-cyan {
-  filter: drop-shadow(0 0 15px rgba(6, 182, 212, 0.4));
-}
-
-/* ===========================================================================
-   ANIMATION SYSTEM
-   Comprehensive micro-interactions for premium UX
-   =========================================================================== */
-
-@keyframes fade-in {
-  from {
-    opacity: 0;
+  /* Glassmorphism Utility */
+  .glass {
+    @apply bg-background/60 backdrop-blur-xl border border-white/5 shadow-2xl;
   }
 
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes fade-out {
-  from {
-    opacity: 1;
+  .glass-card {
+    @apply bg-card/40 backdrop-blur-md border border-white/5 shadow-sm transition-all duration-300;
   }
 
-  to {
-    opacity: 0;
-  }
-}
-
-@keyframes slide-up {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
+  .glass-card-interactive {
+    @apply bg-card/40 backdrop-blur-md border border-white/5 shadow-sm transition-all duration-300 hover:bg-card/60 hover:shadow-lg hover:border-primary/20 hover:-translate-y-0.5 cursor-pointer;
   }
 
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes slide-down {
-  from {
-    opacity: 0;
-    transform: translateY(-20px);
+  .glass-panel {
+    @apply bg-surface-1/30 backdrop-blur-lg border border-white/5;
   }
 
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
+  /* NOC SPECIAL EFFECTS */
 
-@keyframes slide-in-right {
-  from {
-    opacity: 0;
-    transform: translateX(20px);
+  .noc-critical-glow {
+    box-shadow: 0 0 20px rgba(244, 63, 94, 0.2);
+    @apply border-rose-500/30 animate-pulse;
   }
 
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
-@keyframes slide-in-left {
-  from {
-    opacity: 0;
-    transform: translateX(-20px);
+  .noc-active-scan {
+    position: relative;
+    overflow: hidden;
   }
 
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
-@keyframes scale-in {
-  from {
-    opacity: 0;
-    transform: scale(0.95);
-  }
-
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-@keyframes scale-out {
-  from {
-    opacity: 1;
-    transform: scale(1);
+  .noc-active-scan::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 50%;
+    height: 100%;
+    background: linear-gradient(to right, transparent, rgba(34, 211, 238, 0.05), transparent);
+    animation: scan 4s infinite linear;
+    pointer-events: none;
   }
 
-  to {
-    opacity: 0;
-    transform: scale(0.95);
-  }
-}
-
-@keyframes bounce-subtle {
-
-  0%,
-  100% {
-    transform: translateY(0);
+  @keyframes scan {
+    0% { left: -100%; }
+    100% { left: 200%; }
   }
 
-  50% {
-    transform: translateY(-4px);
-  }
-}
-
-@keyframes pulse-glow {
-
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 var(--color-accent-glow);
+  @keyframes shimmer {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
   }
 
-  50% {
-    box-shadow: 0 0 20px 4px var(--color-accent-glow);
-  }
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@keyframes shimmer {
-  0% {
-    background-position: -200% 0;
+  .animate-float-in {
+    animation: floatIn 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
   }
 
-  100% {
-    background-position: 200% 0;
-  }
-}
-
-@keyframes float {
-
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-
-  50% {
-    transform: translateY(-8px);
-  }
-}
-
-/* Animation Utility Classes */
-.animate-fade-in {
-  animation: fade-in 0.3s ease-out;
-}
-
-.animate-fade-out {
-  animation: fade-out 0.3s ease-out;
-}
-
-.animate-slide-up {
-  animation: slide-up 0.4s ease-out;
-}
-
-.animate-slide-down {
-  animation: slide-down 0.4s ease-out;
-}
-
-.animate-slide-in-right {
-  animation: slide-in-right 0.3s ease-out;
-}
-
-.animate-slide-in-left {
-  animation: slide-in-left 0.3s ease-out;
-}
-
-.animate-scale-in {
-  animation: scale-in 0.2s ease-out;
-}
-
-.animate-scale-out {
-  animation: scale-out 0.2s ease-out;
-}
-
-.animate-bounce-subtle {
-  animation: bounce-subtle 0.6s ease-in-out;
-}
-
-.animate-pulse-glow {
-  animation: pulse-glow 2s ease-in-out infinite;
-}
-
-.animate-float {
-  animation: float 3s ease-in-out infinite;
-}
-
-.animate-shimmer {
-  background: linear-gradient(90deg, transparent 0%, var(--color-surface-highlight) 50%, transparent 100%);
-  background-size: 200% 100%;
-  animation: shimmer 1.5s infinite;
-}
-
-/* Stagger Animation Delays (for lists) */
-.stagger-1 {
-  animation-delay: 50ms;
-}
-
-.stagger-2 {
-  animation-delay: 100ms;
-}
-
-.stagger-3 {
-  animation-delay: 150ms;
-}
-
-.stagger-4 {
-  animation-delay: 200ms;
-}
-
-.stagger-5 {
-  animation-delay: 250ms;
-}
-
-.stagger-6 {
-  animation-delay: 300ms;
-}
-
-.stagger-7 {
-  animation-delay: 350ms;
-}
-
-.stagger-8 {
-  animation-delay: 400ms;
-}
-
-/* Hover Micro-interactions */
-.hover-lift {
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
-}
-
-.hover-lift:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3);
-}
-
-.hover-glow {
-  transition: box-shadow 0.2s ease;
-}
-
-.hover-glow:hover {
-  box-shadow: 0 0 20px var(--color-accent-glow);
-}
-
-.hover-scale {
-  transition: transform 0.2s ease;
-}
-
-.hover-scale:hover {
-  transform: scale(1.02);
-}
-
-/* Active/Press States */
-.active-press:active {
-  transform: scale(0.98);
-}
-
-/* ===========================================================================
-   MOBILE RESPONSIVENESS
-   Touch-friendly sizing and optimized layouts
-   =========================================================================== */
-
-/* Touch Target Sizing (min 44x44px for accessibility) */
-@media (max-width: 768px) {
-  .touch-target {
-    min-height: 44px;
-    min-width: 44px;
-  }
-
-  /* Increase button tap areas */
-  button,
-  [role="button"],
-  a.btn {
-    padding-top: 12px !important;
-    padding-bottom: 12px !important;
-  }
-
-  /* Stack flex items on mobile */
-  .mobile-stack {
-    flex-direction: column !important;
-    align-items: stretch !important;
-  }
-
-  /* Full width on mobile */
-  .mobile-full {
-    width: 100% !important;
-  }
-
-  /* Hide on mobile */
-  .hide-mobile {
-    display: none !important;
-  }
-
-  /* Reduce padding on mobile */
-  .mobile-compact {
-    padding: 12px !important;
-  }
-
-  /* Larger touch-friendly text */
-  .mobile-text-lg {
-    font-size: 16px !important;
-  }
-}
-
-/* Show only on mobile */
-@media (min-width: 769px) {
-  .show-mobile-only {
-    display: none !important;
-  }
-}
-
-/* Tablet Optimizations */
-@media (min-width: 768px) and (max-width: 1024px) {
-  .tablet-cols-2 {
-    grid-template-columns: repeat(2, 1fr) !important;
-  }
-}
-
-/* Safe Area Insets (iPhone notch, etc.) */
-@supports (padding: env(safe-area-inset-top)) {
-  .safe-area-top {
-    padding-top: env(safe-area-inset-top);
-  }
-
-  .safe-area-bottom {
-    padding-bottom: env(safe-area-inset-bottom);
-  }
-
-  .safe-area-left {
-    padding-left: env(safe-area-inset-left);
-  }
-
-  .safe-area-right {
-    padding-right: env(safe-area-inset-right);
-  }
-}
-
-/* Prevent text selection on interactive elements (mobile) */
-.no-select {
-  -webkit-user-select: none;
-  user-select: none;
-  -webkit-touch-callout: none;
-}
-
-/* Smooth momentum scrolling on iOS */
-.scroll-smooth {
-  -webkit-overflow-scrolling: touch;
-  scroll-behavior: smooth;
-}
-
-/* Custom Scrollbar for mobile (thinner) */
-@media (max-width: 768px) {
-  ::-webkit-scrollbar {
-    width: 3px;
-    height: 3px;
-  }
-}
-
-/* Focus Visible (keyboard navigation) - Global Enforcement */
-:is(button, a, input, select, textarea, [tabindex]):focus-visible {
-  outline: 3px solid var(--color-primary);
-  outline-offset: 4px;
-  box-shadow: 0 0 0 6px var(--color-background), 0 0 0 8px var(--color-primary);
-  z-index: 10;
-}
-
-/* 
-  ACCESSIBILITY: REDUCED MOTION 
-  WCAG 2.2 Guideline 2.3.3
-*/
-@media (prefers-reduced-motion: reduce) {
-
-  *,
-  ::before,
-  ::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
+  @keyframes floatIn {
+    0% { opacity: 0; transform: translateY(10px); }
+    100% { opacity: 1; transform: translateY(0); }
   }
 }

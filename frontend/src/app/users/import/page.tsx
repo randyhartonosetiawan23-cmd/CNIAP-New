@@ -1,10 +1,11 @@
 "use client";
 
-import { apiFetch } from "@/utils/api";
+import { apiFetch } from "@/lib/api-client";
 import { AnimatePresence, motion } from "framer-motion";
-import { AlertTriangle, ArrowLeft, Check, FileText, RefreshCw, Upload } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { AlertTriangle, Check, FileText, RefreshCw, Upload, Users } from "lucide-react";
 import React, { useRef, useState } from "react";
+import { PageContainer } from "@/components/ui/PageContainer";
+import { PageHeader } from "@/components/layout/PageHeader";
 
 interface ImportSummary {
     total_rows: number;
@@ -15,7 +16,6 @@ interface ImportSummary {
 }
 
 export default function ImportUsersPage() {
-    const router = useRouter();
     const [file, setFile] = useState<File | null>(null);
     const [isDragging, setIsDragging] = useState(false);
     const [isUploading, setIsUploading] = useState(false);
@@ -81,23 +81,13 @@ export default function ImportUsersPage() {
     };
 
     return (
-        <div className="space-y-6 max-w-4xl mx-auto">
-            <div className="flex items-center gap-4 mb-8">
-                <button
-                    onClick={() => router.back()}
-                    className="p-2 rounded-lg hover:bg-white/5 transition-colors"
-                >
-                    <ArrowLeft className="w-5 h-5" />
-                </button>
-                <div>
-                    <h1 className="text-2xl font-bold tracking-tight" style={{ color: "var(--color-foreground)" }}>
-                        Bulk User Import
-                    </h1>
-                    <p className="text-sm font-medium mt-1" style={{ color: "var(--color-foreground-muted)" }}>
-                        Upload a CSV file to create multiple users at once.
-                    </p>
-                </div>
-            </div>
+        <PageContainer>
+            <PageHeader
+                title="Bulk User Import"
+                subtitle="Upload a CSV file to create multiple users at once."
+                icon={Users}
+                breadcrumbs={[{ label: "Users", href: "/users" }, { label: "Import" }]}
+            />
 
             {/* Upload Area */}
             {!result ? (
@@ -257,6 +247,6 @@ export default function ImportUsersPage() {
                     </div>
                 </motion.div>
             )}
-        </div>
+        </PageContainer>
     );
 }

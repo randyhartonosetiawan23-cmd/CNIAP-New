@@ -32,7 +32,8 @@ class Faculty(SQLModel, table=True):
         sa_column=Column(DateTime(timezone=True), server_default=text("now()")),
     )
     updated_at: datetime | None = Field(
-        default=None, sa_column=Column(DateTime(timezone=True), onupdate=text("now()"))
+        default=None,
+        sa_column=Column(DateTime(timezone=True), onupdate=text("now()")),
     )
 
 
@@ -54,15 +55,17 @@ class Department(SQLModel, table=True):
     is_active: bool = Field(default=True)
 
     # Relationships
-    faculty: Faculty = Relationship(back_populates="departments")
+    faculty: "Faculty" = Relationship(back_populates="departments")
 
     # [ORG] Hierarchical Groups (Adjacency List)
     parent_id: uuid.UUID | None = Field(
-        default=None, foreign_key="academic_departments.id", nullable=True
+        default=None,
+        foreign_key="academic_departments.id",
+        nullable=True,
     )
     # Recursive relationships
     children: list["Department"] = Relationship(
-        sa_relationship_kwargs={"cascade": "all", "remote_side": "Department.id"}
+        sa_relationship_kwargs={"cascade": "all", "remote_side": "Department.id"},
     )
 
     # Forward ref to Profile defined in profile.py (needs string ref if circular import issues)
@@ -73,5 +76,6 @@ class Department(SQLModel, table=True):
         sa_column=Column(DateTime(timezone=True), server_default=text("now()")),
     )
     updated_at: datetime | None = Field(
-        default=None, sa_column=Column(DateTime(timezone=True), onupdate=text("now()"))
+        default=None,
+        sa_column=Column(DateTime(timezone=True), onupdate=text("now()")),
     )

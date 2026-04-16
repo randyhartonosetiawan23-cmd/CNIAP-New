@@ -1,4 +1,4 @@
-// Campus NMS Go Automation Engine
+// CNIAP Go Automation Engine
 // --------------------------------------------------------------------------
 // ARCHITECTURE ROLE: "THE MUSCLE" & "EXECUTOR"
 //
@@ -20,7 +20,7 @@
 //   - Graceful Shutdown
 // ╔══════════════════════════════════════════════════════════════════════════════╗
 // ║  CNIAP - Campus Network Intelligence & Automation Platform                   ║
-// ║  (c) 2025 Campus NMS Team                                                    ║
+// ║  (c) 2026 CNIAP Enterprise Team                                             ║
 // ║  Secure SDLC • Zero Trust Architecture • Go Engine                           ║
 // ╚══════════════════════════════════════════════════════════════════════════════╝
 
@@ -30,6 +30,7 @@ import (
 	"context"
 	"crypto/subtle"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -54,7 +55,7 @@ import (
 
 const (
 	AppName    = "campus-nms-go-engine"
-	AppVersion = "0.3.1"
+	AppVersion = "2.3.0"
 )
 
 // authMiddleware validates X-API-Key header
@@ -95,8 +96,26 @@ func main() {
 	// STARTUP GATES: STRICT SERVICE VERIFICATION
 	// ==================================================================
 	// Block until infrastructure is ready using strict TCP probes.
-	startup.WaitForTCP("RabbitMQ", "rabbitmq:5672", 5*time.Minute)
-	startup.WaitForTCP("Redis", "redis:6379", 5*time.Minute)
+	rabbitHost := os.Getenv("RABBITMQ_HOST")
+	if rabbitHost == "" {
+		rabbitHost = "rabbitmq"
+	}
+	rabbitPort := os.Getenv("RABBITMQ_PORT")
+	if rabbitPort == "" {
+		rabbitPort = "5671" // Default to TLS port in 2026
+	}
+
+	redisHost := os.Getenv("REDIS_HOST")
+	if redisHost == "" {
+		redisHost = "redis"
+	}
+	redisPort := os.Getenv("REDIS_PORT")
+	if redisPort == "" {
+		redisPort = "6380" // Default to TLS port in 2026
+	}
+
+	startup.WaitForTCP("RabbitMQ", fmt.Sprintf("%s:%s", rabbitHost, rabbitPort), 5*time.Minute)
+	startup.WaitForTCP("Redis", fmt.Sprintf("%s:%s", redisHost, redisPort), 5*time.Minute)
 
 	// ==================================================================
 	// INITIALIZE QUEUE CONNECTION
@@ -106,7 +125,7 @@ func main() {
 		slog.Error("Failed to connect to RabbitMQ", "error", err)
 		os.Exit(1)
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 
 	// ==================================================================
 	// INITIALIZE REDIS CLIENT
@@ -116,7 +135,7 @@ func main() {
 		slog.Error("Failed to connect to Redis", "error", err)
 		os.Exit(1)
 	}
-	defer cacheClient.Close()
+	defer func() { _ = cacheClient.Close() }()
 
 	// ==================================================================
 	// INITIALIZE PUBLISHER
@@ -126,7 +145,7 @@ func main() {
 		slog.Error("Failed to create publisher", "error", err)
 		os.Exit(1)
 	}
-	defer publisher.Close()
+	defer func() { _ = publisher.Close() }()
 
 	// ==================================================================
 	// INITIALIZE CONSUMER WITH HANDLERS
@@ -161,6 +180,7 @@ func main() {
 		Username: cfg.ZabbixUser,
 		Password: cfg.ZabbixPassword,
 		Timeout:  time.Duration(cfg.ZabbixTimeout) * time.Second,
+		HostName: cfg.ZabbixHostName,
 	}
 
 	zabbixHandler, err := zabbix.NewHandler(zabbixCfg, publisher)
@@ -177,14 +197,10 @@ func main() {
 		return cacheClient.SetCache("zabbix:result:latest", string(result), 5*time.Minute)
 	})
 
-	// [DEPRECATION] Deployer handler fully migrated to Python/Nornir.
+	// [AUDIT-FIX] Close the XDP metrics loop - forward to Zabbix
+	consumer.RegisterHandler("go.xdp.metrics", zabbixHandler.HandleMetrics)
 
-	// Start consuming
-	if err := consumer.Start(); err != nil {
-		slog.Error("Failed to start consumer", "error", err)
-		os.Exit(1)
-	}
-	defer consumer.Stop()
+	// [DEPRECATION] Deployer handler fully migrated to Python/Nornir.
 
 	// ==================================================================
 	// START ZABBIX ALERT POLLING
@@ -198,6 +214,7 @@ func main() {
 	// START DEVICE DISCOVERY SERVICE
 	// ==================================================================
 	discoveryService := discovery.NewService(1 * time.Hour) // Default 1 hour scan
+	discoveryService.SetPublisher(publisher)
 	go func() {
 		if err := discoveryService.Start(ctx); err != nil {
 			slog.Error("Discovery Service error", "error", err)
@@ -222,14 +239,17 @@ func main() {
 	// START XDP ACCELERATION (eBPF DDoS Protection)
 	// ==================================================================
 	// [BEST PRACTICE] Graceful fallback if XDP loading fails
-	xdpService := xdp.NewXDPService(logger.WithGroup("xdp"))
+	xdpService := xdp.NewXDPService(logger.WithGroup("xdp"), publisher)
 
-	// Try to load only if configured or default to eth0
-	// For production, this should come from config.
-	if err := xdpService.Load("eth0"); err != nil {
-		slog.Warn("XDP Acceleration could not be enabled (Running in Fallback Mode)", "error", err)
+	if cfg.XDPEnabled {
+		// Try to load only if configured or default to eth0
+		if err := xdpService.Load(cfg.XDPInterface); err != nil {
+			slog.Warn("XDP Acceleration could not be enabled (Running in Fallback Mode)", "error", err)
+		} else {
+			defer xdpService.Close()
+		}
 	} else {
-		defer xdpService.Close()
+		slog.Info("XDP Acceleration disabled by configuration")
 	}
 
 	// ============================================================================
@@ -249,7 +269,14 @@ func main() {
 			"reason", req.Reason,
 			"ttl_seconds", req.DurationSeconds)
 
-		return xdpService.BlockIP(ctx, req)
+		err := xdpService.BlockIP(ctx, req)
+		if errors.Is(err, xdp.ErrXDPDisabled) {
+			// [FIX] Permanent failure — ACK message, don't requeue.
+			// XDP is unavailable (Docker/non-kernel env). Requeuing is pointless.
+			slog.Debug("XDP: Block request skipped (XDP disabled)", "ip", req.IP)
+			return nil
+		}
+		return err
 	})
 
 	consumer.RegisterHandler("go.xdp.unblock_ip", func(ctx context.Context, body []byte) error {
@@ -261,7 +288,12 @@ func main() {
 		}
 
 		slog.Info("XDP: Unblock request received", "ip", req.IP)
-		return xdpService.UnblockIP(ctx, req)
+		err := xdpService.UnblockIP(ctx, req)
+		if errors.Is(err, xdp.ErrXDPDisabled) {
+			slog.Debug("XDP: Unblock request skipped (XDP disabled)", "ip", req.IP)
+			return nil
+		}
+		return err
 	})
 
 	// ==================================================================
@@ -271,10 +303,19 @@ func main() {
 		healthHandler := func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Content-Type", "application/json")
 			w.WriteHeader(http.StatusOK)
-			w.Write([]byte(`{"status":"running","service":"campus-nms-go-engine"}`))
+			_, _ = w.Write([]byte(`{"status":"running","service":"campus-nms-go-engine"}`))
 		}
 
-		// Apply Middleware
+		// Unauthenticated liveness probe — safe for orchestrators / upstream checks.
+		// Returns 200 with minimal payload; no sensitive data exposed.
+		pingHandler := func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusOK)
+			_, _ = w.Write([]byte(`{"ok":true}`))
+		}
+		http.HandleFunc("/ping", pingHandler)
+
+		// Apply Middleware — authenticated full health detail.
 		http.HandleFunc("/health", authMiddleware(healthHandler, cfg.InternalAPIKey))
 
 		slog.Info("Starting HTTP Health Server", "port", "8091")
@@ -282,6 +323,13 @@ func main() {
 			slog.Error("HTTP Server failed", "error", err)
 		}
 	}()
+
+	// Start consuming AMQP messages after all handlers are registered
+	if err := consumer.Start(); err != nil {
+		slog.Error("Failed to start consumer", "error", err)
+		os.Exit(1)
+	}
+	defer consumer.Stop()
 
 	slog.Info("Engine Ready", "status", "waiting_for_jobs")
 
@@ -301,6 +349,5 @@ func main() {
 
 	// Wait a bit for cleanup if needed
 	time.Sleep(1 * time.Second)
-	slog.Info("Shutdown complete")
-	fmt.Println("Goodbye!")
+	slog.Info("Shutdown complete", "message", "Goodbye!")
 }

@@ -1,11 +1,12 @@
-from __future__ import annotations
+from datetime import datetime
 
 import re
-from datetime import datetime
+from typing import TYPE_CHECKING
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.domains.radius.models import EndpointAuthMode
+
 
 # ============================================================================
 # Base - Shared fields (Create & Read)
@@ -166,8 +167,6 @@ class EndpointCreate(EndpointBase):
     """
     Payload untuk membuat endpoint baru.
     """
-
-    pass
 
 
 # ============================================================================

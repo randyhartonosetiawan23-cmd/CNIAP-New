@@ -1,5 +1,5 @@
 """
-Analytics Models - Campus NMS vNext
+Analytics Models - CNIAP Enterprise v2.3.0
 -----------------------------------
 Purpose: Define Blueprints for TimescaleDB Continuous Aggregates.
          Upholds "Model is Truth" principle.
@@ -7,26 +7,29 @@ Purpose: Define Blueprints for TimescaleDB Continuous Aggregates.
 These models map to the Materialized Views created by app/db/timescale.py.
 """
 
-from datetime import datetime
+from typing import TYPE_CHECKING
 
+from pydantic import ConfigDict
+from datetime import datetime
 from sqlalchemy import Column, DateTime
 from sqlmodel import Field, SQLModel
-
 
 class AnalyticsHourlyUsage(SQLModel, table=True):
     """
     [VIEW] Hourly Aggregation of Usage Data (Warm Tier).
-    Maps to materialized view: analytics_hourly_usage
+    Maps to continuous aggregate: analytics_hourly_usage
+    Created by app/db/timescale.py, NOT by Alembic.
     """
 
     __tablename__ = "analytics_hourly_usage"
     __table_args__ = {
-        "info": {"is_view": True}
-    }  # Marker for Alembic to ignore creation if needed
+        "info": {"is_view": True},
+        "keep_existing": True,  # Don't overwrite if already exists (e.g. as continuous aggregate)
+    }
 
     # Calculated bucket time
     bucket: datetime = Field(
-        sa_column=Column(DateTime(timezone=True), primary_key=True)
+        sa_column=Column(DateTime(timezone=True), primary_key=True),
     )
 
     username: str = Field(primary_key=True)
@@ -37,22 +40,24 @@ class AnalyticsHourlyUsage(SQLModel, table=True):
     session_count: int = Field()
     avg_duration: float = Field()
 
-    class Config:
-        # Immutable view
-        frozen = True
+    model_config = ConfigDict(frozen=True)
 
 
 class AnalyticsDailyUsage(SQLModel, table=True):
     """
     [VIEW] Daily Aggregation of Usage Data (Cold Tier).
-    Maps to materialized view: analytics_daily_usage
+    Maps to continuous aggregate: analytics_daily_usage
+    Created by app/db/timescale.py, NOT by Alembic.
     """
 
     __tablename__ = "analytics_daily_usage"
-    __table_args__ = {"info": {"is_view": True}}
+    __table_args__ = {
+        "info": {"is_view": True},
+        "keep_existing": True,
+    }
 
     day_bucket: datetime = Field(
-        sa_column=Column(DateTime(timezone=True), primary_key=True)
+        sa_column=Column(DateTime(timezone=True), primary_key=True),
     )
 
     username: str = Field(primary_key=True)
@@ -63,5 +68,4 @@ class AnalyticsDailyUsage(SQLModel, table=True):
     total_sessions: int = Field()
     avg_duration: float = Field()
 
-    class Config:
-        frozen = True
+    model_config = ConfigDict(frozen=True)

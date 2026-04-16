@@ -23,17 +23,18 @@ Performance Optimizations:
 - Performance metrics integration
 """
 
-from __future__ import annotations
 
 import time
-from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
-from enum import Enum
-from typing import Any
+from enum import StrEnum
+from typing import TYPE_CHECKING, Any, Self
 from uuid import uuid4
 
 from structlog import get_logger
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 logger = get_logger("ai.forensic_engine")
 
@@ -54,9 +55,10 @@ except ImportError:
 # =============================================================================
 
 
-class SeverityLevel(str, Enum):
+class SeverityLevel(StrEnum):
     """Severity levels without visual decorations (UI-layer responsibility)."""
 
+    UNKNOWN = "unknown"
     INFO = "info"
     LOW = "low"
     MEDIUM = "medium"
@@ -66,10 +68,17 @@ class SeverityLevel(str, Enum):
     @property
     def numeric(self) -> int:
         """Numeric value for comparison and sorting."""
-        return {"info": 0, "low": 1, "medium": 2, "high": 3, "critical": 4}[self.value]
+        return {
+            "unknown": 0,
+            "info": 1,
+            "low": 2,
+            "medium": 3,
+            "high": 4,
+            "critical": 5,
+        }[self.value]
 
 
-class AnomalyType(str, Enum):
+class AnomalyType(StrEnum):
     """Registered anomaly types (extensible via registry)."""
 
     BRUTE_FORCE = "brute_force"
@@ -83,7 +92,7 @@ class AnomalyType(str, Enum):
     GENERIC = "generic"
 
 
-class ActionType(str, Enum):
+class ActionType(StrEnum):
     """Types of response actions."""
 
     AUTO_BLOCK = "auto_block"
@@ -148,6 +157,10 @@ class ResponseAction:
     priority: int  # 1 = highest
     command: str | None = None
     api_endpoint: str | None = None
+    affected_entity: str | None = None  # IP for AUTO_BLOCK, username for AUTO_THROTTLE
+    id: str = field(
+        default_factory=lambda: str(uuid4()),
+    )  # Unique action ID for tracing
 
 
 @dataclass(slots=True)
@@ -304,7 +317,7 @@ class RuleRegistry:
     _severity_rules: list[SeverityRule]
     _action_rules: dict[AnomalyType, list[ActionRule]]
 
-    def __new__(cls) -> RuleRegistry:
+    def __new__(cls) -> Self:
         if cls._instance is None:
             cls._instance = super().__new__(cls)
             cls._instance._severity_rules = []
@@ -325,7 +338,7 @@ class RuleRegistry:
                 base_severity=SeverityLevel.CRITICAL,
                 score_modifier=30,
                 reason_template="Brute force attack with {activity_count} attempts exceeds threshold",
-            )
+            ),
         )
 
         self.add_severity_rule(
@@ -338,7 +351,7 @@ class RuleRegistry:
                 base_severity=SeverityLevel.HIGH,
                 score_modifier=20,
                 reason_template="Brute force attack with {activity_count} attempts",
-            )
+            ),
         )
 
         # Data Exfiltration Rules
@@ -352,7 +365,7 @@ class RuleRegistry:
                 base_severity=SeverityLevel.CRITICAL,
                 score_modifier=35,
                 reason_template="Data exfiltration during night shift - potential insider threat",
-            )
+            ),
         )
 
         self.add_severity_rule(
@@ -365,7 +378,7 @@ class RuleRegistry:
                 base_severity=SeverityLevel.CRITICAL,
                 score_modifier=30,
                 reason_template="Large data exfiltration: {data_volume_mb:.1f} MB transferred",
-            )
+            ),
         )
 
         self.add_severity_rule(
@@ -375,7 +388,7 @@ class RuleRegistry:
                 base_severity=SeverityLevel.HIGH,
                 score_modifier=20,
                 reason_template="Data exfiltration detected: {data_volume_mb:.1f} MB",
-            )
+            ),
         )
 
         # Suspicious Site Access
@@ -389,7 +402,7 @@ class RuleRegistry:
                 base_severity=SeverityLevel.CRITICAL,
                 score_modifier=35,
                 reason_template="Suspicious site access during exam period - potential cheating",
-            )
+            ),
         )
 
         self.add_severity_rule(
@@ -402,7 +415,7 @@ class RuleRegistry:
                 base_severity=SeverityLevel.HIGH,
                 score_modifier=20,
                 reason_template="High volume suspicious site access: {data_volume_mb:.1f} MB",
-            )
+            ),
         )
 
         # Context Modifiers
@@ -413,7 +426,7 @@ class RuleRegistry:
                 base_severity=SeverityLevel.INFO,  # Modifier only
                 score_modifier=10,
                 reason_template="Activity during night shift increases risk",
-            )
+            ),
         )
 
         self.add_severity_rule(
@@ -423,7 +436,7 @@ class RuleRegistry:
                 base_severity=SeverityLevel.INFO,
                 score_modifier=10,
                 reason_template="Activity during holiday period is unusual",
-            )
+            ),
         )
 
         self.add_severity_rule(
@@ -433,7 +446,7 @@ class RuleRegistry:
                 base_severity=SeverityLevel.MEDIUM,
                 score_modifier=15,
                 reason_template="Traffic deviation {deviation_percent:.0f}% above baseline",
-            )
+            ),
         )
 
         # Register default action rules
@@ -473,7 +486,7 @@ class RuleRegistry:
                         priority=4,
                     ),
                 ),
-            )
+            ),
         )
 
         # Data Exfiltration Actions
@@ -483,10 +496,11 @@ class RuleRegistry:
                 severity_threshold=SeverityLevel.HIGH,
                 actions=(
                     ResponseAction(
-                        action_type=ActionType.AUTO_THROTTLE,
-                        description="Throttle upload bandwidth",
+                        action_type=ActionType.AUTO_BLOCK,
+                        description="Block source IP to prevent further exfiltration",
                         is_automated=True,
                         priority=1,
+                        api_endpoint="/api/v1/firewall/block",
                     ),
                     ResponseAction(
                         action_type=ActionType.AUTO_LOG,
@@ -507,7 +521,7 @@ class RuleRegistry:
                         priority=4,
                     ),
                 ),
-            )
+            ),
         )
 
         # Suspicious Site Actions
@@ -536,7 +550,7 @@ class RuleRegistry:
                         priority=3,
                     ),
                 ),
-            )
+            ),
         )
 
     def add_severity_rule(self, rule: SeverityRule) -> None:
@@ -579,7 +593,7 @@ class PolicyEngine:
     This makes the system auditable and defensible.
     """
 
-    def __init__(self, registry: RuleRegistry | None = None):
+    def __init__(self, registry: RuleRegistry | None = None) -> None:
         self._registry = registry or rule_registry
 
     def calculate_severity(self, ctx: ForensicContext) -> SeverityResult:
@@ -604,7 +618,7 @@ class PolicyEngine:
                             name=rule.name,
                             impact=rule.score_modifier // 10,  # Normalize to -2..+2
                             reason=reason,
-                        )
+                        ),
                     )
 
                     total_score += rule.score_modifier
@@ -664,7 +678,7 @@ class ResponseEngine:
     - Manual actions (pending admin review)
     """
 
-    def __init__(self, registry: RuleRegistry | None = None):
+    def __init__(self, registry: RuleRegistry | None = None) -> None:
         self._registry = registry or rule_registry
 
     def generate_actions(
@@ -680,7 +694,25 @@ class ResponseEngine:
 
         for rule in rules:
             if severity.level.numeric >= rule.severity_threshold.numeric:
-                actions.extend(rule.actions)
+                for action in rule.actions:
+                    # Dynamically map the contextual target to the declarative action
+                    entity = (
+                        ctx.ip_address
+                        if action.action_type == ActionType.AUTO_BLOCK
+                        else (ctx.username or ctx.ip_address)
+                    )
+
+                    actions.append(
+                        ResponseAction(
+                            action_type=action.action_type,
+                            description=action.description,
+                            is_automated=action.is_automated,
+                            priority=action.priority,
+                            command=action.command,
+                            api_endpoint=action.api_endpoint,
+                            affected_entity=entity,
+                        ),
+                    )
 
         # Always add logging for any incident
         if not any(a.action_type == ActionType.AUTO_LOG for a in actions):
@@ -690,7 +722,7 @@ class ResponseEngine:
                     description="Record incident in audit log",
                     is_automated=True,
                     priority=99,
-                )
+                ),
             )
 
         # Sort by priority
@@ -699,7 +731,8 @@ class ResponseEngine:
         return actions
 
     def get_automated_actions(
-        self, actions: list[ResponseAction]
+        self,
+        actions: list[ResponseAction],
     ) -> list[ResponseAction]:
         """Filter to only automated actions."""
         return [a for a in actions if a.is_automated]
@@ -1108,7 +1141,8 @@ class ForensicIntelligenceEngine:
 
     @staticmethod
     def _build_risk_analysis(
-        ctx: ForensicContext, severity: SeverityResult
+        ctx: ForensicContext,
+        severity: SeverityResult,
     ) -> dict[str, Any]:
         """Build risk analysis section."""
         return {

@@ -1,14 +1,13 @@
+from datetime import datetime
 import base64
 import io
 import secrets
 import uuid
-from datetime import datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import qrcode
 from jinja2 import BaseLoader, Environment
 from sqlalchemy import func, select
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import delete
 from structlog import get_logger
 
@@ -19,6 +18,9 @@ from app.domains.hotspot.models.hotspot_models import (
     utcnow,
 )
 from app.domains.radius.models import RadCheck, RadReply
+
+
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger("service.voucher")
 
@@ -87,7 +89,9 @@ class VoucherService:
     # INTERNAL HELPERS
     # ------------------------------------------------------------------
     async def _delete_radius_credentials(
-        self, session: AsyncSession, code: str
+        self,
+        session: AsyncSession,
+        code: str,
     ) -> None:
         """Remove RADIUS credentials tied to a voucher code."""
         await session.execute(delete(RadCheck).where(RadCheck.username == code))
@@ -129,7 +133,8 @@ class VoucherService:
 
         template = await session.get(VoucherTemplate, template_id)
         if not template:
-            raise ValueError(f"Template {template_id} not found")
+            msg = f"Template {template_id} not found"
+            raise ValueError(msg)
 
         batch_id = str(uuid.uuid4())
 
@@ -147,7 +152,8 @@ class VoucherService:
             attempts += 1
 
         if len(codes) < count:
-            raise RuntimeError("Failed to generate unique codes. Try again.")
+            msg = "Failed to generate unique codes. Try again."
+            raise RuntimeError(msg)
 
         # 2. Create Voucher Records
         vouchers = []
@@ -176,7 +182,7 @@ class VoucherService:
                     op=":=",
                     value=code,
                     comment=f"Voucher Batch {batch_id}",
-                )
+                ),
             )
 
             # Simultaneous-Use
@@ -186,7 +192,7 @@ class VoucherService:
                     attribute="Simultaneous-Use",
                     op=":=",
                     value=str(template.simultaneous_use),
-                )
+                ),
             )
 
             # Session-Timeout
@@ -197,7 +203,7 @@ class VoucherService:
                         attribute="Session-Timeout",
                         op="=",
                         value=str(template.session_timeout_minutes * 60),
-                    )
+                    ),
                 )
                 radreplies.append(
                     RadReply(
@@ -205,7 +211,7 @@ class VoucherService:
                         attribute="Acct-Interim-Interval",
                         op="=",
                         value="600",
-                    )
+                    ),
                 )
 
             # Bandwidth (WISPr uses bits/sec)
@@ -216,7 +222,7 @@ class VoucherService:
                         attribute="WISPr-Bandwidth-Max-Down",
                         op="=",
                         value=str(template.max_down_kbps * 1024),
-                    )
+                    ),
                 )
                 radreplies.append(
                     RadReply(
@@ -224,7 +230,7 @@ class VoucherService:
                         attribute="WISPr-Bandwidth-Max-Up",
                         op="=",
                         value=str(template.max_up_kbps * 1024),
-                    )
+                    ),
                 )
 
             # Data Limit (Bytes)
@@ -236,7 +242,7 @@ class VoucherService:
                         attribute="Mikrotik-Total-Limit",
                         op=":=",
                         value=str(limit_bytes),
-                    )
+                    ),
                 )
 
         session.add_all(radchecks)
@@ -319,13 +325,15 @@ class VoucherService:
                     "expires_at": voucher.expires_at,
                     "first_used_at": voucher.first_used_at,
                     "used_by_mac": voucher.used_by_mac,
-                }
+                },
             )
 
         return {"items": items, "total": total}
 
     async def get_voucher(
-        self, session: AsyncSession, voucher_id: int
+        self,
+        session: AsyncSession,
+        voucher_id: int,
     ) -> dict[str, Any] | None:
         stmt = (
             select(
@@ -376,7 +384,8 @@ class VoucherService:
     ) -> HotspotVoucher:
         voucher = await session.get(HotspotVoucher, voucher_id)
         if not voucher:
-            raise ValueError("Voucher not found")
+            msg = "Voucher not found"
+            raise ValueError(msg)
 
         if status:
             voucher.status = status
@@ -398,11 +407,14 @@ class VoucherService:
         return voucher
 
     async def void_voucher(
-        self, session: AsyncSession, voucher_id: int
+        self,
+        session: AsyncSession,
+        voucher_id: int,
     ) -> HotspotVoucher:
         voucher = await session.get(HotspotVoucher, voucher_id)
         if not voucher:
-            raise ValueError("Voucher not found")
+            msg = "Voucher not found"
+            raise ValueError(msg)
 
         voucher.status = VoucherStatus.VOID
         await self._delete_radius_credentials(session, voucher.code)
@@ -421,8 +433,9 @@ class VoucherService:
             from weasyprint import HTML
         except ImportError:
             logger.exception("WeasyPrint not installed.")
+            msg = "PDF generation library not found. Please install the 'reporting' optional dependency group."
             raise RuntimeError(
-                "PDF generation library not found. Please install the 'reporting' optional dependency group."
+                msg,
             ) from None
 
         stmt = (
@@ -450,7 +463,7 @@ class VoucherService:
                     "template_name": tpl.name,
                     "duration": tpl.session_timeout_minutes,
                     "qr_base64": qr_base64,
-                }
+                },
             )
 
         # Chunk into pages of 10 (2 cols * 5 rows)
@@ -466,7 +479,8 @@ class VoucherService:
             HTML(string=html_content).write_pdf(pdf_file)
         except Exception:
             logger.exception("PDF generation error")
-            raise RuntimeError("Failed to generate PDF vouchers") from None
+            msg = "Failed to generate PDF vouchers"
+            raise RuntimeError(msg) from None
 
         return pdf_file.getvalue()
 
@@ -483,16 +497,20 @@ class VoucherService:
         voucher = (await session.execute(stmt)).scalar_one_or_none()
 
         if not voucher:
-            raise ValueError("Voucher not found")
+            msg = "Voucher not found"
+            raise ValueError(msg)
 
         if voucher.status == VoucherStatus.VOID:
-            raise ValueError("Voucher is voided")
+            msg = "Voucher is voided"
+            raise ValueError(msg)
 
         if voucher.status == VoucherStatus.USED:
-            raise ValueError("Voucher already used")
+            msg = "Voucher already used"
+            raise ValueError(msg)
 
         if voucher.expires_at and voucher.expires_at < utcnow():
-            raise ValueError("Voucher expired")
+            msg = "Voucher expired"
+            raise ValueError(msg)
 
         # Mark as used
         voucher.status = VoucherStatus.USED
@@ -510,7 +528,10 @@ class VoucherService:
         return voucher
 
     async def get_batches(
-        self, session: AsyncSession, limit: int = 20, offset: int = 0
+        self,
+        session: AsyncSession,
+        limit: int = 20,
+        offset: int = 0,
     ) -> list[dict]:
         """
         List generated voucher batches.

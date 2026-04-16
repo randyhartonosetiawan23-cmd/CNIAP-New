@@ -8,18 +8,22 @@ Zabbix API Proxy Endpoints.
 All Zabbix API calls go through this proxy layer.
 """
 
-from typing import Annotated, Any
+from datetime import UTC, datetime, timedelta
+from typing import TYPE_CHECKING, Annotated, Any
+from app.api.deps import CurrentUserDep, SessionDep
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
+from sqlmodel import text as sql_text
 from structlog import get_logger
 
-from app.api.deps import CurrentUserDep, SessionDep
+from app.core.upstream import require_service
 from app.domains.identity.models.auth_types_model import Permission
 from app.domains.observability.services.zabbix_service import (
     ZabbixAPIError,
     zabbix_service,
 )
+
 
 logger = get_logger("api.zabbix")
 
@@ -135,12 +139,14 @@ async def list_host_groups(
     [SECURITY] Requires monitoring:read permission.
     """
     logger.info("zabbix.groups.list", user=current_user.username)
+    await require_service("zabbix")
 
     try:
         return await zabbix_service.client.get_host_groups()
     except ZabbixAPIError as e:
         raise HTTPException(
-            status_code=502, detail=f"Zabbix API error: {e.message}"
+            status_code=502,
+            detail=f"Zabbix API error: {e.message}",
         ) from e
 
 
@@ -155,12 +161,14 @@ async def list_templates(
     [SECURITY] Requires monitoring:config permission (advanced).
     """
     logger.info("zabbix.templates.list", user=current_user.username)
+    await require_service("zabbix")
 
     try:
         return await zabbix_service.client.get_templates()
     except ZabbixAPIError as e:
         raise HTTPException(
-            status_code=502, detail=f"Zabbix API error: {e.message}"
+            status_code=502,
+            detail=f"Zabbix API error: {e.message}",
         ) from e
 
 
@@ -183,6 +191,7 @@ async def list_triggers(
         host_id=host_id,
         active_only=active_only,
     )
+    await require_service("zabbix")
 
     try:
         host_ids = [host_id] if host_id else None
@@ -193,7 +202,8 @@ async def list_triggers(
         )
     except ZabbixAPIError as e:
         raise HTTPException(
-            status_code=502, detail=f"Zabbix API error: {e.message}"
+            status_code=502,
+            detail=f"Zabbix API error: {e.message}",
         ) from e
 
 
@@ -213,7 +223,8 @@ async def get_dashboard_summary(
         return await zabbix_service.get_dashboard_data()
     except ZabbixAPIError as e:
         raise HTTPException(
-            status_code=502, detail=f"Zabbix API error: {e.message}"
+            status_code=502,
+            detail=f"Zabbix API error: {e.message}",
         ) from e
     except Exception:
         logger.exception("zabbix.dashboard.error")
@@ -242,13 +253,73 @@ async def list_hosts(
     [SECURITY] Requires monitoring:read permission.
     """
     logger.info("zabbix.hosts.list", user=current_user.username, group_id=group_id)
+    await require_service("zabbix")
 
     try:
         group_ids = [group_id] if group_id else None
         return await zabbix_service.get_hosts(group_ids=group_ids, limit=limit)
     except ZabbixAPIError as e:
         raise HTTPException(
-            status_code=502, detail=f"Zabbix API error: {e.message}"
+            status_code=502,
+            detail=f"Zabbix API error: {e.message}",
+        ) from e
+
+
+@router.get("/hosts/stats", summary="Get Zabbix Hosts Summary Statistics")
+async def get_hosts_stats(
+    current_user: CurrentUserDep,
+    _: None = require_permission(Permission.MONITORING_READ.value),
+) -> dict[str, Any]:
+    """
+    Return aggregated host counts (total / online / offline).
+
+    [SECURITY] Requires monitoring:read permission.
+    """
+    logger.info("zabbix.hosts.stats", user=current_user.username)
+    await require_service("zabbix")
+
+    try:
+        hosts = await zabbix_service.client.get_hosts(limit=10000)
+        total = len(hosts)
+        online = sum(1 for h in hosts if str(h.get("available", "0")) == "1")
+        offline = total - online
+        availability_pct = round((online / total * 100) if total else 0, 1)
+        return {
+            "total": total,
+            "online": online,
+            "offline": offline,
+            "availability_pct": availability_pct,
+        }
+    except ZabbixAPIError as e:
+        raise HTTPException(
+            status_code=502,
+            detail=f"Zabbix API error: {e.message}",
+        ) from e
+
+
+@router.get("/hosts/{host_id}", summary="Get Single Zabbix Host")
+async def get_host(
+    current_user: CurrentUserDep,
+    host_id: str,
+    _: None = require_permission(Permission.MONITORING_READ.value),
+) -> dict[str, Any]:
+    """
+    Retrieve a specific Zabbix host by its host ID.
+
+    [SECURITY] Requires monitoring:read permission.
+    """
+    logger.info("zabbix.host.get", user=current_user.username, host_id=host_id)
+    await require_service("zabbix")
+
+    try:
+        results = await zabbix_service.client.get_hosts(host_ids=[host_id])
+        if not results:
+            raise HTTPException(status_code=404, detail="Host not found")
+        return results[0]
+    except ZabbixAPIError as e:
+        raise HTTPException(
+            status_code=502,
+            detail=f"Zabbix API error: {e.message}",
         ) from e
 
 
@@ -256,7 +327,8 @@ async def list_hosts(
 async def list_problems(
     current_user: CurrentUserDep,
     severity_min: Annotated[
-        int, Query(ge=0, le=5, description="Minimum severity (0-5)")
+        int,
+        Query(ge=0, le=5, description="Minimum severity (0-5)"),
     ] = 2,
     limit: Annotated[int, Query(ge=1, le=500)] = 100,
     _: None = require_permission(Permission.MONITORING_READ.value),
@@ -279,12 +351,14 @@ async def list_problems(
         user=current_user.username,
         severity_min=severity_min,
     )
+    await require_service("zabbix")
 
     try:
         return await zabbix_service.get_problems(severity_min=severity_min, limit=limit)
     except ZabbixAPIError as e:
         raise HTTPException(
-            status_code=502, detail=f"Zabbix API error: {e.message}"
+            status_code=502,
+            detail=f"Zabbix API error: {e.message}",
         ) from e
 
 
@@ -322,7 +396,8 @@ async def acknowledge_problem(
         }
     except ZabbixAPIError as e:
         raise HTTPException(
-            status_code=502, detail=f"Zabbix API error: {e.message}"
+            status_code=502,
+            detail=f"Zabbix API error: {e.message}",
         ) from e
 
 
@@ -359,7 +434,8 @@ async def get_host_metrics(
         )
     except ZabbixAPIError as e:
         raise HTTPException(
-            status_code=502, detail=f"Zabbix API error: {e.message}"
+            status_code=502,
+            detail=f"Zabbix API error: {e.message}",
         ) from e
 
 
@@ -402,7 +478,8 @@ async def get_host_trends(
         )
     except ZabbixAPIError as e:
         raise HTTPException(
-            status_code=502, detail=f"Zabbix API error: {e.message}"
+            status_code=502,
+            detail=f"Zabbix API error: {e.message}",
         ) from e
 
 
@@ -440,7 +517,49 @@ async def get_host_graph_data(
         )
     except ZabbixAPIError as e:
         raise HTTPException(
-            status_code=502, detail=f"Zabbix API error: {e.message}"
+            status_code=502,
+            detail=f"Zabbix API error: {e.message}",
+        ) from e
+
+
+@router.get("/hosts/{host_id}/advanced-bandwidth-analytics")
+async def get_advanced_bandwidth_analytics(
+    current_user: CurrentUserDep,
+    host_id: str,
+    period: Annotated[
+        str,
+        Query(
+            description="Time period (1h, 24h, 7d, 30d, 365d)",
+            pattern="^(1h|24h|7d|30d|365d)$",
+        ),
+    ] = "24h",
+    _: None = require_permission(Permission.MONITORING_READ.value),
+) -> dict[str, Any]:
+    """
+    Get aggregated bandwidth report categorized by Physical and VLAN interfaces.
+
+    Periods:
+    - 1h / 24h: Uses raw history
+    - 7d / 30d / 365d: Uses hourly trends for efficiency
+
+    [SECURITY] Requires monitoring:read permission.
+    """
+    logger.info(
+        "zabbix.advanced_bandwidth.get",
+        user=current_user.username,
+        host_id=host_id,
+        period=period,
+    )
+
+    try:
+        return await zabbix_service.get_advanced_bandwidth_report(
+            host_id=host_id,
+            period=period,
+        )
+    except ZabbixAPIError as e:
+        raise HTTPException(
+            status_code=502,
+            detail=f"Zabbix API error: {e.message}",
         ) from e
 
 
@@ -465,7 +584,8 @@ async def list_maps(
         return await zabbix_service.client.get_maps(limit=limit)
     except ZabbixAPIError as e:
         raise HTTPException(
-            status_code=502, detail=f"Zabbix API error: {e.message}"
+            status_code=502,
+            detail=f"Zabbix API error: {e.message}",
         ) from e
 
 
@@ -497,7 +617,8 @@ async def get_map_details(
         return result
     except ZabbixAPIError as e:
         raise HTTPException(
-            status_code=502, detail=f"Zabbix API error: {e.message}"
+            status_code=502,
+            detail=f"Zabbix API error: {e.message}",
         ) from e
 
 
@@ -701,8 +822,207 @@ async def get_honeycomb_view(
 
     group_ids = [group_id] if group_id else None
     return await zabbix_service.get_honeycomb_data(
-        group_ids=group_ids, item_key=item_key
+        group_ids=group_ids,
+        item_key=item_key,
     )
+
+
+# ==============================================================================
+# Widget-Compatible Endpoints (Frontend Compatibility)
+# ==============================================================================
+
+
+@router.get("/graphs/summary")
+async def get_graphs_summary(
+    current_user: CurrentUserDep,
+    limit: Annotated[int, Query(ge=1, le=50)] = 10,
+    _: None = require_permission(Permission.MONITORING_READ.value),
+) -> dict[str, Any]:
+    """
+    Return recent Zabbix item metrics for the ZabbixGraphWidget.
+    Fetches items from first available host and formats as time-series graphs.
+
+    Shape:
+    ```json
+    {
+      "available": true,
+      "graphs": [{ "itemId", "name", "values", "unit", "lastValue", "trend" }]
+    }
+    ```
+    When Zabbix is unreachable, returns `available: false` with an `error` field
+    so the frontend widget can render a "Monitoring Unavailable" state gracefully
+    instead of showing empty data.
+    """
+    try:
+        hosts = await zabbix_service.client.get_hosts()
+        if not hosts:
+            return {
+                "available": True,
+                "graphs": [],
+                "note": "No Zabbix hosts configured.",
+            }
+
+        host = hosts[0]
+        items = await zabbix_service.client.get_items(
+            host_id=host.get("hostid", ""),
+            key_pattern="system.*",
+        )
+        graphs = []
+        for item in items[:limit]:
+            last_val = float(item.get("lastvalue") or 0)
+            graphs.append(
+                {
+                    "itemId": item.get("itemid", ""),
+                    "name": item.get("name", "Unknown"),
+                    "values": [{"timestamp": 0, "value": last_val}],
+                    "unit": item.get("units", ""),
+                    "lastValue": last_val,
+                    "trend": "stable",
+                },
+            )
+        return {"available": True, "graphs": graphs}
+    except ZabbixAPIError as e:
+        logger.warning("zabbix.graphs.summary.api_error", error=str(e))
+        return {
+            "available": False,
+            "graphs": [],
+            "error": "zabbix_api_error",
+            "message": "Zabbix API returned an error. Check Zabbix server connectivity.",
+        }
+    except Exception:
+        logger.exception("zabbix.graphs.summary.failed")
+        return {
+            "available": False,
+            "graphs": [],
+            "error": "zabbix_unavailable",
+            "message": "Zabbix monitoring service is currently unavailable.",
+        }
+
+
+@router.get("/hosts/{host_id}/items")
+async def get_host_items(
+    current_user: CurrentUserDep,
+    host_id: str,
+    key_: Annotated[str | None, Query(description="Item key pattern filter")] = None,
+    _: None = require_permission(Permission.MONITORING_READ.value),
+) -> list[dict[str, Any]]:
+    """
+    Get Zabbix items (metrics) for a specific host.
+
+    [SECURITY] Auth required.
+    """
+    try:
+        return await zabbix_service.client.get_items(host_id=host_id, key_pattern=key_)
+    except ZabbixAPIError as e:
+        raise HTTPException(
+            status_code=502, detail=f"Zabbix API error: {e.message}",
+        ) from e
+
+
+@router.get("/graphs/{graph_id}/image")
+async def get_graph_image(
+    current_user: CurrentUserDep,
+    graph_id: str,
+    period: Annotated[
+        int, Query(ge=1800, le=604800, description="Period in seconds"),
+    ] = 86400,
+    _: None = require_permission(Permission.MONITORING_READ.value),
+) -> dict[str, Any]:
+    """
+    Get a URL to a Zabbix graph image for the requested graph ID.
+
+    [NOTE] Zabbix graph images require Zabbix frontend (web service).
+    Returns a placeholder URL if not configured.
+    """
+    # Zabbix graph images are served by Zabbix web, not API.
+    # Return a proxy path that clients can use.
+    zabbix_url = "http://zabbix-web"  # Internal service name
+    image_url = f"{zabbix_url}/chart2.php?graphid={graph_id}&period={period}&width=900&height=200"
+    return {"image_url": image_url, "graphid": graph_id, "period": period}
+
+
+@router.post("/hosts/{host_id}/status")
+async def update_host_monitoring_status(
+    current_user: CurrentUserDep,
+    host_id: str,
+    payload: dict[str, Any],
+    _: None = require_permission(Permission.MONITORING_CONFIG.value),
+) -> dict[str, Any]:
+    """
+    Enable or disable Zabbix monitoring for a host.
+
+    Body: { "status": 0 }  — 0=enabled, 1=disabled
+
+    [SECURITY] Requires monitoring:config permission.
+    """
+    new_status = int(payload.get("status", 0))
+    if new_status not in (0, 1):
+        raise HTTPException(
+            status_code=400, detail="status must be 0 (enable) or 1 (disable)",
+        )
+
+    try:
+        success = await zabbix_service.client.update_host_status(
+            host_id=host_id, status=new_status,
+        )
+        if not success:
+            raise HTTPException(status_code=502, detail="Zabbix host update failed")
+        return {"success": True, "host_id": host_id, "status": new_status}
+    except ZabbixAPIError as e:
+        raise HTTPException(
+            status_code=502, detail=f"Zabbix API error: {e.message}",
+        ) from e
+
+
+class ZabbixAcknowledgeRequest(BaseModel):
+    """Zabbix bulk acknowledge request."""
+
+    eventids: list[str] = Field(description="List of Zabbix event IDs to acknowledge")
+    message: str = Field(
+        default="Acknowledged from CNIAP", description="Acknowledgment message",
+    )
+    action: int = Field(
+        default=6, description="Action flags: 2=ack, 4=close, 6=ack+close",
+    )
+
+
+@router.post("/acknowledge")
+async def acknowledge_alerts(
+    current_user: CurrentUserDep,
+    request: ZabbixAcknowledgeRequest,
+    session: SessionDep,
+    _: None = require_permission(Permission.MONITORING_ACKNOWLEDGE.value),
+) -> dict[str, Any]:
+    """
+    Acknowledge one or more Zabbix alerts/events.
+
+    Alias for /problems/{event_id}/acknowledge supporting multiple events.
+    [AUDIT] All acknowledgments are logged.
+    """
+    try:
+        close = (request.action & 4) != 0
+        success = await zabbix_service.client.acknowledge_problem(
+            event_ids=request.eventids,
+            message=request.message,
+            close=close,
+        )
+
+        logger.info(
+            "zabbix.bulk_acknowledge",
+            user=current_user.username,
+            event_count=len(request.eventids),
+            close=close,
+        )
+
+        return {
+            "success": success,
+            "acknowledged": len(request.eventids),
+            "message": request.message,
+        }
+    except ZabbixAPIError as e:
+        raise HTTPException(
+            status_code=502, detail=f"Zabbix API error: {e.message}",
+        ) from e
 
 
 # [DISABLED] Browser Checks require zabbix-web-service (Resource Heavy)
@@ -724,3 +1044,156 @@ async def get_honeycomb_view(
 #     raise HTTPException(
 #         status_code=501, detail="Browser checks disabled"
 #     )
+
+
+# ==============================================================================
+# ML DATASET EXPORT
+# ==============================================================================
+
+
+@router.get(
+    "/ml/dataset",
+    summary="Export Zabbix Device Metrics as ML Training Dataset",
+    response_description="Daily aggregated device metrics ready for ML model training.",
+)
+async def export_ml_dataset(
+    current_user: CurrentUserDep,
+    session: SessionDep,
+    _: None = require_permission(Permission.MONITORING_READ.value),
+    days: Annotated[
+        int,
+        Query(
+            ge=1,
+            le=365,
+            description="Number of historical days to export. Default: 90.",
+        ),
+    ] = 90,
+    format: Annotated[
+        str,
+        Query(
+            description="Output format: 'json' (default) or 'flat' for row-per-record.",
+        ),
+    ] = "json",
+) -> dict[str, Any]:
+    """
+    [ML] Export aggregated device metrics from `DeviceMetrics` as a machine learning dataset.
+
+    Data is collected every 5 minutes from Zabbix via `sync_zabbix_metrics_task`
+    and returned here as daily aggregates, suitable for:
+    - IsolationForest anomaly detection training
+    - LSTM multi-variate time-series forecasting
+    - External Jupyter Notebook / Python scripts
+
+    Features per row:
+    - `day` (ISO date)
+    - `cpu_avg`, `cpu_max` (%)
+    - `mem_avg`, `mem_max` (%)
+    - `bytes_in_daily`, `bytes_out_daily` (raw bytes)
+    - `device_count` (how many devices contributed to that day's aggregate)
+    - `day_of_week` (0=Monday, 6=Sunday)
+
+    [PERMISSION] Requires `monitoring:view`.
+    [AUDIT] Logged for compliance.
+    """
+    cutoff = datetime.now(UTC) - timedelta(days=days)
+
+    logger.info(
+        "zabbix.ml_dataset.export",
+        user=current_user.username,
+        days=days,
+        format=format,
+    )
+
+    try:
+        stmt = sql_text("""
+            SELECT
+                DATE(dm.time AT TIME ZONE 'UTC')    AS day,
+                COUNT(DISTINCT dm.device_id)         AS device_count,
+                AVG(dm.cpu_percent)                  AS cpu_avg,
+                MAX(dm.cpu_percent)                  AS cpu_max,
+                AVG(dm.memory_percent)               AS mem_avg,
+                MAX(dm.memory_percent)               AS mem_max,
+                SUM(dm.bytes_in)                     AS bytes_in_daily,
+                SUM(dm.bytes_out)                    AS bytes_out_daily,
+                EXTRACT(DOW FROM dm.time)            AS day_of_week
+            FROM device_metrics dm
+            WHERE dm.time >= :cutoff
+              AND dm.cpu_percent IS NOT NULL
+            GROUP BY DATE(dm.time AT TIME ZONE 'UTC'), EXTRACT(DOW FROM dm.time)
+            ORDER BY day ASC
+        """)
+
+        result = await session.execute(stmt, {"cutoff": cutoff})
+        rows = result.fetchall()
+
+        if format == "flat":
+            # Row-per-record format for pandas-friendly consumption
+            records = [
+                {
+                    "day": str(row[0]),
+                    "device_count": int(row[1] or 0),
+                    "cpu_avg": round(float(row[2] or 0), 4),
+                    "cpu_max": round(float(row[3] or 0), 4),
+                    "mem_avg": round(float(row[4] or 0), 4),
+                    "mem_max": round(float(row[5] or 0), 4),
+                    "bytes_in_daily": int(row[6] or 0),
+                    "bytes_out_daily": int(row[7] or 0),
+                    "day_of_week": int(row[8] or 0),
+                }
+                for row in rows
+            ]
+            return {
+                "format": "flat",
+                "total_rows": len(records),
+                "days_requested": days,
+                "cutoff": cutoff.isoformat(),
+                "exported_at": datetime.now(UTC).isoformat(),
+                "records": records,
+            }
+
+        # Default: json with summarized metadata
+        columns = [
+            "day",
+            "device_count",
+            "cpu_avg",
+            "cpu_max",
+            "mem_avg",
+            "mem_max",
+            "bytes_in_daily",
+            "bytes_out_daily",
+            "day_of_week",
+        ]
+        data_rows = [
+            [
+                str(row[0]),
+                int(row[1] or 0),
+                round(float(row[2] or 0), 4),
+                round(float(row[3] or 0), 4),
+                round(float(row[4] or 0), 4),
+                round(float(row[5] or 0), 4),
+                int(row[6] or 0),
+                int(row[7] or 0),
+                int(row[8] or 0),
+            ]
+            for row in rows
+        ]
+
+        return {
+            "format": "json",
+            "total_rows": len(data_rows),
+            "days_requested": days,
+            "cutoff": cutoff.isoformat(),
+            "exported_at": datetime.now(UTC).isoformat(),
+            "columns": columns,
+            "data": data_rows,
+            "usage_hint": (
+                "import pandas as pd; "
+                "df = pd.DataFrame(response['data'], columns=response['columns'])"
+            ),
+        }
+
+    except Exception as e:
+        logger.exception("zabbix.ml_dataset.export_failed")
+        raise HTTPException(
+            status_code=500, detail=f"Dataset export failed: {e}",
+        ) from e

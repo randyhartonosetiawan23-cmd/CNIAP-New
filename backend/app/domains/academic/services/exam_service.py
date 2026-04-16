@@ -1,20 +1,25 @@
-import logging
 from datetime import datetime
 from uuid import UUID
+import logging
+from typing import TYPE_CHECKING
+
+from sqlalchemy import select
 
 from app.core.cache import cache
 from app.domains.academic.models.academic import AcademicYear, ExamSchedule, Semester
 from app.domains.policy.services.policy_service import PolicyService
 from app.domains.radius.models import Nas
 from app.domains.radius.services.radius_coa_service import RadiusCoAService
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession  # Changed from sqlalchemy.orm.Session
+
+    pass
+
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = logging.getLogger(__name__)
 
 
 class ExamService:
-    def __init__(self, db: AsyncSession):  # Changed type hint to AsyncSession
+    def __init__(self, db: AsyncSession) -> None:  # Changed type hint to AsyncSession
         self.db = db
         # We might need these services.
         # Ideally, we should inject them or import them.
@@ -25,7 +30,8 @@ class ExamService:
         )  # Assuming it handles its own Redis/MQ connection
 
     async def get_active_schedule(
-        self, location_id: UUID
+        self,
+        location_id: UUID,
     ) -> ExamSchedule | None:  # Added async
         """
         Check if there is an active exam at this location.
@@ -34,13 +40,16 @@ class ExamService:
         # Search for active (is_active=True) schedule that includes this location
         # Since location_ids is an ARRAY(UUID), we use proper containment check
         stmt = select(ExamSchedule).where(
-            ExamSchedule.is_active, ExamSchedule.location_ids.any(location_id)
+            ExamSchedule.is_active,
+            ExamSchedule.location_ids.any(location_id),
         )
         result = await self.db.execute(stmt)  # Added await
         return result.scalars().first()
 
     async def toggle_exam_mode(
-        self, schedule_id: UUID, enable: bool
+        self,
+        schedule_id: UUID,
+        enable: bool,
     ) -> bool:  # Added async
         """
         Activate or Deactivate an exam schedule.
@@ -48,7 +57,8 @@ class ExamService:
         """
         schedule = await self.db.get(ExamSchedule, schedule_id)  # Added await
         if not schedule:
-            raise ValueError(f"Exam Schedule {schedule_id} not found")
+            msg = f"Exam Schedule {schedule_id} not found"
+            raise ValueError(msg)
 
         schedule.is_active = enable
         await self.db.commit()  # Added await
@@ -82,7 +92,7 @@ class ExamService:
 
             # Resolve all NAS IPs in these locations
             nas_stmt = select(Nas.ip_address).where(
-                Nas.site_id.in_(schedule.location_ids)
+                Nas.site_id.in_(schedule.location_ids),
             )
             nas_result = await self.db.execute(nas_stmt)  # Added await
             nas_ips = nas_result.scalars().all()
@@ -103,21 +113,37 @@ class ExamService:
                 logger.info("Triggering Mass CoA for NAS %s", ip)
         else:
             logger.warning(
-                "Redis not available, skipping Redis state update for Exam Mode"
+                "Redis not available, skipping Redis state update for Exam Mode",
             )
 
         return True
 
     async def create_year(
-        self, name: str, start: datetime, end: datetime
+        self,
+        name: str,
+        start: datetime,
+        end: datetime,
     ) -> AcademicYear:  # Added async
         year = AcademicYear(name=name, start_date=start, end_date=end)
         self.db.add(year)
         await self.db.commit()  # Added await
         return year
 
+    async def list_schedules(
+        self,
+        *,
+        skip: int = 0,
+        limit: int = 100,
+    ) -> list[ExamSchedule]:
+        """List exam schedules with pagination."""
+        stmt = select(ExamSchedule).offset(skip).limit(limit)
+        result = await self.db.execute(stmt)
+        return list(result.scalars().all())
+
     async def create_semester(
-        self, name: str, year_id: UUID
+        self,
+        name: str,
+        year_id: UUID,
     ) -> Semester:  # Added async
         sem = Semester(name=name, academic_year_id=year_id)
         self.db.add(sem)

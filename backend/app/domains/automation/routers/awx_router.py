@@ -4,12 +4,9 @@ AWX Jobs Router.
 API endpoints for triggering and monitoring AWX jobs from CNIAP.
 """
 
-from __future__ import annotations
-
-from typing import Annotated
+from typing import TYPE_CHECKING, Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy.ext.asyncio import AsyncSession
 from structlog import get_logger
 
 from app.api.deps import get_current_user
@@ -27,11 +24,15 @@ from app.domains.automation.services.awx_service import (
     JobLaunchRequest,
     awx_service,
 )
-from app.domains.identity.models.user_model import AdminUser as User
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
+
+    from app.domains.identity.models.user_model import AdminUser as User
 
 logger = get_logger("router.awx_jobs")
 
-router = APIRouter(prefix="/awx", tags=["AWX Jobs"])
+router = APIRouter(prefix="", tags=["AWX Jobs"])
 
 
 # ==============================================================================

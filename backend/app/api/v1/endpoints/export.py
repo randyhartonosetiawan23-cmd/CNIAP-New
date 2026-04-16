@@ -5,15 +5,17 @@ Export API Endpoints - CSV/Excel Data Export.
 [OWASP A09] All export requests logged.
 """
 
-from typing import Annotated, Literal
+from typing import TYPE_CHECKING, Annotated, Literal
+from app.api.deps import CurrentUserDep, SessionDep
 
 from fastapi import APIRouter, Query
 from fastapi.responses import StreamingResponse
 from structlog import get_logger
 
-from app.api.deps import CurrentUserDep, SessionDep
+from app.core.rate_limit import get_rate_limit_dependencies
 from app.domains.analytics.services.export_service import export_service
-from app.domains.billing.models.billing import VoucherStatus
+
+    from app.domains.billing.models.billing import VoucherStatus
 
 logger = get_logger("api.export")
 
@@ -49,12 +51,13 @@ def _xlsx_response(data: bytes, filename: str) -> StreamingResponse:
 # ==============================================================================
 
 
-@router.get("/users")
+@router.get("/users", dependencies=[*get_rate_limit_dependencies("write")])
 async def export_users(
     session: SessionDep,
     current_user: CurrentUserDep,
     format: Annotated[
-        Literal["csv", "xlsx"], Query(description="Export format")
+        Literal["csv", "xlsx"],
+        Query(description="Export format"),
     ] = "csv",
     limit: Annotated[int, Query(ge=1, le=50000)] = 10000,
 ) -> StreamingResponse:
@@ -71,7 +74,9 @@ async def export_users(
     )
 
     export_data = await export_service.export_radius_users(
-        session, limit=limit, format=format
+        session,
+        limit=limit,
+        format=format,
     )
 
     if format == "xlsx":
@@ -82,13 +87,14 @@ async def export_users(
     return _csv_response(export_data, filename)  # type: ignore[arg-type]
 
 
-@router.get("/sessions")
+@router.get("/sessions", dependencies=[*get_rate_limit_dependencies("write")])
 async def export_sessions(
     session: SessionDep,
     current_user: CurrentUserDep,
     format: Annotated[Literal["csv", "xlsx"], Query()] = "csv",
     active_only: Annotated[
-        bool, Query(description="Export only active sessions")
+        bool,
+        Query(description="Export only active sessions"),
     ] = False,
     limit: Annotated[int, Query(ge=1, le=50000)] = 10000,
 ) -> StreamingResponse:
@@ -119,14 +125,15 @@ async def export_sessions(
     return _csv_response(csv_data, filename)  # type: ignore[arg-type]
 
 
-@router.get("/vouchers")
+@router.get("/vouchers", dependencies=[*get_rate_limit_dependencies("write")])
 async def export_vouchers(
     session: SessionDep,
     current_user: CurrentUserDep,
     format: Annotated[Literal["csv", "xlsx"], Query()] = "csv",
     batch_id: Annotated[int | None, Query(description="Filter by batch ID")] = None,
     status: Annotated[
-        VoucherStatus | None, Query(description="Filter by status")
+        VoucherStatus | None,
+        Query(description="Filter by status"),
     ] = None,
     limit: Annotated[int, Query(ge=1, le=50000)] = 10000,
 ) -> StreamingResponse:
@@ -159,7 +166,7 @@ async def export_vouchers(
     return _csv_response(csv_data, filename)  # type: ignore[arg-type]
 
 
-@router.get("/devices")
+@router.get("/devices", dependencies=[*get_rate_limit_dependencies("write")])
 async def export_devices(
     session: SessionDep,
     current_user: CurrentUserDep,
@@ -178,7 +185,9 @@ async def export_devices(
     )
 
     csv_data = await export_service.export_nas_devices(
-        session, limit=limit, format=format
+        session,
+        limit=limit,
+        format=format,
     )
 
     if format == "xlsx":

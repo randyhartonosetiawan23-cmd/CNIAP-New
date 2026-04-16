@@ -1,7 +1,6 @@
 import json
-from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import redis.asyncio as redis
 from redis.exceptions import ConnectionError as RedisConnectionError
@@ -9,6 +8,9 @@ from redis.exceptions import RedisError
 from structlog import get_logger
 
 from app.core.config import settings
+
+if TYPE_CHECKING:
+    from collections.abc import AsyncIterator
 
 logger = get_logger("app.cache")
 
@@ -82,7 +84,7 @@ class Cache:
                     import ssl
 
                     # Path to Redis TLS certificates
-                    cert_dir = "/app/certs/redis"
+                    cert_dir = settings.REDIS_CERT_DIR
 
                     ssl_params = {
                         "ssl_certfile": f"{cert_dir}/client.crt",  # Client certificate
@@ -212,11 +214,12 @@ class Cache:
             keys = await self.redis.keys(pattern)
             if keys:
                 return await self.redis.delete(*keys)
-            else:
-                return 0
+            return 0
         except RedisError as e:
             logger.exception(
-                "cache.clear_pattern.failed", pattern=pattern, error=str(e)
+                "cache.clear_pattern.failed",
+                pattern=pattern,
+                error=str(e),
             )
             return 0
 
@@ -268,7 +271,10 @@ class Cache:
                 deadline = time.monotonic() + blocking_timeout
                 while time.monotonic() < deadline:
                     acquired = await self.redis.set(
-                        lock_key, lock_value, nx=True, ex=ttl
+                        lock_key,
+                        lock_value,
+                        nx=True,
+                        ex=ttl,
                     )
                     if acquired:
                         logger.debug(
@@ -284,17 +290,18 @@ class Cache:
                     timeout=blocking_timeout,
                 )
                 return False
-            else:
-                acquired = await self.redis.set(lock_key, lock_value, nx=True, ex=ttl)
-                if acquired:
-                    logger.debug("cache.lock.acquired", lock_name=lock_name, ttl=ttl)
-                    return True
-                logger.debug("cache.lock.already_held", lock_name=lock_name)
-                return False
+            acquired = await self.redis.set(lock_key, lock_value, nx=True, ex=ttl)
+            if acquired:
+                logger.debug("cache.lock.acquired", lock_name=lock_name, ttl=ttl)
+                return True
+            logger.debug("cache.lock.already_held", lock_name=lock_name)
+            return False
 
         except RedisError as e:
             logger.exception(
-                "cache.lock.acquire_failed", lock_name=lock_name, error=str(e)
+                "cache.lock.acquire_failed",
+                lock_name=lock_name,
+                error=str(e),
             )
             return False
 
@@ -318,7 +325,9 @@ class Cache:
             return bool(result)
         except RedisError as e:
             logger.exception(
-                "cache.lock.release_failed", lock_name=lock_name, error=str(e)
+                "cache.lock.release_failed",
+                lock_name=lock_name,
+                error=str(e),
             )
             return False
 

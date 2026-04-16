@@ -9,20 +9,17 @@ Security: CSRF protection via state, secure token handling
 - V8.1.1: Secure credential handling
 """
 
-from __future__ import annotations
-
 import hashlib
 import hmac
 import secrets
 from datetime import UTC, datetime
-from typing import Annotated
+from typing import TYPE_CHECKING, Annotated
 from urllib.parse import urlencode
 
 from fastapi import APIRouter, HTTPException, Query, Request, status
 from fastapi.responses import RedirectResponse
 from structlog import get_logger
 
-from app.api.deps import SessionDep
 from app.api.public.schemas import (
     AuthStatus,
     OAuthCompleteResponse,
@@ -37,6 +34,9 @@ from app.domains.hotspot.models import (
     UserOAuthIdentity,
 )
 from app.domains.radius.models import RadCheck
+
+if TYPE_CHECKING:
+    from app.api.deps import SessionDep
 
 router = APIRouter()
 logger = get_logger("api.public.sso")
@@ -125,7 +125,7 @@ def generate_radius_username(provider: str, email: str) -> str:
     Example: oauth_g_a1b2c3d4@mhs.politala.ac.id
     """
     email_hash = hashlib.sha256(email.lower().encode()).hexdigest()[:8]
-    domain = email.split("@")[-1] if "@" in email else "hotspot.local"
+    domain = email.rsplit("@", maxsplit=1)[-1] if "@" in email else "hotspot.local"
     provider_prefix = provider[0].lower()  # g=google, m=microsoft
 
     return f"oauth_{provider_prefix}_{email_hash}@{domain}"
@@ -273,7 +273,8 @@ async def google_oauth_complete(
 
             if token_response.status_code != 200:
                 logger.error(
-                    "oauth.token_exchange.failed", error_text=token_response.text
+                    "oauth.token_exchange.failed",
+                    error_text=token_response.text,
                 )
                 return OAuthCompleteResponse(
                     status=AuthStatus.FAILED,
@@ -404,7 +405,9 @@ async def google_oauth_complete(
 
     # Success - redirect to portal success page
     redirect_url = getattr(
-        settings, "PORTAL_SUCCESS_REDIRECT", "https://www.google.com"
+        settings,
+        "PORTAL_SUCCESS_REDIRECT",
+        "https://www.google.com",
     )
 
     return OAuthCompleteResponse(

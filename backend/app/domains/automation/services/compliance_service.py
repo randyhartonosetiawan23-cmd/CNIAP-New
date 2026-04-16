@@ -9,16 +9,17 @@ Standards:
 - Automated remediation via AWX
 """
 
-from __future__ import annotations
 
 import re
 from datetime import UTC, datetime
-from enum import Enum
-from typing import Any
+from enum import StrEnum
+from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel
-from sqlalchemy.ext.asyncio import AsyncSession
 from structlog import get_logger
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger("service.compliance")
 
@@ -28,7 +29,7 @@ logger = get_logger("service.compliance")
 # ==============================================================================
 
 
-class ComplianceSeverity(str, Enum):
+class ComplianceSeverity(StrEnum):
     """Compliance violation severity."""
 
     CRITICAL = "critical"
@@ -220,7 +221,7 @@ class ComplianceService:
 
     def get_rules_for_vendor(self, vendor: str) -> list[ComplianceRule]:
         """Get applicable rules for a vendor."""
-        return [r for r in self.rules if r.vendor == vendor or r.vendor == "all"]
+        return [r for r in self.rules if r.vendor in (vendor, "all")]
 
     async def check_compliance(
         self,
@@ -260,7 +261,7 @@ class ComplianceService:
                         severity=rule.severity,
                         description=rule.description,
                         remediation=rule.remediation,
-                    )
+                    ),
                 )
 
         total = len(rules)
@@ -292,9 +293,9 @@ class ComplianceService:
         """Check a single rule against config."""
         if rule.check_type == "must_exist":
             return rule.pattern in config
-        elif rule.check_type == "must_not_exist":
+        if rule.check_type == "must_not_exist":
             return rule.pattern not in config
-        elif rule.check_type == "regex_match":
+        if rule.check_type == "regex_match":
             return bool(re.search(rule.pattern, config, re.MULTILINE | re.IGNORECASE))
         return True
 

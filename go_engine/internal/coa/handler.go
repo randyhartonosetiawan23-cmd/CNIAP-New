@@ -8,19 +8,27 @@ import (
 	"log"
 	"log/slog"
 
-	"github.com/randyhartonosetiawan23-cmd/campus-nms-go-engine/internal/cache"
-	"github.com/randyhartonosetiawan23-cmd/campus-nms-go-engine/internal/queue"
 )
+
+// Publisher defines the interface for sending results to the queue.
+type Publisher interface {
+	PublishResult(ctx context.Context, resultQueue string, taskID string, success bool, data any, errorMsg string) error
+}
+
+// Cache defines the interface for storing results.
+type Cache interface {
+	SetResult(taskID string, result any) error
+}
 
 // Handler processes CoA requests from RabbitMQ.
 type Handler struct {
 	client    *Client
-	publisher *queue.Publisher
-	cache     *cache.Client
+	publisher Publisher
+	cache     Cache
 }
 
 // NewHandler creates a new CoA handler.
-func NewHandler(publisher *queue.Publisher, cacheClient *cache.Client) *Handler {
+func NewHandler(publisher Publisher, cacheClient Cache) *Handler {
 	return &Handler{
 		client:    NewClient(),
 		publisher: publisher,
@@ -29,6 +37,8 @@ func NewHandler(publisher *queue.Publisher, cacheClient *cache.Client) *Handler 
 }
 
 // HandleDisconnect processes a disconnect request from the queue.
+// [OWASP A01:2021] Broken Access Control - Enforces session termination at NAS level.
+// [ASVS V4.1] 1.1 Secure Software Development Lifecycle - Deterministic enforcement.
 func (h *Handler) HandleDisconnect(ctx context.Context, body []byte) error {
 	log.Printf("[coa] Processing disconnect request")
 
@@ -74,7 +84,7 @@ func (h *Handler) HandleDisconnect(ctx context.Context, body []byte) error {
 
 // publishResult sends the result to the response queue.
 func (h *Handler) publishResult(ctx context.Context, result *DisconnectResult) error {
-	resultMap := map[string]interface{}{
+	resultMap := map[string]any{
 		"success":    result.Success,
 		"latency_ms": result.LatencyMs,
 	}
@@ -141,6 +151,13 @@ func (h *Handler) HandleCoAGeneric(ctx context.Context, body []byte) error {
 			}
 		}
 		result.Error = errMsg
+	}
+
+	// Cache result for polling
+	if h.cache != nil && req.TaskID != "" {
+		if err := h.cache.SetResult(req.TaskID, result); err != nil {
+			log.Printf("[coa] Warning: failed to cache result: %v", err)
+		}
 	}
 
 	return h.publisher.PublishResult(

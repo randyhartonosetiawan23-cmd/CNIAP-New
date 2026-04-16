@@ -7,10 +7,12 @@ Provides cached flow stats from Rust Engine for dashboard widgets.
 
 from typing import Any
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends, HTTPException
 from structlog import get_logger
 
+from app.api.deps import CurrentUserDep, PermissionChecker
 from app.domains.analytics.services.flow_service import flow_service
+from app.domains.identity.models.auth_types_model import Permission
 
 logger = get_logger("app.api.flow")
 
@@ -18,7 +20,7 @@ router = APIRouter(prefix="/flow", tags=["Flow Analytics"])
 
 
 @router.get("/stats")
-async def get_flow_stats() -> dict[str, Any]:
+async def get_flow_stats(current_user: CurrentUserDep) -> dict[str, Any]:
     """
     Get cached flow statistics from Rust Engine.
 
@@ -33,7 +35,7 @@ async def get_flow_stats() -> dict[str, Any]:
 
 
 @router.get("/toptalkers")
-async def get_top_talkers() -> dict[str, Any]:
+async def get_top_talkers(current_user: CurrentUserDep) -> dict[str, Any]:
     """
     Get cached top talkers from Rust Engine.
 
@@ -43,8 +45,12 @@ async def get_top_talkers() -> dict[str, Any]:
     return await flow_service.get_top_talkers()
 
 
-@router.post("/control/start")
+@router.post(
+    "/control/start",
+    dependencies=[Depends(PermissionChecker(Permission.ANALYTICS_WRITE))],
+)
 async def start_collectors(
+    current_user: CurrentUserDep,
     collector: str = "all",
 ) -> dict[str, Any]:
     """
@@ -58,12 +64,18 @@ async def start_collectors(
         message_id = await flow_service.start_collector(collector=collector)
         return {"status": "sent", "message_id": message_id}
     except Exception:
-        # [SECURITY] Return graceful error instead of 500
-        return {"status": "error", "message": "Service unavailable"}
+        logger.exception("flow.control.start.error", collector=collector)
+        raise HTTPException(
+            status_code=503, detail="Flow collector service unavailable",
+        )
 
 
-@router.post("/control/stop")
+@router.post(
+    "/control/stop",
+    dependencies=[Depends(PermissionChecker(Permission.ANALYTICS_WRITE))],
+)
 async def stop_collectors(
+    current_user: CurrentUserDep,
     collector: str = "all",
 ) -> dict[str, Any]:
     """
@@ -74,5 +86,7 @@ async def stop_collectors(
         message_id = await flow_service.stop_collector(collector=collector)
         return {"status": "sent", "message_id": message_id}
     except Exception:
-        # [SECURITY] Return graceful error instead of 500
-        return {"status": "error", "message": "Service unavailable"}
+        logger.exception("flow.control.stop.error", collector=collector)
+        raise HTTPException(
+            status_code=503, detail="Flow collector service unavailable",
+        )

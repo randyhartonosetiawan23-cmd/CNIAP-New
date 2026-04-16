@@ -1,4 +1,4 @@
-# Zabbix → Campus NMS Module Mapping
+# Zabbix → CNIAP Enterprise Module Mapping
 
 ## Arsitektur Teknologi
 

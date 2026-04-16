@@ -18,10 +18,10 @@
 # ==============================================================================
 
 # Stage 1: Builder
-FROM rust:1.92-slim-bookworm AS builder
+FROM rust:1.93.1-slim-bookworm AS builder
 
 # [Security] OCI Labels
-LABEL org.opencontainers.image.title="Campus NMS - Rust Engine Builder"
+LABEL org.opencontainers.image.title="CNIAP Enterprise - Rust Engine Builder"
 
 WORKDIR /usr/src/app
 
@@ -52,18 +52,15 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
     cp target/release/cniap_engine /usr/local/bin/cniap_engine
 
 # ==============================================================================
-# Stage 2: Runner (Minimal, Secure)
-# ==============================================================================
-# ==============================================================================
-# Stage 2: Runner (Debian Slim - Secure & Observable)
+# Stage 2: Runner (Debian Bookworm Slim - Secure & Observable)
 # ==============================================================================
 FROM debian:bookworm-slim AS runner
 
 # [Security] OCI Labels for traceability
-LABEL org.opencontainers.image.title="Campus NMS - Rust Analytics Engine"
+LABEL org.opencontainers.image.title="CNIAP Enterprise - Rust Analytics Engine"
 LABEL org.opencontainers.image.description="High-performance analytics engine for network telemetry"
 LABEL org.opencontainers.image.vendor="CNIAP"
-LABEL org.opencontainers.image.version="2.1.0"
+LABEL org.opencontainers.image.version="2.3.0"
 LABEL org.opencontainers.image.licenses="MIT"
 LABEL security.owasp.compliance="Top10-2021"
 LABEL security.asvs.level="L2"
@@ -77,6 +74,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     procps \
     curl \
     ca-certificates \
+    gosu \
     && rm -rf /var/lib/apt/lists/*
 
 # [Security] Create non-root user
@@ -84,12 +82,14 @@ RUN groupadd -r nonroot && useradd -r -g nonroot nonroot
 
 # [Build] Copy binary from builder
 COPY --from=builder /usr/local/bin/cniap_engine /app/campus_nms_engine
+COPY engine_entrypoint.sh /app/entrypoint.sh
+RUN chmod +x /app/entrypoint.sh
 
 # [Networking] Expose HTTP port
 EXPOSE 8090
 
-# [Security] Run as non-root user
-USER nonroot
+# [Security] Run as root initially for CA injection, drop to nonroot in entrypoint
+USER root
 
 # [Production] Run the engine
-ENTRYPOINT ["/app/campus_nms_engine"]
+ENTRYPOINT ["/app/entrypoint.sh", "/app/campus_nms_engine"]

@@ -19,7 +19,7 @@ cd "$CERT_DIR"
 if [ ! -f ca.pem ]; then
     echo "-> Generating CA key and certificate..."
     openssl req -new -x509 -keyout ca.key -out ca.pem -days 3650 -nodes \
-        -subj "/C=ID/ST=Kalimantan Selatan/L=Tanah Laut/O=Politala/OU=IT/CN=Campus NMS CA"
+        -subj "/C=ID/ST=Kalimantan Selatan/L=Tanah Laut/O=Politala/OU=IT/CN=CNIAP Enterprise CA"
 else
     echo "-> CA certificate already exists (skipping)."
 fi

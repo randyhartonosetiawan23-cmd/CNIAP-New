@@ -10,16 +10,17 @@ Standards:
 - Zero Trust Architecture (NIST SP 800-207)
 """
 
-from __future__ import annotations
 
 import re
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import func, select
-from sqlalchemy.ext.asyncio import AsyncSession
 from structlog import get_logger
 
 from app.core.cache import cache
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger("service.radius_context")
 
@@ -69,7 +70,7 @@ class RadiusContextService:
             return "unknown"
 
         if "@" in username:
-            return username.split("@")[0].lower()
+            return username.split("@", maxsplit=1)[0].lower()
 
         if "\\" in username:
             parts = username.split("\\")
@@ -229,7 +230,8 @@ class RadiusContextService:
 
                 try:
                     exp_date = datetime.strptime(
-                        expiration_check.value, "%b %d %Y %H:%M:%S"
+                        expiration_check.value,
+                        "%b %d %Y %H:%M:%S",
                     ).replace(tzinfo=UTC)
                     if datetime.now(UTC) > exp_date:
                         return "expired"
@@ -318,13 +320,15 @@ async def inject_radius_user_context(
     # DB-dependent extractions
     if session:
         context["User-Group"] = await radius_context_service.get_user_group(
-            session, username
+            session,
+            username,
         )
         context[
             "Session-Count"
         ] = await radius_context_service.get_active_session_count(session, username)
         context["Account-Status"] = await radius_context_service.get_user_status(
-            session, username
+            session,
+            username,
         )
     else:
         context["User-Group"] = "default"

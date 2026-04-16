@@ -12,6 +12,7 @@ Services:
 """
 
 import asyncio
+import contextlib
 from typing import Any
 
 from structlog import get_logger
@@ -57,7 +58,36 @@ class BackgroundServiceManager:
             logger.info("background_services.anomaly_consumer.started")
         except Exception as e:
             logger.exception(
-                "background_services.anomaly_consumer.failed", error=str(e)
+                "background_services.anomaly_consumer.failed",
+                error=str(e),
+            )
+
+        # 3. Start Zabbix Alert Consumer (go.zabbix.alerts queue)
+        try:
+            from app.domains.observability.services.zabbix_alert_consumer import (
+                zabbix_alert_consumer,
+            )
+
+            await zabbix_alert_consumer.start()
+            logger.info("background_services.zabbix_alert_consumer.started")
+        except Exception as e:
+            logger.exception(
+                "background_services.zabbix_alert_consumer.failed",
+                error=str(e),
+            )
+
+        # 4. Start Flow Stats Consumer (rust.flow.stats queue)
+        try:
+            from app.domains.analytics.services.flow_stats_consumer import (
+                flow_stats_consumer,
+            )
+
+            await flow_stats_consumer.start()
+            logger.info("background_services.flow_stats_consumer.started")
+        except Exception as e:
+            logger.exception(
+                "background_services.flow_stats_consumer.failed",
+                error=str(e),
             )
 
     async def stop_all(self) -> None:
@@ -70,10 +100,8 @@ class BackgroundServiceManager:
         # 1. Stop ZTP Listener
         if self.ztp_task:
             self.ztp_task.cancel()
-            try:
+            with contextlib.suppress(asyncio.CancelledError):
                 await self.ztp_task
-            except asyncio.CancelledError:
-                pass
             logger.info("background_services.ztp_listener.stopped")
 
         # 2. Stop Anomaly Consumer
@@ -84,7 +112,36 @@ class BackgroundServiceManager:
             logger.info("background_services.anomaly_consumer.stopped")
         except Exception as e:
             logger.warning(
-                "background_services.anomaly_consumer.stop_error", error=str(e)
+                "background_services.anomaly_consumer.stop_error",
+                error=str(e),
+            )
+
+        # 3. Stop Zabbix Alert Consumer
+        try:
+            from app.domains.observability.services.zabbix_alert_consumer import (
+                zabbix_alert_consumer,
+            )
+
+            await zabbix_alert_consumer.stop()
+            logger.info("background_services.zabbix_alert_consumer.stopped")
+        except Exception as e:
+            logger.warning(
+                "background_services.zabbix_alert_consumer.stop_error",
+                error=str(e),
+            )
+
+        # 4. Stop Flow Stats Consumer
+        try:
+            from app.domains.analytics.services.flow_stats_consumer import (
+                flow_stats_consumer,
+            )
+
+            await flow_stats_consumer.stop()
+            logger.info("background_services.flow_stats_consumer.stopped")
+        except Exception as e:
+            logger.warning(
+                "background_services.flow_stats_consumer.stop_error",
+                error=str(e),
             )
 
 

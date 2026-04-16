@@ -1,18 +1,17 @@
 """
-Password Security Service - Campus NMS vNext
+Password Security Service - CNIAP Enterprise v2.3.0
 Standard: OWASP ASVS V2.1 (Password Security)
 Features: Password history, strength validation, secure reset tokens
 """
 
-from __future__ import annotations
 
 import re
 import secrets
 from datetime import UTC, datetime, timedelta
+from typing import TYPE_CHECKING
 
 from sqlalchemy import and_
 from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
 from structlog import get_logger
 
@@ -23,6 +22,9 @@ from app.domains.identity.models.password_model import (
 )
 from app.domains.identity.models.user_model import AdminUser
 from app.security.manager import get_password_hash, verify_password
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger("service.password")
 
@@ -35,13 +37,9 @@ def utcnow() -> datetime:
 class PasswordStrengthError(ValueError):
     """Raised when password doesn't meet strength requirements."""
 
-    pass
-
 
 class PasswordReuseError(ValueError):
     """Raised when password was previously used."""
-
-    pass
 
 
 class PasswordService:
@@ -380,7 +378,7 @@ class PasswordService:
             and_(
                 PasswordResetToken.user_id == user_id,
                 not PasswordResetToken.used,
-            )
+            ),
         )
 
         result = await session.execute(stmt)

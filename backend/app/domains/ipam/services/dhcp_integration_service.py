@@ -4,7 +4,6 @@ DHCP Integration Service.
 [IPAM] Integrates with external DHCP servers (e.g., Kea, ISC) or parses lease files.
 """
 
-from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -78,7 +77,9 @@ class DHCPIntegrationService:
             import re
 
             lease_blocks = re.findall(
-                r"lease\s+([0-9\.]+)\s+\{(.*?)\}", content, re.DOTALL
+                r"lease\s+([0-9\.]+)\s+\{(.*?)\}",
+                content,
+                re.DOTALL,
             )
 
             for ip, block in lease_blocks:
@@ -101,7 +102,7 @@ class DHCPIntegrationService:
                     fmt = "%Y/%m/%d %H:%M:%S"
                     starts = (
                         datetime.strptime(starts_match.group(1), fmt).replace(
-                            tzinfo=UTC
+                            tzinfo=UTC,
                         )
                         if starts_match
                         else datetime.now(UTC)
@@ -123,7 +124,7 @@ class DHCPIntegrationService:
                         starts=starts,
                         ends=ends,
                         state=state,
-                    )
+                    ),
                 )
 
         except Exception:

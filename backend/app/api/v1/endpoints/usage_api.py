@@ -1,10 +1,11 @@
 from datetime import UTC, datetime
-from typing import Annotated, Any
+from typing import TYPE_CHECKING, Annotated, Any
+from app.api.deps import CurrentUserDep, SessionDep
 
 from fastapi import APIRouter, Query
 
-from app.api.deps import SessionDep
 from app.domains.radius.services.radius_service import radius_service
+
 
 router = APIRouter()
 
@@ -13,6 +14,7 @@ router = APIRouter()
 async def get_user_usage_history(
     username: str,
     session: SessionDep,
+    current_user: CurrentUserDep,
     start_date: datetime | None = None,
     end_date: datetime | None = None,
     granularity: Annotated[str, Query(enum=["hour", "day", "week", "month"])] = "day",
@@ -20,12 +22,18 @@ async def get_user_usage_history(
     """
     [HISTORY] Get usage logs (RadAcct aggregated) for a specific user.
     Useful for 'My Usage' page or Admin inspection.
+
+    [SECURITY] Regular users can only access their own history.
     """
+    from fastapi import HTTPException
+
+    if not current_user.is_superuser and current_user.username != username:
+        raise HTTPException(
+            status_code=403,
+            detail="You are not authorized to view this user's usage history",
+        )
+
     if not start_date:
-        # Default last 30 days
-        start_date = datetime.now(tz=UTC).replace(
-            day=1
-        )  # Just a placeholder logic, strictly should be now - 30 days
         from datetime import timedelta
 
         start_date = datetime.now(tz=UTC) - timedelta(days=30)

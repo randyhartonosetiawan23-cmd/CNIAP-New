@@ -1,5 +1,5 @@
 """
-ML Risk Scoring Service - Campus NMS vNext.
+ML Risk Scoring Service - CNIAP Enterprise v2.3.0.
 
 Machine learning-based anomaly detection for Zero Trust policy evaluation.
 Uses rule-based heuristics with optional ML model upgrade path.
@@ -9,11 +9,10 @@ Standards:
 - OWASP ASVS V4.1 (Access Control)
 """
 
-from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 
 from structlog import get_logger
@@ -26,7 +25,7 @@ logger = get_logger("service.ml_risk")
 # ==============================================================================
 
 
-class RiskLevel(str, Enum):
+class RiskLevel(StrEnum):
     """Risk level classification."""
 
     LOW = "low"  # Normal behavior, score 0.0 - 0.3
@@ -220,7 +219,7 @@ class MLRiskService:
                             score += RISK_WEIGHTS["geo_travel_impossible"]
                             factors.append(
                                 f"Impossible travel: {last_country} → {country} "
-                                f"in {time_diff.total_seconds() / 60:.0f} minutes"
+                                f"in {time_diff.total_seconds() / 60:.0f} minutes",
                             )
                     except ValueError:
                         pass
@@ -342,12 +341,11 @@ class MLRiskService:
         """Convert numeric score to risk level."""
         if score >= 0.8:
             return RiskLevel.CRITICAL
-        elif score >= 0.6:
+        if score >= 0.6:
             return RiskLevel.HIGH
-        elif score >= 0.3:
+        if score >= 0.3:
             return RiskLevel.MEDIUM
-        else:
-            return RiskLevel.LOW
+        return RiskLevel.LOW
 
     def _generate_recommendations(
         self,

@@ -1,7 +1,7 @@
-from datetime import UTC, datetime
 from uuid import UUID
+from datetime import UTC, datetime
+from typing import TYPE_CHECKING
 
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
 
 from app.core.cache import cache
@@ -11,6 +11,9 @@ from app.domains.automation.models.ztp_model import (
     ZtpProfileUpdate,
     ZtpStatus,
 )
+
+
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 
 class ZtpService:
@@ -32,14 +35,19 @@ class ZtpService:
         await cache.delete(key)
 
     async def get_all(
-        self, session: AsyncSession, skip: int = 0, limit: int = 100
+        self,
+        session: AsyncSession,
+        skip: int = 0,
+        limit: int = 100,
     ) -> list[ZtpProfile]:
         statement = select(ZtpProfile).offset(skip).limit(limit)
         result = await session.execute(statement)
         return result.scalars().all()
 
     async def get_by_mac(
-        self, session: AsyncSession, mac_address: str
+        self,
+        session: AsyncSession,
+        mac_address: str,
     ) -> ZtpProfile | None:
         # Normalize MAC: remove colons/dashes/dots and lowercase
         clean_mac = (
@@ -50,12 +58,16 @@ class ZtpService:
         return result.scalars().first()
 
     async def get_by_id(
-        self, session: AsyncSession, profile_id: UUID
+        self,
+        session: AsyncSession,
+        profile_id: UUID,
     ) -> ZtpProfile | None:
         return await session.get(ZtpProfile, profile_id)
 
     async def create(
-        self, session: AsyncSession, profile_in: ZtpProfileCreate
+        self,
+        session: AsyncSession,
+        profile_in: ZtpProfileCreate,
     ) -> ZtpProfile:
         # Normalize MAC
         profile_in.mac_address = (
@@ -76,7 +88,10 @@ class ZtpService:
         return db_profile
 
     async def update(
-        self, session: AsyncSession, profile_id: UUID, profile_in: ZtpProfileUpdate
+        self,
+        session: AsyncSession,
+        profile_id: UUID,
+        profile_in: ZtpProfileUpdate,
     ) -> ZtpProfile | None:
         db_profile = await self.get_by_id(session, profile_id)
         if not db_profile:

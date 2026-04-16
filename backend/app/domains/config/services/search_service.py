@@ -4,15 +4,17 @@ Config Search Service.
 [CONFIG] Full-text search for device configurations.
 """
 
-from __future__ import annotations
 
 import re
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from app.domains.config.models.config_models import ConfigSnapshot
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
 from structlog import get_logger
+
+from app.domains.config.models.config_models import ConfigSnapshot
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger("config.search")
 
@@ -55,7 +57,7 @@ class ConfigSearchService:
                 select(ConfigSnapshot)
                 .where(
                     # Use ILIKE for case-insensitive search
-                    ConfigSnapshot.content.ilike(f"%{query}%")
+                    ConfigSnapshot.content.ilike(f"%{query}%"),
                 )
                 .order_by(
                     ConfigSnapshot.device_name,
@@ -80,7 +82,7 @@ class ConfigSearchService:
                         "match_context": context,
                         "snapshot_id": str(snapshot.id),
                         "created_at": snapshot.created_at.isoformat(),
-                    }
+                    },
                 )
 
             logger.info(
@@ -148,7 +150,8 @@ class ConfigSearchService:
                 match = compiled.search(snapshot.content)
                 if match:
                     context = self._extract_match_context(
-                        snapshot.content, match.group(0)
+                        snapshot.content,
+                        match.group(0),
                     )
                     matches.append(
                         {
@@ -159,7 +162,7 @@ class ConfigSearchService:
                             "matched_text": match.group(0),
                             "snapshot_id": str(snapshot.id),
                             "created_at": snapshot.created_at.isoformat(),
-                        }
+                        },
                     )
 
                     if len(matches) >= limit:

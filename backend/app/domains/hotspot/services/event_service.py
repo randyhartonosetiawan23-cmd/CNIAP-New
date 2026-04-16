@@ -1,8 +1,8 @@
 import csv
 import io
+from typing import TYPE_CHECKING
 
 from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
 from structlog import get_logger
 
 from app.domains.hotspot.models.hotspot_models import (
@@ -12,12 +12,18 @@ from app.domains.hotspot.models.hotspot_models import (
 )
 from app.domains.hotspot.services.voucher_service import voucher_service
 
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
+
 logger = get_logger("service.event")
 
 
 class EventService:
     async def import_guests_from_csv(
-        self, session: AsyncSession, event_id: int, csv_content: str
+        self,
+        session: AsyncSession,
+        event_id: int,
+        csv_content: str,
     ) -> dict[str, int]:
         """
         Import guests from CSV string.
@@ -25,7 +31,8 @@ class EventService:
         """
         event = await session.get(WifiEvent, event_id)
         if not event:
-            raise ValueError("Event not found")
+            msg = "Event not found"
+            raise ValueError(msg)
 
         reader = csv.reader(io.StringIO(csv_content))
         # Skip header if likely
@@ -46,7 +53,8 @@ class EventService:
 
             # Check duplicate
             stmt = select(EventGuest).where(
-                EventGuest.event_id == event_id, EventGuest.email == email
+                EventGuest.event_id == event_id,
+                EventGuest.email == email,
             )
             existing = (await session.execute(stmt)).scalars().first()
 
@@ -62,7 +70,10 @@ class EventService:
         return {"imported": count, "skipped": skipped}
 
     async def generate_vouchers_for_guests(
-        self, session: AsyncSession, event_id: int, template_id: int
+        self,
+        session: AsyncSession,
+        event_id: int,
+        template_id: int,
     ) -> int:
         """
         Generate vouchers for all guests in event who don't have one.
@@ -84,7 +95,9 @@ class EventService:
 
         # Or generate X vouchers via service, then assign.
         batch_id = await voucher_service.generate_vouchers(
-            session, template_id, len(guests)
+            session,
+            template_id,
+            len(guests),
         )
 
         # Fetch newly created vouchers

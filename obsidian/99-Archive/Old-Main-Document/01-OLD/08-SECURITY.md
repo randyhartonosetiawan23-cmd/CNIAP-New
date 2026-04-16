@@ -146,7 +146,7 @@ pie title OWASP ASVS Level 2 Coverage
 | **V5.5.1**  | SQL injection prevention  | SQLModel/SQLAlchemy ORM         | ✅     |
 | **V9.1.1**  | TLS everywhere            | HTTPS enforced                  | ✅     |
 | **V10.3.1** | Audit logging             | AuditLog table                  | ✅     |
-| **V14.2.1** | Dependency updates        | npm audit, safety               | ✅     |
+| **V14.2.1** | Dependency updates        | pnpm audit, safety               | ✅     |
 | **V14.4.1** | Security headers          | CORSMiddleware, HSTS            | ✅     |
 
 ---
@@ -482,7 +482,7 @@ stateDiagram-v2
 
 ### 10.1 Pre-Deployment
 
-- [ ] All dependencies updated (npm audit, safety)
+- [ ] All dependencies updated (pnpm audit, safety)
 - [ ] No hardcoded secrets in code
 - [ ] Environment variables configured
 - [ ] TLS certificates valid

@@ -1,10 +1,14 @@
+from typing import TYPE_CHECKING
+
 from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
 from structlog import get_logger
 
 from app.domains.radius.models.radius_dictionary import (
     RadiusDictionaryAttribute,
 )
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger("service.radius.dictionary")
 
@@ -16,7 +20,10 @@ class RadiusDictionaryService:
     """
 
     async def get_attribute(
-        self, session: AsyncSession, name: str, vendor: str = "Mikrotik"
+        self,
+        session: AsyncSession,
+        name: str,
+        vendor: str = "Mikrotik",
     ) -> RadiusDictionaryAttribute | None:
         """Find an attribute definition by name and vendor."""
         stmt = select(RadiusDictionaryAttribute).where(
@@ -27,7 +34,9 @@ class RadiusDictionaryService:
         return res.scalars().first()
 
     async def get_all_attributes(
-        self, session: AsyncSession, vendor: str | None = None
+        self,
+        session: AsyncSession,
+        vendor: str | None = None,
     ) -> list[RadiusDictionaryAttribute]:
         """List all known attributes, optionally filtered by vendor."""
         stmt = select(RadiusDictionaryAttribute)

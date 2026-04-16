@@ -8,9 +8,10 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import dynamic from 'next/dynamic';
-import { PageContainer, PageHeader } from '@/components/ui/PageContainer';
-import { GlassCard } from '@/components/ui/GlassCard';
-import { GlassButton } from '@/components/ui/GlassButton';
+import { PageContainer } from '@/components/ui/PageContainer'; // Fixed import
+import { PageHeader } from '@/components/layout/PageHeader'; // Switched to premium PageHeader
+import { Card } from '@/components/ui/Card';
+import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { PremiumInput } from '@/components/ui/PremiumInput';
@@ -21,13 +22,14 @@ import {
     Edit,
     Copy,
     Search,
+    Workflow
 } from 'lucide-react';
 import { useToast } from '@/context/ToastContext';
-import { apiFetch } from '@/utils/api';
+import { apiFetch } from '@/lib/api-client';
 
 // Dynamic import Monaco to avoid SSR issues
 const MonacoTemplateEditor = dynamic(
-    () => import('@/components/automation/MonacoTemplateEditor'),
+    () => import('@/components/features/automation/MonacoTemplateEditor'),
     { ssr: false, loading: () => <div className="h-96 bg-black/30 animate-pulse rounded-lg" /> }
 );
 
@@ -266,17 +268,22 @@ export default function TemplatesPage() {
         <PageContainer>
             <PageHeader
                 title="Configuration Templates"
-                description="Manage Jinja2 templates for network device configuration"
+                subtitle="Manage Jinja2 templates for network device configuration"
+                icon={Workflow}
+                breadcrumbs={[
+                    { label: "Provisioning" },
+                    { label: "Templates", href: "/automation/templates" }
+                ]}
                 actions={
-                    <GlassButton onClick={() => setIsCreateOpen(true)}>
+                    <Button onClick={() => setIsCreateOpen(true)}>
                         <Plus className="w-4 h-4 mr-2" />
                         New Template
-                    </GlassButton>
+                    </Button>
                 }
             />
 
             {/* Filters */}
-            <GlassCard className="p-4 mb-6">
+            <Card className="p-4 mb-6">
                 <div className="flex flex-wrap items-center gap-4">
                     <div className="flex-1 min-w-50">
                         <PremiumInput
@@ -308,7 +315,7 @@ export default function TemplatesPage() {
                         <option value="DEPRECATED">Deprecated</option>
                     </select>
                 </div>
-            </GlassCard>
+            </Card>
 
             {/* Templates Grid */}
             {loading ? (
@@ -318,15 +325,15 @@ export default function TemplatesPage() {
                     ))}
                 </div>
             ) : filteredTemplates.length === 0 ? (
-                <GlassCard className="p-12 text-center">
+                <Card className="p-12 text-center">
                     <FileCode className="w-12 h-12 mx-auto mb-4 text-gray-500" />
                     <h3 className="text-lg font-medium text-white">No templates found</h3>
                     <p className="mt-1 text-gray-400">Create your first configuration template</p>
-                </GlassCard>
+                </Card>
             ) : (
                 <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                     {filteredTemplates.map((template) => (
-                        <GlassCard key={template.id} className="p-6 hover:border-indigo-500/50 transition-colors">
+                        <Card key={template.id} className="p-6 hover:border-indigo-500/50 transition-colors">
                             <div className="flex items-start justify-between mb-4">
                                 <div className="flex items-center gap-3">
                                     <div className="p-2 rounded-lg bg-indigo-500/20">
@@ -356,22 +363,22 @@ export default function TemplatesPage() {
                             </div>
 
                             <div className="flex items-center gap-2">
-                                <GlassButton size="sm" variant="ghost" onClick={() => openEdit(template)}>
+                                <Button size="sm" variant="ghost" onClick={() => openEdit(template)}>
                                     <Edit className="w-4 h-4" />
-                                </GlassButton>
-                                <GlassButton size="sm" variant="ghost">
+                                </Button>
+                                <Button size="sm" variant="ghost">
                                     <Copy className="w-4 h-4" />
-                                </GlassButton>
-                                <GlassButton
+                                </Button>
+                                <Button
                                     size="sm"
                                     variant="ghost"
                                     className="text-rose-400"
                                     onClick={() => handleDelete(template.id)}
                                 >
                                     <Trash2 className="w-4 h-4" />
-                                </GlassButton>
+                                </Button>
                             </div>
-                        </GlassCard>
+                        </Card>
                     ))}
                 </div>
             )}
@@ -430,12 +437,12 @@ export default function TemplatesPage() {
                     </div>
 
                     <div className="flex justify-end gap-3 pt-4">
-                        <GlassButton variant="ghost" onClick={() => { setIsCreateOpen(false); resetForm(); }}>
+                        <Button variant="ghost" onClick={() => { setIsCreateOpen(false); resetForm(); }}>
                             Cancel
-                        </GlassButton>
-                        <GlassButton onClick={handleCreate}>
+                        </Button>
+                        <Button onClick={handleCreate}>
                             Create Template
-                        </GlassButton>
+                        </Button>
                     </div>
                 </div>
             </Modal>
@@ -478,12 +485,12 @@ export default function TemplatesPage() {
                     </div>
 
                     <div className="flex justify-end gap-3 pt-4">
-                        <GlassButton variant="ghost" onClick={() => { setIsEditOpen(false); resetForm(); }}>
+                        <Button variant="ghost" onClick={() => { setIsEditOpen(false); resetForm(); }}>
                             Cancel
-                        </GlassButton>
-                        <GlassButton onClick={handleUpdate}>
+                        </Button>
+                        <Button onClick={handleUpdate}>
                             Save Changes
-                        </GlassButton>
+                        </Button>
                     </div>
                 </div>
             </Modal>

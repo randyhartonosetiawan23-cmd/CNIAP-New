@@ -89,6 +89,30 @@ func (c *Consumer) startQueueConsumer(queue string, handler MessageHandler) erro
 		return fmt.Errorf("failed to declare queue: %w", err)
 	}
 
+	// Declare exchange to ensure it exists
+	if err := ch.ExchangeDeclare(
+		"cniap.direct", // name
+		"direct",       // type
+		true,           // durable
+		false,          // auto-deleted
+		false,          // internal
+		false,          // no-wait
+		nil,            // arguments
+	); err != nil {
+		return fmt.Errorf("failed to declare exchange: %w", err)
+	}
+
+	// Bind queue to the correct exchange
+	if err := ch.QueueBind(
+		q.Name,         // queue name
+		queue,          // routing key (same as queue name)
+		"cniap.direct", // exchange
+		false,
+		nil,
+	); err != nil {
+		return fmt.Errorf("failed to bind queue to exchange: %w", err)
+	}
+
 	// Start consuming
 	msgs, err := ch.Consume(
 		q.Name, // queue

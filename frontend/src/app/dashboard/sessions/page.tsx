@@ -1,6 +1,6 @@
 "use client";
 
-import { apiFetch } from "@/utils/api";
+import { apiFetch } from "@/lib/api-client";
 import { Activity, Clock, Globe, Loader2, Monitor, RefreshCw, Search, Wifi, WifiOff } from "lucide-react";
 import { useEffect, useState } from "react";
 

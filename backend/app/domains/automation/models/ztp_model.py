@@ -1,18 +1,18 @@
 from datetime import datetime
-from enum import Enum
+from enum import StrEnum
 from uuid import UUID, uuid4
 
 from sqlmodel import Field, SQLModel
 
 
-class ZtpStatus(str, Enum):
+class ZtpStatus(StrEnum):
     PENDING = "pending"
     PROVISIONING = "provisioning"
     COMPLETED = "completed"
     FAILED = "failed"
 
 
-class ZtpVendor(str, Enum):
+class ZtpVendor(StrEnum):
     NETGEAR = "netgear"
     MIKROTIK = "mikrotik"
     GENERIC = "generic"
@@ -21,11 +21,14 @@ class ZtpVendor(str, Enum):
 class ZtpProfileBase(SQLModel):
     name: str = Field(index=True)
     mac_address: str = Field(
-        unique=True, index=True, description="MAC Address without colons or dashes"
+        unique=True,
+        index=True,
+        description="MAC Address without colons or dashes",
     )
     template_id: int = Field(foreign_key="config_templates.id")
     target_ip: str | None = Field(
-        default=None, description="Static IP to assign via DHCP"
+        default=None,
+        description="Static IP to assign via DHCP",
     )
     vendor: ZtpVendor = Field(default=ZtpVendor.GENERIC)
     description: str | None = None

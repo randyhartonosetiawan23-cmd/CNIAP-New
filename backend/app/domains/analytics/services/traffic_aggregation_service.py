@@ -1,11 +1,14 @@
 from datetime import UTC, date, datetime, timedelta
+from typing import TYPE_CHECKING
 
 from sqlalchemy import func, select
-from sqlmodel.ext.asyncio.session import AsyncSession
 from structlog import get_logger
 
 from app.domains.analytics.models.analytics_meta_model import AnalyticsUserDailyUsage
 from app.domains.radius.models.radius_models import RadAcct
+
+if TYPE_CHECKING:
+    from sqlmodel.ext.asyncio.session import AsyncSession
 
 logger = get_logger("analytics.traffic_aggregation")
 
@@ -31,7 +34,9 @@ class TrafficAggregationService:
         end_dt = start_dt + timedelta(days=1)
 
         logger.info(
-            "aggregating_daily_traffic_start", date=target_date, start_dt=start_dt
+            "aggregating_daily_traffic_start",
+            date=target_date,
+            start_dt=start_dt,
         )
 
         # Query: Sum stats for sessions ending on this day

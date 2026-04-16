@@ -13,11 +13,12 @@ import {
     Clock,
     Cpu,
     HardDrive,
-    Zap,
-    ArrowLeft
+    Zap
 } from "lucide-react";
 import Link from "next/link";
-import { apiFetch } from "@/utils/api";
+import { apiFetch } from "@/lib/api-client";
+import { PageContainer } from "@/components/ui/PageContainer";
+import { PageHeader } from "@/components/layout/PageHeader";
 
 interface ServiceStatus {
     name: string;
@@ -123,33 +124,26 @@ export default function SystemStatusPage() {
     }
 
     return (
-        <div className="min-h-screen bg-slate-950 p-6">
-            <div className="max-w-7xl mx-auto space-y-6">
-                {/* Header */}
-                <div className="flex items-center justify-between">
-                    <div>
-                        <div className="flex items-center gap-3 mb-2">
-                            <Link href="/infrastructure" className="p-2 hover:bg-white/10 rounded-lg transition">
-                                <ArrowLeft className="w-5 h-5 text-gray-400" />
-                            </Link>
-                            <h1 className="text-2xl font-bold text-white flex items-center gap-3">
-                                <Server className="w-7 h-7 text-blue-400" />
-                                Backend Services Status
-                            </h1>
-                        </div>
-                        <p className="text-slate-400 ml-12">
-                            Single pane of glass for all backend services
-                        </p>
-                    </div>
+        <PageContainer>
+            <PageHeader
+                title="Backend Services Status"
+                subtitle="Single pane of glass for all backend services"
+                icon={Server}
+                breadcrumbs={[
+                    { label: 'Infrastructure', href: '/infrastructure' },
+                    { label: 'Status' }
+                ]}
+                actions={
                     <button
                         onClick={() => fetchStatus(true)}
                         disabled={refreshing}
-                        className="flex items-center gap-2 px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-lg transition disabled:opacity-50"
+                        className="flex items-center gap-2 px-4 py-2 bg-surface/60 hover:bg-surface border border-white/10 text-foreground rounded-lg transition disabled:opacity-50"
                     >
                         <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
                         Refresh
                     </button>
-                </div>
+                }
+            />
 
                 {/* Overall Status Banner */}
                 {data && (
@@ -253,7 +247,6 @@ export default function SystemStatusPage() {
                         </button>
                     </div>
                 </div>
-            </div>
-        </div>
+        </PageContainer>
     );
 }

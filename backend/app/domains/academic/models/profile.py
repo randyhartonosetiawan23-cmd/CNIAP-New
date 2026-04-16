@@ -1,9 +1,12 @@
 import uuid
 from datetime import datetime
+from typing import TYPE_CHECKING
 
-from app.domains.academic.models.organization import Department
 from sqlalchemy import Column, DateTime, text
 from sqlmodel import Field, Relationship, SQLModel
+
+from app.domains.academic.models.organization import Department
+from typing import TYPE_CHECKING
 
 
 class AcademicProfile(SQLModel, table=True):
@@ -19,18 +22,25 @@ class AcademicProfile(SQLModel, table=True):
 
     # Identification
     nim: str | None = Field(
-        default=None, index=True, max_length=20, description="Student/Staff ID"
+        default=None,
+        index=True,
+        max_length=20,
+        description="Student/Staff ID",
     )
     full_name: str = Field(max_length=100, nullable=False)
 
     # Batch Year (Angkatan) - for Graduate Deactivation
     batch_year: int | None = Field(
-        default=None, index=True, description="Year of entry (e.g., 2021)"
+        default=None,
+        index=True,
+        description="Year of entry (e.g., 2021)",
     )
 
     # Organization
     department_id: uuid.UUID | None = Field(
-        default=None, foreign_key="academic_departments.id", nullable=True
+        default=None,
+        foreign_key="academic_departments.id",
+        nullable=True,
     )
 
     # Contact & Info
@@ -41,10 +51,12 @@ class AcademicProfile(SQLModel, table=True):
 
     # [SECURITY] Password Policy
     password_changed_at: datetime | None = Field(
-        default=None, sa_column=Column(DateTime(timezone=True))
+        default=None,
+        sa_column=Column(DateTime(timezone=True)),
     )
     must_change_password: bool = Field(
-        default=False, description="Force user to change password on next login."
+        default=False,
+        description="Force user to change password on next login.",
     )
     password_expires_at: datetime | None = Field(
         default=None,
@@ -68,5 +80,6 @@ class AcademicProfile(SQLModel, table=True):
         sa_column=Column(DateTime(timezone=True), server_default=text("now()")),
     )
     updated_at: datetime | None = Field(
-        default=None, sa_column=Column(DateTime(timezone=True), onupdate=text("now()"))
+        default=None,
+        sa_column=Column(DateTime(timezone=True), onupdate=text("now()")),
     )

@@ -71,8 +71,8 @@ Alternatively, run locally for faster feedback:
 
 ```bash
 cd frontend
-npm install
-npm run dev
+pnpm install
+pnpm dev
 ```
 
 **Adding a Component:**

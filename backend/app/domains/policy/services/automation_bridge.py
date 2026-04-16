@@ -13,22 +13,21 @@ Standards:
 - NIST SP 800-207: Zero Trust enforcement
 """
 
-from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
 from structlog import get_logger
 
-from app.core.messaging import get_publisher
+from app.common.schemas.messages_schema import PolicyRuleSpec, PolicyUpdateMessage
+from app.core.messaging import send_to_rust_engine
 from app.domains.automation.services.nornir_service import get_nornir_service
 from app.domains.policy.models.policy import PolicyMode, PolicyRule
 from app.domains.policy.services.vendor_templates import get_template
-from app.domains.radius.models import Nas as NAS
+from app.domains.radius.models.radius_models import Nas as NAS
 
 if TYPE_CHECKING:
-    pass
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger("policy.automation_bridge")
 
@@ -72,19 +71,19 @@ class PolicyAutomationBridge:
         # Get vendor-specific template
         try:
             template = get_template(
-                device.vendor.value if device.vendor else "cisco_ios"
+                device.type_.value if device.type_ else "cisco_ios",
             )
         except ValueError as e:
             logger.exception(
                 "policy.automation.unsupported_vendor",
                 policy_id=policy.id,
                 device_id=device.id,
-                vendor=device.vendor,
+                vendor=device.type_,
                 error=str(e),
             )
             return {
                 "success": False,
-                "error": f"Unsupported vendor: {device.vendor}",
+                "error": f"Unsupported vendor: {device.type_}",
             }
 
         # Generate ACL commands
@@ -97,16 +96,16 @@ class PolicyAutomationBridge:
             policy_name=policy.name,
             device_id=device.id,
             device_name=device.shortname,
-            vendor=device.vendor,
+            vendor=device.type_,
             command_count=len(commands),
             dry_run=dry_run,
         )
 
-        # Use Nornir to push config
-        nornir = await get_nornir_service(session)
-        await nornir.initialize()
-
         try:
+            # Use Nornir to push config
+            nornir = await get_nornir_service(session)
+            await nornir.initialize()
+
             result = await nornir.push_config(
                 device_name=device.shortname,
                 config=config_text,
@@ -170,13 +169,13 @@ class PolicyAutomationBridge:
             Aggregated results
         """
         # Build device query
-        stmt = select(NAS).where(NAS.is_active)
+        stmt = select(NAS).where(not NAS.is_deleted)
 
         if device_ids:
             stmt = stmt.where(NAS.id.in_(device_ids))
 
         if vendor_filter:
-            stmt = stmt.where(NAS.vendor == vendor_filter)
+            stmt = stmt.where(NAS.type_ == vendor_filter)
 
         result = await session.execute(stmt)
         devices = result.scalars().all()
@@ -241,7 +240,7 @@ class PolicyAutomationBridge:
         Returns:
             Removal results
         """
-        stmt = select(NAS).where(NAS.is_active)
+        stmt = select(NAS).where(not NAS.is_deleted)
         if device_ids:
             stmt = stmt.where(NAS.id.in_(device_ids))
 
@@ -252,7 +251,7 @@ class PolicyAutomationBridge:
         for device in devices:
             try:
                 template = get_template(
-                    device.vendor.value if device.vendor else "cisco_ios"
+                    device.type_.value if device.type_ else "cisco_ios",
                 )
                 acl_name = template.sanitize_acl_name(policy.name, policy.id)
                 commands = template.generate_remove_acl(policy.id, acl_name)
@@ -270,7 +269,7 @@ class PolicyAutomationBridge:
                     {
                         "device_id": device.id,
                         "success": push_result.get("status") == "success",
-                    }
+                    },
                 )
             except Exception as e:
                 results.append(
@@ -278,7 +277,7 @@ class PolicyAutomationBridge:
                         "device_id": device.id,
                         "success": False,
                         "error": str(e),
-                    }
+                    },
                 )
 
         return {
@@ -353,34 +352,36 @@ class PolicyAutomationBridge:
         Args:
             policies: List of policies to sync
         """
-        publisher = get_publisher()
-
         # Prepare Rust engine payload (NetFlow filtering)
-        rust_payload = {
-            "policy_version": max(p.version for p in policies) if policies else 1,
-            "rules": [
-                {
-                    "id": p.id,
-                    "name": p.name,
-                    "priority": p.priority,
-                    "action": p.effect.value,
-                    "mode": p.mode.value if hasattr(p, "mode") else "enforce",
-                    "conditions": self._flatten_conditions(p.conditions),
-                }
-                for p in policies
-                if p.mode != PolicyMode.DISABLED
-            ],
-        }
+        current_version = max(p.version for p in policies) if policies else 1
+
+        rules_specs = [
+            PolicyRuleSpec(
+                id=p.id,
+                name=p.name,
+                priority=p.priority,
+                action=p.effect.value,
+                mode=str(p.mode.value if hasattr(p, "mode") else "enforce"),
+                conditions=self._flatten_conditions(p.conditions),
+            )
+            for p in policies
+            if p.mode != PolicyMode.DISABLED
+        ]
+
+        message = PolicyUpdateMessage(
+            policy_version=current_version,
+            rules=rules_specs,
+        )
 
         # Publish to Rust Engine
-        await publisher.publish(
-            routing_key="rust.policy.update",
-            message=rust_payload,
+        await send_to_rust_engine(
+            queue="rust.policy.update",
+            message=message,
         )
 
         logger.info(
             "policy.automation.engines_notified",
-            rust_rules=len(rust_payload["rules"]),
+            rust_rules=len(rules_specs),
         )
 
     def _flatten_conditions(self, conditions: dict) -> list[dict]:
@@ -394,7 +395,7 @@ class PolicyAutomationBridge:
                         "field": rule.get("field"),
                         "op": rule.get("op"),
                         "value": str(rule.get("value", "")),
-                    }
+                    },
                 )
         return result
 

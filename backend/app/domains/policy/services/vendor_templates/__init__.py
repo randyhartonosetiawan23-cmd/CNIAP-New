@@ -73,13 +73,15 @@ def get_template(vendor: str | VendorType) -> ACLTemplateBase:
             }
             vendor_type = aliases.get(vendor.lower())
             if vendor_type is None:
-                raise ValueError(f"Unsupported vendor: {vendor}") from None
+                msg = f"Unsupported vendor: {vendor}"
+                raise ValueError(msg) from None
     else:
         vendor_type = vendor
 
     template_class = VENDOR_TEMPLATES.get(vendor_type)
     if template_class is None:
-        raise ValueError(f"No template for vendor: {vendor_type}")
+        msg = f"No template for vendor: {vendor_type}"
+        raise ValueError(msg)
 
     return template_class()
 

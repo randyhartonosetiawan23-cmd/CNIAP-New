@@ -3,8 +3,10 @@
 import React, { useState, useEffect } from "react";
 import { Plus, Trash2, RefreshCw, Server, Clock } from "lucide-react";
 import { EnhancedButton } from "@/components/ui/EnhancedButton";
-import { GlassCard } from "@/components/ui/GlassCard";
-import { Badge } from "@/components/ui/badge";
+import { PageContainer } from "@/components/ui/PageContainer";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { Card } from "@/components/ui/Card";
+import { Badge } from "@/components/ui/Badge";
 import type { ZtpProfile } from "@/services/ztpApi";
 import { ztpApi } from "@/services/ztpApi";
 import type { ConfigTemplate } from "@/services/automationApi";
@@ -85,38 +87,35 @@ export default function ZtpPage() {
     };
 
     return (
-        <div className="flex-1 space-y-6 p-6">
-            <div className="flex items-center justify-between">
-                <div>
-                    <h1 className="text-3xl font-bold text-white flex items-center gap-3">
-                        <Server className="h-8 w-8 text-blue-400" />
-                        Zero-Touch Provisioning
-                    </h1>
-                    <p className="text-gray-400">
-                        Automated provisioning for Netgear and MikroTik devices via DHCP/TFTP
-                    </p>
-                </div>
-                <div className="flex items-center gap-4">
-                    <EnhancedButton
-                        variant="secondary"
-                        leftIcon={<RefreshCw className="h-4 w-4" />}
-                        onClick={loadData}
-                    >
-                        Refresh
-                    </EnhancedButton>
-                    <EnhancedButton
-                        variant="primary"
-                        leftIcon={<Plus className="h-4 w-4" />}
-                        onClick={() => setShowAddForm(true)}
-                    >
-                        Add Device
-                    </EnhancedButton>
-                </div>
-            </div>
+        <PageContainer>
+            <PageHeader
+                title="Zero-Touch Provisioning"
+                subtitle="Automated provisioning for Netgear and MikroTik devices via DHCP/TFTP"
+                icon={Server}
+                breadcrumbs={[{ label: 'Automation' }, { label: 'ZTP' }]}
+                actions={
+                    <div className="flex items-center gap-3">
+                        <EnhancedButton
+                            variant="secondary"
+                            leftIcon={<RefreshCw className="h-4 w-4" />}
+                            onClick={loadData}
+                        >
+                            Refresh
+                        </EnhancedButton>
+                        <EnhancedButton
+                            variant="default"
+                            leftIcon={<Plus className="h-4 w-4" />}
+                            onClick={() => setShowAddForm(true)}
+                        >
+                            Add Device
+                        </EnhancedButton>
+                    </div>
+                }
+            />
 
             {/* Add Form Modal/Card */}
             {showAddForm && (
-                <GlassCard className="p-6 border-blue-500/50">
+                <Card className="p-6 border-blue-500/50">
                     <h3 className="text-xl font-bold text-white mb-4">Add New ZTP Profile</h3>
                     <form onSubmit={handleSubmit} className="space-y-4">
                         <div className="grid grid-cols-2 gap-4">
@@ -184,12 +183,12 @@ export default function ZtpPage() {
                             <EnhancedButton type="button" variant="ghost" onClick={() => setShowAddForm(false)}>
                                 Cancel
                             </EnhancedButton>
-                            <EnhancedButton type="submit" variant="primary">
+                            <EnhancedButton type="submit" variant="default">
                                 Create Profile
                             </EnhancedButton>
                         </div>
                     </form>
-                </GlassCard>
+                </Card>
             )}
 
             {/* Profiles List */}
@@ -202,7 +201,7 @@ export default function ZtpPage() {
                     </div>
                 ) : (
                     profiles.map(profile => (
-                        <GlassCard key={profile.id} className="p-4 flex items-center justify-between group">
+                        <Card key={profile.id} className="p-4 flex items-center justify-between group">
                             <div className="flex items-center gap-4">
                                 <div className={`p-3 rounded-full bg-white/5 ${profile.status === 'completed' ? 'text-green-400' :
                                     profile.status === 'failed' ? 'text-red-400' : 'text-blue-400'
@@ -237,7 +236,7 @@ export default function ZtpPage() {
 
                             <div className="flex items-center gap-3 opacity-0 group-hover:opacity-100 transition-opacity">
                                 <EnhancedButton
-                                    variant="danger"
+                                    variant="destructive"
                                     size="sm"
                                     leftIcon={<Trash2 className="h-4 w-4" />}
                                     onClick={() => handleDelete(profile.id)}
@@ -245,10 +244,10 @@ export default function ZtpPage() {
                                     Delete
                                 </EnhancedButton>
                             </div>
-                        </GlassCard>
+                        </Card>
                     ))
                 )}
             </div>
-        </div>
+        </PageContainer>
     );
 }

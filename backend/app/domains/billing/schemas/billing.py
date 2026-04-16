@@ -1,12 +1,12 @@
-from __future__ import annotations
-
 from datetime import datetime
-from decimal import Decimal
-from typing import Any
+
+from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.domains.billing.models.billing import PlanType, VoucherStatus
+
+    from decimal import Decimal
 
 # ==============================================================================
 # BANDWIDTH PROFILE SCHEMAS
@@ -46,7 +46,10 @@ class BandwidthProfileCreate(BandwidthProfileBase):
 
 class BandwidthProfileUpdate(BaseModel):
     name: str | None = Field(
-        default=None, min_length=3, max_length=50, pattern=r"^[A-Za-z0-9_.\- ]+$"
+        default=None,
+        min_length=3,
+        max_length=50,
+        pattern=r"^[A-Za-z0-9_.\- ]+$",
     )
     upload_limit_kbps: int | None = Field(default=None, ge=0)
     download_limit_kbps: int | None = Field(default=None, ge=0)

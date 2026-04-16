@@ -1,5 +1,5 @@
 """
-Analytics Aggregation API - Campus NMS vNext
+Analytics Aggregation API - CNIAP Enterprise v2.3.0
 [DOMAIN] Network Analytics
 [LAYER] API Router
 [STATUS] Standardized (2026-01-25)
@@ -8,12 +8,14 @@ Purpose: Provide aggregated statistics for the analytics dashboard.
 """
 
 from datetime import datetime
-from typing import Annotated
+from typing import TYPE_CHECKING, Annotated
 
-from app.api import deps
 from app.core.responses import StandardJSONResponse
 from app.domains.analytics.services.aggregation_service import AggregationService
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, HTTPException, Query
+
+if TYPE_CHECKING:
+    from app.api import deps
 
 router = APIRouter(tags=["Analytics"])
 
@@ -23,7 +25,8 @@ async def get_hourly_stats(
     session: deps.SessionDep,
     current_user: deps.CurrentUserDep,
     hours: Annotated[
-        int, Query(ge=1, le=168, description="Number of hours to retrieve")
+        int,
+        Query(ge=1, le=168, description="Number of hours to retrieve"),
     ] = 24,
 ) -> StandardJSONResponse:
     """
@@ -46,7 +49,8 @@ async def get_daily_summary(
     session: deps.SessionDep,
     current_user: deps.CurrentUserDep,
     target_date: Annotated[
-        str | None, Query(description="Date in YYYY-MM-DD format (defaults to today)")
+        str | None,
+        Query(description="Date in YYYY-MM-DD format (defaults to today)"),
     ] = None,
 ) -> StandardJSONResponse:
     """
@@ -65,15 +69,19 @@ async def get_daily_summary(
     if target_date:
         try:
             parsed_date = datetime.strptime(target_date, "%Y-%m-%d").replace(
-                tzinfo=datetime.timezone.utc
+                tzinfo=datetime.timezone.utc,
             )
         except ValueError:
-            return {"error": "Invalid date format. Use YYYY-MM-DD"}
+            raise HTTPException(
+                status_code=422,
+                detail="Invalid date format. Use YYYY-MM-DD (e.g. 2026-03-04)",
+            )
     else:
         parsed_date = datetime.now(tz=datetime.timezone.utc)
 
     summary = await aggregation_service.get_daily_summary(
-        session, target_date=parsed_date
+        session,
+        target_date=parsed_date,
     )
     return StandardJSONResponse(content=summary)
 
@@ -85,7 +93,8 @@ async def get_top_talkers(
     start_time: Annotated[str, Query(description="Start time in ISO format")],
     end_time: Annotated[str, Query(description="End time in ISO format")],
     limit: Annotated[
-        int, Query(ge=1, le=100, description="Number of top talkers to retrieve")
+        int,
+        Query(ge=1, le=100, description="Number of top talkers to retrieve"),
     ] = 10,
 ) -> list[dict]:
     """
@@ -103,15 +112,20 @@ async def get_top_talkers(
 
     # Parse timestamps
     try:
-        start_dt = datetime.fromisoformat(start_time.replace("Z", "+00:00"))
-        end_dt = datetime.fromisoformat(end_time.replace("Z", "+00:00"))
+        start_dt = datetime.fromisoformat(start_time)
+        end_dt = datetime.fromisoformat(end_time)
     except ValueError:
-        return {"error": "Invalid timestamp format. Use ISO format"}
+        raise HTTPException(
+            status_code=422,
+            detail="Invalid timestamp format. Use ISO 8601 (e.g. 2026-03-04T00:00:00)",
+        )
 
-    talkers = await aggregation_service._get_top_talkers(
-        session, start=start_dt, end=end_dt, limit=limit
+    return await aggregation_service._get_top_talkers(
+        session,
+        start=start_dt,
+        end=end_dt,
+        limit=limit,
     )
-    return talkers
 
 
 @router.get("/bandwidth-by-user")
@@ -136,10 +150,13 @@ async def get_bandwidth_by_user(
 
     # Parse timestamps
     try:
-        start_dt = datetime.fromisoformat(start_time.replace("Z", "+00:00"))
-        end_dt = datetime.fromisoformat(end_time.replace("Z", "+00:00"))
+        start_dt = datetime.fromisoformat(start_time)
+        end_dt = datetime.fromisoformat(end_time)
     except ValueError:
-        return {"error": "Invalid timestamp format. Use ISO format"}
+        raise HTTPException(
+            status_code=422,
+            detail="Invalid timestamp format. Use ISO 8601 (e.g. 2026-03-04T00:00:00)",
+        )
 
     # Query bandwidth by user
     statement = (
@@ -155,7 +172,7 @@ async def get_bandwidth_by_user(
         .where(RadAcct.acctstarttime <= end_dt)
         .group_by(RadAcct.username)
         .order_by(
-            func.sum(RadAcct.acctinputoctets) + func.sum(RadAcct.acctoutputoctets)
+            func.sum(RadAcct.acctinputoctets) + func.sum(RadAcct.acctoutputoctets),
         )
     )
 

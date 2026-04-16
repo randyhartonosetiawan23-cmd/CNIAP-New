@@ -5,11 +5,8 @@
 # Version: 2.0.0 | Date: 2026-01-16
 # ==============================================================================
 
-.PHONY: help clean clean-docker dev-up dev-down dev-restart dev-logs dev-status
-.PHONY: prod-up prod-down prod-restart prod-logs prod-status prod-build
-.PHONY: test-backend test-frontend test-engines test-all
-.PHONY: lint-backend lint-frontend lint-all
-.PHONY: backup restore health-check
+.PHONY: backup restore health-check health audit
+.PHONY: migrate migrate-new migrate-history shell-backend shell-frontend setup rebuild clean-slate
 
 # Default target
 .DEFAULT_GOAL := help
@@ -17,10 +14,17 @@
 # ==============================================================================
 # VARIABLES
 # ==============================================================================
+# Environment Flags for performance
+export DOCKER_BUILDKIT := 1
+export COMPOSE_DOCKER_CLI_BUILD := 1
+
 COMPOSE_DEV := docker compose -f deployment/docker-compose.dev.yml
 COMPOSE_PROD := docker compose -f deployment/docker-compose.prod.yml
 BACKEND_CONTAINER := cniap-v2-core-backend-v2
 FRONTEND_CONTAINER := cniap-v2-ui-frontend
+RADIUS_CONTAINER := cniap-v2-auth-radius
+RUST_ENGINE_CONTAINER := cniap-v2-engine-rust
+GO_ENGINE_CONTAINER := cniap-v2-engine-go
 
 # Colors for output
 RED := \033[0;31m
@@ -34,7 +38,7 @@ NC := \033[0m # No Color
 # ==============================================================================
 help: ## Show this help message
 	@echo "$(BLUE)╔══════════════════════════════════════════════════════════════╗$(NC)"
-	@echo "$(BLUE)║          Campus NMS v2 - Makefile Commands                 ║$(NC)"
+	@echo "$(BLUE)║          CNIAP Enterprise v2 - Makefile Commands                 ║$(NC)"
 	@echo "$(BLUE)╚══════════════════════════════════════════════════════════════╝$(NC)"
 	@echo ""
 	@echo "$(GREEN)🔧 CLEANUP & MAINTENANCE:$(NC)"
@@ -47,19 +51,25 @@ help: ## Show this help message
 	@grep -E '^prod-.*:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  $(YELLOW)%-20s$(NC) %s\n", $$1, $$2}'
 	@echo ""
 	@echo "$(GREEN)🧪 TESTING:$(NC)"
-	@grep -E '^test-.*:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  $(YELLOW)%-20s$(NC) %s\n", $$1, $$2}'
+	@grep -E '^test.*:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  $(YELLOW)%-20s$(NC) %s\n", $$1, $$2}'
 	@echo ""
 	@echo "$(GREEN)✨ LINTING:$(NC)"
 	@grep -E '^lint-.*:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  $(YELLOW)%-20s$(NC) %s\n", $$1, $$2}'
 	@echo ""
 	@echo "$(GREEN)💾 BACKUP & MONITORING:$(NC)"
-	@grep -E '^(backup|restore|health-check):.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  $(YELLOW)%-20s$(NC) %s\n", $$1, $$2}'
+	@grep -E '^(backup|restore|health-check|health|audit):.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  $(YELLOW)%-20s$(NC) %s\n", $$1, $$2}'
+	@echo ""
+	@echo "$(GREEN)🗄️  DATABASE MIGRATIONS:$(NC)"
+	@grep -E '^migrate-?.*:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  $(YELLOW)%-20s$(NC) %s\n", $$1, $$2}'
+	@echo ""
+	@echo "$(GREEN)🛠️  UTILITIES:$(NC)"
+	@grep -E '^(setup|rebuild|shell-.*):.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  $(YELLOW)%-20s$(NC) %s\n", $$1, $$2}'
 
 # ==============================================================================
 # CLEANUP OPERATIONS
 # ==============================================================================
 clean: ## Clean all Docker resources (containers, networks, volumes)
-	@echo "$(RED)⚠️  WARNING: This will remove ALL Campus NMS containers and volumes!$(NC)"
+	@echo "$(RED)⚠️  WARNING: This will remove ALL CNIAP Enterprise containers and volumes!$(NC)"
 	@echo "$(YELLOW)Press Ctrl+C within 5 seconds to cancel...$(NC)"
 	@sleep 5
 	@echo "$(BLUE)🧹 Stopping all containers...$(NC)"
@@ -76,6 +86,12 @@ clean-docker: ## Force clean Docker system (use with caution!)
 	@echo "$(BLUE)🧹 Pruning Docker system...$(NC)"
 	docker system prune -af
 	@echo "$(GREEN)✅ Docker system cleaned!$(NC)"
+
+clean-slate: ## Deep cleanup (containers, networks, orphans, volumes)
+	@echo "$(RED)⚠️  WARNING: This will remove ALL containers and orphans!$(NC)"
+	@$(COMPOSE_DEV) down -v --remove-orphans
+	@$(COMPOSE_PROD) down -v --remove-orphans
+	@echo "$(GREEN)✅ Clean slate achieved!$(NC)"
 
 clean-soft: ## Soft clean (stop containers only, keep volumes)
 	@echo "$(BLUE)🧹 Stopping containers (keeping volumes)...$(NC)"
@@ -112,7 +128,51 @@ dev-status: ## Check development environment status
 	@$(COMPOSE_DEV) ps
 	@echo ""
 	@echo "$(BLUE)🏥 Health Status:$(NC)"
-	@$(COMPOSE_DEV) ps | grep -E "(healthy|unhealthy)" || echo "$(YELLOW)⏳ Services starting...$(NC)"
+	@$(COMPOSE_DEV) ps --format json | jq -r '.[] | "\(.Name): \(.Health)"'
+
+# ==============================================================================
+# TESTING OPERATIONS
+# ==============================================================================
+test: test-backend ## Run all tests
+
+test-backend-local: ## Run backend tests locally (outside Docker)
+	@echo "$(BLUE)🧪 Running backend tests locally...$(NC)"
+	@echo "$(YELLOW)Ensuring database is available...$(NC)"
+	@$(COMPOSE_DEV) up -d db redis rabbitmq
+	@sleep 5
+	@echo "$(BLUE)Running pytest with coverage...$(NC)"
+	cd backend && uv run pytest -v --cov=app --cov-report=term-missing --cov-report=html
+	@echo "$(GREEN)✅ Tests completed! Coverage report: backend/htmlcov/index.html$(NC)"
+
+test-backend-fast: ## Run backend tests without coverage (fast)
+	@echo "$(BLUE)🧪 Running backend tests (fast mode)...$(NC)"
+	@$(COMPOSE_DEV) up -d db redis rabbitmq
+	@sleep 3
+	cd backend && uv run pytest -v --tb=short
+
+test-backend-watch: ## Run tests in watch mode
+	@echo "$(BLUE)🔄 Running tests in watch mode...$(NC)"
+	@$(COMPOSE_DEV) up -d db redis rabbitmq
+	cd backend && uv run ptw -- -v --tb=short
+
+test-coverage: ## Generate and open coverage report
+	@$(MAKE) test-backend
+	@echo "$(BLUE)📊 Opening coverage report...$(NC)"
+	@xdg-open backend/htmlcov/index.html 2>/dev/null || open backend/htmlcov/index.html 2>/dev/null || echo "Please open: backend/htmlcov/index.html"
+
+rebuild: ## Force rebuild and recreate development containers
+	@echo "$(BLUE)🏗️  Rebuilding development environment...$(NC)"
+	$(COMPOSE_DEV) up -d --build --force-recreate --remove-orphans
+	@echo "$(GREEN)✅ Rebuild complete!$(NC)"
+
+setup: ## First-time setup (clean -> build -> up -> migrate)
+	@echo "$(BLUE)🏗️  Performing full setup...$(NC)"
+	@$(MAKE) clean-slate
+	@$(MAKE) dev-up
+	@echo "$(YELLOW)⏳ Waiting for DB to be ready...$(NC)"
+	@sleep 10
+	@$(MAKE) migrate
+	@echo "$(GREEN)✅ Setup complete!$(NC)"
 
 # ==============================================================================
 # PRODUCTION OPERATIONS
@@ -168,7 +228,7 @@ test-backend: ## Run backend tests with coverage
 
 test-frontend: ## Run frontend tests with coverage
 	@echo "$(BLUE)🧪 Running frontend tests...$(NC)"
-	docker exec $(FRONTEND_CONTAINER) npm test -- --coverage --run
+	docker exec $(FRONTEND_CONTAINER) pnpm test -- --coverage --run
 	@echo "$(GREEN)✅ Frontend tests complete!$(NC)"
 
 test-engines: ## Run engine tests
@@ -196,7 +256,7 @@ lint-backend: ## Run backend linting (Ruff + Mypy)
 
 lint-frontend: ## Run frontend linting (ESLint + TypeScript)
 	@echo "$(BLUE)✨ Running frontend linting...$(NC)"
-	docker exec $(FRONTEND_CONTAINER) npm run lint
+	docker exec $(FRONTEND_CONTAINER) pnpm run lint
 	docker exec $(FRONTEND_CONTAINER) npx tsc --noEmit
 	@echo "$(GREEN)✅ Frontend linting complete!$(NC)"
 
@@ -204,6 +264,23 @@ lint-all: ## Run all linting checks
 	@$(MAKE) lint-backend
 	@$(MAKE) lint-frontend
 	@echo "$(GREEN)✅ All linting complete!$(NC)"
+
+# ==============================================================================
+# DATABASE MIGRATIONS (ALEMBIC)
+# ==============================================================================
+migrate: ## Apply all pending database migrations
+	@echo "$(BLUE)🗄️  Applying database migrations...$(NC)"
+	docker exec $(BACKEND_CONTAINER) alembic upgrade head
+	@echo "$(GREEN)✅ Migrations applied!$(NC)"
+
+migrate-new: ## Create a new migration script (e.g., make migrate-new m="add_user_table")
+	@echo "$(BLUE)🗄️  Creating new migration...$(NC)"
+	@if [ -z "$(m)" ]; then echo "$(RED)❌ Error: m variable missing! Use: make migrate-new m='message'$(NC)"; exit 1; fi
+	docker exec $(BACKEND_CONTAINER) alembic revision --autogenerate -m "$(m)"
+	@echo "$(GREEN)✅ Migration script created!$(NC)"
+
+migrate-history: ## View migration history
+	@docker exec $(BACKEND_CONTAINER) alembic history --verbose | head -n 20
 
 # ==============================================================================
 # BACKUP & MONITORING
@@ -220,17 +297,39 @@ restore: ## Restore database from backup (requires BACKUP_FILE variable)
 	docker exec -i cniap-v2-db-timescale psql -U postgres db_cniap < $(BACKUP_FILE)
 	@echo "$(GREEN)✅ Database restored!$(NC)"
 
-health-check: ## Comprehensive health check
-	@echo "$(BLUE)🏥 Running health check...$(NC)"
+health-check: ## Comprehensive health check (detailed)
+	@$(MAKE) health
 	@echo ""
-	@echo "$(YELLOW)📊 Container Status:$(NC)"
-	@docker ps --filter "name=cniap-v2-" --format "table {{.Names}}\t{{.Status}}"
-	@echo ""
-	@echo "$(YELLOW)🔍 Health Status:$(NC)"
-	@docker ps --filter "name=cniap-v2-" --format "table {{.Names}}\t{{.Status}}" | grep -E "(healthy|unhealthy|starting)" || echo "$(RED)❌ No health info$(NC)"
-	@echo ""
-	@echo "$(YELLOW)📝 Recent Errors:$(NC)"
-	@$(COMPOSE_DEV) logs --tail=50 2>&1 | grep -iE "(error|fail)" | head -5 || echo "$(GREEN)✅ No recent errors$(NC)"
+	@echo "$(YELLOW)📝 Recent Critical Errors:$(NC)"
+	@$(COMPOSE_DEV) logs --tail=100 2>&1 | grep -iE "(error|fail|exception|fatal|critical)" | grep -v "ERROR_LEVEL" | head -n 10 || echo "$(GREEN)✅ No critical errors found$(NC)"
+
+health: ## Quick health status summary
+	@echo "$(BLUE)🏥 CNIAP Stack Health:$(NC)"
+	@docker ps --filter "name=cniap-v2-" --format "table {{.Names}}\t{{.Status}}" | sed 's/ (healthy)/  [OK]/g' | sed 's/ (unhealthy)/ [FAIL]/g'
+
+audit: ## Deep log audit across all containers
+	@echo "$(BLUE)🔍 Auditing all container logs for errors...$(NC)"
+	@for container in $$(docker ps --filter "name=cniap-v2-" --format "{{.Names}}"); do \
+		echo -n "$$container: "; \
+		errors=$$(docker logs $$container 2>&1 | grep -iE "(error|fail|exception|fatal|critical)" | grep -v "ERROR_LEVEL" | wc -l); \
+		if [ $$errors -gt 0 ]; then \
+			echo "$(RED)$$errors errors found!$(NC) (use 'docker logs $$container' to inspect)"; \
+		else \
+			echo "$(GREEN)Clean$(NC)"; \
+		fi; \
+	done
+
+# ==============================================================================
+# SHELL ACCESS
+# ==============================================================================
+shell-backend: ## Access backend container shell
+	docker exec -it $(BACKEND_CONTAINER) /bin/bash
+
+shell-frontend: ## Access frontend container shell
+	docker exec -it $(FRONTEND_CONTAINER) /bin/sh
+
+shell-db: ## Access database shell
+	docker exec -it cniap-v2-db-timescale psql -U postgres db_cniap
 
 # ==============================================================================
 # DEPLOYMENT WORKFLOW

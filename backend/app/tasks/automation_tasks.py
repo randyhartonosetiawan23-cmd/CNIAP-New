@@ -48,7 +48,7 @@ logger = get_logger("tasks.automation")
         {
             "cron": "0 2 * * *",  # Daily at 02:00
             "labels": {"description": "Daily network config backup"},
-        }
+        },
     ],
 )
 async def scheduled_backup_task() -> dict[str, Any]:
@@ -134,7 +134,7 @@ async def scheduled_backup_task() -> dict[str, Any]:
         {
             "cron": "0 3 * * 0",  # Weekly on Sunday at 3:00 AM
             "labels": {"description": "Weekly compliance audit"},
-        }
+        },
     ],
 )
 async def scheduled_compliance_task() -> dict[str, Any]:
@@ -412,7 +412,8 @@ async def deploy_config_task(
                 nas = await session.get(Nas, job.target_nas_id)
 
                 if not nas:
-                    raise ValueError(f"Target NAS ID {job.target_nas_id} not found")
+                    msg = f"Target NAS ID {job.target_nas_id} not found"
+                    raise ValueError(msg)
 
                 device_name = nas.nasname
 
@@ -423,7 +424,9 @@ async def deploy_config_task(
                 try:
                     # Use 'dry_run=False' because this IS the deployment task
                     result = await nornir_svc.push_config(
-                        device_name, config_content, dry_run=False
+                        device_name,
+                        config_content,
+                        dry_run=False,
                     )
 
                     # 5. Handle Result
@@ -450,7 +453,8 @@ async def deploy_config_task(
 
             except Exception as e:
                 logger.exception(
-                    "automation.deploy_config.execution_failed", error=str(e)
+                    "automation.deploy_config.execution_failed",
+                    error=str(e),
                 )
                 job.status = ConfigJobStatus.FAILED
                 job.error_log = str(e)

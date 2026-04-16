@@ -1,4 +1,4 @@
-# Port Mapping Reference - Campus NMS v2 Development
+# Port Mapping Reference - CNIAP Enterprise v2 Development
 
 **Last Updated**: 2026-01-15  
 **Environment**: Development (`docker-compose.dev.yml`)

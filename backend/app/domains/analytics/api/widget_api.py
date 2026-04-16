@@ -1,5 +1,5 @@
 """
-Widget API - Campus NMS vNext
+Widget API - CNIAP Enterprise v2.3.0
 [DOMAIN] Network Analytics
 [LAYER] API Router
 [STATUS] Standardized (2026-01-25)
@@ -7,12 +7,16 @@ Widget API - Campus NMS vNext
 Purpose: Serve widget definitions and layouts to the frontend.
 """
 
-from app.api import deps
+from typing import TYPE_CHECKING
+
 from app.core.responses import StandardJSONResponse
 from app.domains.analytics.services.widget_registry import (
     widget_registry,
 )
 from fastapi import APIRouter, HTTPException
+
+if TYPE_CHECKING:
+    from app.api import deps
 
 router = APIRouter(tags=["Widgets"])
 
@@ -79,10 +83,11 @@ async def execute_widget_action(
     # Permission check: require OPERATOR or higher role for widget actions
     from app.domains.identity.models.user_model import AdminRole
 
-    allowed_roles = {AdminRole.ADMIN, AdminRole.OPERATOR, AdminRole.SUPER_ADMIN}
+    allowed_roles = {AdminRole.SUPER_ADMIN, AdminRole.NET_OPS}
     if not current_user.is_superuser and current_user.admin_role not in allowed_roles:
         raise HTTPException(
-            status_code=403, detail="Insufficient permissions for widget actions"
+            status_code=403,
+            detail="Insufficient permissions for widget actions",
         )
 
     # 2. Execute

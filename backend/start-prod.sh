@@ -8,7 +8,7 @@ set -e
 # 2. Start Server with Multi-Worker (Gunicorn/Uvicorn)
 # ==============================================================================
 
-echo "[start-prod] 🚀 Starting Campus NMS Backend (Production Mode)..."
+echo "[start-prod] 🚀 Starting CNIAP Enterprise Backend (Production Mode)..."
 export PYTHONUNBUFFERED=1
 
 # 1. Database Migrations

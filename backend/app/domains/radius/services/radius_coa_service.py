@@ -1,12 +1,14 @@
-from __future__ import annotations
+import uuid
 
-import asyncio
-from typing import Any, ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar
 
 from pydantic import SecretStr
 from structlog import get_logger
 
 from app.core.rabbitmq import rabbitmq_publisher
+
+if TYPE_CHECKING:
+    import asyncio
 
 logger = get_logger("service.radius_coa")
 
@@ -82,7 +84,7 @@ class RadiusCoAService:
         High-Level API to change bandwidth.
         IMPLEMENTS THE "HARDCODED" LOGIC requested by User for stability.
         """
-        import uuid
+        pass
 
         task_id = str(uuid.uuid4())
 
@@ -90,7 +92,7 @@ class RadiusCoAService:
 
         # 1. Always identify User
         raw_attrs.append(
-            {"id": 1, "value": username, "data_type": "string"}  # User-Name
+            {"id": 1, "value": username, "data_type": "string"},  # User-Name
         )
 
         # 2. Add Vendor Specifics (The "Hardcoded" Logic)
@@ -114,7 +116,7 @@ class RadiusCoAService:
                     "vendor_type": 8,  # Mikrotik-Rate-Limit
                     "value": val_str,
                     "data_type": "string",
-                }
+                },
             )
 
         # UNIFI / WISPr (Standard)
@@ -127,7 +129,7 @@ class RadiusCoAService:
                     "vendor_type": 2,
                     "value": str(max_down_kbps * 1024),
                     "data_type": "integer",
-                }
+                },
             )
             # WISPr-Bandwidth-Max-Up (Vendor 14122, Type 3, Integer bps)
             raw_attrs.append(
@@ -137,7 +139,7 @@ class RadiusCoAService:
                     "vendor_type": 3,
                     "value": str(max_up_kbps * 1024),
                     "data_type": "integer",
-                }
+                },
             )
 
         # CISCO (Legacy/AV-Pair)
@@ -145,10 +147,19 @@ class RadiusCoAService:
             # Ascend-Data-Rate (Vendor 529, Type 197, Int) - Just an example
             # Really depends on model (IOS vs WLC).
             # Let's use standard Ascend/Lucent attributes often supported
-            pass
+            logger.warning(
+                "coa.bandwidth.cisco_not_implemented",
+                vendor=vendor,
+                note="Cisco bandwidth CoA attributes vary by model (IOS/WLC). "
+                "Implement Ascend-Data-Rate or Cisco-AVPair as needed.",
+            )
 
         return await self.send_coa_request_async(
-            nas_ip, secret, task_id, vendor, raw_attrs
+            nas_ip,
+            secret,
+            task_id,
+            vendor,
+            raw_attrs,
         )
 
     # Keep strong references to background tasks to prevent GC
@@ -177,7 +188,7 @@ class RadiusCoAService:
             True if the message was published successfully
         """
         import asyncio
-        import uuid
+        pass
 
         task_id = str(uuid.uuid4())
 
@@ -187,7 +198,7 @@ class RadiusCoAService:
         # RFC 5176: Disconnect-Request must identify the session
         if username:
             raw_attrs.append(
-                {"id": 1, "value": username, "data_type": "string"}  # User-Name
+                {"id": 1, "value": username, "data_type": "string"},  # User-Name
             )
         if session_id:
             raw_attrs.append(
@@ -195,7 +206,7 @@ class RadiusCoAService:
                     "id": 44,
                     "value": session_id,
                     "data_type": "string",
-                }  # Acct-Session-Id
+                },  # Acct-Session-Id
             )
 
         payload = {
@@ -231,25 +242,24 @@ class RadiusCoAService:
                         message=payload,
                         routing_key=routing_key,
                         exchange_name="campus.events",
-                    )
+                    ),
                 )
                 # Add to set to prevent GC
                 self._background_tasks.add(task)
                 task.add_done_callback(self._background_tasks.discard)
                 return True
-            else:
-                # Sync context, run until complete
-                # Create a new loop if none exists (rare in FastAPI but possible in scripts)
-                loop = asyncio.new_event_loop()
-                asyncio.set_event_loop(loop)
-                loop.run_until_complete(
-                    rabbitmq_publisher.publish(
-                        message=payload,
-                        routing_key=routing_key,
-                        exchange_name="campus.events",
-                    )
-                )
-                return True
+            # Sync context, run until complete
+            # Create a new loop if none exists (rare in FastAPI but possible in scripts)
+            loop = asyncio.new_event_loop()
+            asyncio.set_event_loop(loop)
+            loop.run_until_complete(
+                rabbitmq_publisher.publish(
+                    message=payload,
+                    routing_key=routing_key,
+                    exchange_name="campus.events",
+                ),
+            )
+            return True
         except Exception as e:
             logger.exception("radius.disconnect.publish_failed", error=str(e))
             return False
@@ -268,7 +278,8 @@ class RadiusCoAService:
 
         # Find active sessions
         stmt = select(RadAcct).where(
-            RadAcct.username == username, RadAcct.acctstoptime.is_(None)
+            RadAcct.username == username,
+            RadAcct.acctstoptime.is_(None),
         )
         res = await session.execute(stmt)
         active_sessions = res.scalars().all()

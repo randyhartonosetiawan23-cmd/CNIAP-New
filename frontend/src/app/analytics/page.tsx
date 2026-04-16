@@ -2,7 +2,7 @@
 'use client';
 
 /**
- * [ENTERPRISE] Analytics Dashboard - Campus NMS (CNIAP)
+ * [ENTERPRISE] Analytics Dashboard - CNIAP Enterprise (CNIAP)
  *
  * Comprehensive analytics with real-time data from backend APIs:
  * - User distribution (Sunburst) - from /analytics/top-talkers
@@ -16,18 +16,21 @@
 import {
     DonutChart,
     HorizontalBarChart,
-} from '@/components/charts';
-import { GlassCard } from '@/components/ui/GlassCard';
-import { AnomalyAlertWidget } from '@/components/widgets/AnomalyAlertWidget';
-import { DailySummaryWidget } from '@/components/widgets/DailySummaryWidget';
-import { HourlyBandwidthChart } from '@/components/widgets/HourlyBandwidthChart';
-import { SystemAutomationWidget } from '@/components/widgets/SystemAutomationWidget';
-import { TopTalkersWidget } from '@/components/widgets/TopTalkersWidget';
-import { TopWebsitesWidget } from '@/components/widgets/TopWebsitesWidget';
-import { TrendForecastWidget } from '@/components/widgets/TrendForecastWidget';
-import type { WidgetConfig } from '@/components/widgets/WidgetSelector';
-import { WidgetSelector } from '@/components/widgets/WidgetSelector';
-import { apiFetch } from '@/utils/api';
+} from '@/components/features/charts';
+import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
+import { PageContainer } from '@/components/ui/PageContainer';
+import { PageHeader } from '@/components/layout/PageHeader';
+import { AnomalyAlertWidget } from '@/components/features/widgets/AnomalyAlertWidget';
+import { DailySummaryWidget } from '@/components/features/widgets/DailySummaryWidget';
+import { HourlyBandwidthChart } from '@/components/features/widgets/HourlyBandwidthChart';
+import { SystemAutomationWidget } from '@/components/features/widgets/SystemAutomationWidget';
+import { TopTalkersWidget } from '@/components/features/widgets/TopTalkersWidget';
+import { TopWebsitesWidget } from '@/components/features/widgets/TopWebsitesWidget';
+import { TrendForecastWidget } from '@/components/features/widgets/TrendForecastWidget';
+import type { WidgetConfig } from '@/components/features/widgets/WidgetSelector';
+import { WidgetSelector } from '@/components/features/widgets/WidgetSelector';
+import { apiFetch } from '@/lib/api-client';
 import {
     BarChart3,
     Loader2,
@@ -41,14 +44,14 @@ import {
 import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 
 // Lazy Load Heavy Chart Components
-const SunburstChart = lazy(() => import('@/components/charts').then(mod => ({ default: mod.SunburstChart })));
-const BarRaceChart = lazy(() => import('@/components/charts').then(mod => ({ default: mod.BarRaceChart })));
-const CalendarHeatmap = lazy(() => import('@/components/charts').then(mod => ({ default: mod.CalendarHeatmap })));
-const TimelineChart = lazy(() => import('@/components/charts').then(mod => ({ default: mod.TimelineChart })));
-const NetworkGraph = lazy(() => import('@/components/charts').then(mod => ({ default: mod.NetworkGraph })));
-const LiquidFillChart = lazy(() => import('@/components/charts/LiquidFillChart').then(mod => ({ default: mod.LiquidFillChart })));
+const SunburstChart = lazy(() => import('@/components/features/charts').then(mod => ({ default: mod.SunburstChart })));
+const BarRaceChart = lazy(() => import('@/components/features/charts').then(mod => ({ default: mod.BarRaceChart })));
+const CalendarHeatmap = lazy(() => import('@/components/features/charts').then(mod => ({ default: mod.CalendarHeatmap })));
+const TimelineChart = lazy(() => import('@/components/features/charts').then(mod => ({ default: mod.TimelineChart })));
+const NetworkGraph = lazy(() => import('@/components/features/charts').then(mod => ({ default: mod.NetworkGraph })));
+const LiquidFillChart = lazy(() => import('@/components/features/charts/LiquidFillChart').then(mod => ({ default: mod.LiquidFillChart })));
 
-import { WidgetSkeleton } from '@/components/ui/skeleton';
+import { WidgetSkeleton } from '@/components/ui/Skeleton';
 
 // Types for API responses
 interface ProtocolStats {
@@ -134,7 +137,7 @@ export default function AnalyticsPage() {
             } else {
                 // Fallback: fetch from sessions endpoint
                 try {
-                    const sessions = await apiFetch<{ active_sessions: number }>('/radius/sessions/counts');
+                    const sessions = await apiFetch<{ active_sessions: number }>('/radius/sessions/count');
                     setDashboardStats(prev => ({ ...prev, active_users: sessions.active_sessions || 0 }));
                 } catch { /* ignore */ }
             }
@@ -246,219 +249,209 @@ export default function AnalyticsPage() {
     }
 
     return (
-        <div className="min-h-screen bg-background pb-20">
-            <div className="p-6">
-                {/* Header */}
-                <div className="flex items-center justify-between mb-8">
-                    <div>
-                        <h1 className="text-3xl font-bold flex items-center gap-3">
-                            <BarChart3 className="w-8 h-8 text-indigo-400" />
-                            <span className="text-gradient-primary">Analytics Dashboard</span>
-                        </h1>
-                        <p className="text-gray-400 mt-1">
-                            CNIAP – Campus Network Intelligence &amp; Automation Platform
-                        </p>
-                    </div>
-                    <button
-                        onClick={() => setIsWidgetSelectorOpen(true)}
-                        className="flex items-center gap-2 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-500 rounded-xl text-white font-medium transition-colors"
-                    >
-                        <Plus className="w-4 h-4" />
+        <PageContainer>
+            <PageHeader
+                title="Analytics Dashboard"
+                subtitle="Campus Network Intelligence & Automation Platform"
+                icon={BarChart3}
+                breadcrumbs={[{ label: 'Analytics' }]}
+                actions={
+                    <Button onClick={() => setIsWidgetSelectorOpen(true)}>
+                        <Plus className="w-4 h-4 mr-2" />
                         Add Widget
-                    </button>
+                    </Button>
+                }
+            />
+
+            {/* Quick Stats Row - Real Data */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+                <Card className="p-4">
+                    <div className="flex items-center gap-3">
+                        <div className="p-3 rounded-xl bg-indigo-500/20">
+                            <Users className="w-5 h-5 text-indigo-400" />
+                        </div>
+                        <div>
+                            <p className="text-2xl font-bold text-white">{dashboardStats.active_users.toLocaleString()}</p>
+                            <p className="text-sm text-gray-400">Active Users</p>
+                        </div>
+                    </div>
+                </Card>
+                <Card className="p-4">
+                    <div className="flex items-center gap-3">
+                        <div className="p-3 rounded-xl bg-cyan-500/20">
+                            <Wifi className="w-5 h-5 text-cyan-400" />
+                        </div>
+                        <div>
+                            <p className="text-2xl font-bold text-white">{dashboardStats.total_aps || '--'}</p>
+                            <p className="text-sm text-gray-400">Access Points</p>
+                        </div>
+                    </div>
+                </Card>
+                <Card className="p-4">
+                    <div className="flex items-center gap-3">
+                        <div className="p-3 rounded-xl bg-emerald-500/20">
+                            <Server className="w-5 h-5 text-emerald-400" />
+                        </div>
+                        <div>
+                            <p className="text-2xl font-bold text-white">{dashboardStats.total_servers || '--'}</p>
+                            <p className="text-sm text-gray-400">Servers</p>
+                        </div>
+                    </div>
+                </Card>
+                <Card className="p-4">
+                    <div className="flex items-center gap-3">
+                        <div className="p-3 rounded-xl bg-amber-500/20">
+                            <TrendingUp className="w-5 h-5 text-amber-400" />
+                        </div>
+                        <div>
+                            <p className="text-2xl font-bold text-white">{dashboardStats.uptime_percent ? `${dashboardStats.uptime_percent}%` : '--'}</p>
+                            <p className="text-sm text-gray-400">Uptime</p>
+                        </div>
+                    </div>
+                </Card>
+            </div>
+
+            {/* Main Grid */}
+            <div className="grid grid-cols-12 gap-6">
+                {/* Real-Time Analytics Row */}
+                <div className="col-span-12 lg:col-span-8">
+                    <HourlyBandwidthChart hours={24} />
+                </div>
+                <div className="col-span-12 lg:col-span-4">
+                    <DailySummaryWidget />
                 </div>
 
-                {/* Quick Stats Row - Real Data */}
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-                    <GlassCard className="p-4">
-                        <div className="flex items-center gap-3">
-                            <div className="p-3 rounded-xl bg-indigo-500/20">
-                                <Users className="w-5 h-5 text-indigo-400" />
-                            </div>
-                            <div>
-                                <p className="text-2xl font-bold text-white">{dashboardStats.active_users.toLocaleString()}</p>
-                                <p className="text-sm text-gray-400">Active Users</p>
-                            </div>
-                        </div>
-                    </GlassCard>
-                    <GlassCard className="p-4">
-                        <div className="flex items-center gap-3">
-                            <div className="p-3 rounded-xl bg-cyan-500/20">
-                                <Wifi className="w-5 h-5 text-cyan-400" />
-                            </div>
-                            <div>
-                                <p className="text-2xl font-bold text-white">{dashboardStats.total_aps || '--'}</p>
-                                <p className="text-sm text-gray-400">Access Points</p>
-                            </div>
-                        </div>
-                    </GlassCard>
-                    <GlassCard className="p-4">
-                        <div className="flex items-center gap-3">
-                            <div className="p-3 rounded-xl bg-emerald-500/20">
-                                <Server className="w-5 h-5 text-emerald-400" />
-                            </div>
-                            <div>
-                                <p className="text-2xl font-bold text-white">{dashboardStats.total_servers || '--'}</p>
-                                <p className="text-sm text-gray-400">Servers</p>
-                            </div>
-                        </div>
-                    </GlassCard>
-                    <GlassCard className="p-4">
-                        <div className="flex items-center gap-3">
-                            <div className="p-3 rounded-xl bg-amber-500/20">
-                                <TrendingUp className="w-5 h-5 text-amber-400" />
-                            </div>
-                            <div>
-                                <p className="text-2xl font-bold text-white">{dashboardStats.uptime_percent ? `${dashboardStats.uptime_percent}%` : '--'}</p>
-                                <p className="text-sm text-gray-400">Uptime</p>
-                            </div>
-                        </div>
-                    </GlassCard>
+                <div className="col-span-12 lg:col-span-6">
+                    <TopTalkersWidget hours={24} maxItems={10} />
                 </div>
 
-                {/* Main Grid */}
-                <div className="grid grid-cols-12 gap-6">
-                    {/* Real-Time Analytics Row */}
-                    <div className="col-span-12 lg:col-span-8">
-                        <HourlyBandwidthChart hours={24} />
-                    </div>
-                    <div className="col-span-12 lg:col-span-4">
-                        <DailySummaryWidget />
-                    </div>
+                {/* Security & Automation Row */}
+                <div className="col-span-12 lg:col-span-6">
+                    <AnomalyAlertWidget />
+                </div>
+                <div className="col-span-12 md:col-span-6 lg:col-span-3">
+                    <TrendForecastWidget />
+                </div>
+                <div className="col-span-12 md:col-span-6 lg:col-span-3">
+                    <SystemAutomationWidget />
+                </div>
 
-                    {/* Top Talkers */}
-                    <div className="col-span-12 lg:col-span-6">
-                        <TopTalkersWidget hours={24} limit={10} />
-                    </div>
+                {/* Top Websites Row */}
+                <div className="col-span-12 lg:col-span-4">
+                    <TopWebsitesWidget title="Top Domains" />
+                </div>
 
-                    {/* Security & Automation Row */}
-                    <div className="col-span-12 lg:col-span-6">
-                        <AnomalyAlertWidget />
-                    </div>
-                    <div className="col-span-12 md:col-span-6 lg:col-span-3">
-                        <TrendForecastWidget />
-                    </div>
-                    <div className="col-span-12 md:col-span-6 lg:col-span-3">
-                        <SystemAutomationWidget />
-                    </div>
+                {/* Protocol Distribution - Donut */}
+                <div className="col-span-12 lg:col-span-4">
+                    <DonutChart
+                        data={protocolData.length > 0 ? protocolData : [{ name: 'No Data', value: 1 }]}
+                        title="Protocol Distribution"
+                        height={300}
+                    />
+                </div>
 
-                    {/* Top Websites Row */}
-                    <div className="col-span-12 lg:col-span-4">
-                        <TopWebsitesWidget title="Top Domains" />
-                    </div>
+                {/* Top Destinations - Horizontal Bar */}
+                <div className="col-span-12 lg:col-span-4">
+                    <HorizontalBarChart
+                        data={topDestinations.length > 0 ? topDestinations : [{ name: 'No Data', value: 0 }]}
+                        title="Top Destinations"
+                        height={300}
+                        unit=" MB"
+                    />
+                </div>
 
-                    {/* Protocol Distribution - Donut */}
-                    <div className="col-span-12 lg:col-span-4">
-                        <DonutChart
-                            data={protocolData.length > 0 ? protocolData : [{ name: 'No Data', value: 1 }]}
-                            title="Protocol Distribution"
-                            height={300}
+                {/* User Distribution - Sunburst */}
+                <div className="col-span-12 lg:col-span-4">
+                    <Suspense fallback={<WidgetSkeleton />}>
+                        <SunburstChart
+                            data={sunburstData.length > 0 ? sunburstData : [{ name: 'No Data', value: 1 }]}
+                            title="User Distribution"
+                            height={400}
+                            centerLabel="Users"
                         />
-                    </div>
+                    </Suspense>
+                </div>
 
-                    {/* Top Destinations - Horizontal Bar */}
-                    <div className="col-span-12 lg:col-span-4">
-                        <HorizontalBarChart
-                            data={topDestinations.length > 0 ? topDestinations : [{ name: 'No Data', value: 0 }]}
-                            title="Top Destinations"
-                            height={300}
-                            unit=" MB"
+                {/* Top Bandwidth - Bar Race */}
+                <div className="col-span-12 lg:col-span-4">
+                    <Suspense fallback={<WidgetSkeleton />}>
+                        <BarRaceChart
+                            data={barRaceData.length > 0 ? barRaceData : [{ name: 'No Data', value: 0 }]}
+                            title="Bandwidth Race"
+                            height={400}
+                            unit=" MB/s"
+                            autoPlay={true}
                         />
-                    </div>
-
-                    {/* User Distribution - Sunburst */}
-                    <div className="col-span-12 lg:col-span-4">
-                        <Suspense fallback={<WidgetSkeleton />}>
-                            <SunburstChart
-                                data={sunburstData.length > 0 ? sunburstData : [{ name: 'No Data', value: 1 }]}
-                                title="User Distribution"
-                                height={400}
-                                centerLabel="Users"
-                            />
-                        </Suspense>
-                    </div>
-
-                    {/* Top Bandwidth - Bar Race */}
-                    <div className="col-span-12 lg:col-span-4">
-                        <Suspense fallback={<WidgetSkeleton />}>
-                            <BarRaceChart
-                                data={barRaceData.length > 0 ? barRaceData : [{ name: 'No Data', value: 0 }]}
-                                title="Bandwidth Race"
-                                height={400}
-                                unit=" MB/s"
-                                autoPlay={true}
-                            />
-                        </Suspense>
-                    </div>
-
-                    {/* Activity Calendar */}
-                    <div className="col-span-12">
-                        <Suspense fallback={<WidgetSkeleton />}>
-                            <CalendarHeatmap
-                                data={calendarData}
-                                title="Network Activity Heatmap"
-                                year={new Date().getFullYear()}
-                                height={180}
-                            />
-                        </Suspense>
-                    </div>
-
-                    {/* System Metrics - Liquid Fill */}
-                    <div className="col-span-12 lg:col-span-3">
-                        <GlassCard className="p-6">
-                            <div className="flex items-center gap-2 mb-6">
-                                <Zap className="w-5 h-5 text-amber-400" />
-                                <h3 className="text-lg font-bold text-white">System Metrics</h3>
-                            </div>
-                            <div className="flex flex-wrap justify-center gap-6">
-                                <Suspense fallback={<div className="h-32 w-32 rounded-full bg-white/5 animate-pulse" />}>
-                                    <LiquidFillChart value={systemMetrics.cpu} title="CPU" size="sm" color="indigo" />
-                                </Suspense>
-                                <Suspense fallback={<div className="h-32 w-32 rounded-full bg-white/5 animate-pulse" />}>
-                                    <LiquidFillChart value={systemMetrics.memory} title="Memory" size="sm" color="cyan" />
-                                </Suspense>
-                                <Suspense fallback={<div className="h-32 w-32 rounded-full bg-white/5 animate-pulse" />}>
-                                    <LiquidFillChart value={systemMetrics.storage} title="Storage" size="sm" color="emerald" />
-                                </Suspense>
-                            </div>
-                        </GlassCard>
-                    </div>
-
-                    {/* Network Graph */}
-                    <div className="col-span-12 lg:col-span-5">
-                        <Suspense fallback={<WidgetSkeleton />}>
-                            <NetworkGraph
-                                nodes={networkData.nodes}
-                                links={networkData.links}
-                                title="Network Topology"
-                                height={350}
-                                layout="force"
-                            />
-                        </Suspense>
-                    </div>
-
-                    {/* Event Timeline */}
-                    <div className="col-span-12 lg:col-span-4">
-                        <Suspense fallback={<WidgetSkeleton />}>
-                            <TimelineChart
-                                events={timelineEvents}
-                                title="Recent Events"
-                                height={350}
-                            />
-                        </Suspense>
-                    </div>
+                    </Suspense>
                 </div>
 
-                {/* Footer Branding */}
-                <div className="mt-10 pt-6 border-t border-white/5 text-center">
-                    <p className="text-sm text-gray-500">
-                        <span className="font-bold text-indigo-400">CNIAP</span>
-                        {' '}- Campus Network Intelligence & Automation Platform
-                    </p>
-                    <p className="text-xs text-gray-600 mt-1">
-                        Powered by Apache ECharts • Enterprise Dashboard
-                    </p>
+                {/* Activity Calendar */}
+                <div className="col-span-12">
+                    <Suspense fallback={<WidgetSkeleton />}>
+                        <CalendarHeatmap
+                            data={calendarData}
+                            title="Network Activity Heatmap"
+                            year={new Date().getFullYear()}
+                            height={180}
+                        />
+                    </Suspense>
                 </div>
+
+                {/* System Metrics - Liquid Fill */}
+                <div className="col-span-12 lg:col-span-3">
+                    <Card className="p-6">
+                        <div className="flex items-center gap-2 mb-6">
+                            <Zap className="w-5 h-5 text-amber-400" />
+                            <h3 className="text-lg font-bold text-white">System Metrics</h3>
+                        </div>
+                        <div className="flex flex-wrap justify-center gap-6">
+                            <Suspense fallback={<div className="h-32 w-32 rounded-full bg-white/5 animate-pulse" />}>
+                                <LiquidFillChart value={systemMetrics.cpu} title="CPU" size="sm" color="indigo" />
+                            </Suspense>
+                            <Suspense fallback={<div className="h-32 w-32 rounded-full bg-white/5 animate-pulse" />}>
+                                <LiquidFillChart value={systemMetrics.memory} title="Memory" size="sm" color="cyan" />
+                            </Suspense>
+                            <Suspense fallback={<div className="h-32 w-32 rounded-full bg-white/5 animate-pulse" />}>
+                                <LiquidFillChart value={systemMetrics.storage} title="Storage" size="sm" color="emerald" />
+                            </Suspense>
+                        </div>
+                    </Card>
+                </div>
+
+                {/* Network Graph */}
+                <div className="col-span-12 lg:col-span-5">
+                    <Suspense fallback={<WidgetSkeleton />}>
+                        <NetworkGraph
+                            nodes={networkData.nodes}
+                            links={networkData.links}
+                            title="Network Topology"
+                            height={350}
+                            layout="force"
+                        />
+                    </Suspense>
+                </div>
+
+                {/* Event Timeline */}
+                <div className="col-span-12 lg:col-span-4">
+                    <Suspense fallback={<WidgetSkeleton />}>
+                        <TimelineChart
+                            events={timelineEvents}
+                            title="Recent Events"
+                            height={350}
+                        />
+                    </Suspense>
+                </div>
+            </div>
+
+            {/* Footer Branding */}
+            <div className="mt-10 pt-6 border-t border-white/5 text-center">
+                <p className="text-sm text-gray-500">
+                    <span className="font-bold text-indigo-400">CNIAP</span>
+                    {' '}- Campus Network Intelligence & Automation Platform
+                </p>
+                <p className="text-xs text-gray-600 mt-1">
+                    Powered by Apache ECharts • Enterprise Dashboard
+                </p>
             </div>
 
             {/* Widget Selector Modal */}
@@ -467,6 +460,6 @@ export default function AnalyticsPage() {
                 onClose={() => setIsWidgetSelectorOpen(false)}
                 onSelect={handleWidgetSelect}
             />
-        </div>
+        </PageContainer>
     );
 }

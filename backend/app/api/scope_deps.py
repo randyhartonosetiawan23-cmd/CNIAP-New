@@ -1,10 +1,12 @@
-from typing import Annotated, Literal
+from typing import TYPE_CHECKING, Annotated, Literal
 
 from fastapi import HTTPException, Query, status
 from structlog import get_logger
 
-from app.api.deps import CurrentUserDep
 from app.domains.identity.models.user_model import AdminRole
+
+if TYPE_CHECKING:
+    from app.api.deps import CurrentUserDep
 
 logger = get_logger("app.api.scope_deps")
 
@@ -39,7 +41,7 @@ class ScopeGuard:
             return True
 
         # 2. Superuser / Admin Bypass
-        admin_roles = [AdminRole.ADMIN, AdminRole.SUPER_ADMIN]
+        admin_roles = [AdminRole.SUPER_ADMIN, AdminRole.NET_OPS]
         if current_user.is_superuser or current_user.admin_role in admin_roles:
             return True
 

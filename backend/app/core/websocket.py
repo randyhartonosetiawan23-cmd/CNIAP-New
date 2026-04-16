@@ -17,12 +17,14 @@ from __future__ import annotations
 
 from collections import defaultdict
 from datetime import UTC, datetime
-from enum import Enum
-from typing import Any
+from enum import StrEnum
+from typing import TYPE_CHECKING, Any
 
 import structlog
-from fastapi import WebSocket
 from pydantic import BaseModel
+
+if TYPE_CHECKING:
+    from fastapi import WebSocket
 
 logger = structlog.get_logger()
 
@@ -32,7 +34,7 @@ logger = structlog.get_logger()
 # ═══════════════════════════════════════════════════════════════════════════════
 
 
-class EventType(str, Enum):
+class EventType(StrEnum):
     """Supported WebSocket event types."""
 
     # Session events
@@ -97,7 +99,10 @@ class ConnectionManager:
         self._connection_metadata: dict[WebSocket, dict[str, Any]] = {}
 
     async def connect(
-        self, websocket: WebSocket, user_id: str, rooms: list[str] | None = None
+        self,
+        websocket: WebSocket,
+        user_id: str,
+        rooms: list[str] | None = None,
     ) -> None:
         """Accept connection and register user."""
         await websocket.accept()
@@ -238,10 +243,9 @@ async def broadcast_event(
 
     if user_id:
         return await ws_manager.send_to_user(user_id, message)
-    elif room:
+    if room:
         return await ws_manager.broadcast_to_room(room, message)
-    else:
-        return await ws_manager.broadcast(message)
+    return await ws_manager.broadcast(message)
 
 
 async def notify_session_event(

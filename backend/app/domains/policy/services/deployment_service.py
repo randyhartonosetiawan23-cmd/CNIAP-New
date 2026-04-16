@@ -1,3 +1,4 @@
+from datetime import datetime
 """
 Policy Deployment Service - CNIAP.
 
@@ -11,15 +12,17 @@ Standards:
 """
 
 from datetime import UTC
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel
 from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
 from structlog import get_logger
 
 from app.core.messaging import send_to_go_engine, send_to_rust_engine
 from app.domains.policy.models.policy import PolicyEffect, PolicyMode, PolicyRule
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger("service.policy.deployment")
 
@@ -104,7 +107,7 @@ class PolicyDeploymentService:
         go_message_id = await self._publish_to_go(go_payload)
 
         # 3. Save Deployment History
-        from datetime import datetime
+        
 
         from app.domains.policy.services.history_service import (
             DeploymentSnapshot,
@@ -153,14 +156,14 @@ class PolicyDeploymentService:
                         p
                         for p in deployable_policies
                         if not hasattr(p, "mode") or p.mode == PolicyMode.ENFORCE
-                    ]
+                    ],
                 ),
                 "shadow_rules": len(
                     [
                         p
                         for p in deployable_policies
                         if hasattr(p, "mode") and p.mode == PolicyMode.SHADOW
-                    ]
+                    ],
                 ),
             },
             "rust_engine": {
@@ -215,7 +218,7 @@ class PolicyDeploymentService:
                     "action": p.effect.value,
                 }
                 for p in policies
-            ]
+            ],
         )
 
     def _flatten_conditions(self, conditions: dict) -> list[dict]:
@@ -229,7 +232,7 @@ class PolicyDeploymentService:
                         "field": rule.get("field"),
                         "op": rule.get("op"),
                         "value": str(rule.get("value", "")),
-                    }
+                    },
                 )
         return result
 

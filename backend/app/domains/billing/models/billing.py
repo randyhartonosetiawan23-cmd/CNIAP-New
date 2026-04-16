@@ -1,16 +1,16 @@
+# [CRITICAL] Do NOT use '' here.
 """
-Billing Models - Campus NMS vNext.
+Billing Models - CNIAP Enterprise v2.3.0.
 
 Standard: OWASP ASVS V8 (Data Protection) + Double-Entry Accounting Principles.
 """
 
-# [CRITICAL] Do NOT use 'from __future__ import annotations' here.
 # Use explicit typing.Optional, typing.List, typing.Dict for compatibility.
 
 from datetime import UTC, datetime
 from decimal import Decimal
-from enum import Enum
-from typing import TYPE_CHECKING, Any
+from enum import StrEnum
+from typing import Any
 
 from sqlalchemy import (
     BigInteger,
@@ -28,9 +28,6 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlmodel import Field, Relationship, SQLModel
 
-if TYPE_CHECKING:
-    pass
-
 
 def utcnow() -> datetime:
     """Helper untuk datetime timezone-aware (UTC)."""
@@ -42,7 +39,7 @@ def utcnow() -> datetime:
 # ==============================================================================
 
 
-class PlanType(str, Enum):
+class PlanType(StrEnum):
     """Tipe Paket Internet."""
 
     PREPAID_QUOTA = "prepaid_quota"  # Berbasis Volume
@@ -51,7 +48,7 @@ class PlanType(str, Enum):
     UNLIMITED = "unlimited"  # Bypass Limit
 
 
-class VoucherStatus(str, Enum):
+class VoucherStatus(StrEnum):
     """Lifecycle Status Voucher."""
 
     GENERATED = "generated"  # Baru dibuat, belum pernah login
@@ -83,7 +80,9 @@ class BandwidthProfile(SQLModel, table=True):
     # Basic Limits (Must be positive)
     upload_limit_kbps: int = Field(default=512, ge=0, description="Max Upload (kbps)")
     download_limit_kbps: int = Field(
-        default=1024, ge=0, description="Max Download (kbps)"
+        default=1024,
+        ge=0,
+        description="Max Download (kbps)",
     )
 
     # Bursting (Advanced QoS) - Opsional
@@ -95,7 +94,10 @@ class BandwidthProfile(SQLModel, table=True):
     burst_time_seconds: int | None = Field(default=None, ge=0)
 
     priority: int = Field(
-        default=8, ge=1, le=8, description="Prioritas Traffic (1=High, 8=Low)."
+        default=8,
+        ge=1,
+        le=8,
+        description="Prioritas Traffic (1=High, 8=Low).",
     )
 
     description: str | None = Field(default=None, max_length=255)
@@ -110,7 +112,9 @@ class BandwidthProfile(SQLModel, table=True):
     created_at: datetime = Field(
         default_factory=utcnow,
         sa_column=Column(
-            DateTime(timezone=True), server_default=text("now()"), nullable=False
+            DateTime(timezone=True),
+            server_default=text("now()"),
+            nullable=False,
         ),
     )
     updated_at: datetime | None = Field(
@@ -119,7 +123,7 @@ class BandwidthProfile(SQLModel, table=True):
     )
 
     # Relasi
-    plans: list["InternetPlan"] = Relationship(
+    plans: list[InternetPlan] = Relationship(
         back_populates="bandwidth_profile",
         sa_relationship_kwargs={"passive_deletes": False, "lazy": "selectin"},
     )
@@ -147,7 +151,9 @@ class InternetPlan(SQLModel, table=True):
     type: PlanType = Field(
         default=PlanType.PREPAID_QUOTA,
         sa_column=Column(
-            SaEnum(PlanType, native_enum=False), nullable=False, index=True
+            SaEnum(PlanType, native_enum=False),
+            nullable=False,
+            index=True,
         ),
     )
 
@@ -178,7 +184,9 @@ class InternetPlan(SQLModel, table=True):
 
     # Time Limits
     validity_days: int = Field(
-        default=1, ge=1, description="Masa aktif voucher sejak login pertama (hari)."
+        default=1,
+        ge=1,
+        description="Masa aktif voucher sejak login pertama (hari).",
     )
     max_session_seconds: int | None = Field(
         default=None,
@@ -187,23 +195,28 @@ class InternetPlan(SQLModel, table=True):
     )
 
     simultaneous_use: int = Field(
-        default=1, ge=1, description="Jumlah device login bersamaan."
+        default=1,
+        ge=1,
+        description="Jumlah device login bersamaan.",
     )
 
     # Relasi ke Profile
     bandwidth_profile_id: int | None = Field(
         default=None,
         sa_column=Column(
-            Integer, ForeignKey("bandwidth_profiles.id", ondelete="RESTRICT")
+            Integer,
+            ForeignKey("bandwidth_profiles.id", ondelete="RESTRICT"),
         ),
     )
     # String forward ref
     bandwidth_profile: BandwidthProfile | None = Relationship(
-        back_populates="plans", sa_relationship_kwargs={"lazy": "selectin"}
+        back_populates="plans",
+        sa_relationship_kwargs={"lazy": "selectin"},
     )
 
-    vouchers: list["Voucher"] = Relationship(
-        back_populates="plan", sa_relationship_kwargs={"lazy": "selectin"}
+    vouchers: list[Voucher] = Relationship(
+        back_populates="plan",
+        sa_relationship_kwargs={"lazy": "selectin"},
     )
 
     is_active: bool = Field(default=True)
@@ -271,8 +284,9 @@ class VoucherBatch(SQLModel, table=True):
         ),
     )
 
-    vouchers: list["Voucher"] = Relationship(
-        back_populates="batch", sa_relationship_kwargs={"lazy": "selectin"}
+    vouchers: list[Voucher] = Relationship(
+        back_populates="batch",
+        sa_relationship_kwargs={"lazy": "selectin"},
     )
 
     def __repr__(self) -> str:
@@ -313,7 +327,9 @@ class Voucher(SQLModel, table=True):
     status: VoucherStatus = Field(
         default=VoucherStatus.GENERATED,
         sa_column=Column(
-            SaEnum(VoucherStatus, native_enum=False), nullable=False, index=True
+            SaEnum(VoucherStatus, native_enum=False),
+            nullable=False,
+            index=True,
         ),
     )
 
@@ -325,17 +341,20 @@ class Voucher(SQLModel, table=True):
         ),
     )
     plan: InternetPlan = Relationship(
-        back_populates="vouchers", sa_relationship_kwargs={"lazy": "selectin"}
+        back_populates="vouchers",
+        sa_relationship_kwargs={"lazy": "selectin"},
     )
 
     batch_id: int | None = Field(
         default=None,
         sa_column=Column(
-            Integer, ForeignKey("voucher_batches.id", ondelete="SET NULL")
+            Integer,
+            ForeignKey("voucher_batches.id", ondelete="SET NULL"),
         ),
     )
     batch: VoucherBatch | None = Relationship(
-        back_populates="vouchers", sa_relationship_kwargs={"lazy": "selectin"}
+        back_populates="vouchers",
+        sa_relationship_kwargs={"lazy": "selectin"},
     )
 
     first_login_at: datetime | None = Field(
@@ -349,7 +368,8 @@ class Voucher(SQLModel, table=True):
 
     total_upload_bytes: int = Field(default=0, sa_column=Column(BigInteger, default=0))
     total_download_bytes: int = Field(
-        default=0, sa_column=Column(BigInteger, default=0)
+        default=0,
+        sa_column=Column(BigInteger, default=0),
     )
 
     lock_version: int = Field(
@@ -386,7 +406,7 @@ class Voucher(SQLModel, table=True):
 # ==============================================================================
 
 
-class InvoiceStatus(str, Enum):
+class InvoiceStatus(StrEnum):
     """Lifecycle status of an invoice."""
 
     DRAFT = "draft"
@@ -460,7 +480,9 @@ class Invoice(SQLModel, table=True):
     status: InvoiceStatus = Field(
         default=InvoiceStatus.DRAFT,
         sa_column=Column(
-            SaEnum(InvoiceStatus, native_enum=False), nullable=False, index=True
+            SaEnum(InvoiceStatus, native_enum=False),
+            nullable=False,
+            index=True,
         ),
     )
     issue_date: datetime | None = Field(
@@ -502,7 +524,9 @@ class Invoice(SQLModel, table=True):
     created_at: datetime = Field(
         default_factory=utcnow,
         sa_column=Column(
-            DateTime(timezone=True), server_default=text("now()"), nullable=False
+            DateTime(timezone=True),
+            server_default=text("now()"),
+            nullable=False,
         ),
     )
     updated_at: datetime | None = Field(

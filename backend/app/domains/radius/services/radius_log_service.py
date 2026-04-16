@@ -1,10 +1,9 @@
-from __future__ import annotations
-
 from datetime import datetime
+
+from typing import TYPE_CHECKING
 
 from sqlalchemy import func
 from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
 
 from app.domains.radius.models import RadAcct, RadIPPool, RadPostAuth
@@ -17,6 +16,9 @@ from app.domains.radius.schemas.radius_logs import (
     RadiusIPLeaseListResponse,
     RadiusIPLeaseRead,
 )
+
+
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 
 class RadiusLogService:
@@ -44,10 +46,8 @@ class RadiusLogService:
     def _normalize_pagination(cls, limit: int, offset: int) -> tuple[int, int]:
         if limit <= 0:
             limit = cls.DEFAULT_LIMIT
-        if limit > cls.MAX_LIMIT:
-            limit = cls.MAX_LIMIT
-        if offset < 0:
-            offset = 0
+        limit = min(limit, cls.MAX_LIMIT)
+        offset = max(offset, 0)
         return limit, offset
 
     # ------------------------------------------------------------------
@@ -104,7 +104,8 @@ class RadiusLogService:
             rows = res.scalars().all()
         except SQLAlchemyError as e:
             # So top layer has a clean message
-            raise RuntimeError("Failed to read accounting data from database.") from e
+            msg = "Failed to read accounting data from database."
+            raise RuntimeError(msg) from e
 
         items = [RadiusAccountingRead.model_validate(r) for r in rows]
 
@@ -160,7 +161,8 @@ class RadiusLogService:
             res = await session.execute(stmt_page)
             rows = res.scalars().all()
         except SQLAlchemyError as e:
-            raise RuntimeError("Failed to read auth logs from database.") from e
+            msg = "Failed to read auth logs from database."
+            raise RuntimeError(msg) from e
 
         items = [RadiusAuthLogRead.model_validate(r) for r in rows]
 
@@ -211,10 +213,10 @@ class RadiusLogService:
         if active_only:
             now_expr = func.now()
             base_stmt = base_stmt.where(
-                (RadIPPool.expiry_time.is_(None)) | (RadIPPool.expiry_time >= now_expr)
+                (RadIPPool.expiry_time.is_(None)) | (RadIPPool.expiry_time >= now_expr),
             )
             count_stmt = count_stmt.where(
-                (RadIPPool.expiry_time.is_(None)) | (RadIPPool.expiry_time >= now_expr)
+                (RadIPPool.expiry_time.is_(None)) | (RadIPPool.expiry_time >= now_expr),
             )
 
         # Usually best ordered by latest lease first
@@ -228,7 +230,8 @@ class RadiusLogService:
             res = await session.execute(stmt_page)
             rows = res.scalars().all()
         except SQLAlchemyError as e:
-            raise RuntimeError("Failed to read IP lease data from database.") from e
+            msg = "Failed to read IP lease data from database."
+            raise RuntimeError(msg) from e
 
         items = [RadiusIPLeaseRead.model_validate(r) for r in rows]
 

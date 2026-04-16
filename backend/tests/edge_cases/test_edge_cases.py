@@ -1,6 +1,6 @@
 """
 Edge Cases & Robustness Tests
-Campus NMS vNext
+CNIAP Enterprise v2.3.0
 
 Tests edge case handling and system robustness:
 - Boundary conditions
@@ -22,7 +22,9 @@ class TestBoundaryConditions:
 
     @pytest.mark.asyncio
     async def test_zero_page_parameter(
-        self, async_client: AsyncClient, admin_token_headers
+        self,
+        async_client: AsyncClient,
+        admin_token_headers,
     ):
         """Page 0 should be handled (use page 1 or reject)."""
         response = await async_client.get(
@@ -34,7 +36,9 @@ class TestBoundaryConditions:
 
     @pytest.mark.asyncio
     async def test_max_int_pagination(
-        self, async_client: AsyncClient, admin_token_headers
+        self,
+        async_client: AsyncClient,
+        admin_token_headers,
     ):
         """Very large page number should not crash."""
         response = await async_client.get(
@@ -51,7 +55,9 @@ class TestConcurrentOperations:
 
     @pytest.mark.asyncio
     async def test_concurrent_create_same_resource(
-        self, async_client: AsyncClient, admin_token_headers
+        self,
+        async_client: AsyncClient,
+        admin_token_headers,
     ):
         """Concurrent creates with same unique key should handle conflict."""
         unique_name = f"concurrent-test-{token_urlsafe(4)}"
@@ -80,7 +86,9 @@ class TestConcurrentOperations:
 
     @pytest.mark.asyncio
     async def test_concurrent_updates(
-        self, async_client: AsyncClient, admin_token_headers
+        self,
+        async_client: AsyncClient,
+        admin_token_headers,
     ):
         """Concurrent updates should be serialized properly."""
         # Get user ID first
@@ -114,7 +122,9 @@ class TestResourceLimits:
 
     @pytest.mark.asyncio
     async def test_max_request_body_size(
-        self, async_client: AsyncClient, admin_token_headers
+        self,
+        async_client: AsyncClient,
+        admin_token_headers,
     ):
         """Very large request body should be rejected."""
         large_data = "x" * (10 * 1024 * 1024)  # 10MB
@@ -129,7 +139,9 @@ class TestResourceLimits:
 
     @pytest.mark.asyncio
     async def test_max_query_results(
-        self, async_client: AsyncClient, admin_token_headers
+        self,
+        async_client: AsyncClient,
+        admin_token_headers,
     ):
         """Query results should be capped at max limit."""
         response = await async_client.get(
@@ -152,7 +164,9 @@ class TestNullHandling:
 
     @pytest.mark.asyncio
     async def test_null_in_required_field(
-        self, async_client: AsyncClient, admin_token_headers
+        self,
+        async_client: AsyncClient,
+        admin_token_headers,
     ):
         """Null in required field should be rejected."""
         response = await async_client.post(
@@ -168,7 +182,9 @@ class TestNullHandling:
 
     @pytest.mark.asyncio
     async def test_null_in_optional_field(
-        self, async_client: AsyncClient, admin_token_headers
+        self,
+        async_client: AsyncClient,
+        admin_token_headers,
     ):
         """Null in optional field should be accepted."""
         response = await async_client.post(
@@ -190,7 +206,9 @@ class TestEmptyCollections:
 
     @pytest.mark.asyncio
     async def test_empty_list_response(
-        self, async_client: AsyncClient, admin_token_headers
+        self,
+        async_client: AsyncClient,
+        admin_token_headers,
     ):
         """Empty list should return valid response."""
         response = await async_client.get(
@@ -206,7 +224,9 @@ class TestEmptyCollections:
 
     @pytest.mark.asyncio
     async def test_empty_request_body(
-        self, async_client: AsyncClient, admin_token_headers
+        self,
+        async_client: AsyncClient,
+        admin_token_headers,
     ):
         """Empty request body should be handled."""
         # Get user ID first
@@ -233,7 +253,9 @@ class TestSpecialCharacters:
 
     @pytest.mark.asyncio
     async def test_emoji_in_text_fields(
-        self, async_client: AsyncClient, admin_token_headers
+        self,
+        async_client: AsyncClient,
+        admin_token_headers,
     ):
         """Emoji characters should be handled."""
         # Get user ID first
@@ -255,7 +277,9 @@ class TestSpecialCharacters:
 
     @pytest.mark.asyncio
     async def test_control_characters(
-        self, async_client: AsyncClient, admin_token_headers
+        self,
+        async_client: AsyncClient,
+        admin_token_headers,
     ):
         """Control characters should be sanitized."""
         response = await async_client.post(
@@ -286,7 +310,9 @@ class TestDateEdgeCases:
 
     @pytest.mark.asyncio
     async def test_far_future_date(
-        self, async_client: AsyncClient, admin_token_headers
+        self,
+        async_client: AsyncClient,
+        admin_token_headers,
     ):
         """Far future dates should be handled."""
         response = await async_client.get(
@@ -302,7 +328,9 @@ class TestErrorRecovery:
 
     @pytest.mark.asyncio
     async def test_graceful_degradation(
-        self, async_client: AsyncClient, admin_token_headers
+        self,
+        async_client: AsyncClient,
+        admin_token_headers,
     ):
         """System should degrade gracefully on partial failures."""
         # Dashboard should work even if some widgets fail
@@ -336,14 +364,15 @@ async def admin_token_headers(async_client: AsyncClient, superuser) -> dict[str,
         "password": settings.FIRST_SUPERUSER_PASSWORD.get_secret_value(),
     }
     response = await async_client.post(
-        f"{settings.API_V1_STR}/login/access-token", json=login_data
+        f"{settings.API_V1_STR}/login/access-token",
+        json=login_data,
     )
     if response.status_code != 200:
         pytest.skip(f"Login failed: {response.status_code} - {response.text[:200]}")
     tokens = response.json()
     # Handle both direct and wrapped response formats
     access_token = tokens.get("access_token") or tokens.get("data", {}).get(
-        "access_token"
+        "access_token",
     )
     if not access_token:
         pytest.skip(f"No access_token in response: {tokens}")

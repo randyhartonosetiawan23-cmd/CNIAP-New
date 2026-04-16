@@ -1,6 +1,8 @@
 "use client";
 
-import { GlassCard } from "@/components/ui/GlassCard";
+import { Card } from "@/components/ui/Card";
+import { PageContainer } from "@/components/ui/PageContainer";
+import { PageHeader } from "@/components/layout/PageHeader";
 import { useAuth } from "@/context/AuthContext";
 import { featureApi } from "@/services/featureApi";
 import type { FeatureFlag } from "@/services/featureApi";
@@ -197,24 +199,23 @@ export default function FeaturesPage() {
     }
 
     return (
-        <div className="p-6 space-y-6">
-            {/* Header */}
-            <div className="flex items-center justify-between">
-                <div>
-                    <h1 className="text-2xl font-bold text-white">Feature Toggles</h1>
-                    <p className="text-white/60 mt-1">
-                        Enable or disable optional features. Core features cannot be disabled.
-                    </p>
-                </div>
-                {isSuperAdmin && (
-                    <button
-                        onClick={handleSeed}
-                        className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg transition-colors"
-                    >
-                        Seed Features
-                    </button>
-                )}
-            </div>
+        <PageContainer>
+            <PageHeader
+                title="Feature Toggles"
+                subtitle="Enable or disable optional features. Core features cannot be disabled."
+                icon={Zap}
+                breadcrumbs={[{ label: 'Settings', href: '/settings' }, { label: 'Features' }]}
+                actions={
+                    isSuperAdmin ? (
+                        <button
+                            onClick={handleSeed}
+                            className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg transition-colors text-sm"
+                        >
+                            Seed Features
+                        </button>
+                    ) : undefined
+                }
+            />
 
             {/* Messages */}
             {error && (
@@ -249,7 +250,7 @@ export default function FeaturesPage() {
                 };
 
                 return (
-                    <GlassCard key={category} className="overflow-hidden">
+                    <Card key={category} className="overflow-hidden">
                         <div className={`px-6 py-4 border-b border-white/10 flex items-center gap-3`}>
                             <span className={config.color}>{config.icon}</span>
                             <h2 className="text-lg font-semibold text-white">{config.label}</h2>
@@ -265,20 +266,20 @@ export default function FeaturesPage() {
                                 />
                             ))}
                         </div>
-                    </GlassCard>
+                    </Card>
                 );
             })}
 
             {/* Empty State */}
             {Object.keys(features).length === 0 && (
-                <GlassCard className="p-8 text-center">
+                <Card className="p-8 text-center">
                     <Settings className="w-12 h-12 text-white/30 mx-auto mb-4" />
                     <h3 className="text-lg font-medium text-white">No Features Found</h3>
                     <p className="text-white/60 mt-2">
                         Click &quot;Seed Features&quot; to initialize the feature registry.
                     </p>
-                </GlassCard>
+                </Card>
             )}
-        </div>
+        </PageContainer>
     );
 }

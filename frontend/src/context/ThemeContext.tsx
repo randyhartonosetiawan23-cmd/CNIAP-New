@@ -2,12 +2,8 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 
-// 10 Premium Theme Variants
-export type Theme =
-  // Dark Modes
-  | "midnight" | "ocean" | "sunset" | "forest" | "nebula"
-  // Light Modes
-  | "slate" | "dawn" | "mint" | "lilac" | "polar";
+// 2 Premium Theme Variants (Synced with globals.css)
+export type Theme = "midnight" | "dawn";
 
 export const THEMES: {
   id: Theme;
@@ -17,18 +13,8 @@ export const THEMES: {
   description: string;
   colors: { bg: string; accent: string };
 }[] = [
-    // Dark
-    { id: "midnight", name: "Midnight", type: "dark", icon: "🌙", description: "Deep void & indigo", colors: { bg: "#05050A", accent: "#6366F1" } },
-    { id: "ocean", name: "Ocean", type: "dark", icon: "🌊", description: "Abyssal blue & cyan", colors: { bg: "#0B1120", accent: "#06B6D4" } },
-    { id: "sunset", name: "Sunset", type: "dark", icon: "🌅", description: "Dark obsidian & amber", colors: { bg: "#191414", accent: "#F59E0B" } },
-    { id: "forest", name: "Forest", type: "dark", icon: "🌲", description: "Deep jungle & emerald", colors: { bg: "#051510", accent: "#10B981" } },
-    { id: "nebula", name: "Nebula", type: "dark", icon: "🌌", description: "Galactic plum & magenta", colors: { bg: "#100515", accent: "#D946EF" } },
-    // Light
-    { id: "slate", name: "Slate", type: "light", icon: "☀️", description: "Bright grey & indigo", colors: { bg: "#F8FAFC", accent: "#4F46E5" } },
-    { id: "dawn", name: "Dawn", type: "light", icon: "🌅", description: "Warm paper & orange", colors: { bg: "#FFF7ED", accent: "#EA580C" } },
-    { id: "mint", name: "Mint", type: "light", icon: "🌿", description: "Crisp white & teal", colors: { bg: "#F0FDF4", accent: "#0D9488" } },
-    { id: "lilac", name: "Lilac", type: "light", icon: "🌸", description: "Soft lavender & violet", colors: { bg: "#FAF5FF", accent: "#7C3AED" } },
-    { id: "polar", name: "Polar", type: "light", icon: "❄️", description: "Ice white & sky blue", colors: { bg: "#F0F9FF", accent: "#0284C7" } },
+    { id: "midnight", name: "Midnight Premium", type: "dark", icon: "🌙", description: "Deep navy & electric blue", colors: { bg: "#020617", accent: "#0ea5e9" } },
+    { id: "dawn", name: "Dawn Professional", type: "light", icon: "☀️", description: "Clean white & corporate blue", colors: { bg: "#ffffff", accent: "#2563eb" } },
   ];
 
 interface ThemeContextType {
@@ -43,11 +29,14 @@ const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 // Helper to get initial theme (runs once during initialization)
 function getInitialTheme(): Theme {
   if (typeof window === "undefined") return "midnight";
-  const saved = localStorage.getItem("campus-nms-theme") as Theme;
-  if (saved && THEMES.some((t) => t.id === saved)) {
-    return saved;
-  }
-  // Default to system preference? For now default to midnight
+
+  // [OPTIMIZATION] Force Midnight as default for consistency with Login Page
+  // We prefer 'midnight' unless the user explicitly chose 'dawn' recently.
+  // Legacy themes (slate, mint, etc.) will reset to midnight.
+  const saved = localStorage.getItem("campus-nms-theme");
+
+  if (saved === "dawn") return "dawn";
+
   return "midnight";
 }
 

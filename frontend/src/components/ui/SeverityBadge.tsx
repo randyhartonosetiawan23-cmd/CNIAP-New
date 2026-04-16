@@ -1,12 +1,12 @@
 'use client';
 
-import { InfoTooltip } from './tooltip';
+import { InfoTooltip } from './Tooltip';
 
 // =============================================================================
 // SEVERITY TYPES (Enterprise standard)
 // =============================================================================
 
-export type Severity = 'info' | 'low' | 'medium' | 'high' | 'critical' | 'resolved';
+export type Severity = 'unknown' | 'info' | 'low' | 'medium' | 'high' | 'critical' | 'resolved';
 
 interface SeverityConfig {
     label: string;
@@ -65,6 +65,14 @@ const severityConfigs: Record<Severity, SeverityConfig> = {
         bgColor: 'bg-emerald-500/15',
         borderColor: 'border-emerald-500/30',
         description: 'Issue has been resolved',
+    },
+    unknown: {
+        label: 'Unknown',
+        shortLabel: 'Unk',
+        color: 'text-gray-400',
+        bgColor: 'bg-gray-500/15',
+        borderColor: 'border-gray-500/30',
+        description: 'Severity not yet classified',
     },
 };
 
@@ -159,7 +167,7 @@ interface SeveritySummaryProps {
 }
 
 export function SeveritySummary({ counts }: SeveritySummaryProps) {
-    const orderedSeverities: Severity[] = ['critical', 'high', 'medium', 'low', 'info'];
+    const orderedSeverities: Severity[] = ['critical', 'high', 'medium', 'low', 'info', 'unknown'];
 
     return (
         <div className="flex items-center gap-2">

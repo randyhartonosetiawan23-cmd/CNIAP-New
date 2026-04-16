@@ -5,6 +5,17 @@ import { ShieldAlert, ShieldCheck, Search, Lock, Unlock, Network } from 'lucide-
 import { motion, AnimatePresence } from 'framer-motion';
 import { securityApi, type XDPActionResponse, type SpoofingAlert } from '@/services/securityApi';
 import { BentoCard } from '@/components/ui/BentoCard';
+import { PageContainer, PageHeader } from '@/components/ui/PageContainer';
+import { Button } from "@/components/ui/Button";
+import { Input } from '@/components/ui/Input';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/Select";
+import { Badge } from "@/components/ui/Badge";
 import { toast } from 'react-hot-toast';
 
 // == Components ==
@@ -47,50 +58,52 @@ function XDPBlockControl() {
 
     return (
         <div className="space-y-6">
-            <div className="flex gap-4">
-                <input
-                    type="text"
+            <div className="flex flex-col md:flex-row gap-4">
+                <Input
                     placeholder="IPv4 Address (e.g. 192.168.1.50)"
-                    className="flex-1 bg-black/40 border border-slate-800 rounded-lg px-4 py-2 text-white outline-none focus:border-red-500/50"
                     value={ip}
                     onChange={e => setIp(e.target.value)}
+                    className="flex-1"
                 />
-                <select
-                    className="bg-black/40 border border-slate-800 rounded-lg px-4 py-2 text-white outline-none"
-                    value={reason}
-                    onChange={e => setReason(e.target.value)}
-                >
-                    <option value="policy_violation">Policy Violation</option>
-                    <option value="ddos_attempt">DDoS Attempt</option>
-                    <option value="brute_force">Brute Force</option>
-                    <option value="manual">Manual Block</option>
-                </select>
+                <Select value={reason} onValueChange={setReason}>
+                    <SelectTrigger className="w-full md:w-[200px]">
+                        <SelectValue placeholder="Reason" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="policy_violation">Policy Violation</SelectItem>
+                        <SelectItem value="ddos_attempt">DDoS Attempt</SelectItem>
+                        <SelectItem value="brute_force">Brute Force</SelectItem>
+                        <SelectItem value="manual">Manual Block</SelectItem>
+                    </SelectContent>
+                </Select>
             </div>
 
             <div className="flex gap-4">
-                <button
+                <Button
+                    variant="destructive"
                     onClick={handleBlock}
                     disabled={isLoading || !ip}
-                    className="flex-1 bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 text-red-500 py-2 rounded-lg flex items-center justify-center gap-2 transition-all"
+                    className="flex-1"
                 >
-                    <Lock size={18} /> Block IP (XDP)
-                </button>
-                <button
+                    <Lock className="w-4 h-4 mr-2" /> Block IP (XDP)
+                </Button>
+                <Button
+                    variant="default" // Using default as Emerald/Success replacement or custom variant if detailed
+                    className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white" // Override for success color if success variant doesn't exist yet
                     onClick={handleUnblock}
                     disabled={isLoading || !ip}
-                    className="flex-1 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-500 py-2 rounded-lg flex items-center justify-center gap-2 transition-all"
                 >
-                    <Unlock size={18} /> Unblock IP
-                </button>
+                    <Unlock className="w-4 h-4 mr-2" /> Unblock IP
+                </Button>
             </div>
 
             {lastAction && (
-                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="p-4 bg-slate-900/50 rounded-lg border border-slate-800 text-sm font-mono">
-                    <div className={lastAction.success ? "text-emerald-400" : "text-red-400"}>
+                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="p-4 bg-muted/50 rounded-lg border border-border text-sm font-mono">
+                    <div className={lastAction.success ? "text-success" : "text-destructive"}>
                         Status: {lastAction.message}
                     </div>
-                    <div className="text-slate-400 mt-1">Action: {lastAction.action}</div>
-                    <div className="text-slate-400">Timestamp: {lastAction.timestamp}</div>
+                    <div className="text-muted-foreground mt-1">Action: {lastAction.action}</div>
+                    <div className="text-muted-foreground">Timestamp: {lastAction.timestamp}</div>
                 </motion.div>
             )}
         </div>
@@ -117,14 +130,15 @@ function SpoofingScanner() {
 
     return (
         <div className="space-y-6">
-            <button
+            <Button
+                variant="outline"
                 onClick={runScan}
                 disabled={isScanning}
-                className="w-full bg-sky-500/10 hover:bg-sky-500/20 border border-sky-500/30 text-sky-500 py-4 rounded-xl flex items-center justify-center gap-3 transition-all text-lg font-medium"
+                className="w-full h-auto py-4 text-lg font-medium border-sky-500/30 text-sky-500 hover:text-sky-400 hover:bg-sky-500/10"
             >
-                {isScanning ? <Network className="animate-spin" /> : <Search />}
+                {isScanning ? <Network className="w-5 h-5 mr-3 animate-spin" /> : <Search className="w-5 h-5 mr-3" />}
                 {isScanning ? 'Scanning Network...' : 'Run Spoofing Scan (Last 60m)'}
-            </button>
+            </Button>
 
             <div className="space-y-3">
                 <AnimatePresence>
@@ -133,22 +147,22 @@ function SpoofingScanner() {
                             key={idx}
                             initial={{ opacity: 0, y: 10 }}
                             animate={{ opacity: 1, y: 0 }}
-                            className="bg-red-500/5 border border-red-500/20 rounded-lg p-4 flex gap-4 items-start"
+                            className="bg-destructive/5 border border-destructive/20 rounded-lg p-4 flex gap-4 items-start"
                         >
-                            <ShieldAlert className="text-red-500 shrink-0 mt-1" />
+                            <ShieldAlert className="text-destructive shrink-0 mt-1" />
                             <div className="space-y-1">
-                                <div className="text-red-400 font-medium">Potential Spoofing: {alert.spoof_type.replace('_', ' ')}</div>
-                                <div className="text-sm text-slate-400">
-                                    Trusted MAC <span className="text-white font-mono">{alert.mac_address}</span> seen on multiple IPs/Sessions.
+                                <div className="text-destructive font-medium">Potential Spoofing: {alert.spoof_type.replace('_', ' ')}</div>
+                                <div className="text-sm text-muted-foreground">
+                                    Trusted MAC <span className="text-foreground font-mono">{alert.mac_address}</span> seen on multiple IPs/Sessions.
                                 </div>
-                                <div className="text-xs text-slate-500 font-mono mt-1">
+                                <div className="text-xs text-muted-foreground font-mono mt-1">
                                     {alert.details} | Confidence: {(alert.confidence_score * 100).toFixed(0)}%
                                 </div>
                             </div>
                         </motion.div>
                     ))}
                     {!isScanning && alerts.length === 0 && (
-                        <div className="text-center text-slate-500 py-8">
+                        <div className="text-center text-muted-foreground py-8">
                             No threats detected in the scan window.
                         </div>
                     )}
@@ -162,44 +176,39 @@ function SpoofingScanner() {
 
 export default function SecurityOpsPage() {
     return (
-        <div className="min-h-screen bg-[#050912] text-slate-200 p-8 pt-24 font-sans">
-            <div className="max-w-7xl mx-auto space-y-8">
+        <PageContainer>
+            <PageHeader
+                title="Security Operations"
+                description="XDP Kernel Blocking & Theat Intelligence"
+                actions={
+                    <Badge variant="outline" className="bg-success/10 text-success border-success/20 px-3 py-1 text-sm font-medium">
+                        <ShieldCheck className="w-4 h-4 mr-2" />
+                        Security Engine Active
+                    </Badge>
+                }
+            />
 
-                <div className='flex items-center justify-between'>
-                    <div>
-                        <h1 className="text-3xl font-bold bg-gradient-to-r from-red-400 to-amber-400 bg-clip-text text-transparent">
-                            Security Operations
-                        </h1>
-                        <p className="text-slate-400 mt-2">XDP Kernel Blocking & Threat Intelligence</p>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <BentoCard
+                    title="XDP IP Suppression"
+                    icon={ShieldAlert}
+                    className="p-6 h-auto"
+                >
+                    <div className="mt-6">
+                        <XDPBlockControl />
                     </div>
-                    <div className="px-4 py-2 bg-slate-900 rounded-lg border border-slate-800 flex items-center gap-2 text-sm text-emerald-400">
-                        <ShieldCheck size={16} /> Security Engine Active
+                </BentoCard>
+
+                <BentoCard
+                    title="Spoofing Detection Scanner"
+                    icon={Search}
+                    className="p-6 h-auto"
+                >
+                    <div className="mt-6">
+                        <SpoofingScanner />
                     </div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <BentoCard
-                        title="XDP IP Suppression"
-                        icon={ShieldAlert}
-                        className="p-6"
-                    >
-                        <div className="mt-6">
-                            <XDPBlockControl />
-                        </div>
-                    </BentoCard>
-
-                    <BentoCard
-                        title="Spoofing Detection Scanner"
-                        icon={Search}
-                        className="p-6"
-                    >
-                        <div className="mt-6">
-                            <SpoofingScanner />
-                        </div>
-                    </BentoCard>
-                </div>
-
+                </BentoCard>
             </div>
-        </div>
+        </PageContainer>
     );
 }

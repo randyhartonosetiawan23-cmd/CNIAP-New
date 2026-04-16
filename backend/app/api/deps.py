@@ -1,5 +1,5 @@
 """
-API Dependencies Module - Campus NMS vNext (Security Enhanced)
+API Dependencies Module - CNIAP Enterprise v2.3.0 (Security Enhanced)
 
 [OWASP & ZERO TRUST] Comprehensive Authentication & Authorization Layer.
 
@@ -19,10 +19,8 @@ Security Features:
 - Comprehensive Audit Logging
 """
 
-from __future__ import annotations
-
 import uuid
-from typing import Annotated, Any
+from typing import TYPE_CHECKING, Annotated, Any
 
 from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordBearer
@@ -37,7 +35,6 @@ from app.api._helpers import (
 )
 from app.core.config import settings
 from app.db.session import get_session
-from app.domains.identity.models.auth_types_model import Permission
 from app.domains.identity.models.user_model import AdminUser
 from app.domains.identity.services.auth_utils import get_client_ip, is_private_ip
 from app.security.manager import (
@@ -47,6 +44,11 @@ from app.security.manager import (
     TokenTypeError,
     decode_token,
 )
+
+from app.domains.identity.models.auth_types_model import Permission
+
+if TYPE_CHECKING:
+    pass
 
 logger = get_logger("app.api.deps")
 
@@ -251,7 +253,9 @@ async def get_current_user(
     require_mfa = user.mfa_enabled
 
     admin_session = await session_service.validate_session(
-        session, jti, require_mfa=require_mfa
+        session,
+        jti,
+        require_mfa=require_mfa,
     )
 
     if not admin_session:
@@ -403,7 +407,7 @@ async def get_optional_user(
         OAuth2PasswordBearer(
             tokenUrl=f"{settings.API_V1_STR}/auth/access-token",
             auto_error=False,  # Don't raise on missing token
-        )
+        ),
     ),
 ) -> AdminUser | None:
     """
@@ -492,7 +496,7 @@ class ResourceOwnershipChecker:
         else:
             # String - try both ID and public_id
             is_owner = str(current_user.id) == str(self.resource_user_id) or str(
-                current_user.public_id
+                current_user.public_id,
             ) == str(self.resource_user_id)
 
         if not is_owner:

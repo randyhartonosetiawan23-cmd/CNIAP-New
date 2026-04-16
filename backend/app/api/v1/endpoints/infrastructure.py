@@ -1,5 +1,5 @@
 """
-Infrastructure Status API - Campus NMS vNext
+Infrastructure Status API - CNIAP Enterprise v2.3.0
 [DOMAIN] Systems Infrastructure
 [LAYER] API Controller
 [STATUS] Standardized (2026-01-25)
@@ -8,15 +8,16 @@ Purpose: Provide unified 'Single Pane of Glass' view of all backend infrastructu
 """
 
 from datetime import UTC, datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
+from app.api.deps import CurrentUserDep
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from structlog import get_logger
 
-from app.api.deps import CurrentUserDep
 from app.core.responses import StandardJSONResponse
 from app.domains.identity.models.auth_types_model import Permission
+
 
 logger = get_logger("api.infrastructure")
 
@@ -227,10 +228,18 @@ async def check_go_engine_status() -> ServiceStatus:
     """Check Go Engine health."""
     import httpx
 
+    from app.core.config import settings
+
     start = datetime.now(UTC)
     try:
+        api_key = (
+            settings.INTERNAL_API_KEY.get_secret_value()
+            if settings.INTERNAL_API_KEY
+            else ""
+        )
+        headers = {"X-API-Key": api_key} if api_key else {}
         async with httpx.AsyncClient(timeout=5.0) as client:
-            resp = await client.get("http://go_engine:8091/health")
+            resp = await client.get("http://go_engine:8091/health", headers=headers)
             resp.raise_for_status()
             data = resp.json()
 
@@ -238,7 +247,9 @@ async def check_go_engine_status() -> ServiceStatus:
 
         return ServiceStatus(
             name="Go Engine",
-            status="healthy" if data.get("status") == "ok" else "degraded",
+            status="healthy"
+            if data.get("status") in ("ok", "running", "healthy")
+            else "degraded",
             latency_ms=round(latency, 2),
             version=data.get("version"),
             details=data,
@@ -257,10 +268,18 @@ async def check_rust_engine_status() -> ServiceStatus:
     """Check Rust Engine health."""
     import httpx
 
+    from app.core.config import settings
+
     start = datetime.now(UTC)
     try:
+        api_key = (
+            settings.INTERNAL_API_KEY.get_secret_value()
+            if settings.INTERNAL_API_KEY
+            else ""
+        )
+        headers = {"X-API-Key": api_key} if api_key else {}
         async with httpx.AsyncClient(timeout=5.0) as client:
-            resp = await client.get("http://rust_engine:8090/health")
+            resp = await client.get("http://rust_engine:8090/health", headers=headers)
             resp.raise_for_status()
             data = resp.json()
 
@@ -268,7 +287,9 @@ async def check_rust_engine_status() -> ServiceStatus:
 
         return ServiceStatus(
             name="Rust Engine",
-            status="healthy" if data.get("status") == "ok" else "degraded",
+            status="healthy"
+            if data.get("status") in ("ok", "running", "healthy")
+            else "degraded",
             latency_ms=round(latency, 2),
             version=data.get("version"),
             details=data,
@@ -366,7 +387,7 @@ async def get_infrastructure_status(
         total_healthy=healthy_count,
         total_services=total,
     )
-    return StandardJSONResponse(content=data)
+    return StandardJSONResponse(content=data.model_dump())
 
 
 @router.get("/redis")
@@ -416,10 +437,10 @@ async def get_redis_info(
                 if k.startswith("db") and isinstance(v, dict)
             ),
             hit_rate_percent=round(hit_rate, 2),
-        )
+        ).model_dump()
     except Exception as e:
         logger.exception("infrastructure.redis.error", error=str(e))
-        return RedisInfo(connected=False)
+        return RedisInfo(connected=False).model_dump()
 
 
 @router.get("/rabbitmq")
@@ -474,10 +495,10 @@ async def get_rabbitmq_info(
             connections=overview.get("object_totals", {}).get("connections", 0),
             channels=overview.get("object_totals", {}).get("channels", 0),
             messages_total=overview.get("queue_totals", {}).get("messages", 0),
-        )
+        ).model_dump()
     except Exception as e:
         logger.exception("infrastructure.rabbitmq.error", error=str(e))
-        return RabbitMQInfo(connected=False)
+        return RabbitMQInfo(connected=False).model_dump()
 
 
 @router.get("/embed/zabbix")

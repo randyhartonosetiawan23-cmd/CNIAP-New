@@ -1,3 +1,4 @@
+# NOTE: strictly no '' for SQLModel compatibility
 """
 Time-Based Access Policy Models.
 
@@ -5,26 +6,21 @@ Defines policies for time-restricted network access.
 E.g., Working hours only, Weekend blocks, etc.
 """
 
-# NOTE: strictly no 'from __future__ import annotations' for SQLModel compatibility
 
 from datetime import UTC, datetime, time
-from enum import Enum
-from typing import TYPE_CHECKING
+from enum import StrEnum
 
 from sqlalchemy import Column, DateTime, Time, text
 from sqlalchemy import String as SaString
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlmodel import Field, SQLModel
 
-if TYPE_CHECKING:
-    pass
-
 
 def utcnow() -> datetime:
     return datetime.now(UTC)
 
 
-class DayOfWeek(str, Enum):
+class DayOfWeek(StrEnum):
     """Days of week for scheduling."""
 
     MONDAY = "monday"
@@ -36,7 +32,7 @@ class DayOfWeek(str, Enum):
     SUNDAY = "sunday"
 
 
-class PolicyAction(str, Enum):
+class PolicyAction(StrEnum):
     """What happens when policy matches."""
 
     ALLOW = "allow"  # Allow access during time window
@@ -153,9 +149,8 @@ class TimeBasedPolicy(SQLModel, table=True):
         if self.start_time <= self.end_time:
             # Normal window (e.g., 09:00 - 17:00)
             return self.start_time <= current_time <= self.end_time
-        else:
-            # Overnight window (e.g., 22:00 - 06:00)
-            return current_time >= self.start_time or current_time <= self.end_time
+        # Overnight window (e.g., 22:00 - 06:00)
+        return current_time >= self.start_time or current_time <= self.end_time
 
 
 class PolicySchedule(SQLModel, table=True):

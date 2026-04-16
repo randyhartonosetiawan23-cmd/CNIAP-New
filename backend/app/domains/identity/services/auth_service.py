@@ -1,24 +1,22 @@
 """
-Enhanced Authentication Service - Campus NMS vNext
+Enhanced Authentication Service - CNIAP Enterprise v2.3.0
 Standard: OWASP ASVS V2.2 (Authentication), V7 (Logging)
 Features: Rate limiting, brute force detection, audit logging, centralized login logic
 """
 
-from __future__ import annotations
 
 import ipaddress
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from fastapi import HTTPException
 from sqlalchemy import and_, func, or_
 from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
 from structlog import get_logger
 
 from app.core.cache import cache
 from app.core.config import settings
+from app.core.exceptions import AuthenticationError, IPAccessDenied, RateLimitExceeded
 from app.domains.identity.models.user_model import AdminUser
 from app.domains.observability.models.audit_model import (
     AuditLog,
@@ -26,6 +24,9 @@ from app.domains.observability.models.audit_model import (
     IPAccessControl,
 )
 from app.security import manager as security
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger("service.auth")
 
@@ -35,24 +36,15 @@ def utcnow() -> datetime:
     return datetime.now(UTC)
 
 
-class RateLimitError(HTTPException):
-    """Raised when rate limit exceeded."""
-
-    def __init__(self, retry_after_seconds: int) -> None:
-        super().__init__(
-            status_code=429,
-            detail=f"Too many failed login attempts. Try again in {retry_after_seconds} seconds.",
-        )
+class RateLimitError(RateLimitExceeded):
+    """Raised when rate limit exceeded (alias for backward compat)."""
 
 
-class IPBlockedError(HTTPException):
-    """Raised when IP is blacklisted."""
+class IPBlockedError(IPAccessDenied):
+    """Raised when IP is blacklisted (alias for backward compat)."""
 
     def __init__(self) -> None:
-        super().__init__(
-            status_code=403,
-            detail="Access denied from this IP address.",
-        )
+        super().__init__()
 
 
 class AuthService:
@@ -72,7 +64,11 @@ class AuthService:
     RATE_LIMIT_WINDOW_MINUTES = 15
 
     async def authenticate_user(
-        self, session: AsyncSession, username: str, password: str, ip_address: str
+        self,
+        session: AsyncSession,
+        username: str,
+        password: str,
+        ip_address: str,
     ) -> AdminUser:
         """
         Main entry point for authentication.
@@ -96,7 +92,7 @@ class AuthService:
             or_(
                 AdminUser.email == username,
                 AdminUser.username == username,
-            )
+            ),
         )
         result = await session.execute(stmt)
         user = result.scalar_one_or_none()
@@ -108,7 +104,10 @@ class AuthService:
         else:
             # Prepare Audit Event (only for non-trusted)
             risk_score, risk_factors = await self.calculate_risk_score(
-                session, username, ip_address, user=user
+                session,
+                username,
+                ip_address,
+                user=user,
             )
 
         # Helper for failure
@@ -124,7 +123,8 @@ class AuthService:
                 risk_score=risk_score,
                 risk_factors=risk_factors,
             )
-            raise HTTPException(status_code=status_code, detail="Invalid credentials")
+            msg = "Invalid credentials"
+            raise AuthenticationError(msg)
 
         if not user:
             # Timing attack mitigation (not perfect but better than instant return)
@@ -176,7 +176,7 @@ class AuthService:
             if not security.verify_password(password, user.hashed_password):
                 # [SECURITY] Register failure and Check for Lockout
                 user.register_login_failure(
-                    max_attempts=self.MAX_FAILED_ATTEMPTS_PER_USER
+                    max_attempts=self.MAX_FAILED_ATTEMPTS_PER_USER,
                 )
                 session.add(user)
                 await session.commit()
@@ -193,7 +193,9 @@ class AuthService:
                         },
                     )
                     logger.warning(
-                        "auth.account_locked", username=username, ip=ip_address
+                        "auth.account_locked",
+                        username=username,
+                        ip=ip_address,
                     )
                     await fail("Account locked due to too many failed attempts.", 403)
 
@@ -206,7 +208,7 @@ class AuthService:
         # Check password rotation logic
         if settings.PASSWORD_ROTATION_ENABLED and user.password_changed_at:
             expiry = user.password_changed_at + timedelta(
-                days=settings.PASSWORD_ROTATION_DAYS
+                days=settings.PASSWORD_ROTATION_DAYS,
             )
             if utcnow() > expiry:
                 await fail("Password expired", 403)
@@ -232,7 +234,9 @@ class AuthService:
             and not user.must_rotate_password
         ):
             logger.warning(
-                "auth.default_password_detected", username=username, user_id=user.id
+                "auth.default_password_detected",
+                username=username,
+                user_id=user.id,
             )
             user.require_password_change = True
             session.add(user)
@@ -356,10 +360,10 @@ class AuthService:
                 select(func.count(AuthAttempt.id)).where(  # type: ignore
                     and_(
                         AuthAttempt.username == username,  # type: ignore
-                        AuthAttempt.success == False,
+                        not AuthAttempt.success,
                         AuthAttempt.attempted_at > threshold_time,
-                    )
-                )
+                    ),
+                ),
             )
             username_fail_count = username_failures.scalar() or 0
 
@@ -369,7 +373,7 @@ class AuthService:
                         threshold_time
                         + timedelta(minutes=self.RATE_LIMIT_WINDOW_MINUTES)
                         - utcnow()
-                    ).total_seconds()
+                    ).total_seconds(),
                 )
                 logger.warning(
                     "auth.rate_limit.username_exceeded",
@@ -383,10 +387,10 @@ class AuthService:
             select(func.count(AuthAttempt.id)).where(  # type: ignore
                 and_(
                     AuthAttempt.ip_address == ip_address,
-                    AuthAttempt.success == False,
+                    not AuthAttempt.success,
                     AuthAttempt.attempted_at > threshold_time,
-                )
-            )
+                ),
+            ),
         )
         ip_fail_count = ip_failures.scalar() or 0
 
@@ -396,7 +400,7 @@ class AuthService:
                     threshold_time
                     + timedelta(minutes=self.RATE_LIMIT_WINDOW_MINUTES)
                     - utcnow()
-                ).total_seconds()
+                ).total_seconds(),
             )
             logger.warning(
                 "auth.rate_limit.ip_exceeded",
@@ -427,7 +431,7 @@ class AuthService:
         # 1. Check if definitely blocked
         if await cache.get(f"ip_blocked:{ip_address}"):
             logger.warning("auth.ip_blocked.cache_hit", ip=ip_address)
-            raise IPBlockedError()
+            raise IPBlockedError
 
         # 2. Check if definitely allowed (for simple whitelist updates, this might need more granular keys if roles change frequently)
         # logic: if allowed in cache, skip db. But user_role matters.
@@ -441,7 +445,7 @@ class AuthService:
             and_(
                 IPAccessControl.rule_type == "blacklist",
                 IPAccessControl.is_active,  # type: ignore[arg-type]
-            )
+            ),
         )
 
         result = await session.execute(blacklist_stmt)
@@ -457,14 +461,14 @@ class AuthService:
                 )
                 # Cache this block
                 await cache.set(f"ip_blocked:{ip_address}", True, ttl=300)
-                raise IPBlockedError()
+                raise IPBlockedError
 
         # Check whitelist (if configured)
         whitelist_stmt = select(IPAccessControl).where(
             and_(
                 IPAccessControl.rule_type == "whitelist",
                 IPAccessControl.is_active,  # type: ignore[arg-type]
-            )
+            ),
         )
 
         if user_role:
@@ -473,7 +477,7 @@ class AuthService:
                 or_(
                     IPAccessControl.applies_to_role == user_role,  # type: ignore
                     IPAccessControl.applies_to_role.is_(None),  # type: ignore
-                )
+                ),
             )
 
         result = await session.execute(whitelist_stmt)
@@ -494,7 +498,7 @@ class AuthService:
                 )
                 # Cache negative result (blocked)
                 await cache.set(f"ip_blocked:{ip_address}", True, ttl=300)
-                raise IPBlockedError()
+                raise IPBlockedError
 
         # Cache positive result (allowed)
         # We only cache if we successfully passed all checks
@@ -602,8 +606,8 @@ class AuthService:
                     and_(
                         AuthAttempt.user_id == user.id,
                         AuthAttempt.ip_address == ip_address,
-                        AuthAttempt.success,  # type: ignore
-                    )
+                        AuthAttempt.success,
+                    ),
                 )
                 .limit(1)
             )
@@ -621,9 +625,9 @@ class AuthService:
         stmt = select(func.count(AuthAttempt.id)).where(  # type: ignore[arg-type]
             and_(
                 AuthAttempt.ip_address == ip_address,
-                AuthAttempt.success == False,
+                not AuthAttempt.success,
                 AuthAttempt.attempted_at > threshold_time,
-            )
+            ),
         )
 
         result = await session.execute(stmt)
@@ -640,7 +644,7 @@ class AuthService:
             and_(
                 AuthAttempt.ip_address == ip_address,
                 AuthAttempt.attempted_at > velocity_threshold,
-            )
+            ),
         )
 
         result = await session.execute(stmt)

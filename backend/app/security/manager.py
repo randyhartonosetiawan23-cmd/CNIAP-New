@@ -14,7 +14,7 @@ from structlog import get_logger
 from app.core.config import settings
 
 """
-Security Module - Campus NMS vNext
+Security Module - CNIAP Enterprise v2.3.0
 Standard: OWASP ASVS Level 2, NIST 800-63B
 Refactored for Ruff Compliance (ANN101, F821, S105) & Strict Typing
 """
@@ -48,7 +48,7 @@ password_hash = PasswordHash(
             memory_cost=19456,  # 19MB - OWASP ASVS Level 2 (was: 16384)
             parallelism=2,  # Reduced thread overhead (was: 1)
         ),
-    )
+    ),
 )
 
 
@@ -78,12 +78,25 @@ def get_radius_nt_hash(password: str) -> str:
     Returns Hex String compatible with 'NT-Password' attribute.
 
     NT-Hash = MD4(UTF-16LE encoded password)
+
+    Note: MD4 is disabled in OpenSSL 3.x by default. This function
+    implements a fallback to pure Python MD4 implementation
+    when hashlib.md4 is unavailable.
     """
     # Encode password as UTF-16LE (Little Endian) as per NT-Hash specification
     password_utf16le = password.encode("utf-16-le")
-    # MD4 hash and return uppercase hex string
-    md4_hash = hashlib.new("md4", password_utf16le, usedforsecurity=False)
-    return md4_hash.hexdigest().upper()  # FreeRADIUS expects uppercase hex
+
+    try:
+        # Try to use hashlib's MD4 (faster, native implementation)
+        md4_hash = hashlib.new("md4", password_utf16le, usedforsecurity=False)
+        return md4_hash.hexdigest().upper()
+    except (ValueError, AttributeError):
+        # Fallback to pure Python MD4 for OpenSSL 3.x compatibility
+        # MD4 is considered legacy but still required for RADIUS MSCHAPv2
+        from app.security._md4_compat import md4
+
+        md4_hash = md4(password_utf16le)
+        return md4_hash.hexdigest().upper()
 
 
 def password_hash_needs_upgrade(hashed_password: str) -> bool:
@@ -161,7 +174,7 @@ def _create_token(
 ) -> str:
     """Internal factory pembuatan token standar OWASP."""
     if not subject:
-        raise TokenGenerationError()
+        raise TokenGenerationError
 
     now = datetime.now(UTC)
     expire = now + expires_delta
@@ -193,7 +206,7 @@ def _create_token(
         )
     except Exception as e:
         logger.critical("security.jwt_encode_failed", error=str(e))
-        raise TokenGenerationError() from e
+        raise TokenGenerationError from e
 
     return encoded_jwt
 
@@ -247,12 +260,12 @@ def decode_token(token: str, verify_type: TokenType | None = None) -> dict[str, 
     try:
         payload = jwt.decode(token, _get_secret_key(), **decode_kwargs)
     except ExpiredSignatureError as exc:
-        raise TokenExpiredError() from exc
+        raise TokenExpiredError from exc
     except InvalidTokenError as exc:
-        raise TokenInvalidError() from exc
+        raise TokenInvalidError from exc
     except Exception as exc:
         logger.warning("security.jwt_decode_unknown_error", error=str(exc))
-        raise TokenUnknownError() from exc
+        raise TokenUnknownError from exc
 
     # [ZERO TRUST] Validasi Tipe Token Eksplisit
     if verify_type and payload.get("type") != verify_type:

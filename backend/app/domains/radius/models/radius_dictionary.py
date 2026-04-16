@@ -1,10 +1,10 @@
-from datetime import datetime
+from typing import TYPE_CHECKING
 
+from datetime import datetime
 from sqlalchemy import Column, DateTime, UniqueConstraint, text
 from sqlmodel import Field, SQLModel
 
 from app.domains.radius.models.radius_models import utcnow
-
 
 class RadiusDictionaryAttribute(SQLModel, table=True):
     """
@@ -40,7 +40,8 @@ class RadiusDictionaryAttribute(SQLModel, table=True):
         description="Data type: string, integer, ipaddr, etc.",
     )
     has_values: bool = Field(
-        default=False, description="If True, check radius_dictionary_values table"
+        default=False,
+        description="If True, check radius_dictionary_values table",
     )
 
     # UI Helpers
@@ -52,7 +53,9 @@ class RadiusDictionaryAttribute(SQLModel, table=True):
     created_at: datetime = Field(
         default_factory=utcnow,
         sa_column=Column(
-            DateTime(timezone=True), server_default=text("now()"), nullable=False
+            DateTime(timezone=True),
+            server_default=text("now()"),
+            nullable=False,
         ),
     )
 
@@ -70,14 +73,19 @@ class RadiusDictionaryValue(SQLModel, table=True):
 
     id: int | None = Field(default=None, primary_key=True)
     attribute_id: int = Field(
-        foreign_key="radius_dictionary_attributes.id", nullable=False
+        foreign_key="radius_dictionary_attributes.id",
+        nullable=False,
     )
 
     value_name: str = Field(
-        max_length=64, nullable=False, description="Name (e.g. Framed-User)"
+        max_length=64,
+        nullable=False,
+        description="Name (e.g. Framed-User)",
     )
     value_data: str = Field(
-        max_length=64, nullable=False, description="Create value (e.g. 2)"
+        max_length=64,
+        nullable=False,
+        description="Create value (e.g. 2)",
     )
 
     description: str | None = Field(default=None, max_length=200)

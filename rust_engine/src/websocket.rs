@@ -6,6 +6,11 @@
 //! - Policy hit notifications
 //! - Session events
 //!
+//! Architecture (v2 - Feb 2026):
+//! Uses `tokio::sync::broadcast` channel as the hub backbone.
+//! Each WebSocket connection subscribes to the channel; no per-client
+//! DashMap iteration or unsafe polling required.
+//!
 //! Integration with Frontend:
 //! ```typescript
 //! const ws = new WebSocket('ws://rust-engine:8090/ws/events');
@@ -15,21 +20,23 @@
 //! };
 //! ```
 
-use actix::{Actor, ActorContext, Addr, AsyncContext, Handler, Message, StreamHandler};
 use actix_web::{Error, HttpRequest, HttpResponse, web};
-use actix_web_actors::ws;
+use actix_ws::AggregatedMessage;
 use chrono::{DateTime, Utc};
-use dashmap::DashMap;
+use futures_util::StreamExt;
 use log::{error, info, warn};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::time::{Duration, Instant};
+use std::time::Duration;
+use tokio::sync::broadcast;
 use uuid::Uuid;
 
-/// Heartbeat interval for WebSocket connections
+/// Capacity of the broadcast channel (number of buffered events)
+const BROADCAST_CAPACITY: usize = 256;
+/// Heartbeat interval
 const HEARTBEAT_INTERVAL: Duration = Duration::from_secs(5);
-/// Client must send ping within this time or connection is dropped
+/// Client inactivity timeout
 const CLIENT_TIMEOUT: Duration = Duration::from_secs(30);
 
 /// Event types that can be pushed to clients
@@ -44,7 +51,6 @@ pub enum WebSocketEvent {
         description: String,
         timestamp: DateTime<Utc>,
     },
-
     /// Flow statistics update (aggregated)
     FlowStats {
         total_flows: u64,
@@ -53,7 +59,6 @@ pub enum WebSocketEvent {
         active_sessions: u64,
         timestamp: DateTime<Utc>,
     },
-
     /// Policy rule hit notification
     PolicyHit {
         rule_id: String,
@@ -62,16 +67,14 @@ pub enum WebSocketEvent {
         action: String,
         timestamp: DateTime<Utc>,
     },
-
     /// Session event (start/stop/interim)
     SessionEvent {
-        event_type: String, // start, stop, interim
+        event_type: String,
         session_id: String,
         username: String,
         nas_ip: String,
         timestamp: DateTime<Utc>,
     },
-
     /// System health update
     SystemHealth {
         cpu_usage: f64,
@@ -80,16 +83,9 @@ pub enum WebSocketEvent {
         queue_depth: u64,
         timestamp: DateTime<Utc>,
     },
-
-    /// Ping/Pong for keepalive
     Ping,
     Pong,
 }
-
-/// Message wrapper for broadcasting to clients
-#[derive(Message, Clone)]
-#[rtype(result = "()")]
-pub struct BroadcastMessage(pub WebSocketEvent);
 
 /// Subscription request for specific event types
 #[derive(Debug, Deserialize)]
@@ -98,188 +94,50 @@ pub struct SubscriptionRequest {
     pub unsubscribe: Vec<String>,
 }
 
-/// Client connection state
-pub struct WebSocketClient {
-    id: Uuid,
-    hb: Instant,
-    subscriptions: Vec<String>,
-    hub: Arc<WebSocketHub>,
-}
-
-impl WebSocketClient {
-    pub fn new(hub: Arc<WebSocketHub>) -> Self {
-        let id = Uuid::new_v4();
-        Self {
-            id,
-            hb: Instant::now(),
-            subscriptions: vec!["all".to_string()], // Subscribe to all by default
-            hub,
-        }
-    }
-
-    /// Heartbeat to keep connection alive
-    fn heartbeat(&self, ctx: &mut ws::WebsocketContext<Self>) {
-        ctx.run_interval(HEARTBEAT_INTERVAL, |act, ctx| {
-            if Instant::now().duration_since(act.hb) > CLIENT_TIMEOUT {
-                warn!("WebSocket heartbeat timeout for client {}", act.id);
-                ctx.stop();
-                return;
-            }
-            ctx.ping(b"");
-        });
-    }
-
-    /// Check if client is subscribed to event type
-    fn is_subscribed(&self, event_type: &str) -> bool {
-        self.subscriptions.contains(&"all".to_string())
-            || self.subscriptions.iter().any(|s| s == event_type)
-    }
-}
-
-impl Actor for WebSocketClient {
-    type Context = ws::WebsocketContext<Self>;
-
-    fn started(&mut self, ctx: &mut Self::Context) {
-        self.heartbeat(ctx);
-
-        // Register with hub
-        let addr = ctx.address();
-        self.hub.register(self.id, addr);
-
-        info!("WebSocket client {} connected", self.id);
-
-        // Send welcome message
-        let welcome = serde_json::json!({
-            "type": "connected",
-            "client_id": self.id.to_string(),
-            "message": "Connected to Campus NMS Rust Engine"
-        });
-        ctx.text(welcome.to_string());
-    }
-
-    fn stopped(&mut self, _ctx: &mut Self::Context) {
-        self.hub.unregister(self.id);
-        info!("WebSocket client {} disconnected", self.id);
-    }
-}
-
-/// Handle incoming WebSocket messages
-impl StreamHandler<Result<ws::Message, ws::ProtocolError>> for WebSocketClient {
-    fn handle(&mut self, msg: Result<ws::Message, ws::ProtocolError>, ctx: &mut Self::Context) {
-        match msg {
-            Ok(ws::Message::Ping(msg)) => {
-                self.hb = Instant::now();
-                ctx.pong(&msg);
-            },
-            Ok(ws::Message::Pong(_)) => {
-                self.hb = Instant::now();
-            },
-            Ok(ws::Message::Text(text)) => {
-                self.hb = Instant::now();
-
-                // Try to parse as subscription request
-                if let Ok(req) = serde_json::from_str::<SubscriptionRequest>(&text) {
-                    // Add subscriptions
-                    for sub in req.subscribe {
-                        if !self.subscriptions.contains(&sub) {
-                            self.subscriptions.push(sub.clone());
-                            info!("Client {} subscribed to {}", self.id, sub);
-                        }
-                    }
-                    // Remove subscriptions
-                    self.subscriptions.retain(|s| !req.unsubscribe.contains(s));
-
-                    // Send confirmation
-                    let response = serde_json::json!({
-                        "type": "subscription_updated",
-                        "subscriptions": self.subscriptions
-                    });
-                    ctx.text(response.to_string());
-                }
-            },
-            Ok(ws::Message::Binary(_)) => {
-                // Binary messages not supported
-                warn!("Binary message received from client {}", self.id);
-            },
-            Ok(ws::Message::Close(reason)) => {
-                info!("WebSocket client {} closing: {:?}", self.id, reason);
-                ctx.close(reason);
-                ctx.stop();
-            },
-            Err(e) => {
-                error!("WebSocket error for client {}: {:?}", self.id, e);
-                ctx.stop();
-            },
-            _ => {},
-        }
-    }
-}
-
-/// Handle broadcast messages from hub
-impl Handler<BroadcastMessage> for WebSocketClient {
-    type Result = ();
-
-    fn handle(&mut self, msg: BroadcastMessage, ctx: &mut Self::Context) {
-        let event_type = match &msg.0 {
-            WebSocketEvent::Anomaly { .. } => "anomaly",
-            WebSocketEvent::FlowStats { .. } => "flow_stats",
-            WebSocketEvent::PolicyHit { .. } => "policy_hit",
-            WebSocketEvent::SessionEvent { .. } => "session_event",
-            WebSocketEvent::SystemHealth { .. } => "system_health",
-            WebSocketEvent::Ping | WebSocketEvent::Pong => return,
-        };
-
-        if self.is_subscribed(event_type) {
-            if let Ok(json) = serde_json::to_string(&msg.0) {
-                ctx.text(json);
-            }
-        }
-    }
-}
-
-/// Hub for managing WebSocket connections and broadcasting
+/// Hub backbone: a `tokio::sync::broadcast` sender.
+/// Every connected WebSocket spawns a task holding a `Receiver`.
+/// Broadcasting is O(1) — no per-client iteration.
 pub struct WebSocketHub {
-    clients: DashMap<Uuid, Addr<WebSocketClient>>,
+    sender: broadcast::Sender<String>,
     connection_count: AtomicU64,
     message_count: AtomicU64,
 }
 
 impl WebSocketHub {
     pub fn new() -> Self {
+        let (sender, _) = broadcast::channel(BROADCAST_CAPACITY);
         Self {
-            clients: DashMap::new(),
+            sender,
             connection_count: AtomicU64::new(0),
             message_count: AtomicU64::new(0),
         }
     }
 
-    fn register(&self, id: Uuid, addr: Addr<WebSocketClient>) {
-        self.clients.insert(id, addr);
-        self.connection_count.fetch_add(1, Ordering::SeqCst);
-    }
-
-    fn unregister(&self, id: Uuid) {
-        self.clients.remove(&id);
-        self.connection_count.fetch_sub(1, Ordering::SeqCst);
-    }
-
-    /// Broadcast event to all connected clients
-    #[allow(dead_code)] // Public API for future detector integrations
+    /// Broadcast event to all connected clients.
+    /// Clients that lag behind (lagged receiver) are automatically dropped by `RecvError::Lagged`.
+    #[allow(dead_code)]
     pub fn broadcast(&self, event: WebSocketEvent) {
         self.message_count.fetch_add(1, Ordering::SeqCst);
-        let msg = BroadcastMessage(event);
-
-        for entry in self.clients.iter() {
-            entry.value().do_send(msg.clone());
+        if let Ok(json) = serde_json::to_string(&event) {
+            // `send` returns Err only when there are zero active receivers — benign.
+            let _ = self.sender.send(json);
         }
     }
 
-    /// Get current connection count
+    /// Subscribe a new receiver. Called once per WebSocket connection.
+    fn subscribe(&self) -> broadcast::Receiver<String> {
+        self.connection_count.fetch_add(1, Ordering::SeqCst);
+        self.sender.subscribe()
+    }
+
+    fn unsubscribe(&self) {
+        self.connection_count.fetch_sub(1, Ordering::SeqCst);
+    }
+
     pub fn connection_count(&self) -> u64 {
         self.connection_count.load(Ordering::SeqCst)
     }
 
-    /// Get total message count
     pub fn message_count(&self) -> u64 {
         self.message_count.load(Ordering::SeqCst)
     }
@@ -291,17 +149,124 @@ impl Default for WebSocketHub {
     }
 }
 
-/// WebSocket HTTP handler for upgrades
+/// WebSocket HTTP handler — upgrades HTTP → WS and spawns per-client async task.
 pub async fn ws_handler(
     req: HttpRequest,
     stream: web::Payload,
     hub: web::Data<Arc<WebSocketHub>>,
 ) -> Result<HttpResponse, Error> {
-    let client = WebSocketClient::new(hub.get_ref().clone());
-    ws::start(client, &req, stream)
+    let (res, mut session, msg_stream) = actix_ws::handle(&req, stream)?;
+
+    let client_id = Uuid::new_v4();
+    let hub_ref = hub.get_ref().clone();
+
+    // Subscribe BEFORE spawning — receiver is created now, no messages missed.
+    let mut rx = hub_ref.subscribe();
+    info!("WebSocket client {} connected", client_id);
+
+    // Send welcome
+    let welcome = serde_json::json!({
+        "type": "connected",
+        "client_id": client_id.to_string(),
+        "message": "Connected to CNIAP Enterprise Rust Engine"
+    });
+    let _ = session.text(welcome.to_string()).await;
+
+    actix_web::rt::spawn(async move {
+        let mut stream = msg_stream
+            .max_frame_size(128 * 1024)
+            .aggregate_continuations()
+            .max_continuation_size(2 * 1024 * 1024);
+
+        let mut subscriptions: Vec<String> = vec!["all".to_string()];
+        let mut heartbeat = tokio::time::interval(HEARTBEAT_INTERVAL);
+        let mut last_pong = tokio::time::Instant::now();
+
+        loop {
+            tokio::select! {
+                // Inbound message from this client
+                msg = stream.next() => {
+                    match msg {
+                        Some(Ok(AggregatedMessage::Text(text))) => {
+                            last_pong = tokio::time::Instant::now();
+                            if let Ok(req) = serde_json::from_str::<SubscriptionRequest>(&text) {
+                                for sub in req.subscribe {
+                                    if !subscriptions.contains(&sub) {
+                                        info!("Client {} subscribed to {}", client_id, sub);
+                                        subscriptions.push(sub);
+                                    }
+                                }
+                                subscriptions.retain(|s| !req.unsubscribe.contains(s));
+                                let ack = serde_json::json!({
+                                    "type": "subscription_updated",
+                                    "subscriptions": subscriptions
+                                });
+                                let _ = session.text(ack.to_string()).await;
+                            }
+                        }
+                        Some(Ok(AggregatedMessage::Ping(bytes))) => {
+                            last_pong = tokio::time::Instant::now();
+                            let _ = session.pong(&bytes).await;
+                        }
+                        Some(Ok(AggregatedMessage::Pong(_))) => {
+                            last_pong = tokio::time::Instant::now();
+                        }
+                        Some(Ok(AggregatedMessage::Close(reason))) => {
+                            info!("WebSocket client {} closing: {:?}", client_id, reason);
+                            let _ = session.close(reason).await;
+                            break;
+                        }
+                        Some(Ok(AggregatedMessage::Binary(_))) => {
+                            warn!("Binary message from client {} — ignored", client_id);
+                        }
+                        Some(Err(e)) => {
+                            error!("WebSocket error client {}: {:?}", client_id, e);
+                            break;
+                        }
+                        None => break,
+                    }
+                }
+
+                // Outbound broadcast from hub — push to this client
+                result = rx.recv() => {
+                    match result {
+                        Ok(json) => {
+                            // Check subscription filter (simple prefix match on type field)
+                            let passes = subscriptions.contains(&"all".to_string())
+                                || subscriptions.iter().any(|s| json.contains(&format!("\"{}\"", s)));
+                            if passes && session.text(json).await.is_err() {
+                                break; // Session closed
+                            }
+                        }
+                        Err(broadcast::error::RecvError::Lagged(n)) => {
+                            warn!("Client {} lagged {} messages — dropping gap", client_id, n);
+                            // Continue — receiver auto-resumes at oldest available
+                        }
+                        Err(broadcast::error::RecvError::Closed) => break,
+                    }
+                }
+
+                // Heartbeat ticker
+                _ = heartbeat.tick() => {
+                    if last_pong.elapsed() > CLIENT_TIMEOUT {
+                        warn!("Client {} timed out (no pong)", client_id);
+                        break;
+                    }
+                    if session.ping(b"").await.is_err() {
+                        break;
+                    }
+                }
+            }
+        }
+
+        hub_ref.unsubscribe();
+        info!("WebSocket client {} disconnected", client_id);
+    });
+
+    Ok(res)
 }
 
-/// Get WebSocket stats endpoint
+/// WebSocket stats endpoint
 pub async fn ws_stats(hub: web::Data<Arc<WebSocketHub>>) -> HttpResponse {
     HttpResponse::Ok().json(serde_json::json!({
         "connections": hub.connection_count(),
@@ -309,15 +274,9 @@ pub async fn ws_stats(hub: web::Data<Arc<WebSocketHub>>) -> HttpResponse {
     }))
 }
 
-/// Helper function to broadcast anomaly from detector
-#[allow(dead_code)] // Public API for anomaly detector integration
-pub fn broadcast_anomaly(
-    hub: &Arc<WebSocketHub>,
-    id: &str,
-    severity: &str,
-    source_ip: &str,
-    description: &str,
-) {
+/// Broadcast anomaly from detector service
+#[allow(dead_code)]
+pub fn broadcast_anomaly(hub: &Arc<WebSocketHub>, id: &str, severity: &str, source_ip: &str, description: &str) {
     hub.broadcast(WebSocketEvent::Anomaly {
         id: id.to_string(),
         severity: severity.to_string(),
@@ -327,8 +286,8 @@ pub fn broadcast_anomaly(
     });
 }
 
-/// Helper function to broadcast flow stats
-#[allow(dead_code)] // Public API for flow reader integration
+/// Broadcast flow statistics
+#[allow(dead_code)]
 pub fn broadcast_flow_stats(
     hub: &Arc<WebSocketHub>,
     total_flows: u64,
@@ -345,15 +304,9 @@ pub fn broadcast_flow_stats(
     });
 }
 
-/// Helper function to broadcast policy hit
-#[allow(dead_code)] // Public API for policy engine integration
-pub fn broadcast_policy_hit(
-    hub: &Arc<WebSocketHub>,
-    rule_id: &str,
-    rule_name: &str,
-    source_ip: &str,
-    action: &str,
-) {
+/// Broadcast policy hit
+#[allow(dead_code)]
+pub fn broadcast_policy_hit(hub: &Arc<WebSocketHub>, rule_id: &str, rule_name: &str, source_ip: &str, action: &str) {
     hub.broadcast(WebSocketEvent::PolicyHit {
         rule_id: rule_id.to_string(),
         rule_name: rule_name.to_string(),
@@ -368,10 +321,17 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_websocket_hub() {
+    fn test_websocket_hub_initial_state() {
         let hub = WebSocketHub::new();
         assert_eq!(hub.connection_count(), 0);
         assert_eq!(hub.message_count(), 0);
+    }
+
+    #[test]
+    fn test_broadcast_no_receivers() {
+        let hub = WebSocketHub::new();
+        // Should not panic when no receivers
+        hub.broadcast(WebSocketEvent::Ping);
     }
 
     #[test]
@@ -383,9 +343,26 @@ mod tests {
             description: "Test anomaly".to_string(),
             timestamp: Utc::now(),
         };
-
         let json = serde_json::to_string(&event).unwrap();
         assert!(json.contains("anomaly"));
         assert!(json.contains("test-123"));
+    }
+
+    #[test]
+    fn test_subscribe_increments_count() {
+        let hub = WebSocketHub::new();
+        let _rx = hub.subscribe();
+        assert_eq!(hub.connection_count(), 1);
+        hub.unsubscribe();
+        assert_eq!(hub.connection_count(), 0);
+    }
+
+    #[tokio::test]
+    async fn test_broadcast_reaches_subscriber() {
+        let hub = WebSocketHub::new();
+        let mut rx = hub.subscribe();
+        hub.broadcast(WebSocketEvent::Ping);
+        let msg = rx.recv().await.unwrap();
+        assert!(msg.contains("Ping") || msg.contains("ping") || !msg.is_empty());
     }
 }

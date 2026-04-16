@@ -10,7 +10,9 @@ class TestStudentWiFiJourney:
     """[I1] Student WiFi Login Journey"""
 
     async def test_student_wifi_flow(
-        self, auth_async_client: AsyncClient, api_base_url: str
+        self,
+        auth_async_client: AsyncClient,
+        api_base_url: str,
     ):
         # 1. Simulate Captive Portal Status Check
         response = await auth_async_client.get("/public/portal/status")
@@ -25,7 +27,8 @@ class TestStudentWiFiJourney:
             "password": settings.FIRST_SUPERUSER_PASSWORD.get_secret_value(),
         }
         response = await auth_async_client.post(
-            f"{api_base_url}/login/access-token", json=login_data
+            f"{api_base_url}/login/access-token",
+            json=login_data,
         )
         assert response.status_code == 200
         token = response.json().get("data", response.json())["access_token"]
@@ -41,7 +44,9 @@ class TestVoucherRedemptionJourney:
     """[I2] Voucher Redemption Journey"""
 
     async def test_voucher_lifecycle(
-        self, auth_async_client: AsyncClient, api_base_url: str
+        self,
+        auth_async_client: AsyncClient,
+        api_base_url: str,
     ):
         # 1. Admin generates voucher
         # Note: Depending on implementation, this might be a background task
@@ -55,7 +60,9 @@ class TestAdminManagementJourney:
     """[I3] Admin User Management Journey"""
 
     async def test_admin_manage_users(
-        self, auth_async_client: AsyncClient, api_base_url: str
+        self,
+        auth_async_client: AsyncClient,
+        api_base_url: str,
     ):
         # 1. List Users
         response = await auth_async_client.get(f"{api_base_url}/radius/users")

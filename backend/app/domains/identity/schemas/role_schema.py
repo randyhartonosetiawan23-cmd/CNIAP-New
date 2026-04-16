@@ -1,9 +1,7 @@
-from __future__ import annotations
-
-from collections.abc import Iterable
 from datetime import datetime
-from typing import Any
 from uuid import UUID
+
+from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel, ConfigDict, Field, computed_field, field_validator
 
@@ -12,6 +10,11 @@ from app.domains.identity.models.auth_types_model import (
     Permission,
     parse_permission_codes,
 )
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
+    
+    pass
 
 # ======================================================================
 # HELPER INTERNAL
@@ -181,7 +184,8 @@ class RolePublic(RoleBase):
     slug: str
 
     is_system_role: bool = Field(
-        description="Jika True, role ini bawaan sistem dan tidak bisa dihapus."
+        validation_alias="is_system",
+        description="Jika True, role ini bawaan sistem dan tidak bisa dihapus.",
     )
     is_active: bool
 
@@ -227,5 +231,6 @@ class RoleListItem(RolePublic):
 
     # Field ini diisi manual di service/repository layer via count query
     user_count: int = Field(
-        default=0, description="Jumlah user yang memiliki role ini."
+        default=0,
+        description="Jumlah user yang memiliki role ini.",
     )

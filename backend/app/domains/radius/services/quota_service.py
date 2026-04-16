@@ -1,9 +1,8 @@
-from __future__ import annotations
 
 from datetime import UTC, datetime
+from typing import TYPE_CHECKING
 
 from sqlalchemy import func
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
 from structlog import get_logger
 
@@ -14,6 +13,9 @@ from app.domains.radius.models import RadAcct
 from app.domains.radius.services.radius_coa_service import radius_coa_service
 from app.domains.radius.services.radius_service import radius_service
 
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
+
 logger = get_logger("service.quota")
 
 
@@ -23,7 +25,9 @@ class QuotaService:
     """
 
     async def get_usage_metrics(
-        self, session: AsyncSession, username: str
+        self,
+        session: AsyncSession,
+        username: str,
     ) -> dict[str, int]:
         """
         Calculate usage metrics for a user:
@@ -118,7 +122,9 @@ class QuotaService:
 
             # 4. Evaluate Policy (Accounting Scope)
             decision = await policy_service.evaluate_context(
-                session, PolicyScope.ACCOUNTING, context
+                session,
+                PolicyScope.ACCOUNTING,
+                context,
             )
 
             # 5. Execute Actions
@@ -134,7 +140,10 @@ class QuotaService:
         return {"checked": checked_count, "actions_triggered": actions_taken}
 
     async def _execute_actions(
-        self, session: AsyncSession, username: str, actions: list[dict]
+        self,
+        session: AsyncSession,
+        username: str,
+        actions: list[dict],
     ) -> None:
         """
         Execute actions returned by Policy Engine.

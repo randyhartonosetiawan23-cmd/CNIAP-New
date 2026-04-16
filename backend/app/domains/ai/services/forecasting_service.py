@@ -35,21 +35,23 @@ class ForecastingService:
 
             # Current week active users
             stmt_current = select(func.count(func.distinct(RadAcct.username))).where(
-                RadAcct.acctstarttime >= last_week
+                RadAcct.acctstarttime >= last_week,
             )
             result = await session.execute(stmt_current)
             current_users = result.scalar() or 0
 
             # Previous week for trend
             stmt_prev = select(func.count(func.distinct(RadAcct.username))).where(
-                RadAcct.acctstarttime >= prev_week, RadAcct.acctstarttime < last_week
+                RadAcct.acctstarttime >= prev_week,
+                RadAcct.acctstarttime < last_week,
             )
             result = await session.execute(stmt_prev)
             prev_users = result.scalar() or 0
 
             # Peak users (max concurrent from recent sessions)
             stmt_peak = select(func.count(RadAcct.radacctid)).where(
-                RadAcct.acctstarttime >= last_week, RadAcct.acctstoptime.is_(None)
+                RadAcct.acctstarttime >= last_week,
+                RadAcct.acctstoptime.is_(None),
             )
             result = await session.execute(stmt_peak)
             peak_users = result.scalar() or current_users
@@ -82,11 +84,11 @@ class ForecastingService:
 
     async def _get_incident_forecast(self, session: Any) -> ForecastMetric:
         """Get real incident trend from Zabbix problems or internal alerts."""
-        from app.domains.observability.services.zabbix_client import zabbix_client
+        from app.domains.observability.services.zabbix_service import zabbix_client
 
         try:
             # Get problems from Zabbix if available
-            problems = await zabbix_client.get_problems(min_severity=2)
+            problems = await zabbix_client.get_problems(severity_min=2)
             current_count = len(problems) if problems else 0
 
             # For trend, we'd need historical data - use simple estimate
@@ -115,7 +117,7 @@ class ForecastingService:
 
     async def _get_storage_forecast(self, session: Any) -> ForecastMetric:
         """Get storage metrics from Zabbix or system stats."""
-        from app.domains.observability.services.zabbix_client import zabbix_client
+        from app.domains.observability.services.zabbix_service import zabbix_client
 
         try:
             # Try to get storage metrics from Zabbix
@@ -129,7 +131,8 @@ class ForecastingService:
                     host_id = host.get("hostid")
                     if host_id:
                         items = await zabbix_client.get_items(
-                            host_id, key_pattern="vfs.fs.size"
+                            host_id,
+                            key_pattern="vfs.fs.size",
                         )
                         for item in items:
                             if "total" in item.get("key_", ""):
@@ -173,18 +176,18 @@ class ForecastingService:
             )
 
     async def get_growth_forecast(self) -> list[ForecastMetric]:
-        from app.db.session import async_session_maker
+        from app.db.session import AsyncSessionLocal
         from app.domains.analytics.services.analytics_service import analytics_service
 
         metrics = []
 
         # 1. Bandwidth Forecast (Real ML)
         try:
-            async with async_session_maker() as session:
+            async with AsyncSessionLocal() as session:
                 forecast_data = await analytics_service.get_capacity_forecast(session)
 
             if "error" not in forecast_data and forecast_data.get(
-                "forecast_next_30_days"
+                "forecast_next_30_days",
             ):
                 predictions = forecast_data["forecast_next_30_days"]
                 # Convert first/last predictions to Gbps for the metric
@@ -211,7 +214,7 @@ class ForecastingService:
                         average_value=round(current_gbps, 3),
                         trend_percentage=round(trend, 1),
                         is_growth=trend > 0,
-                    )
+                    ),
                 )
             else:
                 # Fallback if no ML data
@@ -222,7 +225,7 @@ class ForecastingService:
                         predicted_value=0,
                         trend_percentage=0,
                         is_growth=False,
-                    )
+                    ),
                 )
 
         except Exception:
@@ -234,11 +237,11 @@ class ForecastingService:
                     predicted_value=0,
                     trend_percentage=0,
                     is_growth=False,
-                )
+                ),
             )
 
         # 2. Active Users - REAL data from RADIUS sessions
-        async with async_session_maker() as session:
+        async with AsyncSessionLocal() as session:
             active_users_metric = await self._get_active_users_forecast(session)
             metrics.append(active_users_metric)
 

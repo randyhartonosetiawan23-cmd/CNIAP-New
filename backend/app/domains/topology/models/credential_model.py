@@ -1,11 +1,12 @@
 # ruff: noqa: I001
-from datetime import datetime
 
 from sqlalchemy import Column, DateTime, func
 from sqlmodel import Field, SQLModel
 
 from app.core.datetime_utils import utcnow
 from app.security.encryption import EncryptedString
+from datetime import datetime
+from typing import TYPE_CHECKING
 
 
 # Models etc.
@@ -25,7 +26,9 @@ class DeviceCredential(SQLModel, table=True):
 
     # Protocol Type
     protocol: str = Field(
-        default="ssh", index=True, description="ssh, snmp_v2, snmp_v3, telnet, api"
+        default="ssh",
+        index=True,
+        description="ssh, snmp_v2, snmp_v3, telnet, api",
     )
 
     # Authentication (Encrypted in DB ideally, simplified here for SQLModel)
@@ -48,21 +51,25 @@ class DeviceCredential(SQLModel, table=True):
     # SNMP Specifics
     community: str | None = Field(default=None, max_length=100)
     security_level: str | None = Field(
-        default="authPriv", description="noAuthNoPriv, authNoPriv, authPriv"
+        default="authPriv",
+        description="noAuthNoPriv, authNoPriv, authPriv",
     )
     auth_protocol: str | None = Field(default="SHA256")
     auth_password_enc: str | None = Field(
-        default=None, sa_column=Column(EncryptedString(255))
+        default=None,
+        sa_column=Column(EncryptedString(255)),
     )
     priv_protocol: str | None = Field(default="AES256")
     priv_password_enc: str | None = Field(
-        default=None, sa_column=Column(EncryptedString(255))
+        default=None,
+        sa_column=Column(EncryptedString(255)),
     )
 
     # API Specifics
     api_key: str | None = Field(default=None, max_length=255)
     api_secret_enc: str | None = Field(
-        default=None, sa_column=Column(EncryptedString(255))
+        default=None,
+        sa_column=Column(EncryptedString(255)),
     )
 
     # Meta
@@ -70,11 +77,14 @@ class DeviceCredential(SQLModel, table=True):
     created_at: datetime = Field(
         default_factory=utcnow,
         sa_column=Column(
-            DateTime(timezone=True), server_default=func.now(), nullable=False
+            DateTime(timezone=True),
+            server_default=func.now(),
+            nullable=False,
         ),
     )
     updated_at: datetime | None = Field(
-        default=None, sa_column=Column(DateTime(timezone=True), onupdate=func.now())
+        default=None,
+        sa_column=Column(DateTime(timezone=True), onupdate=func.now()),
     )
     created_by: str | None = Field(default=None, max_length=64)
 

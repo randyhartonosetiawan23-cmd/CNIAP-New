@@ -1,0 +1,44 @@
+[sources.docker_headscale]
+type = "docker_logs"
+include_containers = ["headscale-controller"]
+
+[transforms.filter_and_parse_json]
+type = "remap"
+inputs = ["docker_headscale"]
+source = '''
+  # Hanya proses log jika format pesannya JSON dari Headscale
+  parsed_json, err = parse_json(.message)
+  if err != null {
+      abort
+  }
+
+  # Hanya ambil pesan "Node connected" atau aktivitas VPN relevan
+  if parsed_json.message != "Node connected" && parsed_json.message != "node has connected, mapSession" {
+      abort
+  }
+
+  # Buat struktur payload untuk CNIAP Engine
+  .payload = {
+      "timestamp": parsed_json.time,
+      "event_type": "vpn_node_connected",
+      "node_name": parsed_json."node.name",
+      "node_id": parsed_json."node.id",
+      "original_message": parsed_json.message,
+      "source": "headscale_internal"
+  }
+'''
+
+[sinks.cniap_rust_api]
+type = "http"
+inputs = ["filter_and_parse_json"]
+uri = "${RUST_ENGINE_URL}"
+method = "post"
+request.headers.X-API-Key = "${INTERNAL_API_KEY}"
+encoding.codec = "json"
+encoding.only_fields = ["payload"]
+
+# Jaminan konsistensi pengiriman data (Aman)
+healthcheck.enabled = true
+buffer.type = "disk"
+buffer.max_size = 268435488 # 256MB buffer lokal jika Rust Engine sedang restart
+request.retry_attempts = 10

@@ -2,15 +2,15 @@
 
 import { useEffect, useState } from "react";
 import { PageContainer, PageHeader } from "@/components/ui/PageContainer";
-import { GlassCard } from "@/components/ui/GlassCard";
-import { TabsRoot as Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs-radix";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
+import { Card } from "@/components/ui/Card";
+import { TabsRoot as Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/TabsRadix";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
+import { Label } from "@/components/ui/Label";
+import { Switch } from "@/components/ui/Switch";
 import { useToast } from "@/context/ToastContext";
-import { apiFetch, apiPut } from "@/utils/api";
-import { Loader2, Save, Server, Mail, Cpu, Activity } from "lucide-react";
+import { apiFetch, apiPut } from "@/lib/api-client";
+import { Loader2, Save, Server, Mail, Cpu, Activity, CreditCard } from "lucide-react";
 
 interface SystemSetting {
     key: string;
@@ -53,6 +53,9 @@ export default function SystemConfigPage() {
                     <TabsTrigger value="go_engine" className="flex items-center gap-2">
                         <Activity className="w-4 h-4" /> Go Engine
                     </TabsTrigger>
+                    <TabsTrigger value="billing" className="flex items-center gap-2">
+                        <CreditCard className="w-4 h-4" /> Billing & Renewal
+                    </TabsTrigger>
                 </TabsList>
 
                 <TabsContent value="smtp">
@@ -69,6 +72,10 @@ export default function SystemConfigPage() {
 
                 <TabsContent value="go_engine">
                     <ConfigForm group="go_engine" title="Go Engine Configuration" description="Configure SNMP polling, CoA settings, discovery parameters, and ZTP options." />
+                </TabsContent>
+
+                <TabsContent value="billing">
+                    <ConfigForm group="billing" title="Billing & Auto-Renewal" description="Configure automated voucher renewal, grace periods, and financial defaults." />
                 </TabsContent>
             </Tabs>
         </PageContainer>
@@ -155,7 +162,7 @@ function ZabbixConfigForm() {
     if (isLoading) return <div className="h-40 animate-pulse bg-muted/10 rounded-xl" />;
 
     return (
-        <GlassCard className="p-6 space-y-6">
+        <Card className="p-6 space-y-6">
             <div className="flex items-start justify-between">
                 <div>
                     <h3 className="text-lg font-semibold">Zabbix Integration</h3>
@@ -238,7 +245,7 @@ function ZabbixConfigForm() {
                     )}
                 </Button>
             </div>
-        </GlassCard>
+        </Card>
     );
 }
 
@@ -287,7 +294,7 @@ function ConfigForm({ group, title, description }: { group: string, title: strin
     if (isLoading) return <div className="h-40 animate-pulse bg-muted/10 rounded-xl" />;
 
     return (
-        <GlassCard className="p-6 space-y-6">
+        <Card className="p-6 space-y-6">
             <div>
                 <h3 className="text-lg font-semibold">{title}</h3>
                 <p className="text-sm text-muted-foreground">{description}</p>
@@ -337,6 +344,6 @@ function ConfigForm({ group, title, description }: { group: string, title: strin
                     )}
                 </Button>
             </div>
-        </GlassCard>
+        </Card>
     );
 }

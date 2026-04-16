@@ -1,12 +1,12 @@
 import uuid
 from datetime import datetime
-from enum import Enum
+from enum import StrEnum
 
 from sqlalchemy import Column, DateTime, text
 from sqlmodel import Field, SQLModel
 
 
-class GraduateRuleStatus(str, Enum):
+class GraduateRuleStatus(StrEnum):
     PENDING = "pending"
     PROCESSED = "processed"
     FAILED = "failed"
@@ -21,12 +21,15 @@ class GraduateRule(SQLModel, table=True):
 
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True, index=True)
     name: str = Field(
-        max_length=100, index=True, description="Rule Name (e.g. Batch 2021)"
+        max_length=100,
+        index=True,
+        description="Rule Name (e.g. Batch 2021)",
     )
     description: str | None = Field(default=None)
 
     target_batch_year: int = Field(
-        index=True, description="Batch year to deactivate (e.g. 2021)"
+        index=True,
+        description="Batch year to deactivate (e.g. 2021)",
     )
 
     scheduled_date: datetime = Field(
@@ -38,7 +41,8 @@ class GraduateRule(SQLModel, table=True):
     status: GraduateRuleStatus = Field(default=GraduateRuleStatus.PENDING)
 
     executed_at: datetime | None = Field(
-        default=None, sa_column=Column(DateTime(timezone=True))
+        default=None,
+        sa_column=Column(DateTime(timezone=True)),
     )
     affected_count: int = Field(default=0, description="Number of users deactivated")
 
@@ -47,5 +51,6 @@ class GraduateRule(SQLModel, table=True):
         sa_column=Column(DateTime(timezone=True), server_default=text("now()")),
     )
     updated_at: datetime | None = Field(
-        default=None, sa_column=Column(DateTime(timezone=True), onupdate=text("now()"))
+        default=None,
+        sa_column=Column(DateTime(timezone=True), onupdate=text("now()")),
     )

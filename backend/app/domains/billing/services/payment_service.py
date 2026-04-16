@@ -1,5 +1,5 @@
 """
-Payment Service - Campus NMS vNext
+Payment Service - CNIAP Enterprise v2.3.0
 Purpose: Payment transaction management, gateway integration
 
 Features:
@@ -10,16 +10,14 @@ Features:
 - Optimistic locking for concurrent updates
 """
 
-from __future__ import annotations
 
 import secrets
 import uuid
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import func
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
 from structlog import get_logger
 
@@ -29,6 +27,9 @@ from app.domains.billing.models.payment import (
     PaymentStatus,
     PaymentTransaction,
 )
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger("service.payment")
 
@@ -218,7 +219,7 @@ class PaymentService:
     ) -> PaymentTransaction | None:
         """Get transaction by public UID (safe for external use)."""
         stmt = select(PaymentTransaction).where(
-            PaymentTransaction.transaction_uid == transaction_uid
+            PaymentTransaction.transaction_uid == transaction_uid,
         )
         result = await session.execute(stmt)
         return result.scalar_one_or_none()
@@ -240,7 +241,7 @@ class PaymentService:
     ) -> PaymentTransaction | None:
         """Get transaction by gateway external ID."""
         stmt = select(PaymentTransaction).where(
-            PaymentTransaction.external_id == external_id
+            PaymentTransaction.external_id == external_id,
         )
         result = await session.execute(stmt)
         return result.scalar_one_or_none()
@@ -370,8 +371,9 @@ class PaymentService:
             return None
 
         if transaction.status != PaymentStatus.PENDING:
+            msg = f"Cannot cancel transaction with status {transaction.status.value}"
             raise ValueError(
-                f"Cannot cancel transaction with status {transaction.status.value}"
+                msg,
             )
 
         transaction.status = PaymentStatus.CANCELLED

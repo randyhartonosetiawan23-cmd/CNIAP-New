@@ -39,6 +39,10 @@ spec:
           envFrom:
             - configMapRef:
                 name: {{ include "cniap.fullname" . }}-config
+          env:
+            # Go Engine uses Redis DB1 (shared with TaskIQ for result coherence)
+            - name: REDIS_URL
+              value: "redis://{{ .Values.config.redis.host }}:{{ .Values.config.redis.port }}/1"
           resources:
             {{- toYaml .Values.goEngine.resources | nindent 12 }}
           livenessProbe:

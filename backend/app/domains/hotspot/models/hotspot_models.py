@@ -1,16 +1,16 @@
+# [CRITICAL] Do NOT use '' here.
 """
-Hotspot Platform Models - Campus NMS vNext
+Hotspot Platform Models - CNIAP Enterprise v2.3.0
 Standard: OWASP ASVS + GDPR Compliance + Zero Trust
 Features: OAuth Identity, Device Management, Auth Events
 """
 
-# [CRITICAL] Do NOT use 'from __future__ import annotations' here.
 # Use explicit typing.Optional, typing.List, typing.Dict for compatibility.
 
-from datetime import datetime
-from enum import Enum
-from typing import TYPE_CHECKING, Any
+from enum import StrEnum
+from typing import TYPE_CHECKING, Any, Optional
 
+from datetime import datetime
 from sqlalchemy import (
     Column,
     DateTime,
@@ -24,16 +24,12 @@ from sqlmodel import Field, Relationship, SQLModel
 
 from app.core.datetime_utils import utcnow
 
-if TYPE_CHECKING:
-    pass
-
-
 # ==============================================================================
 # ENUMS
 # ==============================================================================
 
 
-class OAuthProvider(str, Enum):
+class OAuthProvider(StrEnum):
     """Supported OAuth providers."""
 
     GOOGLE = "google"
@@ -45,14 +41,14 @@ class OAuthProvider(str, Enum):
 # from app.domains.identity.models.auth_event import AuthEvent, AuthEventType
 
 
-class VoucherStatus(str, Enum):
+class VoucherStatus(StrEnum):
     ACTIVE = "active"
     USED = "used"
     EXPIRED = "expired"
     VOID = "void"
 
 
-class DeviceStatus(str, Enum):
+class DeviceStatus(StrEnum):
     """Status of registered user devices."""
 
     ACTIVE = "active"
@@ -181,7 +177,9 @@ class UserOAuthIdentity(SQLModel, table=True):
     created_at: datetime = Field(
         default_factory=utcnow,
         sa_column=Column(
-            DateTime(timezone=True), server_default=text("now()"), nullable=False
+            DateTime(timezone=True),
+            server_default=text("now()"),
+            nullable=False,
         ),
     )
     updated_at: datetime | None = Field(
@@ -191,7 +189,8 @@ class UserOAuthIdentity(SQLModel, table=True):
 
     # Relationships (to be added when User model is ready)
     devices: list["AccessDevice"] = Relationship(
-        back_populates="oauth_identity", sa_relationship_kwargs={"lazy": "selectin"}
+        back_populates="oauth_identity",
+        sa_relationship_kwargs={"lazy": "selectin"},
     )
 
     def __repr__(self) -> str:
@@ -311,7 +310,9 @@ class AccessDevice(SQLModel, table=True):
     created_at: datetime = Field(
         default_factory=utcnow,
         sa_column=Column(
-            DateTime(timezone=True), server_default=text("now()"), nullable=False
+            DateTime(timezone=True),
+            server_default=text("now()"),
+            nullable=False,
         ),
     )
     updated_at: datetime | None = Field(
@@ -324,8 +325,9 @@ class AccessDevice(SQLModel, table=True):
     )
 
     # Relationships
-    oauth_identity: UserOAuthIdentity = Relationship(
-        back_populates="devices", sa_relationship_kwargs={"lazy": "selectin"}
+    oauth_identity: "UserOAuthIdentity" = Relationship(
+        back_populates="devices",
+        sa_relationship_kwargs={"lazy": "selectin"},
     )
 
 
@@ -379,7 +381,9 @@ class HotspotPasswordResetToken(SQLModel, table=True):
     created_at: datetime = Field(
         default_factory=utcnow,
         sa_column=Column(
-            DateTime(timezone=True), server_default=text("now()"), nullable=False
+            DateTime(timezone=True),
+            server_default=text("now()"),
+            nullable=False,
         ),
     )
     expires_at: datetime = Field(
@@ -388,7 +392,8 @@ class HotspotPasswordResetToken(SQLModel, table=True):
 
     used: bool = Field(default=False)
     used_at: datetime | None = Field(
-        default=None, sa_column=Column(DateTime(timezone=True))
+        default=None,
+        sa_column=Column(DateTime(timezone=True)),
     )
 
     ip_address: str | None = Field(default=None, max_length=45)
@@ -430,7 +435,8 @@ class VoucherTemplate(SQLModel, table=True):
 
     # Relationships
     vouchers: list["HotspotVoucher"] = Relationship(
-        back_populates="template", sa_relationship_kwargs={"lazy": "selectin"}
+        back_populates="template",
+        sa_relationship_kwargs={"lazy": "selectin"},
     )
 
 
@@ -466,21 +472,24 @@ class HotspotVoucher(SQLModel, table=True):
         sa_column=Column(DateTime(timezone=True), nullable=False),
     )
     expires_at: datetime | None = Field(
-        default=None, sa_column=Column(DateTime(timezone=True))
+        default=None,
+        sa_column=Column(DateTime(timezone=True)),
     )
 
     first_used_at: datetime | None = Field(
-        default=None, sa_column=Column(DateTime(timezone=True))
+        default=None,
+        sa_column=Column(DateTime(timezone=True)),
     )
     used_by_mac: str | None = Field(default=None, max_length=17)
 
     # Relationships
-    template: VoucherTemplate = Relationship(back_populates="vouchers")
+    template: "VoucherTemplate" = Relationship(back_populates="vouchers")
 
     # Link to Event Guest (Optional)
     guest_id: int | None = Field(default=None, foreign_key="event_guests.id")
-    guest: "EventGuest" = Relationship(
-        back_populates="voucher", sa_relationship_kwargs={"lazy": "selectin"}
+    guest: Optional["EventGuest"] = Relationship(
+        back_populates="voucher",
+        sa_relationship_kwargs={"lazy": "selectin"},
     )
 
 
@@ -501,10 +510,10 @@ class WifiEvent(SQLModel, table=True):
     description: str | None = Field(default=None)
 
     start_time: datetime = Field(
-        sa_column=Column(DateTime(timezone=True), nullable=False)
+        sa_column=Column(DateTime(timezone=True), nullable=False),
     )
     end_time: datetime = Field(
-        sa_column=Column(DateTime(timezone=True), nullable=False)
+        sa_column=Column(DateTime(timezone=True), nullable=False),
     )
 
     # Configuration
@@ -516,11 +525,14 @@ class WifiEvent(SQLModel, table=True):
     organizer_email: str | None = Field(default=None)
 
     created_at: datetime = Field(
-        default_factory=utcnow, sa_column=Column(DateTime(timezone=True))
+        default_factory=utcnow,
+        sa_column=Column(DateTime(timezone=True)),
     )
 
+    # Relationships
     guests: list["EventGuest"] = Relationship(
-        back_populates="event", sa_relationship_kwargs={"lazy": "selectin"}
+        back_populates="event",
+        sa_relationship_kwargs={"lazy": "selectin"},
     )
 
 
@@ -544,11 +556,13 @@ class EventGuest(SQLModel, table=True):
     # Check-in status
     is_present: bool = Field(default=False)
     checked_in_at: datetime | None = Field(
-        default=None, sa_column=Column(DateTime(timezone=True))
+        default=None,
+        sa_column=Column(DateTime(timezone=True)),
     )
 
     # Relationships
-    event: WifiEvent = Relationship(back_populates="guests")
-    voucher: HotspotVoucher | None = Relationship(
-        back_populates="guest", sa_relationship_kwargs={"lazy": "selectin"}
+    event: "WifiEvent" = Relationship(back_populates="guests")
+    voucher: Optional["HotspotVoucher"] = Relationship(
+        back_populates="guest",
+        sa_relationship_kwargs={"lazy": "selectin"},
     )

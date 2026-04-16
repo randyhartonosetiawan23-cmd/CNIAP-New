@@ -25,11 +25,17 @@ spec:
           imagePullPolicy: {{ .Values.rustEngine.image.pullPolicy }}
           ports:
             - name: http
-              containerPort: 8081
+              containerPort: 8090
               protocol: TCP
           envFrom:
             - configMapRef:
                 name: {{ include "cniap.fullname" . }}-config
+          env:
+            # Rust Engine uses Redis DB2 for isolation
+            - name: REDIS_URL
+              value: "redis://{{ .Values.config.redis.host }}:{{ .Values.config.redis.port }}/2"
+            - name: REDIS_DB
+              value: "2"
           resources:
             {{- toYaml .Values.rustEngine.resources | nindent 12 }}
           livenessProbe:

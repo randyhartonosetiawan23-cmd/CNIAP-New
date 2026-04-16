@@ -1,6 +1,6 @@
 "use client";
 
-import { GlassCard } from '@/components/ui/GlassCard';
+import { Card } from '@/components/ui/Card';
 import type {
     ColumnDef,
     SortingState
@@ -331,7 +331,7 @@ export function DataTable<T extends { id: number | string }>({
             )}
 
             {/* Table Container */}
-            <GlassCard className="p-0 overflow-hidden flex flex-col min-h-100">
+            <Card className="p-0 overflow-hidden flex flex-col min-h-100">
                 <div className="overflow-x-auto custom-scrollbar flex-1 relative">
                     <table className="w-full text-sm text-left border-collapse">
                         <thead className={`text-xs uppercase font-semibold text-(--color-foreground-muted) bg-(--color-background-secondary)/80 border-b border-(--color-border) ${stickyHeader ? 'sticky top-0 z-10 backdrop-blur-xl' : ''}`}>
@@ -437,7 +437,7 @@ export function DataTable<T extends { id: number | string }>({
                         </button>
                     </div>
                 </div>
-            </GlassCard>
+            </Card>
         </div>
     );
 }

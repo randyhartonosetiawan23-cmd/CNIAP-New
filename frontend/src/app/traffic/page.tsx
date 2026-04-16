@@ -1,9 +1,11 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@/components/ui/Badge";
 import { EnhancedButton } from "@/components/ui/EnhancedButton";
-import { GlassCard } from "@/components/ui/GlassCard";
+import { Card } from "@/components/ui/Card";
+import { PageContainer } from "@/components/ui/PageContainer";
+import { PageHeader } from "@/components/layout/PageHeader";
 import {
     Activity,
     ArrowDownUp,
@@ -65,33 +67,32 @@ export default function TrafficPage() {
         : 0;
 
     return (
-        <div className="flex-1 space-y-6 p-6">
-            {/* Header */}
-            <div className="flex items-center justify-between">
-                <div>
-                    <h1 className="text-3xl font-bold text-white">Traffic Analytics</h1>
-                    <p className="text-gray-400">
-                        NetFlow, sFlow, and IPFIX traffic monitoring
-                    </p>
-                </div>
-                <div className="flex items-center gap-4">
-                    <span className="text-sm text-gray-500">
-                        Last refresh: {lastRefresh.toLocaleTimeString()}
-                    </span>
-                    <EnhancedButton
-                        variant="secondary"
-                        leftIcon={<RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />}
-                        onClick={loadData}
-                        disabled={isLoading}
-                    >
-                        Refresh
-                    </EnhancedButton>
-                </div>
-            </div>
+        <PageContainer>
+            <PageHeader
+                title="Traffic Analytics"
+                subtitle="NetFlow, sFlow, and IPFIX traffic monitoring"
+                icon={Network}
+                breadcrumbs={[{ label: 'Traffic' }]}
+                actions={
+                    <div className="flex items-center gap-3">
+                        <span className="text-sm text-foreground-muted">
+                            Last refresh: {lastRefresh.toLocaleTimeString()}
+                        </span>
+                        <EnhancedButton
+                            variant="secondary"
+                            leftIcon={<RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />}
+                            onClick={loadData}
+                            disabled={isLoading}
+                        >
+                            Refresh
+                        </EnhancedButton>
+                    </div>
+                }
+            />
 
             {/* Collector Status */}
             <div className="grid gap-4 md:grid-cols-4">
-                <GlassCard className="p-4">
+                <Card className="p-4">
                     <div className="flex items-center justify-between mb-2">
                         <span className="text-sm text-gray-400">NetFlow v5/v9</span>
                         <Radio className="h-4 w-4 text-blue-400" />
@@ -104,9 +105,9 @@ export default function TrafficPage() {
                             UDP {collectorStatus?.netflow.port || 2055}
                         </Badge>
                     </div>
-                </GlassCard>
+                </Card>
 
-                <GlassCard className="p-4">
+                <Card className="p-4">
                     <div className="flex items-center justify-between mb-2">
                         <span className="text-sm text-gray-400">sFlow</span>
                         <Wifi className="h-4 w-4 text-green-400" />
@@ -119,9 +120,9 @@ export default function TrafficPage() {
                             UDP {collectorStatus?.sflow.port || 6343}
                         </Badge>
                     </div>
-                </GlassCard>
+                </Card>
 
-                <GlassCard className="p-4">
+                <Card className="p-4">
                     <div className="flex items-center justify-between mb-2">
                         <span className="text-sm text-gray-400">IPFIX</span>
                         <Network className="h-4 w-4 text-purple-400" />
@@ -134,9 +135,9 @@ export default function TrafficPage() {
                             UDP {collectorStatus?.ipfix.port || 4739}
                         </Badge>
                     </div>
-                </GlassCard>
+                </Card>
 
-                <GlassCard className="p-4">
+                <Card className="p-4">
                     <div className="flex items-center justify-between mb-2">
                         <span className="text-sm text-gray-400">Total Flows</span>
                         <Activity className="h-4 w-4 text-yellow-400" />
@@ -149,12 +150,12 @@ export default function TrafficPage() {
                             {cacheStats?.collector.running ? "Running" : "Stopped"}
                         </Badge>
                     </div>
-                </GlassCard>
+                </Card>
             </div>
 
             {/* Cache Stats */}
             <div className="grid gap-4 md:grid-cols-3">
-                <GlassCard className="p-4">
+                <Card className="p-4">
                     <div className="flex items-center gap-3 mb-3">
                         <Zap className="h-5 w-5 text-green-400" />
                         <h3 className="font-semibold text-white">Cache Hits</h3>
@@ -163,9 +164,9 @@ export default function TrafficPage() {
                         {cacheStats?.mac_cache.hits.toLocaleString() || 0}
                     </div>
                     <p className="text-sm text-gray-500 mt-1">MAC address lookups</p>
-                </GlassCard>
+                </Card>
 
-                <GlassCard className="p-4">
+                <Card className="p-4">
                     <div className="flex items-center gap-3 mb-3">
                         <AlertTriangle className="h-5 w-5 text-yellow-400" />
                         <h3 className="font-semibold text-white">Cache Misses</h3>
@@ -174,9 +175,9 @@ export default function TrafficPage() {
                         {cacheStats?.mac_cache.misses.toLocaleString() || 0}
                     </div>
                     <p className="text-sm text-gray-500 mt-1">Database fallback queries</p>
-                </GlassCard>
+                </Card>
 
-                <GlassCard className="p-4">
+                <Card className="p-4">
                     <div className="flex items-center gap-3 mb-3">
                         <Server className="h-5 w-5 text-blue-400" />
                         <h3 className="font-semibold text-white">Hit Rate</h3>
@@ -187,11 +188,11 @@ export default function TrafficPage() {
                             : "—"}%
                     </div>
                     <p className="text-sm text-gray-500 mt-1">Cache efficiency</p>
-                </GlassCard>
+                </Card>
             </div>
 
             {/* Top Talkers */}
-            <GlassCard className="overflow-hidden">
+            <Card className="overflow-hidden">
                 <div className="p-4 border-b border-white/10">
                     <div className="flex items-center justify-between">
                         <div>
@@ -268,11 +269,11 @@ export default function TrafficPage() {
                         </tbody>
                     </table>
                 </div>
-            </GlassCard>
+            </Card>
 
             {/* Protocol Distribution */}
             <div className="grid gap-4 md:grid-cols-2">
-                <GlassCard className="p-4">
+                <Card className="p-4">
                     <h3 className="text-lg font-semibold text-white mb-4">Protocol Distribution</h3>
                     <div className="space-y-3">
                         {[
@@ -295,9 +296,9 @@ export default function TrafficPage() {
                             </div>
                         ))}
                     </div>
-                </GlassCard>
+                </Card>
 
-                <GlassCard className="p-4">
+                <Card className="p-4">
                     <h3 className="text-lg font-semibold text-white mb-4">Rust Engine Status</h3>
                     <div className="space-y-4">
                         <div className="flex items-center justify-between p-3 rounded-lg bg-white/5">
@@ -317,8 +318,8 @@ export default function TrafficPage() {
                             <span className="text-white text-sm">TimescaleDB + Redis</span>
                         </div>
                     </div>
-                </GlassCard>
+                </Card>
             </div>
-        </div>
+        </PageContainer>
     );
 }

@@ -94,7 +94,7 @@ try:
         if settings.REDIS_SSL:
             import ssl
 
-            cert_dir = "/app/certs/redis"
+            cert_dir = settings.REDIS_CERT_DIR
             ssl_params = {
                 "ssl_certfile": f"{cert_dir}/client.crt",
                 "ssl_keyfile": f"{cert_dir}/client.key",
@@ -134,15 +134,11 @@ try:
 
     # [FIX] RabbitMQ 4.x: Use durable queues (deprecated transient_nonexcl)
     # Reference: https://www.rabbitmq.com/docs/deprecated-features
-    # Use durable queues with TTL as alternative to transient non-exclusive
-    # [FIX] Use consistent x-expires to avoid queue declaration conflicts
-    # Queue TTL: 24h for all environments to ensure consistency
+    # NOTE: Do NOT use x-expires here — it cannot be changed on existing queues
+    # and causes PRECONDITION_FAILED errors on restart. Durable queues persist
+    # until explicitly deleted, which is the correct RabbitMQ 4.x pattern.
     declare_queues_kwargs = {
         "durable": True,  # [RABBITMQ 4.x] Use durable queues (recommended)
-        "arguments": {
-            # Fixed 24h TTL to avoid x-expires mismatch on queue redeclaration
-            "x-expires": 86400000,  # 24 hours in milliseconds
-        },
     }
 
     from app.core.rabbitmq import get_rabbitmq_ssl_context
@@ -165,6 +161,11 @@ try:
             "taskiq.broker.with_result_backend",
             note="Redis result backend attached",
         )
+
+    # [STABILITY] Attach Persistent DLQ Middleware (PostgreSQL-backed)
+    from app.core.taskiq_middleware import PersistentDLQMiddleware
+    broker.add_middleware(PersistentDLQMiddleware())
+    logger.info("taskiq.broker.dlq_middleware.attached")
 
     logger.info(
         "taskiq.broker.initialized",
@@ -194,10 +195,19 @@ except (ValueError, Exception) as e:
 
 # [ZERO-TRUST] Middleware for dependency injection in worker
 # * Allows FastAPI dependencies (DB session, auth, etc.) in task functions
-# taskiq_fastapi.init(
-#     broker,
-#     "app.main:app",
-# )
+try:
+    import taskiq_fastapi
+
+    taskiq_fastapi.init(
+        broker,
+        "app.main:app",
+    )
+    logger.info("taskiq.fastapi_di.initialized")
+except ImportError:
+    logger.warning(
+        "taskiq.fastapi_di.skipped",
+        note="taskiq-fastapi not installed — workers lack DI",
+    )
 
 # ==============================================================================
 # SCHEDULER CONFIGURATION (OPTIONAL)
@@ -270,5 +280,18 @@ def create_task(
 # ==============================================================================
 # TASK IMPORTS
 # ==============================================================================
-# [AUDIT] Import all tasks here for registration
-# * Example: from app.tasks import process_telemetry, sync_radius_sessions
+# [AUDIT] All task modules imported here for worker process discovery.
+# TaskIQ workers must import this module to find decorated tasks.
+import app.tasks.anomaly_digest  # Daily security digest (07:00 UTC)
+import app.tasks.automation_tasks  # Backup, compliance
+import app.tasks.dns_aggregation  # DNS hourly rollup
+import app.tasks.generation  # Voucher generation
+import app.tasks.maintenance_tasks  # DB cleanup, session pruning
+import app.tasks.metrics_aggregation  # Metrics rollup
+import app.tasks.ml_training  # ML nightly training (LSTM/IF)
+import app.tasks.notifications  # Email, push, webhook
+import app.tasks.privacy_cleanup_task  # PII retention cleanup
+import app.tasks.radius_maintenance  # Ghost session cleanup
+import app.tasks.reports  # Scheduled report generation
+import app.tasks.traffic_aggregation  # NetFlow aggregation
+import app.tasks.zabbix_sync  # noqa: F401  # Zabbix status sync

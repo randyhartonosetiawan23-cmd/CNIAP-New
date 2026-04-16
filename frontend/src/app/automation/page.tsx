@@ -1,18 +1,18 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from "react";
-import { GlassButton } from "@/components/ui/GlassButton";
-import { GlassCard } from "@/components/ui/GlassCard";
-import { PremiumInput } from "@/components/ui/PremiumInput";
-import { PageContainer, PageHeader } from "@/components/ui/PageContainer";
+import { Button } from "@/components/ui/Button";
+import { EnhancedButton } from "@/components/ui/EnhancedButton";
+import { Card } from "@/components/ui/Card";
+import { Input } from "@/components/ui/Input";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { MetricCard } from "@/components/ui/MetricCard";
 import {
     Server,
     Search,
     Play,
     Download,
     Terminal,
-    CheckCircle,
-    XCircle,
     Loader2,
     RefreshCw,
     Cpu,
@@ -20,9 +20,9 @@ import {
 } from "lucide-react";
 import type { VendorInfo, AutomationResponse } from "@/services/automationApi";
 import automationService from "@/services/automationApi";
-import { apiFetch } from "@/utils/api";
-import RollbackManager from "@/components/automation/RollbackManager";
-import { Badge } from "@/components/ui/badge";
+import { apiFetch } from "@/lib/api-client";
+import RollbackManager from "@/components/features/automation/RollbackManager";
+import { Badge } from "@/components/ui/Badge";
 
 // Types
 interface Device {
@@ -153,123 +153,129 @@ export default function AutomationPage() {
     };
 
     return (
-        <PageContainer>
+        <div className="pb-10 animate-fade-in space-y-6 px-6 pt-6">
             <PageHeader
                 title="Network Automation"
-                description="Device backup, configuration push, and ad-hoc commands."
+                subtitle="Device backup, configuration push, and ad-hoc commands."
+                icon={Terminal}
+                breadcrumbs={[
+                    { label: "Dashboard", href: "/dashboard" },
+                    { label: "Automation" }
+                ]}
                 actions={
                     <div className="flex gap-2">
-                        <GlassButton
+                        <Button
                             variant="secondary"
                             onClick={() => window.location.reload()}
                             size="sm"
+                            className="bg-white/5 border-white/10 hover:bg-white/10 text-slate-300"
                         >
                             <RefreshCw className="h-4 w-4 mr-2" /> Refresh
-                        </GlassButton>
-                        <GlassButton
-                            variant="primary"
+                        </Button>
+                        <EnhancedButton
+                            variant="default"
                             onClick={handleBatchBackup}
                             disabled={isLoading}
                             isLoading={isLoading}
                             size="sm"
+                            className="shadow-lg shadow-primary/20"
                         >
                             <Download className="h-4 w-4 mr-2" /> Backup All
-                        </GlassButton>
+                        </EnhancedButton>
                     </div>
                 }
             />
 
             {/* Stats */}
             <div className="grid gap-4 md:grid-cols-4">
-                <GlassCard className="p-4">
-                    <div className="flex items-center justify-between mb-2">
-                        <span className="text-sm text-gray-400">Devices</span>
-                        <Server className="h-4 w-4 text-gray-500" />
-                    </div>
-                    <div className="text-2xl font-bold text-white">{devices.length}</div>
-                    <p className="text-xs text-gray-500">{devices.filter(d => d.status === "online").length} online</p>
-                </GlassCard>
-
-                <GlassCard className="p-4">
-                    <div className="flex items-center justify-between mb-2">
-                        <span className="text-sm text-gray-400">Vendors</span>
-                        <Cpu className="h-4 w-4 text-gray-500" />
-                    </div>
-                    <div className="text-2xl font-bold text-white">{vendors.length}</div>
-                    <p className="text-xs text-gray-500">Supported platforms</p>
-                </GlassCard>
-
-                <GlassCard className="p-4">
-                    <div className="flex items-center justify-between mb-2">
-                        <span className="text-sm text-gray-400">Backups Today</span>
-                        <Download className="h-4 w-4 text-gray-500" />
-                    </div>
-                    <div className="text-2xl font-bold text-white">{devices.filter(d => d.lastBackup).length}</div>
-                    <p className="text-xs text-gray-500">Configurations saved</p>
-                </GlassCard>
-
-                <GlassCard className="p-4">
-                    <div className="flex items-center justify-between mb-2">
-                        <span className="text-sm text-gray-400">Last Action</span>
-                        <History className="h-4 w-4 text-gray-500" />
-                    </div>
-                    <div className="text-2xl font-bold text-white">
-                        {lastResult?.success ? (
-                            <CheckCircle className="h-6 w-6 text-green-400 inline" />
-                        ) : lastResult?.error ? (
-                            <XCircle className="h-6 w-6 text-red-400 inline" />
-                        ) : (
-                            "—"
-                        )}
-                    </div>
-                    <p className="text-xs text-gray-500">{lastResult?.message || "No recent actions"}</p>
-                </GlassCard>
+                <MetricCard
+                    title="Devices"
+                    value={devices.length.toString()}
+                    trend={{
+                        value: devices.filter(d => d.status === "online").length,
+                        isPositive: true,
+                        label: "online"
+                    }}
+                    icon={<Server className="h-5 w-5 text-indigo-400" />}
+                    className="bg-white/5 backdrop-blur-md border-white/10"
+                />
+                <MetricCard
+                    title="Vendors"
+                    value={vendors.length.toString()}
+                    trend={{
+                        value: 0,
+                        isPositive: true,
+                        label: "Supported"
+                    }}
+                    icon={<Cpu className="h-5 w-5 text-cyan-400" />}
+                    className="bg-white/5 backdrop-blur-md border-white/10"
+                />
+                <MetricCard
+                    title="Backups Today"
+                    value={devices.filter(d => d.lastBackup).length.toString()}
+                    trend={{
+                        value: 0,
+                        isPositive: true,
+                        label: "Saved configs"
+                    }}
+                    icon={<Download className="h-5 w-5 text-emerald-400" />}
+                    className="bg-white/5 backdrop-blur-md border-white/10"
+                />
+                <MetricCard
+                    title="Last Action"
+                    value={lastResult ? (lastResult.success ? "Success" : "Failed") : "Idle"}
+                    icon={<History className="h-5 w-5 text-amber-400" />}
+                    className="bg-white/5 backdrop-blur-md border-white/10"
+                />
             </div>
 
             <div className="grid gap-6 lg:grid-cols-2">
                 {/* Device List */}
-                <GlassCard className="overflow-hidden h-full flex flex-col">
+                <Card className="overflow-hidden h-full flex flex-col glass-card border-white/10">
                     <div className="p-4 border-b border-white/10">
                         <h3 className="text-lg font-semibold text-white">Devices</h3>
-                        <p className="text-sm text-gray-400">Select a device to run commands</p>
+                        <p className="text-sm text-slate-500">Select a device to run commands</p>
                     </div>
                     <div className="p-4">
-                        <PremiumInput
-                            placeholder="Search devices..."
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                            icon={<Search className="h-4 w-4" />}
-                        />
+                        <div className="relative">
+                            <Input
+                                placeholder="Search devices..."
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                                className="pl-9 bg-slate-950/50 border-white/10"
+                            />
+                            <Search className="h-4 w-4 absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-500" />
+                        </div>
                     </div>
                     <div className="flex-1 overflow-y-auto max-h-[500px]">
                         {devicesLoading ? (
-                            <div className="flex items-center justify-center py-8 text-gray-400">
+                            <div className="flex items-center justify-center py-8 text-slate-500">
                                 <Loader2 className="h-5 w-5 animate-spin mr-2" /> Loading devices...
                             </div>
                         ) : filteredDevices.length === 0 ? (
-                            <div className="p-8 text-center text-gray-500">No devices found</div>
+                            <div className="p-8 text-center text-slate-500">No devices found</div>
                         ) : filteredDevices.map((device) => (
                             <div
                                 key={device.name}
                                 onClick={() => setSelectedDevice(device)}
                                 className={`flex items-center justify-between px-4 py-3 cursor-pointer transition-colors border-b border-white/5 ${selectedDevice?.name === device.name
-                                    ? "bg-blue-500/20 border-l-2 border-l-blue-400"
+                                    ? "bg-cyan-500/10 border-l-2 border-l-cyan-400"
                                     : "hover:bg-white/5"
                                     }`}
                             >
                                 <div className="flex items-center gap-3">
-                                    <Server className="h-4 w-4 text-gray-400" />
+                                    <Server className="h-4 w-4 text-slate-400" />
                                     <div>
-                                        <span className="font-medium text-white">{device.name}</span>
-                                        <p className="text-xs text-gray-500">{device.ip}</p>
+                                        <span className="font-medium text-slate-200">{device.name}</span>
+                                        <p className="text-xs text-slate-500">{device.ip}</p>
                                     </div>
                                 </div>
                                 <div className="flex items-center gap-2">
-                                    <Badge variant="muted">{automationService.getVendorDisplayName(device.vendor)}</Badge>
-                                    <Badge variant={getStatusColor(device.status) as "success" | "destructive" | "muted"}>
+                                    <Badge variant="secondary" className="bg-slate-800 text-slate-300">{automationService.getVendorDisplayName(device.vendor)}</Badge>
+                                    <Badge variant={getStatusColor(device.status) as "success" | "destructive" | "default"}>
                                         {device.status}
                                     </Badge>
-                                    <GlassButton
+                                    <Button
                                         variant="ghost"
                                         size="sm"
                                         onClick={(e) => {
@@ -277,37 +283,38 @@ export default function AutomationPage() {
                                             handleBackup(device.name);
                                         }}
                                         disabled={isLoading || device.status === "offline"}
+                                        className="hover:bg-white/10"
                                     >
-                                        <Download className="h-4 w-4" />
-                                    </GlassButton>
+                                        <Download className="h-4 w-4 text-slate-400" />
+                                    </Button>
                                 </div>
                             </div>
                         ))}
                     </div>
-                </GlassCard>
+                </Card>
 
                 {/* Command Terminal */}
-                <GlassCard className="flex flex-col h-full">
+                <Card className="flex flex-col h-full glass-card border-white/10">
                     <div className="p-4 border-b border-white/10">
                         <h3 className="text-lg font-semibold text-white flex items-center gap-2">
-                            <Terminal className="h-5 w-5" />
+                            <Terminal className="h-5 w-5 text-indigo-400" />
                             Command Terminal
                         </h3>
-                        <p className="text-sm text-gray-400">
+                        <p className="text-sm text-slate-500">
                             {selectedDevice ? `Connected to ${selectedDevice.name}` : "Select a device first"}
                         </p>
                     </div>
 
-                    <div className="flex-1 p-4 bg-black/30 font-mono text-sm overflow-auto min-h-50 max-h-[500px]">
+                    <div className="flex-1 p-4 bg-[#020617]/80 font-mono text-sm overflow-auto min-h-[300px] max-h-[500px] border-b border-white/5">
                         {isLoading ? (
-                            <div className="flex items-center gap-2 text-gray-400">
+                            <div className="flex items-center gap-2 text-slate-400">
                                 <Loader2 className="h-4 w-4 animate-spin" />
                                 Executing...
                             </div>
                         ) : commandOutput ? (
-                            <pre className="text-green-400 whitespace-pre-wrap">{commandOutput}</pre>
+                            <pre className="text-emerald-400 whitespace-pre-wrap">{commandOutput}</pre>
                         ) : (
-                            <span className="text-gray-500">
+                            <span className="text-slate-600">
                                 {selectedDevice
                                     ? "Enter a command below and click Run"
                                     : "← Select a device from the list"}
@@ -315,46 +322,45 @@ export default function AutomationPage() {
                         )}
                     </div>
 
-                    <div className="p-4 border-t border-white/10">
+                    <div className="p-4 border-t border-white/5 bg-white/[0.02]">
                         <div className="flex gap-2">
                             <div className="flex-1">
-                                <PremiumInput
+                                <Input
                                     placeholder="show version, show interfaces status, etc."
                                     value={command}
                                     onChange={(e) => setCommand(e.target.value)}
-                                    // Handle enter manually since PremiumInput doesn't expose onKeyDown directly in some versions, 
-                                    // but assuming valid props. If not, Wrapper logic handles it.
-                                    // Wait, checking PremiumInput again. It forwards props.
                                     onKeyDown={(e) => e.key === "Enter" && handleRunCommand()}
                                     disabled={!selectedDevice || isLoading}
+                                    className="bg-slate-950/50 border-white/10 font-mono text-sm"
                                 />
                             </div>
-                            <GlassButton
-                                variant="primary"
+                            <Button
+                                variant="default"
                                 onClick={handleRunCommand}
                                 disabled={!selectedDevice || !command.trim() || isLoading}
+                                className="shadow-lg shadow-primary/20"
                             >
                                 <Play className="h-4 w-4 mr-2" /> Run
-                            </GlassButton>
+                            </Button>
                         </div>
                     </div>
-                </GlassCard>
+                </Card>
             </div>
 
             {/* Rollback Manager */}
             <RollbackManager />
 
             {/* Vendor Support */}
-            <GlassCard className="p-4">
+            <Card className="p-6 glass-card border-white/10">
                 <h3 className="text-lg font-semibold text-white mb-4">Supported Vendors</h3>
                 <div className="flex flex-wrap gap-2">
                     {vendors.map((v) => (
-                        <Badge key={v.vendor} variant={v.preferred === "napalm" ? "info" : "default"}>
+                        <Badge key={v.vendor} variant={v.preferred === "napalm" ? "outline" : "default"} className="px-3 py-1">
                             {automationService.getVendorDisplayName(v.vendor)}
                         </Badge>
                     ))}
                 </div>
-            </GlassCard>
-        </PageContainer>
+            </Card>
+        </div>
     );
 }

@@ -12,15 +12,15 @@ import (
 // Mock Server Helpers
 // =============================================================================
 
-func mockZabbixServer(t *testing.T, responses map[string]interface{}) *httptest.Server {
+func mockZabbixServer(t *testing.T, responses map[string]any) *httptest.Server {
 	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		var req map[string]interface{}
+		var req map[string]any
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 			t.Fatalf("Failed to decode request: %v", err)
 		}
 
 		method := req["method"].(string)
-		response := map[string]interface{}{
+		response := map[string]any{
 			"jsonrpc": "2.0",
 			"id":      1,
 		}
@@ -28,7 +28,7 @@ func mockZabbixServer(t *testing.T, responses map[string]interface{}) *httptest.
 		if result, ok := responses[method]; ok {
 			response["result"] = result
 		} else {
-			response["error"] = map[string]interface{}{
+			response["error"] = map[string]any{
 				"code":    -32602,
 				"message": "Unknown method",
 				"data":    method,
@@ -36,7 +36,7 @@ func mockZabbixServer(t *testing.T, responses map[string]interface{}) *httptest.
 		}
 
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(response)
+		_ = json.NewEncoder(w).Encode(response)
 	}))
 }
 
@@ -45,7 +45,7 @@ func mockZabbixServer(t *testing.T, responses map[string]interface{}) *httptest.
 // =============================================================================
 
 func TestNewClient_NoAuth(t *testing.T) {
-	server := mockZabbixServer(t, map[string]interface{}{})
+	server := mockZabbixServer(t, map[string]any{})
 	defer server.Close()
 
 	cfg := &Config{
@@ -64,7 +64,7 @@ func TestNewClient_NoAuth(t *testing.T) {
 }
 
 func TestNewClient_WithAuth(t *testing.T) {
-	server := mockZabbixServer(t, map[string]interface{}{
+	server := mockZabbixServer(t, map[string]any{
 		"user.login": "mock-auth-token-12345",
 	})
 	defer server.Close()
@@ -88,17 +88,17 @@ func TestNewClient_WithAuth(t *testing.T) {
 
 func TestNewClient_AuthFailure(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		response := map[string]interface{}{
+		response := map[string]any{
 			"jsonrpc": "2.0",
 			"id":      1,
-			"error": map[string]interface{}{
+			"error": map[string]any{
 				"code":    -32602,
 				"message": "Invalid params",
 				"data":    "Login name or password is incorrect.",
 			},
 		}
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(response)
+		_ = json.NewEncoder(w).Encode(response)
 	}))
 	defer server.Close()
 
@@ -119,9 +119,9 @@ func TestNewClient_AuthFailure(t *testing.T) {
 // =============================================================================
 
 func TestCreateHost_Success(t *testing.T) {
-	server := mockZabbixServer(t, map[string]interface{}{
-		"host.create": map[string]interface{}{
-			"hostids": []interface{}{"10123"},
+	server := mockZabbixServer(t, map[string]any{
+		"host.create": map[string]any{
+			"hostids": []any{"10123"},
 		},
 	})
 	defer server.Close()
@@ -150,14 +150,14 @@ func TestCreateHost_Success(t *testing.T) {
 }
 
 func TestGetHosts_WithFilter(t *testing.T) {
-	server := mockZabbixServer(t, map[string]interface{}{
-		"host.get": []interface{}{
-			map[string]interface{}{
+	server := mockZabbixServer(t, map[string]any{
+		"host.get": []any{
+			map[string]any{
 				"hostid": "10001",
 				"host":   "router1",
 				"name":   "Router 1",
 			},
-			map[string]interface{}{
+			map[string]any{
 				"hostid": "10002",
 				"host":   "router2",
 				"name":   "Router 2",
@@ -171,7 +171,7 @@ func TestGetHosts_WithFilter(t *testing.T) {
 		httpClient: &http.Client{Timeout: 5 * time.Second},
 	}
 
-	hosts, err := client.GetHosts(map[string]interface{}{
+	hosts, err := client.GetHosts(map[string]any{
 		"host": "router",
 	})
 	if err != nil {
@@ -184,8 +184,8 @@ func TestGetHosts_WithFilter(t *testing.T) {
 }
 
 func TestGetHosts_Empty(t *testing.T) {
-	server := mockZabbixServer(t, map[string]interface{}{
-		"host.get": []interface{}{},
+	server := mockZabbixServer(t, map[string]any{
+		"host.get": []any{},
 	})
 	defer server.Close()
 
@@ -209,13 +209,13 @@ func TestGetHosts_Empty(t *testing.T) {
 // =============================================================================
 
 func TestGetHostGroups(t *testing.T) {
-	server := mockZabbixServer(t, map[string]interface{}{
-		"hostgroup.get": []interface{}{
-			map[string]interface{}{
+	server := mockZabbixServer(t, map[string]any{
+		"hostgroup.get": []any{
+			map[string]any{
 				"groupid": "1",
 				"name":    "Templates",
 			},
-			map[string]interface{}{
+			map[string]any{
 				"groupid": "2",
 				"name":    "Linux servers",
 			},
@@ -239,9 +239,9 @@ func TestGetHostGroups(t *testing.T) {
 }
 
 func TestCreateHostGroup(t *testing.T) {
-	server := mockZabbixServer(t, map[string]interface{}{
-		"hostgroup.create": map[string]interface{}{
-			"groupids": []interface{}{"50"},
+	server := mockZabbixServer(t, map[string]any{
+		"hostgroup.create": map[string]any{
+			"groupids": []any{"50"},
 		},
 	})
 	defer server.Close()
@@ -267,17 +267,17 @@ func TestCreateHostGroup(t *testing.T) {
 
 func TestCall_ErrorResponse(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		response := map[string]interface{}{
+		response := map[string]any{
 			"jsonrpc": "2.0",
 			"id":      1,
-			"error": map[string]interface{}{
+			"error": map[string]any{
 				"code":    -32602,
 				"message": "Invalid params",
 				"data":    "Host already exists",
 			},
 		}
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(response)
+		_ = json.NewEncoder(w).Encode(response)
 	}))
 	defer server.Close()
 
@@ -286,7 +286,7 @@ func TestCall_ErrorResponse(t *testing.T) {
 		httpClient: &http.Client{Timeout: 5 * time.Second},
 	}
 
-	_, err := client.call("host.create", map[string]interface{}{})
+	_, err := client.call("host.create", map[string]any{})
 	if err == nil {
 		t.Error("Expected error for Zabbix error response")
 	}

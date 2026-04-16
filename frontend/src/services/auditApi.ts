@@ -3,7 +3,7 @@
  * Provides audit logs, IP access control, and rate limit checking
  */
 
-import { apiFetch } from '@/utils/api';
+import { apiFetch } from '@/lib/api-client';
 
 // =============================================================================
 // TYPES
@@ -14,14 +14,15 @@ export interface AuditLog {
     user_id?: number;
     username?: string;
     action: string;
-    entity_type?: string;
-    entity_id?: string;
+    resource_type?: string;
+    resource_id?: string;
     details?: string;
     ip_address?: string;
     user_agent?: string;
-    severity: 'info' | 'warning' | 'error' | 'critical';
+    severity: 'debug' | 'info' | 'warning' | 'error' | 'critical';
+    success: boolean;
     request_id?: string;
-    created_at: string;
+    timestamp: string;
 }
 
 export interface IpAccessRule {
@@ -65,7 +66,9 @@ export async function getAuditLogs(filters: AuditLogFilters = {}): Promise<{ dat
     if (filters.end_date) params.set('end_date', filters.end_date);
 
     const query = params.toString() ? `?${params.toString()}` : '';
-    return apiFetch<{ data: AuditLog[]; total: number }>(`/audit/logs${query}`);
+    return apiFetch<{ data: AuditLog[]; total: number }>(`/audit/logs${query}`, {
+        skipUnwrap: true
+    });
 }
 
 /**

@@ -10,7 +10,7 @@ import (
 // MockMetric mimics a processed SNMP metric
 type MockMetric struct {
 	OID   string
-	Value interface{}
+	Value any
 }
 
 // TestSNMPPollingLogic verifies that we can "poll" and process data

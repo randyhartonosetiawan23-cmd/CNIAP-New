@@ -14,11 +14,10 @@ Flow:
     Python (this service) → RabbitMQ (go.xdp.*) → Go Engine → eBPF kernel filter
 """
 
-from __future__ import annotations
 
 import uuid
 from datetime import UTC, datetime
-from enum import Enum
+from enum import StrEnum
 from typing import Final
 
 from pydantic import BaseModel, Field, field_validator
@@ -47,7 +46,7 @@ MAX_DURATION_SECONDS: Final[int] = 86400 * 365  # 1 year max
 # ==============================================================================
 
 
-class BlockReason(str, Enum):
+class BlockReason(StrEnum):
     """[AUDIT] Standardized blocking reasons for compliance tracking."""
 
     MANUAL = "manual"
@@ -59,7 +58,7 @@ class BlockReason(str, Enum):
     RATE_LIMIT_EXCEEDED = "rate_limit_exceeded"
 
 
-class XDPActionResult(str, Enum):
+class XDPActionResult(StrEnum):
     """Result status for XDP operations."""
 
     SUCCESS = "success"

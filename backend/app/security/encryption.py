@@ -16,16 +16,13 @@ from __future__ import annotations
 
 import base64
 import hashlib
-from typing import TYPE_CHECKING, Any
+from typing import Any, Self
 
 from cryptography.fernet import Fernet, InvalidToken
 from sqlalchemy import String, TypeDecorator
 from structlog import get_logger
 
 from app.core.config import settings
-
-if TYPE_CHECKING:
-    pass
 
 logger = get_logger("security.encryption")
 
@@ -41,7 +38,7 @@ class FieldEncryption:
     _instance: FieldEncryption | None = None
     _fernet: Fernet | None = None
 
-    def __new__(cls) -> FieldEncryption:
+    def __new__(cls) -> Self:
         """Singleton pattern to ensure single key derivation."""
         if cls._instance is None:
             cls._instance = super().__new__(cls)
@@ -73,7 +70,8 @@ class FieldEncryption:
 
         except Exception as e:
             logger.exception("field_encryption.init_failed", error=str(e))
-            raise RuntimeError("Failed to initialize field encryption") from e
+            msg = "Failed to initialize field encryption"
+            raise RuntimeError(msg) from e
 
     def encrypt(self, plaintext: str) -> str:
         """
@@ -93,7 +91,8 @@ class FieldEncryption:
             return plaintext
 
         if not self._fernet:
-            raise RuntimeError("Encryption not initialized")
+            msg = "Encryption not initialized"
+            raise RuntimeError(msg)
 
         # Check if already encrypted
         if plaintext.startswith("enc:"):
@@ -124,7 +123,8 @@ class FieldEncryption:
             return ciphertext
 
         if not self._fernet:
-            raise RuntimeError("Encryption not initialized")
+            msg = "Encryption not initialized"
+            raise RuntimeError(msg)
 
         # If not encrypted, return as-is (backward compatibility)
         if not ciphertext.startswith("enc:"):
@@ -136,8 +136,9 @@ class FieldEncryption:
             return decrypted.decode("utf-8")
         except InvalidToken:
             logger.exception("field_encryption.decrypt_failed", reason="invalid_token")
+            msg = "Failed to decrypt: invalid token or corrupted data"
             raise ValueError(
-                "Failed to decrypt: invalid token or corrupted data"
+                msg,
             ) from None
         except Exception as e:
             logger.exception("field_encryption.decrypt_failed", error=str(e))
@@ -214,7 +215,7 @@ async def migrate_nas_secrets_to_encrypted() -> dict[str, Any]:
 
         # Use raw SQL to avoid ORM relationship issues
         result = await session.execute(
-            text("SELECT id, nasname, secret FROM nas WHERE secret IS NOT NULL")
+            text("SELECT id, nasname, secret FROM nas WHERE secret IS NOT NULL"),
         )
         nas_entries = result.fetchall()
 

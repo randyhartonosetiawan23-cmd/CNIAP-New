@@ -1,4 +1,5 @@
-from sqlalchemy.ext.asyncio import AsyncSession
+from typing import TYPE_CHECKING
+
 from sqlmodel import select
 
 from app.domains.analytics.services.scoring_service import scoring_service
@@ -11,6 +12,9 @@ from app.domains.topology.schemas.visual import (
     TopologyGraph,
     TopologyNode,
 )
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 
 def _calculate_device_risk(z_host: dict) -> float:
@@ -68,7 +72,7 @@ class TopologyVisualService:
                     type=NodeType.SITE,
                     label=site.name,
                     data={"code": site.code, "category": site.category},
-                )
+                ),
             )
 
         # --- ROOMS ---
@@ -82,7 +86,7 @@ class TopologyVisualService:
                     label=room.name,
                     parent_id=parent_id,
                     data={"floor": room.floor_number, "function": room.function},
-                )
+                ),
             )
             # Edge: Site -> Room
             edges.append(
@@ -91,7 +95,7 @@ class TopologyVisualService:
                     source=parent_id,
                     target=node_id,
                     type=EdgeType.CONTAINS,
-                )
+                ),
             )
 
         # --- RACKS ---
@@ -105,7 +109,7 @@ class TopologyVisualService:
                     label=rack.name,
                     parent_id=parent_id,
                     data={"height": rack.height_units, "type": rack.type},
-                )
+                ),
             )
             # Edge: Room -> Rack
             edges.append(
@@ -114,7 +118,7 @@ class TopologyVisualService:
                     source=parent_id,
                     target=node_id,
                     type=EdgeType.CONTAINS,
-                )
+                ),
             )
 
         # --- DEVICES (NAS) ---
@@ -135,10 +139,10 @@ class TopologyVisualService:
                     parent_id=parent_id,
                     data={
                         "ip": nas.nasname,
-                        "vendor": nas.type,
+                        "vendor": nas.type_,
                         "shortname": nas.shortname,
                     },
-                )
+                ),
             )
 
             if parent_id:
@@ -148,7 +152,7 @@ class TopologyVisualService:
                         source=parent_id,
                         target=node_id,
                         type=EdgeType.CONTAINS,
-                    )
+                    ),
                 )
 
         # --- ENDPOINTS (IoT/CCTV) ---
@@ -170,8 +174,8 @@ class TopologyVisualService:
                     type=NodeType.ENDPOINT,
                     label=ep.mac_address,
                     parent_id=parent_id if edge_type == EdgeType.CONTAINS else None,
-                    data={"mac": ep.mac_address, "device_type": ep.device_type},
-                )
+                    data={"mac": ep.mac_address, "device_type": ep.auth_mode},
+                ),
             )
 
             if parent_id:
@@ -181,7 +185,7 @@ class TopologyVisualService:
                         source=parent_id,
                         target=node_id,
                         type=edge_type,
-                    )
+                    ),
                 )
 
         return TopologyGraph(nodes=nodes, edges=edges)
@@ -227,7 +231,24 @@ class TopologyVisualService:
                 if ip:
                     zabbix_map[ip] = h
 
-        # 4. Enrich Existing Nodes
+        # 4. Fetch Metrics for Online Hosts
+        online_host_ids = [
+            h["hostid"] for h in zabbix_hosts if h.get("available") == "1"
+        ]
+        metrics_map = {}
+        if online_host_ids:
+            # Keys for both SSH/Agent and Mikrotik/SNMP
+            target_keys = [
+                "system.cpu.load[all,avg1]",
+                "system.resource.cpu-load",
+                "icmppingsec",
+            ]
+            metrics_map = await zabbix_client.get_latest_metrics_bulk(
+                online_host_ids,
+                target_keys,
+            )
+
+        # 5. Enrich Existing Nodes
         existing_ips = set()
         for node in graph.nodes:
             if node.type == NodeType.DEVICE:
@@ -237,22 +258,32 @@ class TopologyVisualService:
                     if ip in zabbix_map:
                         z_host = zabbix_map[ip]
                         inv = z_host.get("inventory", {})
+                        hid = z_host["hostid"]
+
+                        # Extract metrics from bulk map
+                        host_metrics = metrics_map.get(hid, {})
+                        cpu_val = (
+                            host_metrics.get("system.cpu.load[all,avg1]")
+                            or host_metrics.get("system.resource.cpu-load")
+                            or 0.0
+                        )
+                        lat_val = host_metrics.get("icmppingsec") or 0.0
 
                         # Enrich Data
                         node.data.update(
                             {
-                                "zabbix_id": z_host["hostid"],
+                                "zabbix_id": hid,
                                 "zabbix_status": z_host.get("available"),  # 1=Avail
                                 "os": inv.get("os"),
                                 "serial": inv.get("serialno_a"),
                                 "vendor": inv.get("vendor") or node.data.get("vendor"),
                                 "location": inv.get("location"),
                                 "metrics": {
-                                    "cpu": 0,  # Placeholder for real-time fetch
-                                    "latency": 0,
+                                    "cpu": cpu_val,
+                                    "latency": lat_val,
                                 },
                                 "risk_score": _calculate_device_risk(z_host),
-                            }
+                            },
                         )
 
                         # Apply Status Color
@@ -288,7 +319,7 @@ class TopologyVisualService:
                         },
                         # Parent defaults to None (Floating Node) or a "Discovered" Group
                         parent_id=None,
-                    )
+                    ),
                 )
 
         return TopologyGraph(
@@ -320,10 +351,10 @@ class TopologyVisualService:
 
         svg_elements = []
         svg_elements.append(
-            f'<svg width="{width}" height="{height}" xmlns="http://www.w3.org/2000/svg">'
+            f'<svg width="{width}" height="{height}" xmlns="http://www.w3.org/2000/svg">',
         )
         svg_elements.append(
-            "<style>.node { font-family: sans-serif; } .label { font-size: 10px; }</style>"
+            "<style>.node { font-family: sans-serif; } .label { font-size: 10px; }</style>",
         )
 
         # Calculate positions
@@ -340,10 +371,10 @@ class TopologyVisualService:
                 color = "#2ecc71"
 
             svg_elements.append(
-                f'<circle cx="{x}" cy="{y}" r="20" fill="{color}" stroke="#fff" stroke-width="2" />'
+                f'<circle cx="{x}" cy="{y}" r="20" fill="{color}" stroke="#fff" stroke-width="2" />',
             )
             svg_elements.append(
-                f'<text x="{x}" y="{y + 30}" text-anchor="middle" class="label">{node.label}</text>'
+                f'<text x="{x}" y="{y + 30}" text-anchor="middle" class="label">{node.label}</text>',
             )
 
         # Draw edges

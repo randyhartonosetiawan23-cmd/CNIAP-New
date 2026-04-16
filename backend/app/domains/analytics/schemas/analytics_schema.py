@@ -1,7 +1,6 @@
-from __future__ import annotations
-
 from datetime import datetime
-from typing import Any
+
+from typing import TYPE_CHECKING, Any
 
 from pydantic import (
     BaseModel,
@@ -11,7 +10,8 @@ from pydantic import (
     field_validator,
 )
 
-from app.domains.analytics.models.event_models import LogSeverity
+
+    from app.domains.analytics.models.event_models import LogSeverity
 
 # ==============================================================================
 # USER SESSION EVENT SCHEMAS
@@ -38,23 +38,28 @@ class UserSessionEventPublic(BaseModel):
     # --- Context (Who & Where) ---
     username: str = Field(..., description="Identitas User.")
     source_component: str = Field(
-        ..., description="Komponen pelapor (mis. radius-engine, api, worker)."
+        ...,
+        description="Komponen pelapor (mis. radius-engine, api, worker).",
     )
 
     nas_ip: IPvAnyAddress | None = Field(
-        default=None, description="IP Address NAS/Device."
+        default=None,
+        description="IP Address NAS/Device.",
     )
     client_mac: str | None = Field(
-        default=None, description="MAC Address client (Mungkin sudah di-anonymize)."
+        default=None,
+        description="MAC Address client (Mungkin sudah di-anonymize).",
     )
     site_code: str | None = Field(default=None, description="Kode lokasi fisik.")
 
     # --- Tracing (Distributed Observability) ---
     session_id: str | None = Field(
-        default=None, description="ID Sesi RADIUS (Acct-Session-Id)."
+        default=None,
+        description="ID Sesi RADIUS (Acct-Session-Id).",
     )
     correlation_id: str | None = Field(
-        default=None, description="Global Trace ID untuk debugging lintas servis."
+        default=None,
+        description="Global Trace ID untuk debugging lintas servis.",
     )
 
     # --- Payload ---
@@ -64,10 +69,12 @@ class UserSessionEventPublic(BaseModel):
 
     # --- Metrics ---
     duration_ms: int | None = Field(
-        default=None, description="Durasi eksekusi proses (ms)."
+        default=None,
+        description="Durasi eksekusi proses (ms).",
     )
     experience_score: int | None = Field(
-        default=None, description="Skor kualitas jaringan (0-100)."
+        default=None,
+        description="Skor kualitas jaringan (0-100).",
     )
 
     # --- Structured Data ---
@@ -77,7 +84,8 @@ class UserSessionEventPublic(BaseModel):
     )
 
     is_anonymized: bool = Field(
-        ..., description="Apakah PII dalam log ini sudah dihapus (GDPR Compliance)."
+        ...,
+        description="Apakah PII dalam log ini sudah dihapus (GDPR Compliance).",
     )
 
     # --------------------------------------------------------------------------

@@ -27,7 +27,7 @@ Each ADR follows the [MADR](https://adr.github.io/madr/) format and includes:
 
 | # | Title | Status | Date |
 |---|-------|--------|------|
-| [0000](0000-use-adr.md) | Use Architecture Decision Records | Accepted | 2025-09 |
-| [0001](0001-three-plane-architecture.md) | Adopt Three-Plane Architecture | Accepted | 2025-10 |
-| [0002](0002-ebpf-hardware-acceleration.md) | Hardware Acceleration with eBPF/XDP | Accepted | 2025-12 |
-| [0003](0003-polyglot-multi-language.md) | Polyglot Multi-Language Architecture | Accepted | 2025-11 |
+| [0000](0000-use-adr.md) | Use Architecture Decision Records | Accepted | 2026-09 |
+| [0001](0001-three-plane-architecture.md) | Adopt Three-Plane Architecture | Accepted | 2026-10 |
+| [0002](0002-ebpf-hardware-acceleration.md) | Hardware Acceleration with eBPF/XDP | Accepted | 2026-12 |
+| [0003](0003-polyglot-multi-language.md) | Polyglot Multi-Language Architecture | Accepted | 2026-11 |

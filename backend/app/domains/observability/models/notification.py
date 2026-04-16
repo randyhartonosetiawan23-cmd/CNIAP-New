@@ -1,23 +1,23 @@
+import uuid
 """
-Notification Model - Campus NMS vNext.
+Notification Model - CNIAP Enterprise v2.3.0.
 """
 
-import uuid
 from datetime import UTC, datetime
-from enum import Enum
+from enum import StrEnum
+from typing import TYPE_CHECKING
 
 from sqlalchemy import Column, DateTime, Index, text
 from sqlmodel import Field, SQLModel
 
 from app.utils.identifiers import uuid7
 
-
 def utcnow() -> datetime:
     """Helper: timezone-aware UTC timestamp."""
     return datetime.now(UTC)
 
 
-class NotificationType(str, Enum):
+class NotificationType(StrEnum):
     """Types of notifications supported by the UI."""
 
     ALERT = "alert"
@@ -63,12 +63,15 @@ class Notification(SQLModel, table=True):
     title: str = Field(max_length=255, nullable=False)
     message: str = Field(nullable=False)
     link: str | None = Field(
-        default=None, max_length=512, description="Optional action link"
+        default=None,
+        max_length=512,
+        description="Optional action link",
     )
 
     # Status
     read: bool = Field(
-        default=False, description="Whether the user has read this notification"
+        default=False,
+        description="Whether the user has read this notification",
     )
 
     # Audit

@@ -1,4 +1,3 @@
-from __future__ import annotations
 
 from typing import Any
 
@@ -26,19 +25,23 @@ class ZabbixHostPayload(BaseModel):
     # SNMP Configuration
     snmp_version: SnmpVersion = Field(default=SnmpVersion.V2C)
     snmp_community: str | None = Field(
-        default=None, description="Community String (Masked in logs)."
+        default=None,
+        description="Community String (Masked in logs).",
     )
     snmp_port: int = Field(default=161)
 
     # Context
     groups: list[str] = Field(
-        default_factory=list, description="List of Host Group Names/IDs."
+        default_factory=list,
+        description="List of Host Group Names/IDs.",
     )
     templates: list[str] = Field(
-        default_factory=list, description="List of Template Names/IDs."
+        default_factory=list,
+        description="List of Template Names/IDs.",
     )
     inventory: dict[str, Any] = Field(
-        default_factory=dict, description="Inventory fields (location, os, etc)."
+        default_factory=dict,
+        description="Inventory fields (location, os, etc).",
     )
 
 

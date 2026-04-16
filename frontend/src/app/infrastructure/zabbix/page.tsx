@@ -11,7 +11,7 @@ import {
     Minimize2
 } from "lucide-react";
 import Link from "next/link";
-import { apiFetch } from "@/utils/api";
+import { apiFetch } from "@/lib/api-client";
 
 interface EmbedResponse {
     url: string;

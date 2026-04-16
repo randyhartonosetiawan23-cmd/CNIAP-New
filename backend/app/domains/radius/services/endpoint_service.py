@@ -1,14 +1,15 @@
-from __future__ import annotations
 
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
 from structlog import get_logger
 
 from app.domains.radius.models import NetworkEndpoint
 from app.domains.radius.schemas.endpoint import EndpointCreate, EndpointUpdate
 from app.services.base import CRUDBase
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger("service.endpoint")
 
@@ -45,12 +46,14 @@ class EndpointService(CRUDBase[NetworkEndpoint, EndpointCreate, EndpointUpdate])
         """
         clean = mac.replace("-", "").replace(":", "").replace(".", "").strip().upper()
         if len(clean) != 12:
-            raise ValueError("Format MAC Address tidak valid (harus 12 karakter hex).")
+            msg = "Format MAC Address tidak valid (harus 12 karakter hex)."
+            raise ValueError(msg)
 
         try:
             int(clean, 16)
         except ValueError as exc:
-            raise ValueError("MAC Address harus berupa karakter heksadesimal.") from exc
+            msg = "MAC Address harus berupa karakter heksadesimal."
+            raise ValueError(msg) from exc
 
         return ":".join(clean[i : i + 2] for i in range(0, 12, 2))
 
@@ -147,8 +150,9 @@ class EndpointService(CRUDBase[NetworkEndpoint, EndpointCreate, EndpointUpdate])
 
         existing = await self.get_by_mac(session, normalized_mac)
         if existing is not None:
+            msg = f"Endpoint dengan MAC {normalized_mac} sudah terdaftar (id={existing.id})."
             raise ValueError(
-                f"Endpoint dengan MAC {normalized_mac} sudah terdaftar (id={existing.id})."
+                msg,
             )
 
         logger.info(
@@ -204,8 +208,9 @@ class EndpointService(CRUDBase[NetworkEndpoint, EndpointCreate, EndpointUpdate])
             if normalized_mac != db_obj.mac_address:
                 existing = await self.get_by_mac(session, normalized_mac)
                 if existing is not None and existing.id != db_obj.id:
+                    msg = f"Endpoint dengan MAC {normalized_mac} sudah terdaftar (id={existing.id})."
                     raise ValueError(
-                        f"Endpoint dengan MAC {normalized_mac} sudah terdaftar (id={existing.id})."
+                        msg,
                     )
             # Pastikan yang dikirim ke CRUDBase sudah normal
             payload["mac_address"] = normalized_mac

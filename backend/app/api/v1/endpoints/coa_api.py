@@ -44,7 +44,9 @@ class DisconnectRequest(CoABaseRequest):
 
 
 async def _resolve_nas_context(
-    session: deps.SessionDep, username: str, nas_ip_input: str | None
+    session: deps.SessionDep,
+    username: str,
+    nas_ip_input: str | None,
 ) -> tuple[str, str]:
     """
     Resolve NAS IP and Secret.
@@ -76,7 +78,8 @@ async def _resolve_nas_context(
     nas = await nas_service.get_by_nasname(session, nasname=nas_ip)
     if not nas:
         raise HTTPException(
-            status_code=404, detail=f"NAS '{nas_ip}' not found in registry."
+            status_code=404,
+            detail=f"NAS '{nas_ip}' not found in registry.",
         )
 
     return nas_ip, nas.secret
@@ -98,7 +101,9 @@ async def change_bandwidth_live(
     Send CoA-Request to update user bandwidth immediately (via Go Engine).
     """
     nas_ip, secret_val = await _resolve_nas_context(
-        session, request.username, request.nas_ip
+        session,
+        request.username,
+        request.nas_ip,
     )
 
     task_id = str(uuid.uuid4())
@@ -121,7 +126,8 @@ async def change_bandwidth_live(
     if not result or not result.get("success"):
         error = result.get("error") if result else "Timeout"
         raise HTTPException(
-            status_code=502, detail=f"NAS rejected CoA request: {error}"
+            status_code=502,
+            detail=f"NAS rejected CoA request: {error}",
         )
 
     return {
@@ -146,7 +152,9 @@ async def change_vlan_live(
     Send CoA-Request to switch user VLAN immediately (via Go Engine).
     """
     nas_ip, secret_val = await _resolve_nas_context(
-        session, request.username, request.nas_ip
+        session,
+        request.username,
+        request.nas_ip,
     )
 
     task_id = str(uuid.uuid4())
@@ -169,7 +177,8 @@ async def change_vlan_live(
     if not result or not result.get("success"):
         error = result.get("error") if result else "Timeout"
         raise HTTPException(
-            status_code=502, detail=f"NAS rejected CoA request: {error}"
+            status_code=502,
+            detail=f"NAS rejected CoA request: {error}",
         )
 
     return {
@@ -194,7 +203,9 @@ async def disconnect_user(
     Send Disconnect-Request (Packet of Disconnect - PoD) to kick user (via Go Engine).
     """
     nas_ip, secret_val = await _resolve_nas_context(
-        session, request.username, request.nas_ip
+        session,
+        request.username,
+        request.nas_ip,
     )
 
     # Use standard CoARequest for Disconnect (legacy support)
@@ -252,7 +263,8 @@ async def disconnect_user(
     if not task_result or not task_result.get("success"):
         error = task_result.get("error") if task_result else "Timeout"
         raise HTTPException(
-            status_code=502, detail=f"NAS rejected Disconnect request: {error}"
+            status_code=502,
+            detail=f"NAS rejected Disconnect request: {error}",
         )
 
     return {

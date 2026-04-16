@@ -29,7 +29,9 @@ class TestRadiusService:
         )
 
         user = await radius_service.create_user(
-            db_session, user_in, created_by="test_admin"
+            db_session,
+            user_in,
+            created_by="test_admin",
         )
 
         assert user.username == "test_radius_basic"
@@ -89,7 +91,9 @@ class TestRadiusService:
 
         # Update
         update_in = RadiusUserUpdate(
-            password="NewPassword123", groups=["new_group"], comment="Updated Comment"
+            password="NewPassword123",
+            groups=["new_group"],
+            comment="Updated Comment",
         )
 
         # Mock Cache invalidation
@@ -97,7 +101,10 @@ class TestRadiusService:
             mock_cache.delete = AsyncMock(return_value=True)
 
             updated = await radius_service.update_user(
-                db_session, "update_user", update_in, updated_by="updater"
+                db_session,
+                "update_user",
+                update_in,
+                updated_by="updater",
             )
 
             assert updated is not None
@@ -209,7 +216,8 @@ class TestRadiusCoAService:
     async def test_send_coa_request_async(self) -> None:
         """Test sending generic CoA request via RabbitMQ."""
         with patch(
-            "app.core.rabbitmq.rabbitmq_publisher.publish", new_callable=AsyncMock
+            "app.core.rabbitmq.rabbitmq_publisher.publish",
+            new_callable=AsyncMock,
         ) as mock_pub:
             mock_pub.return_value = True
 
@@ -232,7 +240,8 @@ class TestRadiusCoAService:
     async def test_change_bandwidth_mikrotik(self) -> None:
         """Test specific bandwidth change logic for MikroTik."""
         with patch(
-            "app.core.rabbitmq.rabbitmq_publisher.publish", new_callable=AsyncMock
+            "app.core.rabbitmq.rabbitmq_publisher.publish",
+            new_callable=AsyncMock,
         ) as mock_pub:
             mock_pub.return_value = True
 
@@ -281,12 +290,14 @@ class TestRadiusCoAService:
         # unless we mock publish itself.
 
         with patch(
-            "app.core.rabbitmq.rabbitmq_publisher.publish", new_callable=AsyncMock
+            "app.core.rabbitmq.rabbitmq_publisher.publish",
+            new_callable=AsyncMock,
         ) as mock_pub:
             mock_pub.return_value = True
 
             count = await radius_coa_service.disconnect_user(
-                db_session, "disconnect_target"
+                db_session,
+                "disconnect_target",
             )
 
             assert count == 1

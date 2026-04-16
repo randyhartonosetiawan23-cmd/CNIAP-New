@@ -11,8 +11,9 @@ data:
   POSTGRES_DB: {{ .Values.config.postgres.db | quote }}
   POSTGRES_USER: {{ .Values.config.postgres.user | quote }}
   
+  # Redis DB isolation: DB0=Backend, DB1=TaskIQ+GoEngine, DB2=RustEngine
   REDIS_URL: "redis://{{ .Values.config.redis.host }}:{{ .Values.config.redis.port }}/0"
-  CELERY_BROKER_URL: "amqp://{{ .Values.config.rabbitmq.user }}:BITNAMI_PLACEHOLDER@{{ .Values.config.rabbitmq.host }}:{{ .Values.config.rabbitmq.port }}//"
+  TASKIQ_BROKER_URL: "amqp://{{ .Values.config.rabbitmq.user }}:{{ .Values.config.rabbitmq.password }}@{{ .Values.config.rabbitmq.host }}:{{ .Values.config.rabbitmq.port }}//"
   RABBITMQ_HOST: {{ .Values.config.rabbitmq.host | quote }}
 
   # Frontend Public Config

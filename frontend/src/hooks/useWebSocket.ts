@@ -1,0 +1,182 @@
+/**
+ * useWebSocket — Real-time WebSocket hook for CNIAP Dashboard
+ *
+ * Connects to the backend WS endpoint at /api/v1/ws with JWT auth.
+ * Supports room-based subscriptions (dashboard, alerts, monitoring).
+ * Auto-reconnects with exponential backoff.
+ *
+ * Usage:
+ *   const { lastEvent, isConnected, sendMessage } = useWebSocket({
+ *     rooms: ["dashboard", "alerts", "monitoring"],
+ *     onEvent: (event) => { console.log(event); },
+ *   });
+ */
+
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { getToken } from "@/lib/api-client";
+
+// ---------------------------------------------------------------------------
+// Types
+// ---------------------------------------------------------------------------
+
+export interface WSEvent {
+    type: string;
+    room?: string;
+    data: Record<string, unknown>;
+    timestamp: string;
+}
+
+export interface UseWebSocketOptions {
+    /** Rooms to subscribe to on connect */
+    rooms?: string[];
+    /** Callback for every incoming event */
+    onEvent?: (event: WSEvent) => void;
+    /** Auto-connect on mount (default: true) */
+    autoConnect?: boolean;
+    /** Max reconnect attempts (default: 10) */
+    maxRetries?: number;
+}
+
+export interface UseWebSocketReturn {
+    /** Last received event */
+    lastEvent: WSEvent | null;
+    /** Whether the WebSocket is currently connected */
+    isConnected: boolean;
+    /** Send a JSON message to the server */
+    sendMessage: (message: Record<string, unknown>) => void;
+    /** Manually connect */
+    connect: () => void;
+    /** Manually disconnect */
+    disconnect: () => void;
+}
+
+// ---------------------------------------------------------------------------
+// Hook
+// ---------------------------------------------------------------------------
+
+export function useWebSocket(options: UseWebSocketOptions = {}): UseWebSocketReturn {
+    const {
+        rooms = ["dashboard", "alerts", "monitoring"],
+        onEvent,
+        autoConnect = true,
+        maxRetries = 10,
+    } = options;
+
+    const [isConnected, setIsConnected] = useState(false);
+    const [lastEvent, setLastEvent] = useState<WSEvent | null>(null);
+
+    const wsRef = useRef<WebSocket | null>(null);
+    const retriesRef = useRef(0);
+    const reconnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const onEventRef = useRef(onEvent);
+    onEventRef.current = onEvent;
+    // Keep rooms in a ref so getWsUrl has a stable identity (no re-connect on each render)
+    const roomsRef = useRef(rooms);
+    roomsRef.current = rooms;
+
+    // Build WS URL — stable callback (reads roomsRef at call time, not via deps)
+    const getWsUrl = useCallback(() => {
+        const token = getToken();
+        const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
+        const host = process.env.NEXT_PUBLIC_API_URL
+            ? new URL(process.env.NEXT_PUBLIC_API_URL).host
+            : window.location.host;
+        const r = roomsRef.current;
+        const roomsParam = r.length > 0 ? `&rooms=${encodeURIComponent(r.join(","))}` : "";
+        return `${proto}//${host}/api/v1/ws?token=${token ?? ""}${roomsParam}`;
+    }, []);
+
+    const disconnect = useCallback(() => {
+        if (reconnectTimerRef.current) {
+            clearTimeout(reconnectTimerRef.current);
+            reconnectTimerRef.current = null;
+        }
+        if (wsRef.current) {
+            wsRef.current.close(1000, "client_disconnect");
+            wsRef.current = null;
+        }
+        setIsConnected(false);
+    }, []);
+
+    const connect = useCallback(() => {
+        // Don't connect on server or if already connected
+        if (typeof window === "undefined") return;
+        if (wsRef.current !== null && wsRef.current.readyState === WebSocket.OPEN) return;
+
+        const url = getWsUrl();
+        const ws = new WebSocket(url);
+        wsRef.current = ws;
+
+        ws.onopen = () => {
+            setIsConnected(true);
+            retriesRef.current = 0;
+        };
+
+        ws.onmessage = (ev) => {
+            try {
+                const event: WSEvent = JSON.parse(ev.data);
+
+                // Ignore server pong frames
+                if (event.type === "pong" || event.type === "connection_established") {
+                    return;
+                }
+
+                setLastEvent(event);
+                onEventRef.current?.(event);
+            } catch {
+                // Non-JSON message, ignore
+            }
+        };
+
+        ws.onclose = (ev) => {
+            setIsConnected(false);
+            wsRef.current = null;
+
+            // Reconnect unless deliberately closed
+            if (ev.code !== 1000 && retriesRef.current < maxRetries) {
+                const delay = Math.min(1000 * 2 ** retriesRef.current, 30_000);
+                retriesRef.current += 1;
+                reconnectTimerRef.current = setTimeout(connect, delay);
+            }
+        };
+
+        ws.onerror = () => {
+            // onclose will fire after this — reconnect handled there
+        };
+    }, [getWsUrl, maxRetries]);
+
+    // Stable send — initialised once via ref so the function identity is
+    // constant across renders while still reading the live WebSocket at call time.
+    const sendMessageRef = useRef<(message: Record<string, unknown>) => void>(
+        (message) => {
+            const activeWs = wsRef.current;
+            if (activeWs !== null && activeWs.readyState === WebSocket.OPEN) {
+                activeWs.send(JSON.stringify(message));
+            }
+        },
+    );
+    const sendMessage = sendMessageRef.current;
+
+    // Auto-connect on mount
+    useEffect(() => {
+        if (autoConnect) {
+            connect();
+        }
+        return () => {
+            disconnect();
+        };
+    }, [autoConnect, connect, disconnect]);
+
+    // Heartbeat: send ping every 30s
+    useEffect(() => {
+        if (!isConnected) return;
+        const interval = setInterval(() => {
+            sendMessage({ type: "ping" });
+        }, 30_000);
+        return () => clearInterval(interval);
+    }, [isConnected, sendMessage]);
+
+    return { lastEvent, isConnected, sendMessage, connect, disconnect };
+}

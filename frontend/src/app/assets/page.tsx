@@ -2,15 +2,18 @@
 'use client';
 
 import { OrgTree } from '@/components/features/tree/OrgTree';
-import { Badge, Status } from '@/components/ui/badge';
+import { Badge } from '@/components/ui/Badge';
+import { StatusBadge } from '@/components/ui/StatusBadge';
 import type { Column } from '@/components/ui/DataTable';
 import { DataTable } from '@/components/ui/DataTable';
-import { GlassCard } from '@/components/ui/GlassCard';
+import { Card } from '@/components/ui/Card';
 import { Modal } from '@/components/ui/Modal';
 import { TabPanel, Tabs, useTabs } from '@/components/ui/Tabs';
+import { PageContainer } from '@/components/ui/PageContainer';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { useToast } from '@/context/ToastContext';
 import type { Rack, Room, Site, SiteCreate } from '@/types';
-import { apiFetch } from '@/utils/api';
+import { apiFetch } from '@/lib/api-client';
 import { DoorOpen, MapPin, Server } from 'lucide-react';
 import React, { useCallback, useEffect, useState } from 'react';
 
@@ -127,7 +130,7 @@ function SitesTab() {
         },
         {
             header: 'Status',
-            cell: (s: Site) => <Status status={s.is_active ? 'online' : 'offline'} label={s.is_active ? 'Active' : 'Inactive'} />
+            cell: (s: Site) => <StatusBadge status={s.is_active ? 'online' : 'offline'} label={s.is_active ? 'Active' : 'Inactive'} />
         },
     ];
 
@@ -343,32 +346,31 @@ export default function AssetsPage() {
     ];
 
     return (
-        <div className="space-y-6 animate-fade-in">
-            {/* Header */}
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                <div>
-                    <h1 className="text-2xl font-bold text-white">Asset Inventory</h1>
-                    <p className="text-gray-400 mt-1">Manage sites, buildings, rooms, and racks</p>
-                </div>
-            </div>
+        <PageContainer fullWidth>
+            <PageHeader
+                title="Asset Inventory"
+                subtitle="Manage sites, buildings, rooms, and racks"
+                icon={Server}
+                breadcrumbs={[{ label: 'Infrastructure' }, { label: 'Assets' }]}
+            />
 
             <div className="flex flex-col lg:flex-row gap-6">
                 {/* Sidebar Tree */}
                 <div className="lg:w-1/4 min-w-62.5">
-                    <GlassCard className="h-[calc(100vh-200px)] flex flex-col">
+                    <Card className="h-[calc(100vh-200px)] flex flex-col">
                         <div className="p-3 border-b border-white/10 font-semibold text-sm text-gray-300">
                             Asset Explorer
                         </div>
                         <div className="flex-1 overflow-hidden">
                             <OrgTree onSelectNode={() => { /* Asset filter by node - planned */ }} />
                         </div>
-                    </GlassCard>
+                    </Card>
                 </div>
 
                 {/* Main Content */}
                 <div className="flex-1 space-y-6 min-w-0">
                     <Tabs tabs={tabs} defaultTab="sites" onChange={setActiveTab} />
-                    <GlassCard className="min-h-125">
+                    <Card className="min-h-125">
                         <TabPanel value="sites" activeTab={activeTab}>
                             <SitesTab />
                         </TabPanel>
@@ -378,9 +380,9 @@ export default function AssetsPage() {
                         <TabPanel value="racks" activeTab={activeTab}>
                             <RacksTab />
                         </TabPanel>
-                    </GlassCard>
+                    </Card>
                 </div>
             </div>
-        </div>
+        </PageContainer>
     );
 }

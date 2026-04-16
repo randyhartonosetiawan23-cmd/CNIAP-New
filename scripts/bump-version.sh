@@ -4,7 +4,7 @@
 
 set -e
 
-CURRENT_VERSION=$(grep -oP '(?<=Version-)[0-9]+\.[0-9]+\.[0-9]+' README.md | head -1 || echo "2.2.0")
+CURRENT_VERSION=$(grep -oP '(?<=Version-)[0-9]+\.[0-9]+\.[0-9]+' README.md | head -1 || echo "2.3.0")
 BUMP_TYPE=${1:-patch}
 
 echo "Current version: $CURRENT_VERSION"

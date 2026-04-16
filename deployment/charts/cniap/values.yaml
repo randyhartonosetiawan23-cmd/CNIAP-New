@@ -132,7 +132,8 @@ config:
   rabbitmq:
     host: "cniap-enterprise-rabbitmq"
     port: 5672
-    user: "user"
+    user: "cniap_admin"
+    # password: from Kubernetes Secret
 
 ingress:
   enabled: true

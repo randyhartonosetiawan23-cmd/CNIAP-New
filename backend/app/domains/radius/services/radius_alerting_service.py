@@ -5,7 +5,6 @@ RADIUS Failed Auth Alerting Service.
 [SECURITY] Real-time alerting for brute force detection.
 """
 
-from __future__ import annotations
 
 from datetime import UTC, datetime
 from typing import Any

@@ -1,5 +1,5 @@
 /**
- * [SECURITY] Secure Utilities - Campus NMS
+ * [SECURITY] Secure Utilities - CNIAP Enterprise
  * [OWASP A7] XSS Prevention Helpers
  * [OWASP A3] Injection Prevention
  */

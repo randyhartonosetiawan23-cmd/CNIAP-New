@@ -10,7 +10,6 @@ Responsibilities:
 Uses APScheduler for job scheduling.
 """
 
-from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 
@@ -145,7 +144,7 @@ class SchedulerService:
                 from app.domains.radius.models import Nas as NAS
 
                 # Get all active NAS
-                stmt = select(NAS).where(NAS.is_active == True)
+                stmt = select(NAS).where(NAS.is_monitored)
                 result = await session.execute(stmt)
                 nas_list = result.scalars().all()
 
@@ -238,7 +237,9 @@ class SchedulerService:
                     )
 
                     await aggregation_service.aggregate_hourly(
-                        session, start=start_time, end=end_time
+                        session,
+                        start=start_time,
+                        end=end_time,
                     )
                 except ImportError:
                     logger.warning(

@@ -1,8 +1,8 @@
-from __future__ import annotations
+
+from typing import TYPE_CHECKING
 
 from sqlalchemy import func
 from sqlalchemy.exc import SQLAlchemyError as SAError
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
 from structlog import get_logger
 
@@ -12,6 +12,9 @@ from app.domains.topology.schemas.rack import RackCreate, RackUpdate
 from app.domains.topology.schemas.room import RoomCreate, RoomUpdate
 from app.domains.topology.schemas.site import SiteCreate, SiteUpdate
 from app.services.base import CRUDBase
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger("service.topology")
 
@@ -57,19 +60,20 @@ class SiteService(CRUDBase[Site, SiteCreate, SiteUpdate]):
         """
         try:
             room_count = await session.scalar(
-                select(func.count()).select_from(Room).where(Room.site_id == id)
+                select(func.count()).select_from(Room).where(Room.site_id == id),
             )
             nas_count = await session.scalar(
-                select(func.count()).select_from(Nas).where(Nas.site_id == id)
+                select(func.count()).select_from(Nas).where(Nas.site_id == id),
             )
             endpoint_count = await session.scalar(
                 select(func.count())
                 .select_from(NetworkEndpoint)
-                .where(NetworkEndpoint.site_id == id)
+                .where(NetworkEndpoint.site_id == id),
             )
         except SAError as e:
             logger.exception("site.delete.dependency_query_error", site_id=id)
-            raise RuntimeError("Failed to read Site dependencies from database.") from e
+            msg = "Failed to read Site dependencies from database."
+            raise RuntimeError(msg) from e
 
         if (room_count or 0) > 0 or (nas_count or 0) > 0 or (endpoint_count or 0) > 0:
             logger.warning(
@@ -79,8 +83,11 @@ class SiteService(CRUDBase[Site, SiteCreate, SiteUpdate]):
                 nas_count=nas_count,
                 endpoint_count=endpoint_count,
             )
-            raise ValueError(
+            msg = (
                 "Site cannot be deleted because it still has associated rooms/devices."
+            )
+            raise ValueError(
+                msg,
             )
 
         logger.info("site.delete.ok", site_id=id)
@@ -89,7 +96,8 @@ class SiteService(CRUDBase[Site, SiteCreate, SiteUpdate]):
             return await super().remove(session, id=id)
         except SAError as e:
             logger.exception("site.delete.db_error", site_id=id)
-            raise RuntimeError("Failed to delete Site from database.") from e
+            msg = "Failed to delete Site from database."
+            raise RuntimeError(msg) from e
 
 
 # ==========================================================================
@@ -136,11 +144,12 @@ class RoomService(CRUDBase[Room, RoomCreate, RoomUpdate]):
         """
         try:
             rack_count = await session.scalar(
-                select(func.count()).select_from(Rack).where(Rack.room_id == id)
+                select(func.count()).select_from(Rack).where(Rack.room_id == id),
             )
         except SAError as e:
             logger.exception("room.delete.dependency_query_error", room_id=id)
-            raise RuntimeError("Failed to read Room dependencies from database.") from e
+            msg = "Failed to read Room dependencies from database."
+            raise RuntimeError(msg) from e
 
         if (rack_count or 0) > 0:
             logger.warning(
@@ -148,8 +157,9 @@ class RoomService(CRUDBase[Room, RoomCreate, RoomUpdate]):
                 room_id=id,
                 rack_count=rack_count,
             )
+            msg = "Room cannot be deleted because it still has associated racks."
             raise ValueError(
-                "Room cannot be deleted because it still has associated racks."
+                msg,
             )
 
         logger.info("room.delete.ok", room_id=id)
@@ -158,7 +168,8 @@ class RoomService(CRUDBase[Room, RoomCreate, RoomUpdate]):
             return await super().remove(session, id=id)
         except SAError as e:
             logger.exception("room.delete.db_error", room_id=id)
-            raise RuntimeError("Failed to delete Room from database.") from e
+            msg = "Failed to delete Room from database."
+            raise RuntimeError(msg) from e
 
 
 # ==========================================================================
@@ -201,11 +212,12 @@ class RackService(CRUDBase[Rack, RackCreate, RackUpdate]):
         """
         try:
             nas_count = await session.scalar(
-                select(func.count()).select_from(Nas).where(Nas.rack_id == id)
+                select(func.count()).select_from(Nas).where(Nas.rack_id == id),
             )
         except SAError as e:
             logger.exception("rack.delete.dependency_query_error", rack_id=id)
-            raise RuntimeError("Failed to read Rack dependencies from database.") from e
+            msg = "Failed to read Rack dependencies from database."
+            raise RuntimeError(msg) from e
 
         if (nas_count or 0) > 0:
             logger.warning(
@@ -213,8 +225,9 @@ class RackService(CRUDBase[Rack, RackCreate, RackUpdate]):
                 rack_id=id,
                 nas_count=nas_count,
             )
+            msg = "Rack cannot be deleted because it still has associated NAS devices."
             raise ValueError(
-                "Rack cannot be deleted because it still has associated NAS devices."
+                msg,
             )
 
         logger.info("rack.delete.ok", rack_id=id)
@@ -223,7 +236,8 @@ class RackService(CRUDBase[Rack, RackCreate, RackUpdate]):
             return await super().remove(session, id=id)
         except SAError as e:
             logger.exception("rack.delete.db_error", rack_id=id)
-            raise RuntimeError("Failed to delete Rack from database.") from e
+            msg = "Failed to delete Rack from database."
+            raise RuntimeError(msg) from e
 
 
 # Singleton instances

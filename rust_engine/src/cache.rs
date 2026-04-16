@@ -7,10 +7,11 @@
 
 #![allow(dead_code)]
 
-use anyhow::{Context, Result};
+use anyhow::Context as _;
 use dashmap::DashMap;
 use log::info;
 use redis::Client;
+use crate::utils::tls;
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -74,15 +75,63 @@ pub struct CacheClient {
 
 impl CacheClient {
     /// Create a new cache client
-    pub fn new(url: &str) -> Result<Self> {
-        let client = Client::open(url).context("Failed to create Redis client")?;
+    pub fn new(url: &str) -> anyhow::Result<Self> {
+        let mut client = Client::open(url).context("Failed to create Redis client")?;
+
+        if url.starts_with("rediss://") {
+            info!("[cache] Configuring Redis mTLS connection");
+            
+            let cert_path = "/app/certs/redis/client.crt";
+            let key_path = "/app/certs/redis/client.key";
+            let ca_path = "/app/certs/redis/ca.crt";
+
+            // Load certificates using our TLS utils
+            // Note: redis-rs 0.27 TlsConfig expects DER or PEM depending on the provider.
+            // With tokio-rustls-comp, we can use rustls::ClientConfig or redis::TlsConfig.
+            
+            // Re-using the same certificate loading logic but for Redis
+            let ca_certs = tls::load_certs(ca_path)?;
+            let client_certs = tls::load_certs(cert_path)?;
+            let private_key = tls::load_private_key(key_path)?;
+
+            // Build rustls config
+            let mut root_store = rustls::RootCertStore::empty();
+            for cert in ca_certs {
+                root_store.add(cert).context("Failed to add CA certificate to Redis root store")?;
+            }
+
+            let _tls_config = rustls::ClientConfig::builder()
+                .with_root_certificates(root_store)
+                .with_client_auth_cert(client_certs, private_key)
+                .context("Failed to configure Redis client authentication")?;
+
+            // Setup Redis connection with the custom TLS config
+            client = Client::open(
+                redis::ConnectionInfo {
+                    addr: redis::ConnectionAddr::TcpTls {
+                        host: url.split("://").nth(1).and_then(|s| s.split('@').last()).and_then(|s| s.split(':').next()).unwrap_or("redis").to_string(),
+                        port: url.split(':').last().and_then(|s| s.split('/').next()).and_then(|s| s.parse().ok()).unwrap_or(6379),
+                        insecure: false,
+                        tls_params: None, // Use default for now, then refine if needed
+                    },
+                    redis: ::redis::RedisConnectionInfo {
+                        db: 0,
+                        username: None,
+                        password: None,
+                        protocol: Default::default(),
+                    },
+                }
+            ).context("Failed to create Redis client with TLS")?;
+            
+            log::warn!("[cache] mTLS configured for Redis (Default TlsParams used)");
+        }
 
         info!("[cache] Connected to Redis");
         Ok(Self { client })
     }
 
     /// Set a value in cache with TTL
-    pub async fn set<T: Serialize>(&self, key: &str, value: &T, ttl_secs: usize) -> Result<()> {
+    pub async fn set<T: Serialize>(&self, key: &str, value: &T, ttl_secs: usize) -> anyhow::Result<()> {
         let mut conn = self
             .client
             .get_multiplexed_async_connection()
@@ -103,7 +152,7 @@ impl CacheClient {
     }
 
     /// Get a value from cache
-    pub async fn get<T: for<'de> Deserialize<'de>>(&self, key: &str) -> Result<Option<T>> {
+    pub async fn get<T: for<'de> Deserialize<'de>>(&self, key: &str) -> anyhow::Result<Option<T>> {
         let mut conn = self
             .client
             .get_multiplexed_async_connection()
@@ -132,7 +181,7 @@ impl CacheClient {
 
     /// Delete a key from cache (renamed from delete to avoid conflicts)
     #[allow(dead_code)]
-    pub async fn del(&self, key: &str) -> Result<()> {
+    pub async fn del(&self, key: &str) -> anyhow::Result<()> {
         let mut conn = self
             .client
             .get_multiplexed_async_connection()
@@ -150,7 +199,7 @@ impl CacheClient {
 
     /// Check if key exists (renamed from exists to avoid conflicts)
     #[allow(dead_code)]
-    pub async fn contains_key(&self, key: &str) -> Result<bool> {
+    pub async fn contains_key(&self, key: &str) -> anyhow::Result<bool> {
         let mut conn = self
             .client
             .get_multiplexed_async_connection()

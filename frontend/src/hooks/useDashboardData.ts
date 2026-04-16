@@ -1,6 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
-import type { ActionItem } from '@/components/widgets/ActionCenter';
-import { apiFetch } from '@/utils/api';
+import { type ActionItem } from '@/components/features/widgets/ActionCenter';
+import { apiFetch } from '@/lib/api-client';
+import { useQuery } from '@tanstack/react-query';
+import { analyticsApi } from '@/services/analyticsApi';
 
 interface DashboardData {
     loading: boolean;
@@ -56,7 +58,7 @@ export function useDashboardData() {
     interface TrafficResponse { series: { timestamp: string; inbound_mbps: number; outbound_mbps: number }[]; }
 
     const refresh = useCallback(async () => {
-        setData(prev => ({ ...prev, loading: true }));
+        setData((prev: DashboardData) => ({ ...prev, loading: true }));
 
         try {
             // [CACHE-HIT] This endpoint uses the new Redis caching layer
@@ -69,11 +71,11 @@ export function useDashboardData() {
             const trafficSeries = trafficRes.series || [];
 
             // Transform traffic data for ECharts
-            const timestamps = trafficSeries.map(p => p.timestamp);
-            const inbound = trafficSeries.map(p => p.inbound_mbps);
-            const outbound = trafficSeries.map(p => p.outbound_mbps);
+            const timestamps = trafficSeries.map((p: { timestamp: string }) => p.timestamp);
+            const inbound = trafficSeries.map((p: { inbound_mbps: number }) => p.inbound_mbps);
+            const outbound = trafficSeries.map((p: { outbound_mbps: number }) => p.outbound_mbps);
 
-            setData(prev => ({
+            setData((prev: DashboardData) => ({
                 loading: false,
                 metrics: {
                     activeUsers: summary.active_users || 0,
@@ -95,8 +97,8 @@ export function useDashboardData() {
                 infrastructure: [
                     { name: "Rust Engine", status: summary.engines?.rust_engine === "ok" ? "operational" : "degraded", version: "Latest" },
                     { name: "Go Engine", status: summary.engines?.go_engine === "ok" ? "operational" : "degraded", version: "Latest" },
-                    { name: "Database", status: "operational", version: "Postgres 16" },
-                    { name: "Redis", status: "operational", version: "7.0" }
+                    { name: "Database", status: "operational", version: "Postgres 18" },
+                    { name: "Redis", status: "operational", version: "8.4" }
                 ],
                 actions: prev.actions,
                 aiContext: prev.aiContext
@@ -104,7 +106,7 @@ export function useDashboardData() {
 
         } catch (error) {
             console.error("Dashboard refresh failed:", error);
-            setData(prev => ({ ...prev, loading: false }));
+            setData((prev: DashboardData) => ({ ...prev, loading: false }));
         }
     }, []);
 
@@ -116,4 +118,28 @@ export function useDashboardData() {
     }, []);
 
     return { ...data, refresh };
+}
+
+export function useExecutiveSummary(refreshInterval = 30000) {
+    return useQuery({
+        queryKey: ['dashboard', 'executive-summary'],
+        queryFn: analyticsApi.getExecutiveSummary,
+        refetchInterval: refreshInterval,
+    });
+}
+
+export function useTrafficWidget(hours = 24, refreshInterval = 30000) {
+    return useQuery({
+        queryKey: ['dashboard', 'traffic-widget', hours],
+        queryFn: () => apiFetch(`/analytics/traffic/widget?hours=${hours}`),
+        refetchInterval: refreshInterval,
+    });
+}
+
+export function useActiveProblemsWidget(refreshInterval = 30000) {
+    return useQuery({
+        queryKey: ['dashboard', 'active-problems'],
+        queryFn: () => apiFetch('/monitoring/problems/active'),
+        refetchInterval: refreshInterval,
+    });
 }

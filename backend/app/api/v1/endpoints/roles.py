@@ -1,8 +1,11 @@
 from uuid import UUID
+from typing import TYPE_CHECKING, Annotated
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, status
 
 from app.api import deps
+from app.common.schemas import PaginatedResponse
+from app.core.pagination import PageParams, paginate
 from app.domains.identity.models.auth_types_model import Permission
 from app.domains.identity.schemas.role_schema import RoleCreate, RolePublic, RoleUpdate
 from app.domains.identity.services.role_service import role_service
@@ -13,22 +16,27 @@ router = APIRouter()
 @router.get(
     "/",
     dependencies=[Depends(deps.PermissionChecker(Permission.IAM_READ))],
+    response_model=PaginatedResponse[RolePublic],
 )
 async def read_roles(
     session: deps.SessionDep,
-    skip: int = 0,
-    limit: int = 100,
-) -> list[RolePublic]:
+    params: Annotated[PageParams, Depends()],
+) -> PaginatedResponse[RolePublic]:
     """
-    Retrieve roles.
+    Retrieve roles with standard pagination (page/size query params).
     """
-    roles = await role_service.get_multi(session, skip=skip, limit=limit)
-    return [RolePublic.model_validate(r) for r in roles]
+    roles, total = await role_service.get_multi_with_total(
+        session,
+        skip=params.skip,
+        limit=params.size,
+    )
+    return paginate(roles, total, params, RolePublic)
 
 
 @router.post(
     "/",
     dependencies=[Depends(deps.PermissionChecker(Permission.IAM_ROLE_MANAGE))],
+    status_code=status.HTTP_201_CREATED,
 )
 async def create_role(
     *,
@@ -46,7 +54,9 @@ async def create_role(
             detail="The role with this name already exists in the system.",
         )
     role = await role_service.create(
-        session, obj_in=role_in, created_by=current_user.username
+        session,
+        obj_in=role_in,
+        created_by=current_user.username,
     )
     return RolePublic.model_validate(role)
 
@@ -92,7 +102,10 @@ async def update_role(
             detail="The role with this id does not exist in the system",
         )
     updated = await role_service.update(
-        session, db_obj=role, obj_in=role_in, updated_by=current_user.username
+        session,
+        db_obj=role,
+        obj_in=role_in,
+        updated_by=current_user.username,
     )
     return RolePublic.model_validate(updated)
 

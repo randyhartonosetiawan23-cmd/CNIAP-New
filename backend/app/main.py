@@ -14,17 +14,19 @@ DATA FLOW:
 4. ACT: Triggers automation or alerts via `ForensicIntelligenceEngine`.
 """
 
-from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import structlog
 
 try:
+    # For Python 3.12+, use new_event_loop_policy() instead of install()
+    import asyncio
+
     import uvloop
 
-    uvloop.install()
+    asyncio.set_event_loop_policy(uvloop.EventLoopPolicy())
 except ImportError:
     pass  # Fallback to standard asyncio loop (should not happen in prod)
 
@@ -32,9 +34,6 @@ from fastapi import Depends, FastAPI, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
-from fastapi.responses import ORJSONResponse
-from fastapi_limiter import FastAPILimiter
-from fastapi_limiter.depends import RateLimiter
 from prometheus_fastapi_instrumentator import Instrumentator
 from starlette.exceptions import HTTPException
 
@@ -44,13 +43,14 @@ from app.api.v1.router import api_router
 from app.core._sentry import setup_sentry
 from app.core.config import settings
 from app.core.exceptions import (
+    DomainError,
+    domain_error_handler,
     global_exception_handler,
     http_exception_handler,
     validation_exception_handler,
 )
 from app.core.logging_utils import setup_logging
 from app.core.middleware import SecurityHeadersMiddleware
-from app.core.responses import StandardJSONResponse
 from app.core.security_internal import verify_internal_api_key
 from app.core.security_middleware import RequestIDMiddleware
 from app.core.taskiq_broker import broker
@@ -60,6 +60,29 @@ from app.db import base  # noqa: F401
 
 # [PRIVACY] Initialize Logging - IPs visible, cleanup via scheduled task
 setup_logging()
+
+# [PERF] Suppress high-frequency healthcheck & metrics access log spam from
+# Traefik/orchestrator probes. Uvicorn.access args tuple: (addr, method, path, ver, status).
+import logging as _logging
+
+if TYPE_CHECKING:
+    from collections.abc import AsyncGenerator
+
+    from app.core.responses import StandardJSONResponse
+
+
+class _HealthCheckFilter(_logging.Filter):
+    _EXCLUDED = frozenset(["/health", "/ping", "/metrics"])
+
+    def filter(self, record: _logging.LogRecord) -> bool:
+        args = record.args
+        if isinstance(args, tuple) and len(args) >= 3:
+            path = str(args[2]).split("?")[0]
+            return path not in self._EXCLUDED
+        return True
+
+
+_logging.getLogger("uvicorn.access").addFilter(_HealthCheckFilter())
 
 # [OBSERVABILITY] Initialize Sentry (if DSN set)
 setup_sentry()
@@ -85,6 +108,19 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
         env=settings.ENVIRONMENT,
     )
 
+    # [OPS] Log all key configuration at startup so operators can verify without connecting to the container
+    logger.info(
+        "startup.config",
+        postgres_host=settings.POSTGRES_SERVER,
+        postgres_db=settings.POSTGRES_DB,
+        redis_host=settings.REDIS_HOST,
+        rabbitmq_host=settings.RABBITMQ_HOST,
+        ssl_mode=settings.POSTGRES_SSL_MODE,
+        debug=settings.DEBUG,
+        rate_limit=settings.RATE_LIMIT_ENABLED,
+        secret_key_len=len(settings.SECRET_KEY.get_secret_value()),
+    )
+
     # 1) Start System Scheduler (Maintenance Jobs)
     # (Moved to TaskIQ Workers)
 
@@ -93,8 +129,6 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
         from app.core.cache import cache
 
         await cache.init_cache()
-        if cache.redis:
-            await FastAPILimiter.init(cache.redis)
         logger.info("startup.redis.success")
     except Exception as e:
         logger.critical("startup.redis.failed", error=str(e))
@@ -137,7 +171,22 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     except Exception as e:
         logger.exception("startup.superadmin.error", error=str(e))
 
-    # 6) [INTEGRATION] Start Background Services (ZTP, Anomaly Consumer)
+    # 6) [DATA] Seed default data (Roles, Features, Settings, Dictionary, Plans)
+    # [FIX] Skip in testing — tests manage their own data via fixtures
+    # Check both settings.is_test AND CNIAP_PYTEST env var (Docker tests may not set ENVIRONMENT=testing)
+    import os as _os
+
+    _is_pytest = _os.environ.get("CNIAP_PYTEST") == "1"
+    if not settings.is_test and not _is_pytest:
+        try:
+            from app.core.init_seed_data import run_all_seeds
+
+            seed_results = await run_all_seeds()
+            logger.info("startup.seed_data.complete", results=seed_results)
+        except Exception as e:
+            logger.exception("startup.seed_data.error", error=str(e))
+
+    # 7) [INTEGRATION] Start Background Services (ZTP, Anomaly Consumer)
     # [FIX] Skip in testing to prevent background tasks from interfering/hanging
     if not settings.is_test:
         try:
@@ -170,17 +219,16 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
 # ==============================================================================
 # 2. APP SETUP
 # ==============================================================================
-# [PERF] Use ORJSON for faster serialization (10x vs std json)
+# [PERF] Use FastAPI's built-in Pydantic serialization (faster than ORJSONResponse)
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
-    version=settings.API_VERSION,  # contoh: "vNext-dev"
-    description="Campus NMS API (Zero Trust)",
+    version=settings.API_VERSION,
+    description="CNIAP Enterprise API (Zero Trust)",
     openapi_url=f"{settings.API_V1_STR}/openapi.json",
     lifespan=lifespan,
-    docs_url="/docs" if settings.is_dev else None,
+    docs_url="/docs" if not settings.is_prod else None,
     redoc_url=None,
-    default_response_class=ORJSONResponse,
 )
 
 # [SECURITY] 3. Global Exception Handling (Secure SDLC)
@@ -188,6 +236,7 @@ app = FastAPI(
 
 app.add_exception_handler(HTTPException, http_exception_handler)
 app.add_exception_handler(RequestValidationError, validation_exception_handler)
+app.add_exception_handler(DomainError, domain_error_handler)  # type: ignore[arg-type]
 app.add_exception_handler(Exception, global_exception_handler)
 
 
@@ -259,23 +308,25 @@ instrumentator.instrument(app).expose(app)
 # V1 API (authenticated)
 # [SECURITY] Rate limiting is disabled in testing environment to allow API integration tests
 if settings.ENVIRONMENT in ("testing", "development"):
-    app.include_router(api_router, prefix=settings.API_V1_STR)
+    # app.include_router(api_router, prefix=settings.API_V1_STR)
 else:
     # [SECURITY] Global Rate Limit (300 req/min) for production
-    app.include_router(
+    from app.core.rate_limit import get_rate_limit_dependencies
+
+    # app.include_router(
         api_router,
         prefix=settings.API_V1_STR,
-        dependencies=[Depends(RateLimiter(times=300, seconds=60))],
+        dependencies=get_rate_limit_dependencies("global"),
     )
 
 # Public API (no auth - Captive Portal, OAuth)
 
-app.include_router(
+# app.include_router(
     public_portal.router,
     prefix="/api/public/portal",
     tags=["Captive Portal"],
 )
-app.include_router(
+# app.include_router(
     public_sso.router,
     prefix="/api/public/portal/sso",
     tags=["OAuth SSO"],
@@ -298,7 +349,7 @@ async def health_check() -> StandardJSONResponse:
             "status": "healthy",
             "env": settings.ENVIRONMENT,
             "version": settings.API_VERSION,
-        }
+        },
     )
 
 
@@ -436,7 +487,9 @@ async def deep_health_check() -> dict[str, Any]:
 
         # Create a transient connection just for check
         connection = await connect_robust(
-            settings.rabbitmq_url, timeout=5, ssl_context=ssl_context
+            settings.rabbitmq_url,
+            timeout=5,
+            ssl_context=ssl_context,
         )
         await connection.close()
 
@@ -499,5 +552,5 @@ async def deep_health_check() -> dict[str, Any]:
 async def root() -> dict[str, str | None]:
     return {
         "message": f"Welcome to {settings.PROJECT_NAME}",
-        "docs": "/docs" if settings.is_dev else None,
+        "docs": "/docs" if not settings.is_prod else None,
     }

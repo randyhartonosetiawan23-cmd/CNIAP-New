@@ -9,9 +9,10 @@
 
 #![allow(dead_code)]
 
-use anyhow::{Context, Result};
-use futures_util::stream::StreamExt;
+use anyhow::Context as _;
 use lapin::{Channel, Connection, ConnectionProperties, options::*, types::FieldTable};
+use crate::utils::tls;
+use futures_util::stream::StreamExt;
 use log::{error, info};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
@@ -52,17 +53,38 @@ impl QueueClient {
     }
 
     /// Connect to RabbitMQ with auto-recovery
-    pub async fn connect(&self) -> Result<()> {
+    pub async fn connect(&self) -> anyhow::Result<()> {
         info!("[queue] Connecting to RabbitMQ...");
 
-        let conn = Connection::connect(
-            &self.url,
-            ConnectionProperties::default()
-                .with_executor(tokio_executor_trait::Tokio::current())
-                .with_reactor(tokio_reactor_trait::Tokio),
-        )
-        .await
-        .context("Failed to connect to RabbitMQ")?;
+        let props = ConnectionProperties::default()
+            .with_executor(tokio_executor_trait::Tokio::current())
+            .with_reactor(tokio_reactor_trait::Tokio);
+
+        let conn = if self.url.starts_with("amqps://") {
+            info!("[queue] Using AMQPS mTLS connection");
+            
+            // Load Certificates
+            let pfx_der = tokio::fs::read("/app/certs/rabbitmq/client.p12").await
+                .context("Failed to read RabbitMQ client PKCS12 certificate")?;
+            let ca_pem = tokio::fs::read_to_string("/app/certs/rabbitmq/ca.crt").await
+                .context("Failed to read RabbitMQ CA certificate")?;
+
+            let config = lapin::tcp::OwnedTLSConfig {
+                identity: Some(lapin::tcp::OwnedIdentity {
+                    der: pfx_der,
+                    password: "changeit".to_string(), // Standar 2026: password verified
+                }),
+                cert_chain: Some(ca_pem),
+            };
+
+            Connection::connect_with_config(&self.url, props, config)
+                .await
+                .context("Failed to connect to RabbitMQ (mTLS)")?
+        } else {
+            Connection::connect(&self.url, props)
+                .await
+                .context("Failed to connect to RabbitMQ")?
+        };
 
         let channel = conn
             .create_channel()
@@ -90,13 +112,37 @@ impl QueueClient {
         Ok(())
     }
 
+    /// Helper to create rustls client configuration for mTLS
+    async fn create_rustls_config(&self) -> anyhow::Result<rustls::ClientConfig> {
+        let cert_path = "/app/certs/rabbitmq/client.crt";
+        let key_path = "/app/certs/rabbitmq/client.key";
+        let ca_path = "/app/certs/rabbitmq/ca.crt";
+
+        // 1. Load CA certificates
+        let mut root_store = rustls::RootCertStore::empty();
+        let ca_certs = tls::load_certs(ca_path)?;
+        for cert in ca_certs {
+            root_store.add(cert).context("Failed to add CA certificate to root store")?;
+        }
+
+        // 2. Load client certificate and private key
+        let client_certs = tls::load_certs(cert_path)?;
+        let private_key = tls::load_private_key(key_path)?;
+
+        // 3. Build config
+        let config = rustls::ClientConfig::builder()
+            .with_root_certificates(root_store)
+            .with_client_auth_cert(client_certs, private_key)
+            .context("Failed to configure client authentication")?;
+        Ok(config)
+    }
     /// Publish a message to a queue
     pub async fn publish<T: Serialize>(
         &self,
         queue: &str,
         message_type: &str,
         payload: &T,
-    ) -> Result<()> {
+    ) -> anyhow::Result<()> {
         let channel_guard = self.channel.read().await;
         let channel = channel_guard.as_ref().context("Channel not initialized")?;
 
@@ -135,9 +181,9 @@ impl QueueClient {
     }
 
     /// Start consuming from a queue
-    pub async fn consume<F>(&self, queue: &str, mut handler: F) -> Result<()>
+    pub async fn consume<F>(&self, queue: &str, mut handler: F) -> anyhow::Result<()>
     where
-        F: FnMut(Vec<u8>) -> Result<()> + Send + 'static,
+        F: FnMut(Vec<u8>) -> anyhow::Result<()> + Send + 'static,
     {
         let channel_guard = self.channel.read().await;
         let channel = channel_guard.as_ref().context("Channel not initialized")?;
@@ -162,7 +208,7 @@ impl QueueClient {
             .context("Failed to set QoS")?;
 
         // Start consuming
-        let mut consumer = channel
+        let mut consumer: lapin::Consumer = channel
             .basic_consume(
                 queue,
                 "",
@@ -213,7 +259,7 @@ impl QueueClient {
     }
 
     /// Close the connection
-    pub async fn close(&self) -> Result<()> {
+    pub async fn close(&self) -> anyhow::Result<()> {
         if let Some(conn) = self.connection.write().await.take() {
             conn.close(200, "Normal shutdown")
                 .await

@@ -16,7 +16,7 @@ Standards:
 
 import asyncio
 import time
-from typing import Any
+from typing import Any, Self
 
 from structlog import get_logger
 
@@ -57,7 +57,7 @@ class TokenBucketRateLimiter:
         self,
         rate: float = DEFAULT_REQUESTS_PER_SECOND,
         capacity: int = DEFAULT_BURST_SIZE,
-    ):
+    ) -> None:
         self.rate = rate  # Tokens per second
         self.capacity = capacity
         self._buckets: dict[str, dict[str, Any]] = {}
@@ -95,12 +95,11 @@ class TokenBucketRateLimiter:
                     "remaining": int(bucket["tokens"]),
                     "reset_after": (self.capacity - bucket["tokens"]) / self.rate,
                 }
-            else:
-                return False, {
-                    "remaining": 0,
-                    "reset_after": (1 - bucket["tokens"]) / self.rate,
-                    "retry_after": (1 - bucket["tokens"]) / self.rate,
-                }
+            return False, {
+                "remaining": 0,
+                "reset_after": (1 - bucket["tokens"]) / self.rate,
+                "retry_after": (1 - bucket["tokens"]) / self.rate,
+            }
 
 
 # ==============================================================================
@@ -108,77 +107,101 @@ class TokenBucketRateLimiter:
 # ==============================================================================
 
 
+# ==============================================================================
+# REDIS LUA SCRIPTS (Atomic Operations)
+# ==============================================================================
+
+LUA_SLIDING_WINDOW = """
+local key = KEYS[1]
+local now = tonumber(ARGV[1])
+local window = tonumber(ARGV[2])
+local limit = tonumber(ARGV[3])
+local member = ARGV[4]
+
+-- Remove old entries outside the window
+redis.call('ZREMRANGEBYSCORE', key, 0, now - window)
+
+-- Count entries in current window
+local current_count = redis.call('ZCARD', key)
+
+local allowed = 0
+local remaining = 0
+
+if current_count < limit then
+    allowed = 1
+    -- Add current request to the window
+    redis.call('ZADD', key, now, member)
+    -- Set TTL for the key to auto-cleanup
+    redis.call('EXPIRE', key, math.ceil(window))
+    remaining = limit - current_count - 1
+else
+    allowed = 0
+    remaining = 0
+end
+
+return {allowed, remaining}
+"""
+
+
 class RedisSlidingWindowRateLimiter:
     """
-    Redis-backed Sliding Window rate limiter.
+    Redis-backed Sliding Window rate limiter (Atomic).
 
     Good for:
     - Multi-instance deployments
     - Distributed systems
-    - Production environments
+    - High-concurrency production environments
     """
 
     def __init__(
         self,
         limit: int = DEFAULT_REQUESTS_PER_SECOND * DEFAULT_WINDOW_SIZE,
         window_size: int = DEFAULT_WINDOW_SIZE,
-    ):
+    ) -> None:
         self.limit = limit  # Max requests per window
         self.window_size = window_size  # Window in seconds
 
     async def is_allowed(self, client_id: str) -> tuple[bool, dict[str, Any]]:
         """
-        Check if request is allowed using sliding window.
+        Check if request is allowed using atomic sliding window.
 
-        Uses Redis sorted sets for efficient window management.
+        Uses Redis Lua script for atomicity.
         """
         key = f"{RATE_LIMIT_PREFIX}{client_id}"
         now = time.time()
-        now - self.window_size
+        import uuid
 
         try:
-            # Multi-step Redis operation
-            # 1. Remove old entries
-            # 2. Add current request
-            # 3. Count requests in window
-            # 4. Set TTL
+            if not cache.redis:
+                return True, {"error": "redis_not_initialized"}
 
-            # Simplified implementation using cache
-            # In production, use a proper Redis Lua script for atomicity
+            # Execute atomic Lua script
+            # Returns [allowed (0/1), remaining_count]
+            result = await cache.redis.eval(
+                LUA_SLIDING_WINDOW,
+                1,  # Number of keys
+                key,  # KEYS[1]
+                str(now),  # ARGV[1]
+                str(self.window_size),  # ARGV[2]
+                str(self.limit),  # ARGV[3]
+                str(uuid.uuid4()),  # ARGV[4] (unique member)
+            )
 
-            # Get current count (simplified - real impl would use sorted sets)
-            current_data: dict[str, Any] | None = await cache.get(key)
+            is_allowed = bool(result[0])
+            remaining = result[1]
 
-            if current_data is None:
-                current_data = {"count": 0, "window_start": now}
-
-            # Check if window expired
-            if now - current_data.get("window_start", now) > self.window_size:
-                current_data = {"count": 0, "window_start": now}
-
-            count = current_data.get("count", 0)
-
-            if count < self.limit:
-                # Allow and increment
-                current_data["count"] = count + 1
-                await cache.set(key, current_data, ttl=self.window_size)
-
-                remaining = self.limit - current_data["count"]
+            if is_allowed:
                 return True, {
                     "remaining": remaining,
                     "limit": self.limit,
                     "window": self.window_size,
                 }
-            else:
-                # Deny
-                reset_after = self.window_size - (
-                    now - current_data.get("window_start", now)
-                )
-                return False, {
-                    "remaining": 0,
-                    "limit": self.limit,
-                    "retry_after": max(0, reset_after),
-                }
+
+            return False, {
+                "remaining": 0,
+                "limit": self.limit,
+                "retry_after": self.window_size,  # Simplified retry
+            }
 
         except Exception as e:
             # On Redis error, allow the request (fail open)
@@ -202,11 +225,11 @@ class PolicyRateLimiter:
     Uses Redis in production, falls back to in-memory for development.
     """
 
-    _instance: "PolicyRateLimiter | None" = None
+    _instance: PolicyRateLimiter | None = None
     _memory_limiter: TokenBucketRateLimiter
     _redis_limiter: RedisSlidingWindowRateLimiter
 
-    def __new__(cls) -> "PolicyRateLimiter":
+    def __new__(cls) -> Self:
         if cls._instance is None:
             cls._instance = super().__new__(cls)
             cls._instance._memory_limiter = TokenBucketRateLimiter()

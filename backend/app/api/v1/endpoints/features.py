@@ -4,9 +4,10 @@ API for managing feature toggles.
 Only SuperAdmin can toggle features.
 """
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, status
 
 from app.api import deps
+from app.core.rate_limit import get_rate_limit_dependencies
 from app.domains.identity.models.auth_types_model import Permission
 from app.domains.system.schemas.feature_schema import (
     FeatureFlagList,
@@ -57,7 +58,8 @@ async def get_feature(
 
     if not feature:
         raise HTTPException(
-            status_code=404, detail=f"Feature '{feature_name}' not found"
+            status_code=404,
+            detail=f"Feature '{feature_name}' not found",
         )
 
     return FeatureFlagRead.model_validate(feature)
@@ -69,9 +71,12 @@ async def get_feature(
 async def check_feature_status(
     feature_name: str,
     session: deps.SessionDep,
+    _: deps.CurrentUserDep,  # [SECURITY] Require auth — was unguarded
 ) -> FeatureStatusCheck:
     """
-    Quick status check for a feature (no auth required for frontend checks).
+    Quick status check for a feature.
+
+    [SECURITY] Now requires authentication (previously unguarded).
     """
     feature = await feature_service.get_by_name(session, feature_name)
 
@@ -92,6 +97,7 @@ async def check_feature_status(
 
 @router.put(
     "/{feature_name}",
+    dependencies=get_rate_limit_dependencies("write"),
 )
 async def toggle_feature(
     feature_name: str,
@@ -122,6 +128,7 @@ async def toggle_feature(
 @router.post(
     "/seed",
     dependencies=[Depends(deps.get_current_active_superuser)],
+    status_code=status.HTTP_201_CREATED,
 )
 async def seed_features(
     session: deps.SessionDep,

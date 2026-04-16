@@ -1,17 +1,22 @@
 from datetime import UTC, datetime
+from typing import TYPE_CHECKING
 
 from sqlalchemy import func, select
-from sqlalchemy.ext.asyncio import AsyncSession
 from structlog import get_logger
 
 from app.domains.radius.models.radius_models import RadAcct, RadCheck
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger("service.billing.quota")
 
 
 class QuotaService:
     async def check_usage_and_alert(
-        self, session: AsyncSession, threshold_percent: int = 80
+        self,
+        session: AsyncSession,
+        threshold_percent: int = 80,
     ) -> int:
         """
         Check all users for usage > threshold and trigger alert.
@@ -32,7 +37,11 @@ class QuotaService:
             # For "Monthly", we typically sum RadAcct from 1st of month.
             now = datetime.now(tz=UTC)
             start_of_month = now.replace(
-                day=1, hour=0, minute=0, second=0, microsecond=0
+                day=1,
+                hour=0,
+                minute=0,
+                second=0,
+                microsecond=0,
             )
 
             usage_stmt = (

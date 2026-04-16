@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# CNIAP v2.2.0 - Production Setup Script
+# CNIAP v2.3.0 - Production Setup Script
 #
 # This script configures:
 # - FreeRADIUS EAP-TLS/PEAP certificates
@@ -231,7 +231,7 @@ print_usage() {
 main() {
     echo ""
     echo "╔═══════════════════════════════════════════════════════════════════╗"
-    echo "║           CNIAP v2.2.0 - Production Setup Script                  ║"
+    echo "║           CNIAP v2.3.0 - Production Setup Script                  ║"
     echo "╚═══════════════════════════════════════════════════════════════════╝"
     echo ""
 

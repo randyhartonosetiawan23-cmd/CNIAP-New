@@ -1,6 +1,5 @@
-from __future__ import annotations
 
-from enum import Enum
+from enum import StrEnum
 from typing import ClassVar, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -11,7 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 RadiusOp = Literal[":=", "=", "+=", "==", "!=", "<", ">", "<=", ">=", "=~", "!~"]
 
 
-class RadiusAttributeKind(str, Enum):
+class RadiusAttributeKind(StrEnum):
     """
     Kind atribut:
     - check : kriteria agar user boleh login (radcheck / radgroupcheck)

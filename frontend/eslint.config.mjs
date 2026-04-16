@@ -31,11 +31,20 @@ const eslintConfig = defineConfig([
       }],
     }
   },
-  // Override: Allow @cniap/ui internals to use Radix directly
+  // Override: Allow UI internals to use Radix directly
   {
-    files: ["**/components/@cniap/**/*.ts", "**/components/@cniap/**/*.tsx"],
+    files: ["**/components/ui/**/*.ts", "**/components/ui/**/*.tsx", "**/components/@cniap/**/*.ts", "**/components/@cniap/**/*.tsx"],
     rules: {
       "no-restricted-imports": "off"
+    }
+  },
+  // Override: Custom hooks that manage external state (WebSocket, timers, DOM)
+  // legitimately need to mutate refs inside useCallback — React Compiler rules
+  // don't apply since we do not use babel-plugin-react-compiler in this project.
+  {
+    files: ["**/hooks/**/*.ts", "**/hooks/**/*.tsx"],
+    rules: {
+      "react-hooks/immutability": "off",
     }
   },
   // Override default ignores of eslint-config-next.
@@ -43,8 +52,10 @@ const eslintConfig = defineConfig([
     ".next/**",
     "out/**",
     "build/**",
+    "coverage/**",
     "next-env.d.ts",
-    "**/node_modules/**"
+    "**/node_modules/**",
+    "public/*.js"
   ]),
 ]);
 

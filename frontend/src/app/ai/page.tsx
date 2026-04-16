@@ -1,9 +1,11 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
-import { Badge } from "@/components/ui/badge";
-import { EnhancedButton } from "@/components/ui/EnhancedButton";
-import { GlassCard } from "@/components/ui/GlassCard";
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button"; // Use standard Button
+import { Card } from "@/components/ui/Card";
+import { PageContainer } from "@/components/ui/PageContainer";
+import { PageHeader } from "@/components/layout/PageHeader";
 import {
     Brain,
     TrendingUp,
@@ -101,42 +103,38 @@ export default function AIPage() {
                 <AlertTriangle className="h-12 w-12 text-red-500" />
                 <h2 className="text-xl font-bold text-white">AI Engine Connection Failed</h2>
                 <p className="text-gray-400">{error}</p>
-                <EnhancedButton variant="primary" onClick={loadData}>Retry Connection</EnhancedButton>
+                <Button variant="default" onClick={loadData}>Retry Connection</Button>
             </div>
         );
     }
 
     return (
-        <div className="flex-1 space-y-6 p-6">
-            {/* Header */}
-            <div className="flex items-center justify-between">
-                <div>
-                    <h1 className="text-3xl font-bold text-white flex items-center gap-3">
-                        <Brain className="h-8 w-8 text-purple-400" />
-                        AI Intelligence
-                    </h1>
-                    <p className="text-gray-400">
-                        Predictive analytics, anomaly detection, and insights
-                    </p>
-                </div>
-                <div className="flex items-center gap-4">
-                    <span className="text-sm text-gray-500">
-                        Updated: {lastRefresh.toLocaleTimeString()}
-                    </span>
-                    <EnhancedButton
-                        variant="secondary"
-                        leftIcon={<RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />}
-                        onClick={loadData}
-                        disabled={isLoading}
-                    >
-                        Refresh
-                    </EnhancedButton>
-                </div>
-            </div>
+        <PageContainer>
+            <PageHeader
+                title="AI Intelligence"
+                subtitle="Predictive analytics, anomaly detection, and insights"
+                icon={Brain}
+                breadcrumbs={[{ label: 'AI' }]}
+                actions={
+                    <div className="flex items-center gap-3">
+                        <span className="text-sm text-foreground-muted">
+                            Updated: {lastRefresh.toLocaleTimeString()}
+                        </span>
+                        <Button
+                            variant="secondary"
+                            leftIcon={<RefreshCw className="h-4 w-4" />}
+                            onClick={loadData}
+                            isLoading={isLoading}
+                        >
+                            Refresh
+                        </Button>
+                    </div>
+                }
+            />
 
             {/* Top Stats */}
             <div className="grid gap-4 md:grid-cols-4">
-                <GlassCard className="p-4">
+                <Card className="p-4">
                     <div className="flex items-center justify-between mb-2">
                         <span className="text-sm text-gray-400">Risk Score</span>
                         <Shield className={`h-4 w-4 ${riskLevel.color}`} />
@@ -145,9 +143,9 @@ export default function AIPage() {
                         {security?.risk_score ?? 0}
                     </div>
                     <Badge variant={riskLevel.variant}>{riskLevel.label}</Badge>
-                </GlassCard>
+                </Card>
 
-                <GlassCard className="p-4">
+                <Card className="p-4">
                     <div className="flex items-center justify-between mb-2">
                         <span className="text-sm text-gray-400">Active Threats</span>
                         <AlertTriangle className="h-4 w-4 text-orange-400" />
@@ -156,9 +154,9 @@ export default function AIPage() {
                         {security?.active_threats ?? 0}
                     </div>
                     <p className="text-xs text-gray-500">Requiring action</p>
-                </GlassCard>
+                </Card>
 
-                <GlassCard className="p-4">
+                <Card className="p-4">
                     <div className="flex items-center justify-between mb-2">
                         <span className="text-sm text-gray-400">Predicted Peak</span>
                         <TrendingUp className="h-4 w-4 text-blue-400" />
@@ -167,9 +165,9 @@ export default function AIPage() {
                         {predictionStats.peak.toLocaleString()}
                     </div>
                     <p className="text-xs text-gray-500">at {predictionStats.peakHour}:00</p>
-                </GlassCard>
+                </Card>
 
-                <GlassCard className="p-4">
+                <Card className="p-4">
                     <div className="flex items-center justify-between mb-2">
                         <span className="text-sm text-gray-400">Model</span>
                         <Zap className="h-4 w-4 text-yellow-400" />
@@ -178,11 +176,11 @@ export default function AIPage() {
                         {predictions?.model?.replace('_', ' ') ?? 'Loading...'}
                     </div>
                     <p className="text-xs text-gray-500">Rust Engine</p>
-                </GlassCard>
+                </Card>
             </div>
 
             {/* Predictions Chart */}
-            <GlassCard className="p-4">
+            <Card className="p-4">
                 <div className="flex items-center gap-3 mb-4">
                     <LineChart className="h-5 w-5 text-blue-400" />
                     <h3 className="text-lg font-semibold text-white">24-Hour Traffic Prediction</h3>
@@ -232,12 +230,12 @@ export default function AIPage() {
                         </span>
                     </div>
                 </div>
-            </GlassCard>
+            </Card>
 
             {/* Two Column Layout */}
             <div className="grid gap-4 md:grid-cols-2">
                 {/* Anomalies */}
-                <GlassCard className="p-4">
+                <Card className="p-4">
                     <div className="flex items-center gap-3 mb-4">
                         <AlertTriangle className="h-5 w-5 text-orange-400" />
                         <h3 className="text-lg font-semibold text-white">Recent Anomalies</h3>
@@ -279,10 +277,10 @@ export default function AIPage() {
                             ))
                         )}
                     </div>
-                </GlassCard>
+                </Card>
 
                 {/* Seasonal Factors */}
-                <GlassCard className="p-4">
+                <Card className="p-4">
                     <div className="flex items-center gap-3 mb-4">
                         <Clock className="h-5 w-5 text-green-400" />
                         <h3 className="text-lg font-semibold text-white">Hourly Traffic Pattern</h3>
@@ -320,11 +318,11 @@ export default function AIPage() {
                             High
                         </span>
                     </div>
-                </GlassCard>
+                </Card>
             </div>
 
             {/* AI Recommendations */}
-            <GlassCard className="p-4">
+            <Card className="p-4">
                 <div className="flex items-center justify-between mb-4">
                     <div className="flex items-center gap-3">
                         <Lightbulb className="h-5 w-5 text-amber-400" />
@@ -353,8 +351,8 @@ export default function AIPage() {
                             <div
                                 key={rec.id}
                                 className={`p-4 rounded-lg bg-white/5 border-l-3 transition-all hover:bg-white/10 ${rec.priority === 'critical' ? 'border-red-500' :
-                                        rec.priority === 'high' ? 'border-orange-500' :
-                                            rec.priority === 'medium' ? 'border-yellow-500' : 'border-blue-500'
+                                    rec.priority === 'high' ? 'border-orange-500' :
+                                        rec.priority === 'medium' ? 'border-yellow-500' : 'border-blue-500'
                                     }`}
                             >
                                 <div className="flex items-start justify-between gap-4">
@@ -382,44 +380,44 @@ export default function AIPage() {
 
                                     <div className="flex flex-col gap-1">
                                         {rec.status === 'new' && (
-                                            <EnhancedButton
+                                            <Button
                                                 variant="ghost"
                                                 size="sm"
                                                 onClick={() => handleUpdateStatus(rec.id, 'acknowledged')}
                                                 title="Acknowledge"
                                             >
                                                 <CheckCircle className="h-4 w-4 text-blue-400" />
-                                            </EnhancedButton>
+                                            </Button>
                                         )}
                                         {(rec.status === 'new' || rec.status === 'acknowledged') && (
-                                            <EnhancedButton
+                                            <Button
                                                 variant="ghost"
                                                 size="sm"
                                                 onClick={() => handleUpdateStatus(rec.id, 'in_progress')}
                                                 title="Start"
                                             >
                                                 <Play className="h-4 w-4 text-green-400" />
-                                            </EnhancedButton>
+                                            </Button>
                                         )}
                                         {rec.status === 'in_progress' && (
-                                            <EnhancedButton
+                                            <Button
                                                 variant="ghost"
                                                 size="sm"
                                                 onClick={() => handleUpdateStatus(rec.id, 'completed')}
                                                 title="Mark Complete"
                                             >
                                                 <CheckCircle className="h-4 w-4 text-emerald-400" />
-                                            </EnhancedButton>
+                                            </Button>
                                         )}
                                         {rec.status !== 'completed' && rec.status !== 'dismissed' && (
-                                            <EnhancedButton
+                                            <Button
                                                 variant="ghost"
                                                 size="sm"
                                                 onClick={() => handleUpdateStatus(rec.id, 'dismissed')}
                                                 title="Dismiss"
                                             >
                                                 <XCircle className="h-4 w-4 text-gray-400" />
-                                            </EnhancedButton>
+                                            </Button>
                                         )}
                                     </div>
                                 </div>
@@ -427,10 +425,10 @@ export default function AIPage() {
                         ))
                     )}
                 </div>
-            </GlassCard>
+            </Card>
 
             {/* System Status */}
-            <GlassCard className="p-4">
+            <Card className="p-4">
                 <div className="flex items-center gap-3 mb-4">
                     <Target className="h-5 w-5 text-purple-400" />
                     <h3 className="text-lg font-semibold text-white">AI System Status</h3>
@@ -456,7 +454,7 @@ export default function AIPage() {
                         <p className="text-sm text-gray-400">{predictions?.model === 'mock_fallback' ? 'Learning Mode' : 'Rust Engine'}</p>
                     </div>
                 </div>
-            </GlassCard>
-        </div>
+            </Card>
+        </PageContainer>
     );
 }

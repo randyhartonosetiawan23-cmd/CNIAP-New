@@ -1,17 +1,16 @@
 """
-Widget Engine Schemas - Campus NMS Enterprise
+Widget Engine Schemas - CNIAP Enterprise Enterprise
 Purpose: Defines the structure for dynamic widgets, data contracts, and dashboard layouts.
 """
 
-from __future__ import annotations
 
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
 
-class WidgetType(str, Enum):
+class WidgetType(StrEnum):
     KPI = "kpi"  # Single value with trend
     CHART = "chart"  # Time series (area, line, bar)
     TOPOLOGY = "topology"  # Network map
@@ -20,7 +19,7 @@ class WidgetType(str, Enum):
     ACTION = "action"  # Buttons/Controls (CoA)
 
 
-class DataSourceType(str, Enum):
+class DataSourceType(StrEnum):
     INTERNAL_DB = "internal_db"  # SQL Query via Service
     ZABBIX = "zabbix"  # Zabbix API
     PROMETHEUS = "prometheus"  # PromQL
@@ -57,20 +56,22 @@ class TransformRule(BaseModel):
     """
 
     output_key: str = Field(
-        ..., description="Key for the output dict (e.g., 'value', 'status')"
+        ...,
+        description="Key for the output dict (e.g., 'value', 'status')",
     )
     expression: str = Field(
-        ..., description="Simple expression e.g. 'data.success / data.total * 100'"
+        ...,
+        description="Simple expression e.g. 'data.success / data.total * 100'",
     )
 
 
-class ActionTrigger(str, Enum):
+class ActionTrigger(StrEnum):
     ON_CLICK = "on_click"
     ON_HOVER = "on_hover"
     ON_CONTEXT_MENU = "on_context_menu"
 
 
-class ActionType(str, Enum):
+class ActionType(StrEnum):
     NAVIGATE = "navigate"  # Internal router push
     OPEN_EXTERNAL = "open_external"  # New tab
     API_CALL = "api_call"  # POST/PUT to backend
@@ -87,7 +88,8 @@ class WidgetAction(BaseModel):
     target: str = Field(..., description="URL, Path, or API endpoint")
     label: str | None = None
     params: dict[str, Any] = Field(
-        default_factory=dict, description="Context parameters to pass"
+        default_factory=dict,
+        description="Context parameters to pass",
     )
 
 

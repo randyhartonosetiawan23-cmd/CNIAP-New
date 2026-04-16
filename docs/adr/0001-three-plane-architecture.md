@@ -2,7 +2,7 @@
 
 **Status:** Accepted
 
-**Date:** 2025-10-20
+**Date:** 2026-10-20
 
 **Deciders:** Randy Hartono Setiawan, Architecture Team
 

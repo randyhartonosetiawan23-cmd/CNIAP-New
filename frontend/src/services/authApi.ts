@@ -1,4 +1,4 @@
-import { apiFetch } from "@/utils/api";
+import { apiFetch } from "@/lib/api-client";
 
 export interface Session {
     id: number;
@@ -57,7 +57,7 @@ export const authApi = {
      * Verify and Enable MFA
      */
     verifyMfa: async (otpCode: string) => {
-        return apiFetch("/auth/mfa/verify", {
+        return apiFetch("/auth/mfa/enable", {
             method: "POST",
             body: JSON.stringify({ otp_code: otpCode }),
         });

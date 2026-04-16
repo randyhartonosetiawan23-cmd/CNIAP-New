@@ -1,12 +1,12 @@
 """
-RBAC Role Management - Campus NMS vNext.
+RBAC Role Management - CNIAP Enterprise v2.3.0.
 
 Enhanced: OWASP ASVS V4 + Audit Trail + Zero Trust.
 """
 
 import uuid
 from datetime import UTC, datetime
-from enum import Enum
+from enum import StrEnum
 from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import Column, DateTime, Text, text
@@ -27,7 +27,7 @@ def utcnow() -> datetime:
 # ==============================================================================
 
 
-class AdminRole(str, Enum):
+class AdminRole(StrEnum):
     """
     "Admin Class" Label (legacy / high-level grouping).
     Used for quick UI filtering, not for enforcement logic.
@@ -117,7 +117,9 @@ class Role(RoleBase, table=True):
     created_at: datetime = Field(
         default_factory=utcnow,
         sa_column=Column(
-            DateTime(timezone=True), server_default=text("now()"), nullable=False
+            DateTime(timezone=True),
+            server_default=text("now()"),
+            nullable=False,
         ),
     )
     updated_at: datetime | None = Field(
@@ -147,8 +149,10 @@ class Role(RoleBase, table=True):
     )
 
     # Relation to Users
-    users: list["AdminUser"] = Relationship(
-        back_populates="role_obj", sa_relationship_kwargs={"lazy": "selectin"}
+    # [FIX] Quoted forward reference required — AdminUser imported under TYPE_CHECKING only
+    users: list["AdminUser"] = Relationship(  # noqa: UP037
+        back_populates="role_obj",
+        sa_relationship_kwargs={"lazy": "selectin"},
     )
 
     # --------------------------------------------------------------------------
@@ -205,7 +209,7 @@ class Role(RoleBase, table=True):
 
         return [p for p in self.permissions if is_critical_permission(p)]
 
-    def is_higher_priority_than(self, other_role: "Role") -> bool:
+    def is_higher_priority_than(self, other_role: Role) -> bool:
         """
         Check if this role has higher priority (lower number = higher priority).
 

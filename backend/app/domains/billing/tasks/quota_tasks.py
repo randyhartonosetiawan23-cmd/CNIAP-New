@@ -15,7 +15,8 @@ async def check_quota_alerts_task() -> None:
     async with AsyncSessionLocal() as session:
         try:
             count = await quota_service.check_usage_and_alert(
-                session, threshold_percent=80
+                session,
+                threshold_percent=80,
             )
             logger.info("task.quota_alerts.success", alerts_sent=count)
         except Exception as e:

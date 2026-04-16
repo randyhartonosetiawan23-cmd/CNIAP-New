@@ -3,7 +3,7 @@
 import { BentoCard } from "@/components/ui/BentoCard";
 import { BentoGrid } from "@/components/ui/BentoGrid";
 import { StatusBadge } from "@/components/ui/StatusBadge";
-import { Switch } from "@/components/ui/switch";
+import { Switch } from "@/components/ui/Switch";
 import { useAuth } from "@/context/AuthContext";
 import { THEMES, useTheme } from "@/context/ThemeContext";
 import { cn } from "@/lib/utils";
@@ -16,10 +16,20 @@ import {
     Shield,
     Sun,
     User,
+    Settings as SettingsIcon,
 } from "lucide-react";
 import { useState } from "react";
-import MfaSetupModal from "@/components/settings/MfaSetupModal";
-import { Button } from "@/components/ui/button";
+import MfaSetupModal from "@/components/features/settings/MfaSetupModal";
+import { Button } from "@/components/ui/Button";
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/Select";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { useRouter } from "next/navigation";
 
 // ============================================================================
 // COMPONENTS
@@ -33,32 +43,32 @@ const ThemeSelector = () => {
 
     return (
         <div className="space-y-6">
-            <div className="flex p-1 rounded-xl bg-black/20 border border-white/5 w-fit">
-                <button
+            <div className="flex p-1 rounded-xl bg-white/5 border border-white/5 w-fit">
+                <Button
+                    variant={mode === "dark" ? "default" : "ghost"}
+                    size="sm"
                     onClick={() => setMode("dark")}
                     className={cn(
-                        "px-4 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-2",
-                        mode === "dark"
-                            ? "bg-primary text-white shadow-lg shadow-primary/25"
-                            : "text-muted-foreground hover:text-white"
+                        "rounded-lg transition-all",
+                        mode === "dark" && "shadow-lg shadow-cyan-500/20 bg-cyan-600 hover:bg-cyan-700"
                     )}
                 >
-                    <Moon className="w-4 h-4" /> Dark Mode
-                </button>
-                <button
+                    <Moon className="w-4 h-4 mr-2" /> Dark Mode
+                </Button>
+                <Button
+                    variant={mode === "light" ? "default" : "ghost"}
+                    size="sm"
                     onClick={() => setMode("light")}
                     className={cn(
-                        "px-4 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-2",
-                        mode === "light"
-                            ? "bg-primary text-white shadow-lg shadow-primary/25"
-                            : "text-muted-foreground hover:text-white"
+                        "rounded-lg transition-all text-slate-400 hover:text-white",
+                        mode === "light" && "shadow-lg shadow-primary/25"
                     )}
                 >
-                    <Sun className="w-4 h-4" /> Light Mode
-                </button>
+                    <Sun className="w-4 h-4 mr-2" /> Light Mode
+                </Button>
             </div>
 
-            <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 {filteredThemes.map((t) => (
                     <button
                         key={t.id}
@@ -66,13 +76,12 @@ const ThemeSelector = () => {
                         className={cn(
                             "relative group p-4 rounded-2xl border transition-all duration-300 text-left hover:scale-[1.02]",
                             theme === t.id
-                                ? "border-primary ring-1 ring-primary shadow-lg shadow-primary/10"
-                                : "border-border hover:border-primary/50"
+                                ? "border-cyan-500/50 ring-1 ring-cyan-500/50 shadow-lg shadow-cyan-900/20 bg-cyan-950/20"
+                                : "border-white/5 hover:border-white/20 bg-white/[0.02]"
                         )}
-                        style={{ backgroundColor: t.colors.bg }}
                     >
                         {theme === t.id && (
-                            <div className="absolute top-3 right-3 p-1 rounded-full bg-primary text-white shadow-sm">
+                            <div className="absolute top-3 right-3 p-1 rounded-full bg-cyan-500 text-white shadow-sm">
                                 <Check className="w-3 h-3" />
                             </div>
                         )}
@@ -85,8 +94,8 @@ const ThemeSelector = () => {
                         </div>
 
                         <div className="space-y-1">
-                            <div className="font-semibold text-sm" style={{ color: t.colors.accent }}>{t.name}</div>
-                            <div className="text-xs opacity-70 truncate text-foreground">{t.description}</div>
+                            <div className="font-semibold text-sm text-slate-200">{t.name}</div>
+                            <div className="text-xs text-slate-500 truncate">{t.description}</div>
                         </div>
                     </button>
                 ))}
@@ -104,10 +113,10 @@ const SettingRow = ({
     description?: string;
     children: React.ReactNode;
 }) => (
-    <div className="flex items-center justify-between py-4 border-b border-border/50 last:border-0">
+    <div className="flex items-center justify-between py-4 border-b border-white/5 last:border-0 hover:bg-white/[0.02] px-2 rounded-lg transition-colors -mx-2">
         <div>
-            <p className="font-medium text-foreground">{label}</p>
-            {description && <p className="text-sm mt-0.5 text-muted-foreground">{description}</p>}
+            <p className="font-medium text-slate-200">{label}</p>
+            {description && <p className="text-sm mt-0.5 text-slate-500">{description}</p>}
         </div>
         {children}
     </div>
@@ -119,6 +128,7 @@ const SettingRow = ({
 
 export default function SettingsPage() {
     const { user } = useAuth();
+    const navRouter = useRouter();
     const [showMfaModal, setShowMfaModal] = useState(false);
     const [mfaMode, setMfaMode] = useState<"setup" | "regenerate">("setup");
 
@@ -131,11 +141,15 @@ export default function SettingsPage() {
                 mode={mfaMode}
             />
 
-            {/* Header */}
-            <div>
-                <h1 className="text-3xl font-bold text-foreground">Settings</h1>
-                <p className="text-muted-foreground mt-2">Manage your workspace preferences</p>
-            </div>
+            <PageHeader
+                title="Settings"
+                subtitle="Manage your workspace preferences, profile, and system configuration."
+                icon={SettingsIcon}
+                breadcrumbs={[
+                    { label: "Dashboard", href: "/dashboard" },
+                    { label: "Settings" }
+                ]}
+            />
 
             <BentoGrid>
                 {/* Theme Settings - Full Width */}
@@ -150,10 +164,10 @@ export default function SettingsPage() {
                             <StatusBadge status="online" label={user?.is_superuser ? "Super Admin" : "User"} />
                         </SettingRow>
                         <SettingRow label="Email Address" description={user?.email || "—"}>
-                            <button className="text-sm font-medium text-primary hover:underline">Edit</button>
+                            <button className="text-sm font-medium text-cyan-400 hover:text-cyan-300 transition-colors">Edit</button>
                         </SettingRow>
                         <SettingRow label="Full Name" description={user?.full_name || "—"}>
-                            <button className="text-sm font-medium text-primary hover:underline">Change</button>
+                            <button className="text-sm font-medium text-cyan-400 hover:text-cyan-300 transition-colors">Change</button>
                         </SettingRow>
                     </div>
                 </BentoCard>
@@ -162,15 +176,16 @@ export default function SettingsPage() {
                 <BentoCard colSpan={6} title="Security & Access" icon={Shield}>
                     <div className="space-y-2">
                         <SettingRow label="Password" description="Last changed 30 days ago">
-                            <button className="px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 hover:bg-white/10 text-xs font-medium transition-colors">
+                            <Button variant="outline" size="sm" className="text-xs h-8">
                                 Change Password
-                            </button>
+                            </Button>
                         </SettingRow>
                         <SettingRow label="Two-Factor Auth" description="Secure your account">
                             <div className="flex items-center gap-3">
                                 <StatusBadge
                                     status={user?.mfa_enabled ? "online" : "offline"}
                                     label={user?.mfa_enabled ? "Enabled" : "Disabled"}
+                                    pulse={user?.mfa_enabled}
                                 />
                                 <Switch
                                     checked={!!user?.mfa_enabled}
@@ -179,7 +194,6 @@ export default function SettingsPage() {
                                             setMfaMode("setup");
                                             setShowMfaModal(true);
                                         } else if (!checked && user?.mfa_enabled) {
-                                            // TODO: Disable flow (optional for now, user asked for Setup)
                                             alert("To disable MFA, please contact your administrator or use the CLI.");
                                         }
                                     }}
@@ -188,27 +202,25 @@ export default function SettingsPage() {
                         </SettingRow>
                         {user?.mfa_enabled && (
                             <SettingRow label="Recovery Codes" description="Emergency access">
-                                <button
+                                <Button
+                                    variant="link"
+                                    size="sm"
                                     onClick={() => {
-                                        // Reuse the modal but jump to backup step?
-                                        // For now, let's just trigger a re-generation or view flow. 
-                                        // Since backend only returns them ONCE, we can only re-generate.
-                                        // We should prompt confirm before regenerating.
                                         if (confirm("Regenerating recovery codes will invalidate old ones. Continue?")) {
                                             setMfaMode("regenerate");
                                             setShowMfaModal(true);
                                         }
                                     }}
-                                    className="text-sm font-medium text-primary hover:underline"
+                                    className="p-0 h-auto font-medium text-rose-400 hover:text-rose-300"
                                 >
                                     Regenerate
-                                </button>
+                                </Button>
                             </SettingRow>
                         )}
                         <SettingRow label="Active Sessions" description="Manage login devices">
-                            <button className="flex items-center gap-1 text-sm font-medium text-primary hover:underline">
+                            <Button variant="link" size="sm" className="h-auto p-0 flex items-center gap-1 text-slate-400 hover:text-white">
                                 View All <ChevronRight className="w-4 h-4" />
-                            </button>
+                            </Button>
                         </SettingRow>
                     </div>
                 </BentoCard>
@@ -217,45 +229,42 @@ export default function SettingsPage() {
                 <BentoCard colSpan={12} title="Global Preferences" icon={Globe}>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                         <div className="space-y-4">
-                            <label className="block text-sm font-medium text-muted-foreground uppercase tracking-wider">Language & Region</label>
-                            <select
-                                className="w-full px-3 py-2 rounded-xl border transition-all outline-none focus:ring-2 focus:ring-(--color-primary)/20 focus:border-(--color-primary)"
-                                style={{
-                                    backgroundColor: "var(--color-input)",
-                                    borderColor: "var(--color-border)",
-                                    color: "var(--color-foreground)"
-                                }}
-                            >
-                                <option value="en">English (US)</option>
-                                <option value="id">Bahasa Indonesia</option>
-                            </select>
+                            <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider">Language & Region</label>
+                            <Select defaultValue="en">
+                                <SelectTrigger className="w-full bg-slate-950/50 border-white/10 text-slate-200">
+                                    <SelectValue placeholder="Select language" />
+                                </SelectTrigger>
+                                <SelectContent className="bg-slate-900 border-white/10 text-slate-200">
+                                    <SelectItem value="en">English (US)</SelectItem>
+                                    <SelectItem value="id">Bahasa Indonesia</SelectItem>
+                                </SelectContent>
+                            </Select>
                         </div>
                         <div className="space-y-4">
-                            <label className="block text-sm font-medium text-muted-foreground uppercase tracking-wider">Timezone</label>
-                            <select
-                                className="w-full px-3 py-2 rounded-xl border transition-all outline-none focus:ring-2 focus:ring-(--color-primary)/20 focus:border-(--color-primary)"
-                                style={{
-                                    backgroundColor: "var(--color-input)",
-                                    borderColor: "var(--color-border)",
-                                    color: "var(--color-foreground)"
-                                }}
-                            >
-                                <option value="Asia/Jakarta">Asia/Jakarta (GMT+7)</option>
-                                <option value="Asia/Makassar">Asia/Makassar (GMT+8)</option>
-                                <option value="Asia/Jayapura">Asia/Jayapura (GMT+9)</option>
-                            </select>
+                            <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider">Timezone</label>
+                            <Select defaultValue="Asia/Jakarta">
+                                <SelectTrigger className="w-full bg-slate-950/50 border-white/10 text-slate-200">
+                                    <SelectValue placeholder="Select timezone" />
+                                </SelectTrigger>
+                                <SelectContent className="bg-slate-900 border-white/10 text-slate-200">
+                                    <SelectItem value="Asia/Jakarta">Asia/Jakarta (GMT+7)</SelectItem>
+                                    <SelectItem value="Asia/Makassar">Asia/Makassar (GMT+8)</SelectItem>
+                                    <SelectItem value="Asia/Jayapura">Asia/Jayapura (GMT+9)</SelectItem>
+                                </SelectContent>
+                            </Select>
                         </div>
                     </div>
                 </BentoCard>
+
                 {/* General Settings */}
                 {user?.is_superuser && (
                     <BentoCard colSpan={6} title="General Settings" icon={Globe}>
                         <div className="flex items-center justify-between">
                             <div>
-                                <p className="font-medium text-foreground">Campus Information</p>
-                                <p className="text-sm text-muted-foreground">Name, address, contact, and branding.</p>
+                                <p className="font-medium text-slate-200">Campus Information</p>
+                                <p className="text-sm text-slate-500">Name, address, contact, and branding.</p>
                             </div>
-                            <Button variant="outline" onClick={() => window.location.href = "/settings/general"}>
+                            <Button variant="outline" onClick={() => navRouter.push("/settings/general")}>
                                 Configure
                             </Button>
                         </div>
@@ -266,10 +275,10 @@ export default function SettingsPage() {
                     <BentoCard colSpan={6} title="System Configuration" icon={Laptop}>
                         <div className="flex items-center justify-between">
                             <div>
-                                <p className="font-medium text-foreground">Core System Settings</p>
-                                <p className="text-sm text-muted-foreground">SMTP, Zabbix, and global configs.</p>
+                                <p className="font-medium text-slate-200">Core System Settings</p>
+                                <p className="text-sm text-slate-500">SMTP, Zabbix, and global configs.</p>
                             </div>
-                            <Button variant="outline" onClick={() => window.location.href = "/settings/system"}>
+                            <Button variant="outline" onClick={() => navRouter.push("/settings/system")}>
                                 Configure
                             </Button>
                         </div>
@@ -280,10 +289,10 @@ export default function SettingsPage() {
                     <BentoCard colSpan={6} title="Captive Portal" icon={Globe}>
                         <div className="flex items-center justify-between">
                             <div>
-                                <p className="font-medium text-foreground">Portal Customization</p>
-                                <p className="text-sm text-muted-foreground">Logo, colors, terms, and auth settings.</p>
+                                <p className="font-medium text-slate-200">Portal Customization</p>
+                                <p className="text-sm text-slate-500">Logo, colors, terms, and auth settings.</p>
                             </div>
-                            <Button variant="outline" onClick={() => window.location.href = "/settings/portal"}>
+                            <Button variant="outline" onClick={() => navRouter.push("/settings/portal")}>
                                 Edit Portal
                             </Button>
                         </div>
@@ -291,7 +300,7 @@ export default function SettingsPage() {
                 )}
             </BentoGrid>
 
-            <div className="text-center text-sm text-muted-foreground pt-8">
+            <div className="text-center text-sm text-slate-600 pt-8 pb-4">
                 <p>CNIAP v2.0.0 • Network Intelligence & Automation for Campus at Scale</p>
             </div>
         </div>

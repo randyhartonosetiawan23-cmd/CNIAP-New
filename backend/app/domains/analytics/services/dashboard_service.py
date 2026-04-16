@@ -4,14 +4,12 @@ Dashboard Service.
 Manages user dashboard configurations and provides aggregated executive summaries.
 """
 
-from __future__ import annotations
 
 import asyncio
 from datetime import UTC, datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
 from structlog import get_logger
 
 from app.domains.ai.services.anomaly_service import ai_anomaly_service
@@ -21,6 +19,9 @@ from app.domains.analytics.services.scoring_service import scoring_service
 from app.domains.analytics.services.widget_registry import widget_registry
 from app.domains.observability.services.zabbix_service import zabbix_client
 from app.domains.topology.services.visual_service import topology_visual_service
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger("analytics.dashboard")
 
@@ -72,7 +73,8 @@ class DashboardService:
             # 2. Problem Stats
             problems = zabbix_data.get("problems", {})
             critical_count = problems.get("by_severity", {}).get(
-                "high", 0
+                "high",
+                0,
             ) + problems.get("by_severity", {}).get("disaster", 0)
 
             # 3. Calculate Network Health Score (0-100)
@@ -85,7 +87,7 @@ class DashboardService:
             if topology_data:
                 site_count = len([n for n in topology_data.nodes if n.type == "site"])
                 device_count = len(
-                    [n for n in topology_data.nodes if n.type == "device"]
+                    [n for n in topology_data.nodes if n.type == "device"],
                 )
 
             # 5. Traffic Stats (Calculated)
@@ -96,7 +98,10 @@ class DashboardService:
                 seconds_today = (
                     datetime.now(UTC)
                     - datetime.now(UTC).replace(
-                        hour=0, minute=0, second=0, microsecond=0
+                        hour=0,
+                        minute=0,
+                        second=0,
+                        microsecond=0,
                     )
                 ).total_seconds()
                 if seconds_today > 0:
@@ -118,11 +123,13 @@ class DashboardService:
                 # Additional deductions for critical issues
                 if critical_count > 0:
                     compliance_score -= min(
-                        20, critical_count * 5
+                        20,
+                        critical_count * 5,
                     )  # Max -20 for critical alerts
                 if active_threats > 0:
                     compliance_score -= min(
-                        30, active_threats * 10
+                        30,
+                        active_threats * 10,
                     )  # Max -30 for threats
 
                 compliance_score = max(0.0, compliance_score)
@@ -166,17 +173,23 @@ class DashboardService:
     # =========================================================================
 
     async def get_user_dashboards(
-        self, session: AsyncSession, user_id: int
+        self,
+        session: AsyncSession,
+        user_id: int,
     ) -> list[DashboardConfig]:
         """Get all dashboards for a user."""
         stmt = select(DashboardConfig).where(
-            DashboardConfig.user_id == user_id, DashboardConfig.is_deleted.is_(False)
+            DashboardConfig.user_id == user_id,
+            DashboardConfig.is_deleted.is_(False),
         )
         result = await session.execute(stmt)
         return list(result.scalars().all())
 
     async def get_dashboard(
-        self, session: AsyncSession, dashboard_id: int, user_id: int | None = None
+        self,
+        session: AsyncSession,
+        dashboard_id: int,
+        user_id: int | None = None,
     ) -> DashboardConfig | None:
         """Get specific dashboard."""
         stmt = select(DashboardConfig).where(
@@ -215,8 +228,9 @@ class DashboardService:
                 user_id=user_id,
                 name=name,
             )
+            msg = f"Dashboard with name '{name}' already exists for this user"
             raise ValueError(
-                f"Dashboard with name '{name}' already exists for this user"
+                msg,
             )
 
         # If set as default, unset others
@@ -287,7 +301,10 @@ class DashboardService:
         return db_obj
 
     async def delete_dashboard(
-        self, session: AsyncSession, dashboard_id: int, user_id: int
+        self,
+        session: AsyncSession,
+        dashboard_id: int,
+        user_id: int,
     ) -> bool:
         """Soft delete dashboard."""
         db_obj = await self.get_dashboard(session, dashboard_id, user_id)
@@ -302,7 +319,8 @@ class DashboardService:
     async def _unset_user_default(self, session: AsyncSession, user_id: int) -> None:
         """Unset default flag for all user dashboards."""
         stmt = select(DashboardConfig).where(
-            DashboardConfig.user_id == user_id, DashboardConfig.is_default
+            DashboardConfig.user_id == user_id,
+            DashboardConfig.is_default,
         )
         results = await session.execute(stmt)
         for dashboard in results.scalars():
@@ -329,7 +347,9 @@ class DashboardService:
         }
 
     async def get_default_dashboard(
-        self, session: AsyncSession, user_id: int
+        self,
+        session: AsyncSession,
+        user_id: int,
     ) -> DashboardConfig | None:
         """Get user's default dashboard."""
         stmt = select(DashboardConfig).where(
@@ -375,10 +395,10 @@ class DashboardService:
                 .where(
                     and_(
                         AuditLog.action.in_(
-                            ["LOGIN_FAILED", "MFA_FAILED", "AUTH_FAILED"]
+                            ["LOGIN_FAILED", "MFA_FAILED", "AUTH_FAILED"],
                         ),
                         AuditLog.created_at >= cutoff_24h,
-                    )
+                    ),
                 )
             )
             auth_failures_result = await session.execute(auth_failure_stmt)
@@ -392,7 +412,7 @@ class DashboardService:
                     and_(
                         AuditLog.action.like("%LOGIN%"),
                         AuditLog.created_at >= cutoff_24h,
-                    )
+                    ),
                 )
             )
             total_auth_result = await session.execute(total_auth_stmt)
@@ -407,7 +427,7 @@ class DashboardService:
                     and_(
                         AnalyticsSecurityAlerts.alert_type == "rogue_ap",
                         AnalyticsSecurityAlerts.is_acknowledged.is_(False),
-                    )
+                    ),
                 )
             )
             rogue_ap_result = await session.execute(rogue_ap_stmt)
@@ -476,7 +496,7 @@ class DashboardService:
                         "config": {},
                         # [FRONTEND HINT] Allow frontend to map this back to definition
                         "widget_def_id": w_def.id,
-                    }
+                    },
                 )
         return widgets
 
@@ -502,9 +522,9 @@ class DashboardService:
         """Format bits per second to human-readable string."""
         if bps >= 1_000_000_000:
             return f"{bps / 1_000_000_000:.1f} Gbps"
-        elif bps >= 1_000_000:
+        if bps >= 1_000_000:
             return f"{bps / 1_000_000:.1f} Mbps"
-        elif bps >= 1_000:
+        if bps >= 1_000:
             return f"{bps / 1_000:.1f} Kbps"
         return f"{bps:.0f} bps"
 
@@ -528,7 +548,7 @@ class DashboardService:
 
         if change_pct > 5:
             return "up"
-        elif change_pct < -5:
+        if change_pct < -5:
             return "down"
         return "stable"
 

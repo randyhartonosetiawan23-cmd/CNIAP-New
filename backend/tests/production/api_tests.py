@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-API Endpoint Validation Tests - Campus NMS
+API Endpoint Validation Tests - CNIAP Enterprise
 ============================================
 Validates all API endpoints are functional and respond correctly.
 
@@ -41,7 +41,7 @@ def add_result(name: str, status: str, details: str = ""):
             "status": status,
             "details": details,
             "timestamp": datetime.now().isoformat(),
-        }
+        },
     )
 
 
@@ -93,7 +93,10 @@ def api_post(endpoint: str, payload: dict, auth: bool = True) -> tuple[int, Any]
     try:
         h = headers() if auth else {}
         response = requests.post(
-            f"{API_V1}{endpoint}", json=payload, headers=h, timeout=60
+            f"{API_V1}{endpoint}",
+            json=payload,
+            headers=h,
+            timeout=60,
         )
         try:
             data = response.json()

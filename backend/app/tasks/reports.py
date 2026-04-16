@@ -50,7 +50,9 @@ async def generate_daily_usage_report(email_to: str | None = None) -> dict:
     async with async_sessionmaker(engine)() as session:
         try:
             request = ReportRequest(
-                report_type=ReportType.DAILY, start_date=start_date, end_date=end_date
+                report_type=ReportType.DAILY,
+                start_date=start_date,
+                end_date=end_date,
             )
 
             result = await report_service.generate_report(session, request)
@@ -108,7 +110,9 @@ async def generate_weekly_usage_report(email_to: str | None = None) -> dict:
     async with async_sessionmaker(engine)() as session:
         try:
             request = ReportRequest(
-                report_type=ReportType.WEEKLY, start_date=start_date, end_date=end_date
+                report_type=ReportType.WEEKLY,
+                start_date=start_date,
+                end_date=end_date,
             )
 
             result = await report_service.generate_report(session, request)
@@ -175,7 +179,9 @@ async def generate_report_on_demand(
     async with async_sessionmaker(engine)() as session:
         try:
             request = ReportRequest(
-                report_type=report_type_enum, start_date=start_date, end_date=end_date
+                report_type=report_type_enum,
+                start_date=start_date,
+                end_date=end_date,
             )
 
             result = await report_service.generate_report(session, request)

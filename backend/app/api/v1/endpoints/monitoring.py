@@ -1,18 +1,34 @@
+from app.api.deps import CurrentUserDep, SessionDep
+from datetime import datetime
+from uuid import UUID
 """
 Monitoring & Webhook Endpoints.
 
 Handles Zabbix webhook alerts and device monitoring.
 """
 
-from datetime import datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel, Field
+from structlog import get_logger
 
-from app.api.deps import CurrentUserDep, SessionDep
-from app.domains.observability.models.monitoring_model import AlertSeverity, AlertStatus
+from app.core.rate_limit import get_rate_limit_dependencies
+from app.core.upstream import require_service
 from app.domains.observability.services.monitoring_service import monitoring_service
+from app.domains.observability.services.zabbix_service import (
+    ZabbixAPIError,
+    zabbix_service,
+)
+
+
+    
+    from app.domains.observability.models.monitoring_model import (
+        AlertSeverity,
+        AlertStatus,
+    )
+
+logger = get_logger("api.monitoring")
 
 router = APIRouter()
 
@@ -65,7 +81,11 @@ class AcknowledgeRequest(BaseModel):
 # =============================================================================
 
 
-@router.post("/webhooks/zabbix", summary="Receive Zabbix Alert Webhook")
+@router.post(
+    "/webhooks/zabbix",
+    summary="Receive Zabbix Alert Webhook",
+    dependencies=get_rate_limit_dependencies("webhook"),
+)
 async def receive_zabbix_webhook(
     session: SessionDep,
     payload: ZabbixWebhookPayload,
@@ -97,7 +117,7 @@ async def receive_zabbix_webhook(
             "alert_id": alert.id if alert.id else None,
         }
     except Exception:
-        # [SECURITY] Return graceful error instead of 500
+        logger.exception("monitoring.webhook.zabbix.error", event_id=payload.event_id)
         return {"status": "error", "message": "Webhook processing failed"}
 
 
@@ -233,7 +253,9 @@ async def acknowledge_alert(
     Acknowledge an alert.
     """
     alert = await monitoring_service.acknowledge_alert(
-        session, alert_id, request.acknowledged_by
+        session,
+        alert_id,
+        request.acknowledged_by,
     )
 
     if not alert:
@@ -409,7 +431,7 @@ async def acknowledge_correlation(
     event_id: str,
 ) -> dict[str, Any]:
     """Acknowledge a correlated event group."""
-    from uuid import UUID
+    pass
 
     from app.domains.observability.services.correlation_service import (
         correlation_service,
@@ -424,7 +446,8 @@ async def acknowledge_correlation(
         ) from err
 
     success = await correlation_service.acknowledge_event(
-        uid, by_user=current_user.email
+        uid,
+        by_user=current_user.email,
     )
 
     if not success:
@@ -434,3 +457,121 @@ async def acknowledge_correlation(
         )
 
     return {"status": "success", "message": "Event acknowledged"}
+
+
+# =============================================================================
+# SYSTEM METRICS ENDPOINT (Infrastructure Gauges)
+# =============================================================================
+
+
+@router.get("/system/metrics", summary="Get System Metrics (CPU, Memory, Network)")
+async def get_system_metrics(
+    session: SessionDep,
+    current_user: CurrentUserDep,
+) -> dict[str, Any]:
+    """
+    [INFRASTRUCTURE] Get real-time system performance metrics for the Gauge charts.
+
+    Returns:
+    - cpu: Proxy from active session load (0-100)
+    - memory: Proxy from active data volume (0-100)
+    - network: Proxy from bandwidth utilization last hour (0-100)
+
+    Note: Actual server CPU/RAM metrics sourced via Zabbix (see /zabbix/hosts).
+    This endpoint provides NMS-level network metrics derived from RADIUS data.
+    """
+    from datetime import UTC, datetime, timedelta
+
+    from sqlalchemy import text
+    from sqlalchemy.exc import SQLAlchemyError as SAError
+
+    now = datetime.now(UTC)
+    cutoff_1h = now - timedelta(hours=1)
+    cutoff_24h = now - timedelta(hours=24)
+
+    try:
+        # Sessions and bandwidth from last hour vs last 24h
+        query = text(
+            """
+            SELECT
+                COUNT(*) FILTER (WHERE acctstoptime IS NULL) AS active_sessions,
+                COUNT(*) FILTER (WHERE acctstarttime >= :cutoff_1h) AS sessions_1h,
+                COALESCE(SUM(acctinputoctets + acctoutputoctets) FILTER (
+                    WHERE acctstarttime >= :cutoff_1h), 0) AS bytes_1h,
+                COALESCE(SUM(acctinputoctets + acctoutputoctets) FILTER (
+                    WHERE acctstarttime >= :cutoff_24h), 0) AS bytes_24h
+            FROM radacct
+            WHERE acctstarttime >= :cutoff_24h
+            """,
+        )
+        result = await session.execute(
+            query,
+            {"cutoff_1h": cutoff_1h, "cutoff_24h": cutoff_24h},
+        )
+        row = result.fetchone()
+
+        if row:
+            active_sessions = int(row[0] or 0)
+            bytes_1h = int(row[2] or 0)
+            bytes_24h = int(row[3] or 1)
+
+            # CPU proxy: normalized active session count (0-100)
+            # Assuming >500 active sessions = 100% load
+            cpu = min(100, int((active_sessions / 500.0) * 100))
+
+            # Memory proxy: hourly session spike ratio
+            # Sessions in last hour vs expected hourly avg (bytes_24h / 24)
+            expected_hourly_bytes = bytes_24h / 24
+            memory = min(100, int((bytes_1h / max(expected_hourly_bytes, 1)) * 70))
+
+            # Network: recent throughput vs 24h average
+            network = min(100, int((bytes_1h / max(bytes_24h / 24, 1)) * 100))
+
+            return {"cpu": cpu, "memory": memory, "network": network}
+
+    except SAError:
+        logger.warning("monitoring.load_metrics.db_error", exc_info=True)
+
+    # Return zeros if no data
+    return {"cpu": 0, "memory": 0, "network": 0}
+
+
+@router.get("/problems/active", summary="Active Problems (Zabbix Alias)")
+async def get_active_problems(
+    current_user: CurrentUserDep,
+) -> list[dict[str, Any]]:
+    """
+    Alias for /zabbix/problems — returns currently active problems with
+    severity >= Warning (2).  Used by dashboard widgets.
+    """
+    logger.info("monitoring.problems.active", user=current_user.username)
+    await require_service("zabbix")
+    try:
+        return await zabbix_service.get_problems(severity_min=2, limit=100)
+    except ZabbixAPIError as e:
+        raise HTTPException(
+            status_code=502,
+            detail=f"Zabbix API error: {e.message}",
+        ) from e
+@router.get(
+    "/health/nas",
+    summary="Check Real-Time NAS Health",
+    dependencies=get_rate_limit_dependencies("default"),
+)
+async def check_nas_health(
+    session: SessionDep,
+    current_user: CurrentUserDep,
+    ip: str,
+) -> dict[str, Any]:
+    """
+    [HARDWARE] Validate real-time NAS connectivity (MikroTik/Radius).
+    Checks REST API and triggers SNMP discovery.
+    """
+    try:
+        return await monitoring_service.check_nas_health(session, ip=ip)
+    except Exception as e:
+        logger.exception("monitoring.nas_health.api_failed", ip=ip)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Health check failed: {e}",
+        ) from e

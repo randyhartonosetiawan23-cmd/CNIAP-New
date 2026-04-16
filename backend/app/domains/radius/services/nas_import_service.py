@@ -5,19 +5,21 @@ NAS Bulk Import Service - CSV Device Import.
 [OWASP A09] All imports logged for audit.
 """
 
-from __future__ import annotations
 
 import csv
 import io
 import secrets
+from typing import TYPE_CHECKING
 
 from pydantic import BaseModel, SecretStr, ValidationError
-from sqlalchemy.ext.asyncio import AsyncSession
 from structlog import get_logger
 
 from app.domains.radius.models import NasType
 from app.domains.radius.schemas.nas import NasCreate
 from app.domains.radius.services.nas_service import nas_service
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger("service.nas_import")
 
@@ -109,12 +111,14 @@ class NasImportService:
         # Validate headers
         required_headers = {"nasname"}
         if not reader.fieldnames:
-            raise ValueError("CSV file is empty or has no headers")
+            msg = "CSV file is empty or has no headers"
+            raise ValueError(msg)
 
         headers = set(reader.fieldnames)
         missing = required_headers - headers
         if missing:
-            raise ValueError(f"Missing required columns: {', '.join(missing)}")
+            msg = f"Missing required columns: {', '.join(missing)}"
+            raise ValueError(msg)
 
         # Process rows
         total_rows = 0
@@ -135,7 +139,7 @@ class NasImportService:
                             row=row_num,
                             nasname="(empty)",
                             error="NAS name is empty",
-                        )
+                        ),
                     )
                     failed += 1
                     continue
@@ -151,16 +155,15 @@ class NasImportService:
                         )
                         skipped += 1
                         continue
-                    else:
-                        errors.append(
-                            NasImportRowError(
-                                row=row_num,
-                                nasname=nasname,
-                                error="NAS already exists",
-                            )
-                        )
-                        failed += 1
-                        continue
+                    errors.append(
+                        NasImportRowError(
+                            row=row_num,
+                            nasname=nasname,
+                            error="NAS already exists",
+                        ),
+                    )
+                    failed += 1
+                    continue
 
                 # Build NAS create request
                 shortname = row.get("shortname", "").strip() or None
@@ -198,14 +201,14 @@ class NasImportService:
 
             except ValidationError as e:
                 error_msg = "; ".join(
-                    [f"{err['loc'][0]}: {err['msg']}" for err in e.errors()]
+                    [f"{err['loc'][0]}: {err['msg']}" for err in e.errors()],
                 )
                 errors.append(
                     NasImportRowError(
                         row=row_num,
                         nasname=nasname,
                         error=error_msg,
-                    )
+                    ),
                 )
                 failed += 1
                 logger.warning(
@@ -221,7 +224,7 @@ class NasImportService:
                         row=row_num,
                         nasname=nasname,
                         error=str(e),
-                    )
+                    ),
                 )
                 failed += 1
 
@@ -231,7 +234,7 @@ class NasImportService:
                         row=row_num,
                         nasname=nasname,
                         error=f"Unexpected error: {type(e).__name__}",
-                    )
+                    ),
                 )
                 failed += 1
                 logger.exception(
@@ -270,7 +273,7 @@ class NasImportService:
         writer.writerow(["203.0.113.1", "CORE-GW", "mikrotik", "Core Gateway", ""])
         writer.writerow(["203.0.113.2", "AP-LAB-01", "mikrotik", "AP Lab TIK", ""])
         writer.writerow(
-            ["203.0.113.3", "AP-CLASS-01", "ubiquiti", "AP Kelas 101", "MySecret123"]
+            ["203.0.113.3", "AP-CLASS-01", "ubiquiti", "AP Kelas 101", "MySecret123"],
         )
 
         return output.getvalue()

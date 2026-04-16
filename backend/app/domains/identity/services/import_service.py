@@ -1,14 +1,17 @@
 import csv
 import io
+from typing import TYPE_CHECKING
 
-from fastapi import UploadFile
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 from structlog import get_logger
 
 from app.domains.identity.models.user_model import AdminUser
 from app.domains.identity.schemas.user_import_schema import ImportSummary, UserImportRow
 from app.security.manager import get_password_hash
+
+if TYPE_CHECKING:
+    from fastapi import UploadFile
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger("service.import")
 
@@ -29,7 +32,8 @@ class ImportService:
             # Decode bytes to string
             decoded_content = content.decode("utf-8")
         except UnicodeDecodeError:
-            raise ValueError("File must be valid UTF-8 CSV.") from None
+            msg = "File must be valid UTF-8 CSV."
+            raise ValueError(msg) from None
 
         # Parse CSV
         csv_reader = csv.DictReader(io.StringIO(decoded_content))
@@ -60,9 +64,9 @@ class ImportService:
                     skipped_count += 1
                     errors.append(
                         {
-                            "row": row_index,
+                            "row": str(row_index),
                             "error": f"Duplicate username: {validated_row.username}",
-                        }
+                        },
                     )
                     continue
 
@@ -70,9 +74,9 @@ class ImportService:
                     skipped_count += 1
                     errors.append(
                         {
-                            "row": row_index,
+                            "row": str(row_index),
                             "error": f"Duplicate email: {validated_row.email}",
-                        }
+                        },
                     )
                     continue
 
@@ -83,7 +87,8 @@ class ImportService:
                     # Replace placeholders: {username}, {email}
                     # Example pattern: "{username}123!"
                     raw_password = password_pattern.replace(
-                        "{username}", validated_row.username
+                        "{username}",
+                        validated_row.username,
                     ).replace("{email}", validated_row.email)
                 else:
                     # [SECURITY] Generate secure random password if no pattern provided
@@ -111,7 +116,7 @@ class ImportService:
                 existing_emails.add(validated_row.email)
 
             except Exception as e:
-                errors.append({"row": row_index, "error": str(e)})
+                errors.append({"row": str(row_index), "error": str(e)})
 
         # 5. Bulk Insert
         if rows_to_insert:

@@ -7,10 +7,10 @@ import (
 
 func TestLoadConfig(t *testing.T) {
 	// Set test env vars
-	os.Setenv("RABBITMQ_HOST", "mq-test")
-	os.Setenv("ZABBIX_TOKEN", "secure-token")
-	os.Setenv("SNMP_V3_USER", "snmp-user")
-	os.Setenv("SNMP_V3_AUTH_PROTO", "SHA")
+	_ = os.Setenv("RABBITMQ_HOST", "mq-test")
+	_ = os.Setenv("ZABBIX_TOKEN", "secure-token")
+	_ = os.Setenv("SNMP_V3_USER", "snmp-user")
+	_ = os.Setenv("SNMP_V3_AUTH_PROTO", "SHA")
 
 	cfg := Load()
 
@@ -31,6 +31,6 @@ func TestLoadConfig(t *testing.T) {
 	}
 
 	// Clean up
-	os.Unsetenv("RABBITMQ_HOST")
-	os.Unsetenv("ZABBIX_TOKEN")
+	_ = os.Unsetenv("RABBITMQ_HOST")
+	_ = os.Unsetenv("ZABBIX_TOKEN")
 }

@@ -1,5 +1,5 @@
 """
-Configuration Module - Campus NMS vNext
+Configuration Module - CNIAP Enterprise v2.3.0
 Standard: OWASP ASVS, Zero Trust Architecture
 Refactored for Ruff Compliance (ANN101, ANN102, N802, TRY003) & Strict Typing
 """
@@ -35,9 +35,9 @@ class Settings(BaseSettings):
     # ------------------------------------------------------------------
     # 1. GENERAL APP INFO
     # ------------------------------------------------------------------
-    PROJECT_NAME: str = "Campus NMS vNext"
+    PROJECT_NAME: str = "CNIAP Enterprise"
     API_V1_STR: str = "/api/v1"
-    API_VERSION: str = "vNext-dev"
+    API_VERSION: str = "v2.3.0"
 
     # Context environment (Critical for security toggles)
     ENVIRONMENT: Literal["development", "production", "testing"] = "development"
@@ -148,7 +148,12 @@ class Settings(BaseSettings):
 
     # [ZERO TRUST] SSL Mode: 'require' atau 'verify-full' di Production
     POSTGRES_SSL_MODE: Literal[
-        "disable", "allow", "prefer", "require", "verify-ca", "verify-full"
+        "disable",
+        "allow",
+        "prefer",
+        "require",
+        "verify-ca",
+        "verify-full",
     ] = "prefer"
 
     # [PERFORMANCE] Connection Pooling
@@ -158,13 +163,14 @@ class Settings(BaseSettings):
 
     # [FIX N802] Function names converted to lowercase (snake_case)
     # [FIX ANN101] Added explicit type for 'self'
+
     @computed_field  # type: ignore[misc]
     @property
     def sqlalchemy_database_uri(self: Settings) -> str:
         """URL Async untuk SQLModel + AsyncPG."""
         query = {}
-        if self.POSTGRES_SSL_MODE != "disable":
-            query["ssl"] = self.POSTGRES_SSL_MODE
+        if self.effective_postgres_ssl != "disable":
+            query["ssl"] = self.effective_postgres_ssl
 
         return str(
             PostgresDsn.build(
@@ -175,11 +181,11 @@ class Settings(BaseSettings):
                 port=self.POSTGRES_PORT,
                 path=f"{self.POSTGRES_DB}",
                 query=(
-                    f"ssl={self.POSTGRES_SSL_MODE}"
-                    if self.POSTGRES_SSL_MODE != "disable"
+                    f"ssl={self.effective_postgres_ssl}"
+                    if self.effective_postgres_ssl != "disable"
                     else None
                 ),
-            )
+            ),
         )
 
     # [FIX N802]
@@ -197,11 +203,11 @@ class Settings(BaseSettings):
                 port=self.POSTGRES_PORT,
                 path=f"{self.POSTGRES_DB}",
                 query=(
-                    f"sslmode={self.POSTGRES_SSL_MODE}"
-                    if self.POSTGRES_SSL_MODE != "disable"
+                    f"sslmode={self.effective_postgres_ssl}"
+                    if self.effective_postgres_ssl != "disable"
                     else None
                 ),
-            )
+            ),
         )
 
     # ======================================================================
@@ -219,6 +225,7 @@ class Settings(BaseSettings):
     REDIS_DB: int = 0
     REDIS_PASSWORD: SecretStr | None = None
     REDIS_SSL: bool = False
+    REDIS_CERT_DIR: str = "/app/certs/redis"
 
     # [RESILIENCE] Redis Sentinel for High Availability
     # REDIS_TYPE: Literal["standalone", "sentinel"]
@@ -244,10 +251,10 @@ class Settings(BaseSettings):
             # Build sentinel URL format for engines (Rust/Go compatible)
             # Format: redis+sentinel://host1:port1,host2:port2/master_name/db
             nodes = ",".join(self.REDIS_SENTINELS)
-            scheme = "rediss+sentinel" if self.REDIS_SSL else "redis+sentinel"
+            scheme = "rediss+sentinel" if self.effective_redis_ssl else "redis+sentinel"
             return f"{scheme}://{nodes}/{self.REDIS_MASTER_NAME}/{self.REDIS_DB}"
 
-        scheme = "rediss" if self.REDIS_SSL else "redis"
+        scheme = "rediss" if self.effective_redis_ssl else "redis"
         password = (
             self.REDIS_PASSWORD.get_secret_value() if self.REDIS_PASSWORD else None
         )
@@ -258,8 +265,8 @@ class Settings(BaseSettings):
                 password=password,
                 host=self.REDIS_HOST,
                 port=self.REDIS_PORT,
-                path=f"/{self.REDIS_DB}",
-            )
+                path=f"{self.REDIS_DB}",
+            ),
         )
 
     # [OWASP] Lowercase property name for PEP 8 compliance (N802 fix)
@@ -387,6 +394,8 @@ class Settings(BaseSettings):
     SAML_SP_ENTITY_ID: str = "https://campus-nms.politala.ac.id/metadata"
     SAML_SP_ACS_URL: str = "https://campus-nms.politala.ac.id/api/v1/auth/saml/callback"
     SAML_SP_SLS_URL: str = "https://campus-nms.politala.ac.id/api/v1/auth/saml/logout"
+    SAML_SP_CERT: str = ""  # SP X.509 certificate (PEM, no headers)
+    SAML_SP_KEY: str = ""  # SP private key (PEM, no headers)
 
     # Identity Provider (IdP) Settings
     SAML_IDP_ENTITY_ID: str | None = None
@@ -432,7 +441,7 @@ class Settings(BaseSettings):
     SMTP_PASSWORD: SecretStr | None = None
     SMTP_TLS: bool = True
     SMTP_FROM_EMAIL: str = "noreply@campus-nms.local"
-    SMTP_FROM_NAME: str = "Campus NMS Notifications"
+    SMTP_FROM_NAME: str = "CNIAP Enterprise Notifications"
 
     # ======================================================================
     # 7. OWASP TOP 10 SECURITY CONTROLS
@@ -511,7 +520,7 @@ class Settings(BaseSettings):
     # NOTE MFA does NOT apply to RADIUS (uses EAP-TLS/PEAP instead)
     MFA_ENABLED: bool = True  # Enable MFA feature globally
     MFA_REQUIRED: bool = False  # If True, all users MUST enable MFA
-    MFA_ISSUER: str = "Campus NMS"
+    MFA_ISSUER: str = "CNIAP Enterprise"
     MFA_TOKEN_VALIDITY: int = 300  # 5 minutes
     MFA_BACKUP_CODES_COUNT: int = 10
     # [AUDIT] Flag users without MFA in audit log
@@ -537,7 +546,7 @@ class Settings(BaseSettings):
             "backup_codes",
             "cert_pass",
             "db_pass",
-        ]
+        ],
     )
     LOG_LEVEL: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
     LOG_STRUCTURED: bool = True  # JSON logs via structlog
@@ -656,21 +665,8 @@ class Settings(BaseSettings):
     ZABBIX_RETRY_DELAY: float = 1.0  # seconds between retries
 
     # ======================================================================
-    # 12B. GRAFANA INTEGRATION (Dashboards & Visualization)
+    # 12B. (REMOVED) Grafana runs on separate server — not part of CNIAP
     # ======================================================================
-
-    # [MONITORING] Grafana API Configuration
-    # Grafana runs as separate server - configure when ready
-    GRAFANA_URL: str | None = None  # e.g., http://grafana:3000
-    GRAFANA_API_KEY: SecretStr | None = None  # Service account token
-    GRAFANA_ORG_ID: int = 1  # Organization ID
-
-    # [EMBED] Dashboard embedding settings
-    GRAFANA_EMBED_ENABLED: bool = True  # Allow iframe embedding
-    GRAFANA_DEFAULT_DASHBOARD_UID: str = "campus-overview"
-
-    # [TIMEOUT] Connection settings
-    GRAFANA_TIMEOUT: int = 30  # API request timeout in seconds
 
     # ======================================================================
     # 12C. AWX/ANSIBLE TOWER INTEGRATION (Network Automation)
@@ -758,8 +754,33 @@ class Settings(BaseSettings):
     # Used for offloading heavy ML computation (Holt-Winters, Forecasting)
     # and low-level networking (Go)
     GO_ENGINE_URL: str = "http://go_engine:8091"
-    GO_ENGINE_XDP_ENABLED: bool = False  # Toggle for automated XDP blocking
+    GO_ENGINE_XDP_ENABLED: bool = True  # Toggle for automated XDP blocking
     RUST_ENGINE_URL: str = "http://rust_engine:8090"
+
+    # [ML TRAINING] Deep Learning Pipeline Configuration
+    # Schedule: Nightly 00:00-04:00 UTC (configurable)
+    ML_TRAINING_ENABLED: bool = True  # Master switch for ML training
+    ML_TRAINING_CRON: str = "0 0 * * *"  # Schedule: midnight UTC daily
+    ML_TRAINING_MAX_HOURS: int = 4  # Max training duration (hours)
+    ML_TRAINING_MIN_RAM_MB: int = 1024  # Min free RAM to start (MB)
+    ML_TRAINING_MAX_CPU_PERCENT: float = 70.0  # Max CPU usage during training
+    ML_MODEL_DIR: str = "/app/models"  # Model storage directory
+    ML_MODEL_RETENTION_DAYS: int = 30  # Keep old model files for N days
+
+    # [LSTM/GRU] Neural Network Hyperparameters
+    ML_LSTM_HIDDEN_SIZE: int = 64  # LSTM hidden dimension (32-128)
+    ML_LSTM_NUM_LAYERS: int = 2  # LSTM depth (1-3)
+    ML_LSTM_DROPOUT: float = 0.2  # Dropout rate (0.1-0.5)
+    ML_LSTM_LEARNING_RATE: float = 0.001  # Adam LR
+    ML_LSTM_BATCH_SIZE: int = 32  # Training batch size
+    ML_LSTM_EPOCHS: int = 50  # Max epochs per training (early stopping)
+    ML_LSTM_SEQUENCE_LENGTH: int = 30  # Input sequence length (days)
+    ML_LSTM_PATIENCE: int = 10  # Early stopping patience
+
+    # [ISOLATION FOREST] Persistent Anomaly Detection
+    ML_IF_N_ESTIMATORS: int = 200  # Trees (100-500)
+    ML_IF_CONTAMINATION: float = 0.05  # Expected anomaly ratio
+    ML_IF_RETRAIN_DAYS: int = 7  # Retrain every N days
 
     # ======================================================================
     # 17. PAYMENT GATEWAY INTEGRATION (Billing Module)
@@ -814,7 +835,10 @@ class Settings(BaseSettings):
 
     # [SAMPLING] Trace sampling rate (0.0 to 1.0)
     OTEL_TRACES_SAMPLER: Literal[
-        "always_on", "always_off", "traceidratio", "parentbased_always_on"
+        "always_on",
+        "always_off",
+        "traceidratio",
+        "parentbased_always_on",
     ] = "traceidratio"
     OTEL_TRACES_SAMPLER_ARG: float = (
         0.1  # Sample 10% of traces (reduce in high-traffic prod)
@@ -852,11 +876,12 @@ class Settings(BaseSettings):
     @field_validator("BACKEND_CORS_ORIGINS", "REDIS_SENTINELS", mode="before")
     @classmethod
     def assemble_list_strings(
-        cls: type[Settings], v: str | list[str]
+        cls: type[Settings],
+        v: str | list[str],
     ) -> list[str] | str:
         if isinstance(v, str) and not v.startswith("["):
             return [i.strip() for i in v.split(",")]
-        elif isinstance(v, list | str):
+        if isinstance(v, list | str):
             return v
         raise ValueError(v)
 
@@ -943,6 +968,20 @@ class Settings(BaseSettings):
             # 7. [ZERO-TRUST] Generic CORS Check
             if "*" in self.BACKEND_CORS_ORIGINS:
                 msg = "Wildcard '*' origin in CORS is forbidden in production!"
+                raise ValueError(msg)
+
+            # 8. [SECURITY] RabbitMQ credential enforcement
+            if self.RABBITMQ_USER == "guest":
+                msg = (
+                    "Default RabbitMQ 'guest' user MUST NOT be used in production! "
+                    "Set RABBITMQ_USER to a dedicated service account."
+                )
+                raise ValueError(msg)
+            if not self.RABBITMQ_PASS.get_secret_value():
+                msg = (
+                    "RABBITMQ_PASS cannot be empty in production! "
+                    "Set a strong password for the RabbitMQ broker."
+                )
                 raise ValueError(msg)
 
         return self

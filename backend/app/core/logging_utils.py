@@ -1,5 +1,5 @@
 """
-Logging Utilities - Campus NMS vNext.
+Logging Utilities - CNIAP Enterprise v2.3.0.
 
 Standard: OWASP ASVS V7 (Logging and Monitoring).
 Features:
@@ -9,12 +9,14 @@ Features:
 """
 
 import hashlib
-from collections.abc import MutableMapping
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import structlog
 
 from app.core.config import settings
+
+if TYPE_CHECKING:
+    from collections.abc import MutableMapping
 
 # List of keys that likely contain IP addresses
 SENSITIVE_IP_KEYS = {
@@ -44,11 +46,14 @@ class IPAnonymizer:
     - Truncates hash to 8 chars for readability (collisions rare).
     """
 
-    def __init__(self, salt: str = "campus-nms-salt"):
+    def __init__(self, salt: str = "campus-nms-salt") -> None:
         self.salt = salt
 
     def __call__(
-        self, logger: Any, name: str, event_dict: MutableMapping[str, Any]
+        self,
+        logger: Any,
+        name: str,
+        event_dict: MutableMapping[str, Any],
     ) -> MutableMapping[str, Any]:
         return self._process_dict(event_dict)
 
@@ -124,7 +129,10 @@ class SecretMasker:
     """
 
     def __call__(
-        self, logger: Any, name: str, event_dict: MutableMapping[str, Any]
+        self,
+        logger: Any,
+        name: str,
+        event_dict: MutableMapping[str, Any],
     ) -> MutableMapping[str, Any]:
         return self._process_dict(event_dict)
 
@@ -167,7 +175,7 @@ class SecretMasker:
 
 def setup_logging() -> None:
     """
-    Configure Structlog for Campus NMS.
+    Configure Structlog for CNIAP Enterprise.
 
     Security:
     - SecretMasker: Redacts passwords/tokens in real-time (ALWAYS ON).

@@ -143,12 +143,12 @@ async def _publish_message(
 
     # Get channel from broker (aio_pika)
     try:
-        # Type: ignore because broker.connection may not exist yet
-        if not hasattr(broker, "connection") or broker.connection is None:  # type: ignore[attr-defined]
+        # Type: ignore because broker.write_conn may not exist yet
+        if not hasattr(broker, "write_conn") or broker.write_conn is None:  # type: ignore[attr-defined]
             msg = "Broker connection not initialized"
             raise RuntimeError(msg)
 
-        channel = await broker.connection.channel()  # type: ignore[attr-defined]
+        channel = await broker.write_conn.channel()  # type: ignore[attr-defined]
 
         # Declare exchange if not exists
         exchange = await channel.declare_exchange(

@@ -1,5 +1,5 @@
 """
-Test Factories - Campus NMS
+Test Factories - CNIAP Enterprise
 
 Factory classes for creating test data.
 Uses static methods for simple object creation without external dependencies.

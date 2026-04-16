@@ -8,15 +8,17 @@ Responsibilities:
 - Generate time-series data for charts
 """
 
-from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
+from typing import TYPE_CHECKING
 
 from sqlalchemy import and_, func, select
-from sqlalchemy.ext.asyncio import AsyncSession
 from structlog import get_logger
 
 from app.domains.radius.models import RadAcct
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger("service.analytics.aggregation")
 
@@ -25,7 +27,10 @@ class AggregationService:
     """Analytics data aggregation service."""
 
     async def aggregate_hourly(
-        self, session: AsyncSession, start: datetime, end: datetime
+        self,
+        session: AsyncSession,
+        start: datetime,
+        end: datetime,
     ) -> dict[str, int]:
         """
         Aggregate accounting data for the specified hour.
@@ -73,7 +78,10 @@ class AggregationService:
         }
 
     async def _aggregate_bandwidth_by_user(
-        self, session: AsyncSession, start: datetime, end: datetime
+        self,
+        session: AsyncSession,
+        start: datetime,
+        end: datetime,
     ) -> list[dict[str, object]]:
         """
         Aggregate total bandwidth per user in the time range.
@@ -95,7 +103,7 @@ class AggregationService:
                 and_(
                     RadAcct.acctstarttime >= start,
                     RadAcct.acctstarttime < end,
-                )
+                ),
             )
             .group_by(RadAcct.username)
         )
@@ -114,35 +122,45 @@ class AggregationService:
         ]
 
     async def _count_sessions(
-        self, session: AsyncSession, start: datetime, end: datetime
+        self,
+        session: AsyncSession,
+        start: datetime,
+        end: datetime,
     ) -> int:
         """Count total sessions started in time range."""
         stmt = select(func.count(RadAcct.radacctid)).where(
             and_(
                 RadAcct.acctstarttime >= start,
                 RadAcct.acctstarttime < end,
-            )
+            ),
         )
 
         result = await session.execute(stmt)
         return result.scalar() or 0
 
     async def _count_unique_users(
-        self, session: AsyncSession, start: datetime, end: datetime
+        self,
+        session: AsyncSession,
+        start: datetime,
+        end: datetime,
     ) -> int:
         """Count unique users with sessions in time range."""
         stmt = select(func.count(func.distinct(RadAcct.username))).where(
             and_(
                 RadAcct.acctstarttime >= start,
                 RadAcct.acctstarttime < end,
-            )
+            ),
         )
 
         result = await session.execute(stmt)
         return result.scalar() or 0
 
     async def _get_top_talkers(
-        self, session: AsyncSession, start: datetime, end: datetime, limit: int = 10
+        self,
+        session: AsyncSession,
+        start: datetime,
+        end: datetime,
+        limit: int = 10,
     ) -> list[dict[str, object]]:
         """
         Get top N users by bandwidth consumption.
@@ -162,11 +180,11 @@ class AggregationService:
                 and_(
                     RadAcct.acctstarttime >= start,
                     RadAcct.acctstarttime < end,
-                )
+                ),
             )
             .group_by(RadAcct.username)
             .order_by(
-                func.sum(RadAcct.acctinputoctets + RadAcct.acctoutputoctets).desc()
+                func.sum(RadAcct.acctinputoctets + RadAcct.acctoutputoctets).desc(),
             )
             .limit(limit)
         )
@@ -180,7 +198,9 @@ class AggregationService:
         ]
 
     async def get_hourly_stats(
-        self, session: AsyncSession, hours: int = 24
+        self,
+        session: AsyncSession,
+        hours: int = 24,
     ) -> list[dict[str, object]]:
         """
         Get aggregated stats for the last N hours.
@@ -206,7 +226,9 @@ class AggregationService:
         return stats
 
     async def get_daily_summary(
-        self, session: AsyncSession, target_date: datetime | None = None
+        self,
+        session: AsyncSession,
+        target_date: datetime | None = None,
     ) -> dict[str, object]:
         """
         Get daily summary statistics.
@@ -237,12 +259,12 @@ class AggregationService:
 
         # Total bandwidth
         bandwidth_stmt = select(
-            func.sum(RadAcct.acctinputoctets + RadAcct.acctoutputoctets)
+            func.sum(RadAcct.acctinputoctets + RadAcct.acctoutputoctets),
         ).where(
             and_(
                 RadAcct.acctstarttime >= day_start,
                 RadAcct.acctstarttime < day_end,
-            )
+            ),
         )
         bandwidth_result = await session.execute(bandwidth_stmt)
         total_bandwidth = bandwidth_result.scalar() or 0
@@ -253,7 +275,7 @@ class AggregationService:
                 RadAcct.acctstarttime >= day_start,
                 RadAcct.acctstarttime < day_end,
                 RadAcct.acctstoptime.is_not(None),  # type: ignore[union-attr]
-            )
+            ),
         )
         time_result = await session.execute(time_stmt)
         avg_session_time = time_result.scalar() or 0
@@ -268,7 +290,7 @@ class AggregationService:
                 and_(
                     RadAcct.acctstarttime >= day_start,
                     RadAcct.acctstarttime < day_end,
-                )
+                ),
             )
             .group_by("hour")
             .order_by(func.count(RadAcct.radacctid).desc())

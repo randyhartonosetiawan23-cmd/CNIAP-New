@@ -1,6 +1,6 @@
-# k6 Load Testing for Campus NMS
+# k6 Load Testing for CNIAP Enterprise
 
-This directory contains k6 load testing scripts for benchmarking the Campus NMS API.
+This directory contains k6 load testing scripts for benchmarking the CNIAP Enterprise API.
 
 ## Prerequisites
 
@@ -63,7 +63,7 @@ k6 run --out json=results.json load_test_api.js
 ## Example Output
 
 ```
-=== Campus NMS API Load Test Results ===
+=== CNIAP Enterprise API Load Test Results ===
 
 Total Requests: 500
 Failed Requests: 0

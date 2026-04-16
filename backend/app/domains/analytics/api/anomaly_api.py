@@ -1,5 +1,5 @@
 """
-Anomaly Detection API - Campus NMS vNext
+Anomaly Detection API - CNIAP Enterprise v2.3.0
 [DOMAIN] Network Analytics
 [LAYER] API Router
 [STATUS] Standardized (2026-01-25)
@@ -7,9 +7,8 @@ Anomaly Detection API - Campus NMS vNext
 Purpose: Exposes AI-driven anomaly detection capabilities.
 """
 
-from typing import Annotated
+from typing import TYPE_CHECKING, Annotated
 
-from app.api import deps
 from app.core.responses import StandardJSONResponse
 from app.domains.analytics.schemas.analytics_schema import (
     AnomalySummaryResponse,
@@ -17,6 +16,9 @@ from app.domains.analytics.schemas.analytics_schema import (
 )
 from app.domains.analytics.services.analytics_service import AnalyticsService
 from fastapi import APIRouter, Query
+
+if TYPE_CHECKING:
+    from app.api import deps
 
 router = APIRouter()
 analytics_service = AnalyticsService()
@@ -60,7 +62,8 @@ async def list_traffic_anomalies(
     )
 
     anomalies = await anomaly_service.detect_traffic_anomalies(
-        db, analysis_window_days=window_days
+        db,
+        analysis_window_days=window_days,
     )
     data = [AnomalyTrafficItem(**a) for a in anomalies]
     return StandardJSONResponse(content=data)

@@ -1,14 +1,7 @@
 from datetime import datetime
-from typing import Any
 from uuid import UUID
+from typing import TYPE_CHECKING, Any
 
-from app.api import deps
-from app.domains.academic.models.academic import (
-    AcademicHoliday,
-    AcademicYear,
-    ExamSchedule,
-)
-from app.domains.academic.models.graduate_model import GraduateRule, GraduateRuleStatus
 from app.domains.academic.schemas import (
     AcademicHolidayCreate,
     AcademicHolidayRead,
@@ -21,29 +14,38 @@ from app.domains.academic.schemas import (
     SemesterCreate,
     SemesterRead,
 )
+from app.domains.academic.services.academic_service import AcademicService
 from app.domains.academic.services.exam_service import ExamService
 from app.domains.academic.services.graduate_service import graduate_service
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+
+    pass
+
+    from app.api import deps
+    from app.domains.academic.models.academic import (
+        AcademicHoliday,
+    )
+    from app.domains.academic.models.graduate_model import (
+        GraduateRule,
+        GraduateRuleStatus,
+    )
 
 router = APIRouter()
 
 
-@router.post("/years")
+@router.post("/years", status_code=status.HTTP_201_CREATED)
 async def create_academic_year(
     data: AcademicYearCreate,
     session: deps.SessionDep,
     current_user: deps.SuperUserDep,
 ) -> AcademicYearRead:
-    service = ExamService(session)
-    # Check duplicate name
-    stmt = select(AcademicYear).where(AcademicYear.name == data.name)
-    result = await session.execute(stmt)
-    if result.scalars().first():
+    svc = AcademicService(session)
+    if await svc.check_year_exists(data.name):
         raise HTTPException(status_code=400, detail="Academic Year name already exists")
 
-    return await service.create_year(data.name, data.start_date, data.end_date)
+    exam_svc = ExamService(session)
+    return await exam_svc.create_year(data.name, data.start_date, data.end_date)
 
 
 @router.get("/years")
@@ -52,16 +54,11 @@ async def get_academic_years(
     skip: int = 0,
     limit: int = 100,
 ) -> list[AcademicYearRead]:
-    try:
-        stmt = select(AcademicYear).offset(skip).limit(limit)
-        result = await session.execute(stmt)
-        return result.scalars().all()
-    except Exception:
-        # [SECURITY] Return empty list instead of 500 error
-        return []
+    svc = AcademicService(session)
+    return await svc.list_years(skip=skip, limit=limit)
 
 
-@router.post("/semesters")
+@router.post("/semesters", status_code=status.HTTP_201_CREATED)
 async def create_semester(
     data: SemesterCreate,
     session: deps.SessionDep,
@@ -77,16 +74,11 @@ async def get_exams(
     skip: int = 0,
     limit: int = 100,
 ) -> list[ExamScheduleRead]:
-    try:
-        stmt = select(ExamSchedule).offset(skip).limit(limit)
-        result = await session.execute(stmt)
-        return result.scalars().all()
-    except Exception:
-        # [SECURITY] Return empty list instead of 500 error
-        return []
+    svc = ExamService(session)
+    return await svc.list_schedules(skip=skip, limit=limit)
 
 
-@router.post("/exams")
+@router.post("/exams", status_code=status.HTTP_201_CREATED)
 async def create_exam_schedule(
     data: ExamScheduleCreate,
     session: deps.SessionDep,
@@ -111,31 +103,25 @@ async def toggle_exam_mode(
     current_user: deps.SuperUserDep,
 ) -> bool:
     service = ExamService(session)
-    success = await service.toggle_exam_mode(exam_id, payload.enable)
-    return success
+    return await service.toggle_exam_mode(exam_id, payload.enable)
 
 
 # ==============================================================================
 # ACADEMIC HOLIDAYS
 # ==============================================================================
-@router.post("/holidays", response_model=AcademicHolidayRead)
+@router.post(
+    "/holidays",
+    response_model=AcademicHolidayRead,
+    status_code=status.HTTP_201_CREATED,
+)
 async def create_holiday(
     data: AcademicHolidayCreate,
     session: deps.SessionDep,
     current_user: deps.SuperUserDep,
 ) -> AcademicHoliday:
     """Create a new academic holiday."""
-    holiday = AcademicHoliday(
-        name=data.name,
-        start_date=data.start_date,
-        end_date=data.end_date,
-        description=data.description,
-        is_active=data.is_active,
-    )
-    session.add(holiday)
-    await session.commit()
-    await session.refresh(holiday)
-    return holiday
+    svc = AcademicService(session)
+    return await svc.create_holiday(data)
 
 
 @router.get("/holidays", response_model=list[AcademicHolidayRead])
@@ -145,13 +131,8 @@ async def list_holidays(
     limit: int = 100,
 ) -> list[AcademicHoliday]:
     """List academic holidays."""
-    try:
-        stmt = select(AcademicHoliday).offset(skip).limit(limit)
-        result = await session.execute(stmt)
-        return result.scalars().all()
-    except Exception:
-        # [SECURITY] Return empty list instead of 500 error
-        return []
+    svc = AcademicService(session)
+    return await svc.list_holidays(skip=skip, limit=limit)
 
 
 @router.patch("/holidays/{holiday_id}", response_model=AcademicHolidayRead)
@@ -162,25 +143,11 @@ async def update_holiday(
     current_user: deps.SuperUserDep,
 ) -> AcademicHoliday:
     """Update a holiday."""
-    holiday = await session.get(AcademicHoliday, holiday_id)
-    if not holiday:
-        raise HTTPException(status_code=404, detail="Holiday not found")
-
-    if data.name is not None:
-        holiday.name = data.name
-    if data.start_date is not None:
-        holiday.start_date = data.start_date
-    if data.end_date is not None:
-        holiday.end_date = data.end_date
-    if data.description is not None:
-        holiday.description = data.description
-    if data.is_active is not None:
-        holiday.is_active = data.is_active
-
-    session.add(holiday)
-    await session.commit()
-    await session.refresh(holiday)
-    return holiday
+    svc = AcademicService(session)
+    try:
+        return await svc.update_holiday(holiday_id, data)
+    except ValueError as e:
+        raise HTTPException(status_code=404, detail=str(e)) from e
 
 
 @router.delete("/holidays/{holiday_id}", status_code=204)
@@ -190,12 +157,11 @@ async def delete_holiday(
     current_user: deps.SuperUserDep,
 ) -> None:
     """Delete a holiday."""
-    holiday = await session.get(AcademicHoliday, holiday_id)
-    if not holiday:
-        raise HTTPException(status_code=404, detail="Holiday not found")
-
-    await session.delete(holiday)
-    await session.commit()
+    svc = AcademicService(session)
+    try:
+        await svc.delete_holiday(holiday_id)
+    except ValueError as e:
+        raise HTTPException(status_code=404, detail=str(e)) from e
 
 
 # ==============================================================================
@@ -224,18 +190,25 @@ class GraduateRuleRead(BaseModel):
     created_at: datetime
 
 
-@router.post("/graduates/rules", response_model=GraduateRuleRead)
+@router.post(
+    "/graduates/rules",
+    response_model=GraduateRuleRead,
+    status_code=status.HTTP_201_CREATED,
+)
 async def create_graduate_rule(
     data: GraduateRuleCreate,
     session: deps.SessionDep,
     current_user: deps.SuperUserDep,
 ) -> GraduateRule:
     """Create a new graduate deactivation rule."""
-    rule = GraduateRule(**data.model_dump())
-    session.add(rule)
-    await session.commit()
-    await session.refresh(rule)
-    return rule
+    svc = AcademicService(session)
+    return await svc.create_graduate_rule(
+        name=data.name,
+        description=data.description,
+        target_batch_year=data.target_batch_year,
+        scheduled_date=data.scheduled_date,
+        is_active=data.is_active,
+    )
 
 
 @router.get("/graduates/rules", response_model=list[GraduateRuleRead])
@@ -245,13 +218,8 @@ async def list_graduate_rules(
     limit: int = 100,
 ) -> list[GraduateRule]:
     """List graduate rules."""
-    try:
-        stmt = select(GraduateRule).offset(skip).limit(limit)
-        result = await session.execute(stmt)
-        return result.scalars().all()
-    except Exception:
-        # [SECURITY] Return empty list instead of 500 error
-        return []
+    svc = AcademicService(session)
+    return await svc.list_graduate_rules(skip=skip, limit=limit)
 
 
 @router.get("/graduates/rules/{rule_id}/preview")
@@ -261,12 +229,14 @@ async def preview_graduate_rule(
     current_user: deps.SuperUserDep,
 ) -> list[dict[str, Any]]:
     """Preview affected users for a rule."""
-    rule = await session.get(GraduateRule, rule_id)
+    svc = AcademicService(session)
+    rule = await svc.get_graduate_rule(rule_id)
     if not rule:
         raise HTTPException(status_code=404, detail="Rule not found")
 
     return await graduate_service.preview_affected_users(
-        session, rule.target_batch_year
+        session,
+        rule.target_batch_year,
     )
 
 

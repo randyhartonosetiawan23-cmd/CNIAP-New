@@ -15,11 +15,10 @@ Produces correlated insights that are:
 - Prioritized (severity-based ranking)
 """
 
-from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -35,7 +34,7 @@ logger = get_logger("service.correlation")
 # =============================================================================
 
 
-class EventSource(str, Enum):
+class EventSource(StrEnum):
     """Source system of the event."""
 
     ZABBIX = "zabbix"
@@ -45,7 +44,7 @@ class EventSource(str, Enum):
     SYSTEM = "system"
 
 
-class CorrelationSeverity(str, Enum):
+class CorrelationSeverity(StrEnum):
     """Severity level of correlated event group."""
 
     CRITICAL = "critical"  # Service outage, requires immediate action
@@ -55,7 +54,7 @@ class CorrelationSeverity(str, Enum):
     INFO = "info"  # Informational only
 
 
-class CorrelationType(str, Enum):
+class CorrelationType(StrEnum):
     """Type of correlation pattern detected."""
 
     NETWORK_DEGRADATION = "network_degradation"
@@ -210,11 +209,44 @@ class NetworkCorrelationService:
         if bandwidth_issues := await self._detect_bandwidth_saturation():
             new_correlations.append(bandwidth_issues)
 
-        # Store correlations
+        # Store correlations and trigger remediation
         for corr in new_correlations:
             self._correlated_events[corr.id] = corr
+            await self._trigger_remediation(corr)
 
         return new_correlations
+
+    async def _trigger_remediation(self, correlation: CorrelatedEvent) -> None:
+        """
+        [AUTOMATION] Trigger automatic remediation based on correlation type.
+        """
+        if correlation.severity not in (CorrelationSeverity.HIGH, CorrelationSeverity.CRITICAL):
+            return
+
+        logger.info("correlation.remediation.trigger", type=correlation.correlation_type, id=str(correlation.id))
+
+        try:
+            if correlation.correlation_type == CorrelationType.AUTH_STORM:
+                # Trigger XDP Block for the primary root cause IP
+                if correlation.root_cause and "Top source: " in correlation.root_cause:
+                    ip_to_block = correlation.root_cause.replace("Top source: ", "").split(" ")[0]
+                    
+                    from app.domains.security.services.xdp_service import xdp_service, BlockReason
+                    
+                    logger.warning("correlation.remediation.xdp_block", ip=ip_to_block, reason="auth_storm")
+                    await xdp_service.block_ip(
+                        ip_address=ip_to_block,
+                        reason=BlockReason.BRUTE_FORCE,
+                        duration_seconds=3600, # Block for 1 hour
+                        correlation_id=str(correlation.id)
+                    )
+
+            elif correlation.correlation_type == CorrelationType.SECURITY_INCIDENT:
+                # Placeholder for other security remediation
+                logger.info("correlation.remediation.security_incident_not_implemented")
+
+        except Exception as e:
+            logger.exception("correlation.remediation.failed", error=str(e))
 
     async def get_network_health(self) -> NetworkHealthSummary:
         """
@@ -262,7 +294,7 @@ class NetworkCorrelationService:
         recommendations = []
         if critical_count > 0:
             recommendations.append(
-                f"Investigate {critical_count} critical alert(s) immediately"
+                f"Investigate {critical_count} critical alert(s) immediately",
             )
         if high_count > 0:
             recommendations.append(f"Review {high_count} high-severity issue(s)")
@@ -322,7 +354,10 @@ class NetworkCorrelationService:
         return False
 
     async def resolve_event(
-        self, event_id: UUID, by_user: str, resolution: str
+        self,
+        event_id: UUID,
+        by_user: str,
+        resolution: str,
     ) -> bool:
         """Mark a correlated event as resolved."""
         if event_id in self._correlated_events:
@@ -378,7 +413,7 @@ class NetworkCorrelationService:
                     e.metadata.get("username")
                     for e in auth_failures
                     if e.metadata.get("username")
-                }
+                },
             ),
             root_cause=(
                 f"Top source: {top_sources[0][0]} ({top_sources[0][1]} failures)"
@@ -398,7 +433,7 @@ class NetworkCorrelationService:
     async def _detect_latency_spike(self) -> CorrelatedEvent | None:
         """Detect network latency spikes across multiple hosts."""
         window_start = datetime.now(UTC) - timedelta(
-            minutes=self.CORRELATION_WINDOW_MINUTES
+            minutes=self.CORRELATION_WINDOW_MINUTES,
         )
 
         latency_events = [
@@ -443,7 +478,7 @@ class NetworkCorrelationService:
         """Detect device failures and potential cascade effects."""
         correlations = []
         window_start = datetime.now(UTC) - timedelta(
-            minutes=self.CORRELATION_WINDOW_MINUTES
+            minutes=self.CORRELATION_WINDOW_MINUTES,
         )
 
         # Get device-down events
@@ -488,7 +523,7 @@ class NetworkCorrelationService:
                         ],
                         created_at=datetime.now(UTC),
                         updated_at=datetime.now(UTC),
-                    )
+                    ),
                 )
 
         return correlations
@@ -496,7 +531,7 @@ class NetworkCorrelationService:
     async def _detect_bandwidth_saturation(self) -> CorrelatedEvent | None:
         """Detect bandwidth saturation across links."""
         window_start = datetime.now(UTC) - timedelta(
-            minutes=self.CORRELATION_WINDOW_MINUTES
+            minutes=self.CORRELATION_WINDOW_MINUTES,
         )
 
         bw_events = [
@@ -511,7 +546,7 @@ class NetworkCorrelationService:
 
         affected = list({e.host for e in bw_events if e.host})
         avg_util = sum(e.metadata.get("utilization", 0) for e in bw_events) / len(
-            bw_events
+            bw_events,
         )
 
         return CorrelatedEvent(

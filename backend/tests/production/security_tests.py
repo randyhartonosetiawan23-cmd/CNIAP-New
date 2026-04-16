@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Security Validation Tests - Campus NMS
+Security Validation Tests - CNIAP Enterprise
 ========================================
 OWASP-aligned security tests for production validation.
 
@@ -41,7 +41,7 @@ def add_result(name: str, status: str, details: str = "", owasp_ref: str = ""):
             "details": details,
             "owasp_ref": owasp_ref,
             "timestamp": datetime.now().isoformat(),
-        }
+        },
     )
 
 
@@ -96,7 +96,10 @@ def test_sql_injection():
 
     if not vulnerable:
         add_result(
-            "E1 SQL Injection", "PASS", "All payloads rejected safely", "A03:2021"
+            "E1 SQL Injection",
+            "PASS",
+            "All payloads rejected safely",
+            "A03:2021",
         )
         return True
 
@@ -136,7 +139,10 @@ def test_xss_prevention():
             return True
         else:
             add_result(
-                "E2 XSS Prevention", "WARN", f"Content-Type: {content_type}", "A03:2021"
+                "E2 XSS Prevention",
+                "WARN",
+                f"Content-Type: {content_type}",
+                "A03:2021",
             )
             return True
 
@@ -174,7 +180,10 @@ def test_idor():
             return False
         else:
             add_result(
-                "E5 IDOR Prevention", "PASS", f"HTTP {response.status_code}", "A01:2021"
+                "E5 IDOR Prevention",
+                "PASS",
+                f"HTTP {response.status_code}",
+                "A01:2021",
             )
             return True
 
@@ -355,7 +364,10 @@ def test_cors_configuration():
             return True
         elif evil_origin in allow_origin:
             add_result(
-                "E11 CORS Configuration", "FAIL", "Evil origin allowed", "Best Practice"
+                "E11 CORS Configuration",
+                "FAIL",
+                "Evil origin allowed",
+                "Best Practice",
             )
             return False
         else:

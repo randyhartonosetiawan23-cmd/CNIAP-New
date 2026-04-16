@@ -1,16 +1,23 @@
+from typing import TYPE_CHECKING
+
 from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
 from structlog import get_logger
 
 from app.core.config import settings
 from app.domains.radius.models.radius_models import Nas, NasType
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger("service.radius.dynamic_nas")
 
 
 class DynamicNasService:
     async def try_adopt_nas(
-        self, session: AsyncSession, ip_address: str, secret: str | None = None
+        self,
+        session: AsyncSession,
+        ip_address: str,
+        secret: str | None = None,
     ) -> Nas | None:
         """
         Attempt to auto-adopt a NAS if it matches allowed criteria.
@@ -25,9 +32,23 @@ class DynamicNasService:
             logger.info("dynamic_nas.exists", ip=ip_address)
             return None
 
-        # 2. Check Policy (Simple Allow-All for Dev, Range check for Prod)
-        # Assuming we allow any IP for now if feature is enabled, OR use a mock config.
-        # In real world, check ipaddress.ip_address(ip) in network.
+        # 2. Check Policy (Zero-Trust subnet validation)
+        import ipaddress
+
+        allowed = False
+        try:
+            ip_obj = ipaddress.ip_address(ip_address)
+            for subnet in settings.RADIUS_AUTO_ADOPT_SUBNETS:
+                if ip_obj in ipaddress.ip_network(subnet):
+                    allowed = True
+                    break
+        except ValueError:
+            logger.warning("dynamic_nas.invalid_ip", ip=ip_address)
+            return None
+
+        if not allowed:
+            logger.warning("dynamic_nas.unauthorized_subnet", ip=ip_address)
+            return None
 
         # 3. Create NAS
         new_nas = Nas(

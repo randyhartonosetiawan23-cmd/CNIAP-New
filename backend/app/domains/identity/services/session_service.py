@@ -1,22 +1,25 @@
 """
-Session Management Service - Campus NMS vNext
+Session Management Service - CNIAP Enterprise v2.3.0
 Standard: OWASP ASVS V3 (Session Management)
 Features: JWT tracking, device fingerprinting, session revocation
 """
 
-from __future__ import annotations
 
 import secrets
 from datetime import UTC, datetime, timedelta
+from typing import TYPE_CHECKING
 
 from sqlalchemy import and_, or_
 from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
 from structlog import get_logger
 
 from app.domains.identity.models.session_model import AdminSession
-from app.domains.identity.models.user_model import AdminUser
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
+
+    from app.domains.identity.models.user_model import AdminUser
 
 logger = get_logger("service.session")
 
@@ -91,7 +94,9 @@ class SessionService:
         is_trusted = False
         if device_fingerprint and not skip_trusted_check:
             is_trusted = await self._is_trusted_device(
-                session, user.id, device_fingerprint
+                session,
+                user.id,
+                device_fingerprint,
             )
 
         admin_session = AdminSession(
@@ -141,7 +146,10 @@ class SessionService:
         return admin_session
 
     async def _is_trusted_device(
-        self, session: AsyncSession, user_id: int, device_fingerprint: str
+        self,
+        session: AsyncSession,
+        user_id: int,
+        device_fingerprint: str,
     ) -> bool:
         """
         Check if device fingerprint has successful session history.
@@ -158,7 +166,7 @@ class SessionService:
                     AdminSession.device_fingerprint == device_fingerprint,
                     AdminSession.created_at > threshold_date,
                     AdminSession.is_active,
-                )
+                ),
             )
             .limit(3)
         )
@@ -322,7 +330,7 @@ class SessionService:
             and_(
                 AdminSession.user_id == user_id,
                 AdminSession.is_active,
-            )
+            ),
         )
 
         if exclude_session_id:
@@ -410,7 +418,7 @@ class SessionService:
                     AdminSession.expires_at < now,  # Absolute expiry
                     # Could also check idle timeout here if needed
                 ),
-            )
+            ),
         )
 
         result = await session.execute(stmt)

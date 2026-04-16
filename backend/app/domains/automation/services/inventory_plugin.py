@@ -9,7 +9,6 @@ Standards:
 - CNIAP Zero Trust Architecture
 """
 
-from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
@@ -163,7 +162,7 @@ class PostgresInventory:
         hosts: dict[str, dict[str, Any]] | None = None,
         groups: dict[str, dict[str, Any]] | None = None,
         defaults: dict[str, Any] | None = None,
-    ):
+    ) -> None:
         """
         Initialize inventory from pre-loaded data.
 

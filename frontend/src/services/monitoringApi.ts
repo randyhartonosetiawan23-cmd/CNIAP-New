@@ -9,7 +9,7 @@
  * [SECURE SDLC] Type-safe monitoring service integration
  */
 
-import { apiFetch } from "@/utils/api";
+import { apiFetch } from "@/lib/api-client";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -149,14 +149,14 @@ export const monitoringService = {
             searchParams.set("include_resolved", params.includeResolved.toString());
         }
         const query = searchParams.toString();
-        return apiFetch<CorrelatedEvent[]>(`/monitoring/correlated-events${query ? `?${query}` : ""}`);
+        return apiFetch<CorrelatedEvent[]>(`/monitoring/network/correlations${query ? `?${query}` : ""}`);
     },
 
     /**
      * Trigger sync of Zabbix problems into correlation engine
      */
     syncCorrelations: async (): Promise<{ success: boolean; synced: number }> => {
-        return apiFetch<{ success: boolean; synced: number }>("/monitoring/sync-correlations", {
+        return apiFetch<{ success: boolean; synced: number }>("/monitoring/network/correlations/sync", {
             method: "POST",
         });
     },
@@ -165,7 +165,7 @@ export const monitoringService = {
      * Acknowledge a correlated event group
      */
     acknowledgeCorrelation: async (eventId: string): Promise<{ success: boolean }> => {
-        return apiFetch<{ success: boolean }>(`/monitoring/correlations/${eventId}/acknowledge`, {
+        return apiFetch<{ success: boolean }>(`/monitoring/network/correlations/${eventId}/acknowledge`, {
             method: "POST",
         });
     },

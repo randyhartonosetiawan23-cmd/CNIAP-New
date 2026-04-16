@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-FreeRADIUS Validation Tests - Campus NMS
+FreeRADIUS Validation Tests - CNIAP Enterprise
 ========================================
 Validates RADIUS authentication and accounting by executing `radtest`
 inside the FreeRADIUS container against the backend.
@@ -47,7 +47,7 @@ def add_result(name: str, status: str, details: str = ""):
             "status": status,
             "details": details,
             "timestamp": datetime.now().isoformat(),
-        }
+        },
     )
 
 
@@ -89,7 +89,10 @@ def create_test_user():
 
     try:
         resp = requests.post(
-            f"{API_V1}/radius/users", json=payload, headers=headers(), timeout=60
+            f"{API_V1}/radius/users",
+            json=payload,
+            headers=headers(),
+            timeout=60,
         )
         if resp.status_code in [200, 201]:
             return True
@@ -106,7 +109,9 @@ def delete_test_user(silent=False):
     try:
         # Try search first
         resp = requests.get(
-            f"{API_V1}/radius/users?search={TEST_USER}", headers=headers(), timeout=60
+            f"{API_V1}/radius/users?search={TEST_USER}",
+            headers=headers(),
+            timeout=60,
         )
         items = []
         if resp.status_code == 200:
@@ -168,7 +173,11 @@ def run_radtest(username, password, secret, expect_accept=True):
 
     try:
         result = subprocess.run(  # noqa: S603
-            cmd, check=False, capture_output=True, text=True, timeout=60
+            cmd,
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=60,
         )
         output = result.stdout + result.stderr
 
@@ -199,7 +208,10 @@ def test_full_flow():
 
     # 2. Test Valid Auth
     success, output = run_radtest(
-        TEST_USER, TEST_PASS, RADIUS_SECRET, expect_accept=True
+        TEST_USER,
+        TEST_PASS,
+        RADIUS_SECRET,
+        expect_accept=True,
     )
     if success:
         add_result("C1.1 Valid Authentication", "PASS")
@@ -212,7 +224,10 @@ def test_full_flow():
 
     # 3. Test Invalid Password
     success, output = run_radtest(
-        TEST_USER, "wrongpass", RADIUS_SECRET, expect_accept=False
+        TEST_USER,
+        "wrongpass",
+        RADIUS_SECRET,
+        expect_accept=False,
     )
     if success:
         add_result("C1.2 Invalid Password", "PASS", "Correctly rejected")
@@ -225,13 +240,18 @@ def test_full_flow():
 
     # 4. Test Unknown User
     success, output = run_radtest(
-        "unknown_ghost_user", "anypass", RADIUS_SECRET, expect_accept=False
+        "unknown_ghost_user",
+        "anypass",
+        RADIUS_SECRET,
+        expect_accept=False,
     )
     if success:
         add_result("C1.3 Unknown User", "PASS", "Correctly rejected")
     else:
         add_result(
-            "C1.3 Unknown User", "FAIL", "Did not confirm matching reject behavior"
+            "C1.3 Unknown User",
+            "FAIL",
+            "Did not confirm matching reject behavior",
         )
 
     # Cleanup

@@ -1,5 +1,5 @@
 """
-Audit Service - Campus NMS vNext
+Audit Service - CNIAP Enterprise v2.3.0
 Purpose: Security logging, IP access control, audit trail management
 
 OWASP ASVS Compliance:
@@ -15,14 +15,12 @@ Features:
 - Login event forensics with geo data
 """
 
-from __future__ import annotations
 
 import ipaddress
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import func, text
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
 from structlog import get_logger
 
@@ -31,6 +29,9 @@ from app.domains.observability.models.audit_model import (
     AuthAttempt,
     IPAccessControl,
 )
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger("service.audit")
 
@@ -129,7 +130,7 @@ class AuditService:
         limit: int = 100,
         offset: int = 0,
         user_id: int | None = None,
-        action: str | None = None,
+        action: str | list[str] | None = None,
         entity_type: str | None = None,
         severity: str | None = None,
         start_date: datetime | None = None,
@@ -143,7 +144,10 @@ class AuditService:
         if user_id:
             stmt = stmt.where(AuditLog.user_id == user_id)
         if action:
-            stmt = stmt.where(AuditLog.action == action)
+            if isinstance(action, list):
+                stmt = stmt.where(AuditLog.action.in_(action))
+            else:
+                stmt = stmt.where(AuditLog.action == action)
         if entity_type:
             stmt = stmt.where(AuditLog.entity_type == entity_type)
         if severity:
@@ -273,9 +277,8 @@ class AuditService:
                 # CIDR notation
                 network = ipaddress.ip_network(rule_ip, strict=False)
                 return client_ip in network
-            else:
-                # Single IP
-                return client_ip == ipaddress.ip_address(rule_ip)
+            # Single IP
+            return client_ip == ipaddress.ip_address(rule_ip)
         except ValueError:
             return False
 
@@ -303,7 +306,8 @@ class AuditService:
             Created IPAccessControl record
         """
         if rule_type not in ("whitelist", "blacklist"):
-            raise ValueError("rule_type must be 'whitelist' or 'blacklist'")
+            msg = "rule_type must be 'whitelist' or 'blacklist'"
+            raise ValueError(msg)
 
         # Validate IP/CIDR format
         try:
@@ -312,7 +316,8 @@ class AuditService:
             else:
                 ipaddress.ip_address(ip_address)
         except ValueError as e:
-            raise ValueError(f"Invalid IP address format: {e}") from e
+            msg = f"Invalid IP address format: {e}"
+            raise ValueError(msg) from e
 
         rule = IPAccessControl(
             ip_address=ip_address,
@@ -466,14 +471,16 @@ class AuditService:
         """
         if username:
             user_attempts = await self.get_recent_failed_attempts(
-                session, username=username
+                session,
+                username=username,
             )
             if user_attempts >= 5:
                 return True, f"Too many failed attempts for user '{username}'"
 
         if ip_address:
             ip_attempts = await self.get_recent_failed_attempts(
-                session, ip_address=ip_address
+                session,
+                ip_address=ip_address,
             )
             if ip_attempts >= 10:
                 return True, f"Too many failed attempts from IP '{ip_address}'"
@@ -511,11 +518,12 @@ class AuditService:
                 WHERE timestamp < :cutoff
                 LIMIT :batch_size
             )
-        """
+        """,
         )
 
         result = await session.execute(
-            stmt, {"cutoff": cutoff, "batch_size": batch_size}
+            stmt,
+            {"cutoff": cutoff, "batch_size": batch_size},
         )
         await session.commit()
 

@@ -54,7 +54,7 @@ class _MacVendorLookup:
         except (KeyError, ValueError, IndexError) as e:
             logger.debug("mac lookup failed", mac=mac_address, error=str(e))
             return "Unknown"
-        except Exception as e:
+        except RuntimeError as e:
             # Fallback for unexpected library errors
             logger.warning("unexpected mac lookup error", mac=mac_address, error=str(e))
             return "Unknown"
@@ -67,10 +67,11 @@ class _MacVendorLookup:
 
         try:
             vendor = self.lookup(mac_address)
+        except RuntimeError:
+            return ("Unknown", 0.0)
+        else:
             if vendor and vendor != "Unknown":
                 return (vendor, 0.9)
-            return ("Unknown", 0.0)
-        except Exception:
             return ("Unknown", 0.0)
 
 

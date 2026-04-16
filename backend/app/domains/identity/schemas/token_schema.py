@@ -1,13 +1,14 @@
+from datetime import datetime
 """
-[SECURITY] Token Schemas - Campus NMS vNext
+[SECURITY] Token Schemas - CNIAP Enterprise v2.3.0
 [OWASP ASVS V3.5] Token-based session management.
 """
 
-from __future__ import annotations
 
-from datetime import datetime
+from typing import TYPE_CHECKING
 
 from pydantic import BaseModel, ConfigDict, Field
+
 
 
 class Token(BaseModel):
@@ -18,7 +19,8 @@ class Token(BaseModel):
 
     access_token: str = Field(..., description="JWT access token.")
     token_type: str = Field(
-        default="bearer", description="Token type (always 'bearer')."
+        default="bearer",
+        description="Token type (always 'bearer').",
     )
     expires_in: int = Field(
         default=3600,
@@ -45,7 +47,8 @@ class TokenPayload(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
     sub: str | None = Field(
-        default=None, description="Subject (user public_id as UUID)."
+        default=None,
+        description="Subject (user public_id as UUID).",
     )
     exp: datetime | None = Field(default=None, description="Expiration timestamp.")
     iat: datetime | None = Field(default=None, description="Issued at timestamp.")

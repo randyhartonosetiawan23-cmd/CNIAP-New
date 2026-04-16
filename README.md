@@ -6,7 +6,7 @@
 
 **Next-Generation Campus Network Intelligence & Automation Platform**
 
-[![Version](https://img.shields.io/badge/Version-2.2.0-blue.svg?style=for-the-badge)](https://github.com/randyhartonosetiawan23-cmd/CNIAP/releases)
+[![Version](https://img.shields.io/badge/Version-2.3.0-blue.svg?style=for-the-badge)](https://github.com/randyhartonosetiawan23-cmd/CNIAP/releases)
 [![Status](https://img.shields.io/badge/Status-Production%20Ready-success.svg?style=for-the-badge)](https://github.com/randyhartonosetiawan23-cmd/CNIAP)
 [![Build](https://img.shields.io/github/actions/workflow/status/randyhartonosetiawan23-cmd/CNIAP/ci-cd.yml?branch=production&style=for-the-badge&label=CI%2FCD)](https://github.com/randyhartonosetiawan23-cmd/CNIAP/actions)
 [![Security](https://img.shields.io/badge/Security-ASVS%20L2%20%7C%20Zero%20Trust-red.svg?style=for-the-badge)](./SECURITY.md)
@@ -14,19 +14,19 @@
 
 [![Python](https://img.shields.io/badge/Python-3.13.11-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
 [![Rust](https://img.shields.io/badge/Rust-1.92.0_(2024_Edition)-000000?style=flat-square&logo=rust)](https://www.rust-lang.org/)
-[![Go](https://img.shields.io/badge/Go-1.25.5-00ADD8?style=flat-square&logo=go&logoColor=white)](https://go.dev/)
-[![Next.js](https://img.shields.io/badge/Next.js-16.1.0-000000?style=flat-square&logo=next.js)](https://nextjs.org/)
-[![React](https://img.shields.io/badge/React-19.2.0-61DAFB?style=flat-square&logo=react&logoColor=black)](https://react.dev/)
+[![Go](https://img.shields.io/badge/Go-1.26-00ADD8?style=flat-square&logo=go&logoColor=white)](https://go.dev/)
+[![Next.js](https://img.shields.io/badge/Next.js-16.1.6-000000?style=flat-square&logo=next.js)](https://nextjs.org/)
+[![React](https://img.shields.io/badge/React-19.2.3-61DAFB?style=flat-square&logo=react&logoColor=black)](https://react.dev/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17_%2B_TimescaleDB-4169E1?style=flat-square&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 [![Redis](https://img.shields.io/badge/Redis-7.4.2_(Cluster)-DC382D?style=flat-square&logo=redis&logoColor=white)](https://redis.io/)
 
 ---
 
-**CNIAP Enterprise v2.2.0** adalah standar definitif untuk manajemen jaringan kampus modern.  
+**CNIAP Enterprise v2.3.0** adalah standar definitif untuk manajemen jaringan kampus modern.  
 Platform ini mengintegrasikan **Hardware-Level Acceleration (eBPF)**, **Predictive AI Analytics**,  
 dan **Zero Trust Security** dalam satu solusi enterprise yang komprehensif.
 
-[📖 Documentation](./obsidian/X-Documentation/) • [🚀 Quick Start](#-quick-start) • [🏗️ Architecture](#-architecture) • [🔒 Security](#-security--compliance)
+[📖 Documentation](./obsidian/Dashboard.md) • [🚀 Quick Start](#-quick-start) • [🏗️ Architecture](#-architecture) • [🔒 Security](#-security--compliance)
 
 </div>
 
@@ -108,7 +108,7 @@ dan **Zero Trust Security** dalam satu solusi enterprise yang komprehensif.
 
 | Component | Technology | Version | Purpose |
 |-----------|------------|---------|---------|
-| **API Server** | FastAPI + Uvicorn | 0.128.0 | Async REST API & WebSocket Orchestrator |
+| **API Server** | FastAPI + Uvicorn | **0.131.0** | Async REST API & WebSocket Orchestrator |
 | **Database** | PostgreSQL + TimescaleDB | 17 + 2.19 | Time-series optimized persistence |
 | **Cache** | Redis (Cluster Mode) | 7.4.2 | Session, rate-limiting, pub/sub |
 | **Message Queue** | RabbitMQ | 4.0.6 | High-reliability event bus (AMQP) |
@@ -120,19 +120,21 @@ dan **Zero Trust Security** dalam satu solusi enterprise yang komprehensif.
 | Engine | Language | Version | Purpose |
 |--------|----------|---------|---------|
 | **Analytics Engine** | Rust | 1.92.0 (2024 Edition) | High-speed NetFlow/IPFIX processing (100K+ FPS) |
-| **Automation Engine** | Go | 1.25.5 | SNMP Polling, CoA, and XDP-based eBPF Shield |
+| **Automation Engine** | Go | **1.26** (Green Tea GC) | SNMP Polling, CoA, and XDP-based eBPF Shield |
 | **Intelligent Ops** | Python | 3.13.11 | Adaptive AI (Holt-Winters), Anomaly Detection |
 
 ### Frontend
 
 | Component | Technology | Version |
 |-----------|------------|---------|
-| **Framework** | Next.js | 16.1.0 |
-| **UI Library** | React | 19.2.0 |
-| **Styling** | Tailwind CSS | 4.1.x |
-| **Charts** | Apache ECharts | 6.0.x |
-| **State Management** | Zustand + SWR | Latest |
-| **Forms** | React Hook Form + Zod | Latest |
+| **Framework** | Next.js | **16.1.6** |
+| **UI Library** | React | **19.2.3** |
+| **Styling** | Tailwind CSS | **4.1.18** |
+| **Charts** | Apache ECharts | **6.0.0** |
+| **Animation** | Framer Motion | **12.34.3** |
+| **Icons** | Lucide React | **0.575.0** |
+| **State Management** | TanStack Query | **5.90.21** |
+| **Testing** | Playwright | **1.58.2** |
 
 ### DevOps & Monitoring
 
@@ -470,13 +472,13 @@ curl -LsSf https://astral.sh/uv/install.sh | sh
 cd backend && uv sync --all-extras
 
 # Frontend (Node 22+)
-npm install -g pnpm
+corepack enable
 cd frontend && pnpm install
 
-# Go Engine (Go 1.25+)
+# Go Engine (Go 1.26+)
 cd go_engine && go mod download
 
-# Rust Engine (Rust 1.92+)
+# Rust Engine (Rust 1.92+) — uses actix-ws (actix-web-actors removed)
 cd rust_engine && cargo build
 ```
 
@@ -543,20 +545,20 @@ cd go_engine && gofmt -w .
 
 | Location | Konten | Audience |
 |----------|--------|----------|
-| [X-Documentation](./obsidian/X-Documentation/) | Master documentation | All |
-| [Architecture](./obsidian/X-Documentation/03-Architecture/) | System architecture | Architects, Leads |
-| [Features](./obsidian/X-Documentation/50-Features/) | Feature documentation | Developers |
-| [Engineering Reference](./obsidian/X-Documentation/99-Engineering-Reference/) | Tech standards | Engineers |
-| [Production](./obsidian/X-Documentation/10-Production/) | Deployment guides | DevOps |
-| [Project Management](./obsidian/X-Documentation/13-Project-Management/) | PM docs | PM, Leads |
+| [Dashboard](./obsidian/Dashboard.md) | Master documentation | All |
+| [Project Overview](./obsidian/01-Project-Charter/) | Strategy & Roadmaps | All |
+| [Architecture](./obsidian/02-Architecture/) | System architecture | Architects, Leads |
+| [Internal Implementation](./obsidian/03-Backend-Internal/) | Deep dive details | Developers |
+| [Engineering Reference](./obsidian/10-Engineering-Ref/) | Tech standards | Engineers |
+| [Production & Ops](./obsidian/09-Operations-Ops/) | Deployment guides | DevOps |
 
 ### Key Documents
 
-- [00-README.md](./obsidian/X-Documentation/00-README.md) - Documentation home
-- [Architecture Overview](./obsidian/X-Documentation/03-Architecture/01_System_Overview.md)
-- [CI/CD Pipeline](./obsidian/X-Documentation/13-Project-Management/02_CI_CD_Pipeline.md)
-- [Security Features](./obsidian/X-Documentation/50-Features/16_Security_Features.md)
-- [Master Glossary](./obsidian/X-Documentation/99-Engineering-Reference/18_Master_Glossary_AZ.md)
+- [Dashboard.md](./obsidian/Dashboard.md) - Documentation home
+- [Master Blueprint](./obsidian/02-Architecture/CNIAP-Master-Blueprint.md)
+- [Deployment Guide](./obsidian/09-Operations-Ops/03_Deployment_Guide.md)
+- [Security Features](./obsidian/07-Security-ZTA/01_Security_Architecture.md)
+- [Master Glossary](./obsidian/10-Engineering-Ref/18_Master_Glossary_AZ.md)
 
 ---
 
@@ -582,13 +584,35 @@ cd go_engine && gofmt -w .
 | Phase 4: High-Performance | Dec 2025 | Rust Engine, Go Engine |
 | Phase 5: AI & Analytics | Dec 2025 | Anomaly detection, Forecasting |
 | Phase 6: Production Ready | Jan 2026 | Security hardening, Documentation |
-| **Current**: v2.2.0 | Jan 2026 | Production deployment |
+| **Current**: v2.3.0 | Feb 2026 | Full dependency update, actix-ws migration |
 
 ---
 
 ## 📝 Changelog
 
-### v2.2.0 (January 2026) - Current
+### v2.3.0 (February 2026) — Latest
+
+**Dependencies:**
+- ⬆️ FastAPI → **0.131.0** (latest)
+- ⬆️ SQLAlchemy → **2.0.46** (PG JSONB fix + typing improvement)
+- ⬆️ framer-motion → **12.34.3**
+- ⬆️ lucide-react → **0.575.0** (icon library expansion)
+- ⬆️ Playwright → **1.58.2**
+- ⬆️ actix-web → **4.13.0** (HTTP/2 upload throughput improvement)
+- ⬆️ dashmap → **6.1**
+
+**Rust Engine:**
+- 🔄 Migrasi `actix-web-actors` (deprecated) → `actix-ws` 0.3 (async-native WebSocket)
+- WebSocket handler ditulis ulang dengan `tokio::select!` loop dan `AggregatedMessage` stream
+
+**Backend:**
+- ✅ Fix 6× E712 (== True/False) → SQLAlchemy `.is_()` idiom di `widget_data_service.py`
+- ✅ Tambah 3 endpoint baru: `/analytics/traffic-flow`, `/analytics/performance`, `/monitoring/system/metrics`
+
+**Quality:**
+- ✅ Zero warnings — `pnpm lint`, `pnpm type-check`, `cargo clippy`, `go vet` semua lulus
+
+### v2.2.0 (January 2026) - Previous
 
 **New Features:**
 - ✅ eBPF/XDP Hardware Shield for DDoS mitigation
@@ -672,6 +696,6 @@ Built with ❤️ for Education Networks
 
 [![GitHub Stars](https://img.shields.io/github/stars/randyhartonosetiawan23-cmd/CNIAP?style=social)](https://github.com/randyhartonosetiawan23-cmd/CNIAP)
 
-**Version 2.2.0** | **January 2026**
+**Version 2.3.0** | **February 2026**
 
 </div>

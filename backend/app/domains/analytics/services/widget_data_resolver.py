@@ -14,24 +14,33 @@ from app.domains.analytics.services.analytics_service import AnalyticsService
 from app.domains.observability.services.zabbix_service import zabbix_service
 
 
-# [ENTERPRISE] Action Service Mock (In real app, import from generic action handler)
-# This allows widgets to trigger standardized actions.
+# [ENTERPRISE] Action Service — dispatches widget actions to external systems (Zabbix, etc.)
+# This allows widgets to trigger standardized actions without coupling to specific APIs.
 class ActionService:
     async def execute(self, action_id: str, params: dict | None = None) -> bool:
-        """Execute a predefined action."""
+        """Execute a predefined action dispatched from a widget.
+
+        Supported actions:
+        - ``zabbix.host.enable`` / ``zabbix.host.disable``: Toggle host monitoring
+        - ``system.cache.clear``: Flush application cache
+        """
         logger.info("action.execute", action=action_id, params=params)
-        # Mock implementation of common actions
         if action_id == "zabbix.host.enable":
             return await zabbix_service.client.update_host_status(
-                params.get("host_id"), 0
+                params.get("host_id"),
+                0,
             )
-        elif action_id == "zabbix.host.disable":
+        if action_id == "zabbix.host.disable":
             return await zabbix_service.client.update_host_status(
-                params.get("host_id"), 1
+                params.get("host_id"),
+                1,
             )
-        elif action_id == "system.cache.clear":
-            # Implementation dependent
+        if action_id == "system.cache.clear":
+            from app.core.cache import cache
+
+            await cache.clear()
             return True
+        logger.warning("action.unknown", action_id=action_id)
         return False
 
 
@@ -78,9 +87,13 @@ class WidgetDataResolver:
         cache_key = f"widget:{config.type}:{config.target}:{param_hash}"
 
         # Try Cache First
-        cached_data = await cache.get(cache_key)
-        if cached_data:
-            return cached_data
+        try:
+            cached_data = await cache.get(cache_key)
+            if cached_data:
+                return cached_data
+        except Exception as e:
+            logger.warning("widget.resolve.cache_error", error=str(e))
+            # Proceed to fetch fresh data
 
         try:
             data = None
@@ -105,7 +118,9 @@ class WidgetDataResolver:
 
         except Exception as e:
             logger.exception(
-                "widget.resolve.failed", target=config.target, error=str(e)
+                "widget.resolve.failed",
+                target=config.target,
+                error=str(e),
             )
             return {"error": "Failed to fetch data", "details": str(e)}
 
@@ -163,7 +178,7 @@ class WidgetDataResolver:
                 "trend": 5 if summary.get("active_sessions", 0) > 10 else -2,
             }
 
-        elif target == "system.get_health_summary_kpi":
+        if target == "system.get_health_summary_kpi":
             # Real Check: Verify DB connection
             try:
                 # We can reuse the session to check DB health
@@ -200,7 +215,8 @@ class WidgetDataResolver:
                     else "critical"
                 ),
                 "trend": round(
-                    auth_widget.success_rate - 95, 1
+                    auth_widget.success_rate - 95,
+                    1,
                 ),  # Trend vs baseline of 95%
             }
 
@@ -222,7 +238,8 @@ class WidgetDataResolver:
                 severity = config.params.get("severity", 3)
                 limit = config.params.get("limit", 10)
                 problems = await self.zabbix_service.get_problems(
-                    severity_min=severity, limit=limit
+                    severity_min=severity,
+                    limit=limit,
                 )
 
                 # Enhanced Mapping for NOC Clarity
@@ -276,11 +293,12 @@ class WidgetDataResolver:
             return [
                 {
                     "time": datetime.fromtimestamp(int(h["clock"]), tz=UTC).strftime(
-                        "%H:%M"
+                        "%H:%M",
                     ),
                     "value": float(h["value"]),
                     "original_unit": history_data[0].get(
-                        "units", ""
+                        "units",
+                        "",
                     ),  # Pass unit for tooltip
                 }
                 for h in reversed(item_history)

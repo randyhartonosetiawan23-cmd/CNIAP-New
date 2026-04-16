@@ -10,7 +10,6 @@ Syntax Reference:
         action=drop src-address=<ip> dst-address=<ip> protocol=<proto>
 """
 
-from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -73,7 +72,9 @@ class MikroTikTemplate(ACLTemplateBase):
         return commands
 
     def generate_remove_acl(
-        self, policy_id: int, acl_name: str | None = None
+        self,
+        policy_id: int,
+        acl_name: str | None = None,
     ) -> list[str]:
         """
         Generate commands to remove a MikroTik firewall rule.

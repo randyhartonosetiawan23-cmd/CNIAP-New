@@ -12,10 +12,9 @@ Standards:
 - OWASP ASVS V7.1: Error logging
 """
 
-from __future__ import annotations
 
 from datetime import UTC, datetime
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 
 from pydantic import BaseModel, Field
@@ -38,7 +37,7 @@ logger = get_logger("policy.dlq")
 # ==============================================================================
 
 
-class FailureReason(str, Enum):
+class FailureReason(StrEnum):
     """Reason for message failure."""
 
     PARSE_ERROR = "parse_error"
@@ -76,7 +75,7 @@ class DeadLetterStorage:
     Production: Use actual RabbitMQ DLX or database table.
     """
 
-    def __init__(self, max_messages: int = 1000):
+    def __init__(self, max_messages: int = 1000) -> None:
         self._messages: dict[str, DeadLetterMessage] = {}
         self._max_messages = max_messages
 
@@ -315,7 +314,7 @@ class DeadLetterQueueService:
             "total_messages": self.storage.count(),
             "by_queue": self.storage.count_by_queue(),
             "retryable": len(
-                [m for m in self.storage.get_all(limit=1000) if m.can_retry]
+                [m for m in self.storage.get_all(limit=1000) if m.can_retry],
             ),
         }
 

@@ -16,7 +16,6 @@ Standards:
 - OWASP ASVS (credential handling)
 """
 
-from __future__ import annotations
 
 import asyncio
 import os
@@ -24,7 +23,6 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
 from nornir import InitNornir
-from nornir.core import Nornir
 from nornir.core.filter import F
 from nornir.core.task import Result, Task
 from nornir_napalm.plugins.tasks import napalm_configure, napalm_get
@@ -41,6 +39,7 @@ from app.domains.automation.services.vendor_factory import (
 )
 
 if TYPE_CHECKING:
+    from nornir.core import Nornir
     from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger("automation.nornir")
@@ -85,7 +84,7 @@ class NornirService:
     - Built-in logging
     """
 
-    def __init__(self, session: AsyncSession):
+    def __init__(self, session: AsyncSession) -> None:
         self.session = session
         self._nr: Nornir | None = None
         self._inventory: PostgresInventory | None = None
@@ -150,13 +149,11 @@ class NornirService:
         driver_info = VendorDriverFactory.get_driver_info(vendor, OperationType.BACKUP)
 
         # Run backup task
-        result = await self._run_in_thread(
+        return await self._run_in_thread(
             self._backup_single,
             device_name,
             driver_info["driver"],
         )
-
-        return result
 
     async def backup_all(
         self,
@@ -197,9 +194,7 @@ class NornirService:
             }
 
         # Run backup on filtered devices
-        result = await self._run_in_thread(self._backup_batch, nr)
-
-        return result
+        return await self._run_in_thread(self._backup_batch, nr)
 
     def _backup_single(self, device_name: str, driver: str) -> dict[str, Any]:
         """Synchronous backup for single device."""
@@ -356,13 +351,11 @@ class NornirService:
                 "error": f"Device '{device_name}' not found",
             }
 
-        result = await self._run_in_thread(
+        return await self._run_in_thread(
             self._run_command_sync,
             device_name,
             command,
         )
-
-        return result
 
     def _run_command_sync(self, device_name: str, command: str) -> dict[str, Any]:
         """Synchronous command execution."""
@@ -429,15 +422,13 @@ class NornirService:
         vendor = host.data.get("vendor", "generic")
         driver_info = VendorDriverFactory.get_driver_info(vendor, OperationType.PUSH)
 
-        result = await self._run_in_thread(
+        return await self._run_in_thread(
             self._push_config_sync,
             device_name,
             config,
             driver_info["driver"],
             dry_run,
         )
-
-        return result
 
     def _push_config_sync(
         self,
@@ -475,28 +466,27 @@ class NornirService:
                     "dry_run": dry_run,
                     "device": device_name,
                 }
-            else:
-                # Netmiko config push
-                config_lines = config.strip().split("\n")
-                result = nr.run(
-                    task=netmiko_send_config,
-                    config_commands=config_lines,
-                )
+            # Netmiko config push
+            config_lines = config.strip().split("\n")
+            result = nr.run(
+                task=netmiko_send_config,
+                config_commands=config_lines,
+            )
 
-                host_result = result[device_name]
+            host_result = result[device_name]
 
-                if host_result.failed:
-                    return {
-                        "success": False,
-                        "error": str(host_result.exception),
-                    }
-
+            if host_result.failed:
                 return {
-                    "success": True,
-                    "output": host_result.result,
-                    "dry_run": dry_run,
-                    "device": device_name,
+                    "success": False,
+                    "error": str(host_result.exception),
                 }
+
+            return {
+                "success": True,
+                "output": host_result.result,
+                "dry_run": dry_run,
+                "device": device_name,
+            }
 
         except Exception as e:
             return {
@@ -549,14 +539,14 @@ class NornirService:
             )
 
             # Push Config
-            result = await self.push_config(
-                temp_host_name, initial_config, dry_run=False
+            return await self.push_config(
+                temp_host_name,
+                initial_config,
+                dry_run=False,
             )
 
             # Cleanup
             # self._nr.inventory.hosts.pop(temp_host_name, None) # Optional, keeping might be useful for verification
-
-            return result
 
         except Exception as e:
             logger.exception("nornir.ztp.failed", error=str(e))

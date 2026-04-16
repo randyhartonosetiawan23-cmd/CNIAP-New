@@ -19,6 +19,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net"
+	"slices"
 	"time"
 )
 
@@ -118,7 +119,7 @@ func (r *Receiver) Start(ctx context.Context) error {
 			slog.Info("SNMP Trap Receiver stopping")
 			return conn.Close()
 		default:
-			conn.SetReadDeadline(time.Now().Add(1 * time.Second))
+			_ = conn.SetReadDeadline(time.Now().Add(1 * time.Second))
 			n, remoteAddr, err := conn.ReadFromUDP(buf)
 			if err != nil {
 				if netErr, ok := err.(net.Error); ok && netErr.Timeout() {
@@ -156,12 +157,7 @@ func (r *Receiver) isAllowedSource(ip string) bool {
 	if len(r.allowedSources) == 0 {
 		return true // Empty = allow all
 	}
-	for _, allowed := range r.allowedSources {
-		if allowed == ip {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(r.allowedSources, ip)
 }
 
 // processTrap parses and handles an SNMP trap

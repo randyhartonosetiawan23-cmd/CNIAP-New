@@ -4,13 +4,10 @@ Compliance API Router.
 REST endpoints for configuration compliance checking.
 """
 
-from __future__ import annotations
-
-from typing import Annotated
+from typing import TYPE_CHECKING, Annotated
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
-from sqlalchemy.ext.asyncio import AsyncSession
 from structlog import get_logger
 
 from app.api.deps import get_current_user
@@ -20,11 +17,15 @@ from app.domains.automation.services.compliance_service import (
     ComplianceSummary,
     compliance_service,
 )
-from app.domains.identity.models.user_model import AdminUser as User
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
+
+    from app.domains.identity.models.user_model import AdminUser as User
 
 logger = get_logger("router.compliance")
 
-router = APIRouter(prefix="/compliance", tags=["Compliance"])
+router = APIRouter(prefix="", tags=["Compliance"])
 
 
 # ==============================================================================
@@ -134,15 +135,13 @@ async def check_config_drift(
 
     Returns added and removed lines.
     """
-    result = await compliance_service.detect_drift(
+    return await compliance_service.detect_drift(
         session=session,
         device_id=request.device_id,
         device_name=request.device_name,
         current_config=request.current_config,
         golden_config=request.golden_config,
     )
-
-    return result
 
 
 @router.get(
@@ -169,3 +168,29 @@ async def get_compliance_summary(
         critical_violations=0,
         high_violations=0,
     )
+
+
+@router.get(
+    "/status",
+    summary="Get Device Compliance Status (Widget)",
+)
+async def get_compliance_status(
+    session: Annotated[AsyncSession, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> dict:
+    """
+    Return per-device compliance status for the compliance page.
+    Shape: { devices: DeviceCompliance[], summary: ComplianceSummary }
+
+    Currently returns stub data — actual compliance results are stored
+    per check run via /compliance/check endpoint.
+    """
+    summary = ComplianceSummary(
+        total_devices=0,
+        compliant_devices=0,
+        non_compliant_devices=0,
+        average_score=0.0,
+        critical_violations=0,
+        high_violations=0,
+    )
+    return {"devices": [], "summary": summary.model_dump()}

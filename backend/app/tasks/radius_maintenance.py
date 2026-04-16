@@ -19,7 +19,7 @@ logger = get_logger("tasks.radius_maintenance")
         {
             "cron": "0 * * * *",  # Every hour
             "labels": {"description": "Cleanup Stale Radius Sessions"},
-        }
+        },
     ],
 )
 async def cleanup_ghost_sessions_task() -> dict[str, int]:
@@ -42,7 +42,8 @@ async def cleanup_ghost_sessions_task() -> dict[str, int]:
     async with get_async_session() as session:
         # 1. Close sessions older than 24h (Hard Limit)
         query = select(RadAcct).where(
-            RadAcct.acctstoptime.is_(None), RadAcct.acctstarttime < cutoff_stale
+            RadAcct.acctstoptime.is_(None),
+            RadAcct.acctstarttime < cutoff_stale,
         )
         stale_sessions = (await session.execute(query)).scalars().all()
 

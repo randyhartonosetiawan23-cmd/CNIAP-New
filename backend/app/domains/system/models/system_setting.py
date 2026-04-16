@@ -1,5 +1,6 @@
 from datetime import datetime
 
+from pydantic import ConfigDict
 from sqlalchemy import Column, DateTime
 from sqlmodel import Field, SQLModel
 
@@ -18,7 +19,8 @@ class SystemSetting(SQLModel, table=True):
     type: str = Field(default="string", description="string, int, bool, json")
     description: str | None = None
     is_secret: bool = Field(
-        default=False, description="If true, value is masked in API"
+        default=False,
+        description="If true, value is masked in API",
     )
 
     updated_at: datetime = Field(
@@ -27,5 +29,4 @@ class SystemSetting(SQLModel, table=True):
     )
     updated_by: str | None = None
 
-    class Config:
-        arbitrary_types_allowed = True
+    model_config = ConfigDict(arbitrary_types_allowed=True)

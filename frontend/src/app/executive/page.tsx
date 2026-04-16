@@ -17,11 +17,13 @@
 
 import React, { useEffect, useState } from 'react';
 import { Activity, Shield, Server, Network, AlertTriangle, TrendingUp, TrendingDown, CheckCircle, Loader2 } from 'lucide-react';
-import { GlassCard } from '@/components/ui/GlassCard';
-import { Progress } from '@/components/ui/progress';
-import type { ExecutiveSummary } from '@/services/dashboardApi';
-import { dashboardApi } from '@/services/dashboardApi';
+import { Card } from '@/components/ui/Card';
+import { Progress } from '@/components/ui/Progress';
+import type { ExecutiveSummary } from '@/services/analyticsApi';
+import { analyticsApi } from '@/services/analyticsApi';
 import { cn } from '@/lib/utils';
+import { PageContainer } from '@/components/ui/PageContainer';
+import { PageHeader } from '@/components/layout/PageHeader';
 
 export default function ExecutiveDashboard() {
     const [data, setData] = useState<ExecutiveSummary | null>(null);
@@ -29,7 +31,7 @@ export default function ExecutiveDashboard() {
 
     const fetchData = async () => {
         try {
-            const res = await dashboardApi.getExecutiveSummary();
+            const res = await analyticsApi.getExecutiveSummary();
             setData(res);
         } catch (e) {
             console.error("Failed to fetch executive summary", e);
@@ -46,9 +48,9 @@ export default function ExecutiveDashboard() {
 
     if (loading) {
         return (
-            <div className="flex h-screen items-center justify-center bg-slate-950">
-                <Loader2 className="animate-spin text-blue-500 w-12 h-12" />
-                <span className="ml-3 text-slate-400">Loading Executive View...</span>
+            <div className="flex h-full items-center justify-center">
+                <Loader2 className="animate-spin text-primary w-12 h-12" />
+                <span className="ml-3 text-muted-foreground">Loading Executive View...</span>
             </div>
         );
     }
@@ -56,27 +58,22 @@ export default function ExecutiveDashboard() {
     if (!data) return null;
 
     return (
-        <div className="min-h-screen bg-slate-950 p-8 space-y-8 animate-fade-in text-white font-sans">
-            {/* Header */}
-            <div className="flex justify-between items-center">
-                <div>
-                    <h1 className="text-4xl font-extrabold tracking-tight text-transparent bg-clip-text bg-linear-to-r from-blue-400 to-purple-400">
-                        Executive Overview
-                    </h1>
-                    <p className="text-slate-400 mt-2 text-sm">
-                        Unified C-Level View • Last updated: {new Date(data.generated_at).toLocaleTimeString()}
-                    </p>
-                </div>
-                <div className="flex gap-2">
-                    <span className="px-3 py-1 bg-slate-800 rounded-full text-xs text-slate-400 border border-slate-700">
+        <PageContainer>
+            <PageHeader
+                title="Executive Overview"
+                subtitle={`Unified C-Level View • Last updated: ${new Date(data.generated_at).toLocaleTimeString()}`}
+                icon={TrendingUp}
+                breadcrumbs={[{ label: "Analytics" }, { label: "Executive" }]}
+                actions={
+                    <span className="px-3 py-1 bg-surface/60 rounded-full text-xs text-muted-foreground border border-white/10">
                         Auto-Refresh: 30s
                     </span>
-                </div>
-            </div>
+                }
+            />
 
             {/* Hero: Health Score */}
             <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-                <GlassCard className="col-span-1 lg:col-span-1 p-6 flex flex-col items-center justify-center text-center bg-linear-to-br from-blue-900/20 to-slate-900/50 border-blue-500/20">
+                <Card className="col-span-1 lg:col-span-1 p-6 flex flex-col items-center justify-center text-center bg-linear-to-br from-blue-900/20 to-slate-900/50 border-blue-500/20">
                     <h3 className="text-gray-400 uppercase text-xs font-bold tracking-widest mb-4">Network Health</h3>
                     <div className="relative w-40 h-40 flex items-center justify-center rounded-full border-8 border-slate-800">
                         {/* Circular Progress Visualization */}
@@ -99,7 +96,7 @@ export default function ExecutiveDashboard() {
                             )}>Grade {data.health_grade}</span>
                         </div>
                     </div>
-                </GlassCard>
+                </Card>
 
                 {/* KPI Cards */}
                 <div className="col-span-1 lg:col-span-3 grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -130,7 +127,7 @@ export default function ExecutiveDashboard() {
                     />
 
                     {/* Secondary Row */}
-                    <GlassCard className="p-4 flex items-center justify-between">
+                    <Card className="p-4 flex items-center justify-between">
                         <div className="flex items-center gap-3">
                             <div className="p-2 bg-slate-800 rounded-lg"><Network className="w-4 h-4 text-gray-300" /></div>
                             <div>
@@ -138,8 +135,8 @@ export default function ExecutiveDashboard() {
                                 <div className="text-xl font-bold">{data.infrastructure.managed_sites}</div>
                             </div>
                         </div>
-                    </GlassCard>
-                    <GlassCard className="p-4 flex items-center justify-between">
+                    </Card>
+                    <Card className="p-4 flex items-center justify-between">
                         <div className="flex items-center gap-3">
                             <div className="p-2 bg-slate-800 rounded-lg"><CheckCircle className="w-4 h-4 text-green-400" /></div>
                             <div>
@@ -149,8 +146,8 @@ export default function ExecutiveDashboard() {
                                 </div>
                             </div>
                         </div>
-                    </GlassCard>
-                    <GlassCard className="p-4 flex items-center justify-between">
+                    </Card>
+                    <Card className="p-4 flex items-center justify-between">
                         <div className="flex items-center gap-3">
                             <div className="p-2 bg-slate-800 rounded-lg"><AlertTriangle className="w-4 h-4 text-orange-400" /></div>
                             <div>
@@ -158,13 +155,13 @@ export default function ExecutiveDashboard() {
                                 <div className="text-xl font-bold">{data.security.active_threats}</div>
                             </div>
                         </div>
-                    </GlassCard>
+                    </Card>
                 </div>
             </div>
 
             {/* Bottom Section: Details */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <GlassCard className="p-6">
+                <Card className="p-6">
                     <h3 className="text-lg font-bold mb-4 flex items-center gap-2">
                         <Shield className="w-5 h-5 text-blue-400" /> Security Compliance
                     </h3>
@@ -187,9 +184,9 @@ export default function ExecutiveDashboard() {
                         </div>
                         <Progress value={88} className="h-2 bg-slate-800" />
                     </div>
-                </GlassCard>
+                </Card>
 
-                <GlassCard className="p-6 flex flex-col justify-center items-center text-center">
+                <Card className="p-6 flex flex-col justify-center items-center text-center">
                     <h3 className="text-lg font-bold mb-2">Automated Report</h3>
                     <p className="text-sm text-gray-400 mb-4">
                         Weekly Health Check PDF scheduled for Monday 08:00 AM.
@@ -198,9 +195,9 @@ export default function ExecutiveDashboard() {
                         Generate Now
                     </button>
                     <p className="text-xs text-slate-500 mt-2">Next Run: Mon, 08:00 AM</p>
-                </GlassCard>
+                </Card>
             </div>
-        </div>
+        </PageContainer>
     );
 }
 
@@ -216,7 +213,7 @@ interface KpiCardProps {
 
 function KpiCard({ title, icon, value, sublabel, trend, trendIcon, trendColor }: KpiCardProps) {
     return (
-        <GlassCard className="p-5 flex flex-col justify-between h-35">
+        <Card className="p-5 flex flex-col justify-between h-35">
             <div className="flex justify-between items-start">
                 <span className="text-xs text-gray-400 font-bold uppercase tracking-wider">{title}</span>
                 <div className="p-2 bg-white/5 rounded-lg border border-white/5">
@@ -235,6 +232,6 @@ function KpiCard({ title, icon, value, sublabel, trend, trendIcon, trendColor }:
                     )}
                 </div>
             </div>
-        </GlassCard>
+        </Card>
     );
 }

@@ -3,6 +3,7 @@
 import { motion } from 'framer-motion';
 import { AlertCircle, Database, RefreshCw, Wifi, WifiOff } from 'lucide-react';
 import React from 'react';
+import { Button } from './Button';
 
 // =============================================================================
 // EMPTY STATE TYPES
@@ -199,12 +200,14 @@ export function EmptyState({
 
             {/* Action Button */}
             {displayAction && (
-                <button
+                <Button
+                    variant="default"
+                    size="sm"
                     onClick={displayAction.onClick}
-                    className="mt-6 px-4 py-2 bg-primary/10 hover:bg-primary/20 border border-primary/20 text-primary text-sm font-medium rounded-xl transition-all flex items-center gap-2"
+                    className="mt-6 animate-pulse-subtle"
                 >
                     {displayAction.label}
-                </button>
+                </Button>
             )}
         </motion.div>
     );

@@ -1,5 +1,5 @@
 """
-IPAM Endpoints - Campus NMS vNext
+IPAM Endpoints - CNIAP Enterprise v2.3.0
 Purpose: VLAN management, subnet allocation, IP address tracking
 
 Features:
@@ -7,8 +7,6 @@ Features:
 - Subnet management with overlap detection
 - IP address allocation and utilization
 """
-
-from __future__ import annotations
 
 from typing import Annotated
 
@@ -254,6 +252,7 @@ class SubnetResponse(BaseModel):
     "/subnets",
     summary="Create Subnet",
     dependencies=[Depends(deps.PermissionChecker(Permission.RADIUS_WRITE))],
+    status_code=status.HTTP_201_CREATED,
 )
 async def create_subnet(
     session: deps.SessionDep,
@@ -267,7 +266,9 @@ async def create_subnet(
 
         obj_in = ServiceSubnetCreate(**data.model_dump())
         subnet = await ipam_service.create_subnet(
-            session, obj_in, created_by=current_user.username
+            session,
+            obj_in,
+            created_by=current_user.username,
         )
         return SubnetResponse.model_validate(subnet)
     except ValueError as e:

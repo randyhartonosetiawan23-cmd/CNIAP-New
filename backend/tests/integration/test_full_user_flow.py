@@ -1,3 +1,5 @@
+from unittest import mock
+
 import pytest
 from app.core.cache import cache
 from app.domains.radius.services.radius_stats_service import radius_stats_service
@@ -50,7 +52,8 @@ async def test_full_user_flow_integration(
         "price": 0,
     }
     resp = await auth_async_client.post(
-        "/api/v1/hotspot/templates", json=template_payload
+        "/api/v1/hotspot/templates",
+        json=template_payload,
     )
     assert resp.status_code in [200, 201]
     # [FIX] Handle enveloped response
@@ -65,7 +68,8 @@ async def test_full_user_flow_integration(
         "batch_remark": "E2E Test Batch",
     }
     resp = await auth_async_client.post(
-        "/api/v1/hotspot/vouchers/generate", json=voucher_payload
+        "/api/v1/hotspot/vouchers/generate",
+        json=voucher_payload,
     )
     assert resp.status_code in [200, 201]
     batch_id = resp.json().get("data", {}).get("batch_id")
@@ -81,7 +85,7 @@ async def test_full_user_flow_integration(
     # We can't easily check 'EXPLAIN ANALYZE' here without raw SQL,
     # but we can ensure the endpoint works efficiently.
     resp = await auth_async_client.get(
-        f"/api/v1/hotspot/vouchers?template_id={template_id}&status=active"
+        f"/api/v1/hotspot/vouchers?template_id={template_id}&status=active",
     )
     assert resp.status_code == 200
     items = resp.json().get("data", resp.json())
@@ -91,26 +95,44 @@ async def test_full_user_flow_integration(
     # --------------------------------------------------------------------------
     # 3. RADIUS Statistics & Caching
     # --------------------------------------------------------------------------
-    # 3.1 Verify Cache Miss first (Ensure cache is clear or we handle it)
-    await cache.delete("radius:stats:session_counts")
 
-    stats_miss = await radius_stats_service.get_session_stats(db_session)
-    assert "active_sessions" in stats_miss
+    # [TEST-FIX] Mock Cache internals because global mocks disable real Redis
+    cache_store = {}
 
-    # 3.2 Verify Cache Hit (Force set entry to verify service prefers cache)
-    # In test env, depending on how `cache` is configured, real Redis is used.
-    dummy_stats = {
-        "active_sessions": 999,
-        "today_sessions": 999,
-        "unique_users_today": 999,
-    }
-    await cache.set("radius:stats:session_counts", dummy_stats, ttl=10)
+    async def fake_set(key, value, ttl=None):
+        cache_store[key] = value
 
-    stats_hit = await radius_stats_service.get_session_stats(db_session)
-    assert stats_hit["active_sessions"] == 999
+    async def fake_get(key):
+        return cache_store.get(key)
 
-    # Clean up
-    await cache.delete("radius:stats:session_counts")
+    async def fake_delete(key):
+        cache_store.pop(key, None)
+
+    with (
+        mock.patch.object(cache, "set", side_effect=fake_set),
+        mock.patch.object(cache, "get", side_effect=fake_get),
+        mock.patch.object(cache, "delete", side_effect=fake_delete),
+    ):
+        # 3.1 Verify Cache Miss first (Ensure cache is clear or we handle it)
+        await cache.delete("radius:stats:session_counts")
+
+        stats_miss = await radius_stats_service.get_session_stats(db_session)
+        assert "active_sessions" in stats_miss
+
+        # 3.2 Verify Cache Hit (Force set entry to verify service prefers cache)
+        # In test env, depending on how `cache` is configured, real Redis is used.
+        dummy_stats = {
+            "active_sessions": 999,
+            "today_sessions": 999,
+            "unique_users_today": 999,
+        }
+        await cache.set("radius:stats:session_counts", dummy_stats, ttl=10)
+
+        stats_hit = await radius_stats_service.get_session_stats(db_session)
+        assert stats_hit["active_sessions"] == 999
+
+        # Clean up
+        await cache.delete("radius:stats:session_counts")
 
     # --------------------------------------------------------------------------
     # 4. Change of Authorization (CoA)

@@ -1,0 +1,27 @@
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+!!!                               WAJIB BACA                                   !!!
+!!!                         (MUST READ - STRICT ALERT)                         !!!
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+DILARANG KERAS MENGGUNAKAN NPM!
+STRICTLY FORBIDDEN TO USE NPM!
+
+PROJECT INI WAJIB MENGGUNAKAN: PNPM
+THIS PROJECT MUST USE: PNPM
+
+JANGAN PERNAH MENJALANKAN 'npm install', 'npm run', ATAU PERINTAH NPM LAINNYA.
+NEVER RUN 'npm install', 'npm run', OR ANY OTHER NPM COMMANDS.
+
+GUNAKAN/USE:
+- pnpm install
+- pnpm run dev
+- pnpm run build
+- pnpm run lint
+
+JIKA KETAHUAN PAKAI NPM LAGI, BERARTI ANDA TIDAK MEMBACA FILE INI ATAU MEMORI ANDA RUSAK!
+IF CAUGHT USING NPM AGAIN, YOU EITHER DID NOT READ THIS FILE OR YOUR MEMORY IS BROKEN (OUTDATED)!
+
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+!!!                    TAHUN 2026: PNPM ADALAH STANDAR                         !!!
+!!!                   2026 STANDARD: PNPM IS THE FASTER CHOICE                 !!!
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!

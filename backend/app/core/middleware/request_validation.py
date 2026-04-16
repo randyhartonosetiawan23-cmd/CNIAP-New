@@ -1,5 +1,5 @@
 """
-Request Validation Middleware - Campus NMS
+Request Validation Middleware - CNIAP Enterprise
 
 [OWASP A03:2021] Injection Prevention at Edge
 [Zero Trust] Validate all incoming requests
@@ -14,13 +14,16 @@ Features:
 from __future__ import annotations
 
 import uuid
-from collections.abc import Callable
-from typing import ClassVar
+from typing import TYPE_CHECKING, ClassVar
 
 from fastapi import Request, Response
 from starlette.middleware.base import BaseHTTPMiddleware
-from starlette.types import ASGIApp
 from structlog import get_logger
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from starlette.types import ASGIApp
 
 logger = get_logger("middleware.request_validation")
 
@@ -41,7 +44,7 @@ class RequestValidationMiddleware(BaseHTTPMiddleware):
         app: ASGIApp,
         max_body_size: int = 10 * 1024 * 1024,  # 10MB default
         enforce_content_type: bool = True,
-    ):
+    ) -> None:
         super().__init__(app)
         self.max_body_size = max_body_size
         self.enforce_content_type = enforce_content_type
@@ -84,7 +87,6 @@ class RequestValidationMiddleware(BaseHTTPMiddleware):
                     )
             except ValueError:
                 logger.debug("request_validation.invalid_content_length")
-                pass
 
         # ======================================================================
         # 3. CONTENT-TYPE VALIDATION (for non-GET requests)
@@ -101,13 +103,17 @@ class RequestValidationMiddleware(BaseHTTPMiddleware):
 
             if not any(ct in content_type for ct in allowed_types):
                 # Allow empty body requests without content-type
-                if content_length and int(content_length) > 0:
-                    logger.warning(
-                        "request_validation.invalid_content_type",
-                        request_id=request_id,
-                        content_type=content_type,
-                    )
-                    # Continue anyway but log (don't block)
+                try:
+                    if content_length and int(content_length) > 0:
+                        logger.warning(
+                            "request_validation.invalid_content_type",
+                            request_id=request_id,
+                            content_type=content_type,
+                        )
+                        # Continue anyway but log (don't block)
+                except ValueError:
+                    # Invalid content-length value, ignore
+                    pass
 
         # ======================================================================
         # 4. SUSPICIOUS HEADER DETECTION
@@ -189,9 +195,9 @@ class ClientIPMiddleware(BaseHTTPMiddleware):
         # Check X-Forwarded-For (standard proxy header)
         if forwarded := request.headers.get("X-Forwarded-For"):
             # Get first IP in chain (original client)
+            # Note: split() always returns non-empty list, so we can safely access [0]
             ips = [ip.strip() for ip in forwarded.split(",")]
-            if ips:
-                return ips[0]
+            return ips[0]
 
         # Fallback to direct connection IP
         return request.client.host if request.client else "0.0.0.0"  # nosec B104

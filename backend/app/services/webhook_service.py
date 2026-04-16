@@ -76,14 +76,13 @@ class WebhookService:
                         status=response.status_code,
                     )
                     return True
-                else:
-                    logger.error(
-                        "webhook.failed",
-                        url=url[:50],
-                        status=response.status_code,
-                        response=response.text[:200],
-                    )
-                    return False
+                logger.error(
+                    "webhook.failed",
+                    url=url[:50],
+                    status=response.status_code,
+                    response=response.text[:200],
+                )
+                return False
 
         except httpx.HTTPError as e:
             logger.exception("webhook.http_error", url=url[:50], error=str(e))

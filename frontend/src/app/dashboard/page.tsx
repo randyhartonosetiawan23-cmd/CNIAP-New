@@ -1,10 +1,14 @@
-import React from "react";
-import { DashboardClient } from "@/components/features/dashboard/DashboardClient";
+"use client";
 
-/**
- * Main Dashboard Entry Point
- * Now powered by the Enterprise Dashboard Engine (Phase 3)
- */
+import { DashboardGrid } from "@/components/features/engine/DashboardGrid";
+import { WidgetRegistryProvider } from "@/context/WidgetRegistryContext";
+
 export default function DashboardPage() {
-  return <DashboardClient />;
+    return (
+        <WidgetRegistryProvider>
+            <div className="space-y-4">
+                <DashboardGrid />
+            </div>
+        </WidgetRegistryProvider>
+    );
 }

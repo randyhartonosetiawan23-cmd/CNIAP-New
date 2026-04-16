@@ -63,11 +63,11 @@ func NewPublisher(conn *Connection) (*Publisher, error) {
 }
 
 // Publish sends a message to a queue with envelope wrapping
-func (p *Publisher) Publish(ctx context.Context, queue string, messageType string, payload interface{}, correlationID string) error {
+func (p *Publisher) Publish(ctx context.Context, queue string, messageType string, payload any, correlationID string) error {
 	messageID := uuid.New().String()
 
 	// Create envelope
-	envelope := map[string]interface{}{
+	envelope := map[string]any{
 		"message_id":   messageID,
 		"source":       "go_engine",
 		"destination":  "fastapi",
@@ -120,8 +120,8 @@ func (p *Publisher) Publish(ctx context.Context, queue string, messageType strin
 }
 
 // PublishResult is a helper for publishing result messages
-func (p *Publisher) PublishResult(ctx context.Context, resultQueue string, taskID string, success bool, data interface{}, errorMsg string) error {
-	payload := map[string]interface{}{
+func (p *Publisher) PublishResult(ctx context.Context, resultQueue string, taskID string, success bool, data any, errorMsg string) error {
+	payload := map[string]any{
 		"task_id":   taskID,
 		"success":   success,
 		"timestamp": time.Now().UTC().Format(time.RFC3339),

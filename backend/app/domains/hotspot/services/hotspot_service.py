@@ -1,5 +1,5 @@
 """
-Hotspot Service - Campus NMS vNext
+Hotspot Service - CNIAP Enterprise v2.3.0
 Purpose: OAuth identity management, device registration, auth event logging
 
 OWASP ASVS Compliance:
@@ -13,15 +13,13 @@ GDPR Compliance:
 - Data anonymization
 """
 
-from __future__ import annotations
 
 import hashlib
 import re
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import func
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
 from structlog import get_logger
 
@@ -33,6 +31,9 @@ from app.domains.hotspot.models import (
     OAuthProvider,
     UserOAuthIdentity,
 )
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger("service.hotspot")
 
@@ -46,7 +47,8 @@ def normalize_mac(mac: str) -> str:
     """Normalize MAC address to XX:XX:XX:XX:XX:XX format."""
     clean = re.sub(r"[^a-fA-F0-9]", "", mac).upper()
     if len(clean) != 12:
-        raise ValueError(f"Invalid MAC address: {mac}")
+        msg = f"Invalid MAC address: {mac}"
+        raise ValueError(msg)
     return ":".join(clean[i : i + 2] for i in range(0, 12, 2))
 
 
@@ -187,7 +189,7 @@ class HotspotService:
             identity.last_login_ip = login_ip
         if access_token:
             identity.access_token_hash = hashlib.sha256(
-                access_token.encode()
+                access_token.encode(),
             ).hexdigest()[:32]
         if token_expires_at:
             identity.token_expires_at = token_expires_at
@@ -254,8 +256,9 @@ class HotspotService:
         # Check device limit
         device_count = await self.get_device_count(session, oauth_identity_id)
         if device_count >= limit:
+            msg = f"Device limit reached ({limit}). Remove a device before adding new ones."
             raise ValueError(
-                f"Device limit reached ({limit}). Remove a device before adding new ones."
+                msg,
             )
 
         # Normalize MAC
@@ -277,10 +280,10 @@ class HotspotService:
                 await session.commit()
                 await session.refresh(existing)
                 return existing
-            else:
-                raise ValueError(
-                    f"MAC address {normalized_mac} is already registered to another user"
-                )
+            msg = f"MAC address {normalized_mac} is already registered to another user"
+            raise ValueError(
+                msg,
+            )
 
         device = AccessDevice(
             oauth_identity_id=oauth_identity_id,
@@ -331,7 +334,7 @@ class HotspotService:
     ) -> list[AccessDevice]:
         """Get all devices for an OAuth identity."""
         stmt = select(AccessDevice).where(
-            AccessDevice.oauth_identity_id == oauth_identity_id
+            AccessDevice.oauth_identity_id == oauth_identity_id,
         )
 
         if not include_inactive:
@@ -377,7 +380,8 @@ class HotspotService:
             return False
 
         if oauth_identity_id and device.oauth_identity_id != oauth_identity_id:
-            raise ValueError("Device does not belong to this user")
+            msg = "Device does not belong to this user"
+            raise ValueError(msg)
 
         device.status = DeviceStatus.BLOCKED
         device.is_auto_login_enabled = False
@@ -522,7 +526,7 @@ class HotspotService:
 
         # Delete devices
         device_stmt = select(AccessDevice).where(
-            AccessDevice.oauth_identity_id == oauth_identity_id
+            AccessDevice.oauth_identity_id == oauth_identity_id,
         )
         devices = await session.execute(device_stmt)
         device_count = 0

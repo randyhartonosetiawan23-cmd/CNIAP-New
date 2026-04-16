@@ -14,6 +14,61 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [2.3.0] - 2026-02-23
+
+### Changed — Full Dependency Update (Feb 2026)
+
+#### Go Engine
+- **Go runtime**: `1.25.6` → **`1.26`** (Green Tea GC default: 10–40% GC overhead reduction)
+- `gosnmp`: `v1.43.0` → **`v1.43.2`** (bug fixes)
+- `go-redis/v9`: `v9.17.2` → **`v9.18.0`** (Redis 8.6 stability)
+- `golang.org/x/crypto`: `v0.44.0` → **`v0.48.0`** 🔒 **SECURITY** — menutup:
+  - `CVE-2025-47914`: SSH agent panic dari malformed message (out-of-bounds read)
+  - `CVE-2025-58181`: SSH client unbounded memory consumption
+- `golang.org/x/net`: `v0.47.0` → **`v0.50.0`**
+- `golang.org/x/sys`: `v0.39.0` → **`v0.41.0`**
+- `go mod vendor` diperbarui — vendor directory sinkron
+
+#### Backend (Python)
+- `fastapi`: `>=0.128.0` → **`0.131.0`** (latest stable)
+- `sqlalchemy`: `>=2.0.45` → **`2.0.46`** (PG JSONB operators fix, typing enhancements)
+
+#### Frontend (npm)
+- `framer-motion`: `12.29.0` → **`12.34.3`**
+- `lucide-react`: `0.562.0` → **`0.575.0`** (new icons added)
+- `@tanstack/react-query`: `5.90.18` → **`5.90.21`** (bug fix patch)
+- `@playwright/test` + `playwright`: `1.57.0` → **`1.58.2`** (new browser support)
+
+#### Rust Engine
+- `actix-web`: `4.12.1` → **`4.13.0`** (HTTP/2 upload throughput, new URL params API)
+- `dashmap`: `6.0` → **`6.1`** (minor update)
+- **REMOVED**: `actix` + `actix-web-actors` (officially deprecated by actix team)
+- **ADDED**: `actix-ws = "0.3"` — modern async-native WebSocket replacement
+
+### Refactored
+- `rust_engine/src/websocket.rs`: Full rewrite menggunakan `actix-ws` API
+  - Dari: Actor model (`actix`, `WebsocketContext`, `StreamHandler`)
+  - Ke: Async task (`tokio::select!` loop, `AggregatedMessage` stream, per-client `actix_ws::Session`)
+  - Manfaat: Tidak ada aktor framework overhead, lebih modular, MSRV 1.88 compliant
+
+### Fixed
+- `widget_data_service.py`: 6× E712 `== True/False` → `.is_(True/False)` (SQLAlchemy idiom)
+- `analytics.py`: 3× E501 pemenggalan baris SQL query yang terlalu panjang
+- `monitoring.py`: F841 unused variable `sessions_1h` dihapus
+
+### Added — New Backend Endpoints
+- `GET /analytics/traffic-flow`: Sankey chart data (source/destination dari `radacct`)
+- `GET /analytics/performance`: Radar chart metrik infrastruktur
+- `GET /monitoring/system/metrics`: Gauge CPU/Memory/Network dari active sessions
+
+### Quality
+- `pnpm lint` → ✅ Zero warnings
+- `pnpm type-check` → ✅ Exit 0
+- `cargo clippy` → ✅ Zero warnings
+- `go vet ./...` → ✅ Exit 0
+
+---
+
 ## [2.2.1] - 2026-01-26
 
 ### Added - Level 5 Maturity Achievement 🏆
@@ -22,7 +77,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Coverage Enforcement**: CI/CD auto-fails if test coverage drops below 80%
 - **GitHub Templates**: Bug report, feature request, and security vulnerability issue templates
 - **Pull Request Template**: Comprehensive review checklist with security/performance impact assessment
-- **Dependabot**: Automated dependency updates for Python, npm, Cargo, Go, Docker, and GitHub Actions
+- **Dependabot**: Automated dependency updates for Python, pnpm, Cargo, Go, Docker, and GitHub Actions
 - **Architecture Decision Records (ADRs)**: Established ADR repository with 4 initial decisions
   - ADR-0000: Use Architecture Decision Records
   - ADR-0001: Three-Plane Architecture (Management/Control/Data)
@@ -142,7 +197,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-[Unreleased]: https://github.com/randyhartonosetiawan23-cmd/CNIAP/compare/v2.2.1...HEAD
+[Unreleased]: https://github.com/randyhartonosetiawan23-cmd/CNIAP/compare/v2.3.0...HEAD
+[2.3.0]: https://github.com/randyhartonosetiawan23-cmd/CNIAP/compare/v2.2.1...v2.3.0
 [2.2.1]: https://github.com/randyhartonosetiawan23-cmd/CNIAP/compare/v2.2.0...v2.2.1
 [2.2.0]: https://github.com/randyhartonosetiawan23-cmd/CNIAP/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/randyhartonosetiawan23-cmd/CNIAP/compare/v2.0.0...v2.1.0

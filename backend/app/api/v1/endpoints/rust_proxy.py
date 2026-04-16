@@ -10,12 +10,17 @@ Enforces:
 5. Zero Trust (Injects Internal API Key for engine communication)
 """
 
+from typing import TYPE_CHECKING, Any
+
 import httpx
 from fastapi import APIRouter, HTTPException, Request
 from structlog import get_logger
 
-from app.api import deps
+from app.core.circuit_breaker import CircuitOpenError, rust_engine_breaker
 from app.core.config import settings
+
+if TYPE_CHECKING:
+    from app.api import deps
 
 logger = get_logger("api.rust_proxy")
 
@@ -46,29 +51,43 @@ async def proxy_request(method: str, path: str, request: Request | None = None) 
             headers["traceparent"] = req_id  # Simple mapping for now
 
     try:
-        response = await http_client.request(method, path, headers=headers)
+        # [RESILIENCE] Circuit breaker — fail fast when Rust Engine is unreachable
+        async with rust_engine_breaker:
+            response = await http_client.request(method, path, headers=headers)
 
         if response.status_code >= 500:
             logger.error(
-                "rust_engine.proxy_error", status=response.status_code, path=path
+                "rust_engine.proxy_error",
+                status=response.status_code,
+                path=path,
             )
             raise HTTPException(status_code=502, detail="Rust Engine Unavailable")
 
         if response.status_code >= 400:
             # Pass through 4xx errors but log warning
             logger.warning(
-                "rust_engine.client_error", status=response.status_code, path=path
+                "rust_engine.client_error",
+                status=response.status_code,
+                path=path,
             )
             raise HTTPException(
-                status_code=response.status_code, detail=response.json()
+                status_code=response.status_code,
+                detail=response.json(),
             )
 
         return response.json()
 
+    except CircuitOpenError as exc:
+        logger.warning("rust_engine.circuit_open", path=path, detail=str(exc))
+        raise HTTPException(
+            status_code=503,
+            detail=f"Rust Engine temporarily unavailable: {exc}",
+        ) from exc
     except httpx.RequestError as exc:
         logger.critical("rust_engine.connection_failed", error=str(exc))
         raise HTTPException(
-            status_code=503, detail=f"Engine connection failed: {exc}"
+            status_code=503,
+            detail=f"Engine connection failed: {exc}",
         ) from exc
 
 
@@ -99,7 +118,7 @@ async def get_cache_stats(
 async def get_recent_flows(
     request: Request,
     current_user: deps.CurrentUserDep,
-) -> dict:
+) -> Any:
     """
     Get recent Top N flows from memory.
     """
@@ -121,7 +140,7 @@ async def get_traffic_predictions(
 async def get_recent_anomalies(
     request: Request,
     current_user: deps.CurrentUserDep,
-) -> dict:
+) -> Any:
     """
     Get detected inline anomalies from shared state.
     """

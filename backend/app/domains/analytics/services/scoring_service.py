@@ -7,7 +7,6 @@ Centralized Scoring Service.
 - UX Score (Success Rate, Latency, Bandwidth)
 """
 
-from __future__ import annotations
 
 from dataclasses import dataclass
 
@@ -40,7 +39,10 @@ class ScoringService:
         return "F"
 
     def calculate_risk_score(
-        self, spoofing_events: int, rogue_devices: int, auth_failures_avg: float
+        self,
+        spoofing_events: int,
+        rogue_devices: int,
+        auth_failures_avg: float,
     ) -> ScoreResult:
         """
         Calculate Security Risk Score.
@@ -67,7 +69,10 @@ class ScoringService:
         )
 
     def calculate_health_score(
-        self, uptime_percent: float, avg_latency_ms: float, packet_loss_percent: float
+        self,
+        uptime_percent: float,
+        avg_latency_ms: float,
+        packet_loss_percent: float,
     ) -> ScoreResult:
         """
         Calculate Infrastructure Health Score.

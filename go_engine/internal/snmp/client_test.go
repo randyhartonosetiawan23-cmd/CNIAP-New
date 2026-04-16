@@ -77,7 +77,7 @@ func TestPduValue(t *testing.T) {
 	tests := []struct {
 		name     string
 		pdu      gosnmp.SnmpPDU
-		expected interface{}
+		expected any
 	}{
 		{
 			name: "OctetString",

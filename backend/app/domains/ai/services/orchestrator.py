@@ -18,13 +18,12 @@ Performance Optimizations:
 This is the main entry point for AI-powered features.
 """
 
-from __future__ import annotations
 
 import asyncio
 import time
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, Self
 
 from structlog import get_logger
 
@@ -70,10 +69,10 @@ except ImportError:
             pass
 
     class DummyLimiter:
-        async def __aenter__(self) -> DummyLimiter:
+        async def __aenter__(self) -> Self:
             return self
 
-        async def __aexit__(self, *args: Any) -> None:
+        async def __aexit__(self, *args: object) -> None:
             pass
 
     perf_collector = DummyCollector()
@@ -175,7 +174,10 @@ class AIOrchestrator:
 
         # Get active anomalies count
         try:
-            security = await ai_anomaly_service.analyze_security_posture()
+            from app.core.db import get_async_session
+
+            async with get_async_session() as db:
+                security = await ai_anomaly_service.analyze_security_posture(session=db)
             active_anomalies = len(security.anomalies)
             risk_score = security.risk_score
         except Exception:
@@ -245,7 +247,9 @@ class AIOrchestrator:
             except TimeoutError:
                 logger.warning("ai.analysis.timeout")
                 security_posture = SecurityEarlyWarning(
-                    anomalies=[], risk_score=0, active_threats=0
+                    anomalies=[],
+                    risk_score=0,
+                    active_threats=0,
                 )
                 forecasts = []
                 network_health_score = 100.0
@@ -260,7 +264,7 @@ class AIOrchestrator:
                     network_health={"score": network_health_score},
                 )
                 recommendations = await recommendation_engine.generate_recommendations(
-                    context
+                    context,
                 )
             except Exception as e:
                 logger.exception("ai.recommendations.failed", error=str(e))
@@ -268,7 +272,10 @@ class AIOrchestrator:
 
             # Generate insights (fast, in-memory operation)
             insights = await self._generate_insights(
-                security_posture, forecasts, recommendations, network_health_score
+                security_posture,
+                forecasts,
+                recommendations,
+                network_health_score,
             )
 
             # Calculate overall risk level
@@ -311,8 +318,11 @@ class AIOrchestrator:
     async def _safe_security_analysis(self) -> SecurityEarlyWarning:
         """Execute security analysis with error handling."""
         try:
+            from app.core.db import get_async_session
+
             with PerfTimer(perf_collector, "security_analysis"):
-                return await ai_anomaly_service.analyze_security_posture()
+                async with get_async_session() as db:
+                    return await ai_anomaly_service.analyze_security_posture(session=db)
         except Exception as e:
             logger.exception("ai.security_analysis.failed", error=str(e))
             return SecurityEarlyWarning(anomalies=[], risk_score=0, active_threats=0)
@@ -362,7 +372,7 @@ class AIOrchestrator:
                     description=f"Security risk score is {security.risk_score}/100 with {security.active_threats} active threats requiring attention.",
                     confidence=0.95,
                     timestamp=now.isoformat(),
-                )
+                ),
             )
         elif security.risk_score < 30:
             insights.append(
@@ -373,7 +383,7 @@ class AIOrchestrator:
                     description="No significant security threats detected. System is operating within normal parameters.",
                     confidence=0.90,
                     timestamp=now.isoformat(),
-                )
+                ),
             )
 
         # Insights from forecasts
@@ -387,7 +397,7 @@ class AIOrchestrator:
                         description=f"Predicted {forecast.trend_percentage:.1f}% growth. Current: {forecast.current_value:.1f}, Predicted: {forecast.predicted_value:.1f}. Plan for capacity accordingly.",
                         confidence=0.80,
                         timestamp=now.isoformat(),
-                    )
+                    ),
                 )
 
         # Insights from recommendations
@@ -403,7 +413,7 @@ class AIOrchestrator:
                     description=f"There are {len(critical_recs)} critical recommendations requiring immediate attention. Review the recommendations panel for details.",
                     confidence=0.98,
                     timestamp=now.isoformat(),
-                )
+                ),
             )
 
         # Network health insight
@@ -416,7 +426,7 @@ class AIOrchestrator:
                     description=f"Network health score is {health_score:.0f}/100. Multiple systems may be affected. Review correlated events for root cause.",
                     confidence=0.85,
                     timestamp=now.isoformat(),
-                )
+                ),
             )
 
         return insights
@@ -518,6 +528,15 @@ class AIOrchestrator:
         """
         status = await self.get_system_status()
 
+        # Add ML model status
+        ml_status: dict[str, Any] = {}
+        try:
+            from app.domains.ai.ml.inference_service import ml_inference_service
+
+            ml_status = ml_inference_service.get_status()
+        except Exception:
+            ml_status = {"models_loaded": False}
+
         return {
             "ai_active": status.is_healthy,
             "rust_connected": status.rust_engine_connected,
@@ -527,7 +546,82 @@ class AIOrchestrator:
             "last_analysis": (
                 status.last_analysis.isoformat() if status.last_analysis else None
             ),
+            "ml_models": ml_status,
         }
+
+    async def get_lstm_forecast(self) -> dict[str, Any] | None:
+        """
+        [TIER 3] Get traffic forecast from LSTM model.
+
+        Returns LSTM-based predictions if model is available,
+        otherwise returns None (caller should fallback to linear trend).
+        """
+        try:
+            from app.db.session import session_scope
+            from app.domains.ai.ml.inference_service import ml_inference_service
+
+            if not ml_inference_service.has_persistent_models:
+                # Try loading models
+                async with session_scope() as session:
+                    await ml_inference_service.load_models(session)
+
+            if ml_inference_service._traffic_lstm is None:
+                return None
+
+            # Get recent data for input sequence
+            import numpy as np
+            from sqlmodel import text
+
+            from app.core.config import settings
+
+            async with session_scope() as session:
+                seq_len = settings.ML_LSTM_SEQUENCE_LENGTH
+
+                stmt = text("""
+                    SELECT
+                        DATE(usage_date) as day,
+                        SUM(upload_bytes + download_bytes) as bytes_total,
+                        SUM(session_count) as session_count,
+                        COUNT(DISTINCT username) as unique_users,
+                        EXTRACT(DOW FROM usage_date) as day_of_week
+                    FROM analytics_user_daily_usage
+                    WHERE usage_date >= NOW() - INTERVAL ':days days'
+                      AND is_finalized = true
+                    GROUP BY DATE(usage_date), EXTRACT(DOW FROM usage_date)
+                    ORDER BY day ASC
+                    LIMIT :limit
+                """)
+
+                result = await session.execute(
+                    stmt,
+                    {"days": seq_len + 7, "limit": seq_len},
+                )
+                rows = result.fetchall()
+
+            if len(rows) < seq_len:
+                return None
+
+            # Build feature array matching training format
+            data = []
+            for row in rows:
+                dow = float(row[4] if row[4] is not None else 0)
+                data.append(
+                    [
+                        float(row[1] or 0),
+                        float(row[2] or 0),
+                        float(row[3] or 0),
+                        np.sin(2 * np.pi * dow / 7),
+                        np.cos(2 * np.pi * dow / 7),
+                        1.0 if dow in (0, 6) else 0.0,
+                    ],
+                )
+
+            recent_data = np.array(data[-seq_len:], dtype=np.float32)
+            return ml_inference_service.forecast_traffic(recent_data)
+
+        except Exception as e:
+            logger.warning("ai.orchestrator.lstm_forecast_failed", error=str(e))
+            return None
 
 
 # Singleton instance

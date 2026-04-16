@@ -1,5 +1,5 @@
 # ==============================================================================
-# Tests: Policy Service - Campus NMS vNext
+# Tests: Policy Service - CNIAP Enterprise v2.3.0
 # ==============================================================================
 # Purpose: Comprehensive tests for PolicyService matching updated Models
 # Coverage: PolicyRule, PolicyObject, PolicySchedule CRUD
@@ -46,7 +46,8 @@ async def sample_policy_object(db_session: AsyncSession) -> PolicyObject:
 
 @pytest_asyncio.fixture
 async def sample_policy_rule(
-    db_session: AsyncSession, sample_policy_object: PolicyObject
+    db_session: AsyncSession,
+    sample_policy_object: PolicyObject,
 ) -> PolicyRule:
     """Fixture: Create a sample PolicyRule."""
     rule = PolicyRule(
@@ -107,7 +108,9 @@ class TestPolicyObjectCRUD:
 
     @pytest.mark.asyncio
     async def test_read_policy_object(
-        self, db_session: AsyncSession, sample_policy_object: PolicyObject
+        self,
+        db_session: AsyncSession,
+        sample_policy_object: PolicyObject,
     ) -> None:
         """Test: Read policy object by ID."""
         stmt = select(PolicyObject).where(PolicyObject.id == sample_policy_object.id)
@@ -119,7 +122,9 @@ class TestPolicyObjectCRUD:
 
     @pytest.mark.asyncio
     async def test_update_policy_object(
-        self, db_session: AsyncSession, sample_policy_object: PolicyObject
+        self,
+        db_session: AsyncSession,
+        sample_policy_object: PolicyObject,
     ) -> None:
         """Test: Update policy object values."""
         sample_policy_object.items = ["10.30.0.0/16"]
@@ -133,7 +138,9 @@ class TestPolicyObjectCRUD:
 
     @pytest.mark.asyncio
     async def test_delete_policy_object(
-        self, db_session: AsyncSession, sample_policy_object: PolicyObject
+        self,
+        db_session: AsyncSession,
+        sample_policy_object: PolicyObject,
     ) -> None:
         """Test: Soft delete policy object (Simulated via regular delete as is_deleted is missing)."""
         await db_session.delete(sample_policy_object)
@@ -154,7 +161,9 @@ class TestPolicyRuleCRUD:
 
     @pytest.mark.asyncio
     async def test_create_policy_rule(
-        self, db_session: AsyncSession, sample_policy_object: PolicyObject
+        self,
+        db_session: AsyncSession,
+        sample_policy_object: PolicyObject,
     ) -> None:
         """Test: Create policy rule with valid data."""
         rule = PolicyRule(
@@ -176,7 +185,8 @@ class TestPolicyRuleCRUD:
 
     @pytest.mark.asyncio
     async def test_policy_rule_priority_ordering(
-        self, db_session: AsyncSession
+        self,
+        db_session: AsyncSession,
     ) -> None:
         """Test: Rules are ordered by priority."""
         rule_high = PolicyRule(
@@ -208,7 +218,9 @@ class TestPolicyRuleCRUD:
 
     @pytest.mark.asyncio
     async def test_policy_rule_toggle_active(
-        self, db_session: AsyncSession, sample_policy_rule: PolicyRule
+        self,
+        db_session: AsyncSession,
+        sample_policy_rule: PolicyRule,
     ) -> None:
         """Test: Toggle rule enabled state."""
         assert sample_policy_rule.is_active is True

@@ -1,5 +1,5 @@
 /**
- * AI/ML API Service - Campus NMS Frontend
+ * AI/ML API Service - CNIAP Enterprise Frontend
  *
  * [SECURE SDLC] Type-safe AI service integration with error boundaries.
  * [OWASP A05:2021] Security Misconfiguration - Env-based URL configuration.
@@ -33,7 +33,7 @@
  * This ensures the dashboard remains functional during backend outages.
  */
 
-import { apiFetch } from "@/utils/api";
+import { apiFetch } from "@/lib/api-client";
 
 // ============================================================================
 // Types
@@ -152,6 +152,53 @@ export interface ComprehensiveAIReport {
     insights: AIInsight[];
     network_health_score: number;
     risk_level: 'low' | 'medium' | 'high' | 'critical';
+}
+
+export interface AnomalyHistoryEvent {
+    id: string;
+    timestamp: string;
+    type: string;
+    severity: string;
+    description: string;
+    affected_entity: string;
+    confidence_score: number;
+    action_taken: string | null;
+    is_resolved: boolean;
+    source: string;
+    narrative_report: string | null;
+}
+
+export interface AnomalyHistoryResponse {
+    total: number;
+    hours: number;
+    events: AnomalyHistoryEvent[];
+}
+
+export interface ModelStatus {
+    tier1_active: boolean;
+    tier2_active: boolean;
+    persistent_models_available: boolean;
+    models_loaded?: boolean;
+    isolation_forest?: { available: boolean; version?: string };
+    local_outlier_factor?: { available: boolean };
+    traffic_lstm?: { available: boolean; version?: string };
+    anomaly_autoencoder?: { available: boolean; version?: string };
+    error?: string;
+}
+
+export interface ReasoningHypothesis {
+    confidence_score: number;
+    summary: string;
+    root_cause_candidate: string;
+    recommended_action: string;
+    risk_level: string;
+    contributing_signals_count: number;
+}
+
+export interface ReasoningAnalysisResult {
+    signals_processed: number;
+    hypotheses: ReasoningHypothesis[];
+    error?: string;
 }
 
 // ============================================================================
@@ -329,13 +376,93 @@ const aiService = {
         }
     },
 
-    // === Helpers ===
+    // === Anomaly History ===
+
+    /**
+     * Get historical anomaly events (persisted by RabbitMQ consumer)
+     */
+    getAnomalyHistory: async (params?: {
+        hours?: number;
+        severity?: string;
+        limit?: number;
+    }): Promise<AnomalyHistoryResponse> => {
+        try {
+            const searchParams = new URLSearchParams();
+            if (params?.hours) searchParams.set('hours', params.hours.toString());
+            if (params?.severity) searchParams.set('severity', params.severity);
+            if (params?.limit) searchParams.set('limit', params.limit.toString());
+            const qs = searchParams.toString();
+            return await apiFetch<AnomalyHistoryResponse>(`/ai/anomalies/history${qs ? `?${qs}` : ''}`);
+        } catch {
+            return { total: 0, hours: 24, events: [] };
+        }
+    },
+
+    /**
+     * Mark an anomaly as resolved
+     */
+    resolveAnomaly: async (anomalyId: string): Promise<boolean> => {
+        try {
+            const result = await apiFetch<{ success: boolean }>(`/ai/anomalies/${anomalyId}/resolve`, {
+                method: 'PATCH',
+            });
+            return result.success;
+        } catch {
+            return false;
+        }
+    },
+
+    // === ML Model Management ===
+
+    /**
+     * Get ML model status (Tier 1 fallback + Tier 2/3 persistent models)
+     */
+    getModelStatus: async (): Promise<ModelStatus> => {
+        try {
+            return await apiFetch<ModelStatus>('/ai/models/status');
+        } catch {
+            return { tier1_active: true, tier2_active: false, persistent_models_available: false };
+        }
+    },
+
+    /**
+     * Trigger background model retraining
+     */
+    triggerModelTraining: async (): Promise<{ success: boolean; status: string; message: string }> => {
+        try {
+            return await apiFetch<{ success: boolean; status: string; message: string }>('/ai/models/train', {
+                method: 'POST',
+            });
+        } catch {
+            return { success: false, status: 'error', message: 'Training trigger failed' };
+        }
+    },
+
+    // === Reasoning Engine ===
+
+    /**
+     * Run hybrid Reasoning Engine on a set of signals
+     */
+    runReasoningAnalysis: async (signals: Array<{
+        source: string;
+        severity: string;
+        entity_id: string;
+        message: string;
+        timestamp?: string;
+    }>): Promise<ReasoningAnalysisResult> => {
+        try {
+            return await apiFetch<ReasoningAnalysisResult>('/ai/reasoning/analyze', {
+                method: 'POST',
+                body: JSON.stringify(signals),
+            });
+        } catch {
+            return { signals_processed: 0, hypotheses: [] };
+        }
+    },
 
     // === Helpers ===
 
-    // ... helpers omitted for brevity if unchanged ...
-    // Actually I need to keep helpers or use replace carefully. 
-    // I will use replace for getPredictions specifically.
+    // === Helpers ===
 
     /**
      * Get severity color
@@ -346,6 +473,8 @@ const aiService = {
             'high': 'text-orange-500',
             'medium': 'text-yellow-500',
             'low': 'text-blue-400',
+            'info': 'text-sky-400',
+            'unknown': 'text-gray-400',
         };
         return colors[severity] || 'text-gray-400';
     },
@@ -353,12 +482,14 @@ const aiService = {
     /**
      * Get severity badge variant
      */
-    getSeverityVariant: (severity: string): 'destructive' | 'warning' | 'info' | 'muted' => {
-        const variants: Record<string, 'destructive' | 'warning' | 'info' | 'muted'> = {
+    getSeverityVariant: (severity: string): 'destructive' | 'warning' | 'info' | 'muted' | 'outline' => {
+        const variants: Record<string, 'destructive' | 'warning' | 'info' | 'muted' | 'outline'> = {
             'critical': 'destructive',
             'high': 'destructive',
             'medium': 'warning',
             'low': 'info',
+            'info': 'outline',
+            'unknown': 'muted',
         };
         return variants[severity] || 'muted';
     },

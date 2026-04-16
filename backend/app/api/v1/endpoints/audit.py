@@ -1,5 +1,6 @@
+from datetime import datetime
 """
-Audit Endpoints - Campus NMS vNext
+Audit Endpoints - CNIAP Enterprise v2.3.0
 Purpose: Security logging, IP access control, audit trail viewing
 
 Permissions:
@@ -7,16 +8,19 @@ Permissions:
 - IP rules: SUPER_ADMIN only
 """
 
-from __future__ import annotations
+from typing import TYPE_CHECKING, Annotated, Any
 
-from datetime import datetime
-from typing import Annotated, Any
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 
-from fastapi import APIRouter, HTTPException, Query, status
-
-from app.api.deps import CurrentUserDep, SessionDep
+from app.api.deps import CurrentUserDep, PermissionChecker, SessionDep
+from app.domains.identity.models.auth_types_model import Permission
 from app.domains.identity.models.user_model import AdminRole
+from app.domains.observability.schemas.audit_schema import (
+    AuditLogListResponse,
+    AuditLogRead,
+)
 from app.domains.observability.services.audit_service import audit_service
+
 
 router = APIRouter()
 
@@ -35,7 +39,12 @@ def require_super_admin(user: CurrentUserDep) -> None:
 # =============================================================================
 
 
-@router.get("/logs", summary="Get Audit Logs")
+@router.get(
+    "/logs",
+    summary="Get Audit Logs",
+    dependencies=[Depends(PermissionChecker(Permission.AUDIT_READ))],
+    response_model=AuditLogListResponse,
+)
 async def get_audit_logs(
     session: SessionDep,
     current_user: CurrentUserDep,
@@ -43,24 +52,28 @@ async def get_audit_logs(
     offset: Annotated[int, Query(ge=0)] = 0,
     user_id: int | None = None,
     action: str | None = None,
+    action_types: Annotated[
+        str | None,
+        Query(description="Comma-separated list of actions"),
+    ] = None,
     entity_type: str | None = None,
     severity: str | None = None,
     start_date: datetime | None = None,
     end_date: datetime | None = None,
-) -> dict[str, Any]:
+) -> AuditLogListResponse:
     """
     Get audit logs with filtering.
 
-    Requires SUPER_ADMIN role.
+    Requires AUDIT_READ permission (Operators/Admin acceptable).
+    Returns a typed ``AuditLogListResponse`` with ``items``, ``total``,
+    ``page``, and ``page_size`` fields.
     """
-    require_super_admin(current_user)
-
-    logs = await audit_service.get_recent_logs(
+    logs_raw = await audit_service.get_recent_logs(
         session,
         limit=limit,
         offset=offset,
         user_id=user_id,
-        action=action,
+        action=[a.strip() for a in action_types.split(",")] if action_types else action,
         entity_type=entity_type,
         severity=severity,
         start_date=start_date,
@@ -73,13 +86,14 @@ async def get_audit_logs(
         end_date=end_date,
     )
 
-    return {
-        "status": "success",
-        "data": logs,
-        "total": total,
-        "limit": limit,
-        "offset": offset,
-    }
+    page = offset // limit + 1 if limit > 0 else 1
+
+    return AuditLogListResponse(
+        items=[AuditLogRead.model_validate(log) for log in logs_raw],
+        total=total,
+        page=page,
+        page_size=limit,
+    )
 
 
 @router.get("/logs/count", summary="Get Audit Logs Count")
@@ -125,7 +139,11 @@ async def get_ip_rules(
     return {"status": "success", "data": rules}
 
 
-@router.post("/ip-rules", summary="Create IP Access Rule")
+@router.post(
+    "/ip-rules",
+    summary="Create IP Access Rule",
+    status_code=status.HTTP_201_CREATED,
+)
 async def create_ip_rule(
     session: SessionDep,
     current_user: CurrentUserDep,

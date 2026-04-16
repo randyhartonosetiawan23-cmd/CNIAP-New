@@ -1,5 +1,10 @@
+from datetime import datetime
 # Feature Flag Schemas
+
+from typing import TYPE_CHECKING
+
 from pydantic import BaseModel, Field
+
 
 
 class FeatureFlagRead(BaseModel):
@@ -13,7 +18,7 @@ class FeatureFlagRead(BaseModel):
     is_enabled: bool
     is_core: bool
     updated_by: str | None = None
-    updated_at: str | None = None
+    updated_at: datetime | None = None
 
     model_config = {"from_attributes": True}
 

@@ -15,6 +15,7 @@ package discovery
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net"
 	"os"
@@ -44,11 +45,25 @@ type DiscoveryConfig struct {
 	Retries   int           // SNMP retries
 }
 
+// Publisher is the minimal interface for broadcasting discovery results
+// to the backend via RabbitMQ.
+type Publisher interface {
+	PublishRaw(ctx context.Context, exchange, routingKey string, body []byte) error
+}
+
 // Service manages network device discovery operations
 type Service struct {
 	ScanInterval time.Duration
 	Config       DiscoveryConfig
 	devices      []DiscoveredDevice
+	publisher    Publisher
+}
+
+// SetPublisher wires a RabbitMQ publisher into the discovery service.
+// When set, results are broadcast to "" exchange with routing key
+// "discovery.devices.found" after every scan.
+func (s *Service) SetPublisher(pub Publisher) {
+	s.publisher = pub
 }
 
 // NewService creates a new discovery service with configurable subnets.
@@ -158,6 +173,20 @@ func (s *Service) scanNetwork() {
 
 	s.devices = allDiscovered
 	log.Info().Int("count", len(allDiscovered)).Msg("Network scan completed")
+
+	// Publish results to backend via RabbitMQ.
+	if s.publisher != nil && len(allDiscovered) > 0 {
+		payload, err := json.Marshal(allDiscovered)
+		if err != nil {
+			log.Error().Err(err).Msg("Discovery: failed to marshal devices")
+			return
+		}
+		if err := s.publisher.PublishRaw(context.Background(), "", "discovery.devices.found", payload); err != nil {
+			log.Error().Err(err).Msg("Discovery: failed to publish devices to RabbitMQ")
+		} else {
+			log.Info().Int("count", len(allDiscovered)).Msg("Discovery results published to RabbitMQ")
+		}
+	}
 }
 
 func (s *Service) probeSNMP(ip string) *DiscoveredDevice {
@@ -174,7 +203,7 @@ func (s *Service) probeSNMP(ip string) *DiscoveredDevice {
 	if err != nil {
 		return nil
 	}
-	defer snmp.Conn.Close()
+	defer func() { _ = snmp.Conn.Close() }()
 
 	// Query sysDescr, sysName, sysObjectID, sysUptime
 	oids := []string{

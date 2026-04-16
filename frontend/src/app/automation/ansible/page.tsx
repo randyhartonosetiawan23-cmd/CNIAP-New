@@ -3,30 +3,30 @@
 import React, { useState, useEffect } from 'react';
 import { Terminal, Settings, ShieldCheck, Zap, Server } from 'lucide-react';
 import { BentoCard } from '@/components/ui/BentoCard';
-import PlaybookRunner, { FirmwareUpgradeWidget } from '@/components/automation/PlaybookRunner';
-import AWXController from '@/components/automation/AWXController';
-import { ansibleApi } from '@/services/ansibleApi';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs-radix";
+import PlaybookRunner, { FirmwareUpgradeWidget } from '@/components/features/automation/PlaybookRunner';
+import AWXController from '@/components/features/automation/AWXController';
+import automationService from '@/services/automationApi';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/TabsRadix";
+import { PageContainer } from '@/components/ui/PageContainer';
+import { PageHeader } from '@/components/layout/PageHeader';
 
 export default function AnsiblePage() {
     const [status, setStatus] = useState<{ available: boolean; message: string } | null>(null);
 
     useEffect(() => {
-        ansibleApi.getStatus().then(setStatus).catch(() => setStatus({ available: false, message: 'API Unreachable' }));
+        automationService.getAnsibleStatus().then(setStatus).catch(() => setStatus({ available: false, message: 'API Unreachable' }));
     }, []);
 
     return (
-        <div className="min-h-screen bg-[#050912] text-slate-200 p-8 pt-24 font-sans">
-            <div className="max-w-7xl mx-auto space-y-8">
+        <PageContainer>
+            <PageHeader
+                title="Automation Engine"
+                subtitle="Manage Local Ansible Runners & Remote AWX Controllers"
+                icon={Terminal}
+                breadcrumbs={[{ label: 'Automation' }, { label: 'Ansible' }]}
+            />
 
-                <div className='flex items-center justify-between'>
-                    <div>
-                        <h1 className="text-3xl font-bold bg-gradient-to-r from-indigo-400 to-purple-400 bg-clip-text text-transparent">
-                            Automation Engine
-                        </h1>
-                        <p className="text-slate-400 mt-2">Manage Local Ansible Runners & Remote AWX Controllers</p>
-                    </div>
-                </div>
+            <div className="max-w-7xl mx-auto space-y-8">
 
                 <Tabs defaultValue="local" className="space-y-6">
                     <TabsList className="bg-slate-900 border border-slate-800 p-1">
@@ -113,6 +113,6 @@ export default function AnsiblePage() {
                     </TabsContent>
                 </Tabs>
             </div>
-        </div>
+        </PageContainer>
     );
 }

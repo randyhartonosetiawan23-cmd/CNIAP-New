@@ -1,11 +1,9 @@
-from __future__ import annotations
 
 from datetime import datetime, timedelta
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import Select, func, select
 from sqlalchemy.exc import SQLAlchemyError as SAError
-from sqlalchemy.ext.asyncio import AsyncSession
 from structlog import get_logger
 
 from app.domains.radius.models import Nas, RadAcct
@@ -15,6 +13,9 @@ from app.domains.radius.schemas.radius_usage_dimension import (
     Granularity,
 )
 from app.domains.topology.models.topology import Rack, Room, Site
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger("service.radius_dimension")
 
@@ -65,9 +66,12 @@ class RadiusDimensionUsageService:
             return start.replace(month=month + 1)
 
         # "custom" memang tidak didukung di service ini
-        raise ValueError(
+        msg = (
             "Granularity 'custom' tidak didukung di RadiusDimensionUsageService. "
             "Gunakan salah satu dari: hour / day / week / month."
+        )
+        raise ValueError(
+            msg,
         )
 
     @staticmethod
@@ -104,12 +108,14 @@ class RadiusDimensionUsageService:
         - list[DimensionUsageBucket]
         """
         if start >= end:
-            raise ValueError("Parameter 'start' harus lebih kecil dari 'end'.")
+            msg = "Parameter 'start' harus lebih kecil dari 'end'."
+            raise ValueError(msg)
 
         if granularity == "custom":
             # Biar eksplisit: custom window diserahkan ke service lain
+            msg = "Granularity 'custom' tidak didukung di method ini. Gunakan hour/day/week/month."
             raise ValueError(
-                "Granularity 'custom' tidak didukung di method ini. Gunakan hour/day/week/month."
+                msg,
             )
 
         logger.info(
@@ -133,7 +139,8 @@ class RadiusDimensionUsageService:
         elif dimension == "room":
             stmt = self._build_query_room(bucket_expr, start, end)
         else:  # pragma: no cover (harusnya ketangkap oleh typing Literal)
-            raise ValueError(f"Dimension '{dimension}' tidak dikenal.")
+            msg = f"Dimension '{dimension}' tidak dikenal."
+            raise ValueError(msg)
 
         try:
             res = await session.execute(stmt)
@@ -144,7 +151,8 @@ class RadiusDimensionUsageService:
                 dimension=dimension,
                 error=str(e),
             )
-            raise RuntimeError("Gagal membaca data accounting dari database.") from e
+            msg = "Gagal membaca data accounting dari database."
+            raise RuntimeError(msg) from e
 
         buckets: list[DimensionUsageBucket] = []
 
@@ -262,7 +270,8 @@ class RadiusDimensionUsageService:
 
         # Total bytes expression
         total_bytes_expr = func.coalesce(
-            func.sum(RadAcct.acctinputoctets), 0
+            func.sum(RadAcct.acctinputoctets),
+            0,
         ) + func.coalesce(func.sum(RadAcct.acctoutputoctets), 0)
 
         stmt = (
@@ -285,7 +294,8 @@ class RadiusDimensionUsageService:
             rows = res.all()
         except SAError as e:
             logger.exception("radius.top_users.db_error", error=str(e))
-            raise RuntimeError("Gagal mengambil data top users.") from e
+            msg = "Gagal mengambil data top users."
+            raise RuntimeError(msg) from e
 
         results = []
         for row in rows:
@@ -298,7 +308,7 @@ class RadiusDimensionUsageService:
                     "total_bytes": int(total_bytes),
                     "session_count": int(session_count),
                     "total_mib": round(int(total_bytes) / (1024 * 1024), 2),
-                }
+                },
             )
 
         return results
@@ -320,13 +330,13 @@ class RadiusDimensionUsageService:
         """
         filters = self._base_filters(start, end)
 
-        stmt = (
+        return (
             select(
                 bucket_expr,
                 Nas.id.label("dimension_id"),  # type: ignore
                 RadAcct.nasipaddress.label("dimension_key"),
                 func.coalesce(Nas.shortname, RadAcct.nasipaddress).label(
-                    "dimension_label"
+                    "dimension_label",
                 ),
                 func.coalesce(func.sum(RadAcct.acctinputoctets), 0).label("bytes_in"),
                 func.coalesce(func.sum(RadAcct.acctoutputoctets), 0).label("bytes_out"),
@@ -347,7 +357,6 @@ class RadiusDimensionUsageService:
                 func.coalesce(Nas.shortname, RadAcct.nasipaddress),
             )
         )
-        return stmt
 
     def _build_query_site(
         self,
@@ -364,7 +373,7 @@ class RadiusDimensionUsageService:
         """
         filters = self._base_filters(start, end)
 
-        stmt = (
+        return (
             select(
                 bucket_expr,
                 Site.id.label("dimension_id"),  # type: ignore
@@ -390,7 +399,6 @@ class RadiusDimensionUsageService:
                 Site.name,
             )
         )
-        return stmt
 
     def _build_query_room(
         self,
@@ -408,7 +416,7 @@ class RadiusDimensionUsageService:
         """
         filters = self._base_filters(start, end)
 
-        stmt = (
+        return (
             select(
                 bucket_expr,
                 Room.id.label("dimension_id"),  # type: ignore
@@ -434,7 +442,6 @@ class RadiusDimensionUsageService:
                 Room.name,
             )
         )
-        return stmt
 
 
 # Singleton instance

@@ -1,8 +1,8 @@
 """
-LDAP Synchronization Service - Campus NMS vNext
+LDAP Synchronization Service - CNIAP Enterprise v2.3.0
 
 Purpose: Synchronize users and groups from Active Directory/LDAP servers
-to Campus NMS for academic user management.
+to CNIAP Enterprise for academic user management.
 
 Features:
 - Connect to AD/LDAP with SSL/TLS
@@ -19,12 +19,11 @@ Supported LDAP Servers:
 - Oracle Directory Server
 """
 
-from __future__ import annotations
 
 import asyncio
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 
 from structlog import get_logger
@@ -53,7 +52,7 @@ except ImportError:
     ldap3 = None  # type: ignore
 
 
-class LDAPAuthType(str, Enum):
+class LDAPAuthType(StrEnum):
     """Authentication methods for LDAP binding."""
 
     SIMPLE = "simple"
@@ -62,7 +61,7 @@ class LDAPAuthType(str, Enum):
     ANONYMOUS = "anonymous"
 
 
-class LDAPUserStatus(str, Enum):
+class LDAPUserStatus(StrEnum):
     """User account status from LDAP."""
 
     ACTIVE = "active"
@@ -99,7 +98,7 @@ class LDAPConfig:
         "(!(userAccountControl:1.2.840.113556.1.4.803:=2))"  # AD specific
     )
 
-    # Attribute mapping (LDAP attr -> Campus NMS attr)
+    # Attribute mapping (LDAP attr -> CNIAP Enterprise attr)
     user_attr_map: dict[str, str] = field(
         default_factory=lambda: {
             "sAMAccountName": "username",
@@ -115,7 +114,7 @@ class LDAPConfig:
             "userAccountControl": "account_flags",
             "pwdLastSet": "password_last_set",
             "accountExpires": "account_expires",
-        }
+        },
     )
 
     # Sync settings
@@ -183,7 +182,7 @@ class LDAPSyncService:
     - Attribute mapping and transformation
     """
 
-    def __init__(self, config: LDAPConfig):
+    def __init__(self, config: LDAPConfig) -> None:
         """
         Initialize LDAP sync service.
 
@@ -191,8 +190,9 @@ class LDAPSyncService:
             config: LDAP configuration
         """
         if not LDAP_AVAILABLE:
+            msg = "ldap3 package not installed. Install with: pip install ldap3"
             raise ImportError(
-                "ldap3 package not installed. Install with: pip install ldap3"
+                msg,
             )
 
         self.config = config
@@ -224,9 +224,9 @@ class LDAPSyncService:
         """Get authentication method based on config."""
         if self.config.auth_type == LDAPAuthType.SIMPLE:
             return SIMPLE
-        elif self.config.auth_type == LDAPAuthType.NTLM:
+        if self.config.auth_type == LDAPAuthType.NTLM:
             return NTLM
-        elif self.config.auth_type == LDAPAuthType.KERBEROS:
+        if self.config.auth_type == LDAPAuthType.KERBEROS:
             return SASL
         return None  # Anonymous
 
@@ -256,7 +256,8 @@ class LDAPSyncService:
                     self._connection.start_tls()
 
                 if not self._connection.bind():
-                    raise LDAPException(f"Bind failed: {self._connection.result}")
+                    msg = f"Bind failed: {self._connection.result}"
+                    raise LDAPException(msg)
 
                 logger.info(
                     "ldap.connected",
@@ -287,7 +288,7 @@ class LDAPSyncService:
 
     def _parse_ad_timestamp(self, value: int | None) -> datetime | None:
         """Convert AD timestamp (100ns intervals since 1601) to datetime."""
-        if not value or value == 0 or value == 9223372036854775807:
+        if not value or value in {0, 9223372036854775807}:
             return None
 
         # AD timestamp is 100ns intervals since Jan 1, 1601
@@ -496,7 +497,7 @@ class LDAPSyncService:
         create_radius_user: bool = True,
     ) -> SyncResult:
         """
-        Synchronize LDAP users to Campus NMS database.
+        Synchronize LDAP users to CNIAP Enterprise database.
 
         Args:
             session: Database session
@@ -531,7 +532,9 @@ class LDAPSyncService:
                 except Exception as e:
                     result.errors.append(f"User {user.username}: {e}")
                     logger.warning(
-                        "ldap.user_sync_error", user=user.username, error=str(e)
+                        "ldap.user_sync_error",
+                        user=user.username,
+                        error=str(e),
                     )
 
             result.success = True

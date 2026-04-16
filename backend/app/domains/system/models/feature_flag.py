@@ -1,4 +1,4 @@
-# Feature Flag Model - Campus NMS
+# Feature Flag Model - CNIAP Enterprise
 """
 Feature Toggle System for production maintainability.
 Allows SuperAdmin to enable/disable optional features.
@@ -7,12 +7,8 @@ Allows SuperAdmin to enable/disable optional features.
 """
 
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING
 
 from sqlmodel import Field, SQLModel
-
-if TYPE_CHECKING:
-    pass
 
 
 class FeatureFlagBase(SQLModel):

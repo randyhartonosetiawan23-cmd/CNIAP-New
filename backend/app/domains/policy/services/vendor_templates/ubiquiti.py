@@ -10,7 +10,6 @@ Syntax Reference:
     iptables -A <chain> -s <src> -d <dst> -p <proto> --dport <port> -j <action>
 """
 
-from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -75,7 +74,9 @@ class UbiquitiTemplate(ACLTemplateBase):
         return commands
 
     def generate_remove_acl(
-        self, policy_id: int, acl_name: str | None = None
+        self,
+        policy_id: int,
+        acl_name: str | None = None,
     ) -> list[str]:
         """
         Generate commands to remove iptables rules by comment.
@@ -113,27 +114,27 @@ class UbiquitiTemplate(ACLTemplateBase):
         commands.append("configure")
         commands.append(f"set firewall name {acl_name} rule {rule_num} action {action}")
         commands.append(
-            f"set firewall name {acl_name} rule {rule_num} description 'CNIAP Policy {policy.id}'"
+            f"set firewall name {acl_name} rule {rule_num} description 'CNIAP Policy {policy.id}'",
         )
 
         if conditions.get("src_ip"):
             commands.append(
-                f"set firewall name {acl_name} rule {rule_num} source address {conditions['src_ip']}"
+                f"set firewall name {acl_name} rule {rule_num} source address {conditions['src_ip']}",
             )
 
         if conditions.get("dst_ip"):
             commands.append(
-                f"set firewall name {acl_name} rule {rule_num} destination address {conditions['dst_ip']}"
+                f"set firewall name {acl_name} rule {rule_num} destination address {conditions['dst_ip']}",
             )
 
         if conditions.get("protocol") and conditions["protocol"] != "ip":
             commands.append(
-                f"set firewall name {acl_name} rule {rule_num} protocol {conditions['protocol']}"
+                f"set firewall name {acl_name} rule {rule_num} protocol {conditions['protocol']}",
             )
 
         if conditions.get("dst_port"):
             commands.append(
-                f"set firewall name {acl_name} rule {rule_num} destination port {conditions['dst_port']}"
+                f"set firewall name {acl_name} rule {rule_num} destination port {conditions['dst_port']}",
             )
 
         commands.append("commit")

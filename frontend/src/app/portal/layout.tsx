@@ -1,5 +1,3 @@
-"use client";
-
 /**
  * Captive Portal Layout - CNIAP
  * Public page for hotspot login (no auth required)

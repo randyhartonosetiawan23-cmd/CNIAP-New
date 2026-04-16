@@ -4,7 +4,6 @@ Device Access Control Models - MAC Address Blacklist.
 [SECURITY] OWASP ASVS V2.8 - Zero Trust Device Control
 """
 
-from __future__ import annotations
 
 from datetime import UTC, datetime
 

@@ -4,8 +4,8 @@ Initialize OpenTelemetry for backend API with Jaeger/Tempo export
 """
 
 import logging
+from typing import TYPE_CHECKING
 
-from fastapi import FastAPI
 from opentelemetry import trace
 from opentelemetry.exporter.otlp.proto.grpc.trace_exporter import OTLPSpanExporter
 from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
@@ -17,6 +17,9 @@ from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor
 
 from app.core.config import settings
+
+if TYPE_CHECKING:
+    from fastapi import FastAPI
 
 logger = logging.getLogger(__name__)
 
@@ -35,7 +38,7 @@ def init_tracing(app: FastAPI) -> None:
             SERVICE_VERSION: settings.VERSION,
             "environment": settings.ENVIRONMENT,
             "deployment.region": settings.DEPLOYMENT_REGION or "unknown",
-        }
+        },
     )
 
     # Create tracer provider
@@ -79,7 +82,8 @@ def init_tracing(app: FastAPI) -> None:
     )
 
     logger.info(
-        "OpenTelemetry initialized: endpoint=%s", settings.OTEL_EXPORTER_OTLP_ENDPOINT
+        "OpenTelemetry initialized: endpoint=%s",
+        settings.OTEL_EXPORTER_OTLP_ENDPOINT,
     )
 
 

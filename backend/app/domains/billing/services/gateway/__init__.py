@@ -1,5 +1,5 @@
 """
-Payment Gateway Clients - Campus NMS vNext
+Payment Gateway Clients - CNIAP Enterprise v2.3.0
 
 Provides unified interface for payment gateway integrations:
 - Midtrans (Indonesia)

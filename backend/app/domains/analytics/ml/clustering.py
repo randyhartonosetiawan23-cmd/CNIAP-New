@@ -5,7 +5,6 @@ User Segmentation Service.
 [MIGRATION] Uses Polars for high-performance data processing.
 """
 
-from __future__ import annotations
 
 from dataclasses import dataclass
 
@@ -78,7 +77,7 @@ class ClusteringService:
                     username=row["username"],
                     cluster_id=cluster_id,
                     cluster_label=label_map[cluster_id],
-                )
+                ),
             )
 
         # [POLARS] Value counts for logging

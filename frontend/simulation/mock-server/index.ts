@@ -5,7 +5,7 @@
  * for frontend development and testing.
  * 
  * Usage:
- *   npx ts-node simulation/mock-server/index.ts
+ *   pnpm dlx ts-node simulation/mock-server/index.ts
  *   # or
  *   pnpm sim:server
  */

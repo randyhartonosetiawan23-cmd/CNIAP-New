@@ -1,6 +1,6 @@
 """
 Policy Engine Tests
-Campus NMS vNext
+CNIAP Enterprise v2.3.0
 
 Tests policy evaluation and enforcement:
 - Policy condition matching
@@ -21,7 +21,9 @@ class TestPolicyConditionEvaluation:
 
     @pytest.mark.asyncio
     async def test_user_group_condition(
-        self, async_client: AsyncClient, admin_token_headers
+        self,
+        async_client: AsyncClient,
+        admin_token_headers,
     ):
         """Policy with user group condition should match correctly."""
         response = await async_client.post(
@@ -29,14 +31,14 @@ class TestPolicyConditionEvaluation:
             json={
                 "name": f"Group Policy {token_urlsafe(4)}",
                 "conditions": [
-                    {"type": "user_group", "operator": "equals", "value": "students"}
+                    {"type": "user_group", "operator": "equals", "value": "students"},
                 ],
                 "actions": [
                     {
                         "type": "set_bandwidth",
                         "download_kbps": 5000,
                         "upload_kbps": 2500,
-                    }
+                    },
                 ],
                 "priority": 10,
             },
@@ -46,7 +48,9 @@ class TestPolicyConditionEvaluation:
 
     @pytest.mark.asyncio
     async def test_device_type_condition(
-        self, async_client: AsyncClient, admin_token_headers
+        self,
+        async_client: AsyncClient,
+        admin_token_headers,
     ):
         """Policy with device type condition should work."""
         response = await async_client.post(
@@ -58,7 +62,7 @@ class TestPolicyConditionEvaluation:
                         "type": "device_type",
                         "operator": "in",
                         "value": ["mobile", "tablet"],
-                    }
+                    },
                 ],
                 "actions": [{"type": "set_bandwidth", "download_kbps": 2048}],
             },
@@ -72,7 +76,9 @@ class TestTimeBasedPolicies:
 
     @pytest.mark.asyncio
     async def test_time_window_policy(
-        self, async_client: AsyncClient, admin_token_headers
+        self,
+        async_client: AsyncClient,
+        admin_token_headers,
     ):
         """Policy with time window should activate during specified hours."""
         response = await async_client.post(
@@ -80,7 +86,7 @@ class TestTimeBasedPolicies:
             json={
                 "name": f"Business Hours {token_urlsafe(4)}",
                 "conditions": [
-                    {"type": "time_window", "start_time": "08:00", "end_time": "17:00"}
+                    {"type": "time_window", "start_time": "08:00", "end_time": "17:00"},
                 ],
                 "actions": [{"type": "set_priority", "value": "high"}],
             },
@@ -90,7 +96,9 @@ class TestTimeBasedPolicies:
 
     @pytest.mark.asyncio
     async def test_day_of_week_policy(
-        self, async_client: AsyncClient, admin_token_headers
+        self,
+        async_client: AsyncClient,
+        admin_token_headers,
     ):
         """Policy with day-of-week condition."""
         response = await async_client.post(
@@ -110,7 +118,9 @@ class TestLocationBasedPolicies:
 
     @pytest.mark.asyncio
     async def test_nas_location_policy(
-        self, async_client: AsyncClient, admin_token_headers
+        self,
+        async_client: AsyncClient,
+        admin_token_headers,
     ):
         """Policy based on NAS/AP location."""
         response = await async_client.post(
@@ -130,7 +140,9 @@ class TestBandwidthPolicies:
 
     @pytest.mark.asyncio
     async def test_bandwidth_limit_policy(
-        self, async_client: AsyncClient, admin_token_headers
+        self,
+        async_client: AsyncClient,
+        admin_token_headers,
     ):
         """Bandwidth limit policy should set proper RADIUS attributes."""
         response = await async_client.post(
@@ -143,7 +155,7 @@ class TestBandwidthPolicies:
                         "type": "set_bandwidth",
                         "download_kbps": 10240,
                         "upload_kbps": 5120,
-                    }
+                    },
                 ],
             },
             headers=admin_token_headers,
@@ -170,7 +182,9 @@ class TestPolicyPriority:
 
     @pytest.mark.asyncio
     async def test_higher_priority_wins(
-        self, async_client: AsyncClient, admin_token_headers
+        self,
+        async_client: AsyncClient,
+        admin_token_headers,
     ):
         """Higher priority policy should take precedence."""
         # Create low priority policy
@@ -204,7 +218,9 @@ class TestPolicyChaining:
 
     @pytest.mark.asyncio
     async def test_multiple_policies_merge(
-        self, async_client: AsyncClient, admin_token_headers
+        self,
+        async_client: AsyncClient,
+        admin_token_headers,
     ):
         """Multiple matching policies should merge actions."""
         response = await async_client.get(
@@ -220,7 +236,9 @@ class TestPolicyCaching:
 
     @pytest.mark.asyncio
     async def test_policy_list_cached(
-        self, async_client: AsyncClient, admin_token_headers
+        self,
+        async_client: AsyncClient,
+        admin_token_headers,
     ):
         """Policy list should be cacheable."""
         # First request
@@ -240,7 +258,9 @@ class TestPolicyCaching:
 
     @pytest.mark.asyncio
     async def test_policy_cache_invalidation(
-        self, async_client: AsyncClient, admin_token_headers
+        self,
+        async_client: AsyncClient,
+        admin_token_headers,
     ):
         """Policy cache should invalidate on update."""
         # Create new policy
@@ -269,9 +289,10 @@ async def admin_token_headers(async_client: AsyncClient, superuser) -> dict[str,
         "password": settings.FIRST_SUPERUSER_PASSWORD.get_secret_value(),
     }
     response = await async_client.post(
-        f"{settings.API_V1_STR}/login/access-token", json=login_data
+        f"{settings.API_V1_STR}/login/access-token",
+        json=login_data,
     )
     tokens = response.json()
     return {
-        "Authorization": f"Bearer {(tokens.get('access_token') or tokens.get('data', {}).get('access_token'))}"
+        "Authorization": f"Bearer {(tokens.get('access_token') or tokens.get('data', {}).get('access_token'))}",
     }

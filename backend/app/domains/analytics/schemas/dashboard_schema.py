@@ -1,9 +1,8 @@
 """
-Dashboard Response Schemas - Campus NMS vNext
+Dashboard Response Schemas - CNIAP Enterprise v2.3.0
 Purpose: Real-time dashboard widgets and system health monitoring
 """
 
-from __future__ import annotations
 
 from datetime import datetime
 
@@ -23,7 +22,8 @@ class ActiveUsersWidget(BaseModel):
     peak_today: int = Field(..., description="Peak active users today")
     avg_today: float = Field(..., description="Average active users today")
     change_percent: float = Field(
-        default=0.0, description="Percentage change from yesterday"
+        default=0.0,
+        description="Percentage change from yesterday",
     )
 
 
@@ -36,7 +36,8 @@ class SessionsWidget(BaseModel):
     sessions_today: int = Field(..., description="Total sessions started today")
     sessions_week: int = Field(..., description="Total sessions this week")
     avg_duration_hours: float = Field(
-        ..., description="Average session duration in hours"
+        ...,
+        description="Average session duration in hours",
     )
 
 
@@ -48,10 +49,12 @@ class BandwidthWidget(BaseModel):
     total_bytes_today: int = Field(..., description="Total traffic today (bytes)")
     total_mb_today: float = Field(..., description="Total traffic today (MB)")
     avg_bytes_per_user: float = Field(
-        ..., description="Average traffic per user (bytes)"
+        ...,
+        description="Average traffic per user (bytes)",
     )
     peak_bandwidth_mbps: float = Field(
-        default=0.0, description="Peak bandwidth usage (Mbps)"
+        default=0.0,
+        description="Peak bandwidth usage (Mbps)",
     )
 
 
@@ -150,27 +153,35 @@ class ActiveSessionsResponse(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     total_active: int = Field(
-        ..., ge=0, description="Total active sessions (acctstoptime IS NULL)"
+        ...,
+        ge=0,
+        description="Total active sessions (acctstoptime IS NULL)",
     )
     total_today: int = Field(..., ge=0, description="Total sessions started today")
 
     # Breakdown by location
     by_site: dict[str, int] = Field(
-        default_factory=dict, description="Active users per gedung"
+        default_factory=dict,
+        description="Active users per gedung",
     )
     by_room: dict[str, int] = Field(
-        default_factory=dict, description="Active users per kelas/room"
+        default_factory=dict,
+        description="Active users per kelas/room",
     )
     by_ap: dict[str, int] = Field(
-        default_factory=dict, description="Active users per AP"
+        default_factory=dict,
+        description="Active users per AP",
     )
 
     # Statistics
     peak_concurrent_today: int = Field(
-        default=0, ge=0, description="Peak concurrent users today"
+        default=0,
+        ge=0,
+        description="Peak concurrent users today",
     )
     avg_session_duration_minutes: float | None = Field(
-        default=None, description="Average session duration today"
+        default=None,
+        description="Average session duration today",
     )
 
     # Timestamp
@@ -238,15 +249,21 @@ class TopUsersResponse(BaseModel):
     period_end: datetime = Field(..., description="Query period end")
 
     top_users: list[TopUserItem] = Field(
-        ..., max_length=100, description="Top users list"
+        ...,
+        max_length=100,
+        description="Top users list",
     )
 
     # Aggregates
     total_traffic_bytes: int = Field(
-        default=0, ge=0, description="Sum of all traffic in period"
+        default=0,
+        ge=0,
+        description="Sum of all traffic in period",
     )
     total_unique_users: int = Field(
-        default=0, ge=0, description="Total unique users in period"
+        default=0,
+        ge=0,
+        description="Total unique users in period",
     )
 
     @computed_field
@@ -275,10 +292,13 @@ class ServiceStatus(BaseModel):
     name: str = Field(..., description="Service name (db, redis, rabbitmq, etc)")
     is_healthy: bool = Field(..., description="Health check result")
     status_code: str = Field(
-        default="unknown", description="Status code (healthy, degraded, down)"
+        default="unknown",
+        description="Status code (healthy, degraded, down)",
     )
     response_time_ms: float | None = Field(
-        default=None, ge=0, description="Response time in milliseconds"
+        default=None,
+        ge=0,
+        description="Response time in milliseconds",
     )
     message: str | None = Field(default=None, description="Status message")
     last_check: datetime = Field(..., description="Last health check time")
@@ -299,13 +319,21 @@ class ApStatus(BaseModel):
 
     # Metrics (from SNMP polling)
     active_clients: int | None = Field(
-        default=None, ge=0, description="Current connected clients"
+        default=None,
+        ge=0,
+        description="Current connected clients",
     )
     cpu_usage_percent: float | None = Field(
-        default=None, ge=0, le=100, description="CPU utilization"
+        default=None,
+        ge=0,
+        le=100,
+        description="CPU utilization",
     )
     memory_usage_percent: float | None = Field(
-        default=None, ge=0, le=100, description="Memory utilization"
+        default=None,
+        ge=0,
+        le=100,
+        description="Memory utilization",
     )
     uptime_seconds: int | None = Field(default=None, ge=0, description="System uptime")
 
@@ -323,12 +351,14 @@ class SystemHealthResponse(BaseModel):
 
     # Service statuses
     services: list[ServiceStatus] = Field(
-        ..., description="Backend services (db, redis, etc)"
+        ...,
+        description="Backend services (db, redis, etc)",
     )
 
     # Infrastructure devices
     access_points: list[ApStatus] = Field(
-        default_factory=list, description="AP/NAS device status"
+        default_factory=list,
+        description="AP/NAS device status",
     )
 
     # Summary
@@ -391,10 +421,12 @@ class DeepHealthWidget(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     overall_status: str = Field(
-        ..., description="Overall: healthy, degraded, unhealthy"
+        ...,
+        description="Overall: healthy, degraded, unhealthy",
     )
     dependencies: list[DependencyHealth] = Field(
-        default_factory=list, description="List of dependency statuses"
+        default_factory=list,
+        description="List of dependency statuses",
     )
     timestamp: datetime = Field(..., description="Health check timestamp")
 
@@ -444,7 +476,8 @@ class SecurityAlertsWidget(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     alerts: list[SecurityAlert] = Field(
-        default_factory=list, description="Recent security alerts"
+        default_factory=list,
+        description="Recent security alerts",
     )
     total_unresolved: int = Field(default=0, description="Total unresolved alerts")
     critical_count: int = Field(default=0, description="Critical severity count")

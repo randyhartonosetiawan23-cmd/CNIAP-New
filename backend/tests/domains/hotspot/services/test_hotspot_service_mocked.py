@@ -1,0 +1,228 @@
+from unittest.mock import AsyncMock, MagicMock
+
+import pytest
+from app.domains.hotspot.models import AuthEventType, OAuthProvider
+from app.domains.hotspot.services.hotspot_service import (
+    AccessDevice,
+    DeviceStatus,
+    HotspotService,
+    UserOAuthIdentity,
+    normalize_mac,
+)
+
+
+@pytest.fixture
+def service():
+    return HotspotService()
+
+
+@pytest.fixture
+def mock_session():
+    session = AsyncMock()
+    session.commit = AsyncMock()
+    session.refresh = AsyncMock()
+    session.execute = AsyncMock()
+    session.get = AsyncMock()
+    return session
+
+
+def test_normalize_mac():
+    assert normalize_mac("00-11-22-33-44-55") == "00:11:22:33:44:55"
+    assert normalize_mac("0011.2233.4455") == "00:11:22:33:44:55"
+    assert normalize_mac("aabbccddeeff") == "AA:BB:CC:DD:EE:FF"
+
+    with pytest.raises(ValueError):
+        normalize_mac("invalid")
+
+
+@pytest.mark.asyncio
+async def test_get_identity_by_provider(service, mock_session):
+    mock_result = MagicMock()
+    mock_result.scalar_one_or_none.return_value = "identity"
+    mock_session.execute.return_value = mock_result
+
+    res = await service.get_identity_by_provider(
+        mock_session,
+        OAuthProvider.GOOGLE,
+        "123",
+    )
+    assert res == "identity"
+    mock_session.execute.assert_awaited()
+
+
+@pytest.mark.asyncio
+async def test_create_identity(service, mock_session):
+    provider = OAuthProvider.GOOGLE
+    res = await service.create_identity(
+        mock_session,
+        provider=provider,
+        provider_user_id="123",
+        email="test@example.com",
+    )
+
+    assert res.email == "test@example.com"
+    assert res.username.startswith("oauth_google_123")
+    mock_session.add.assert_called()
+    mock_session.commit.assert_awaited()
+
+
+@pytest.mark.asyncio
+async def test_update_login_info(service, mock_session):
+    identity = UserOAuthIdentity(id=1, username="u", email="e")
+    mock_session.get.return_value = identity
+
+    res = await service.update_login_info(
+        mock_session,
+        1,
+        login_ip="1.2.3.4",
+        access_token="abc",
+    )
+
+    assert res.last_login_ip == "1.2.3.4"
+    assert res.access_token_hash is not None
+    mock_session.commit.assert_awaited()
+
+
+@pytest.mark.asyncio
+async def test_register_device_success(service, mock_session):
+    # Mock limit check: count = 0
+    mock_count_result = MagicMock()
+    mock_count_result.scalar.return_value = 0
+
+    # Mock lookup: None (new device)
+    mock_lookup_result = MagicMock()
+    mock_lookup_result.scalar_one_or_none.return_value = None
+
+    # Configure execute side effects
+    # 1. get_device_count 2. get_device_by_mac
+    mock_session.execute.side_effect = [mock_count_result, mock_lookup_result]
+
+    device = await service.register_device(
+        mock_session,
+        oauth_identity_id=1,
+        mac_address="00-11-22-33-44-55",
+    )
+
+    assert device.mac_address == "00:11:22:33:44:55"
+    assert device.oauth_identity_id == 1
+    mock_session.add.assert_called()
+    mock_session.commit.assert_awaited()
+
+
+@pytest.mark.asyncio
+async def test_register_device_limit_reached(service, mock_session):
+    mock_res = MagicMock()
+    mock_res.scalar.return_value = 3
+    mock_session.execute.return_value = mock_res
+
+    with pytest.raises(ValueError) as exc:
+        await service.register_device(
+            mock_session,
+            oauth_identity_id=1,
+            mac_address="00:00:00:00:00:00",
+        )
+    assert "Device limit reached" in str(exc.value)
+
+
+@pytest.mark.asyncio
+async def test_register_device_existing_same_user(service, mock_session):
+    mock_session.execute.return_value.scalar.return_value = 0  # Count ok
+
+    existing = AccessDevice(
+        id=1,
+        oauth_identity_id=1,
+        mac_address="AA:BB:CC:DD:EE:FF",
+        status=DeviceStatus.BLOCKED,
+    )
+    mock_lookup_res = MagicMock()
+    mock_lookup_res.scalar_one_or_none.return_value = existing
+
+    mock_session.execute.side_effect = [MagicMock(scalar=lambda: 0), mock_lookup_res]
+
+    device = await service.register_device(
+        mock_session,
+        oauth_identity_id=1,
+        mac_address="aabbccddeeff",
+    )
+
+    assert device.id == 1
+    assert device.status == DeviceStatus.ACTIVE  # Reactivated
+    mock_session.commit.assert_awaited()
+
+
+@pytest.mark.asyncio
+async def test_register_device_existing_other_user(service, mock_session):
+    existing = AccessDevice(
+        id=1,
+        oauth_identity_id=999,
+        mac_address="AA:BB:CC:DD:EE:FF",
+    )
+    mock_lookup_res = MagicMock()
+    mock_lookup_res.scalar_one_or_none.return_value = existing
+
+    mock_session.execute.side_effect = [MagicMock(scalar=lambda: 0), mock_lookup_res]
+
+    with pytest.raises(ValueError) as exc:
+        await service.register_device(
+            mock_session,
+            oauth_identity_id=1,
+            mac_address="aabbccddeeff",
+        )
+    assert "registered to another user" in str(exc.value)
+
+
+@pytest.mark.asyncio
+async def test_remove_device(service, mock_session):
+    device = AccessDevice(id=1, oauth_identity_id=1, status=DeviceStatus.ACTIVE)
+    mock_session.get.return_value = device
+
+    res = await service.remove_device(mock_session, 1, oauth_identity_id=1)
+    assert res is True
+    assert device.status == DeviceStatus.BLOCKED
+
+
+@pytest.mark.asyncio
+async def test_remove_device_not_owner(service, mock_session):
+    device = AccessDevice(id=1, oauth_identity_id=2)
+    mock_session.get.return_value = device
+
+    with pytest.raises(ValueError):
+        await service.remove_device(mock_session, 1, oauth_identity_id=1)
+
+
+@pytest.mark.asyncio
+async def test_log_auth_event(service, mock_session):
+    await service.log_auth_event(
+        mock_session,
+        username="user",
+        event_type=AuthEventType.LOGIN_SUCCESS,
+        mac_address="00-00-00-00-00-00",
+    )
+    mock_session.add.assert_called()
+    mock_session.commit.assert_awaited()
+
+
+@pytest.mark.asyncio
+async def test_delete_user_data(service, mock_session):
+    identity = UserOAuthIdentity(id=1, username="u")
+    mock_session.get.return_value = identity
+
+    # Mock devices
+    mock_devices_res = MagicMock()
+    mock_devices_res.scalars.return_value.all.return_value = [AccessDevice(id=1)]
+
+    # Mock events
+    mock_event = MagicMock()
+    mock_event.anonymize = MagicMock()
+    mock_events_res = MagicMock()
+    mock_events_res.scalars.return_value.all.return_value = [mock_event]
+
+    mock_session.execute.side_effect = [mock_devices_res, mock_events_res]
+
+    res = await service.delete_user_data(mock_session, 1)
+
+    assert res["identity_deleted"] == 1
+    assert res["devices_deleted"] == 1
+    assert res["events_anonymized"] == 1
+    mock_session.delete.assert_called()  # Check delete calls
+    mock_event.anonymize.assert_called()

@@ -1,14 +1,14 @@
+# [CRITICAL] Do NOT use '' here.
 """
-Policy Engine Models - Campus NMS vNext.
+Policy Engine Models - CNIAP Enterprise v2.3.0.
 
 Standard: Zero Trust Architecture (NIST SP 800-207) + OPA Style.
 """
 
-# [CRITICAL] Do NOT use 'from __future__ import annotations' here.
 # Use explicit typing.Optional, typing.List, typing.Dict for compatibility.
 
 from datetime import UTC, datetime
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 
 from sqlalchemy import (
@@ -37,7 +37,7 @@ def utcnow() -> datetime:
 # ==============================================================================
 
 
-class PolicyScope(str, Enum):
+class PolicyScope(StrEnum):
     """
     Menentukan fase FreeRADIUS di mana policy ini dievaluasi.
     """
@@ -48,7 +48,7 @@ class PolicyScope(str, Enum):
     COA = "coa"  # Change of Authorization (Disconnect)
 
 
-class PolicyEffect(str, Enum):
+class PolicyEffect(StrEnum):
     """
     Keputusan akhir engine (Authorization Decision).
     """
@@ -58,14 +58,14 @@ class PolicyEffect(str, Enum):
     DROP = "drop"  # Silent drop
 
 
-class LogicOperator(str, Enum):
+class LogicOperator(StrEnum):
     """Operator Logika untuk menggabungkan kondisi."""
 
     AND = "AND"
     OR = "OR"
 
 
-class ComparisonOp(str, Enum):
+class ComparisonOp(StrEnum):
     """
     Operator Perbandingan (Predicate Logic).
     Mendukung Zero Trust dynamic evaluation.
@@ -89,7 +89,7 @@ class ComparisonOp(str, Enum):
     DEVICE_VENDOR = "device_vendor"  # Vendor match (Apple, Samsung)
 
 
-class PolicyMode(str, Enum):
+class PolicyMode(StrEnum):
     """Mode operasi policy untuk Shadow Testing."""
 
     ENFORCE = "enforce"  # Aktif: Evaluasi dan terapkan aksi
@@ -97,7 +97,7 @@ class PolicyMode(str, Enum):
     DISABLED = "disabled"  # Nonaktif: Skip evaluasi sepenuhnya
 
 
-class ActionType(str, Enum):
+class ActionType(StrEnum):
     """Tipe Aksi yang dieksekusi engine."""
 
     RADIUS_REPLY = "radius_reply"  # Inject atribut Access-Accept
@@ -133,7 +133,11 @@ class PolicyRule(SQLModel, table=True):
     __table_args__ = (
         # [PERFORMANCE] Index gabungan untuk lookup engine super cepat.
         Index(
-            "ix_policy_engine_lookup", "scope", "is_active", "is_deleted", "priority"
+            "ix_policy_engine_lookup",
+            "scope",
+            "is_active",
+            "is_deleted",
+            "priority",
         ),
         # Index nama unik
         Index("ix_policy_rule_name", "name", unique=True),
@@ -160,13 +164,17 @@ class PolicyRule(SQLModel, table=True):
         regex=r"^[a-z0-9-_]+$",  # Validasi format slug
     )
     description: str | None = Field(
-        default=None, max_length=255, description="Penjelasan tujuan aturan."
+        default=None,
+        max_length=255,
+        description="Penjelasan tujuan aturan.",
     )
 
     scope: PolicyScope = Field(
         default=PolicyScope.AUTHORIZATION,
         sa_column=Column(
-            SaEnum(PolicyScope, native_enum=False), nullable=False, index=True
+            SaEnum(PolicyScope, native_enum=False),
+            nullable=False,
+            index=True,
         ),
         description="Fase di mana aturan ini berlaku.",
     )
@@ -405,12 +413,11 @@ class PolicyRule(SQLModel, table=True):
         # 5. Classify risk level
         if risk_score >= 35:
             return "critical"
-        elif risk_score >= 25:
+        if risk_score >= 25:
             return "high"
-        elif risk_score >= 15:
+        if risk_score >= 15:
             return "medium"
-        else:
-            return "low"
+        return "low"
 
     def is_currently_valid(self) -> bool:
         """
@@ -485,7 +492,7 @@ class PolicyRule(SQLModel, table=True):
         )
 
 
-class PolicyObjectType(str, Enum):
+class PolicyObjectType(StrEnum):
     DOMAIN = "domain"
     IP = "ip"
     STRING = "string"
@@ -502,7 +509,7 @@ class PolicyObject(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
     name: str = Field(max_length=100, nullable=False, unique=True, index=True)
     type: PolicyObjectType = Field(
-        sa_column=Column(SaEnum(PolicyObjectType, native_enum=False), nullable=False)
+        sa_column=Column(SaEnum(PolicyObjectType, native_enum=False), nullable=False),
     )
     items: list[str] = Field(
         default_factory=list,
@@ -513,12 +520,16 @@ class PolicyObject(SQLModel, table=True):
     created_at: datetime = Field(
         default_factory=utcnow,
         sa_column=Column(
-            DateTime(timezone=True), server_default=text("now()"), nullable=False
+            DateTime(timezone=True),
+            server_default=text("now()"),
+            nullable=False,
         ),
     )
     updated_at: datetime | None = Field(
         default=None,
         sa_column=Column(
-            DateTime(timezone=True), nullable=True, onupdate=text("now()")
+            DateTime(timezone=True),
+            nullable=True,
+            onupdate=text("now()"),
         ),
     )

@@ -1,73 +1,219 @@
 import React from "react";
-import { GlassCard } from "./GlassCard";
-import { cn } from "@/lib/utils";
+import { Card } from "./Card";
 import { ArrowUpRight, ArrowDownRight, Activity } from "lucide-react";
+import { cn } from "@/lib/utils";
 
-interface MetricCardProps {
+export interface MetricCardProps {
     title: string;
     value: string | number;
+    subValue?: string;
     trend?: {
         value: number;
         isPositive: boolean;
         label?: string;
-    };
+    } | number; // Support object or raw number
     icon?: React.ReactNode;
     className?: string;
-    sparkline?: React.ReactNode; // Optional slot for a mini chart
+    sparkline?: React.ReactNode; // Keep legacy support
+    sparklineData?: number[]; // New standardized data support
+    variant?: "default" | "compact" | "minimal";
+    color?: "primary" | "success" | "warning" | "danger" | "info" | "neutral";
+    loading?: boolean;
+    action?: React.ReactNode; // New interactive footer support
 }
+
+// Internal Sparkline Component (Mini version of GrafanaWidgets Sparkline)
+const MiniSparkline = ({ data, color }: { data: number[]; color: string }) => {
+    if (data.length < 2) return null;
+    const height = 40;
+    const width = 100;
+    const max = Math.max(...data);
+    const min = Math.min(...data);
+    const range = max - min || 1;
+
+    const points = data.map((v, i) => {
+        const x = (i / (data.length - 1)) * width;
+        const y = height - ((v - min) / range) * height * 0.8 - height * 0.1;
+        return `${x},${y}`;
+    });
+
+    return (
+        <svg width="100%" height="100%" viewBox={`0 0 ${width} ${height}`} className="overflow-visible">
+            <path
+                d={`M${points.join(" L")}`}
+                fill="none"
+                stroke={color}
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="opacity-80"
+            />
+            <path
+                d={`M${points.join(" L")} L${width},${height} L0,${height} Z`}
+                fill={color}
+                className="opacity-20"
+            />
+        </svg>
+    );
+};
 
 export const MetricCard: React.FC<MetricCardProps> = ({
     title,
     value,
+    subValue,
     trend,
     icon,
     className,
     sparkline,
+    sparklineData,
+    variant = "default",
+    color = "primary",
+    loading = false,
+    action,
 }) => {
+    // Resolve trend object
+    const trendObj = typeof trend === "number" ? {
+        value: Math.abs(trend),
+        isPositive: trend >= 0,
+        label: "vs last period"
+    } : trend;
+
+    // Color Styles
+    const colorStyles = {
+        primary: "text-primary bg-primary/10 border-primary/20",
+        success: "text-success bg-success/10 border-success/20",
+        warning: "text-warning bg-warning/10 border-warning/20",
+        danger: "text-destructive bg-destructive/10 border-destructive/20",
+        info: "text-info bg-info/10 border-info/20",
+        neutral: "text-slate-400 bg-slate-400/10 border-slate-400/20",
+    };
+
+    const hexColors = {
+        primary: "hsl(var(--primary))",
+        success: "hsl(var(--success))",
+        warning: "hsl(var(--warning))",
+        danger: "hsl(var(--destructive))",
+        info: "hsl(var(--info))",
+        neutral: "hsl(var(--muted-foreground))",
+    };
+
+    if (loading) {
+        return (
+            <Card className={cn("p-6 flex flex-col gap-4 min-h-[140px]", className)}>
+                <div className="flex justify-between">
+                    <div className="h-4 w-24 bg-surface-highlight animate-pulse rounded" />
+                    <div className="h-10 w-10 bg-surface-highlight animate-pulse rounded-lg" />
+                </div>
+                <div className="h-8 w-32 bg-surface-highlight animate-pulse rounded" />
+            </Card>
+        );
+    }
+
+    // Compact Variant (like MetricBox)
+    if (variant === "compact") {
+        return (
+            <Card className={cn(
+                "p-4 flex flex-col justify-between min-h-[110px] relative overflow-hidden transition-all duration-300 hover:scale-[1.02]",
+                className
+            )}>
+                {/* Header */}
+                <div className="flex items-center gap-2 mb-2 z-10">
+                    {icon && <div className={cn("p-1.5 rounded-md", colorStyles[color])}>
+                        {React.isValidElement(icon) ? React.cloneElement(icon as React.ReactElement<{ className?: string }>, { className: "w-3.5 h-3.5" }) : icon}
+                    </div>}
+                    <span className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground font-semibold">{title}</span>
+                </div>
+
+                {/* Content */}
+                <div className="flex items-end justify-between z-10">
+                    <div>
+                        <div className="text-3xl font-black tracking-tight text-foreground">{value}</div>
+                        {subValue && <div className="text-[11px] text-muted-foreground mt-0.5 uppercase tracking-[0.2em]">{subValue}</div>}
+                    </div>
+
+                    {/* Trend Pill */}
+                    {trendObj && (
+                        <div className={cn(
+                            "flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded-full border",
+                            trendObj.isPositive
+                                ? "text-success bg-success/10 border-success/20"
+                                : "text-destructive bg-destructive/10 border-destructive/20"
+                        )}>
+                            {trendObj.isPositive ? <ArrowUpRight className="h-3 w-3" /> : <ArrowDownRight className="h-3 w-3" />}
+                            <span>{trendObj.value}%</span>
+                        </div>
+                    )}
+                </div>
+
+                {/* Background Glow */}
+                <div className={cn("absolute -top-10 -right-10 w-32 h-32 rounded-full opacity-10 blur-3xl", colorStyles[color].split(' ')[1])} />
+            </Card>
+        );
+    }
+
+    // Default Variant
     return (
-        <GlassCard className={cn("p-6 flex flex-col justify-between h-full min-h-35", className)}>
-            <div className="flex justify-between items-start">
+        <Card className={cn("p-6 flex flex-col justify-between h-full min-h-[150px] relative group overflow-hidden", className)}>
+            <div className="flex justify-between items-start z-10">
                 <div className="space-y-1">
-                    <p className="text-sm font-medium text-foreground-muted uppercase tracking-wider">
+                    <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-[0.2em]">
                         {title}
                     </p>
                     <div className="flex items-baseline gap-2">
-                        <h3 className="text-3xl font-bold text-foreground tracking-tight">
+                        <h3 className="text-4xl font-black text-foreground tracking-tight">
                             {value}
                         </h3>
+                        {subValue && <span className="text-xs text-muted-foreground uppercase tracking-[0.2em]">{subValue}</span>}
                     </div>
                 </div>
                 {icon && (
-                    <div className="p-2 rounded-lg bg-surface-highlight/50 text-foreground-muted ring-1 ring-white/5">
-                        {icon}
+                    <div className={cn("p-2.5 rounded-xl transition-colors", colorStyles[color])}>
+                        {React.isValidElement(icon) ? React.cloneElement(icon as React.ReactElement<{ className?: string }>, { className: "w-5 h-5" }) : icon}
                     </div>
                 )}
             </div>
 
-            <div className="mt-4 flex items-end justify-between">
-                {trend && (
+            <div className="mt-4 flex items-end justify-between z-10">
+                {trendObj ? (
                     <div className={cn(
-                        "flex items-center text-xs font-medium px-2 py-1 rounded-full border",
-                        trend.isPositive
-                            ? "text-success bg-success/10 border-success/20"
-                            : "text-danger bg-danger/10 border-danger/20"
+                        "flex items-center text-xs font-semibold px-2.5 py-1 rounded-full border shadow-sm",
+                        trendObj.isPositive
+                            ? "text-emerald-400 bg-emerald-500/10 border-emerald-500/20"
+                            : "text-rose-400 bg-rose-500/10 border-rose-500/20"
                     )}>
-                        {trend.isPositive ? <ArrowUpRight className="h-3 w-3 mr-1" /> : <ArrowDownRight className="h-3 w-3 mr-1" />}
-                        <span>{Math.abs(trend.value)}%</span>
-                        {trend.label && <span className="ml-1 opacity-70">vs last hour</span>}
+                        {trendObj.isPositive ? <ArrowUpRight className="h-3.5 w-3.5 mr-1" /> : <ArrowDownRight className="h-3.5 w-3.5 mr-1" />}
+                        <span>{trendObj.value}%</span>
+                        {trendObj.label && <span className="ml-1.5 opacity-60 font-medium border-l border-current pl-1.5">{trendObj.label}</span>}
+                    </div>
+                ) : (
+                    <div />
+                )}
+
+                {/* Sparkline Handling */}
+                {sparklineData && (
+                    <div className="h-10 w-24">
+                        <MiniSparkline data={sparklineData} color={hexColors[color]} />
                     </div>
                 )}
-                {sparkline && (
-                    <div className="h-10 w-24 opacity-50 contrast-125 grayscale hover:grayscale-0 transition-all">
+                {sparkline && !sparklineData && (
+                    <div className="h-10 w-24 opacity-60 contrast-125 grayscale group-hover:grayscale-0 transition-all duration-500">
                         {sparkline}
                     </div>
                 )}
+
             </div>
 
+            {/* Action Footer (Smart KPI) */}
+            {action && (
+                <div className="mt-4 pt-3 border-t border-white/5 z-20">
+                    {action}
+                </div>
+            )}
+
             {/* Background Decor */}
-            <div className="absolute top-0 right-0 p-4 opacity-[0.03] pointer-events-none">
-                <Activity size={120} />
+            <div className="absolute top-0 right-0 p-4 opacity-[0.02] group-hover:opacity-[0.05] transition-opacity duration-500 pointer-events-none">
+                <Activity size={140} />
             </div>
-        </GlassCard>
+        </Card>
     );
 };

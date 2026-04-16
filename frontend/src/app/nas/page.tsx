@@ -16,17 +16,19 @@
  */
 
 import React, { useEffect, useState, useCallback } from 'react';
-import { apiFetch } from '@/utils/api';
+import { apiFetch } from '@/lib/api-client';
 import type { Nas, NasCreate, NasUpdate } from '@/types';
 import { PageContainer, PageHeader } from '@/components/ui/PageContainer';
-import { GlassCard } from '@/components/ui/GlassCard';
+import { Card } from '@/components/ui/Card';
 import type { Column } from '@/components/ui/DataTable';
 import { DataTable } from '@/components/ui/DataTable';
 import { Modal } from '@/components/ui/Modal';
-import { GlassButton } from '@/components/ui/GlassButton';
-import { PremiumInput } from '@/components/ui/PremiumInput';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/Select";
+import { Checkbox } from "@/components/ui/Checkbox";
 import { StatusBadge } from '@/components/ui/StatusBadge';
-import { Server, Settings, Plus, Lock, Globe, Router } from 'lucide-react';
+import { Settings, Plus, Router } from 'lucide-react';
 import { useToast } from '@/context/ToastContext';
 
 // Enum-like options
@@ -140,13 +142,13 @@ export default function NasPage() {
                 title="NAS Inventory"
                 description="Manage Network Access Servers (Routers/Switches) for RADIUS Authentication."
                 actions={
-                    <GlassButton variant="primary" onClick={() => { setEditingNas(null); setFormData(initialForm); setIsModalOpen(true); }}>
+                    <Button variant="default" onClick={() => { setEditingNas(null); setFormData(initialForm); setIsModalOpen(true); }}>
                         <Plus className="w-4 h-4 mr-2" /> Register NAS
-                    </GlassButton>
+                    </Button>
                 }
             />
 
-            <GlassCard className="p-0 overflow-hidden">
+            <Card className="p-0 overflow-hidden">
                 <DataTable
                     title="Registered Devices"
                     data={nasList}
@@ -158,7 +160,7 @@ export default function NasPage() {
                     onEdit={openEdit}
                     onDelete={handleDelete}
                 />
-            </GlassCard>
+            </Card>
 
             <Modal
                 isOpen={isModalOpen}
@@ -168,33 +170,35 @@ export default function NasPage() {
             >
                 <form onSubmit={handleSubmit} className="space-y-6">
                     <div className="grid grid-cols-2 gap-4">
-                        <PremiumInput
-                            label="IP Address / Hostname"
-                            value={formData.nasname}
-                            onChange={(e) => setFormData({ ...formData, nasname: e.target.value })}
-                            icon={<Globe className="w-4 h-4" />}
-                            placeholder="192.168.88.1"
-                            required
-                        />
-                        <PremiumInput
-                            label="Short Identifier"
-                            value={formData.shortname || ''}
-                            onChange={(e) => setFormData({ ...formData, shortname: e.target.value })}
-                            icon={<Server className="w-4 h-4" />}
-                            placeholder="gw-main-01"
-                        />
+                        <div className="space-y-2">
+                            <label className="text-sm font-medium text-foreground">IP Address / Hostname</label>
+                            <Input
+                                value={formData.nasname}
+                                onChange={(e) => setFormData({ ...formData, nasname: e.target.value })}
+                                placeholder="192.168.88.1"
+                                required
+                            />
+                        </div>
+                        <div className="space-y-2">
+                            <label className="text-sm font-medium text-foreground">Short Identifier</label>
+                            <Input
+                                value={formData.shortname || ''}
+                                onChange={(e) => setFormData({ ...formData, shortname: e.target.value })}
+                                placeholder="gw-main-01"
+                            />
+                        </div>
                     </div>
 
                     <div className="grid grid-cols-2 gap-4">
                         <div className="space-y-2">
-                            <label className="text-sm font-medium text-foreground-muted ml-1">Device Vendor</label>
+                            <label className="text-sm font-medium text-muted-foreground ml-1">Device Vendor</label>
                             <div className="grid grid-cols-2 gap-2">
                                 {NAS_TYPES.map(t => (
                                     <button
                                         type="button"
                                         key={t.value}
                                         onClick={() => setFormData({ ...formData, type: t.value })}
-                                        className={`px-3 py-2 text-xs rounded-lg border transition-all ${formData.type === t.value ? 'bg-primary/20 border-primary text-primary' : 'bg-surface border-white/5 hover:bg-surface-highlight'}`}
+                                        className={`px-3 py-2 text-xs rounded-lg border transition-all ${formData.type === t.value ? 'bg-primary/20 border-primary text-primary' : 'bg-surface border-border hover:bg-surface-highlight'}`}
                                     >
                                         {t.label}
                                     </button>
@@ -202,64 +206,68 @@ export default function NasPage() {
                             </div>
                         </div>
 
-                        <PremiumInput
-                            label="RADIUS Secret"
-                            type="password"
-                            value={formData.secret || ''}
-                            onChange={(e) => setFormData({ ...formData, secret: e.target.value })}
-                            icon={<Lock className="w-4 h-4" />}
-                            placeholder={editingNas ? "Unchanged" : "Secret Key"}
-                            required={!editingNas}
-                        />
+                        <div className="space-y-2">
+                            <label className="text-sm font-medium text-foreground">RADIUS Secret</label>
+                            <Input
+                                type="password"
+                                value={formData.secret || ''}
+                                onChange={(e) => setFormData({ ...formData, secret: e.target.value })}
+                                placeholder={editingNas ? "Unchanged" : "Secret Key"}
+                                required={!editingNas}
+                            />
+                        </div>
                     </div>
 
                     {/* Advanced Params */}
-                    <div className="p-4 rounded-xl bg-surface/50 border border-white/5 space-y-4">
+                    <div className="p-4 rounded-xl bg-surface/50 border border-border space-y-4">
                         <h4 className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-primary">
                             <Settings className="w-3 h-3" /> Management &amp; SNMP
                         </h4>
 
                         <div className="grid grid-cols-3 gap-4">
-                            <PremiumInput
-                                label="SNMP Community"
-                                value={formData.community || ''}
-                                onChange={(e) => setFormData({ ...formData, community: e.target.value })}
-                                placeholder="public"
-                            />
-                            <PremiumInput
-                                label="SNMP Port"
-                                type="number"
-                                value={formData.snmp_port}
-                                onChange={(e) => setFormData({ ...formData, snmp_port: parseInt(e.target.value) })}
-                            />
-                            {/* Fake Select for Version - simplified */}
+                            <div className="space-y-2">
+                                <label className="text-sm font-medium text-foreground">SNMP Community</label>
+                                <Input
+                                    value={formData.community || ''}
+                                    onChange={(e) => setFormData({ ...formData, community: e.target.value })}
+                                    placeholder="public"
+                                />
+                            </div>
+                            <div className="space-y-2">
+                                <label className="text-sm font-medium text-foreground">SNMP Port</label>
+                                <Input
+                                    type="number"
+                                    value={formData.snmp_port}
+                                    onChange={(e) => setFormData({ ...formData, snmp_port: parseInt(e.target.value) })}
+                                />
+                            </div>
+                            {/* Unified Select for Version */}
                             <div className="space-y-1">
-                                <label className="text-xs font-medium text-foreground-muted">SNMP Ver</label>
-                                <select
-                                    className="w-full bg-black/20 border border-white/10 rounded-lg h-10 px-3 text-sm focus:border-primary outline-none"
-                                    value={formData.snmp_version}
-                                    onChange={(e) => setFormData({ ...formData, snmp_version: e.target.value })}
-                                >
-                                    {SNMP_VERSIONS.map(v => <option key={v.value} value={v.value}>{v.label}</option>)}
-                                </select>
+                                <label className="text-xs font-medium text-muted-foreground">SNMP Ver</label>
+                                <Select value={formData.snmp_version} onValueChange={(val) => setFormData({ ...formData, snmp_version: val })}>
+                                    <SelectTrigger>
+                                        <SelectValue placeholder="Version" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {SNMP_VERSIONS.map(v => <SelectItem key={v.value} value={v.value}>{v.label}</SelectItem>)}
+                                    </SelectContent>
+                                </Select>
                             </div>
                         </div>
 
                         <div className="flex items-center gap-3 pt-2">
-                            <input
-                                type="checkbox"
+                            <Checkbox
                                 id="monitor"
                                 checked={formData.is_monitored}
-                                onChange={(e) => setFormData({ ...formData, is_monitored: e.target.checked })}
-                                className="accent-primary w-4 h-4"
+                                onCheckedChange={(c) => setFormData({ ...formData, is_monitored: c as boolean })}
                             />
                             <label htmlFor="monitor" className="text-sm font-medium cursor-pointer select-none">Enable Availability Monitoring</label>
                         </div>
                     </div>
 
                     <div className="flex justify-end gap-3">
-                        <GlassButton type="button" variant="ghost" onClick={() => setIsModalOpen(false)}>Cancel</GlassButton>
-                        <GlassButton type="submit" variant="primary">Save Configuration</GlassButton>
+                        <Button type="button" variant="ghost" onClick={() => setIsModalOpen(false)}>Cancel</Button>
+                        <Button type="submit" variant="default">Save Configuration</Button>
                     </div>
                 </form>
             </Modal>

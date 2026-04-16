@@ -7,7 +7,6 @@ Responsibilities:
 - Cache results to minimize DNS latency
 """
 
-from __future__ import annotations
 
 import asyncio
 

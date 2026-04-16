@@ -18,20 +18,23 @@ async def admin_token_headers(async_client: AsyncClient, superuser) -> dict[str,
         "password": settings.FIRST_SUPERUSER_PASSWORD.get_secret_value(),
     }
     response = await async_client.post(
-        f"{settings.API_V1_STR}/login/access-token", json=login_data
+        f"{settings.API_V1_STR}/login/access-token",
+        json=login_data,
     )
     if response.status_code != 200:
         print(f"Login failed: {response.status_code} - {response.text}")  # noqa: T201
     assert response.status_code == 200
     tokens = response.json()
     return {
-        "Authorization": f"Bearer {(tokens.get('access_token') or tokens.get('data', {}).get('access_token'))}"
+        "Authorization": f"Bearer {(tokens.get('access_token') or tokens.get('data', {}).get('access_token'))}",
     }
 
 
 @pytest.mark.asyncio
 async def test_critical_user_journey(
-    async_client: AsyncClient, admin_token_headers, superuser
+    async_client: AsyncClient,
+    admin_token_headers,
+    superuser,
 ):
     """
     Critical path integration test covering:
@@ -44,7 +47,8 @@ async def test_critical_user_journey(
     # STEP 1: Verify Auth (/me endpoint)
     # =========================================================================
     response = await async_client.get(
-        f"{settings.API_V1_STR}/auth/me", headers=admin_token_headers
+        f"{settings.API_V1_STR}/auth/me",
+        headers=admin_token_headers,
     )
     assert response.status_code == 200, f"Auth failed: {response.text}"
     assert response.json()["user"]["username"] == superuser.username
@@ -64,7 +68,7 @@ async def test_critical_user_journey(
         json=nas_payload,
         headers=admin_token_headers,
     )
-    assert response.status_code == 200, f"NAS creation failed: {response.text}"
+    assert response.status_code == 201, f"NAS creation failed: {response.text}"
     nas_data = response.json()
     nas_id = nas_data["id"]
     assert nas_data["nasname"] == "192.168.88.1"
@@ -83,7 +87,7 @@ async def test_critical_user_journey(
         json=profile_payload,
         headers=admin_token_headers,
     )
-    assert response.status_code == 200, f"Profile creation failed: {response.text}"
+    assert response.status_code == 201, f"Profile creation failed: {response.text}"
     profile_id = response.json()["id"]
 
     # =========================================================================
@@ -102,7 +106,7 @@ async def test_critical_user_journey(
         json=plan_payload,
         headers=admin_token_headers,
     )
-    assert response.status_code == 200, f"Plan creation failed: {response.text}"
+    assert response.status_code == 201, f"Plan creation failed: {response.text}"
     plan_id = response.json()["id"]
 
     # =========================================================================
@@ -124,7 +128,8 @@ async def test_critical_user_journey(
     # STEP 6: Check Dashboard Stats
     # =========================================================================
     response = await async_client.get(
-        f"{settings.API_V1_STR}/dashboard/data/summary", headers=admin_token_headers
+        f"{settings.API_V1_STR}/dashboard/data/summary",
+        headers=admin_token_headers,
     )
     assert response.status_code == 200, f"Dashboard failed: {response.text}"
     stats = response.json()
@@ -136,5 +141,6 @@ async def test_critical_user_journey(
     # STEP 7: Clean up (DB rollback handles this, but good practice)
     # =========================================================================
     await async_client.delete(
-        f"{settings.API_V1_STR}/radius/nas/{nas_id}", headers=admin_token_headers
+        f"{settings.API_V1_STR}/radius/nas/{nas_id}",
+        headers=admin_token_headers,
     )

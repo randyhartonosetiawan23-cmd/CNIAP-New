@@ -6,15 +6,19 @@ Provides configuration management operations using Nornir framework.
 
 import difflib
 import hashlib
+from typing import TYPE_CHECKING
+
+from sqlmodel import select
+from structlog import get_logger
 
 from app.domains.config.models.config_models import (
     ConfigDiff,
     ConfigSnapshot,
     ConfigType,
 )
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlmodel import select
-from structlog import get_logger
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger("service.config")
 
@@ -68,7 +72,8 @@ class ConfigService:
 
             nas = await session.get(Nas, device_id)
             if not nas:
-                raise ValueError(f"Device ID {device_id} not found in NAS table")
+                msg = f"Device ID {device_id} not found in NAS table"
+                raise ValueError(msg)
 
             device_name = nas.nasname
 
@@ -83,12 +88,14 @@ class ConfigService:
                     device_name=device_name,
                     error=error_msg,
                 )
-                raise ValueError(f"Config pull failed: {error_msg}")
+                msg = f"Config pull failed: {error_msg}"
+                raise ValueError(msg)
 
             config_content = result.get("config", "")
 
             if not config_content:
-                raise ValueError("Empty configuration received from device")
+                msg = "Empty configuration received from device"
+                raise ValueError(msg)
 
             # Create snapshot with the pulled config
             snapshot = await self.create_snapshot(
@@ -165,7 +172,10 @@ class ConfigService:
         return snapshot
 
     async def dry_run(
-        self, session: AsyncSession, device_id: int, target_config: str
+        self,
+        session: AsyncSession,
+        device_id: int,
+        target_config: str,
     ) -> ConfigDiff:
         """
         Compare target config with latest running config.
@@ -189,7 +199,7 @@ class ConfigService:
                 fromfile="Current",
                 tofile="Target",
                 lineterm="",
-            )
+            ),
         )
 
         added = sum(
@@ -200,7 +210,9 @@ class ConfigService:
         )
 
         return ConfigDiff(
-            lines_added=added, lines_removed=removed, diff_text="\n".join(diff)
+            lines_added=added,
+            lines_removed=removed,
+            diff_text="\n".join(diff),
         )
 
 

@@ -1,6 +1,6 @@
 // ╔══════════════════════════════════════════════════════════════════════════════╗
 // ║  CNIAP - Campus Network Intelligence & Automation Platform                   ║
-// ║  (c) 2025 Campus NMS Team                                                    ║
+// ║  (c) 2026 CNIAP Enterprise Team                                                    ║
 // ║  Secure SDLC • Zero Trust Architecture • Go Engine                           ║
 // ╚══════════════════════════════════════════════════════════════════════════════╝
 
@@ -33,7 +33,6 @@ type Client struct {
 	config *ClientConfig
 }
 
-
 // ClientConfig holds SNMP client configuration
 type ClientConfig struct {
 	Community string
@@ -41,6 +40,7 @@ type ClientConfig struct {
 	Timeout   time.Duration
 	Retries   int
 	MaxOids   int // Max OIDs per request (default 60)
+	Port      uint16
 
 	// SNMPv3 Security
 	ContextName  string
@@ -65,6 +65,7 @@ func NewClient(cfg *ClientConfig) *Client {
 	return &Client{config: cfg}
 }
 
+// DefaultCommunity = "cniap_dev_2026"
 // DefaultClient creates a client with default SNMPv2c settings
 func DefaultClient(community string) *Client {
 	return NewClient(&ClientConfig{
@@ -83,7 +84,7 @@ func (c *Client) Get(target string, oids []string) ([]Result, error) {
 	if err := snmp.Connect(); err != nil {
 		return nil, fmt.Errorf("connect to %s: %w", target, err)
 	}
-	defer snmp.Conn.Close()
+	defer func() { _ = snmp.Conn.Close() }()
 
 	result, err := snmp.Get(oids)
 	if err != nil {
@@ -100,7 +101,7 @@ func (c *Client) Walk(target string, rootOid string) ([]Result, error) {
 	if err := snmp.Connect(); err != nil {
 		return nil, fmt.Errorf("connect to %s: %w", target, err)
 	}
-	defer snmp.Conn.Close()
+	defer func() { _ = snmp.Conn.Close() }()
 
 	var results []Result
 	// [OPTIMIZATION] Use BulkWalk for performance (Network IO Reduction)
@@ -154,9 +155,14 @@ func (c *Client) GetBulk(targets []string, oids []string) map[string][]Result {
 
 // newConnection creates a new gosnmp connection for target
 func (c *Client) newConnection(target string) *gosnmp.GoSNMP {
+	port := c.config.Port
+	if port == 0 {
+		port = 161
+	}
+
 	gs := &gosnmp.GoSNMP{
 		Target:    target,
-		Port:      161,
+		Port:      port,
 		Community: c.config.Community,
 		Version:   c.config.Version,
 		Timeout:   c.config.Timeout,
@@ -212,7 +218,7 @@ func (c *Client) parseResponse(target string, packet *gosnmp.SnmpPacket) []Resul
 }
 
 // pduValue extracts the value from a PDU
-func (c *Client) pduValue(pdu gosnmp.SnmpPDU) interface{} {
+func (c *Client) pduValue(pdu gosnmp.SnmpPDU) any {
 	switch pdu.Type {
 	case gosnmp.OctetString:
 		return string(pdu.Value.([]byte))
@@ -231,9 +237,9 @@ func (c *Client) pduValue(pdu gosnmp.SnmpPDU) interface{} {
 
 // Result represents a single SNMP result
 type Result struct {
-	Target string      `json:"target"`
-	OID    string      `json:"oid"`
-	Value  interface{} `json:"value"`
-	Type   string      `json:"type"`
-	Error  string      `json:"error,omitempty"`
+	Target string `json:"target"`
+	OID    string `json:"oid"`
+	Value  any    `json:"value"`
+	Type   string `json:"type"`
+	Error  string `json:"error,omitempty"`
 }

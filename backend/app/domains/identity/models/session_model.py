@@ -1,11 +1,11 @@
 """
-Session Management Models - Campus NMS vNext
+Session Management Models - CNIAP Enterprise v2.3.0
 Standard: OWASP ASVS V3 (Session Management)
 Feature: Server-side session tracking with JWT validation
 """
 
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Optional
 
 from sqlalchemy import Column, DateTime, Index, text
 from sqlmodel import Field, Relationship, SQLModel
@@ -64,10 +64,14 @@ class AdminSession(SQLModel, table=True):
 
     # Session context
     ip_address: str = Field(
-        max_length=45, nullable=False, description="Client IP at session creation"
+        max_length=45,
+        nullable=False,
+        description="Client IP at session creation",
     )
     user_agent: str | None = Field(
-        default=None, max_length=512, description="Browser User-Agent string"
+        default=None,
+        max_length=512,
+        description="Browser User-Agent string",
     )
 
     # [ZERO TRUST] Device fingerprinting for trusted device tracking
@@ -83,12 +87,15 @@ class AdminSession(SQLModel, table=True):
         description="User-friendly device name (e.g., 'Chrome on MacBook Pro')",
     )
     is_trusted_device: bool = Field(
-        default=False, description="True if user marked this device as trusted"
+        default=False,
+        description="True if user marked this device as trusted",
     )
 
     # Geolocation (optional, via IP lookup at session creation)
     geo_country: str | None = Field(
-        default=None, max_length=2, description="ISO country code"
+        default=None,
+        max_length=2,
+        description="ISO country code",
     )
     geo_city: str | None = Field(default=None, max_length=128)
     geo_lat: float | None = Field(default=None)
@@ -98,7 +105,9 @@ class AdminSession(SQLModel, table=True):
     created_at: datetime = Field(
         default_factory=utcnow,
         sa_column=Column(
-            DateTime(timezone=True), server_default=text("now()"), nullable=False
+            DateTime(timezone=True),
+            server_default=text("now()"),
+            nullable=False,
         ),
         description="Session start time",
     )
@@ -109,14 +118,18 @@ class AdminSession(SQLModel, table=True):
     last_activity_at: datetime = Field(
         default_factory=utcnow,
         sa_column=Column(
-            DateTime(timezone=True), server_default=text("now()"), nullable=False
+            DateTime(timezone=True),
+            server_default=text("now()"),
+            nullable=False,
         ),
         description="Last API request timestamp (for idle timeout)",
     )
 
     # Session status
     is_active: bool = Field(
-        default=True, index=True, description="False = session revoked/logged out"
+        default=True,
+        index=True,
+        description="False = session revoked/logged out",
     )
     revoked_at: datetime | None = Field(
         default=None,
@@ -131,15 +144,19 @@ class AdminSession(SQLModel, table=True):
 
     # [MFA] Multi-factor authentication tracking
     mfa_verified: bool = Field(
-        default=False, description="True if MFA challenge passed during this session"
+        default=False,
+        description="True if MFA challenge passed during this session",
     )
     mfa_verified_at: datetime | None = Field(
-        default=None, sa_column=Column(DateTime(timezone=True), nullable=True)
+        default=None,
+        sa_column=Column(DateTime(timezone=True), nullable=True),
     )
 
     # Relationship
-    user: "AdminUser" = Relationship(
-        back_populates="sessions", sa_relationship_kwargs={"lazy": "selectin"}
+    # [FIX] Quoted forward reference required — AdminUser imported under TYPE_CHECKING only
+    user: Optional["AdminUser"] = Relationship(  # noqa: UP037 UP045
+        back_populates="sessions",
+        sa_relationship_kwargs={"lazy": "selectin"},
     )
 
     def is_expired(self) -> bool:

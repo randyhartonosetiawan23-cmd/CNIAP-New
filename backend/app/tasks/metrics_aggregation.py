@@ -73,19 +73,26 @@ async def aggregate_weekly_metrics() -> dict:
         # Get start of last week (Monday)
         days_since_monday = now.weekday()
         last_monday = now.replace(
-            hour=0, minute=0, second=0, microsecond=0
+            hour=0,
+            minute=0,
+            second=0,
+            microsecond=0,
         ) - timedelta(days=days_since_monday + 7)
 
         async with session_scope() as session:
             # Get all devices with data
             device_ids = await metrics_aggregation_service._get_devices_with_data(
-                session, last_monday
+                session,
+                last_monday,
             )
 
             count = 0
             for device_id in device_ids:
                 result = await metrics_aggregation_service.aggregate_period(
-                    session, device_id, PeriodType.WEEK, last_monday
+                    session,
+                    device_id,
+                    PeriodType.WEEK,
+                    last_monday,
                 )
                 if result:
                     count += 1
@@ -114,19 +121,27 @@ async def aggregate_monthly_metrics() -> dict:
         now = datetime.now(UTC)
         # Get start of last month
         first_of_this_month = now.replace(
-            day=1, hour=0, minute=0, second=0, microsecond=0
+            day=1,
+            hour=0,
+            minute=0,
+            second=0,
+            microsecond=0,
         )
         last_month_start = (first_of_this_month - timedelta(days=1)).replace(day=1)
 
         async with session_scope() as session:
             device_ids = await metrics_aggregation_service._get_devices_with_data(
-                session, last_month_start
+                session,
+                last_month_start,
             )
 
             count = 0
             for device_id in device_ids:
                 result = await metrics_aggregation_service.aggregate_period(
-                    session, device_id, PeriodType.MONTH, last_month_start
+                    session,
+                    device_id,
+                    PeriodType.MONTH,
+                    last_month_start,
                 )
                 if result:
                     count += 1

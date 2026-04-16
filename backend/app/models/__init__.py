@@ -7,6 +7,7 @@
 
 # Academic Domain
 from app.domains.academic.models import academic, graduate_model, organization, profile
+from app.domains.academic.models.calendar_event import AcademicCalendarEvent
 
 # Analytics Domain (26+ tables)
 from app.domains.ai.models.ai_core_models import AnomalyEvent
@@ -18,6 +19,11 @@ from app.domains.analytics.models import (
 
 # Automation & Config
 from app.domains.automation.models import automation_model, escalation_model
+from app.domains.automation.models.config_snapshot import (
+    ConfigSnapshot,
+    RollbackHistory,
+)
+from app.domains.automation.models.ztp_model import ZtpProfile
 
 # Billing Domain
 from app.domains.billing.models import billing, payment
@@ -45,12 +51,17 @@ from app.domains.observability.models import audit_model, monitoring_model
 # Policy Domain
 from app.domains.policy.models import policy as policy_model
 from app.domains.policy.models import time as time_policy_model
+from app.domains.policy.models.policy_group import PolicyGroup, PolicyGroupMembership
 
 # Radius Domain
 from app.domains.radius import models as radius_models
 
 # Security Domain
 from app.domains.security.models import consent_model
+
+# System Domain
+from app.domains.system.models.feature_flag import FeatureFlag
+from app.domains.system.models.system_setting import SystemSetting
 
 # Topology Domain
 from app.domains.topology.models import (
@@ -59,10 +70,31 @@ from app.domains.topology.models import (
     location_model,
     topology,
 )
+from app.domains.topology.models.group_model import DeviceGroup
+
+# Traffic Domain
+from app.domains.traffic.models.dns_logs import DNSQueryLog, DNSTopDomainsHourly
+from app.domains.traffic.models.flow_logs import NetFlowLog
+
+# [NOTE] ConfigSnapshot and RollbackHistory use SQLAlchemy Base (not SQLModel).
+# They are registered via app.core.models.base.Base.metadata which is also
+# included in alembic/env.py target_metadata for autogenerate detection.
 
 # [LINTING] F401: Mark all imports as intentional re-exports for Alembic
 __all__ = [
+    "AcademicCalendarEvent",
     "AnomalyEvent",
+    "ConfigSnapshot",
+    "DNSQueryLog",
+    "DNSTopDomainsHourly",
+    "DeviceGroup",
+    "FeatureFlag",
+    "NetFlowLog",
+    "PolicyGroup",
+    "PolicyGroupMembership",
+    "RollbackHistory",
+    "SystemSetting",
+    "ZtpProfile",
     "academic",
     "analytics_meta_model",
     "audit_model",

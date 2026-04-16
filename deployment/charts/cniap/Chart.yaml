@@ -2,8 +2,8 @@ apiVersion: v2
 name: cniap-enterprise
 description: A Helm chart for deploying the Campus Network Intelligence & Automation Platform
 type: application
-version: 1.0.0
-appVersion: "2.2.0"
+version: 2.3.0
+appVersion: "2.3.0"
 keywords:
   - cniap
   - network-automation

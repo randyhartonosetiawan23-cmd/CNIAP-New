@@ -12,6 +12,7 @@ package zabbix
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -32,6 +33,9 @@ type Config struct {
 	Username string
 	Password string
 	Timeout  time.Duration
+	// HostName is the Zabbix host name used when pushing metrics for this engine.
+	// Defaults to "GoAutomationEngine" if empty.
+	HostName string
 }
 
 // NewClient creates a new Zabbix API client
@@ -77,8 +81,8 @@ func (c *Client) authenticate(username, password string) (string, error) {
 }
 
 // call makes a JSON-RPC call to Zabbix API
-func (c *Client) call(method string, params interface{}) (interface{}, error) {
-	reqBody := map[string]interface{}{
+func (c *Client) call(method string, params any) (any, error) {
+	reqBody := map[string]any{
 		"jsonrpc": "2.0",
 		"method":  method,
 		"params":  params,
@@ -87,6 +91,8 @@ func (c *Client) call(method string, params interface{}) (interface{}, error) {
 
 	if c.authToken != "" {
 		// reqBody["auth"] = c.authToken // Deprecated in Zabbix 7.0 for API requests
+		// Keeping structure for future auth logic if needed
+		_ = c.authToken
 	}
 
 	body, err := json.Marshal(reqBody)
@@ -108,7 +114,7 @@ func (c *Client) call(method string, params interface{}) (interface{}, error) {
 	if err != nil {
 		return nil, fmt.Errorf("http request: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	respBody, err := io.ReadAll(resp.Body)
 	if err != nil {
@@ -116,7 +122,7 @@ func (c *Client) call(method string, params interface{}) (interface{}, error) {
 	}
 
 	var result struct {
-		Result interface{} `json:"result"`
+		Result any `json:"result"`
 		Error  *struct {
 			Code    int    `json:"code"`
 			Message string `json:"message"`
@@ -171,7 +177,7 @@ type Interface struct {
 
 // CreateHost creates a new host in Zabbix
 func (c *Client) CreateHost(host *Host) (string, error) {
-	params := map[string]interface{}{
+	params := map[string]any{
 		"host":   host.Host,
 		"name":   host.Name,
 		"groups": host.Groups,
@@ -191,12 +197,12 @@ func (c *Client) CreateHost(host *Host) (string, error) {
 	}
 
 	// Parse hostid from response
-	resultMap, ok := result.(map[string]interface{})
+	resultMap, ok := result.(map[string]any)
 	if !ok {
 		return "", fmt.Errorf("unexpected create response")
 	}
 
-	hostids, ok := resultMap["hostids"].([]interface{})
+	hostids, ok := resultMap["hostids"].([]any)
 	if !ok || len(hostids) == 0 {
 		return "", fmt.Errorf("no hostid in response")
 	}
@@ -205,8 +211,8 @@ func (c *Client) CreateHost(host *Host) (string, error) {
 }
 
 // GetHosts retrieves hosts matching filter
-func (c *Client) GetHosts(filter map[string]interface{}) ([]Host, error) {
-	params := map[string]interface{}{
+func (c *Client) GetHosts(filter map[string]any) ([]Host, error) {
+	params := map[string]any{
 		"output":           "extend",
 		"selectGroups":     "extend",
 		"selectInterfaces": "extend",
@@ -222,7 +228,7 @@ func (c *Client) GetHosts(filter map[string]interface{}) ([]Host, error) {
 	}
 
 	// Parse hosts from response
-	hostsRaw, ok := result.([]interface{})
+	hostsRaw, ok := result.([]any)
 	if !ok {
 		return nil, nil
 	}
@@ -231,7 +237,7 @@ func (c *Client) GetHosts(filter map[string]interface{}) ([]Host, error) {
 	for _, h := range hostsRaw {
 		hostData, _ := json.Marshal(h)
 		var host Host
-		json.Unmarshal(hostData, &host)
+		_ = json.Unmarshal(hostData, &host)
 		hosts = append(hosts, host)
 	}
 
@@ -240,14 +246,14 @@ func (c *Client) GetHosts(filter map[string]interface{}) ([]Host, error) {
 
 // GetHostGroups retrieves all host groups
 func (c *Client) GetHostGroups() ([]Group, error) {
-	result, err := c.call("hostgroup.get", map[string]interface{}{
+	result, err := c.call("hostgroup.get", map[string]any{
 		"output": "extend",
 	})
 	if err != nil {
 		return nil, err
 	}
 
-	groupsRaw, ok := result.([]interface{})
+	groupsRaw, ok := result.([]any)
 	if !ok {
 		return nil, nil
 	}
@@ -256,7 +262,7 @@ func (c *Client) GetHostGroups() ([]Group, error) {
 	for _, g := range groupsRaw {
 		groupData, _ := json.Marshal(g)
 		var group Group
-		json.Unmarshal(groupData, &group)
+		_ = json.Unmarshal(groupData, &group)
 		groups = append(groups, group)
 	}
 
@@ -265,19 +271,19 @@ func (c *Client) GetHostGroups() ([]Group, error) {
 
 // CreateHostGroup creates a new host group
 func (c *Client) CreateHostGroup(name string) (string, error) {
-	result, err := c.call("hostgroup.create", map[string]interface{}{
+	result, err := c.call("hostgroup.create", map[string]any{
 		"name": name,
 	})
 	if err != nil {
 		return "", err
 	}
 
-	resultMap, ok := result.(map[string]interface{})
+	resultMap, ok := result.(map[string]any)
 	if !ok {
 		return "", fmt.Errorf("unexpected create response")
 	}
 
-	groupids, ok := resultMap["groupids"].([]interface{})
+	groupids, ok := resultMap["groupids"].([]any)
 	if !ok || len(groupids) == 0 {
 		return "", fmt.Errorf("no groupid in response")
 	}
@@ -286,7 +292,7 @@ func (c *Client) CreateHostGroup(name string) (string, error) {
 }
 
 // UpdateHost updates an existing host
-func (c *Client) UpdateHost(hostID string, updates map[string]interface{}) error {
+func (c *Client) UpdateHost(hostID string, updates map[string]any) error {
 	params := updates
 	params["hostid"] = hostID
 
@@ -302,12 +308,24 @@ func (c *Client) DeleteHost(hostID string) error {
 
 // DisableHost disables a host (status=1)
 func (c *Client) DisableHost(hostID string) error {
-	return c.UpdateHost(hostID, map[string]interface{}{
+	return c.UpdateHost(hostID, map[string]any{
 		"status": 1, // 0=monitored, 1=unmonitored
 	})
 }
 
+// PushHistory sends multiple item values to Zabbix using history.push (Zabbix 7.0+)
+func (c *Client) PushHistory(ctx context.Context, data []HistoryValue) (any, error) {
+	return c.call("history.push", data)
+}
+
+// HistoryValue represents a single value to push to Zabbix
+type HistoryValue struct {
+	Host  string `json:"host"`
+	Key   string `json:"key"`
+	Value any    `json:"value"`
+}
+
 // GetProblems retrieves active problems
-func (c *Client) GetProblems(params map[string]interface{}) (interface{}, error) {
+func (c *Client) GetProblems(params map[string]any) (any, error) {
 	return c.call("problem.get", params)
 }

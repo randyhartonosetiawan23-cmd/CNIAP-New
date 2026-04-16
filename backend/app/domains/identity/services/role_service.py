@@ -1,15 +1,16 @@
-from __future__ import annotations
 
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
 from structlog import get_logger
 
 from app.domains.identity.models.role_model import Role
 from app.domains.identity.schemas.role_schema import RoleCreate, RoleUpdate
 from app.services.base import CRUDBase
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger("service.role")
 
@@ -52,10 +53,12 @@ class RoleService(CRUDBase[Role, RoleCreate, RoleUpdate]):
             return
 
         if role.is_system:
-            raise ValueError("System roles cannot be deleted.")
+            msg = "System roles cannot be deleted."
+            raise ValueError(msg)
 
         if role.users:
-            raise ValueError("Role is assigned to users and cannot be deleted.")
+            msg = "Role is assigned to users and cannot be deleted."
+            raise ValueError(msg)
 
         try:
             await session.delete(role)
@@ -64,7 +67,8 @@ class RoleService(CRUDBase[Role, RoleCreate, RoleUpdate]):
         except SQLAlchemyError as e:
             await session.rollback()
             logger.exception("role.delete.db_error", error=str(e))
-            raise RuntimeError("Failed to delete role from database.") from e
+            msg = "Failed to delete role from database."
+            raise RuntimeError(msg) from e
 
 
 role_service = RoleService(Role)

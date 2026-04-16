@@ -1,12 +1,13 @@
 /**
- * Analytics API Service - Campus NMS Frontend
+ * Analytics API Service - CNIAP Enterprise Frontend
  *
  * Connects to:
  * - Backend /api/v1/analytics/* endpoints (FastAPI)
  * - Hierarchy Drill-Down APIs
  */
 
-import { apiFetch } from "@/utils/api";
+import { apiFetch } from "@/lib/api-client";
+import { formatBytes, formatBandwidth, formatDuration } from "@/utils/format";
 
 // ============================================================================
 // Types
@@ -65,6 +66,29 @@ export interface BandwidthByUser {
     input_bytes: number;
     output_bytes: number;
     total_bytes: number;
+}
+
+export interface ExecutiveSummary {
+    generated_at: string;
+    health_score: number;
+    health_grade: string;
+    infrastructure: {
+        total_hosts: number;
+        online_hosts: number;
+        offline_hosts: number;
+        managed_sites: number;
+        managed_devices: number;
+    };
+    security: {
+        critical_alerts: number;
+        compliance_score: number;
+        active_threats: number;
+    };
+    traffic: {
+        avg_throughput: string;
+        peak_throughput: string;
+        trend: 'up' | 'down' | 'stable';
+    };
 }
 
 // ============================================================================
@@ -140,40 +164,17 @@ export const analyticsApi = {
         return apiFetch<BandwidthByUser[]>(`/analytics/aggregation/bandwidth-by-user?${queryParams.toString()}`);
     },
 
-    // === Utility Functions ===
-
     /**
-     * Format bytes to human readable
+     * Get Executive Summary for Dashboard
      */
-    formatBytes: (bytes: number): string => {
-        if (bytes === 0) return '0 B';
-        const k = 1024;
-        const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
-        const i = Math.floor(Math.log(bytes) / Math.log(k));
-        return `${parseFloat((bytes / Math.pow(k, i)).toFixed(2))} ${sizes[i]}`;
+    getExecutiveSummary: async (): Promise<ExecutiveSummary> => {
+        return apiFetch<ExecutiveSummary>('/analytics/executive/summary');
     },
 
-    /**
-     * Format bandwidth (bytes/sec) to human readable
-     */
-    formatBandwidth: (bytesPerSec: number): string => {
-        if (bytesPerSec === 0) return '0 bps';
-        const k = 1024;
-        const sizes = ['bps', 'Kbps', 'Mbps', 'Gbps'];
-        const i = Math.floor(Math.log(bytesPerSec * 8) / Math.log(k));
-        return `${parseFloat(((bytesPerSec * 8) / Math.pow(k, i)).toFixed(2))} ${sizes[i]}`;
-    },
-
-    /**
-     * Format session duration
-     */
-    formatDuration: (seconds: number): string => {
-        if (seconds < 60) return `${seconds}s`;
-        if (seconds < 3600) return `${Math.floor(seconds / 60)}m`;
-        const hours = Math.floor(seconds / 3600);
-        const mins = Math.floor((seconds % 3600) / 60);
-        return `${hours}h ${mins}m`;
-    },
+    // === Utility Export (for backward compatibility if needed) ===
+    formatBytes,
+    formatBandwidth,
+    formatDuration,
 };
 
 export default analyticsApi;

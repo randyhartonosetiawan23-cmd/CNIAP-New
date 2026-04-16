@@ -1,5 +1,5 @@
 """
-JWT Security Enhancements - Campus NMS
+JWT Security Enhancements - CNIAP Enterprise
 
 [OWASP ASVS V3.5] Token-based Authentication
 [NIST SP 800-63B] Digital Identity Guidelines
@@ -16,12 +16,14 @@ from __future__ import annotations
 import hashlib
 import secrets
 from datetime import UTC, datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from sqlalchemy.ext.asyncio import AsyncSession
 from structlog import get_logger
 
 from app.core.config import settings
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger("security.jwt_enhanced")
 
@@ -90,7 +92,7 @@ class TokenRotationService:
     - Grace period for concurrent requests
     """
 
-    def __init__(self, redis_client: Any = None):
+    def __init__(self, redis_client: Any = None) -> None:
         self._redis = redis_client
         self.rotation_grace_period = 60  # seconds
 
@@ -132,7 +134,9 @@ class TokenRotationService:
             return False
 
         # Record usage with expiry (grace period + refresh token lifetime)
-        ttl = settings.REFRESH_TOKEN_EXPIRE_MINUTES * 60 + self.rotation_grace_period
+        # Convert days to seconds: days * 24 * 60 * 60
+        refresh_lifetime = settings.REFRESH_TOKEN_EXPIRE_DAYS * 86400
+        ttl = refresh_lifetime + self.rotation_grace_period
         await self._redis.setex(key, ttl, datetime.now(UTC).isoformat())
 
         return True
@@ -154,7 +158,7 @@ class TokenRotationService:
         key = f"user_revoked:{user_id}"
         await self._redis.setex(
             key,
-            settings.REFRESH_TOKEN_EXPIRE_DAYS * 24 * 60 * 60,
+            settings.REFRESH_TOKEN_EXPIRE_DAYS * 86400,
             datetime.now(UTC).isoformat(),
         )
 
@@ -209,9 +213,22 @@ class SecureSessionBinding:
         user_agent: str,
         ip_address: str,
     ) -> str:
-        """Create secure session hash."""
-        data = f"{session_id}|{user_agent}|{ip_address}"
-        return hashlib.sha256(data.encode()).hexdigest()
+        """
+        Create secure session hash.
+
+        Strategy: Split Hash
+        Part 1: hash(session_id + user_agent) -> 32 chars
+        Part 2: hash(ip_address) -> 32 chars
+        Total: 64 chars
+        """
+        # Part 1: UA Binding (Strong)
+        ua_data = f"{session_id}|{user_agent}"
+        ua_hash = hashlib.sha256(ua_data.encode()).hexdigest()[:32]
+
+        # Part 2: IP Binding (Variable)
+        ip_hash = hashlib.sha256(ip_address.encode()).hexdigest()[:32]
+
+        return f"{ua_hash}{ip_hash}"
 
     @staticmethod
     def validate_session_context(
@@ -225,7 +242,7 @@ class SecureSessionBinding:
         Validate session context hasn't changed.
 
         Args:
-            stored_hash: Original session hash
+            stored_hash: Original session hash (64 chars)
             session_id: Session ID
             user_agent: Current user agent
             ip_address: Current IP (ignored if strict_ip=False)
@@ -234,16 +251,24 @@ class SecureSessionBinding:
         Returns:
             True if context is valid
         """
+        if len(stored_hash) != 64:
+            return False
+
+        # Verify Part 1: UA
+        current_ua_data = f"{session_id}|{user_agent}"
+        current_ua_hash = hashlib.sha256(current_ua_data.encode()).hexdigest()[:32]
+        stored_ua_part = stored_hash[:32]
+
+        if not secrets.compare_digest(stored_ua_part, current_ua_hash):
+            return False
+
         if strict_ip:
-            current_hash = SecureSessionBinding.create_session_hash(
-                session_id, user_agent, ip_address
-            )
-            return secrets.compare_digest(stored_hash, current_hash)
-        else:
-            # Only check user agent for mobile/dynamic IP users
-            ua_hash = hashlib.sha256(f"{session_id}|{user_agent}".encode()).hexdigest()
-            stored_ua_part = stored_hash[:32]
-            return secrets.compare_digest(stored_ua_part, ua_hash[:32])
+            # Verify Part 2: IP
+            current_ip_hash = hashlib.sha256(ip_address.encode()).hexdigest()[:32]
+            stored_ip_part = stored_hash[32:]
+            return secrets.compare_digest(stored_ip_part, current_ip_hash)
+
+        return True
 
 
 # ==============================================================================

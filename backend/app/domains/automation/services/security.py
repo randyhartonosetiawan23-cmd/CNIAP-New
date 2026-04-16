@@ -14,7 +14,6 @@ Standards:
 - CNIAP Zero Trust Architecture
 """
 
-from __future__ import annotations
 
 import re
 from datetime import UTC, datetime
@@ -203,14 +202,12 @@ def sanitize_output(output: str, max_length: int = 10000) -> str:
         output = output[:max_length] + "\n... [TRUNCATED]"
 
     # Mask potential passwords (pattern: keyword followed by space and value)
-    output = re.sub(
+    return re.sub(
         r"(password|secret|key|token|credential)\s+\S+",
         r"\1 ********",
         output,
         flags=re.IGNORECASE,
     )
-
-    return output
 
 
 # ==============================================================================
@@ -236,7 +233,8 @@ class AuditEvent(BaseModel):
     def validate_action(cls, v: str) -> str:
         allowed = {"backup", "backup_batch", "command", "push", "view_config"}
         if v not in allowed:
-            raise ValueError(f"Invalid action: {v}")
+            msg = f"Invalid action: {v}"
+            raise ValueError(msg)
         return v
 
 

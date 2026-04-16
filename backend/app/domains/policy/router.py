@@ -1,6 +1,6 @@
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
 from sqlalchemy import func
 from sqlmodel import select
@@ -64,6 +64,14 @@ async def get_policy_stats(session: deps.SessionDep) -> dict[str, Any]:
     active_exec = await session.execute(active_query)
     active_rules = active_exec.scalar() or 0
 
+    # A/B Tests Running
+    ab_query = select(func.count(PolicyRule.id)).where(
+        PolicyRule.is_active,
+        PolicyRule.ab_test_enabled,
+    )
+    ab_exec = await session.execute(ab_query)
+    ab_tests = ab_exec.scalar() or 0
+
     # Total Hits
     hits_query = select(func.sum(PolicyRule.hit_count))
     hits_exec = await session.execute(hits_query)
@@ -71,7 +79,7 @@ async def get_policy_stats(session: deps.SessionDep) -> dict[str, Any]:
 
     # Scopes Count
     scopes_query = select(PolicyRule.scope, func.count(PolicyRule.id)).group_by(
-        PolicyRule.scope
+        PolicyRule.scope,
     )
     scopes_exec = await session.execute(scopes_query)
     scopes_data = scopes_exec.all()
@@ -80,7 +88,7 @@ async def get_policy_stats(session: deps.SessionDep) -> dict[str, Any]:
         "total_rules": total_rules,
         "active_rules": active_rules,
         "total_hits": total_hits,
-        "ab_tests_running": 0,  # Placeholder for now
+        "ab_tests_running": ab_tests,
         "scopes_distribution": dict(scopes_data),
     }
 
@@ -100,13 +108,13 @@ async def read_policy_objects(
     limit: int = 100,
 ) -> list[PolicyObjectRead]:
     """List reusable policy objects (domain lists, ip lists)."""
-    objs = await policy_object_service.get_multi(session, skip=skip, limit=limit)
-    return objs
+    return await policy_object_service.get_multi(session, skip=skip, limit=limit)
 
 
 @router.post(
     "/objects",
     dependencies=[Depends(deps.PermissionChecker(Permission.POLICY_WRITE))],
+    status_code=status.HTTP_201_CREATED,
 )
 async def create_policy_object(
     *,
@@ -114,8 +122,7 @@ async def create_policy_object(
     obj_in: PolicyObjectCreate,
 ) -> PolicyObjectRead:
     """Create a new policy object."""
-    obj = await policy_object_service.create(session, obj_in=obj_in)
-    return obj
+    return await policy_object_service.create(session, obj_in=obj_in)
 
 
 @router.patch(
@@ -132,8 +139,7 @@ async def update_policy_object(
     obj = await policy_object_service.get(session, id=obj_id)
     if not obj:
         raise HTTPException(status_code=404, detail="Policy Object not found")
-    updated = await policy_object_service.update(session, db_obj=obj, obj_in=obj_in)
-    return updated
+    return await policy_object_service.update(session, db_obj=obj, obj_in=obj_in)
 
 
 @router.delete(
@@ -149,8 +155,7 @@ async def delete_policy_object(
     obj = await policy_object_service.get(session, id=obj_id)
     if not obj:
         raise HTTPException(status_code=404, detail="Policy Object not found")
-    deleted = await policy_object_service.remove(session, id=obj_id)
-    return deleted
+    return await policy_object_service.remove(session, id=obj_id)
 
 
 # ==============================================================================
@@ -193,6 +198,7 @@ async def read_policy_rules(
 @router.post(
     "/rules",
     dependencies=[Depends(deps.PermissionChecker(Permission.POLICY_WRITE))],
+    status_code=status.HTTP_201_CREATED,
 )
 async def create_policy_rule(
     *,
@@ -201,7 +207,9 @@ async def create_policy_rule(
     current_user: deps.CurrentUserDep,
 ) -> PolicyRulePublic:
     rule = await policy_service.create(
-        session, obj_in=rule_in, created_by=current_user.username
+        session,
+        obj_in=rule_in,
+        created_by=current_user.username,
     )
     return PolicyRulePublic.model_validate(rule)
 
@@ -235,7 +243,10 @@ async def update_policy_rule(
     if not rule:
         raise HTTPException(status_code=404, detail="Policy Rule not found")
     updated = await policy_service.update(
-        session, db_obj=rule, obj_in=rule_in, updated_by=current_user.username
+        session,
+        db_obj=rule,
+        obj_in=rule_in,
+        updated_by=current_user.username,
     )
     return PolicyRulePublic.model_validate(updated)
 
@@ -370,15 +381,13 @@ async def deploy_policy_to_devices(
     if not policy.is_active:
         raise HTTPException(status_code=400, detail="Policy is not active")
 
-    result = await policy_automation_bridge.deploy_policy_bulk(
+    return await policy_automation_bridge.deploy_policy_bulk(
         session=session,
         policy=policy,
         device_ids=request.device_ids,
         vendor_filter=request.vendor_filter,
         dry_run=request.dry_run,
     )
-
-    return result
 
 
 @router.post(

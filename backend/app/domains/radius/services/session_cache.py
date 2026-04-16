@@ -1,5 +1,5 @@
 """
-RADIUS Session Cache Service - Campus NMS vNext
+RADIUS Session Cache Service - CNIAP Enterprise v2.3.0
 ===============================================
 
 [PERF] Redis-backed cache for RADIUS active sessions using Cache-Aside pattern.
@@ -21,7 +21,6 @@ OWASP Considerations:
 - Graceful degradation when Redis unavailable
 """
 
-from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 

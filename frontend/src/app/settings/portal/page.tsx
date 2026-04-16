@@ -1,4 +1,4 @@
- 
+
 "use client";
 
 /**
@@ -12,13 +12,13 @@
  * - OAuth providers
  */
 
-import { GlassCard } from "@/components/ui/GlassCard";
+import { Card } from "@/components/ui/Card";
 import { PageContainer, PageHeader } from "@/components/ui/PageContainer";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
+import { Switch } from "@/components/ui/Switch";
 import { useToast } from "@/context/ToastContext";
-import { apiFetch, apiPut } from "@/utils/api";
+import { apiFetch, apiPut } from "@/lib/api-client";
 import {
     ArrowLeft,
     Chrome, Eye,
@@ -76,8 +76,8 @@ export default function PortalEditorPage() {
     useEffect(() => {
         const fetchConfig = async () => {
             try {
-                const res = await apiFetch<{ data: PortalConfig }>('/portal/config');
-                if (res.data) setConfig(res.data);
+                const configData = await apiFetch<PortalConfig>('/hotspot/portal/config');
+                if (configData) setConfig(configData);
             } catch {
                 // Portal config might not exist yet - use defaults (expected on fresh install)
             } finally {
@@ -90,7 +90,7 @@ export default function PortalEditorPage() {
     const handleSave = async () => {
         setIsSaving(true);
         try {
-            await apiPut('/portal/config', config);
+            await apiPut('/hotspot/portal/config', config);
             showSuccess("Saved", "Portal configuration updated.");
         } catch {
             showError("Failed", "Could not save portal configuration.");
@@ -161,7 +161,7 @@ export default function PortalEditorPage() {
             {/* Branding Tab */}
             {activeTab === "branding" && (
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                    <GlassCard className="space-y-6">
+                    <Card className="space-y-6">
                         <div className="flex items-center gap-3 pb-4 border-b border-border">
                             <div className="p-2 bg-cyan-500/10 rounded-lg">
                                 <Globe className="h-5 w-5 text-cyan-500" />
@@ -190,9 +190,9 @@ export default function PortalEditorPage() {
                                 />
                             </div>
                         </div>
-                    </GlassCard>
+                    </Card>
 
-                    <GlassCard className="space-y-6">
+                    <Card className="space-y-6">
                         <div className="flex items-center gap-3 pb-4 border-b border-border">
                             <div className="p-2 bg-purple-500/10 rounded-lg">
                                 <ImageIcon className="h-5 w-5 text-purple-500" />
@@ -237,14 +237,14 @@ export default function PortalEditorPage() {
                                 </div>
                             </div>
                         </div>
-                    </GlassCard>
+                    </Card>
                 </div>
             )}
 
             {/* Authentication Tab */}
             {activeTab === "auth" && (
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                    <GlassCard className="space-y-6">
+                    <Card className="space-y-6">
                         <div className="flex items-center gap-3 pb-4 border-b border-border">
                             <div className="p-2 bg-emerald-500/10 rounded-lg">
                                 <Shield className="h-5 w-5 text-emerald-500" />
@@ -285,9 +285,9 @@ export default function PortalEditorPage() {
                                 />
                             </div>
                         </div>
-                    </GlassCard>
+                    </Card>
 
-                    <GlassCard className="space-y-6">
+                    <Card className="space-y-6">
                         <div className="flex items-center gap-3 pb-4 border-b border-border">
                             <div className="p-2 bg-blue-500/10 rounded-lg">
                                 <Chrome className="h-5 w-5 text-blue-500" />
@@ -323,13 +323,13 @@ export default function PortalEditorPage() {
                                 </div>
                             )}
                         </div>
-                    </GlassCard>
+                    </Card>
                 </div>
             )}
 
             {/* Terms Tab */}
             {activeTab === "terms" && (
-                <GlassCard className="space-y-6">
+                <Card className="space-y-6">
                     <div className="flex items-center gap-3 pb-4 border-b border-border">
                         <div className="p-2 bg-orange-500/10 rounded-lg">
                             <FileText className="h-5 w-5 text-orange-500" />
@@ -368,7 +368,7 @@ export default function PortalEditorPage() {
                             />
                         </div>
                     </div>
-                </GlassCard>
+                </Card>
             )}
         </PageContainer>
     );

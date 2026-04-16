@@ -1,11 +1,10 @@
 """
-Gateway Service - Campus NMS vNext
+Gateway Service - CNIAP Enterprise v2.3.0
 
 Unified service for managing payment gateways.
 Provides factory pattern for gateway selection and configuration management.
 """
 
-from __future__ import annotations
 
 from functools import lru_cache
 from typing import ClassVar
@@ -87,15 +86,17 @@ class GatewayService:
             GatewayError: If provider not configured
         """
         if provider == PaymentProvider.MANUAL:
+            msg = "Manual payments don't use a gateway"
             raise GatewayError(
-                "Manual payments don't use a gateway",
+                msg,
                 code="MANUAL_PROVIDER",
             )
 
         gateway = self._gateways.get(provider)
         if not gateway:
+            msg = f"Gateway not configured: {provider.value}"
             raise GatewayError(
-                f"Gateway not configured: {provider.value}",
+                msg,
                 code="GATEWAY_NOT_CONFIGURED",
             )
 

@@ -1,4 +1,4 @@
-import { apiFetch } from "@/utils/api";
+import { apiFetch } from "@/lib/api-client";
 
 export interface ZtpProfile {
     id: string;

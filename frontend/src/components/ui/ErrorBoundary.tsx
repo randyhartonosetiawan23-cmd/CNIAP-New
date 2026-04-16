@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * [UX] Enterprise Error Boundary Component - Campus NMS
+ * [UX] Enterprise Error Boundary Component - CNIAP Enterprise
  * 
  * Features:
  * - Graceful error recovery with retry
@@ -60,7 +60,7 @@ export class ErrorBoundary extends Component<Props, State> {
   };
 
   handleGoHome = () => {
-    window.location.href = '/dashboard';
+    window.location.href = '/cniap/dashboard';
   };
 
   render() {

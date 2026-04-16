@@ -1,5 +1,5 @@
 """
-GeoIP Service - Campus NMS vNext.
+GeoIP Service - CNIAP Enterprise v2.3.0.
 
 Provides geolocation lookup for IP addresses using MaxMind GeoLite2 database.
 Supports country, region, city, ASN, and VPN/proxy detection.
@@ -9,7 +9,6 @@ Standards:
 - OWASP ASVS V4.1 (Access Control)
 """
 
-from __future__ import annotations
 
 import ipaddress
 from dataclasses import dataclass
@@ -260,7 +259,10 @@ class GeoIPService:
             logger.debug("geoip.fallback_lookup_error", ip=ip_address, error=str(e))
 
         return GeoIPResult(
-            ip=ip_address, country_code=c_code, country_name=c_name, confidence=conf
+            ip=ip_address,
+            country_code=c_code,
+            country_name=c_name,
+            confidence=conf,
         )
 
     def is_indonesian_ip(self, ip_address: str) -> bool:

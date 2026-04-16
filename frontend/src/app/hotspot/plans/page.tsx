@@ -2,10 +2,12 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { PageContainer, PageHeader } from "@/components/ui/PageContainer";
-import { GlassCard } from "@/components/ui/GlassCard";
-import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/Card";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
+import { Label } from "@/components/ui/Label";
 import { useToast } from "@/context/ToastContext";
-import { apiFetch } from "@/utils/api";
+import { apiFetch } from "@/lib/api-client";
 import { Plus, RefreshCw, Layers } from "lucide-react";
 
 interface VoucherTemplate {
@@ -18,7 +20,7 @@ interface VoucherTemplate {
 }
 
 export default function PlansPage() {
-    const { showError } = useToast();
+    const { showError, showSuccess } = useToast();
     const [templates, setTemplates] = useState<VoucherTemplate[]>([]);
     const [isLoading, setIsLoading] = useState(true);
 
@@ -52,8 +54,7 @@ export default function PlansPage() {
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 {/* Create New Plan Card */}
-                {/* Create New Plan Card / Form */}
-                <GlassCard className="flex flex-col items-center justify-center min-h-50 border-dashed border-2 bg-transparent hover:bg-white/5 transition-colors group relative overflow-hidden">
+                <Card className="flex flex-col items-center justify-center min-h-[250px] border-dashed border-2 bg-transparent hover:bg-secondary/10 transition-colors group relative overflow-hidden">
                     <div className="absolute inset-0 p-4 flex flex-col justify-center">
                         <form
                             onSubmit={async (e) => {
@@ -74,23 +75,38 @@ export default function PlansPage() {
                                     });
                                     fetchTemplates();
                                     form.reset();
-                                    showError("Success", "Plan created successfully"); // actually success
+                                    showSuccess("Success", "Plan created successfully");
                                 } catch {
                                     showError("Creation Failed", "Could not create plan");
                                 } finally {
                                     setIsLoading(false);
                                 }
                             }}
-                            className="space-y-3 w-full opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none group-hover:pointer-events-auto bg-slate-900/90 absolute inset-0 z-10 p-4 flex flex-col justify-center"
+                            className="space-y-3 w-full opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none group-hover:pointer-events-auto bg-card/95 backdrop-blur-sm absolute inset-0 z-10 p-4 flex flex-col justify-center"
                         >
-                            <input name="name" placeholder="Plan Name (e.g. Gold)" className="bg-white/10 rounded px-2 py-1 text-sm text-white" required />
-                            <input name="price" type="number" placeholder="Price (IDR)" className="bg-white/10 rounded px-2 py-1 text-sm text-white" required />
-                            <div className="flex gap-2">
-                                <input name="duration" type="number" placeholder="Hours" className="bg-white/10 rounded px-2 py-1 text-sm w-1/2 text-white" required />
-                                <input name="devices" type="number" placeholder="Devices" className="bg-white/10 rounded px-2 py-1 text-sm w-1/2 text-white" defaultValue={1} />
+                            <div className="space-y-1">
+                                <Label className="text-xs">Plan Name</Label>
+                                <Input name="name" placeholder="e.g. Gold" className="h-8" required />
                             </div>
-                            <input name="description" placeholder="Description" className="bg-white/10 rounded px-2 py-1 text-sm text-white" />
-                            <Button size="sm" type="submit" variant="default">Create Plan</Button>
+                            <div className="space-y-1">
+                                <Label className="text-xs">Price (IDR)</Label>
+                                <Input name="price" type="number" placeholder="0" className="h-8" required />
+                            </div>
+                            <div className="flex gap-2">
+                                <div className="space-y-1 w-1/2">
+                                    <Label className="text-xs">Hours</Label>
+                                    <Input name="duration" type="number" placeholder="24" className="h-8" required />
+                                </div>
+                                <div className="space-y-1 w-1/2">
+                                    <Label className="text-xs">Devices</Label>
+                                    <Input name="devices" type="number" placeholder="1" className="h-8" defaultValue={1} />
+                                </div>
+                            </div>
+                            <div className="space-y-1">
+                                <Label className="text-xs">Description</Label>
+                                <Input name="description" placeholder="Optional" className="h-8" />
+                            </div>
+                            <Button size="sm" type="submit" className="w-full">Create Plan</Button>
                         </form>
 
                         <div className="flex flex-col items-center group-hover:opacity-0 transition-opacity">
@@ -103,13 +119,13 @@ export default function PlansPage() {
                             </p>
                         </div>
                     </div>
-                </GlassCard>
+                </Card>
 
                 {templates.map(plan => (
-                    <GlassCard key={plan.id} className="relative group">
+                    <Card key={plan.id} className="relative group p-6">
                         <div className="flex justify-between items-start mb-4">
-                            <div className="p-2 bg-cyan-500/10 rounded-lg">
-                                <Layers className="h-6 w-6 text-cyan-500" />
+                            <div className="p-2 bg-primary/10 rounded-lg">
+                                <Layers className="h-6 w-6 text-primary" />
                             </div>
                             <span className="text-xl font-bold font-mono">
                                 {plan.price > 0 ? `Rp ${plan.price.toLocaleString()}` : 'Free'}
@@ -122,18 +138,18 @@ export default function PlansPage() {
                         </p>
 
                         <div className="space-y-2 text-sm text-muted-foreground mb-6">
-                            <div className="flex justify-between">
+                            <div className="flex justify-between border-b border-border/50 pb-2">
                                 <span>Duration</span>
-                                <span className="text-foreground">{plan.session_timeout_minutes} Mins</span>
+                                <span className="text-foreground font-medium">{plan.session_timeout_minutes} Mins</span>
                             </div>
-                            <div className="flex justify-between">
+                            <div className="flex justify-between pt-1">
                                 <span>Devices</span>
-                                <span className="text-foreground">{plan.simultaneous_use} Device(s)</span>
+                                <span className="text-foreground font-medium">{plan.simultaneous_use} Device(s)</span>
                             </div>
                         </div>
 
                         <Button className="w-full" variant="outline">Edit Plan</Button>
-                    </GlassCard>
+                    </Card>
                 ))}
             </div>
 

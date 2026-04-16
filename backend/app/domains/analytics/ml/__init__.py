@@ -5,9 +5,9 @@
 __all__: list[str] = []
 
 try:
-    from .anomaly import anomaly_service as anomaly_service
+    from .profiling_service import profiling_service as profiling_service
 
-    __all__.append("anomaly_service")
+    __all__.append("profiling_service")
 except ImportError:
     pass
 

@@ -1,4 +1,5 @@
 import asyncio
+import contextlib
 import json
 from datetime import UTC, datetime
 
@@ -8,6 +9,7 @@ from structlog import get_logger
 from app.core.config import settings
 from app.core.db import get_async_session
 from app.core.rabbitmq import get_rabbitmq_ssl_context
+from app.core.websocket import notify_alert
 from app.domains.ai.models.ai_core_models import AnomalyEvent
 from app.domains.ai.schemas import AnomalySeverity
 from app.domains.analytics.services.forensic_engine import (
@@ -52,10 +54,8 @@ class AnomalyConsumer:
             await self._connection.close()
         if self._consume_task:
             self._consume_task.cancel()
-            try:
+            with contextlib.suppress(asyncio.CancelledError):
                 await self._consume_task
-            except asyncio.CancelledError:
-                pass
         logger.info("anomaly_consumer.stopped")
 
     async def _consume_loop(self) -> None:
@@ -64,7 +64,8 @@ class AnomalyConsumer:
             try:
                 ssl_context = get_rabbitmq_ssl_context()
                 connection = await aio_pika.connect_robust(
-                    self.url, ssl_context=ssl_context
+                    self.url,
+                    ssl_context=ssl_context,
                 )
                 async with connection:
                     channel = await connection.channel()
@@ -108,13 +109,26 @@ class AnomalyConsumer:
 
             anomaly_type_str = payload.get("anomaly_type", "Unknown")
             # Map string to Enum (simple mapping)
-            atype = AnomalyType.GENERIC
-            if "Scan" in anomaly_type_str:
-                atype = AnomalyType.PORT_SCAN
-            elif "Burst" in anomaly_type_str:
+            # Enhanced Mapping Logic
+            # Rust Types: VolumeAnomaly, PortAnomaly, ProtocolAnomaly, RateBurstAnomaly, SeasonalAnomaly, ScanPattern
+            if "Volume" in anomaly_type_str:
+                atype = (
+                    AnomalyType.DATA_EXFILTRATION
+                )  # High volume → Potential Exfiltration
+            elif "Port" in anomaly_type_str:
+                atype = (
+                    AnomalyType.PORT_SCAN
+                )  # Unusual high-port activity → Port Scan signal
+            elif "Protocol" in anomaly_type_str:
+                atype = AnomalyType.GENERIC  # Tunneling / covert channel
+            elif "Burst" in anomaly_type_str or "Seasonal" in anomaly_type_str:
                 atype = AnomalyType.TRAFFIC_SPIKE
+            elif "Scan" in anomaly_type_str:
+                atype = AnomalyType.PORT_SCAN
             elif "Brute" in anomaly_type_str:
                 atype = AnomalyType.BRUTE_FORCE
+            else:
+                atype = AnomalyType.GENERIC
 
             ctx = ForensicContext(
                 incident_id=payload.get("event_id"),  # Use Rust ID if available
@@ -149,11 +163,20 @@ class AnomalyConsumer:
 
                 logger.info("anomaly_consumer.persisted", id=str(event.id))
 
+                # Push real-time notification to WS clients
+                await notify_alert(
+                    alert_id=str(event.id),
+                    severity=event.severity.value if event.severity else "medium",
+                    title=f"Anomaly: {anomaly_type_str}",
+                    message=payload.get("description", report.summary)[:300],
+                )
+
                 # 4. Execute Automated Actions (Policy Engine Integration)
                 from app.domains.ai.services.action_executor import action_executor
 
                 executed_count = await action_executor.execute_actions(
-                    report.actions, session
+                    report.actions,
+                    session,
                 )
                 logger.info("anomaly_consumer.actions_executed", count=executed_count)
 

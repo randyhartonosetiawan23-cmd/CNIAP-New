@@ -1,6 +1,5 @@
-# ruff: noqa: S311
 """
-Analytics Service - Campus NMS vNext
+Analytics Service - CNIAP Enterprise v2.3.0
 Purpose: Dashboard analytics with real RADIUS data + sample data for demo
 
 Data Sources:
@@ -9,18 +8,19 @@ Data Sources:
 - sites: Building/location information
 """
 
-from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError as SAError
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
 from structlog import get_logger
 
 from app.domains.analytics.models.event_models import LogSeverity, UserSessionEvent
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger("service.analytics")
 
@@ -155,7 +155,8 @@ class AnalyticsService:
         except SAError as e:
             await session.rollback()
             logger.exception("analytics.anonymize.db_error", error=str(e))
-            raise RuntimeError("Failed to run anonymization job.") from e
+            msg = "Failed to run anonymization job."
+            raise RuntimeError(msg) from e
 
     # ==========================================================================
     # USAGE ANALYTICS (Real Queries)
@@ -196,12 +197,13 @@ class AnalyticsService:
             WHERE r.acctstarttime BETWEEN :start_date AND :end_date
             GROUP BY s.name, s.code
             ORDER BY total_bytes DESC
-        """
+        """,
         )
 
         try:
             result = await session.execute(
-                query, {"start_date": start_date, "end_date": end_date}
+                query,
+                {"start_date": start_date, "end_date": end_date},
             )
             rows = result.fetchall()
 
@@ -257,7 +259,7 @@ class AnalyticsService:
                     func.sum(AnalyticsHourlyUsage.session_count).label("sessions"),
                     func.sum(AnalyticsHourlyUsage.total_upload).label("upload_bytes"),
                     func.sum(AnalyticsHourlyUsage.total_download).label(
-                        "download_bytes"
+                        "download_bytes",
                     ),
                 )
                 .group_by(AnalyticsHourlyUsage.bucket)
@@ -273,7 +275,7 @@ class AnalyticsService:
                     func.sum(AnalyticsDailyUsage.total_sessions).label("sessions"),
                     func.sum(AnalyticsDailyUsage.total_upload).label("upload_bytes"),
                     func.sum(AnalyticsDailyUsage.total_download).label(
-                        "download_bytes"
+                        "download_bytes",
                     ),
                 )
                 .group_by(AnalyticsDailyUsage.day_bucket)
@@ -288,12 +290,12 @@ class AnalyticsService:
             stmt = (
                 select(
                     func.date_trunc(trunc_period, AnalyticsDailyUsage.day_bucket).label(
-                        "period_date"
+                        "period_date",
                     ),
                     func.sum(AnalyticsDailyUsage.total_sessions).label("sessions"),
                     func.sum(AnalyticsDailyUsage.total_upload).label("upload_bytes"),
                     func.sum(AnalyticsDailyUsage.total_download).label(
-                        "download_bytes"
+                        "download_bytes",
                     ),
                 )
                 .group_by(text("period_date"))
@@ -319,7 +321,9 @@ class AnalyticsService:
                 ]
         except SAError as e:
             logger.warning(
-                "analytics.usage_trends.query_failed", period=period, error=str(e)
+                "analytics.usage_trends.query_failed",
+                period=period,
+                error=str(e),
             )
 
         # Return empty list if no data
@@ -354,12 +358,13 @@ class AnalyticsService:
             GROUP BY username
             ORDER BY total_bytes DESC
             LIMIT :limit
-        """
+        """,
         )
 
         try:
             result = await session.execute(
-                query, {"start_date": start_date, "end_date": end_date, "limit": limit}
+                query,
+                {"start_date": start_date, "end_date": end_date, "limit": limit},
             )
             rows = result.fetchall()
 
@@ -407,7 +412,7 @@ class AnalyticsService:
         site_query = text(
             """
             SELECT id, name, code, category FROM sites WHERE id = :site_id
-        """
+        """,
         )
 
         # Get floor-level aggregation
@@ -428,7 +433,7 @@ class AnalyticsService:
             WHERE rm.site_id = :site_id AND rm.is_deleted = false
             GROUP BY rm.floor_number
             ORDER BY rm.floor_number
-        """
+        """,
         )
 
         try:
@@ -521,7 +526,7 @@ class AnalyticsService:
                 AND rm.is_deleted = false
             GROUP BY rm.id, rm.name, rm.function
             ORDER BY total_bytes DESC
-        """
+        """,
         )
 
         try:
@@ -593,7 +598,7 @@ class AnalyticsService:
             FROM rooms rm
             JOIN sites s ON rm.site_id = s.id
             WHERE rm.id = :room_id
-        """
+        """,
         )
 
         # Get device-level aggregation
@@ -615,7 +620,7 @@ class AnalyticsService:
             WHERE n.room_id = :room_id
             GROUP BY n.id, n.shortname, n.nasname, n.type
             ORDER BY total_bytes DESC
-        """
+        """,
         )
 
         try:
@@ -688,7 +693,7 @@ class AnalyticsService:
             active_query = text(
                 """
                 SELECT COUNT(*) FROM radacct WHERE acctstoptime IS NULL
-            """
+            """,
             )
             active_result = await session.execute(active_query)
             active_sessions = active_result.scalar() or 0
@@ -702,7 +707,7 @@ class AnalyticsService:
                     COUNT(DISTINCT username) as users
                 FROM radacct
                 WHERE acctstarttime >= :today
-            """
+            """,
             )
             today_result = await session.execute(today_query, {"today": today_start})
             today_row = today_result.fetchone()
@@ -765,7 +770,9 @@ class AnalyticsService:
         # 1. Fetch historical daily usage
         utcnow() - timedelta(days=months_history * 30)
         trends = await self.get_usage_trends(
-            session, period="day", limit=months_history * 30
+            session,
+            period="day",
+            limit=months_history * 30,
         )
 
         if len(trends) < 5:
@@ -786,14 +793,15 @@ class AnalyticsService:
                     {
                         "date": datetime.fromisoformat(point["date"]),
                         "usage_bytes": total_bytes,
-                    }
+                    },
                 )
 
         # 3. Use ML Forecasting Service (Polynomial Features)
         from app.domains.analytics.ml.forecasting import forecasting_service
 
         predictions = forecasting_service.train_and_predict(
-            historical_data, days_ahead=30
+            historical_data,
+            days_ahead=30,
         )
 
         if not predictions:
@@ -811,7 +819,7 @@ class AnalyticsService:
                 saturation_date = p.date
 
             formatted_predictions.append(
-                {"date": p.date, "predicted_mb": round(predicted_mb, 2)}
+                {"date": p.date, "predicted_mb": round(predicted_mb, 2)},
             )
 
         # Determine trend direction from first and last prediction
@@ -890,31 +898,61 @@ class AnalyticsService:
         Get Rust Engine performance metrics.
         Target: 'chart_rust_performance'
         """
-        # [SIMULATION] Simulating high-performance engine metrics
-        # In production, this would fetch from http://rust-engine:8090/metrics
-        import random
+        # [INTEGRATION] Real-time fetch from high-performance Rust data plane
+        import httpx
 
-        # Base PPS varies by time of day (simulated)
-        base_pps = 15000  # 15k packets/sec
-        variance = random.randint(-2000, 5000)  # nosec B311 - Demo simulation only
-        current_pps = base_pps + variance
+        from app.core.config import settings
 
-        # Latency in microseconds (XDP is fast!)
-        latency_us = random.uniform(5.5, 12.0)  # nosec B311 - Demo simulation only
+        url = f"{settings.RUST_ENGINE_URL.rstrip('/')}/api/v1/collectors/status"
 
-        # Generate trend data (last 10 points)
-        trend_data = []
-        for _ in range(10):
-            trend_data.append(base_pps + random.randint(-2000, 5000))  # nosec B311
+        try:
+            # We use a short timeout (1 sec) since XDP/Metrics should respond instantly
+            async with httpx.AsyncClient(timeout=1.0) as client:
+                # Supply the required static Engine API Key
+                headers = (
+                    {"Authorization": f"Bearer {settings.API_KEY.get_secret_value()}"}
+                    if hasattr(settings, "API_KEY")
+                    else {}
+                )
+                resp = await client.get(url, headers=headers)
+                resp.raise_for_status()
+                data = resp.json()
 
-        return {
-            "main_value": f"{current_pps / 1000:.1f}k",
-            "main_unit": "PPS",
-            "sub_value": f"{latency_us:.1f}µs",
-            "sub_label": "Latency",
-            "trend": trend_data,
-            "status": "healthy",
-        }
+            # The Rust endpoint returns: {"netflow": {"packets_received": X}, "sflow": ...}
+            netflow_pps = data.get("netflow", {}).get("packets_received", 0)
+            sflow_pps = data.get("sflow", {}).get("packets_received", 0)
+
+            # Combine logic assuming total packets processed
+            current_pps = netflow_pps + sflow_pps
+
+            # Calculate a generic latency mapping from the config or use measured round-trip
+            # For exact XDP latency we would hit the Go engine, but as an aggregator view we use overall engine latency
+            latency_us = resp.elapsed.total_seconds() * 1_000_000
+
+            # Trend data would ideally be queried from timescale over time,
+            # here we supply current state and 0s indicating historical aggregation needs to occur client-side or timescale query.
+            trend_data = [current_pps] * 10
+
+            return {
+                "main_value": f"{current_pps / 1000:.1f}k"
+                if current_pps > 1000
+                else str(current_pps),
+                "main_unit": "PPS",
+                "sub_value": f"{latency_us / 1000:.1f}ms",  # Converting micro to milli for readability
+                "sub_label": "RT Latency",
+                "trend": trend_data,
+                "status": "healthy",
+            }
+        except Exception as e:
+            logger.exception("analytics.engine_metrics.failed", error=str(e))
+            return {
+                "main_value": "0",
+                "main_unit": "PPS",
+                "sub_value": "N/A",
+                "sub_label": "Latency (Offline)",
+                "trend": [0] * 10,
+                "status": "offline",
+            }
 
     async def get_high_risk_users(
         self,
@@ -938,8 +976,8 @@ class AnalyticsService:
                 select(
                     AuthAttempt.username,
                     func.count().label("attempts"),
-                    func.sum(case((AuthAttempt.success == False, 1), else_=0)).label(
-                        "failures"
+                    func.sum(case((not AuthAttempt.success, 1), else_=0)).label(
+                        "failures",
                     ),
                     func.max(AuthAttempt.risk_score).label("peak_risk"),
                     func.count(func.distinct(AuthAttempt.ip_address)).label("ips"),
@@ -961,8 +999,8 @@ class AnalyticsService:
                 select(
                     AuthAttempt.username,
                     func.count().label("attempts"),
-                    func.sum(case((AuthAttempt.success == False, 1), else_=0)).label(
-                        "failures"
+                    func.sum(case((not AuthAttempt.success, 1), else_=0)).label(
+                        "failures",
                     ),
                     func.max(AuthAttempt.risk_score).label("peak_risk"),
                     func.count(func.distinct(AuthAttempt.ip_address)).label("ips"),
@@ -1006,7 +1044,7 @@ class AnalyticsService:
                             "status": status,
                             "details": f"{failures} Failures, {ips} IPs",
                             "_raw_score": composite_score,
-                        }
+                        },
                     )
 
             # Sort by compiled score descending
@@ -1024,9 +1062,10 @@ class AnalyticsService:
     ) -> list[dict[str, Any]]:
         """
         Calculate health score (0-100) for all APs based on:
-        - Session Load (30%)
-        - Recent Errors (30%) (Mocked for now without Zabbix)
-        - Uptime/Availability (40%)
+        - Session Load (30%): from radacct active sessions
+        - Error Score (30%): reserved for Zabbix integration — returns 0 if no Zabbix
+        - Uptime Score (40%): reserved for Zabbix uptime data — returns 0 if no Zabbix
+        [STRICT] No mock data: scores reflect only available datasources.
         """
         query = text(
             """
@@ -1035,7 +1074,7 @@ class AnalyticsService:
             FROM nas n
             LEFT JOIN radacct r ON r.nasipaddress = n.nasname AND r.acctstoptime IS NULL
             GROUP BY n.id
-        """
+        """,
         )
 
         try:
@@ -1046,20 +1085,21 @@ class AnalyticsService:
             for row in rows:
                 nas_id, name, ip, sessions = row
 
-                # Simple Scoring Logic
-                # 1. Load Score (0-30): More sessions = lower score? Or just capacity?
-                # Let's say optimal is <50 sessions. >100 is bad.
+                # Load Score (0-30): based on active session count
+                # Optimal: <50 sessions (score=30). >100 = overloaded (score=0).
                 load_score = 30
                 if sessions > 100:
                     load_score = 0
                 elif sessions > 50:
                     load_score = 15
 
-                # 2. Error Score (0-30): 0 if no data (Strict Mode)
-                error_score = 0
+                # Error Score (0-30): from Zabbix error triggers — 0 if Zabbix not configured
+                error_score = 0  # [STRICT] Only real data; no estimation without Zabbix
 
-                # 3. Uptime Score (0-40): 0 if no data (Strict Mode)
-                uptime_score = 0
+                # Uptime Score (0-40): from Zabbix availability — 0 if Zabbix not configured
+                uptime_score = (
+                    0  # [STRICT] Only real data; no estimation without Zabbix
+                )
 
                 total_score = load_score + error_score + uptime_score
 
@@ -1077,7 +1117,7 @@ class AnalyticsService:
                             if total_score > 50
                             else "Critical"
                         ),
-                    }
+                    },
                 )
 
             return sorted(scores, key=lambda x: x["health_score"])

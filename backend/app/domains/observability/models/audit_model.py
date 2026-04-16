@@ -1,25 +1,24 @@
+# [CRITICAL] Do NOT use '' here.
+import uuid
 """
-Audit Models - Campus NMS vNext.
+Audit Models - CNIAP Enterprise v2.3.0.
 
 Standard: OWASP ASVS V7 (Security Logging) + Zero Trust.
 """
 
-# [CRITICAL] Do NOT use 'from __future__ import annotations' here.
 # We explicitly use typing.Optional, typing.List, typing.Dict to ensure
 # compatibility with SQLModel/Pydantic runtime evaluation without future annotations.
 # Therefore, we suppress Ruff warnings about "modern" type hinting style.
 
-import uuid
 from datetime import UTC, datetime
-from enum import Enum
-from typing import Any
+from enum import StrEnum
+from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import Column, DateTime, Index, text
+from sqlalchemy import Column, DateTime, ForeignKey, Index, Integer, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlmodel import Field, SQLModel
 
 from app.utils.identifiers import uuid7
-
 
 def utcnow() -> datetime:
     """Helper: timezone-aware UTC timestamp."""
@@ -31,7 +30,7 @@ def utcnow() -> datetime:
 # ==============================================================================
 
 
-class RiskLevel(str, Enum):
+class RiskLevel(StrEnum):
     """
     [SECURITY] Risk classification for security events.
 
@@ -69,10 +68,14 @@ class AdminLoginEvent(SQLModel, table=True):
 
     # User Context (Nullable karena login gagal mungkin username-nya tidak exist/salah ketik)
     admin_user_id: int | None = Field(
-        default=None, index=True, description="ID AdminUser jika user ditemukan."
+        default=None,
+        index=True,
+        description="ID AdminUser jika user ditemukan.",
     )
     username_attempted: str = Field(
-        index=True, max_length=100, description="Username yang dimasukkan saat login."
+        index=True,
+        max_length=100,
+        description="Username yang dimasukkan saat login.",
     )
 
     # Timestamp
@@ -88,10 +91,12 @@ class AdminLoginEvent(SQLModel, table=True):
 
     # Network Info
     client_ip: str = Field(
-        max_length=45, description="IP Address dari request (sebelum proxy)."
+        max_length=45,
+        description="IP Address dari request (sebelum proxy).",
     )
     is_private_ip: bool = Field(
-        default=False, description="True jika IP adalah RFC1918 Private."
+        default=False,
+        description="True jika IP adalah RFC1918 Private.",
     )
     public_ip: str | None = Field(
         default=None,
@@ -109,13 +114,16 @@ class AdminLoginEvent(SQLModel, table=True):
 
     # Device Info
     user_agent: str | None = Field(
-        default=None, description="User Agent string browser/client."
+        default=None,
+        description="User Agent string browser/client.",
     )
 
     # Outcome
     success: bool = Field(default=False, description="Login berhasil atau gagal.")
     failure_reason: str | None = Field(
-        default=None, max_length=255, description="Alasan gagal (Generic)."
+        default=None,
+        max_length=255,
+        description="Alasan gagal (Generic).",
     )
 
     # [SECURITY] Risk Assessment
@@ -173,21 +181,32 @@ class AuthAttempt(SQLModel, table=True):
     )
     user_id: int | None = Field(
         default=None,
-        foreign_key="admin_users.id",
-        description="Linked user if valid username",
+        sa_column=Column(
+            Integer,
+            ForeignKey("admin_users.id", ondelete="SET NULL"),
+            nullable=True,
+        ),
+        description="Linked user if valid username (SET NULL on user delete)",
     )
 
     # Request context
     ip_address: str = Field(
-        max_length=45, nullable=False, index=True, description="Client IP address"
+        max_length=45,
+        nullable=False,
+        index=True,
+        description="Client IP address",
     )
     user_agent: str | None = Field(
-        default=None, max_length=512, description="Browser User-Agent"
+        default=None,
+        max_length=512,
+        description="Browser User-Agent",
     )
 
     # Result
     success: bool = Field(
-        nullable=False, index=True, description="True if login succeeded"
+        nullable=False,
+        index=True,
+        description="True if login succeeded",
     )
     failure_reason: str | None = Field(
         default=None,
@@ -197,7 +216,8 @@ class AuthAttempt(SQLModel, table=True):
 
     # MFA tracking
     mfa_required: bool = Field(
-        default=False, description="True if MFA was required for this attempt"
+        default=False,
+        description="True if MFA was required for this attempt",
     )
     mfa_success: bool | None = Field(
         default=None,
@@ -282,7 +302,10 @@ class IPAccessControl(SQLModel, table=True):
     )
 
     rule_type: str = Field(
-        max_length=16, nullable=False, index=True, description="whitelist or blacklist"
+        max_length=16,
+        nullable=False,
+        index=True,
+        description="whitelist or blacklist",
     )
 
     # Optional: Role-specific enforcement
@@ -301,7 +324,9 @@ class IPAccessControl(SQLModel, table=True):
 
     # Status
     is_active: bool = Field(
-        default=True, index=True, description="Inactive rules are ignored"
+        default=True,
+        index=True,
+        description="Inactive rules are ignored",
     )
 
     # Audit
@@ -310,7 +335,9 @@ class IPAccessControl(SQLModel, table=True):
         sa_column=Column(DateTime(timezone=True), server_default=text("now()")),
     )
     created_by: str | None = Field(
-        default=None, max_length=64, description="Admin username who created this rule"
+        default=None,
+        max_length=64,
+        description="Admin username who created this rule",
     )
 
     def __repr__(self) -> str:
@@ -357,14 +384,18 @@ class AuditLog(SQLModel, table=True):
     # Who (NULL for system actions)
     user_id: int | None = Field(
         default=None,
-        foreign_key="admin_users.id",
-        index=True,
-        description="AdminUser who performed action (NULL for system)",
+        sa_column=Column(
+            Integer,
+            ForeignKey("admin_users.id", ondelete="SET NULL"),
+            nullable=True,
+            index=True,
+        ),
+        description="AdminUser who performed action (SET NULL on user delete)",
     )
     username: str | None = Field(
         default=None,
         max_length=50,
-        description="Username snapshot (in case user deleted)",
+        description="Username snapshot (in case user deleted),",
     )
 
     # What
@@ -388,7 +419,9 @@ class AuditLog(SQLModel, table=True):
 
     # Context
     ip_address: str | None = Field(
-        default=None, max_length=45, description="Client IP address"
+        default=None,
+        max_length=45,
+        description="Client IP address",
     )
     user_agent: str | None = Field(default=None, max_length=512)
 
@@ -405,10 +438,13 @@ class AuditLog(SQLModel, table=True):
 
     # Result
     success: bool = Field(
-        nullable=False, description="True if action completed successfully"
+        nullable=False,
+        description="True if action completed successfully",
     )
     error_message: str | None = Field(
-        default=None, max_length=512, description="Error details if success=False"
+        default=None,
+        max_length=512,
+        description="Error details if success=False",
     )
 
     # Severity (for alerting & filtering)

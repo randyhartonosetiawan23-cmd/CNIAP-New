@@ -53,7 +53,7 @@ func (c *Client) SyncHosts(ctx context.Context, devices []NAS) (*SyncResult, err
 	}
 
 	// 2. Get existing Zabbix hosts in this group
-	existingHosts, err := c.GetHosts(map[string]interface{}{
+	existingHosts, err := c.GetHosts(map[string]any{
 		"groupids": groupID,
 	})
 	if err != nil {
@@ -118,7 +118,7 @@ func (c *Client) SyncHosts(ctx context.Context, devices []NAS) (*SyncResult, err
 
 			if needsUpdate {
 				log.Printf("[zabbix] Updating host: %s", dev.Name)
-				updates := map[string]interface{}{
+				updates := map[string]any{
 					"name": dev.Description,
 				}
 				// Update interface IP if changed

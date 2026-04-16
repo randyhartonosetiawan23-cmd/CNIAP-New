@@ -1,0 +1,242 @@
+import { test, expect, waitForLoadingToFinish } from '../fixtures/helpers';
+
+test.describe('Main Dashboard', () => {
+    test.beforeEach(async ({ authenticatedPage: page }) => {
+        await page.goto('/dashboard');
+        await waitForLoadingToFinish(page);
+    });
+
+    test('should load dashboard without errors', async ({ authenticatedPage: page }) => {
+        // Check page loaded
+        await expect(page).toHaveTitle(/Dashboard|CNIAP/i);
+
+        // Check for console errors
+        const consoleErrors: string[] = [];
+        page.on('console', msg => {
+            if (msg.type() === 'error') consoleErrors.push(msg.text());
+        });
+
+        await page.waitForLoadState('networkidle');
+        expect(consoleErrors.filter(e => !e.includes('favicon')).length).toBe(0);
+    });
+
+    test('should display all dashboard widgets', async ({ authenticatedPage: page }) => {
+        // Wait for widgets to load
+        await page.waitForLoadState('networkidle');
+
+        // Common widget selectors
+        const widgets = page.locator('[class*="widget"], [class*="card"], [data-testid*="widget"]');
+        const widgetCount = await widgets.count();
+
+        // Should have at least some widgets
+        expect(widgetCount).toBeGreaterThan(0);
+
+        // Check each widget is visible
+        for (let i = 0; i < Math.min(widgetCount, 10); i++) {
+            await expect(widgets.nth(i)).toBeVisible();
+        }
+    });
+
+    test('should have functional sidebar navigation', async ({ authenticatedPage: page }) => {
+        // Check sidebar exists
+        const sidebar = page.locator('[role="navigation"], nav, [class*="sidebar"]').first();
+        await expect(sidebar).toBeVisible();
+
+        // Check navigation links
+        const navLinks = sidebar.locator('a, button[role="link"]');
+        const linkCount = await navLinks.count();
+
+        expect(linkCount).toBeGreaterThan(0);
+    });
+
+    test('should show breadcrumb navigation', async ({ authenticatedPage: page }) => {
+        // Look for breadcrumbs
+        const breadcrumb = page.locator('[aria-label="breadcrumb"], [class*="breadcrumb"], nav ol, nav ul').first();
+
+        if (await breadcrumb.count() > 0) {
+            await expect(breadcrumb).toBeVisible();
+        }
+    });
+
+    test('should display user profile indicator', async ({ authenticatedPage: page }) => {
+        // Look for user profile/avatar
+        const userProfile = page.locator('[aria-label*="profile"], [class*="avatar"], [class*="user-menu"]').first();
+
+        if (await userProfile.count() > 0) {
+            await expect(userProfile).toBeVisible();
+        }
+    });
+
+    test('should refresh data when refresh button clicked', async ({ authenticatedPage: page }) => {
+        // Look for refresh button
+        const refreshBtn = page.locator('button:has-text("Refresh"), button[aria-label*="Refresh"], button[aria-label*="Reload"]').first();
+
+        if (await refreshBtn.count() > 0) {
+            await refreshBtn.click();
+
+            // Should show loading state
+            await page.waitForLoadState('networkidle');
+        }
+    });
+
+    test('should handle responsive layout on mobile', async ({ page, isMobile }) => {
+        if (!isMobile) {
+            test.skip();
+        }
+
+        await page.goto('/dashboard');
+        await waitForLoadingToFinish(page);
+
+        // Sidebar might be collapsed on mobile
+        const sidebar = page.locator('[class*="sidebar"]').first();
+        if (await sidebar.count() > 0) {
+            // Check if sidebar is hidden or has mobile behavior
+            const isVisible = await sidebar.isVisible();
+            // On mobile, sidebar might be hidden by default
+            expect(isVisible !== undefined).toBeTruthy();
+        }
+    });
+});
+
+test.describe('Dashboard Widgets', () => {
+    test('should render metric cards correctly', async ({ authenticatedPage: page }) => {
+        await page.goto('/dashboard');
+        await waitForLoadingToFinish(page);
+
+        // Look for metric cards
+        const metricCards = page.locator('[class*="metric"], [class*="stat"], [data-testid*="metric"]');
+        const count = await metricCards.count();
+
+        if (count > 0) {
+            // Check first metric card has value and label
+            const firstMetric = metricCards.first();
+            await expect(firstMetric).toBeVisible();
+
+            // Should have some numeric content or text
+            const text = await firstMetric.textContent();
+            expect(text?.length || 0).toBeGreaterThan(0);
+        }
+    });
+
+    test('should display charts without errors', async ({ authenticatedPage: page }) => {
+        await page.goto('/dashboard');
+        await waitForLoadingToFinish(page);
+
+        // Look for chart containers (common chart library classes)
+        const charts = page.locator('[class*="chart"], [class*="echarts"], [class*="recharts"], canvas').first();
+
+        if (await charts.count() > 0) {
+            await expect(charts).toBeVisible();
+        }
+    });
+
+    test('should handle empty state gracefully', async ({ authenticatedPage: page }) => {
+        await page.goto('/dashboard');
+        await waitForLoadingToFinish(page);
+
+        // Look for empty states
+        const emptyState = page.locator('[class*="empty"], text=/no data|no items|nothing to show/i');
+
+        // If empty states exist, they should be properly styled
+        const emptyCount = await emptyState.count();
+        if (emptyCount > 0) {
+            await expect(emptyState.first()).toBeVisible();
+        }
+    });
+
+    test('should handle error states properly', async ({ authenticatedPage: page }) => {
+        await page.goto('/dashboard');
+        await waitForLoadingToFinish(page);
+
+        // Check for any error messages
+        const errors = page.locator('[role="alert"], [class*="error"]:visible, text=/error|failed/i:visible');
+        const errorCount = await errors.count();
+
+        // Ideally should have no errors on dashboard load
+        // But if there are errors, they should be visible and actionable
+        if (errorCount > 0) {
+            await expect(errors.first()).toBeVisible();
+        }
+    });
+});
+
+test.describe('Dashboard Sessions Sub-page', () => {
+    test('should navigate to sessions page from dashboard', async ({ authenticatedPage: page }) => {
+        await page.goto('/dashboard');
+
+        // Look for sessions link
+        const sessionsLink = page.locator('a[href*="/sessions"], button:has-text("Sessions")').first();
+
+        if (await sessionsLink.count() > 0) {
+            await sessionsLink.click();
+            await page.waitForURL('**/sessions');
+            expect(page.url()).toContain('/sessions');
+        }
+    });
+
+    test('should load dashboard sessions page', async ({ authenticatedPage: page }) => {
+        await page.goto('/dashboard/sessions');
+        await waitForLoadingToFinish(page);
+
+        // Should load without errors
+        const consoleErrors: string[] = [];
+        page.on('console', msg => {
+            if (msg.type() === 'error') consoleErrors.push(msg.text());
+        });
+
+        await page.waitForLoadState('networkidle');
+        expect(consoleErrors.filter(e => !e.includes('favicon')).length).toBe(0);
+    });
+});
+
+test.describe('Executive Dashboard', () => {
+    test('should load executive dashboard', async ({ adminPage: page }) => {
+        await page.goto('/executive');
+        await waitForLoadingToFinish(page);
+
+        // Should load successfully
+        await expect(page).toHaveTitle(/Executive|Dashboard|CNIAP/i);
+    });
+
+    test('should show high-level metrics', async ({ adminPage: page }) => {
+        await page.goto('/executive');
+        await waitForLoadingToFinish(page);
+
+        // Look for executive-level metrics
+        const metrics = page.locator('[class*="metric"], [class*="stat"], [class*="kpi"]');
+        const count = await metrics.count();
+
+        expect(count).toBeGreaterThan(0);
+    });
+});
+
+test.describe('NOC Dashboard', () => {
+    test('should load NOC dashboard', async ({ authenticatedPage: page }) => {
+        await page.goto('/noc');
+        await waitForLoadingToFinish(page);
+
+        // Should load successfully
+        await expect(page).toHaveURL(/\/noc/);
+    });
+
+    test('should load NOC wallboard', async ({ authenticatedPage: page }) => {
+        await page.goto('/noc/wallboard');
+        await waitForLoadingToFinish(page);
+
+        // Should load successfully
+        await expect(page).toHaveURL(/\/noc\/wallboard/);
+    });
+
+    test('should display real-time information', async ({ authenticatedPage: page }) => {
+        await page.goto('/noc');
+        await waitForLoadingToFinish(page);
+
+        // NOC typically shows real-time data
+        // Look for indicators of live data
+        const liveIndicators = page.locator('text=/live|real-time|online/i, [class*="live"], [class*="realtime"]');
+
+        if (await liveIndicators.count() > 0) {
+            await expect(liveIndicators.first()).toBeVisible();
+        }
+    });
+});

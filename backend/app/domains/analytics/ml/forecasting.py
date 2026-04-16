@@ -7,7 +7,6 @@ Traffic Forecasting Service.
 [MIGRATION] Uses Polars for high-performance data processing.
 """
 
-from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import timedelta
@@ -57,7 +56,9 @@ class ForecastingService:
         self._libs_loaded = True
 
     def train_and_predict(
-        self, historical_data: list[dict], days_ahead: int = 7
+        self,
+        historical_data: list[dict],
+        days_ahead: int = 7,
     ) -> list[ForecastResult]:
         """
         Train model on historical data and predict future usage.
@@ -71,7 +72,8 @@ class ForecastingService:
 
         if len(historical_data) < 7:
             logger.warning(
-                "Insufficient data for forecasting", count=len(historical_data)
+                "Insufficient data for forecasting",
+                count=len(historical_data),
             )
             return []
 
@@ -84,7 +86,9 @@ class ForecastingService:
         return self._polynomial_fallback(df, days_ahead)
 
     def _arima_forecast(
-        self, df: pl.DataFrame, days_ahead: int
+        self,
+        df: pl.DataFrame,
+        days_ahead: int,
     ) -> list[ForecastResult]:
         """[ML] ARIMA-based forecasting for time-series data."""
         from statsmodels.tsa.arima.model import ARIMA
@@ -109,8 +113,9 @@ class ForecastingService:
                 val = max(0.0, round(float(pred), 2))
                 results.append(
                     ForecastResult(
-                        date=date.strftime("%Y-%m-%d"), predicted_usage_gb=val
-                    )
+                        date=date.strftime("%Y-%m-%d"),
+                        predicted_usage_gb=val,
+                    ),
                 )
 
             logger.info(
@@ -125,7 +130,9 @@ class ForecastingService:
             return self._polynomial_fallback(df, days_ahead)
 
     def _polynomial_fallback(
-        self, df: pl.DataFrame, days_ahead: int
+        self,
+        df: pl.DataFrame,
+        days_ahead: int,
     ) -> list[ForecastResult]:
         """[FALLBACK] Polynomial regression for environments without statsmodels."""
         import numpy as np
@@ -143,7 +150,7 @@ class ForecastingService:
         df = df.with_columns(
             pl.col("date")
             .map_elements(lambda d: d.toordinal(), return_dtype=pl.Int64)
-            .alias("date_ordinal")
+            .alias("date_ordinal"),
         )
 
         X = df["date_ordinal"].to_numpy().reshape(-1, 1)
@@ -173,7 +180,7 @@ class ForecastingService:
         for date, pred in zip(future_dates, predictions, strict=False):
             val = max(0.0, round(float(pred), 2))
             results.append(
-                ForecastResult(date=date.strftime("%Y-%m-%d"), predicted_usage_gb=val)
+                ForecastResult(date=date.strftime("%Y-%m-%d"), predicted_usage_gb=val),
             )
 
         return results

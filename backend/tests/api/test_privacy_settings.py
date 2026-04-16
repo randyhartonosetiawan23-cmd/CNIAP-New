@@ -13,9 +13,9 @@ class TestPrivacySettingsAPI:
     """Integration tests for /api/v1/settings/privacy endpoints."""
 
     @pytest.mark.asyncio
-    async def test_get_privacy_settings(self, async_client: AsyncClient) -> None:
+    async def test_get_privacy_settings(self, auth_async_client: AsyncClient) -> None:
         """Test GET privacy settings returns current config."""
-        response = await async_client.get("/api/v1/settings/privacy")
+        response = await auth_async_client.get("/api/v1/settings/privacy")
 
         assert response.status_code == 200
         data = response.json()
@@ -33,9 +33,9 @@ class TestPrivacySettingsAPI:
         assert isinstance(data["warning_threshold_days"], int)
 
     @pytest.mark.asyncio
-    async def test_get_retention_options(self, async_client: AsyncClient) -> None:
+    async def test_get_retention_options(self, auth_async_client: AsyncClient) -> None:
         """Test GET retention options returns valid dropdown data."""
-        response = await async_client.get("/api/v1/settings/privacy/options")
+        response = await auth_async_client.get("/api/v1/settings/privacy/options")
 
         assert response.status_code == 200
         data = response.json()
@@ -59,10 +59,11 @@ class TestPrivacySettingsAPI:
 
     @pytest.mark.asyncio
     async def test_retention_options_have_warning_for_long_periods(
-        self, async_client: AsyncClient
+        self,
+        auth_async_client: AsyncClient,
     ) -> None:
         """Test that long retention periods have warning flags."""
-        response = await async_client.get("/api/v1/settings/privacy/options")
+        response = await auth_async_client.get("/api/v1/settings/privacy/options")
         data = response.json()
 
         # Find 2 years option and permanent

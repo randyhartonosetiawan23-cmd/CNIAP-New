@@ -1,12 +1,13 @@
 /**
- * Traffic Analytics API Service - Campus NMS Frontend
+ * Traffic Analytics API Service - CNIAP Enterprise Frontend
  * 
  * Connects to:
  * - Backend /api/v1/traffic/* endpoints (FastAPI)
  * - Rust Engine /api/v1/* endpoints (direct for real-time data)
  */
 
-import { apiFetch } from "@/utils/api";
+import { apiFetch } from "@/lib/api-client";
+import { formatBytes } from "@/utils/format";
 
 // ============================================================================
 // Types for Rust Engine API
@@ -203,6 +204,21 @@ export const trafficApi = {
     },
 
     /**
+     * Get top visited domains
+     */
+    getTopDomains: async (params?: {
+        limit?: number;
+        hours?: number;
+    }): Promise<{ domain: string; hits: number; category: string; reputation: number; bytes: number }[]> => {
+        const queryParams = new URLSearchParams();
+        if (params?.limit) queryParams.set('limit', String(params.limit));
+        if (params?.hours) queryParams.set('hours', String(params.hours));
+        const query = queryParams.toString();
+        // [NOTE] Using generic any[] return for now, strict type added inline
+        return apiFetch<{ domain: string; hits: number; category: string; reputation: number; bytes: number }[]>(`/traffic/top-domains${query ? `?${query}` : ''}`);
+    },
+
+    /**
      * Get bandwidth trends over time
      */
     getBandwidthTrends: async (params?: {
@@ -231,17 +247,7 @@ export const trafficApi = {
     },
 
     // === Helpers ===
-
-    /**
-     * Format bytes to human readable
-     */
-    formatBytes: (bytes: number): string => {
-        if (bytes === 0) return '0 B';
-        const k = 1024;
-        const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
-        const i = Math.floor(Math.log(bytes) / Math.log(k));
-        return `${parseFloat((bytes / Math.pow(k, i)).toFixed(2))} ${sizes[i]}`;
-    },
+    formatBytes,
 
     /**
      * Get protocol name from number

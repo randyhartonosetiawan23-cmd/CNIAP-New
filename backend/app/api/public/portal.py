@@ -9,16 +9,13 @@ Security: Rate limited, no auth required, audit logged
 - V8.3.4: MAC address validation
 """
 
-from __future__ import annotations
-
 from datetime import UTC, datetime
-from typing import Annotated
+from typing import TYPE_CHECKING, Annotated
 
 import structlog
-from fastapi import APIRouter, Query, Request
+from fastapi import APIRouter, Depends, Query, Request
 from sqlmodel import select
 
-from app.api.deps import SessionDep
 from app.api.public.schemas import (
     AuthStatus,
     GuestRegisterRequest,
@@ -32,6 +29,7 @@ from app.api.public.schemas import (
     PortalStatusResponse,
 )
 from app.core.config import settings
+from app.core.rate_limit import rate_limit_auth
 from app.domains.hotspot.models import (
     AccessDevice,
     AuthEvent,
@@ -39,6 +37,9 @@ from app.domains.hotspot.models import (
     DeviceStatus,
 )
 from app.domains.radius.models import RadCheck
+
+if TYPE_CHECKING:
+    from app.api.deps import SessionDep
 
 router = APIRouter()
 logger = structlog.get_logger()
@@ -102,6 +103,7 @@ async def log_auth_event(
     response_model=PortalLoginResponse,
     summary="Captive Portal Login",
     description="Called by MikroTik when user submits login form",
+    dependencies=[Depends(rate_limit_auth)] if rate_limit_auth else [],
 )
 async def portal_login(
     request: Request,
@@ -131,7 +133,7 @@ async def portal_login(
         stmt = select(RadCheck).where(
             RadCheck.username == data.username,
             RadCheck.attribute.in_(  # type: ignore[attr-defined]
-                ["Cleartext-Password", "NT-Password", "User-Password"]
+                ["Cleartext-Password", "NT-Password", "User-Password"],
             ),
         )
         result = await session.execute(stmt)
@@ -299,7 +301,7 @@ async def portal_status(
             message="Device not registered",
         )
     except Exception:
-        # [SECURITY] Return not authorized instead of 500 error
+        logger.exception("portal.status.check.error")
         return PortalStatusResponse(
             authorized=False,
             message="Service temporarily unavailable",
@@ -475,6 +477,7 @@ async def guest_register(
     "/password-reset/request",
     summary="Request Password Reset",
     description="Initiate password reset flow for Hotspot users",
+    dependencies=[Depends(rate_limit_auth)] if rate_limit_auth else [],
 )
 async def password_reset_request(
     request: Request,

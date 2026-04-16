@@ -50,6 +50,7 @@ type Config struct {
 	ZabbixPassword string
 	ZabbixToken    string // Alternative to User/Pass (Zero Trust)
 	ZabbixTimeout  int
+	ZabbixHostName string // Host name in Zabbix for the Go Automation Engine
 
 	// ZTP (Zero Touch Provisioning) settings
 	ZTPEnabled       bool
@@ -58,6 +59,11 @@ type Config struct {
 	ZTPDefaultRouter string
 	ZTPDNSServers    string
 	ZTPBootFile      map[string]string // Vendor-specific boot files
+
+	// XDP (eBPF) Settings
+	// [FIX] Allow disabling XDP for environments without BTF/Kernel support
+	XDPEnabled bool
+	XDPInterface string
 
 	// Logging
 	LogLevel string
@@ -101,10 +107,11 @@ func Load() *Config {
 
 		// Zabbix
 		ZabbixURL:      getEnv("ZABBIX_URL", "http://zabbix:8080"),
-		ZabbixUser:     getEnv("ZABBIX_USER", "Admin"),
+		ZabbixUser:     getEnv("ZABBIX_USERNAME", getEnv("ZABBIX_USER", "Admin")),
 		ZabbixPassword: getEnv("ZABBIX_PASSWORD", "zabbix"),
 		ZabbixToken:    getEnv("ZABBIX_TOKEN", ""), // Optional: Pre-generated API token
 		ZabbixTimeout:  getEnvInt("ZABBIX_TIMEOUT", 30),
+		ZabbixHostName: getEnv("ZABBIX_HOST_NAME", "GoAutomationEngine"),
 
 		// ZTP (Zero Touch Provisioning)
 		ZTPEnabled:       getEnvBool("ZTP_ENABLED", false),
@@ -113,6 +120,10 @@ func Load() *Config {
 		ZTPDefaultRouter: getEnv("ZTP_DEFAULT_ROUTER", ""),
 		ZTPDNSServers:    getEnv("ZTP_DNS_SERVERS", ""),
 		ZTPBootFile:      loadZTPBootFiles(),
+
+		// XDP
+		XDPEnabled:   getEnvBool("XDP_ENABLED", false), // Default to false for safety/compatibility
+		XDPInterface: getEnv("XDP_INTERFACE", "eth0"),
 
 		// Logging
 		LogLevel: getEnv("LOG_LEVEL", "info"),
@@ -202,7 +213,13 @@ func buildRabbitMQURL() string {
 	// URL-encode password to handle special characters
 	encodedPass := url.QueryEscape(pass)
 
-	return fmt.Sprintf("amqp://%s:%s@%s:%s/", user, encodedPass, host, port)
+	// [SSL/TLS] Support amqps scheme
+	scheme := "amqp"
+	if os.Getenv("RABBITMQ_USE_SSL") == "true" {
+		scheme = "amqps"
+	}
+
+	return fmt.Sprintf("%s://%s:%s@%s:%s/", scheme, user, encodedPass, host, port)
 }
 
 // buildRedisURL constructs Redis URL from environment variables

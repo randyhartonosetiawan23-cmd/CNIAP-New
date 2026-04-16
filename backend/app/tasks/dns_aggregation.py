@@ -62,7 +62,7 @@ async def aggregate_dns_logs_hourly() -> dict:
                     GROUP BY date_trunc('hour', timestamp), domain
                     ON CONFLICT DO NOTHING
                     RETURNING id
-                """
+                """,
                 ),
                 {"start": agg_start, "end": agg_end},
             )
@@ -105,7 +105,7 @@ async def cleanup_old_dns_logs(days: int = 7) -> dict:
                     """
                     DELETE FROM traffic_dns_logs
                     WHERE timestamp < :cutoff
-                """
+                """,
                 ),
                 {"cutoff": cutoff},
             )

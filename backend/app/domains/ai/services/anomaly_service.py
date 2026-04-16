@@ -31,10 +31,11 @@ Security Notes:
 import os
 import uuid
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import httpx
-from sqlmodel.ext.asyncio.session import AsyncSession
+import polars as pl
+from sklearn.ensemble import IsolationForest
 from structlog import get_logger
 
 from app.domains.academic.services.time_engine import TimeEngine
@@ -47,6 +48,9 @@ from app.domains.analytics.services.forensic_engine import (
 )
 from app.domains.observability.models.notification import NotificationType
 from app.domains.observability.services.notification_service import notification_service
+
+if TYPE_CHECKING:
+    from sqlmodel.ext.asyncio.session import AsyncSession
 
 logger = get_logger("ai.anomaly")
 
@@ -99,7 +103,7 @@ class AnomalyDetectionService:
             async with httpx.AsyncClient(timeout=5.0, headers=self.headers) as client:
                 # Fetch collector status
                 collectors_resp = await client.get(
-                    f"{RUST_ENGINE_URL}/api/v1/collectors/status"
+                    f"{RUST_ENGINE_URL}/api/v1/collectors/status",
                 )
                 collectors = (
                     collectors_resp.json()
@@ -109,7 +113,7 @@ class AnomalyDetectionService:
 
                 # Fetch predictions
                 predictions_resp = await client.get(
-                    f"{RUST_ENGINE_URL}/api/v1/predictions"
+                    f"{RUST_ENGINE_URL}/api/v1/predictions",
                 )
                 predictions = (
                     predictions_resp.json()
@@ -123,7 +127,7 @@ class AnomalyDetectionService:
 
                 # [NEW] Fetch recent anomalies from Rust (Shared Detector)
                 anomalies_resp = await client.get(
-                    f"{RUST_ENGINE_URL}/api/v1/anomalies/recent"
+                    f"{RUST_ENGINE_URL}/api/v1/anomalies/recent",
                 )
                 recent_anomalies = (
                     anomalies_resp.json()
@@ -143,50 +147,61 @@ class AnomalyDetectionService:
             return None
 
     async def analyze_security_posture(
-        self, session: AsyncSession | None = None
+        self,
+        session: AsyncSession | None = None,
     ) -> SecurityEarlyWarning:
-        """Analyze security posture using real or mock data."""
-        anomalies: list[AnomalyEvent] = []
+        """Analyze security posture using Rust real-time data + DB-persisted anomalies.
 
-        # Try to get real data from Rust engine
+        Flow:
+            1. Fetch Rust engine data (collectors, predictions, recent_anomalies)
+            2. Get Time Context for contextual severity scoring
+            3a. If Rust available → process recent_anomalies via ForensicEngine (fresh signals)
+            3b. If session → merge DB-persisted anomalies (from RabbitMQ consumer)
+            3c. If Rust unavailable → DB-only fallback for continuity
+
+        This dual-path ensures real-time Rust signals AND persisted consumer events
+        are both reflected in the security posture.
+        """
+        # 1. Fetch Rust engine data (connects all sensor layers)
         rust_data = await self._fetch_rust_data()
 
-        # 1. Get Time Context (The "Clock")
-        # Use provided session or create one only if absolutely necessary
+        # 2. Get Time Context (academic calendar awareness for contextual severity)
+        time_context = None
         if session:
-            time_engine = TimeEngine(session)
-            time_engine.get_context()
-        else:
-            # Fallback for legacy calls (should be rare)
-            pass
+            try:
+                time_engine = TimeEngine(session)
+                time_context = await time_engine.get_context()
+            except Exception as e:
+                logger.warning("anomaly.time_context_failed", error=str(e))
 
-        if rust_data and rust_data.get("collectors"):
-            # Use real data from Rust engine (Metrics + Predictions)
-            # Fetch processed anomalies from DB (CQRS Pattern)
-            if session:
-                cutoff = datetime.now(UTC) - timedelta(hours=24)
-                from sqlmodel import select
+        anomalies: list[AnomalyEvent] = []
 
-                from app.domains.ai.models.ai_core_models import (
-                    AnomalyEvent as AnomalyEventDB,
-                )
-
-                query = (
-                    select(AnomalyEventDB)
-                    .where(AnomalyEventDB.timestamp >= cutoff)
-                    .order_by(AnomalyEventDB.timestamp.desc())
-                )
-                result = await session.execute(query)
-                anomalies = list(result.scalars().all())
-
-            data_source = "hybrid_db_rust"
-        else:
-            # [STRICT] No Mock Data
-            logger.error(
-                "anomaly.rust.unavailable",
-                msg="Rust Engine unreachable. Cannot perform anomaly detection.",
+        if rust_data:
+            # 3a. Process Rust's recent_anomalies via ForensicEngine (primary signal)
+            rust_anomalies = await self._analyze_real_data(
+                rust_data, time_context, session,
             )
-            anomalies = []
+            anomalies.extend(rust_anomalies)
+
+            # 3b. Merge DB-persisted anomalies (written by RabbitMQ consumer)
+            if session:
+                db_anomalies = await self._fetch_db_anomalies(session)
+                known_ids = {a.id for a in anomalies}
+                for db_a in db_anomalies:
+                    if db_a.id not in known_ids:
+                        anomalies.append(db_a)
+                        known_ids.add(db_a.id)
+
+            data_source = "hybrid_rust_forensic" if rust_anomalies else "db_fallback"
+        # 3c. Rust unavailable — DB-only continuity
+        elif session:
+            anomalies = await self._fetch_db_anomalies(session)
+            data_source = "db_only"
+        else:
+            logger.error(
+                "anomaly.unavailable",
+                msg="Rust Engine unreachable and no DB session. Cannot perform detection.",
+            )
             data_source = "unavailable"
 
         # Calculate risk score based on anomalies
@@ -205,8 +220,56 @@ class AnomalyDetectionService:
             active_threats=len([a for a in anomalies if a.action_required]),
         )
 
+    async def _fetch_db_anomalies(
+        self,
+        session: AsyncSession,
+        hours: int = 24,
+    ) -> list[AnomalyEvent]:
+        """Fetch persisted anomalies from DB (written by RabbitMQ consumer) and convert to schema."""
+        try:
+            from sqlmodel import select
+
+            from app.domains.ai.models.ai_core_models import (
+                AnomalyEvent as AnomalyEventDB,
+            )
+
+            cutoff = datetime.now(UTC) - timedelta(hours=hours)
+            query = (
+                select(AnomalyEventDB)
+                .where(AnomalyEventDB.timestamp >= cutoff)
+                .order_by(AnomalyEventDB.timestamp.desc())
+                .limit(50)
+            )
+            result = await session.execute(query)
+            events = result.scalars().all()
+            return [self._db_to_schema(e) for e in events]
+        except Exception as e:
+            logger.exception("anomaly.db_fetch_failed", error=str(e))
+            return []
+
+    def _db_to_schema(self, db_event: Any) -> AnomalyEvent:
+        """Convert DB AnomalyEvent model to schema AnomalyEvent for API responses."""
+        return AnomalyEvent(
+            id=str(db_event.id),
+            timestamp=db_event.timestamp,
+            type=db_event.type,
+            severity=db_event.severity,
+            description=db_event.description,
+            affected_entity=db_event.affected_entity,
+            confidence_score=db_event.confidence_score,
+            # action_required: computed from severity + resolution state
+            action_required=(
+                db_event.severity in [AnomalySeverity.CRITICAL, AnomalySeverity.HIGH]
+                and not db_event.is_resolved
+            ),
+            narrative_report=db_event.narrative_report,
+        )
+
     async def _analyze_real_data(
-        self, rust_data: dict, time_context: Any, session: AsyncSession | None = None
+        self,
+        rust_data: dict,
+        time_context: Any,
+        session: AsyncSession | None = None,
     ) -> list[AnomalyEvent]:
         """Analyze real data from Rust engine for anomalies."""
         anomalies: list[AnomalyEvent] = []
@@ -214,7 +277,8 @@ class AnomalyDetectionService:
         predictions = rust_data.get("predictions", {})
         cache = rust_data.get("cache", {})
         recent_anomalies_data = rust_data.get("recent_anomalies", {}).get(
-            "anomalies", []
+            "anomalies",
+            [],
         )
 
         # 1. Process Anomalies detected by Rust Engine (The "Senses")
@@ -228,7 +292,8 @@ class AnomalyDetectionService:
                 5: AnomalySeverity.CRITICAL,
             }
             mapped_severity = severity_map.get(
-                ra.get("severity", 3), AnomalySeverity.MEDIUM
+                ra.get("severity", 3),
+                AnomalySeverity.MEDIUM,
             )
 
             # Map Types
@@ -337,7 +402,7 @@ class AnomalyDetectionService:
                     confidence_score=severity_result.confidence,
                     action_required=req_action,
                     narrative_report=narrative,
-                )
+                ),
             )
 
         # Check for traffic anomalies based on packet counts
@@ -359,7 +424,7 @@ class AnomalyDetectionService:
                     affected_entity="Network Core",
                     confidence_score=0.85,
                     action_required=False,
-                )
+                ),
             )
 
         # Check cache hit ratio for performance issues
@@ -377,7 +442,7 @@ class AnomalyDetectionService:
                         affected_entity="Cache Layer",
                         confidence_score=0.75,
                         action_required=False,
-                    )
+                    ),
                 )
 
         # Check predictions for capacity issues
@@ -398,7 +463,7 @@ class AnomalyDetectionService:
                         affected_entity="Network Capacity",
                         confidence_score=0.70,
                         action_required=False,
-                    )
+                    ),
                 )
 
         return anomalies
@@ -472,6 +537,118 @@ class AnomalyDetectionService:
             "traffic": [a.model_dump() for a in report.anomalies[:10]],
             "devices": [],
         }
+
+    def detect_anomalies(
+        self,
+        usage_data: list[dict[str, Any]],
+        features: list[str] | None = None,
+    ) -> list[Any]:
+        """
+        [UPGRADED] Anomaly detection using persistent ML models.
+
+        Priority:
+            1. Persistent IsolationForest+LOF from MLInferenceService (Tier 2)
+            2. Fallback: stateless IsolationForest (legacy behavior)
+
+        :param usage_data: List of dicts with metrics.
+        :param features: List of feature names to use.
+        """
+        if not usage_data:
+            return []
+
+        if features is None:
+            features = ["bytes_total", "duration_seconds", "packets_total"]
+
+        # Convert to Polars DataFrame (migrated from pandas)
+        df = pl.DataFrame(usage_data)
+
+        # Handle missing columns
+        for f in features:
+            if f not in df.columns:
+                df = df.with_columns(pl.lit(0.0).alias(f))
+
+        X = df.select(features).to_numpy()
+
+        # [TIER 2] Try persistent ensemble models first
+        try:
+            from app.domains.ai.ml.inference_service import ml_inference_service
+
+            if ml_inference_service.has_persistent_models:
+                ensemble_results = ml_inference_service.detect_anomalies_persistent(X)
+
+                results = []
+                for i, er in enumerate(ensemble_results):
+                    results.append(
+                        AnomalyResult(
+                            data=usage_data[i],
+                            is_anomaly=er["is_anomaly"],
+                            score=er["ensemble_score"],
+                        ),
+                    )
+
+                logger.info(
+                    "anomaly.detect.persistent_models",
+                    samples=len(results),
+                    anomalies=sum(1 for r in results if r.is_anomaly),
+                    model_version=ensemble_results[0].get("model_version")
+                    if ensemble_results
+                    else None,
+                )
+                return results
+        except Exception as e:
+            logger.warning("anomaly.detect.persistent_fallback", error=str(e))
+
+        # [FALLBACK] Stateless IsolationForest (legacy)
+        model = IsolationForest(
+            n_estimators=100,
+            contamination=0.05,
+            random_state=42,
+        )
+        preds = model.fit_predict(X)
+        scores = model.decision_function(X)
+
+        results = []
+        for i, (pred, score) in enumerate(zip(preds, scores, strict=False)):
+            results.append(
+                AnomalyResult(
+                    data=usage_data[i],
+                    is_anomaly=bool(pred == -1),
+                    score=float(score),
+                ),
+            )
+
+        return results
+
+
+class AnomalyResult:
+    """Result of anomaly detection on a single data point.
+
+    Supports two construction patterns:
+        1. From dict (internal detect_anomalies): AnomalyResult(data={...}, is_anomaly=True, score=-0.5)
+        2. From kwargs (direct/test):             AnomalyResult(entity_id="x", is_anomaly=True, score=-0.5)
+    """
+
+    def __init__(
+        self,
+        data: dict | None = None,
+        *,
+        is_anomaly: bool = False,
+        score: float = 0.0,
+        **kwargs: Any,
+    ) -> None:
+        if data is not None:
+            self.__dict__.update(data)
+        if kwargs:
+            self.__dict__.update(kwargs)
+        self.is_anomaly = is_anomaly
+        self.score = score
+        # Ensure entity_id exists (fallback to username or ip)
+        if not getattr(self, "entity_id", None):
+            self.entity_id = (
+                (data or {}).get("entity_id")
+                or (data or {}).get("username")
+                or (data or {}).get("ip_address", "unknown")
+            )
 
 
 ai_anomaly_service = AnomalyDetectionService()

@@ -1,15 +1,15 @@
+# [CRITICAL] Do NOT use '' here.
 """
 RADIUS Attribute Security Classification
 OWASP ASVS V8.2.2: Data Classification
 """
 
-# [CRITICAL] Do NOT use 'from __future__ import annotations' here.
 # Use explicit typing.Dict for compatibility.
 
-from enum import Enum
+from enum import StrEnum
 
 
-class AttributeSensitivity(str, Enum):
+class AttributeSensitivity(StrEnum):
     """
     Security classification for RADIUS attributes.
 
@@ -159,12 +159,12 @@ def get_required_permission(attribute: str) -> str:
 
     if sensitivity == AttributeSensitivity.SECRET:
         return "radius:secret_view"
-    elif sensitivity == AttributeSensitivity.CONFIDENTIAL:
+    if sensitivity == AttributeSensitivity.CONFIDENTIAL:
         return "radius:confidential_view"
-    elif sensitivity == AttributeSensitivity.INTERNAL:
+    if sensitivity == AttributeSensitivity.INTERNAL:
         return "radius:write"
-    else:  # PUBLIC
-        return "radius:read"
+    # PUBLIC
+    return "radius:read"
 
 
 def mask_value_for_logging(attribute: str, value: str) -> str:

@@ -5,7 +5,7 @@
 //! [ZERO TRUST] Continuous verification - all traffic patterns are analyzed.
 //!
 //! ## Status
-//! Reserved for future integration with NetflowService real-time pipeline.
+//! Integrated with NetflowService real-time pipeline.
 //!
 //! ## Architecture Role
 //!

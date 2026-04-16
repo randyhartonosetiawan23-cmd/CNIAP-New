@@ -1,6 +1,6 @@
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, status
 
 from app.api import deps
 from app.domains.identity.models.auth_types_model import Permission
@@ -31,7 +31,6 @@ from app.domains.topology.schemas.site import (
     SiteRead,
     SiteUpdate,
 )
-from app.domains.topology.schemas.visual import TopologyGraph
 from app.domains.topology.services.credential_service import credential_service
 from app.domains.topology.services.discovery_service import discovery_service
 from app.domains.topology.services.topology_service import (
@@ -40,6 +39,9 @@ from app.domains.topology.services.topology_service import (
     site_service,
 )
 from app.domains.topology.services.visual_service import topology_visual_service
+
+if TYPE_CHECKING:
+    from app.domains.topology.schemas.visual import TopologyGraph
 
 router = APIRouter()
 
@@ -63,6 +65,7 @@ async def read_sites(
 @router.post(
     "/sites",
     dependencies=[Depends(deps.PermissionChecker(Permission.TOPOLOGY_WRITE))],
+    status_code=status.HTTP_201_CREATED,
 )
 async def create_site(
     *,
@@ -71,7 +74,9 @@ async def create_site(
     current_user: deps.CurrentUserDep,
 ) -> SiteRead:
     site = await site_service.create(
-        session, obj_in=site_in, created_by=current_user.username
+        session,
+        obj_in=site_in,
+        created_by=current_user.username,
     )
     return SiteRead.model_validate(site)
 
@@ -105,7 +110,10 @@ async def update_site(
     if not site:
         raise HTTPException(status_code=404, detail="Site not found")
     updated = await site_service.update(
-        session, db_obj=site, obj_in=site_in, updated_by=current_user.username
+        session,
+        db_obj=site,
+        obj_in=site_in,
+        updated_by=current_user.username,
     )
     return SiteRead.model_validate(updated)
 
@@ -145,6 +153,7 @@ async def read_rooms(
 @router.post(
     "/rooms",
     dependencies=[Depends(deps.PermissionChecker(Permission.TOPOLOGY_WRITE))],
+    status_code=status.HTTP_201_CREATED,
 )
 async def create_room(
     *,
@@ -153,7 +162,9 @@ async def create_room(
     current_user: deps.CurrentUserDep,
 ) -> RoomRead:
     room = await room_service.create(
-        session, obj_in=room_in, created_by=current_user.username
+        session,
+        obj_in=room_in,
+        created_by=current_user.username,
     )
     return RoomRead.model_validate(room)
 
@@ -187,7 +198,10 @@ async def update_room(
     if not room:
         raise HTTPException(status_code=404, detail="Room not found")
     updated = await room_service.update(
-        session, db_obj=room, obj_in=room_in, updated_by=current_user.username
+        session,
+        db_obj=room,
+        obj_in=room_in,
+        updated_by=current_user.username,
     )
     return RoomRead.model_validate(updated)
 
@@ -227,6 +241,7 @@ async def read_racks(
 @router.post(
     "/racks",
     dependencies=[Depends(deps.PermissionChecker(Permission.TOPOLOGY_WRITE))],
+    status_code=status.HTTP_201_CREATED,
 )
 async def create_rack(
     *,
@@ -235,7 +250,9 @@ async def create_rack(
     current_user: deps.CurrentUserDep,
 ) -> RackRead:
     rack = await rack_service.create(
-        session, obj_in=rack_in, created_by=current_user.username
+        session,
+        obj_in=rack_in,
+        created_by=current_user.username,
     )
     return RackRead.model_validate(rack)
 
@@ -269,7 +286,10 @@ async def update_rack(
     if not rack:
         raise HTTPException(status_code=404, detail="Rack not found")
     updated = await rack_service.update(
-        session, db_obj=rack, obj_in=rack_in, updated_by=current_user.username
+        session,
+        db_obj=rack,
+        obj_in=rack_in,
+        updated_by=current_user.username,
     )
     return RackRead.model_validate(updated)
 
@@ -410,7 +430,8 @@ async def start_discovery_scan(
         raise HTTPException(status_code=400, detail=str(e)) from e
     except Exception as e:
         raise HTTPException(
-            status_code=500, detail=f"Failed to start scan: {e!s}"
+            status_code=500,
+            detail=f"Failed to start scan: {e!s}",
         ) from e
 
 
@@ -448,7 +469,7 @@ async def get_discovery_scan_result(
                 sys_contact=device_result.get("oids", {}).get("1.3.6.1.2.1.1.4.0"),
                 sys_location=device_result.get("oids", {}).get("1.3.6.1.2.1.1.6.0"),
                 error=device_result.get("error"),
-            )
+            ),
         )
 
     return DiscoveryScanResult(
@@ -494,7 +515,8 @@ async def promote_device_to_nas(
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e)) from e
         raise HTTPException(
-            status_code=500, detail=f"Failed to promote device: {e!s}"
+            status_code=500,
+            detail=f"Failed to promote device: {e!s}",
         ) from e
 
 
@@ -518,6 +540,7 @@ async def list_credentials(
 @router.post(
     "/device-credentials",
     dependencies=[Depends(deps.PermissionChecker(Permission.TOPOLOGY_WRITE))],
+    status_code=status.HTTP_201_CREATED,
 )
 async def create_credential(
     *,
@@ -527,7 +550,9 @@ async def create_credential(
 ) -> DeviceCredentialRead:
     """Create a new device credential."""
     cred = await credential_service.create(
-        session, obj_in=obj_in, created_by=current_user.username
+        session,
+        obj_in=obj_in,
+        created_by=current_user.username,
     )
     return DeviceCredentialRead.model_validate(cred)
 
@@ -574,10 +599,253 @@ async def list_device_groups(
     session: deps.SessionDep,
 ) -> dict[str, Any]:
     """
-    List device groups (logical grouping).
-    Currently returns a placeholder list until Group Model is implemented.
+    List active device groups (logical grouping).
     """
-    # [ROADMAP] DeviceGroup model planned for v2.1 release
-    # Will support: grouping by location, function, VLAN, or custom tags
-    # Tracking: CNIAP-2024-Q4-TOPOLOGY-GROUPS
-    return {"data": []}
+    from sqlalchemy import select
+
+    from app.domains.topology.models.group_model import DeviceGroup
+
+    stmt = select(DeviceGroup)
+    result = await session.execute(stmt)
+    groups = result.scalars().all()
+
+    return {"data": [g.model_dump() for g in groups]}
+
+
+# ==============================================================================
+# DISCOVERY STATISTICS  (FE: /topology/discovery/stats)
+# ==============================================================================
+
+
+@router.get(
+    "/discovery/stats",
+    summary="Get Discovery Statistics",
+    dependencies=[Depends(deps.PermissionChecker(Permission.TOPOLOGY_READ))],
+)
+async def get_discovery_stats(
+    session: deps.SessionDep,
+) -> dict[str, Any]:
+    """
+    Get network discovery statistics: total devices, sites, racks,
+    rooms, and last scan info.
+    """
+    from sqlalchemy import func, select
+
+    from app.domains.topology.models.group_model import DeviceGroup
+    from app.domains.topology.models.site_model import Rack, Room, Site
+
+    total_sites = (await session.execute(select(func.count(Site.id)))).scalar() or 0
+    total_rooms = (await session.execute(select(func.count(Room.id)))).scalar() or 0
+    total_racks = (await session.execute(select(func.count(Rack.id)))).scalar() or 0
+    total_groups = (
+        await session.execute(select(func.count(DeviceGroup.id)))
+    ).scalar() or 0
+
+    return {
+        "status": "success",
+        "data": {
+            "total_sites": total_sites,
+            "total_rooms": total_rooms,
+            "total_racks": total_racks,
+            "total_device_groups": total_groups,
+        },
+    }
+
+
+# ==============================================================================
+# DEVICES  (FE: discoveryApi.ts → /topology/devices)
+# ==============================================================================
+
+
+@router.get(
+    "/devices",
+    summary="List Discovered Devices",
+    dependencies=[Depends(deps.PermissionChecker(Permission.TOPOLOGY_READ))],
+)
+async def list_discovered_devices(
+    session: deps.SessionDep,
+    device_type: str | None = None,
+    status: str | None = None,
+    search: str | None = None,
+    skip: int = 0,
+    limit: int = 100,
+) -> list[dict[str, Any]]:
+    """
+    List all network devices (sourced from NAS / managed devices table).
+
+    Maps NAS table entries to DiscoveredDevice schema for the discovery UI.
+    """
+    from datetime import UTC, datetime
+
+    from sqlalchemy import select
+
+    from app.domains.radius.models import Nas
+
+    stmt = select(Nas).where(Nas.is_deleted.is_(False)).offset(skip).limit(limit)
+
+    if search:
+        from sqlalchemy import or_
+
+        stmt = stmt.where(
+            or_(
+                Nas.nasname.ilike(f"%{search}%"),
+                Nas.shortname.ilike(f"%{search}%"),
+            ),
+        )
+
+    result = await session.execute(stmt)
+    nas_list = result.scalars().all()
+
+    devices = []
+    for _i, nas in enumerate(nas_list):
+        # Map NAS type to device_type for frontend schema
+        type_map = {
+            "mikrotik": "router",
+            "cisco": "switch",
+            "huawei": "switch",
+            "other": "unknown",
+            "linux": "server",
+        }
+        dev_type = type_map.get(str(nas.type_).lower(), "unknown")
+
+        # Filter by device_type if requested
+        if device_type and dev_type != device_type:
+            continue
+
+        dev_status = "online"  # NAS in table assumed reachable
+        if status and dev_status != status:
+            continue
+
+        devices.append(
+            {
+                "id": nas.id,
+                "ip_address": nas.nasname,
+                "mac_address": None,
+                "hostname": nas.shortname or nas.nasname,
+                "vendor": str(nas.type_).capitalize(),
+                "model": None,
+                "device_type": dev_type,
+                "snmp_reachable": nas.community is not None,
+                "ssh_reachable": False,
+                "discovered_at": datetime.now(UTC).isoformat(),
+                "last_seen": datetime.now(UTC).isoformat(),
+                "interfaces": nas.ports or 0,
+                "status": dev_status,
+            },
+        )
+
+    return devices
+
+
+@router.get(
+    "/devices/{device_id}",
+    summary="Get Discovered Device Details",
+    dependencies=[Depends(deps.PermissionChecker(Permission.TOPOLOGY_READ))],
+)
+async def get_discovered_device(
+    device_id: int,
+    session: deps.SessionDep,
+) -> dict[str, Any]:
+    """
+    Get details of a specific network device by ID.
+    """
+    from datetime import UTC, datetime
+
+    from sqlalchemy import select
+
+    from app.domains.radius.models import Nas
+
+    stmt = select(Nas).where(Nas.id == device_id, Nas.is_deleted.is_(False))
+    result = await session.execute(stmt)
+    nas = result.scalar_one_or_none()
+
+    if not nas:
+        raise HTTPException(status_code=404, detail="Device not found")
+
+    type_map = {
+        "mikrotik": "router",
+        "cisco": "switch",
+        "huawei": "switch",
+        "other": "unknown",
+        "linux": "server",
+    }
+    dev_type = type_map.get(str(nas.type_).lower(), "unknown")
+
+    return {
+        "id": nas.id,
+        "ip_address": nas.nasname,
+        "mac_address": None,
+        "hostname": nas.shortname or nas.nasname,
+        "vendor": str(nas.type_).capitalize(),
+        "model": None,
+        "device_type": dev_type,
+        "snmp_reachable": nas.community is not None,
+        "ssh_reachable": False,
+        "discovered_at": datetime.now(UTC).isoformat(),
+        "last_seen": datetime.now(UTC).isoformat(),
+        "interfaces": nas.ports or 0,
+        "status": "online",
+        "snmp_info": {
+            "community": "***" if nas.community else None,
+            "version": str(nas.snmp_version),
+            "port": nas.snmp_port,
+        },
+    }
+
+
+@router.delete(
+    "/devices/{device_id}",
+    summary="Remove Discovered Device",
+    dependencies=[Depends(deps.PermissionChecker(Permission.TOPOLOGY_WRITE))],
+    status_code=204,
+)
+async def delete_discovered_device(
+    device_id: int,
+    session: deps.SessionDep,
+) -> None:
+    """
+    Soft-delete a device from the discovered devices list.
+    """
+    from sqlalchemy import select
+
+    from app.domains.radius.models import Nas
+
+    stmt = select(Nas).where(Nas.id == device_id, Nas.is_deleted.is_(False))
+    result = await session.execute(stmt)
+    nas = result.scalar_one_or_none()
+
+    if not nas:
+        raise HTTPException(status_code=404, detail="Device not found")
+
+    nas.is_deleted = True
+    session.add(nas)
+    await session.commit()
+
+
+@router.post(
+    "/devices/{device_id}/promote",
+    summary="Promote Device to Managed NAS",
+    dependencies=[Depends(deps.PermissionChecker(Permission.TOPOLOGY_WRITE))],
+)
+async def promote_device_to_nas(
+    device_id: int,
+    session: deps.SessionDep,
+) -> dict[str, Any]:
+    """
+    Promote a discovered device to a fully managed NAS device.
+
+    Device is already in NAS table — marks it as fully managed
+    by confirming its presence in the managed inventory.
+    """
+    from sqlalchemy import select
+
+    from app.domains.radius.models import Nas
+
+    stmt = select(Nas).where(Nas.id == device_id, Nas.is_deleted.is_(False))
+    result = await session.execute(stmt)
+    nas = result.scalar_one_or_none()
+
+    if not nas:
+        raise HTTPException(status_code=404, detail="Device not found")
+
+    return {"success": True, "nas_id": nas.id}

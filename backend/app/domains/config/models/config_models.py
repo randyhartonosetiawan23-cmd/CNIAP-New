@@ -1,12 +1,12 @@
 import uuid
 from datetime import datetime
-from enum import Enum
+from enum import StrEnum
 
 from sqlalchemy import Column, DateTime, Text
 from sqlmodel import Field, SQLModel
 
 
-class ConfigType(str, Enum):
+class ConfigType(StrEnum):
     RUNNING = "running"
     STARTUP = "startup"
     CANDIDATE = "candidate"
@@ -17,7 +17,7 @@ class ConfigSnapshot(SQLModel, table=True):
 
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True, index=True)
     device_id: int = Field(
-        index=True
+        index=True,
     )  # Linked to Nas.id (but avoiding FK for loose coupling/mock)
     device_name: str = Field(index=True)
     config_type: ConfigType = Field(default=ConfigType.RUNNING)

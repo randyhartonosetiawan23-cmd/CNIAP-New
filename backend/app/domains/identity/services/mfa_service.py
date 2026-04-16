@@ -1,13 +1,16 @@
-from __future__ import annotations
 
 import secrets
+from typing import TYPE_CHECKING
 
 import pyotp
-from sqlalchemy.ext.asyncio import AsyncSession
 from structlog import get_logger
 
-from app.domains.identity.models.user_model import AdminUser
 from app.security import manager as security
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
+
+    from app.domains.identity.models.user_model import AdminUser
 
 logger = get_logger("service.mfa")
 
@@ -27,11 +30,16 @@ class MfaService:
         Issuer: CNIAP
         """
         return pyotp.totp.TOTP(secret).provisioning_uri(
-            name=user.email, issuer_name="CNIAP"
+            name=user.email,
+            issuer_name="CNIAP",
         )
 
     async def enable_mfa(
-        self, session: AsyncSession, user: AdminUser, secret: str, otp_code: str
+        self,
+        session: AsyncSession,
+        user: AdminUser,
+        secret: str,
+        otp_code: str,
     ) -> bool:
         """
         Verify OTP code against the NEW secret.
@@ -59,7 +67,9 @@ class MfaService:
         return True
 
     async def generate_recovery_codes(
-        self, session: AsyncSession, user: AdminUser
+        self,
+        session: AsyncSession,
+        user: AdminUser,
     ) -> list[str]:
         """
         Generate 10 random recovery codes.
@@ -154,7 +164,9 @@ class MfaService:
         return totp.verify(otp_code, valid_window=1)
 
     def verify_recovery_code(
-        self, recovery_codes: list[str], code: str
+        self,
+        recovery_codes: list[str],
+        code: str,
     ) -> tuple[bool, int]:
         """
         Verify a recovery code against stored hashes.

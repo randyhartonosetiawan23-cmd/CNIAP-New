@@ -5,7 +5,6 @@ Growth Prediction Service.
 [MIGRATION] Uses Polars for high-performance data processing.
 """
 
-from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -35,7 +34,9 @@ class GrowthService:
         self.model_traffic = LinearRegression()
 
     def predict_growth(
-        self, monthly_data: list[dict], months_ahead: int = 6
+        self,
+        monthly_data: list[dict],
+        months_ahead: int = 6,
     ) -> list[GrowthResult]:
         """
         Predict future growth based on monthly stats.
@@ -44,7 +45,8 @@ class GrowthService:
         """
         if len(monthly_data) < 3:
             logger.warning(
-                "Insufficient data for growth prediction", count=len(monthly_data)
+                "Insufficient data for growth prediction",
+                count=len(monthly_data),
             )
             return []
 
@@ -59,7 +61,7 @@ class GrowthService:
         df = df.with_columns(
             pl.col("month")
             .map_elements(lambda d: d.toordinal(), return_dtype=pl.Int64)
-            .alias("ordinal")
+            .alias("ordinal"),
         )
 
         X = df["ordinal"].to_numpy().reshape(-1, 1)
@@ -106,7 +108,8 @@ class GrowthService:
             rate_traffic = 0.0
             if prev_traffic > 0:
                 rate_traffic = round(
-                    ((p_traffic - prev_traffic) / prev_traffic) * 100, 2
+                    ((p_traffic - prev_traffic) / prev_traffic) * 100,
+                    2,
                 )
 
             results.append(
@@ -116,7 +119,7 @@ class GrowthService:
                     predicted_traffic_gb=p_traffic,
                     growth_rate_users=rate_users,
                     growth_rate_traffic=rate_traffic,
-                )
+                ),
             )
 
         return results

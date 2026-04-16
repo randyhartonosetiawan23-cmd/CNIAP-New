@@ -12,15 +12,15 @@ WebSocket endpoints for real-time communication:
 @author CNIAP Team
 """
 
-from __future__ import annotations
 
 import asyncio
 from typing import Any
 
 import jwt
 import structlog
-from fastapi import APIRouter, Query, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, Depends, Query, WebSocket, WebSocketDisconnect
 
+from app.api import deps
 from app.core.config import settings
 from app.core.websocket import ws_manager
 
@@ -44,8 +44,8 @@ async def get_current_user_ws(
     try:
         payload = jwt.decode(
             token,
-            settings.SECRET_KEY,
-            algorithms=[settings.JWT_ALGORITHM],
+            settings.SECRET_KEY.get_secret_value(),
+            algorithms=[settings.ALGORITHM],
         )
         user_id: str | None = payload.get("sub")
         if user_id is None:
@@ -86,9 +86,9 @@ async def websocket_endpoint(
     # Authenticate
     user_id = await get_current_user_ws(websocket, token)
     if not user_id:
-        # Allow anonymous connection for demo, but with limited access
-        user_id = f"anon_{id(websocket)}"
-        logger.warning("websocket.anonymous_connection")
+        logger.warning("websocket.unauthorized_attempt", rooms=rooms)
+        await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
+        return
 
     # Parse rooms
     room_list = [r.strip() for r in rooms.split(",") if r.strip()]
@@ -107,7 +107,7 @@ async def websocket_endpoint(
                     "connection_count": ws_manager.connection_count,
                 },
                 "timestamp": "",
-            }
+            },
         )
 
         # Message loop
@@ -134,7 +134,7 @@ async def websocket_endpoint(
                             {
                                 "event": "subscribed",
                                 "data": {"room": room},
-                            }
+                            },
                         )
 
                 elif msg_type == "unsubscribe":
@@ -146,7 +146,7 @@ async def websocket_endpoint(
                             {
                                 "event": "unsubscribed",
                                 "data": {"room": room},
-                            }
+                            },
                         )
 
             except TimeoutError:
@@ -164,9 +164,16 @@ async def websocket_endpoint(
         ws_manager.disconnect(websocket, user_id)
 
 
-@router.get("/ws/stats")
+@router.get(
+    "/ws/stats",
+    dependencies=[Depends(deps.get_current_user)],
+)
 async def websocket_stats() -> dict[str, Any]:
-    """Get WebSocket connection statistics."""
+    """Get WebSocket connection statistics.
+
+    [SECURITY] Requires authentication — prevents anonymous enumeration of
+    connected users and room membership.
+    """
     return {
         "total_connections": ws_manager.connection_count,
         "unique_users": ws_manager.user_count,

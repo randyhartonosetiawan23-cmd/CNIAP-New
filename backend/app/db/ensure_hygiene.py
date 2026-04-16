@@ -27,7 +27,7 @@ async def verify_hygiene() -> None:
             result = await session.execute(
                 text(
                     "SELECT 1 FROM timescaledb_information.hypertables "
-                    "WHERE hypertable_name = :table"
+                    "WHERE hypertable_name = :table",
                 ),
                 {"table": table},
             )
@@ -50,7 +50,7 @@ async def verify_hygiene() -> None:
             result = await session.execute(
                 text(
                     "SELECT 1 FROM timescaledb_information.compression_settings "
-                    "WHERE hypertable_name = :table"
+                    "WHERE hypertable_name = :table",
                 ),
                 {"table": table},
             )
@@ -62,7 +62,7 @@ async def verify_hygiene() -> None:
                 text(
                     "SELECT 1 FROM timescaledb_information.jobs "
                     "WHERE application_name LIKE '%Compression Policy%' "
-                    "AND hypertable_name = :table"
+                    "AND hypertable_name = :table",
                 ),
                 {"table": table},
             )
@@ -85,7 +85,7 @@ async def verify_hygiene() -> None:
                 text(
                     "SELECT 1 FROM timescaledb_information.jobs "
                     "WHERE application_name LIKE '%Retention Policy%' "
-                    "AND hypertable_name = :table"
+                    "AND hypertable_name = :table",
                 ),
                 {"table": table},
             )

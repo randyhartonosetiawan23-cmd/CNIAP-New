@@ -1,0 +1,30 @@
+services:
+  vector:
+    image: timberio/vector:0.45.0-alpine
+    container_name: cniap-vpn-vector
+    restart: unless-stopped
+    environment:
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:-dev_internal_api_key_12345}
+      RUST_ENGINE_URL: ${RUST_ENGINE_URL:-https://acc.politala.ac.id/api/v1/ingest/vpn-logs}
+    command: [ "--config", "/etc/vector/vector.toml" ]
+    volumes:
+      # Baca dari docker socket untuk mendapatkan metadata container (nama container dll)
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      # Akses file system lokal untuk membaca log mentah dari docker
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      # Konfigurasi vector
+      - ./vector.toml:/etc/vector/vector.toml:ro
+    networks:
+      - cniap-network
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 128M # [PERF] Vector log shipper: 10MB actual, 128M ceiling
+        reservations:
+          memory: 32M
+
+networks:
+  cniap-network:
+    name: cniap-v2_nms_network_dev
+    external: true

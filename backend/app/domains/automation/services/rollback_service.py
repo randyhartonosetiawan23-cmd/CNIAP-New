@@ -8,14 +8,13 @@ Standards:
 - Configuration versioning
 """
 
-from __future__ import annotations
 
 from datetime import UTC, datetime
+from typing import TYPE_CHECKING
 from uuid import UUID, uuid4
 
 from pydantic import BaseModel
 from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
 from structlog import get_logger
 
 from app.domains.automation.models.config_snapshot import (
@@ -23,6 +22,9 @@ from app.domains.automation.models.config_snapshot import (
     RollbackHistory,
     RollbackStatus,
 )
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger("service.rollback")
 
@@ -131,7 +133,7 @@ class RollbackService:
             .where(ConfigSnapshot.device_id == device_id)
             .where(ConfigSnapshot.config_type == config_type)
             .order_by(ConfigSnapshot.created_at.desc())
-            .limit(1)
+            .limit(1),
         )
         return result.scalar_one_or_none()
 
@@ -142,7 +144,7 @@ class RollbackService:
     ) -> ConfigSnapshot | None:
         """Get a snapshot by ID."""
         result = await session.execute(
-            select(ConfigSnapshot).where(ConfigSnapshot.id == snapshot_id)
+            select(ConfigSnapshot).where(ConfigSnapshot.id == snapshot_id),
         )
         return result.scalar_one_or_none()
 
@@ -183,7 +185,8 @@ class RollbackService:
         # Get the snapshot
         snapshot = await self.get_snapshot_by_id(session, request.snapshot_id)
         if not snapshot:
-            raise ValueError(f"Snapshot {request.snapshot_id} not found")
+            msg = f"Snapshot {request.snapshot_id} not found"
+            raise ValueError(msg)
 
         # Create rollback history entry
         rollback = RollbackHistory(
@@ -216,7 +219,8 @@ class RollbackService:
             )
 
             if not result["success"]:
-                raise RuntimeError(f"Nornir Push Failed: {result.get('error')}")
+                msg = f"Nornir Push Failed: {result.get('error')}"
+                raise RuntimeError(msg)
 
             # Log verify diff if available
             if result.get("diff"):

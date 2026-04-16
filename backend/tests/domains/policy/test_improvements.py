@@ -160,7 +160,8 @@ async def test_dlq_retry_success():
 
     # Mock messaging publish using patch context manager
     with patch(
-        "app.core.messaging._publish_message", new_callable=AsyncMock
+        "app.core.messaging._publish_message",
+        new_callable=AsyncMock,
     ) as mock_publish:
         mock_publish.return_value = "msg_retry"
 

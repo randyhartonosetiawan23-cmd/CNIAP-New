@@ -17,31 +17,39 @@
 
 import React, { Suspense } from 'react';
 import dynamic from 'next/dynamic';
-import { PageContainer, PageHeader } from '@/components/ui/PageContainer';
-import { GlassCard } from '@/components/ui/GlassCard';
-import { Loader2 } from 'lucide-react';
-import { GlassButton } from '@/components/ui/GlassButton';
+import { PageHeader } from '@/components/layout/PageHeader';
+import { Card } from '@/components/ui/Card';
+import { Loader2, Share2, Network } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
 
 const TopologyMapV2 = dynamic(() => import('@/components/features/topology/TopologyMapV2'), { ssr: false });
 
 export default function TopologyPage() {
     return (
-        <PageContainer fullWidth className="h-[calc(100vh-100px)]">
+        <div className="h-[calc(100vh-64px)] p-6 space-y-6 animate-fade-in flex flex-col">
             <PageHeader
                 title="Network Topology"
-                description="Live force-directed graph of network infrastructure with real-time Zabbix states."
+                subtitle="Live force-directed graph of network infrastructure with real-time Zabbix states."
+                icon={Network}
+                breadcrumbs={[
+                    { label: "Dashboard", href: "/dashboard" },
+                    { label: "Topology" }
+                ]}
                 actions={
-                    <GlassButton variant="primary" size="sm">Export Map</GlassButton>
+                    <Button variant="default" size="sm" className="shadow-lg shadow-primary/20">
+                        <Share2 className="w-4 h-4 mr-2" />
+                        Export Map
+                    </Button>
                 }
             />
 
-            <div className="flex-1 min-h-0 h-full">
-                <GlassCard className="h-full w-full p-0 overflow-hidden border-none shadow-none bg-transparent">
+            <div className="flex-1 min-h-0 relative">
+                <Card className="absolute inset-0 p-0 overflow-hidden border-white/5 bg-[#020617]/50 backdrop-blur-3xl">
                     <Suspense fallback={<div className="flex h-full items-center justify-center"><Loader2 className="animate-spin text-primary" /></div>}>
                         <TopologyMapV2 />
                     </Suspense>
-                </GlassCard>
+                </Card>
             </div>
-        </PageContainer>
+        </div>
     );
 }

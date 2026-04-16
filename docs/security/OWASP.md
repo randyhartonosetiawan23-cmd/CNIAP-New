@@ -2,7 +2,7 @@
 
 > **Status:** 🟡 In Progress (Self-Assessment)
 > **Target Standard:** OWASP ASVS 4.0 Level 2
-> **Last Updated:** 2025-12-18
+> **Last Updated:** 2026-12-18
 
 This document details how the **Campus Network Intelligence & Access Platform (CNIAP)** aligns with OWASP security standards, specifically the **OWASP Top 10 (2021)** and **Application Security Verification Standard (ASVS)**.
 

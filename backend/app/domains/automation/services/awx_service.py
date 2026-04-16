@@ -14,20 +14,21 @@ Standards:
 - Secure token storage
 """
 
-from __future__ import annotations
 
 import hashlib
 import hmac
 from datetime import UTC, datetime
-from enum import Enum
-from typing import Any
+from enum import StrEnum
+from typing import TYPE_CHECKING, Any
 
 import httpx
 from pydantic import BaseModel, Field
-from sqlalchemy.ext.asyncio import AsyncSession
 from structlog import get_logger
 
 from app.core.config import settings
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger("service.awx")
 
@@ -37,7 +38,7 @@ logger = get_logger("service.awx")
 # ==============================================================================
 
 
-class AWXJobStatus(str, Enum):
+class AWXJobStatus(StrEnum):
     """AWX Job status values."""
 
     PENDING = "pending"
@@ -173,10 +174,11 @@ class AWXService:
                         description=item.get("description"),
                         playbook=item.get("playbook"),
                         ask_variables_on_launch=item.get(
-                            "ask_variables_on_launch", False
+                            "ask_variables_on_launch",
+                            False,
                         ),
                         ask_limit_on_launch=item.get("ask_limit_on_launch", False),
-                    )
+                    ),
                 )
 
             logger.info("awx.templates_listed", count=len(templates))
@@ -184,10 +186,12 @@ class AWXService:
 
         except httpx.HTTPStatusError as e:
             logger.exception("awx.list_templates_error", status=e.response.status_code)
-            raise RuntimeError(f"AWX API error: {e.response.status_code}") from e
+            msg = f"AWX API error: {e.response.status_code}"
+            raise RuntimeError(msg) from e
         except httpx.RequestError as e:
             logger.exception("awx.connection_error", error=str(e))
-            raise RuntimeError(f"AWX connection error: {e}") from e
+            msg = f"AWX connection error: {e}"
+            raise RuntimeError(msg) from e
 
     async def get_job_template(self, template_id: int) -> JobTemplateInfo | None:
         """Get a specific job template by ID."""
@@ -272,7 +276,8 @@ class AWXService:
                 status=e.response.status_code,
                 body=e.response.text[:500],
             )
-            raise RuntimeError(f"Failed to launch job: {e.response.status_code}") from e
+            msg = f"Failed to launch job: {e.response.status_code}"
+            raise RuntimeError(msg) from e
 
     # --------------------------------------------------------------------------
     # Job Status
@@ -307,10 +312,13 @@ class AWXService:
 
         except httpx.HTTPStatusError as e:
             logger.exception(
-                "awx.status_error", job_id=job_id, status=e.response.status_code
+                "awx.status_error",
+                job_id=job_id,
+                status=e.response.status_code,
             )
+            msg = f"Failed to get job status: {e.response.status_code}"
             raise RuntimeError(
-                f"Failed to get job status: {e.response.status_code}"
+                msg,
             ) from e
 
     async def get_job_stdout(self, job_id: int) -> str:

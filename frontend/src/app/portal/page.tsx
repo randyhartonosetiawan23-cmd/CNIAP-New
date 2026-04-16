@@ -11,10 +11,13 @@
  * - Terms & Conditions
  */
 
-import { CheckCircle, Chrome, Key, Loader2, Ticket, User, XCircle } from "lucide-react";
-import { AppLogo } from "@/components/AppLogo";
+import { CheckCircle, Chrome, Key, Ticket, User, XCircle } from "lucide-react";
+import { AppLogo } from "@/components/layout/AppLogo";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { Input } from "@/components/ui/Input";
+import { Button } from "@/components/ui/Button";
+import { EnhancedButton } from "@/components/ui/EnhancedButton";
 
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
@@ -124,10 +127,10 @@ export default function PortalPage() {
             >
                 {/* Tabs */}
                 <div className="flex mb-6 rounded-xl p-1" style={{ backgroundColor: "var(--color-input)" }}>
-                    <button
+                    <Button
+                        variant={tab === "login" ? "default" : "ghost"}
                         onClick={() => setTab("login")}
-                        className={`flex-1 py-2 px-4 rounded-lg text-sm font-medium transition-all ${tab === "login" ? "shadow" : ""
-                            }`}
+                        className={`flex-1 rounded-lg text-sm font-medium transition-all ${tab === "login" ? "shadow" : ""}`}
                         style={{
                             backgroundColor: tab === "login" ? "var(--color-primary)" : "transparent",
                             color: tab === "login" ? "var(--color-primary-foreground)" : "var(--color-foreground-muted)",
@@ -135,11 +138,11 @@ export default function PortalPage() {
                     >
                         <User className="w-4 h-4 inline mr-2" />
                         Login
-                    </button>
-                    <button
+                    </Button>
+                    <Button
+                        variant={tab === "voucher" ? "default" : "ghost"}
                         onClick={() => setTab("voucher")}
-                        className={`flex-1 py-2 px-4 rounded-lg text-sm font-medium transition-all ${tab === "voucher" ? "shadow" : ""
-                            }`}
+                        className={`flex-1 rounded-lg text-sm font-medium transition-all ${tab === "voucher" ? "shadow" : ""}`}
                         style={{
                             backgroundColor: tab === "voucher" ? "var(--color-primary)" : "transparent",
                             color: tab === "voucher" ? "var(--color-primary-foreground)" : "var(--color-foreground-muted)",
@@ -147,7 +150,7 @@ export default function PortalPage() {
                     >
                         <Ticket className="w-4 h-4 inline mr-2" />
                         Voucher
-                    </button>
+                    </Button>
                 </div>
 
                 {/* Form */}
@@ -155,78 +158,60 @@ export default function PortalPage() {
                     {tab === "login" ? (
                         <>
                             <div>
-                                <label
-                                    className="block text-xs font-medium mb-1.5"
-                                    style={{ color: "var(--color-foreground-muted)" }}
-                                >
-                                    Username or Email
-                                </label>
-                                <div className="relative">
-                                    <User
-                                        className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4"
-                                        style={{ color: "var(--color-foreground-muted)" }}
-                                    />
-                                    <input
-                                        type="text"
-                                        value={username}
-                                        onChange={(e) => setUsername(e.target.value)}
-                                        className="w-full pl-10 pr-4 py-2.5 rounded-xl glass-input text-sm"
-                                        style={{ color: "var(--color-foreground)" }}
-                                        placeholder="your.email@campus.ac.id"
-                                        required
-                                    />
+                                <div>
+                                    <label className="block text-sm font-medium mb-1" style={{ color: "var(--color-foreground)" }}>Username or Email</label>
+                                    <div className="relative">
+                                        <Input
+                                            type="text"
+                                            value={username}
+                                            onChange={(e) => setUsername(e.target.value)}
+                                            className="pl-9 glass-input text-sm"
+                                            style={{ color: "var(--color-foreground)" }}
+                                            placeholder="your.email@campus.ac.id"
+                                            required
+                                        />
+                                        <User className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2" style={{ color: "var(--color-foreground-muted)" }} />
+                                    </div>
                                 </div>
                             </div>
                             <div>
-                                <label
-                                    className="block text-xs font-medium mb-1.5"
-                                    style={{ color: "var(--color-foreground-muted)" }}
-                                >
-                                    Password
-                                </label>
-                                <div className="relative">
-                                    <Key
-                                        className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4"
-                                        style={{ color: "var(--color-foreground-muted)" }}
-                                    />
-                                    <input
-                                        type="password"
-                                        value={password}
-                                        onChange={(e) => setPassword(e.target.value)}
-                                        className="w-full pl-10 pr-4 py-2.5 rounded-xl glass-input text-sm"
-                                        style={{ color: "var(--color-foreground)" }}
-                                        placeholder="••••••••"
-                                        required
-                                    />
-                                </div>
-                                <div className="text-right mt-1">
-                                    <Link href="/terms" className="text-brand-primary hover:underline" style={{ color: "var(--color-primary)" }}>Terms &amp; Conditions</Link>
+                                <div>
+                                    <label className="block text-sm font-medium mb-1" style={{ color: "var(--color-foreground)" }}>Password</label>
+                                    <div className="relative">
+                                        <Input
+                                            type="password"
+                                            value={password}
+                                            onChange={(e) => setPassword(e.target.value)}
+                                            className="pl-9 glass-input text-sm"
+                                            style={{ color: "var(--color-foreground)" }}
+                                            placeholder="••••••••"
+                                            required
+                                        />
+                                        <Key className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2" style={{ color: "var(--color-foreground-muted)" }} />
+                                    </div>
+                                    <div className="text-right mt-1">
+                                        <Link href="/terms" className="text-brand-primary hover:underline" style={{ color: "var(--color-primary)" }}>Terms &amp; Conditions</Link>
+                                    </div>
                                 </div>
                             </div>
                         </>
                     ) : (
                         <div>
-                            <label
-                                className="block text-xs font-medium mb-1.5"
-                                style={{ color: "var(--color-foreground-muted)" }}
-                            >
-                                Voucher Code
-                            </label>
-                            <div className="relative">
-                                <Ticket
-                                    className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4"
-                                    style={{ color: "var(--color-foreground-muted)" }}
-                                />
-                                <input
-                                    type="text"
-                                    value={voucher}
-                                    onChange={(e) => setVoucher(e.target.value.toUpperCase())}
-                                    className="w-full pl-10 pr-4 py-2.5 rounded-xl glass-input text-sm uppercase tracking-widest"
-                                    style={{ color: "var(--color-foreground)" }}
-                                    placeholder="XXXX-XXXX-XXXX"
-                                    maxLength={14}
-                                    required
-                                />
+                            <div>
+                                <label className="block text-sm font-medium mb-1" style={{ color: "var(--color-foreground)" }}>Voucher Code</label>
+                                <div className="relative">
+                                    <Input
+                                        type="text"
+                                        value={voucher}
+                                        onChange={(e) => setVoucher(e.target.value.toUpperCase())}
+                                        className="pl-9 glass-input text-sm uppercase tracking-widest"
+                                        style={{ color: "var(--color-foreground)" }}
+                                        placeholder="XXXX-XXXX-XXXX"
+                                        maxLength={14}
+                                        required
+                                    />
+                                    <Ticket className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2" style={{ color: "var(--color-foreground-muted)" }} />
+                                </div>
                             </div>
                         </div>
                     )}
@@ -276,20 +261,19 @@ export default function PortalPage() {
                     )}
 
                     {/* Submit */}
-                    <button
+                    <EnhancedButton
                         type="submit"
                         disabled={loading}
-                        className="w-full py-3 rounded-xl font-medium text-sm btn-primary flex items-center justify-center gap-2"
+                        className="w-full py-3 rounded-xl font-medium text-sm flex items-center justify-center gap-2"
+                        isLoading={loading}
+                        variant="default" // Explicit variant
+                        style={{
+                            backgroundColor: "var(--color-primary)",
+                            color: "var(--color-primary-foreground)"
+                        }}
                     >
-                        {loading ? (
-                            <>
-                                <Loader2 className="w-4 h-4 animate-spin" />
-                                Connecting...
-                            </>
-                        ) : (
-                            "Connect"
-                        )}
-                    </button>
+                        {!loading && "Connect"}
+                    </EnhancedButton>
                 </form>
 
                 {/* Divider */}
@@ -312,8 +296,8 @@ export default function PortalPage() {
                 </div>
 
                 {/* OAuth */}
-                <button
-                    type="button"
+                <Button
+                    variant="outline"
                     className="w-full py-3 rounded-xl font-medium text-sm flex items-center justify-center gap-2 transition-colors hover:bg-white/5"
                     style={{
                         backgroundColor: "var(--color-input)",
@@ -323,7 +307,7 @@ export default function PortalPage() {
                 >
                     <Chrome className="w-4 h-4" />
                     Google (@politala.ac.id)
-                </button>
+                </Button>
             </div>
 
             {/* MAC Address */}

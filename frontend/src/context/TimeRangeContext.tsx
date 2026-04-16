@@ -2,7 +2,7 @@
 
 import { motion } from 'framer-motion';
 import { Calendar, ChevronDown, Clock, RefreshCw, X } from 'lucide-react';
-import { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useState } from 'react';
 
 // =============================================================================
 // TIME RANGE OPTIONS (Enterprise standard)

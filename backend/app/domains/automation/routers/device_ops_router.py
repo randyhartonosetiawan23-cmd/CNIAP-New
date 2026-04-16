@@ -40,7 +40,7 @@ async def backup_device(
     # 1. Resolve Device ID (Nas)
     # Search by nasname (primary) or shortname
     stmt = select(Nas).where(
-        or_(Nas.nasname == request.device_name, Nas.shortname == request.device_name)
+        or_(Nas.nasname == request.device_name, Nas.shortname == request.device_name),
     )
     nas = (await session.execute(stmt)).scalar_one_or_none()
 
@@ -74,7 +74,7 @@ async def backup_device(
         user=current_user,
         device_name=request.device_name,
         details={
-            "snapshot_id": str(result.snapshot_id) if result.snapshot_id else None
+            "snapshot_id": str(result.snapshot_id) if result.snapshot_id else None,
         },
     )
 
@@ -103,7 +103,7 @@ async def backup_batch(
 ) -> AutomationResponse:
     """Backup running config from multiple devices (Snapshotted)."""
     # 1. Select Candidates from Inventory
-    query = select(Nas).where(Nas.is_deleted == False)
+    query = select(Nas).where(not Nas.is_deleted)
 
     if request.vendor:
         query = query.where(Nas.type_ == request.vendor.lower())
@@ -128,7 +128,9 @@ async def backup_batch(
     from app.domains.automation.services.backup_service import backup_service
 
     result = await backup_service.backup_batch(
-        session, devices=device_list, triggered_by=current_user.username
+        session,
+        devices=device_list,
+        triggered_by=current_user.username,
     )
 
     return AutomationResponse(
@@ -203,7 +205,9 @@ async def push_config(
     await service.initialize()
 
     result = await service.push_config(
-        request.device_name, request.config, request.dry_run
+        request.device_name,
+        request.config,
+        request.dry_run,
     )
 
     # Audit log (OWASP A09)
@@ -241,3 +245,59 @@ async def list_vendors() -> dict[str, Any]:
         for v, c in VENDOR_PLATFORM_MAP.items()
     ]
     return {"vendors": vendors, "total": len(vendors)}
+
+
+@router.get(
+    "/recent",
+    dependencies=[Depends(deps.PermissionChecker(Permission.DEVICE_CONFIG))],
+    summary="Get Recent Automation Tasks",
+)
+async def get_recent_tasks(
+    session: deps.SessionDep,
+    limit: int = 10,
+) -> dict[str, Any]:
+    """
+    Return recently executed automation tasks for the SystemAutomationWidget.
+    Queries audit logs for automation-related actions.
+    Shape: { tasks: [{ id, name, type, status, target, timestamp, duration }] }
+    """
+    try:
+        from sqlalchemy import text as sa_text
+
+        result = await session.execute(
+            sa_text("""
+                SELECT
+                    id::text,
+                    action,
+                    created_at,
+                    username,
+                    details
+                FROM audit_logs
+                WHERE action LIKE 'automation.%'
+                   OR action LIKE 'radius.coa.%'
+                   OR action LIKE 'device.%'
+                ORDER BY created_at DESC
+                LIMIT :limit
+            """),
+            {"limit": limit},
+        )
+        rows = result.fetchall()
+        tasks = [
+            {
+                "id": row[0],
+                "name": row[1].replace(".", " ").title(),
+                "type": "command"
+                if "command" in row[1]
+                else "backup"
+                if "backup" in row[1]
+                else "config_push",
+                "status": "success",
+                "target": row[3] or "system",
+                "timestamp": row[2].isoformat() if row[2] else None,
+                "duration": None,
+            }
+            for row in rows
+        ]
+        return {"tasks": tasks}
+    except Exception:
+        return {"tasks": []}

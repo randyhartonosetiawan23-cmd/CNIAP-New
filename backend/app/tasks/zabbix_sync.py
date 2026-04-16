@@ -8,11 +8,89 @@ from structlog import get_logger
 
 from app.core.db import get_async_session
 from app.core.taskiq_broker import broker
-from app.domains.observability.models.monitoring_model import DeviceStatus
+from app.domains.observability.models.monitoring_model import (
+    DeviceMetrics,
+    DeviceStatus,
+)
 from app.domains.observability.services.zabbix_service import ZabbixClient
 from app.domains.radius.models import Nas
 
 logger = get_logger("tasks.zabbix")
+
+
+# ==============================================================================
+# KONFIGURASI KUNCI METRIK ZABBIX
+# ==============================================================================
+#
+# Beberapa perangkat menggunakan nama interface yang berbeda pada template Zabbix
+# mereka (MikroTik: ether1, Cisco: GigabitEthernet0/0, Ruijie: ge-0/0/0).
+# Strategi: request SEMUA kunci yang diketahui, lalu ambil yang tersedia.
+#
+# Kunci CPU dan Memori relatif standar di Template Linux, Template Network Device, dll.
+ZABBIX_METRIC_KEYS: list[str] = [
+    # CPU Load (standar Zabbix Template Linux / Network Device)
+    "system.cpu.load[percpu,avg1]",
+    "system.cpu.util",  # Alternatif pada beberapa template
+    # Memory Utilization
+    "vm.memory.utilization",  # Template Linux: (total-available)/total
+    "vm.memory.used.percentage",  # Alternatif
+    # Uptime (penting untuk deteksi reboot anomali)
+    "system.uptime",
+    # Traffic Interface — berbagai naming convention
+    # Zabbix akan mengembalikan hanya yang match pada device tsb
+    "net.if.in[ether0]",  # MikroTik / generic Linux (eth0/ether0)
+    "net.if.out[ether0]",
+    "net.if.in[ether1]",  # MikroTik primary WAN
+    "net.if.out[ether1]",
+    "net.if.in[eth0]",  # Standar Linux
+    "net.if.out[eth0]",
+    "net.if.in[eth1]",
+    "net.if.out[eth1]",
+]
+
+
+def _extract_interface_bytes(
+    host_metrics: dict[str, float],
+    direction: str,  # "in" or "out"
+) -> int:
+    """
+    Extract total traffic bytes from host_metrics using a priority-ordered
+    list of possible Zabbix interface item keys.
+
+    Returns the first non-zero value found, or 0 if none match.
+    This handles the variance in interface naming across MikroTik, Cisco,
+    Ruijie, and generic Linux templates.
+    """
+    # Priority order: prefer ether1 (WAN) > ether0 > eth0 > eth1
+    interface_candidates = ["ether1", "ether0", "eth0", "eth1", "bond0"]
+    for iface in interface_candidates:
+        key = f"net.if.{direction}[{iface}]"
+        val = host_metrics.get(key, 0)
+        if val and val > 0:
+            return int(val)
+    return 0
+
+
+def _extract_cpu_percent(
+    host_metrics: dict[str, float],
+) -> float | None:
+    """Extract CPU percent, trying multiple possible Zabbix item keys."""
+    for key in ("system.cpu.load[percpu,avg1]", "system.cpu.util"):
+        val = host_metrics.get(key)
+        if val is not None:
+            return float(val)
+    return None
+
+
+def _extract_memory_percent(
+    host_metrics: dict[str, float],
+) -> float | None:
+    """Extract memory utilization percent, trying multiple possible Zabbix item keys."""
+    for key in ("vm.memory.utilization", "vm.memory.used.percentage"):
+        val = host_metrics.get(key)
+        if val is not None:
+            return float(val)
+    return None
 
 
 @broker.task(
@@ -21,7 +99,7 @@ logger = get_logger("tasks.zabbix")
         {
             "cron": "*/5 * * * *",  # Every 5 minutes
             "labels": {"description": "Sync Zabbix Host Status"},
-        }
+        },
     ],
 )
 async def sync_zabbix_status_task() -> dict[str, Any]:
@@ -71,7 +149,8 @@ async def sync_zabbix_status_task() -> dict[str, Any]:
                 if interfaces:
                     # Prefer agent or SNMP interface
                     main_if = next(
-                        (i for i in interfaces if i.get("main") == "1"), interfaces[0]
+                        (i for i in interfaces if i.get("main") == "1"),
+                        interfaces[0],
                     )
                     z_ip = main_if.get("ip", "")
 
@@ -80,19 +159,22 @@ async def sync_zabbix_status_task() -> dict[str, Any]:
 
                 # Match by Zabbix ID (Best)
                 matched_nas = next(
-                    (n for n in local_nas_list if n.zabbix_host_id == z_id), None
+                    (n for n in local_nas_list if n.zabbix_host_id == z_id),
+                    None,
                 )
 
                 # Match by IP (Second Best)
                 if not matched_nas and z_ip:
                     matched_nas = next(
-                        (n for n in local_nas_list if n.nasname == z_ip), None
+                        (n for n in local_nas_list if n.nasname == z_ip),
+                        None,
                     )
 
                 # Match by Hostname (Fallback)
                 if not matched_nas:
                     matched_nas = next(
-                        (n for n in local_nas_list if n.nasname == z_name), None
+                        (n for n in local_nas_list if n.nasname == z_name),
+                        None,
                     )
 
                 if matched_nas:
@@ -110,8 +192,8 @@ async def sync_zabbix_status_task() -> dict[str, Any]:
                         (
                             await session.execute(
                                 select(DeviceStatus).where(
-                                    DeviceStatus.nas_id == matched_nas.id
-                                )
+                                    DeviceStatus.nas_id == matched_nas.id,
+                                ),
                             )
                         )
                         .scalars()
@@ -151,3 +233,159 @@ async def sync_zabbix_status_task() -> dict[str, Any]:
     logger.info("observability.sync_zabbix.completed", duration=total_duration, **stats)
 
     return {"status": "success", "duration": total_duration, "stats": stats}
+
+
+@broker.task(
+    task_name="observability.sync_zabbix_metrics",
+    schedule=[
+        {
+            "cron": "*/5 * * * *",  # Every 5 minutes, aligned with DeviceMetrics granularity
+            "labels": {"description": "Collect Zabbix Device Metrics for ML Pipeline"},
+        },
+    ],
+)
+async def sync_zabbix_metrics_task() -> dict[str, Any]:
+    """
+    Collect latest Zabbix host metrics and persist them to `DeviceMetrics`.
+
+    Extracts CPU load, memory utilization, interface traffic, and uptime from
+    Zabbix via `item.get` for all NAS devices already linked to a Zabbix host.
+
+    [ML] Supplies consistent time-series feature data to the nightly
+    IsolationForest/LSTM training pipeline in `MLTrainingService._collect_traffic_data`.
+
+    Returns:
+        Summary dict with counts of how many hosts were processed/persisted.
+    """
+    logger.info("observability.sync_zabbix_metrics.start")
+    start_time = datetime.now(UTC)
+
+    stats: dict[str, int] = {"processed": 0, "persisted": 0, "skipped": 0, "errors": 0}
+
+    zabbix = ZabbixClient()
+
+    try:
+        async with get_async_session() as session:
+            # 1. Fetch all NAS devices that are linked to a Zabbix host
+            result = await session.execute(
+                select(Nas).where(Nas.zabbix_host_id.is_not(None)),  # type: ignore[arg-type]
+            )
+            linked_nas: list[Nas] = list(result.scalars().all())
+
+            if not linked_nas:
+                logger.warning("observability.sync_zabbix_metrics.no_linked_nas")
+                return {
+                    "status": "skipped",
+                    "reason": "No NAS devices linked to Zabbix hosts",
+                }
+
+            host_ids = [str(nas.zabbix_host_id) for nas in linked_nas]
+            logger.info(
+                "observability.sync_zabbix_metrics.fetching", host_count=len(host_ids),
+            )
+
+            # 2. Bulk-fetch latest metric values from Zabbix for all known hosts
+            metrics_map = await zabbix.get_latest_metrics_bulk(
+                host_ids, ZABBIX_METRIC_KEYS,
+            )
+
+            # 3. For each NAS, build a DeviceMetrics record from the snapshot
+            for nas in linked_nas:
+                stats["processed"] += 1
+                z_id = str(nas.zabbix_host_id)
+                host_metrics = metrics_map.get(z_id, {})
+
+                if not host_metrics:
+                    stats["skipped"] += 1
+                    logger.debug(
+                        "observability.sync_zabbix_metrics.no_data",
+                        nas_id=nas.id,
+                        zabbix_id=z_id,
+                    )
+                    continue
+
+                try:
+                    cpu_percent = _extract_cpu_percent(host_metrics)
+                    memory_percent = _extract_memory_percent(host_metrics)
+                    bytes_in = _extract_interface_bytes(host_metrics, "in")
+                    bytes_out = _extract_interface_bytes(host_metrics, "out")
+                    uptime_seconds = int(host_metrics.get("system.uptime", 0))
+
+                    record = DeviceMetrics(
+                        time=datetime.now(UTC),
+                        device_id=nas.id,  # type: ignore[arg-type]
+                        device_ip=nas.nasname,
+                        bytes_in=bytes_in,
+                        bytes_out=bytes_out,
+                        packets_in=0,  # Not tracked via this sync path
+                        packets_out=0,
+                        speed_in=0,  # Instantaneous speed not available from item.get
+                        speed_out=0,
+                        cpu_percent=cpu_percent,
+                        memory_percent=memory_percent,
+                        uptime_seconds=uptime_seconds,
+                        extra={
+                            "zabbix_host_id": z_id,
+                            "source": "zabbix_sync",
+                            # Raw key → value dump for full fidelity / ML forensics
+                            "raw_metrics": dict(host_metrics),
+                        },
+                    )
+                    session.add(record)
+                    stats["persisted"] += 1
+
+                except Exception as e:
+                    stats["errors"] += 1
+                    logger.warning(
+                        "observability.sync_zabbix_metrics.record_failed",
+                        nas_id=nas.id,
+                        error=str(e),
+                    )
+
+            await session.commit()
+
+    except Exception:
+        logger.exception("observability.sync_zabbix_metrics.failed")
+        stats["errors"] += 1
+    finally:
+        await zabbix.close()
+
+    total_duration = (datetime.now(UTC) - start_time).total_seconds()
+    logger.info(
+        "observability.sync_zabbix_metrics.completed",
+        duration=total_duration,
+        **stats,
+    )
+
+    return {"status": "success", "duration": total_duration, "stats": stats}
+
+
+@broker.task(
+    task_name="observability.register_infrastructure",
+    schedule=[
+        {
+            "cron": "0 0 * * *",  # Daily at midnight
+            "labels": {"description": "Auto-Register CNIAP Infrastructure in Zabbix"},
+        },
+    ],
+)
+async def register_infrastructure_task() -> dict[str, Any]:
+    """
+    Automated Infrastructure Registration Task.
+
+    Ensures that Backend, DB, Redis, and RabbitMQ are registered in Zabbix
+    with proper templates and groups.
+    """
+    logger.info("observability.register_infrastructure.start")
+    from app.domains.observability.services.zabbix_service import (
+        ZabbixIntegrationService,
+    )
+
+    service = ZabbixIntegrationService()
+    try:
+        results = await service.register_core_infrastructure()
+        logger.info("observability.register_infrastructure.completed", **results)
+        return results
+    except Exception:
+        logger.exception("observability.register_infrastructure.failed")
+        raise

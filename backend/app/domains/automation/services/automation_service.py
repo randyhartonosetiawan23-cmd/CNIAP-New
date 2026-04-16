@@ -1,11 +1,9 @@
-from __future__ import annotations
 
 import uuid
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from jinja2 import Environment, TemplateSyntaxError
 from sqlalchemy.exc import SQLAlchemyError as SAError
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
 from structlog import get_logger
 
@@ -22,6 +20,9 @@ from app.domains.automation.schemas.automation import (
 )
 from app.services.base import CRUDBase
 
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
+
 logger = get_logger("service.automation")
 
 
@@ -31,14 +32,16 @@ logger = get_logger("service.automation")
 
 
 class ConfigTemplateService(
-    CRUDBase[ConfigTemplate, ConfigTemplateCreate, ConfigTemplateUpdate]
+    CRUDBase[ConfigTemplate, ConfigTemplateCreate, ConfigTemplateUpdate],
 ):
     """
     Service for Configuration Template management (CRUD + Validation).
     """
 
     async def get_by_slug(
-        self, session: AsyncSession, slug: str
+        self,
+        session: AsyncSession,
+        slug: str,
     ) -> ConfigTemplate | None:
         stmt = select(ConfigTemplate).where(ConfigTemplate.slug == slug)
         res = await session.execute(stmt)
@@ -58,7 +61,8 @@ class ConfigTemplateService(
         try:
             Environment().parse(obj_in.content)  # nosec B701
         except TemplateSyntaxError as e:
-            raise ValueError(f"Invalid Jinja2 Syntax: {e}") from e
+            msg = f"Invalid Jinja2 Syntax: {e}"
+            raise ValueError(msg) from e
 
         # 2. Create DB Record
         return await super().create(session, obj_in=obj_in, created_by=created_by)
@@ -84,10 +88,14 @@ class ConfigTemplateService(
             try:
                 Environment().parse(update_data["content"])  # nosec B701
             except TemplateSyntaxError as e:
-                raise ValueError(f"Invalid Jinja2 Syntax: {e}") from e
+                msg = f"Invalid Jinja2 Syntax: {e}"
+                raise ValueError(msg) from e
 
         return await super().update(
-            session, db_obj=db_obj, obj_in=obj_in, updated_by=updated_by
+            session,
+            db_obj=db_obj,
+            obj_in=obj_in,
+            updated_by=updated_by,
         )
 
 
@@ -124,14 +132,18 @@ class ConfigDeploymentService:
         # 1. Fetch Template
         template = await session.get(ConfigTemplate, request.template_id)
         if not template:
-            raise ValueError(f"Template ID {request.template_id} not found.")
+            msg = f"Template ID {request.template_id} not found."
+            raise ValueError(msg)
 
         # 2. Check Template Status (Strict for Production)
         if template.status != TemplateStatus.APPROVED:
             # Warning: Only APPROVED templates allowed for deployment
             # Unless we allow override for testing (could add force flag)
-            raise ValueError(
+            msg = (
                 f"Template '{template.name}' not approved (Status: {template.status})."
+            )
+            raise ValueError(
+                msg,
             )
 
         # 3. Dry Run Render (Check if input vars match template)
@@ -147,7 +159,8 @@ class ConfigDeploymentService:
                 template_id=template.id,
                 error=str(e),
             )
-            raise ValueError(f"Failed to render template: {e}") from e
+            msg = f"Failed to render template: {e}"
+            raise ValueError(msg) from e
 
         # 4. Generate Job ID (UUID)
         job_uid = str(uuid.uuid4())
@@ -187,10 +200,13 @@ class ConfigDeploymentService:
         except SAError as e:
             await session.rollback()
             logger.exception("automation.deploy.db_error", error=str(e))
-            raise RuntimeError("Failed to save deployment job.") from e
+            msg = "Failed to save deployment job."
+            raise RuntimeError(msg) from e
 
     async def get_job_by_uid(
-        self, session: AsyncSession, job_uid: str
+        self,
+        session: AsyncSession,
+        job_uid: str,
     ) -> ConfigDeployment | None:
         stmt = select(ConfigDeployment).where(ConfigDeployment.job_uid == job_uid)
         res = await session.execute(stmt)

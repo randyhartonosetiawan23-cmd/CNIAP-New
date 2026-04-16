@@ -49,6 +49,7 @@ type RawAttribute struct {
 type GenericCoARequest struct {
 	TaskID     string         `json:"task_id"`
 	NASIP      string         `json:"nas_ip"`
+	NASPort    int            `json:"nas_port,omitempty"` // Default: 3799
 	Secret     string         `json:"secret"`
 	Attributes []RawAttribute `json:"attributes"` // Dynamic list of attributes
 }
@@ -115,10 +116,10 @@ func (c *Client) Disconnect(ctx context.Context, req *DisconnectRequest) (*Disco
 
 	// Add required attributes
 	if req.Username != "" {
-		rfc2865.UserName_SetString(packet, req.Username)
+		_ = rfc2865.UserName_SetString(packet, req.Username)
 	}
 	if req.AcctSessionID != "" {
-		rfc2866.AcctSessionID_SetString(packet, req.AcctSessionID)
+		_ = rfc2866.AcctSessionID_SetString(packet, req.AcctSessionID)
 	}
 
 	// NAS-IP-Address
@@ -126,7 +127,7 @@ func (c *Client) Disconnect(ctx context.Context, req *DisconnectRequest) (*Disco
 	if nasIP == nil {
 		return nil, fmt.Errorf("invalid nas_ip: %s", req.NASIP)
 	}
-	rfc2865.NASIPAddress_Set(packet, nasIP)
+	_ = rfc2865.NASIPAddress_Set(packet, nasIP)
 
 	// Add Message-Authenticator (BlastRADIUS mitigation)
 	// This must be calculated over the packet
@@ -182,7 +183,7 @@ func (c *Client) SendGenericCoA(ctx context.Context, req *GenericCoARequest) (*D
 	}
 
 	packet := radius.New(radius.CodeCoARequest, []byte(req.Secret))
-	rfc2865.NASIPAddress_Set(packet, nasIP)
+	_ = rfc2865.NASIPAddress_Set(packet, nasIP)
 
 	// Process Raw Attributes
 	for _, attr := range req.Attributes {
@@ -197,7 +198,7 @@ func (c *Client) SendGenericCoA(ctx context.Context, req *GenericCoARequest) (*D
 			// We assume string input "10000" for simplicity in JSON, or handle float if unmarshaled as interface
 			// But RawAttribute struct defines Value as string.
 			var valInt uint32
-			fmt.Sscanf(attr.Value, "%d", &valInt) // Simple parser, or use strconv
+			_, _ = fmt.Sscanf(attr.Value, "%d", &valInt) // Simple parser, or use strconv
 			// RADIUS Integers are Big Endian 4 bytes
 			b := make([]byte, 4)
 			b[0] = byte(valInt >> 24)
@@ -260,9 +261,14 @@ func (c *Client) SendGenericCoA(ctx context.Context, req *GenericCoARequest) (*D
 	}
 
 	// Send
+	nasPort := req.NASPort
+	if nasPort == 0 {
+		nasPort = 3799
+	}
+
 	var lastErr error
 	for attempt := 0; attempt < c.retries; attempt++ {
-		resp, err := c.sendPacket(ctx, packet, req.NASIP, 3799)
+		resp, err := c.sendPacket(ctx, packet, req.NASIP, nasPort)
 		if err != nil {
 			lastErr = err
 			continue
@@ -299,14 +305,14 @@ func (c *Client) sendPacket(ctx context.Context, packet *radius.Packet, nasIP st
 	if err != nil {
 		return nil, fmt.Errorf("failed to connect to %s: %w", addr, err)
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 
 	// Set deadline
 	deadline, ok := ctx.Deadline()
 	if !ok {
 		deadline = time.Now().Add(c.timeout)
 	}
-	conn.SetDeadline(deadline)
+	_ = conn.SetDeadline(deadline)
 
 	// Encode and send
 	encoded, err := packet.Encode()

@@ -5,19 +5,21 @@ NAS Health Check Service - Network Device Status Monitoring.
 [AUDIT] Status changes logged.
 """
 
-from __future__ import annotations
 
 import asyncio
 import subprocess  # nosec B404
 from datetime import UTC, datetime
-from enum import Enum
+from enum import StrEnum
+from typing import TYPE_CHECKING
 
 from pydantic import BaseModel
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
 from structlog import get_logger
 
 from app.domains.radius.models import Nas
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger("service.nas_health")
 
@@ -27,7 +29,7 @@ logger = get_logger("service.nas_health")
 # ==============================================================================
 
 
-class NasHealthStatus(str, Enum):
+class NasHealthStatus(StrEnum):
     """NAS health status."""
 
     ONLINE = "online"
@@ -190,7 +192,7 @@ class NasHealthService:
                         latency_ms=None,
                         last_check=datetime.now(UTC),
                         error=str(res),
-                    )
+                    ),
                 )
                 unknown_count += 1
             else:

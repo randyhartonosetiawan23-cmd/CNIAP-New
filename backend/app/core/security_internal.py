@@ -1,5 +1,5 @@
 """
-Internal Security Utilities - Campus NMS
+Internal Security Utilities - CNIAP Enterprise
 Zero Trust & Service-to-Service Authentication Helpers.
 
 SECURITY BEHAVIOR:

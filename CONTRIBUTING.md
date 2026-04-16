@@ -291,7 +291,7 @@ Contact: `security@campus-nms.local` (see [SECURITY.md](./SECURITY.md))
 
 - Never commit secrets (use `.env` files, gitignored)
 - Use `detect-secrets` pre-commit hook
-- Run `bandit` (Python) and `npm audit` (Node)
+- Run `bandit` (Python) and `pnpm audit` (Node)
 - Follow OWASP Top 10 guidelines
 
 ---

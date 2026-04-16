@@ -5,10 +5,9 @@ Handles Zabbix webhook alerts and device status caching.
 """
 
 from datetime import UTC, datetime
-from typing import Any, ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar
 
 from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
 from structlog import get_logger
 
@@ -19,6 +18,9 @@ from app.domains.observability.models.monitoring_model import (
     DeviceStatus,
     MonitoringAlert,
 )
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger("service.monitoring")
 
@@ -203,7 +205,9 @@ class MonitoringService:
         if status == "PROBLEM":
             # Check if alert already exists
             existing = await self._get_alert_by_external_id(
-                session, AlertSource.ZABBIX, event_id
+                session,
+                AlertSource.ZABBIX,
+                event_id,
             )
 
             if existing:
@@ -230,29 +234,33 @@ class MonitoringService:
                     "zabbix_severity": severity,
                 },
             )
-        else:
-            # OK status = resolve alert
-            existing = await self._get_alert_by_external_id(
-                session, AlertSource.ZABBIX, event_id
-            )
-            if existing:
-                existing.status = AlertStatus.RESOLVED
-                existing.resolved_at = utcnow()
-                existing.details["recovery_time"] = recovery_time
-                session.add(existing)
-                await session.commit()
-                await session.refresh(existing)
-                return existing
+        # OK status = resolve alert
+        existing = await self._get_alert_by_external_id(
+            session,
+            AlertSource.ZABBIX,
+            event_id,
+        )
+        if existing:
+            existing.status = AlertStatus.RESOLVED
+            existing.resolved_at = utcnow()
+            # Reassign details for JSONB persistence
+            new_details = dict(existing.details or {})
+            new_details["recovery_time"] = recovery_time
+            existing.details = new_details
+            session.add(existing)
+            await session.commit()
+            await session.refresh(existing)
+            return existing
 
-            # Return placeholder if not found
-            return MonitoringAlert(
-                source=AlertSource.ZABBIX,
-                external_id=event_id,
-                host=host,
-                title=trigger_name,
-                severity=alert_severity,
-                status=AlertStatus.RESOLVED,
-            )
+        # Return placeholder if not found
+        return MonitoringAlert(
+            source=AlertSource.ZABBIX,
+            external_id=event_id,
+            host=host,
+            title=trigger_name,
+            severity=alert_severity,
+            status=AlertStatus.RESOLVED,
+        )
 
     async def _get_alert_by_external_id(
         self,
@@ -344,7 +352,7 @@ class MonitoringService:
                 COUNT(*) as count
             FROM monitoring_alerts
             GROUP BY severity, status
-            """
+            """,
         )
 
         try:
@@ -385,7 +393,7 @@ class MonitoringService:
                 COUNT(*) as count
             FROM device_status
             GROUP BY is_online
-            """
+            """,
         )
 
         try:
@@ -416,6 +424,85 @@ class MonitoringService:
                 "total": 0,
                 "availability": 0.0,
             }
+
+
+    async def check_nas_health(
+        self,
+        session: AsyncSession,
+        ip: str,
+    ) -> dict[str, Any]:
+        """
+        [HARDWARE] Validasi kesehatan perangkat NAS (MikroTik/Radius) secara real-time.
+        Mengecek REST API (v7+) dan SNMP connectivity.
+        """
+        from app.domains.radius.models import Nas
+        from app.integrations.mikrotik.mikrotik_api import MikrotikClient
+        from app.domains.topology.services.discovery_service import discovery_service
+
+        # 1. Fetch NAS info
+        stmt = select(Nas).where(Nas.nasname == ip)
+        nas = (await session.execute(stmt)).scalar_one_or_none()
+        
+        if not nas:
+            return {
+                "connected": False,
+                "error": f"NAS with IP {ip} not found in inventory",
+                "status": "not_found"
+            }
+
+        result = {
+            "nas_ip": ip,
+            "shortname": nas.shortname,
+            "type": nas.type,
+            "connected": False,
+            "api_status": "skipped",
+            "snmp_status": "skipped",
+            "timestamp": utcnow().isoformat()
+        }
+
+        # 2. Check REST API (specifically for MikroTik v7)
+        if nas.type == "mikrotik":
+            try:
+                # Use default credentials from system or NAS-specific if available
+                # For now, we assume standard integration credentials 
+                # (to be improved with individual NAS credentials in CredentialModel)
+                client = MikrotikClient(
+                    host=ip,
+                    username="admin", # Default check, should be secured in prod
+                    password=nas.secret, # Fallback to radius secret if not otherwise defined
+                    verify_ssl=False
+                )
+                api_health = await client.health_check()
+                await client.close()
+                
+                result["api_status"] = "healthy" if api_health.get("connected") else "unhealthy"
+                result["version"] = api_health.get("version")
+                result["uptime"] = api_health.get("uptime")
+                if api_health.get("connected"):
+                    result["connected"] = True
+                else:
+                    result["error"] = api_health.get("error")
+            except Exception as e:
+                result["api_status"] = "error"
+                result["error"] = str(e)
+
+        # 3. Check SNMP connectivity via DiscoveryService (triggers Go Engine)
+        try:
+            # We just trigger a quick scan for this single IP
+            # In a real environment, we might want a direct SNMP check if possible,
+            # but using the existing DiscoveryService ensures architectural consistency.
+            scan_id = await discovery_service.start_network_scan(
+                session,
+                cidr=f"{ip}/32",
+                snmp_community=nas.community or "public"
+            )
+            result["snmp_request_id"] = scan_id
+            result["snmp_status"] = "requested"
+        except Exception as e:
+            result["snmp_status"] = "failed"
+            logger.warning("monitoring.nas_health.snmp_failed", ip=ip, error=str(e))
+
+        return result
 
 
 # Singleton

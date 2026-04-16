@@ -6,14 +6,16 @@ Security: Input validation, no sensitive data exposure
 
 from __future__ import annotations
 
-from datetime import datetime
-from enum import Enum
-from typing import Any
+from enum import StrEnum
+from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel, Field, field_validator
 
+if TYPE_CHECKING:
+    from datetime import datetime
 
-class AuthStatus(str, Enum):
+
+class AuthStatus(StrEnum):
     """Authentication status codes."""
 
     SUCCESS = "success"
@@ -189,14 +191,16 @@ class GuestRegisterRequest(BaseModel):
         """Basic email format validation."""
         v = v.lower().strip()
         if "@" not in v or "." not in v.split("@")[-1]:
-            raise ValueError("Invalid email format")
+            msg = "Invalid email format"
+            raise ValueError(msg)
         return v
 
     @field_validator("accept_terms")
     @classmethod
     def must_accept_terms(cls, v: bool) -> bool:
         if not v:
-            raise ValueError("You must accept the terms and conditions")
+            msg = "You must accept the terms and conditions"
+            raise ValueError(msg)
         return v
 
 
@@ -286,7 +290,8 @@ class PasswordResetRequest(BaseModel):
         """Basic email format validation."""
         v = v.lower().strip()
         if "@" not in v or "." not in v.split("@")[-1]:
-            raise ValueError("Invalid email format")
+            msg = "Invalid email format"
+            raise ValueError(msg)
         return v
 
 
@@ -309,9 +314,11 @@ class PasswordResetConfirm(BaseModel):
     confirm_password: str = Field(..., min_length=8, max_length=128)
 
     @field_validator("confirm_password")
+    @classmethod
     def passwords_match(cls, v: str, info: Any) -> str:
         if "new_password" in info.data and v != info.data["new_password"]:
-            raise ValueError("Passwords do not match")
+            msg = "Passwords do not match"
+            raise ValueError(msg)
         return v
 
 

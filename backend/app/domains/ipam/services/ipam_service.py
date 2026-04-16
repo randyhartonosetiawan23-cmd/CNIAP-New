@@ -1,11 +1,9 @@
-from __future__ import annotations
 
 import ipaddress
 from datetime import UTC, datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import func
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
 from structlog import get_logger
 
@@ -16,6 +14,9 @@ from app.domains.ipam.schemas import (
     SubnetUpdate,
 )
 from app.services.base import CRUDBase
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger("service.ipam")
 
@@ -111,13 +112,15 @@ class IPAMService(CRUDBase[Subnet, SubnetCreate, SubnetUpdate]):
         - Uniqueness within site
         """
         if vid < 1 or vid > 4094:
-            raise ValueError("VLAN ID must be between 1 and 4094")
+            msg = "VLAN ID must be between 1 and 4094"
+            raise ValueError(msg)
 
         # Check uniqueness
         existing = await self.get_vlan_by_vid(session, vid, site_id)
         if existing:
             site_label = f"site {site_id}" if site_id else "global scope"
-            raise ValueError(f"VLAN {vid} already exists in {site_label}")
+            msg = f"VLAN {vid} already exists in {site_label}"
+            raise ValueError(msg)
 
         vlan = Vlan(
             vid=vid,
@@ -198,10 +201,11 @@ class IPAMService(CRUDBase[Subnet, SubnetCreate, SubnetUpdate]):
 
         # Check if VLAN has subnets
         subnet_count = await session.execute(
-            select(func.count(Subnet.id)).where(Subnet.vlan_id == vlan_id)
+            select(func.count(Subnet.id)).where(Subnet.vlan_id == vlan_id),
         )
         if subnet_count.scalar() or 0 > 0:
-            raise ValueError("Cannot delete VLAN with associated subnets")
+            msg = "Cannot delete VLAN with associated subnets"
+            raise ValueError(msg)
 
         if hard_delete:
             await session.delete(vlan)
@@ -232,15 +236,17 @@ class IPAMService(CRUDBase[Subnet, SubnetCreate, SubnetUpdate]):
         try:
             new_network = ipaddress.ip_network(obj_in.cidr, strict=False)
         except ValueError as e:
-            raise ValueError(f"Invalid CIDR format: {e}") from e
+            msg = f"Invalid CIDR format: {e}"
+            raise ValueError(msg) from e
 
         # Check for overlapping subnets
         existing_subnets = await session.execute(select(Subnet.cidr))
         for (cidr,) in existing_subnets:
             existing_network = ipaddress.ip_network(cidr, strict=False)
             if new_network.overlaps(existing_network):
+                msg = f"Subnet {obj_in.cidr} overlaps with existing subnet {cidr}"
                 raise ValueError(
-                    f"Subnet {obj_in.cidr} overlaps with existing subnet {cidr}"
+                    msg,
                 )
 
         return await self.create(session, obj_in=obj_in, created_by=created_by)
@@ -260,7 +266,7 @@ class IPAMService(CRUDBase[Subnet, SubnetCreate, SubnetUpdate]):
 
         # Count allocated IPs
         allocated_result = await session.execute(
-            select(func.count(IPAddress.id)).where(IPAddress.subnet_id == subnet_id)
+            select(func.count(IPAddress.id)).where(IPAddress.subnet_id == subnet_id),
         )
         allocated = allocated_result.scalar() or 0
 
@@ -288,20 +294,23 @@ class IPAMService(CRUDBase[Subnet, SubnetCreate, SubnetUpdate]):
         # 1. Check if Subnet Exists
         subnet = await session.get(Subnet, subnet_id)
         if not subnet:
-            raise ValueError(f"Subnet ID {subnet_id} not found.")
+            msg = f"Subnet ID {subnet_id} not found."
+            raise ValueError(msg)
 
         # 2. Validate IP within Subnet
         net = ipaddress.ip_network(subnet.cidr, strict=False)
         ip = ipaddress.ip_address(obj_in.address)
         if ip not in net:
-            raise ValueError(f"IP {obj_in.address} is not within subnet {subnet.cidr}")
+            msg = f"IP {obj_in.address} is not within subnet {subnet.cidr}"
+            raise ValueError(msg)
 
         # 3. Check Duplication
         existing = await session.execute(
-            select(IPAddress).where(IPAddress.address == obj_in.address)
+            select(IPAddress).where(IPAddress.address == obj_in.address),
         )
         if existing.scalar_one_or_none():
-            raise ValueError(f"IP {obj_in.address} is already in use.")
+            msg = f"IP {obj_in.address} is already in use."
+            raise ValueError(msg)
 
         # 4. Create
         db_obj = IPAddress(
@@ -319,7 +328,10 @@ class IPAMService(CRUDBase[Subnet, SubnetCreate, SubnetUpdate]):
         await session.refresh(db_obj)
 
         logger.info(
-            "ipam.ip.allocated", ip=obj_in.address, subnet=subnet.cidr, user=created_by
+            "ipam.ip.allocated",
+            ip=obj_in.address,
+            subnet=subnet.cidr,
+            user=created_by,
         )
         return db_obj
 
@@ -330,7 +342,7 @@ class IPAMService(CRUDBase[Subnet, SubnetCreate, SubnetUpdate]):
     ) -> bool:
         """Release an allocated IP address."""
         result = await session.execute(
-            select(IPAddress).where(IPAddress.address == ip_address)
+            select(IPAddress).where(IPAddress.address == ip_address),
         )
         ip_obj = result.scalar_one_or_none()
 
@@ -361,7 +373,7 @@ class IPAMService(CRUDBase[Subnet, SubnetCreate, SubnetUpdate]):
 
         # Get all used IPs
         result = await session.execute(
-            select(IPAddress.address).where(IPAddress.subnet_id == subnet_id)
+            select(IPAddress.address).where(IPAddress.subnet_id == subnet_id),
         )
         used_ips = {str(addr) for addr in result.scalars().all()}
 

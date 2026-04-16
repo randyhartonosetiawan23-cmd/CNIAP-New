@@ -1,10 +1,10 @@
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 
 from pydantic import BaseModel, Field
 
 
-class NodeType(str, Enum):
+class NodeType(StrEnum):
     SITE = "site"
     ROOM = "room"
     RACK = "rack"
@@ -12,7 +12,7 @@ class NodeType(str, Enum):
     ENDPOINT = "endpoint"  # IoT/CCTV
 
 
-class EdgeType(str, Enum):
+class EdgeType(StrEnum):
     CONTAINS = "contains"  # Hierarchy (Site -> Room)
     CONNECTED = "connected"  # Logical/Physical link
 

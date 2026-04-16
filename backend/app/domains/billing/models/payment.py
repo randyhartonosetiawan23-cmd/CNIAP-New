@@ -1,10 +1,10 @@
-# [CRITICAL] Do NOT use 'from __future__ import annotations' here.
+# [CRITICAL] Do NOT use '' here.
 # Use explicit typing.Optional, typing.List, typing.Dict for compatibility.
 
 import uuid
 from datetime import UTC, datetime
 from decimal import Decimal
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 
 from sqlalchemy import (
@@ -30,7 +30,7 @@ def utcnow() -> datetime:
 # ==============================================================================
 
 
-class PaymentStatus(str, Enum):
+class PaymentStatus(StrEnum):
     """Status Siklus Hidup Transaksi."""
 
     PENDING = "pending"  # Menunggu pembayaran
@@ -42,7 +42,7 @@ class PaymentStatus(str, Enum):
     CHALLENGE = "challenge"  # Fraud detection system flag (Midtrans specific)
 
 
-class PaymentProvider(str, Enum):
+class PaymentProvider(StrEnum):
     """Penyedia Layanan Pembayaran."""
 
     MANUAL = "manual"  # Cash / Transfer Manual (Verifikasi Admin)
@@ -86,7 +86,9 @@ class PaymentMethod(SQLModel, table=True):
     # Fee Config (Financial Logic)
     # Menggunakan Decimal untuk presisi, bukan Float.
     fee_flat: int = Field(
-        default=0, ge=0, description="Biaya admin flat dalam satuan terkecil (Rupiah)."
+        default=0,
+        ge=0,
+        description="Biaya admin flat dalam satuan terkecil (Rupiah).",
     )
     fee_percent: Decimal = Field(
         default=Decimal("0.00"),
@@ -107,7 +109,9 @@ class PaymentMethod(SQLModel, table=True):
     created_at: datetime = Field(
         default_factory=utcnow,
         sa_column=Column(
-            DateTime(timezone=True), server_default=text("now()"), nullable=False
+            DateTime(timezone=True),
+            server_default=text("now()"),
+            nullable=False,
         ),
     )
     updated_at: datetime | None = Field(
@@ -177,32 +181,45 @@ class PaymentTransaction(SQLModel, table=True):
 
     # Customer Info
     username: str = Field(
-        index=True, max_length=64, nullable=False, description="User yang ditagih."
+        index=True,
+        max_length=64,
+        nullable=False,
+        description="User yang ditagih.",
     )
     client_ip: str | None = Field(
-        default=None, max_length=45, description="IP Address pembuat transaksi."
+        default=None,
+        max_length=45,
+        description="IP Address pembuat transaksi.",
     )
     user_agent: str | None = Field(
-        default=None, max_length=255, description="Browser/Device info."
+        default=None,
+        max_length=255,
+        description="Browser/Device info.",
     )
 
     # Item Snapshot (Polymorphic & Immutable)
     # Kita simpan snapshot nama/tipe agar jika Plan dihapus, history tetap valid.
     item_type: str = Field(max_length=50, description="voucher / internet_plan")
     item_id: str = Field(
-        max_length=64, description="ID referensi item (disimpan sebagai string)"
+        max_length=64,
+        description="ID referensi item (disimpan sebagai string)",
     )
     item_name: str = Field(
-        max_length=100, description="Snapshot nama item saat pembelian"
+        max_length=100,
+        description="Snapshot nama item saat pembelian",
     )
 
     # Financials (Integer for IDR to avoid rounding errors)
     amount: int = Field(
-        nullable=False, ge=0, description="Harga item dasar (Subtotal)."
+        nullable=False,
+        ge=0,
+        description="Harga item dasar (Subtotal).",
     )
     admin_fee: int = Field(default=0, ge=0, description="Biaya layanan/gateway.")
     total_amount: int = Field(
-        nullable=False, ge=0, description="Total yang harus dibayar (Amount + Fee)."
+        nullable=False,
+        ge=0,
+        description="Total yang harus dibayar (Amount + Fee).",
     )
     currency: str = Field(default="IDR", max_length=3)
 
@@ -215,15 +232,21 @@ class PaymentTransaction(SQLModel, table=True):
         description="Metode yang dipilih user (mis. bca_va).",
     )
     payment_channel: str | None = Field(
-        default=None, max_length=50, description="Channel detail (mis. VA Number)."
+        default=None,
+        max_length=50,
+        description="Channel detail (mis. VA Number).",
     )
 
     # Gateway Interaction
     payment_url: str | None = Field(
-        default=None, max_length=500, description="Link redirect pembayaran (Snap URL)."
+        default=None,
+        max_length=500,
+        description="Link redirect pembayaran (Snap URL).",
     )
     virtual_account_number: str | None = Field(
-        default=None, max_length=50, description="Nomor VA jika ada."
+        default=None,
+        max_length=50,
+        description="Nomor VA jika ada.",
     )
 
     # [AUDIT] Raw Response from Gateway (Debugging)
@@ -244,7 +267,9 @@ class PaymentTransaction(SQLModel, table=True):
     created_at: datetime = Field(
         default_factory=utcnow,
         sa_column=Column(
-            DateTime(timezone=True), server_default=text("now()"), nullable=False
+            DateTime(timezone=True),
+            server_default=text("now()"),
+            nullable=False,
         ),
     )
     updated_at: datetime | None = Field(
@@ -252,8 +277,10 @@ class PaymentTransaction(SQLModel, table=True):
         sa_column=Column(DateTime(timezone=True), onupdate=text("now()")),
     )
     paid_at: datetime | None = Field(
-        default=None, sa_column=Column(DateTime(timezone=True))
+        default=None,
+        sa_column=Column(DateTime(timezone=True)),
     )
     expired_at: datetime | None = Field(
-        default=None, sa_column=Column(DateTime(timezone=True))
+        default=None,
+        sa_column=Column(DateTime(timezone=True)),
     )

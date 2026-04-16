@@ -11,7 +11,7 @@ Cross-Engine Message Schemas - CNIAP Polyglot Architecture.
 from __future__ import annotations
 
 from datetime import datetime
-from enum import Enum
+from enum import StrEnum
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field, field_validator
@@ -23,7 +23,7 @@ from app.core.validators import validate_ip
 # ==============================================================================
 
 
-class CoAAction(str, Enum):
+class CoAAction(StrEnum):
     """CoA (Change of Authorization) action types."""
 
     DISCONNECT = "disconnect"
@@ -119,7 +119,8 @@ class SNMPResponse(BaseModel):
     success: bool
     nas_id: int
     data: dict[str, str | int | float] = Field(
-        default_factory=dict, description="OID -> Value mapping"
+        default_factory=dict,
+        description="OID -> Value mapping",
     )
     error: str | None = None
 
@@ -255,7 +256,7 @@ class XDPBlockResponse(BaseModel):
 # ==============================================================================
 
 
-class FlowCommand(str, Enum):
+class FlowCommand(StrEnum):
     """Flow collector control commands."""
 
     START = "start"
@@ -311,6 +312,28 @@ class TopTalkersMessage(BaseModel):
     talkers: list[TopTalker] = Field(..., description="Top N talkers (max 100)")
 
 
+class PolicyRuleSpec(BaseModel):
+    """Specification for a single policy rule sent to Rust Engine."""
+
+    id: int
+    name: str
+    priority: int
+    action: str
+    mode: str
+    conditions: list[dict[str, Any]]
+
+
+class PolicyUpdateMessage(BaseModel):
+    """
+    Policy update notification from FastAPI to Rust Engine.
+
+    Queue: rust.policy.update
+    """
+
+    policy_version: int
+    rules: list[PolicyRuleSpec]
+
+
 # ==============================================================================
 # Shared Message Envelope
 # ==============================================================================
@@ -356,4 +379,5 @@ MESSAGE_TYPES = {
     "FlowControlMessage": FlowControlMessage,
     "FlowStatsMessage": FlowStatsMessage,
     "TopTalkersMessage": TopTalkersMessage,
+    "PolicyUpdateMessage": PolicyUpdateMessage,
 }

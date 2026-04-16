@@ -1,12 +1,12 @@
  
 "use client";
 
-import { GlassCard } from "@/components/ui/GlassCard";
+import { Card } from "@/components/ui/Card";
 import { PageContainer, PageHeader } from "@/components/ui/PageContainer";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
 import { useToast } from "@/context/ToastContext";
-import { apiFetch, apiPut } from "@/utils/api";
+import { apiFetch, apiPut } from "@/lib/api-client";
 import { ArrowLeft, Building2, Globe, Image as ImageIcon, Mail, Phone, Save } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -111,7 +111,7 @@ export default function GeneralSettingsPage() {
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 {/* Campus Information */}
-                <GlassCard className="space-y-6">
+                <Card className="space-y-6">
                     <div className="flex items-center gap-3 pb-4 border-b border-border">
                         <div className="p-2 bg-primary/10 rounded-lg">
                             <Building2 className="h-5 w-5 text-primary" />
@@ -155,10 +155,10 @@ export default function GeneralSettingsPage() {
                             </select>
                         </div>
                     </div>
-                </GlassCard>
+                </Card>
 
                 {/* Contact Information */}
-                <GlassCard className="space-y-6">
+                <Card className="space-y-6">
                     <div className="flex items-center gap-3 pb-4 border-b border-border">
                         <div className="p-2 bg-cyan-500/10 rounded-lg">
                             <Mail className="h-5 w-5 text-cyan-500" />
@@ -205,10 +205,10 @@ export default function GeneralSettingsPage() {
                             />
                         </div>
                     </div>
-                </GlassCard>
+                </Card>
 
                 {/* Branding */}
-                <GlassCard className="lg:col-span-2 space-y-6">
+                <Card className="lg:col-span-2 space-y-6">
                     <div className="flex items-center gap-3 pb-4 border-b border-border">
                         <div className="p-2 bg-purple-500/10 rounded-lg">
                             <ImageIcon className="h-5 w-5 text-purple-500" />
@@ -253,7 +253,7 @@ export default function GeneralSettingsPage() {
                             )}
                         </div>
                     </div>
-                </GlassCard>
+                </Card>
             </div>
         </PageContainer>
     );

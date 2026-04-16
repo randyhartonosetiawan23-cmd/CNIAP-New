@@ -1,13 +1,14 @@
+from datetime import datetime
 """
 [SECURITY] User Location Schemas
 [PII] Contains sensitive location data - handle with care per GDPR/CCPA.
 """
 
-from __future__ import annotations
 
-from datetime import datetime
+from typing import TYPE_CHECKING
 
 from pydantic import BaseModel, ConfigDict, Field
+
 
 
 class UserLocationBase(BaseModel):

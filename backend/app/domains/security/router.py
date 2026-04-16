@@ -5,9 +5,7 @@
 [ZERO TRUST] All operations audited and validated.
 """
 
-from __future__ import annotations
-
-from typing import Annotated
+from typing import TYPE_CHECKING, Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
@@ -15,7 +13,6 @@ from structlog import get_logger
 
 from app.api.deps import PermissionChecker, get_current_user
 from app.domains.identity.models.auth_types_model import Permission
-from app.domains.identity.models.user_model import AdminUser as User
 from app.domains.security.services import xdp_service
 from app.domains.security.services.spoofing_service import (
     SpoofingAlert,
@@ -25,6 +22,9 @@ from app.domains.security.services.xdp_service import (
     BlockReason,
     XDPActionResponse,
 )
+
+if TYPE_CHECKING:
+    from app.domains.identity.models.user_model import AdminUser as User
 
 logger = get_logger("router.security")
 
@@ -145,9 +145,7 @@ async def unblock_ip(
         user=current_user.username,
     )
 
-    response = await xdp_service.unblock_ip(ip_address=request.ip_address)
-
-    return response
+    return await xdp_service.unblock_ip(ip_address=request.ip_address)
 
 
 @router.post(
@@ -184,12 +182,10 @@ async def bulk_block_ips(
     except ValueError:
         block_reason = BlockReason.POLICY_VIOLATION
 
-    responses = await xdp_service.bulk_block(
+    return await xdp_service.bulk_block(
         ip_addresses=ip_addresses,
         reason=block_reason,
     )
-
-    return responses
 
 
 # ==============================================================================
@@ -224,9 +220,7 @@ async def check_spoofing(
     )
 
     async with async_session_factory() as session:
-        alerts = await spoofing_service.check_mac_spoofing(
+        return await spoofing_service.check_mac_spoofing(
             session=session,
             lookback_minutes=request.lookback_minutes,
         )
-
-    return alerts
