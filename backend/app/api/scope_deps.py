@@ -5,8 +5,7 @@ from structlog import get_logger
 
 from app.domains.identity.models.user_model import AdminRole
 
-if TYPE_CHECKING:
-    from app.api.deps import CurrentUserDep
+from app.api.deps import CurrentUserDep
 
 logger = get_logger("app.api.scope_deps")
 

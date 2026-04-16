@@ -28,7 +28,7 @@ from app.domains.automation.services.rollback_service import (
 )
 
 
-    from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger("service.backup")
 

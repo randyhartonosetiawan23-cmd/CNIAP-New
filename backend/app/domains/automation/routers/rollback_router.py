@@ -20,9 +20,8 @@ from app.domains.automation.services.rollback_service import (
 )
 
 
-    from sqlalchemy.ext.asyncio import AsyncSession
-
-    from app.domains.identity.models.user_model import AdminUser as User
+from sqlalchemy.ext.asyncio import AsyncSession
+from app.domains.identity.models.user_model import AdminUser as User
 
 logger = get_logger("router.rollback")
 

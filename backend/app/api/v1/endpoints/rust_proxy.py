@@ -19,8 +19,10 @@ from structlog import get_logger
 from app.core.circuit_breaker import CircuitOpenError, rust_engine_breaker
 from app.core.config import settings
 
+from app.api import deps
+
 if TYPE_CHECKING:
-    from app.api import deps
+    pass
 
 logger = get_logger("api.rust_proxy")
 

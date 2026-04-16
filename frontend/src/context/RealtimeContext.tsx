@@ -170,14 +170,38 @@ export function eventToAction(event: WSEvent): Action | null {
         case "alert.new":
         case "new_alert": {
             const d = event.data as Record<string, unknown>;
+            const msgStr = (d.message as string) || "";
             return {
                 type: "ALERT",
                 alert: {
-                    id: (d.id as string) ?? crypto.randomUUID(),
+                    id: (d.alert_id as string) ?? (d.id as string) ?? crypto.randomUUID(),
                     severity: (d.severity as LiveAlert["severity"]) ?? "info",
-                    message: (d.message as string) ?? "",
-                    source: (d.source as string) ?? "unknown",
+                    message: d.title ? `${d.title} - ${msgStr}` : msgStr,
+                    source: (d.source as string) ?? "system",
                     entity: d.entity as string | undefined,
+                    timestamp: event.timestamp || new Date().toISOString(),
+                    acked: false,
+                },
+            };
+        }
+        case "zabbix.problem": {
+            const d = event.data as Record<string, unknown>;
+            // Convert numeric Zabbix severity if necessary
+            let sev: LiveAlert["severity"] = "medium";
+            const s = Number(d.severity);
+            if (s >= 4) sev = "critical";
+            else if (s === 3) sev = "high";
+            else if (s === 2) sev = "medium";
+            else if (s <= 1) sev = "info";
+
+            return {
+                type: "ALERT",
+                alert: {
+                    id: (d.problem_id as string) ?? crypto.randomUUID(),
+                    severity: sev,
+                    message: (d.trigger as string) ?? "Zabbix Problem",
+                    source: "zabbix",
+                    entity: (d.host as string) ?? "unknown",
                     timestamp: event.timestamp || new Date().toISOString(),
                     acked: false,
                 },

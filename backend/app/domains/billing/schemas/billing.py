@@ -6,7 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.domains.billing.models.billing import PlanType, VoucherStatus
 
-    from decimal import Decimal
+from decimal import Decimal
 
 # ==============================================================================
 # BANDWIDTH PROFILE SCHEMAS
@@ -42,7 +42,6 @@ class BandwidthProfileBase(BaseModel):
 
 class BandwidthProfileCreate(BandwidthProfileBase):
     pass
-
 
 class BandwidthProfileUpdate(BaseModel):
     name: str | None = Field(
@@ -108,7 +107,6 @@ class InternetPlanBase(BaseModel):
 
 class InternetPlanCreate(InternetPlanBase):
     pass
-
 
 class InternetPlanUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=3, max_length=100)

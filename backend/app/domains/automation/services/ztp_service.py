@@ -13,7 +13,7 @@ from app.domains.automation.models.ztp_model import (
 )
 
 
-    from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession
 
 
 class ZtpService:

@@ -15,8 +15,10 @@ from app.domains.analytics.services.widget_registry import (
 )
 from fastapi import APIRouter, HTTPException
 
+from app.api import deps
+
 if TYPE_CHECKING:
-    from app.api import deps
+    pass
 
 router = APIRouter(tags=["Widgets"])
 

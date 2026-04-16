@@ -18,7 +18,7 @@ from typing import Any
 
 import jwt
 import structlog
-from fastapi import APIRouter, Depends, Query, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, Depends, Query, WebSocket, WebSocketDisconnect, status
 
 from app.api import deps
 from app.core.config import settings

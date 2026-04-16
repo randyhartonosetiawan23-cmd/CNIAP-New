@@ -39,7 +39,6 @@ class CoAVlanRequest(CoABaseRequest):
 class DisconnectRequest(CoABaseRequest):
     pass
 
-
 # --- LOGIC HELPER ---
 
 

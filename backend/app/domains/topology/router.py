@@ -40,8 +40,10 @@ from app.domains.topology.services.topology_service import (
 )
 from app.domains.topology.services.visual_service import topology_visual_service
 
+from app.domains.topology.schemas.visual import TopologyGraph
+
 if TYPE_CHECKING:
-    from app.domains.topology.schemas.visual import TopologyGraph
+    pass
 
 router = APIRouter()
 

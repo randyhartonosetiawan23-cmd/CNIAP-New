@@ -27,14 +27,16 @@ from app.domains.radius.services.nas_service import nas_service
 from app.domains.radius.services.radius_coa_service import radius_coa_service
 from app.domains.radius.services.radius_service import radius_service
 
+from app.domains.radius.schemas.radius_user import (
+    RadiusUserCreate,
+    RadiusUserRead,
+    RadiusUserUpdate,
+)
+from app.domains.radius.services.import_service import ImportResult
+from app.domains.radius.services.nas_import_service import NasImportResult
+
 if TYPE_CHECKING:
-    from app.domains.radius.schemas.radius_user import (
-        RadiusUserCreate,
-        RadiusUserRead,
-        RadiusUserUpdate,
-    )
-    from app.domains.radius.services.import_service import ImportResult
-    from app.domains.radius.services.nas_import_service import NasImportResult
+    pass
 
 logger = structlog.get_logger(__name__)
 

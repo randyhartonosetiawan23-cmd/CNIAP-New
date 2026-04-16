@@ -11,7 +11,7 @@ from pydantic import (
 )
 
 
-    from app.domains.analytics.models.event_models import LogSeverity
+from app.domains.analytics.models.event_models import LogSeverity
 
 # ==============================================================================
 # USER SESSION EVENT SCHEMAS

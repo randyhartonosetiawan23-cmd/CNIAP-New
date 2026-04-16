@@ -50,7 +50,6 @@ class ZtpProfile(ZtpProfileBase, table=True):
 class ZtpProfileCreate(ZtpProfileBase):
     pass
 
-
 class ZtpProfileUpdate(SQLModel):
     name: str | None = None
     mac_address: str | None = None

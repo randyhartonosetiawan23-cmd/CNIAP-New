@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING
 
 from pydantic import BaseModel, ConfigDict
 
-    pass
+
 
 
 class AcademicProfileBase(BaseModel):

@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING
 
 from pydantic import BaseModel, ConfigDict
 
-    pass
+
 
 
 class FacultyBase(BaseModel):
@@ -16,7 +16,6 @@ class FacultyBase(BaseModel):
 
 class FacultyCreate(FacultyBase):
     pass
-
 
 class FacultyUpdate(BaseModel):
     code: str | None = None
@@ -43,7 +42,6 @@ class DepartmentBase(BaseModel):
 
 class DepartmentCreate(DepartmentBase):
     pass
-
 
 class DepartmentUpdate(BaseModel):
     code: str | None = None

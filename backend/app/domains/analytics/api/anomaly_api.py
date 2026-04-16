@@ -17,8 +17,10 @@ from app.domains.analytics.schemas.analytics_schema import (
 from app.domains.analytics.services.analytics_service import AnalyticsService
 from fastapi import APIRouter, Query
 
+from app.api import deps
+
 if TYPE_CHECKING:
-    from app.api import deps
+    pass
 
 router = APIRouter()
 analytics_service = AnalyticsService()

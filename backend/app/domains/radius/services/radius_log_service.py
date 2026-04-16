@@ -18,7 +18,7 @@ from app.domains.radius.schemas.radius_logs import (
 )
 
 
-    from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession
 
 
 class RadiusLogService:

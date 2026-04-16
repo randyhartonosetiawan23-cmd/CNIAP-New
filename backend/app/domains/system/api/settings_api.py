@@ -8,8 +8,10 @@ from app.domains.system.schemas.setting_schema import (
 from app.domains.system.services.setting_service import settings_service
 from fastapi import APIRouter, Depends, HTTPException
 
+from sqlmodel.ext.asyncio.session import AsyncSession
+
 if TYPE_CHECKING:
-    from sqlmodel.ext.asyncio.session import AsyncSession
+    pass
 
 router = APIRouter(tags=["System Configuration"])
 

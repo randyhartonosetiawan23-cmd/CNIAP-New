@@ -15,7 +15,7 @@ from structlog import get_logger
 from app.core.rate_limit import get_rate_limit_dependencies
 from app.domains.analytics.services.export_service import export_service
 
-    from app.domains.billing.models.billing import VoucherStatus
+from app.domains.hotspot.models.hotspot_models import VoucherStatus
 
 logger = get_logger("api.export")
 

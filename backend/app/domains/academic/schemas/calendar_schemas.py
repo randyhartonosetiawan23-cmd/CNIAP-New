@@ -3,9 +3,8 @@ from typing import TYPE_CHECKING
 
 from pydantic import BaseModel, ConfigDict
 
-    from datetime import date
-
-    from app.domains.academic.models.calendar_event import EventType
+from datetime import date
+from app.domains.academic.models.calendar_event import EventType
 
 
 class AcademicCalendarEventBase(BaseModel):
@@ -19,7 +18,6 @@ class AcademicCalendarEventBase(BaseModel):
 
 class AcademicCalendarEventCreate(AcademicCalendarEventBase):
     pass
-
 
 class AcademicCalendarEventRead(AcademicCalendarEventBase):
     id: uuid.UUID

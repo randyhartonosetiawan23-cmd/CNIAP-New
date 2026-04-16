@@ -11,8 +11,10 @@ from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel, Field, field_validator
 
+from datetime import datetime
+
 if TYPE_CHECKING:
-    from datetime import datetime
+    pass
 
 
 class AuthStatus(StrEnum):

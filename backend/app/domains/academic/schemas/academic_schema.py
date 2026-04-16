@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING
 
 from pydantic import BaseModel, Field
 
-    pass
+
 
 
 class AcademicYearBase(BaseModel):
@@ -15,7 +15,6 @@ class AcademicYearBase(BaseModel):
 
 class AcademicYearCreate(AcademicYearBase):
     pass
-
 
 class AcademicYearRead(AcademicYearBase):
     id: UUID
@@ -80,7 +79,6 @@ class AcademicHolidayBase(BaseModel):
 
 class AcademicHolidayCreate(AcademicHolidayBase):
     pass
-
 
 class AcademicHolidayUpdate(BaseModel):
     name: str | None = None

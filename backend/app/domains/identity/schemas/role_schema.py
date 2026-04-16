@@ -14,7 +14,7 @@ from app.domains.identity.models.auth_types_model import (
 if TYPE_CHECKING:
     from collections.abc import Iterable
     
-    pass
+
 
 # ======================================================================
 # HELPER INTERNAL

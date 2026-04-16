@@ -147,7 +147,6 @@ class ConfigTemplateBase(BaseModel):
 class ConfigTemplateCreate(ConfigTemplateBase):
     pass
 
-
 class ConfigTemplateUpdate(BaseModel):
     """
     Partial update untuk Template.

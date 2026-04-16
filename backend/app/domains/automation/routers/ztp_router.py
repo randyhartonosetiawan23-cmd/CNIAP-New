@@ -7,13 +7,12 @@ from app.db.session import get_session
 from app.domains.automation.services.ztp_service import ztp_service
 
 
-    from sqlalchemy.ext.asyncio import AsyncSession
-
-    from app.domains.automation.models.ztp_model import (
-        ZtpProfile,
-        ZtpProfileCreate,
-        ZtpProfileUpdate,
-    )
+from sqlalchemy.ext.asyncio import AsyncSession
+from app.domains.automation.models.ztp_model import (
+    ZtpProfile,
+    ZtpProfileCreate,
+    ZtpProfileUpdate,
+)
 
 router = APIRouter()
 

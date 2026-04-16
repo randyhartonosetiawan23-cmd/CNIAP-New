@@ -16,7 +16,7 @@ from app.domains.identity.services.session_service import session_service
 from app.security import manager as security
 
 if TYPE_CHECKING:
-    from app.api import deps
+    pass
 
 router = APIRouter()
 

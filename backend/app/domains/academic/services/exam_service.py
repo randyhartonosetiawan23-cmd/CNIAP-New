@@ -11,9 +11,9 @@ from app.domains.policy.services.policy_service import PolicyService
 from app.domains.radius.models import Nas
 from app.domains.radius.services.radius_coa_service import RadiusCoAService
 
-    pass
 
-    from sqlalchemy.ext.asyncio import AsyncSession
+
+from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = logging.getLogger(__name__)
 

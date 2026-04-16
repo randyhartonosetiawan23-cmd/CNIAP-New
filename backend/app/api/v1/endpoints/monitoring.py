@@ -23,10 +23,10 @@ from app.domains.observability.services.zabbix_service import (
 
 
     
-    from app.domains.observability.models.monitoring_model import (
-        AlertSeverity,
-        AlertStatus,
-    )
+from app.domains.observability.models.monitoring_model import (
+    AlertSeverity,
+    AlertStatus,
+)
 
 logger = get_logger("api.monitoring")
 
@@ -431,7 +431,7 @@ async def acknowledge_correlation(
     event_id: str,
 ) -> dict[str, Any]:
     """Acknowledge a correlated event group."""
-    pass
+
 
     from app.domains.observability.services.correlation_service import (
         correlation_service,

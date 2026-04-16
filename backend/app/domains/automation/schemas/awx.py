@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING, Any
 from pydantic import BaseModel, ConfigDict, Field
 
 
-    from app.domains.automation.services.awx_service import AWXJobStatus
+from app.domains.automation.services.awx_service import AWXJobStatus
 
 # ==============================================================================
 # REQUEST SCHEMAS

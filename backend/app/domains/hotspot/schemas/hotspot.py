@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, Any
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
-    from app.domains.identity.models.auth_event import AuthEventType
+from app.domains.identity.models.auth_event import AuthEventType
 
 # ==============================================================================
 # ENUMS (Mirror from models)
@@ -232,7 +232,6 @@ class VoucherTemplateBase(BaseModel):
 class VoucherTemplateCreate(VoucherTemplateBase):
     pass
 
-
 class VoucherTemplateRead(VoucherTemplateBase):
     model_config = ConfigDict(from_attributes=True)
     id: int
@@ -278,7 +277,6 @@ class WifiEventBase(BaseModel):
 
 class WifiEventCreate(WifiEventBase):
     pass
-
 
 class WifiEventRead(WifiEventBase):
     model_config = ConfigDict(from_attributes=True)

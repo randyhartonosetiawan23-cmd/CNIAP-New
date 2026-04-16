@@ -20,6 +20,19 @@ from typing import TYPE_CHECKING, Any
 
 import structlog
 
+# [PATCH] Python 3.14 / FastAPI Compatibility Fix
+try:
+    import annotationlib
+    # Make ForwardRef hashable by using its forward argument. 
+    # Python 3.14 ForwardRefs can capture closures (cells) which are unhashable, 
+    # breaking FastAPI's internal type caching during OpenAPI generation.
+    def _safe_fr_hash(self) -> int:
+        return hash((getattr(self, "__forward_arg__", str(self)), getattr(self, "__forward_module__", None)))
+    
+    annotationlib.ForwardRef.__hash__ = _safe_fr_hash
+except (ImportError, AttributeError):
+    pass
+
 try:
     # For Python 3.12+, use new_event_loop_policy() instead of install()
     import asyncio
@@ -65,10 +78,10 @@ setup_logging()
 # Traefik/orchestrator probes. Uvicorn.access args tuple: (addr, method, path, ver, status).
 import logging as _logging
 
+from app.core.responses import StandardJSONResponse
+
 if TYPE_CHECKING:
     from collections.abc import AsyncGenerator
-
-    from app.core.responses import StandardJSONResponse
 
 
 class _HealthCheckFilter(_logging.Filter):
@@ -308,12 +321,12 @@ instrumentator.instrument(app).expose(app)
 # V1 API (authenticated)
 # [SECURITY] Rate limiting is disabled in testing environment to allow API integration tests
 if settings.ENVIRONMENT in ("testing", "development"):
-    # app.include_router(api_router, prefix=settings.API_V1_STR)
+    app.include_router(api_router, prefix=settings.API_V1_STR)
 else:
     # [SECURITY] Global Rate Limit (300 req/min) for production
     from app.core.rate_limit import get_rate_limit_dependencies
 
-    # app.include_router(
+    app.include_router(
         api_router,
         prefix=settings.API_V1_STR,
         dependencies=get_rate_limit_dependencies("global"),
@@ -321,12 +334,12 @@ else:
 
 # Public API (no auth - Captive Portal, OAuth)
 
-# app.include_router(
+app.include_router(
     public_portal.router,
     prefix="/api/public/portal",
     tags=["Captive Portal"],
 )
-# app.include_router(
+app.include_router(
     public_sso.router,
     prefix="/api/public/portal/sso",
     tags=["OAuth SSO"],

@@ -8,8 +8,7 @@ from app.domains.ai.reasoning_engine import reasoning_engine
 from app.domains.observability.models.monitoring_model import DeviceStatus
 from app.domains.policy.services.geoip_service import geoip_service
 
-if TYPE_CHECKING:
-    from app.api import deps
+from app.api import deps
 
 router = APIRouter()
 

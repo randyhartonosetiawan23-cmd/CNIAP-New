@@ -13,10 +13,11 @@ from structlog import get_logger
 from app.db.session import get_session
 from app.domains.traffic.services.analytics_service import traffic_service
 
-if TYPE_CHECKING:
-    from sqlmodel.ext.asyncio.session import AsyncSession
+from sqlmodel.ext.asyncio.session import AsyncSession
+from app.domains.traffic.schemas import TrafficAnalyticsSummary
 
-    from app.domains.traffic.schemas import TrafficAnalyticsSummary
+if TYPE_CHECKING:
+    pass
 
 router = APIRouter(prefix="/traffic", tags=["Network Intelligence"])
 logger = get_logger("api.traffic")

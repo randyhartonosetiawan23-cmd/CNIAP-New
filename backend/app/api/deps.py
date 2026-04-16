@@ -49,7 +49,6 @@ from app.domains.identity.models.auth_types_model import Permission
 
 if TYPE_CHECKING:
     pass
-
 logger = get_logger("app.api.deps")
 
 # ==============================================================================

@@ -14,8 +14,10 @@ from app.core.responses import StandardJSONResponse
 from app.domains.analytics.services.aggregation_service import AggregationService
 from fastapi import APIRouter, HTTPException, Query
 
+from app.api import deps
+
 if TYPE_CHECKING:
-    from app.api import deps
+    pass
 
 router = APIRouter(tags=["Analytics"])
 

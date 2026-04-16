@@ -20,16 +20,16 @@ from app.domains.academic.services.graduate_service import graduate_service
 from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel, Field
 
-    pass
 
-    from app.api import deps
-    from app.domains.academic.models.academic import (
-        AcademicHoliday,
-    )
-    from app.domains.academic.models.graduate_model import (
-        GraduateRule,
-        GraduateRuleStatus,
-    )
+
+from app.api import deps
+from app.domains.academic.models.academic import (
+    AcademicHoliday,
+)
+from app.domains.academic.models.graduate_model import (
+    GraduateRule,
+    GraduateRuleStatus,
+)
 
 router = APIRouter()
 

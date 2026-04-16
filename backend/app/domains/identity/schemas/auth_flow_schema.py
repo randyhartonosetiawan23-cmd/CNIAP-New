@@ -18,7 +18,7 @@ from pydantic import (
 )
 
 
-    from app.domains.identity.schemas.user_schema import UserWithPermissions
+from app.domains.identity.schemas.user_schema import UserWithPermissions
 
 # ==============================================================================
 # LOGIN REQUEST SCHEMAS

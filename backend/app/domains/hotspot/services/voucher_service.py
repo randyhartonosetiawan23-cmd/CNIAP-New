@@ -20,7 +20,7 @@ from app.domains.hotspot.models.hotspot_models import (
 from app.domains.radius.models import RadCheck, RadReply
 
 
-    from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger("service.voucher")
 

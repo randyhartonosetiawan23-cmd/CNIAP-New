@@ -39,12 +39,12 @@ from app.domains.hotspot.services.voucher_service import voucher_service
 from app.domains.identity.models.user_model import AdminRole
 from app.domains.observability.services.audit_service import audit_service
 
-    from app.domains.hotspot.schemas.hotspot import (
-        VoucherGenerateRequest,
-        VoucherTemplateCreate,
-        VoucherUpdate,
-        WifiEventCreate,
-    )
+from app.domains.hotspot.schemas.hotspot import (
+    VoucherGenerateRequest,
+    VoucherTemplateCreate,
+    VoucherUpdate,
+    WifiEventCreate,
+)
 
 router = APIRouter()
 

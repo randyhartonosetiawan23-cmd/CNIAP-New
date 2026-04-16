@@ -38,8 +38,10 @@ from app.domains.hotspot.models import (
 )
 from app.domains.radius.models import RadCheck
 
+from app.api.deps import SessionDep
+
 if TYPE_CHECKING:
-    from app.api.deps import SessionDep
+    pass
 
 router = APIRouter()
 logger = structlog.get_logger()

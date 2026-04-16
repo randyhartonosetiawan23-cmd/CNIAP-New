@@ -13,7 +13,7 @@ from app.domains.academic.schemas.organization_schema import (
 from app.services.base import CRUDBase
 
 
-    from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession
 
 
 class FacultyService(CRUDBase[Faculty, FacultyCreate, FacultyUpdate]):
