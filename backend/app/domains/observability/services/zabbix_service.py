@@ -155,9 +155,13 @@ class ZabbixClient:
 
                 if "error" in data:
                     err = data["error"]
+                    message = err.get("message", "Unknown")
+                    data_msg = err.get("data")
+                    if data_msg:
+                        message = f"{message}: {data_msg}"
                     raise ZabbixAPIError(
                         err.get("code", -1),
-                        err.get("message", "Unknown"),
+                        message,
                     )
 
                 return data.get("result")
@@ -189,15 +193,29 @@ class ZabbixClient:
             return None
 
         try:
-            # Zabbix 7.x uses username instead of user
-            self._auth_token = await self._call(
-                "user.login",
-                {"username": self.user, "password": self.password},
-            )
+            # Prefer modern schema (username), fallback to legacy schema (user)
+            try:
+                self._auth_token = await self._call(
+                    "user.login",
+                    {"username": self.user, "password": self.password},
+                )
+            except ZabbixAPIError as exc:
+                if exc.code != -32602:
+                    raise
+                logger.warning("zabbix.api.auth_legacy_fallback")
+                self._auth_token = await self._call(
+                    "user.login",
+                    {"user": self.user, "password": self.password},
+                )
             logger.info("zabbix.api.authenticated", user=self.user)
             return self._auth_token
-        except ZabbixAPIError:
-            logger.exception("zabbix.api.auth_failed")
+        except ZabbixAPIError as exc:
+            logger.warning(
+                "zabbix.api.auth_failed",
+                user=self.user,
+                code=exc.code,
+                error=exc.message,
+            )
             return None
 
     # ==========================================================================
@@ -212,6 +230,13 @@ class ZabbixClient:
         limit: int = 1000,
     ) -> list[dict[str, Any]]:
         """Get hosts from Zabbix with filtering."""
+        if not self._auth_token:
+            await self.authenticate()
+
+        if not self._auth_token:
+            logger.warning("zabbix.api.auth_unavailable", method="host.get")
+            return []
+
         params: dict[str, Any] = {
             "output": ["hostid", "host", "name", "status"],
             "selectInterfaces": ["ip"],
@@ -232,6 +257,13 @@ class ZabbixClient:
         key_pattern: str | None = None,
     ) -> list[dict[str, Any]]:
         """Get items for a specific host."""
+        if not self._auth_token:
+            await self.authenticate()
+
+        if not self._auth_token:
+            logger.warning("zabbix.api.auth_unavailable", method="item.get")
+            return []
+
         params: dict[str, Any] = {
             "output": ["itemid", "name", "key_", "lastvalue", "units"],
             "hostids": host_id,
@@ -255,10 +287,14 @@ class ZabbixClient:
         if not self._auth_token:
             await self.authenticate()
 
+        if not self._auth_token:
+            logger.warning("zabbix.api.auth_unavailable", method="host.get")
+            return []
+
         params: dict[str, Any] = {
             "output": ["hostid", "host", "name", "status", "available"],
-            "selectInterfaces": ["ip", "dns", "port", "type", "main"],
-            "selectInventory": ["os", "hardware", "serialno_a", "location", "vendor"],
+            "selectInterfaces": "extend",
+            "selectInventory": "extend",
             "selectTags": "extend",
             "limit": limit,
         }
@@ -266,8 +302,33 @@ class ZabbixClient:
         if group_ids:
             params["groupids"] = group_ids
 
-        result = await self._call("host.get", params)
-        return result or []
+        try:
+            result = await self._call("host.get", params)
+            return result or []
+        except ZabbixAPIError as exc:
+            if exc.code != -32602:
+                raise
+
+            # Fallback for stricter API schema combinations.
+            logger.warning("zabbix.api.host_get_schema_fallback")
+            fallback_params: dict[str, Any] = {
+                "output": ["hostid", "host", "name", "status"],
+                "selectInterfaces": ["ip", "dns", "port", "type", "main"],
+                "limit": limit,
+            }
+            if group_ids:
+                fallback_params["groupids"] = group_ids
+
+            try:
+                result = await self._call("host.get", fallback_params)
+                return result or []
+            except ZabbixAPIError as fallback_exc:
+                logger.warning(
+                    "zabbix.api.host_get_failed_after_fallback",
+                    code=fallback_exc.code,
+                    error=fallback_exc.message,
+                )
+                return []
 
     async def get_latest_metrics_bulk(
         self,
@@ -282,6 +343,10 @@ class ZabbixClient:
         """
         if not self._auth_token:
             await self.authenticate()
+
+        if not self._auth_token:
+            logger.warning("zabbix.api.auth_unavailable", method="item.get")
+            return {}
 
         params = {
             "output": ["hostid", "key_", "lastvalue"],
@@ -311,6 +376,10 @@ class ZabbixClient:
         if not self._auth_token:
             await self.authenticate()
 
+        if not self._auth_token:
+            logger.warning("zabbix.api.auth_unavailable", method="host.get")
+            return None
+
         result = await self._call(
             "host.get",
             {
@@ -334,6 +403,10 @@ class ZabbixClient:
         """Get active problems/alerts."""
         if not self._auth_token:
             await self.authenticate()
+
+        if not self._auth_token:
+            logger.warning("zabbix.api.auth_unavailable", method="problem.get")
+            return []
 
         result = await self._call(
             "problem.get",
