@@ -13,7 +13,8 @@
  */
 
 import { Card } from "@/components/ui/Card";
-import { PageContainer, PageHeader } from "@/components/ui/PageContainer";
+import { PageContainer } from '@/components/ui/PageContainer';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Switch } from "@/components/ui/Switch";
@@ -121,7 +122,7 @@ export default function PortalEditorPage() {
         <PageContainer>
             <PageHeader
                 title="Captive Portal Editor"
-                description="Customize the public login portal appearance and settings."
+                subtitle="Customize the public login portal appearance and settings."
                 actions={
                     <div className="flex gap-2">
                         <Button variant="ghost" onClick={() => router.push('/settings')}>

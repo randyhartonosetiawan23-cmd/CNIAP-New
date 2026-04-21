@@ -21,7 +21,8 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/Select';
 import { Badge } from '@/components/ui/Badge';
-import { PageContainer, PageHeader } from '@/components/ui/PageContainer';
+import { PageContainer } from '@/components/ui/PageContainer';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { Label } from '@/components/ui/Label';
 import { Checkbox } from '@/components/ui/Checkbox';
 import type { BandwidthProfile, InternetPlan, InternetPlanCreate } from '@/types';
@@ -185,7 +186,7 @@ export default function PlansPage() {
         <PageContainer>
             <PageHeader
                 title="Internet Plans"
-                description="Manage billing plans, pricing, and bandwidth profiles."
+                subtitle="Manage billing plans, pricing, and bandwidth profiles."
             />
 
             <DataTable

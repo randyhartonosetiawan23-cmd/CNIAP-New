@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect, useCallback } from "react";
 import { Button } from "@/components/ui/Button";
-import { EnhancedButton } from "@/components/ui/EnhancedButton";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -175,7 +174,7 @@ export default function AutomationPage() {
                         >
                             <RefreshCw className="h-4 w-4 mr-2" /> Refresh
                         </Button>
-                        <EnhancedButton
+                        <Button
                             variant="default"
                             onClick={handleBatchBackup}
                             disabled={isLoading}
@@ -184,7 +183,7 @@ export default function AutomationPage() {
                             className="shadow-lg shadow-primary/20"
                         >
                             <Download className="h-4 w-4 mr-2" /> Backup All
-                        </EnhancedButton>
+                        </Button>
                     </div>
                 }
             />

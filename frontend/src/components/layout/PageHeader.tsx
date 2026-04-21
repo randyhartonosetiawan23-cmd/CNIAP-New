@@ -17,8 +17,8 @@ interface BreadcrumbItem {
 }
 
 interface PageHeaderProps {
-  title: string;
-  subtitle?: string;
+  title: React.ReactNode;
+  subtitle?: React.ReactNode;
   icon?: LucideIcon;
   breadcrumbs?: BreadcrumbItem[];
   actions?: React.ReactNode;

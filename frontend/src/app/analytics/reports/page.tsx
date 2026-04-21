@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { PageContainer, PageHeader } from "@/components/ui/PageContainer";
+import { PageContainer } from '@/components/ui/PageContainer';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Label } from "@/components/ui/Label";
@@ -104,7 +105,7 @@ export default function ReportsPage() {
         <PageContainer>
             <PageHeader
                 title="System Reports"
-                description="Generate analytics, usage, and compliance reports."
+                subtitle="Generate analytics, usage, and compliance reports."
             />
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">

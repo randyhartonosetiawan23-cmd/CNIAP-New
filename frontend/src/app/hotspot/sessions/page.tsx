@@ -16,10 +16,11 @@
  */
 
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
-import { PageContainer, PageHeader } from '@/components/ui/PageContainer';
+import { PageContainer } from '@/components/ui/PageContainer';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { DataTable, Column } from '@/components/ui/DataTable';
 import { MetricCard } from '@/components/ui/MetricCard';
-import { EnhancedButton } from '@/components/ui/EnhancedButton';
+import { Button } from '@/components/ui/Button';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { useToast } from '@/context/ToastContext';
 import { 
@@ -203,7 +204,7 @@ export default function HotspotSessionsPage() {
             header: 'Orchestration',
             cell: (s) => (
                 <div className="flex items-center gap-2">
-                    <EnhancedButton 
+                    <Button 
                         variant="ghost" 
                         size="sm" 
                         onClick={() => handleBoost(s)}
@@ -211,8 +212,8 @@ export default function HotspotSessionsPage() {
                         title="Dynamic CoA Boost"
                     >
                         <Zap className="w-4 h-4" />
-                    </EnhancedButton>
-                    <EnhancedButton 
+                    </Button>
+                    <Button 
                         variant="ghost" 
                         size="sm" 
                         onClick={() => handleDisconnect(s)}
@@ -220,7 +221,7 @@ export default function HotspotSessionsPage() {
                         title="Forced Disconnect"
                     >
                         <XCircle className="w-4 h-4" />
-                    </EnhancedButton>
+                    </Button>
                 </div>
             )
         }
@@ -235,11 +236,11 @@ export default function HotspotSessionsPage() {
             >
                 <PageHeader
                     title="Live Hotspot Monitor"
-                    description="Real-time session orchestration and bandwidth control for active wireless users."
+                    subtitle="Real-time session orchestration and bandwidth control for active wireless users."
                     actions={
-                        <EnhancedButton variant="outline" onClick={fetchData} loading={loading}>
-                            <RefreshCw className={`w-4 h-4 mr-2 ${loading ? 'animate-spin' : ''}`} /> Sync Engine
-                        </EnhancedButton>
+                        <Button variant="outline" onClick={fetchData} isLoading={loading}>
+                            <RefreshCw className="w-4 h-4 mr-2" /> Sync Engine
+                        </Button>
                     }
                 />
 

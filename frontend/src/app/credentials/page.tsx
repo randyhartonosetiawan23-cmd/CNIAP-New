@@ -7,7 +7,8 @@ import { Card } from "@/components/ui/Card";
 import { useAuth } from "@/context/AuthContext";
 import { getToken, parseJwtPayload } from "@/lib/api-client";
 import { useToast } from "@/context/ToastContext";
-import { PageContainer, PageHeader } from "@/components/ui/PageContainer";
+import { PageContainer } from '@/components/ui/PageContainer';
+import { PageHeader } from '@/components/layout/PageHeader';
 
 function computeTokenInfo() {
     const token = getToken();
@@ -74,7 +75,7 @@ export default function CredentialsPage() {
         <PageContainer>
             <PageHeader
                 title="Access Credentials"
-                description={
+                subtitle={
                     <span className="flex items-center gap-2">
                         Session tokens and access information for API usage.
                         <span className="inline-flex items-center gap-1 text-amber-500 font-medium text-xs bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-500/20">

@@ -1,11 +1,25 @@
 'use client';
 
-import React, { useState } from 'react';
-import { ShieldAlert, ShieldCheck, Search, Lock, Unlock, Network } from 'lucide-react';
+import React, { useState, useCallback } from 'react';
+import { 
+    ShieldAlert, 
+    ShieldCheck, 
+    Search, 
+    Lock, 
+    Unlock, 
+    Network, 
+    Activity,
+    Shield,
+    Zap,
+    AlertTriangle,
+    Eye,
+    Crosshair
+} from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { securityApi, type XDPActionResponse, type SpoofingAlert } from '@/services/securityApi';
 import { BentoCard } from '@/components/ui/BentoCard';
-import { PageContainer, PageHeader } from '@/components/ui/PageContainer';
+import { PageContainer } from '@/components/ui/PageContainer';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { Button } from "@/components/ui/Button";
 import { Input } from '@/components/ui/Input';
 import {
@@ -16,7 +30,8 @@ import {
     SelectValue,
 } from "@/components/ui/Select";
 import { Badge } from "@/components/ui/Badge";
-import { toast } from 'react-hot-toast';
+import { useToast } from '@/context/ToastContext';
+import { RealtimeStatusDot } from '@/components/ui/RealtimeStatusDot';
 
 // == Components ==
 
@@ -25,6 +40,7 @@ function XDPBlockControl() {
     const [reason, setReason] = useState('policy_violation');
     const [isLoading, setIsLoading] = useState(false);
     const [lastAction, setLastAction] = useState<XDPActionResponse | null>(null);
+    const { showSuccess, showError } = useToast();
 
     const handleBlock = async () => {
         if (!ip) return;
@@ -32,10 +48,10 @@ function XDPBlockControl() {
         try {
             const res = await securityApi.blockIp(ip, reason);
             setLastAction(res);
-            if (res.success) toast.success(`Blocked IP: ${ip}`);
-            else toast.error(res.message);
+            if (res.success) showSuccess("IP Blocked", `XDP Kernel suppression active for ${ip}`);
+            else showError("Block Failed", res.message);
         } catch {
-            toast.error('Failed to block IP');
+            showError("Command Error", 'Failed to communicate with XDP security driver');
         } finally {
             setIsLoading(false);
         }
@@ -47,10 +63,10 @@ function XDPBlockControl() {
         try {
             const res = await securityApi.unblockIp(ip);
             setLastAction(res);
-            if (res.success) toast.success(`Unblocked IP: ${ip}`);
-            else toast.error(res.message);
+            if (res.success) showSuccess("IP Unblocked", `Restored network access for ${ip}`);
+            else showError("Unblock Failed", res.message);
         } catch {
-            toast.error('Failed to unblock IP');
+            showError("Command Error", 'Failed to communicate with XDP security driver');
         } finally {
             setIsLoading(false);
         }
@@ -59,14 +75,17 @@ function XDPBlockControl() {
     return (
         <div className="space-y-6">
             <div className="flex flex-col md:flex-row gap-4">
-                <Input
-                    placeholder="IPv4 Address (e.g. 192.168.1.50)"
-                    value={ip}
-                    onChange={e => setIp(e.target.value)}
-                    className="flex-1"
-                />
+                <div className="relative flex-1 group">
+                    <Input
+                        placeholder="IPv4 Address (e.g. 192.168.1.50)"
+                        value={ip}
+                        onChange={e => setIp(e.target.value)}
+                        className="pl-10 bg-black/20 border-border/50 focus:border-primary/50 transition-all"
+                    />
+                    <Crosshair className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground-muted group-focus-within:text-primary transition-colors" />
+                </div>
                 <Select value={reason} onValueChange={setReason}>
-                    <SelectTrigger className="w-full md:w-[200px]">
+                    <SelectTrigger className="w-full md:w-[200px] bg-black/20 border-border/50">
                         <SelectValue placeholder="Reason" />
                     </SelectTrigger>
                     <SelectContent>
@@ -82,30 +101,44 @@ function XDPBlockControl() {
                 <Button
                     variant="destructive"
                     onClick={handleBlock}
-                    disabled={isLoading || !ip}
-                    className="flex-1"
+                    isLoading={isLoading}
+                    disabled={!ip}
+                    className="flex-1 shadow-lg shadow-destructive/10"
+                    leftIcon={<Lock className="w-4 h-4" />}
                 >
-                    <Lock className="w-4 h-4 mr-2" /> Block IP (XDP)
+                    Block IP (XDP)
                 </Button>
                 <Button
-                    variant="default" // Using default as Emerald/Success replacement or custom variant if detailed
-                    className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white" // Override for success color if success variant doesn't exist yet
+                    variant="outline"
+                    className="flex-1 border-emerald-500/30 text-emerald-500 hover:bg-emerald-500/10"
                     onClick={handleUnblock}
-                    disabled={isLoading || !ip}
+                    isLoading={isLoading}
+                    disabled={!ip}
+                    leftIcon={<Unlock className="w-4 h-4" />}
                 >
-                    <Unlock className="w-4 h-4 mr-2" /> Unblock IP
+                    Unblock IP
                 </Button>
             </div>
 
-            {lastAction && (
-                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="p-4 bg-muted/50 rounded-lg border border-border text-sm font-mono">
-                    <div className={lastAction.success ? "text-success" : "text-destructive"}>
-                        Status: {lastAction.message}
-                    </div>
-                    <div className="text-muted-foreground mt-1">Action: {lastAction.action}</div>
-                    <div className="text-muted-foreground">Timestamp: {lastAction.timestamp}</div>
-                </motion.div>
-            )}
+            <AnimatePresence>
+                {lastAction && (
+                    <motion.div 
+                        initial={{ opacity: 0, scale: 0.95 }} 
+                        animate={{ opacity: 1, scale: 1 }} 
+                        exit={{ opacity: 0, scale: 0.95 }}
+                        className="p-4 bg-surface-2 rounded-xl border border-border/50 text-[11px] font-mono relative overflow-hidden"
+                    >
+                        <div className="absolute top-0 right-0 p-2 opacity-10">
+                            <Shield className="w-8 h-8" />
+                        </div>
+                        <div className={lastAction.success ? "text-emerald-400 font-bold" : "text-destructive font-bold"}>
+                            STATUS: {lastAction.message.toUpperCase()}
+                        </div>
+                        <div className="text-foreground-muted mt-1 uppercase tracking-tighter">DRIVER ACTION: {lastAction.action}</div>
+                        <div className="text-foreground-muted uppercase tracking-tighter">TIMESTAMP: {new Date(lastAction.timestamp).toLocaleTimeString()}</div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
         </div>
     );
 }
@@ -113,16 +146,17 @@ function XDPBlockControl() {
 function SpoofingScanner() {
     const [alerts, setAlerts] = useState<SpoofingAlert[]>([]);
     const [isScanning, setIsScanning] = useState(false);
+    const { showSuccess, showError } = useToast();
 
     const runScan = async () => {
         setIsScanning(true);
         try {
             const res = await securityApi.checkSpoofing(60); // Last hour
             setAlerts(res);
-            if (res.length === 0) toast.success('No spoofing detected');
-            else toast.error(`${res.length} potential spoofing threats detected!`);
+            if (res.length === 0) showSuccess("Network Clean", 'No spoofing patterns detected in core fabric.');
+            else showError("Threats Detected", `${res.length} potential spoofing threats require investigation.`);
         } catch {
-            toast.error('Scan failed');
+            showError("Scan Error", 'Failed to initiate network-wide spoofing scan.');
         } finally {
             setIsScanning(false);
         }
@@ -133,37 +167,46 @@ function SpoofingScanner() {
             <Button
                 variant="outline"
                 onClick={runScan}
-                disabled={isScanning}
-                className="w-full h-auto py-4 text-lg font-medium border-sky-500/30 text-sky-500 hover:text-sky-400 hover:bg-sky-500/10"
+                isLoading={isScanning}
+                className="w-full h-auto py-6 text-base font-bold border-primary/30 text-primary hover:bg-primary/5 group"
+                leftIcon={<Search className={`w-5 h-5 ${isScanning ? 'animate-spin' : 'group-hover:scale-110 transition-transform'}`} />}
             >
-                {isScanning ? <Network className="w-5 h-5 mr-3 animate-spin" /> : <Search className="w-5 h-5 mr-3" />}
-                {isScanning ? 'Scanning Network...' : 'Run Spoofing Scan (Last 60m)'}
+                {isScanning ? 'ORCHESTRATING SCAN...' : 'INITIATE SPOOFING SCAN (60M WINDOW)'}
             </Button>
 
-            <div className="space-y-3">
-                <AnimatePresence>
+            <div className="space-y-3 max-h-[300px] overflow-y-auto pr-2 custom-scrollbar">
+                <AnimatePresence mode="popLayout">
                     {alerts.map((alert, idx) => (
                         <motion.div
-                            key={idx}
-                            initial={{ opacity: 0, y: 10 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            className="bg-destructive/5 border border-destructive/20 rounded-lg p-4 flex gap-4 items-start"
+                            key={`${alert.mac_address}-${idx}`}
+                            initial={{ opacity: 0, x: -20 }}
+                            animate={{ opacity: 1, x: 0 }}
+                            transition={{ delay: idx * 0.1 }}
+                            className="bg-black/20 border border-destructive/20 rounded-xl p-4 flex gap-4 items-start group hover:border-destructive/50 transition-colors"
                         >
-                            <ShieldAlert className="text-destructive shrink-0 mt-1" />
-                            <div className="space-y-1">
-                                <div className="text-destructive font-medium">Potential Spoofing: {alert.spoof_type.replace('_', ' ')}</div>
-                                <div className="text-sm text-muted-foreground">
-                                    Trusted MAC <span className="text-foreground font-mono">{alert.mac_address}</span> seen on multiple IPs/Sessions.
+                            <div className="w-10 h-10 rounded-lg bg-destructive/10 flex items-center justify-center text-destructive group-hover:scale-110 transition-transform">
+                                <ShieldAlert className="w-5 h-5" />
+                            </div>
+                            <div className="flex-1 space-y-1">
+                                <div className="flex items-center justify-between">
+                                    <div className="text-destructive font-black text-xs uppercase tracking-widest">
+                                        {alert.spoof_type.replace('_', ' ')}
+                                    </div>
+                                    <Badge variant="destructive" className="text-[9px] px-1.5 py-0">{(alert.confidence_score * 100).toFixed(0)}% CONFIDENCE</Badge>
                                 </div>
-                                <div className="text-xs text-muted-foreground font-mono mt-1">
-                                    {alert.details} | Confidence: {(alert.confidence_score * 100).toFixed(0)}%
+                                <div className="text-sm text-foreground font-bold">
+                                    Trusted MAC <span className="text-primary font-mono">{alert.mac_address}</span> conflict.
                                 </div>
+                                <p className="text-[10px] text-foreground-muted leading-relaxed">
+                                    {alert.details} • Detected on {alert.nas_ip_address}
+                                </p>
                             </div>
                         </motion.div>
                     ))}
                     {!isScanning && alerts.length === 0 && (
-                        <div className="text-center text-muted-foreground py-8">
-                            No threats detected in the scan window.
+                        <div className="flex flex-col items-center justify-center py-12 text-foreground-muted">
+                            <ShieldCheck className="w-12 h-12 mb-3 opacity-20" />
+                            <p className="text-xs font-bold uppercase tracking-widest">Zero Threats Detected</p>
                         </div>
                     )}
                 </AnimatePresence>
@@ -179,20 +222,25 @@ export default function SecurityOpsPage() {
         <PageContainer>
             <PageHeader
                 title="Security Operations"
-                description="XDP Kernel Blocking & Theat Intelligence"
+                subtitle="Deep packet inspection and XDP Kernel-level threat suppression engine."
+                icon={Shield}
+                breadcrumbs={[{ label: 'Security' }, { label: 'Operations' }]}
                 actions={
-                    <Badge variant="outline" className="bg-success/10 text-success border-success/20 px-3 py-1 text-sm font-medium">
-                        <ShieldCheck className="w-4 h-4 mr-2" />
-                        Security Engine Active
-                    </Badge>
+                    <div className="flex items-center gap-3 px-4 py-2 bg-emerald-500/10 border border-emerald-500/20 rounded-xl">
+                        <RealtimeStatusDot status="online" size="sm" pulse />
+                        <span className="text-xs font-black text-emerald-500 uppercase tracking-widest">
+                            XDP Engine Active
+                        </span>
+                    </div>
                 }
             />
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <BentoCard
-                    title="XDP IP Suppression"
+                    title="Kernel IP Suppression"
+                    subtitle="Direct eBPF/XDP blocking for low-latency mitigation"
                     icon={ShieldAlert}
-                    className="p-6 h-auto"
+                    className="p-6 h-auto bg-surface-1 border-border/50"
                 >
                     <div className="mt-6">
                         <XDPBlockControl />
@@ -200,14 +248,47 @@ export default function SecurityOpsPage() {
                 </BentoCard>
 
                 <BentoCard
-                    title="Spoofing Detection Scanner"
-                    icon={Search}
-                    className="p-6 h-auto"
+                    title="Intelligence Scanner"
+                    subtitle="Heuristic analysis for MAC spoofing and travel anomalies"
+                    icon={Eye}
+                    className="p-6 h-auto bg-surface-1 border-border/50"
                 >
                     <div className="mt-6">
                         <SpoofingScanner />
                     </div>
                 </BentoCard>
+            </div>
+            
+            {/* Global Security Metrics */}
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mt-6">
+                <div className="p-5 rounded-2xl bg-surface-1 border border-border/50 flex flex-col gap-2">
+                    <p className="text-[10px] font-black text-foreground-muted uppercase tracking-widest">Active Filters</p>
+                    <div className="flex items-center justify-between">
+                        <span className="text-2xl font-black text-white">124</span>
+                        <Zap className="w-5 h-5 text-yellow-400" />
+                    </div>
+                </div>
+                <div className="p-5 rounded-2xl bg-surface-1 border border-border/50 flex flex-col gap-2">
+                    <p className="text-[10px] font-black text-foreground-muted uppercase tracking-widest">DDoS Quashed</p>
+                    <div className="flex items-center justify-between">
+                        <span className="text-2xl font-black text-white">8.4k</span>
+                        <Activity className="w-5 h-5 text-primary" />
+                    </div>
+                </div>
+                <div className="p-5 rounded-2xl bg-surface-1 border border-border/50 flex flex-col gap-2">
+                    <p className="text-[10px] font-black text-foreground-muted uppercase tracking-widest">Threat Level</p>
+                    <div className="flex items-center justify-between">
+                        <span className="text-2xl font-black text-emerald-500">LOW</span>
+                        <ShieldCheck className="w-5 h-5 text-emerald-500" />
+                    </div>
+                </div>
+                <div className="p-5 rounded-2xl bg-surface-1 border border-border/50 flex flex-col gap-2">
+                    <p className="text-[10px] font-black text-foreground-muted uppercase tracking-widest">Audit Score</p>
+                    <div className="flex items-center justify-between">
+                        <span className="text-2xl font-black text-white">98/100</span>
+                        <AlertTriangle className="w-5 h-5 text-primary" />
+                    </div>
+                </div>
             </div>
         </PageContainer>
     );

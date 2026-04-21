@@ -1,8 +1,23 @@
 'use client';
 
+/**
+ * ═══════════════════════════════════════════════════════════════════════════
+ * CNIAP - Infrastructure Intelligence (Zabbix)
+ * ═══════════════════════════════════════════════════════════════════════════
+ * 
+ * Unified observability plane via Zabbix Engine integration.
+ * - Real-time problem stream with AI-assisted insights
+ * - Managed asset inventory and reachability status
+ * - Historical incident analysis and RCA
+ * - Kiosk mode support for NOC/SOC environments
+ * 
+ * @module pages/infrastructure/zabbix
+ * @author CNIAP Team
+ */
+
 import { Card } from '@/components/ui/Card';
 import { Button } from "@/components/ui/Button";
-import { EnhancedButton } from "@/components/ui/EnhancedButton";
+import { Modal } from "@/components/ui/Modal";
 import { PageContainer } from '@/components/ui/PageContainer';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { useToast } from '@/context/ToastContext';
@@ -234,7 +249,7 @@ export default function ZabbixPage() {
                                 History
                             </Button>
                         </div>
-                        <EnhancedButton
+                        <Button
                             onClick={() => fetchData()}
                             disabled={isRefreshing}
                             size="sm"
@@ -243,7 +258,7 @@ export default function ZabbixPage() {
                         >
                             <RefreshCw className={`w-4 h-4 mr-2 ${isRefreshing ? 'animate-spin' : ''}`} />
                             Refresh
-                        </EnhancedButton>
+                        </Button>
                     </div>
                 }
             />
@@ -361,7 +376,7 @@ export default function ZabbixPage() {
                                                 {new Date(parseInt(problem.clock) * 1000).toLocaleTimeString()}
                                             </td>
                                             <td className="py-3 px-4 text-right">
-                                                <EnhancedButton
+                                                <Button
                                                     onClick={() => setAckEventId(problem.eventid)}
                                                     variant="ghost"
                                                     size="sm"
@@ -369,7 +384,7 @@ export default function ZabbixPage() {
                                                     isLoading={isAckSubmitting && ackEventId === problem.eventid}
                                                 >
                                                     ACKNOWLEDGE
-                                                </EnhancedButton>
+                                                </Button>
                                             </td>
                                         </tr>
                                     ))}
@@ -377,7 +392,7 @@ export default function ZabbixPage() {
                             </table>
                         ) : (
                             <div className="h-full flex items-center justify-center">
-                                <EmptyState type="no-alerts" title="All Clear" description="No active problems match your filter." />
+                                <EmptyState type="no-alerts" title="All Clear" subtitle="No active problems match your filter." />
                             </div>
                         )}
                     </div>
@@ -434,7 +449,7 @@ export default function ZabbixPage() {
                                                     <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground bg-white/5 px-2 py-0.5 rounded-sm border border-white/10">Unknown</span>}
                                         </td>
                                         <td className="py-3 px-4 text-right">
-                                            <EnhancedButton
+                                            <Button
                                                 onClick={() => toggleHostStatus(host)}
                                                 disabled={processingHostId === host.hostid}
                                                 variant={host.status === '0' ? 'secondary' : 'ghost'}
@@ -443,7 +458,7 @@ export default function ZabbixPage() {
                                             >
                                                 {!processingHostId && <Power className="w-3 h-3 mr-1.5" />}
                                                 {host.status === '0' ? 'Enabled' : 'Disabled'}
-                                            </EnhancedButton>
+                                            </Button>
                                         </td>
                                     </tr>
                                 ))}
@@ -531,49 +546,33 @@ export default function ZabbixPage() {
             )}
 
             {/* Acknowledge Modal */}
-            <AnimatePresence>
-                {ackEventId && (
-                    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-                        <motion.div
-                            initial={{ opacity: 0, scale: 0.95 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            exit={{ opacity: 0, scale: 0.95 }}
-                            className="w-full max-w-md bg-surface border border-white/10 rounded-2xl shadow-2xl overflow-hidden"
-                            onClick={(e) => e.stopPropagation()}
-                        >
-                            <div className="p-6 border-b border-white/10 relative overflow-hidden">
-                                <div className="absolute inset-0 bg-primary/5 -z-10" />
-                                <h3 className="text-lg font-bold text-white flex items-center gap-2">
-                                    <CheckCircle2 className="w-5 h-5 text-indigo-400" />
-                                    Acknowledge Problem
-                                </h3>
-                                <p className="text-xs text-muted-foreground mt-1 uppercase tracking-wider">
-                                    Confirm that you are investigating this issue.
-                                </p>
-                            </div>
-                            <form onSubmit={handleAcknowledge} className="p-6 space-y-4">
-                                <div>
-                                    <label className="block text-[10px] font-bold text-muted-foreground mb-2 uppercase tracking-wider">Audit Message</label>
-                                    <Textarea
-                                        value={ackMessage}
-                                        onChange={(e) => setAckMessage(e.target.value)}
-                                        className="min-h-[100px]"
-                                        placeholder="e.g. Investigating root cause..."
-                                        autoFocus
-                                        required
-                                    />
-                                </div>
-                                <div className="flex items-center justify-end gap-3 pt-2">
-                                    <Button type="button" variant="ghost" onClick={() => setAckEventId(null)}>Cancel</Button>
-                                    <EnhancedButton type="submit" disabled={isAckSubmitting || !ackMessage.trim()} variant="default" isLoading={isAckSubmitting} className="shadow-lg shadow-primary/20">
-                                        Confirm
-                                    </EnhancedButton>
-                                </div>
-                            </form>
-                        </motion.div>
+            <Modal
+                open={!!ackEventId}
+                onOpenChange={(open) => !open && setAckEventId(null)}
+                title="Acknowledge Problem"
+                subtitle="Confirm that you are investigating this issue."
+                size="md"
+            >
+                <form onSubmit={handleAcknowledge} className="space-y-4">
+                    <div>
+                        <label className="block text-[10px] font-bold text-muted-foreground mb-2 uppercase tracking-wider">Audit Message</label>
+                        <Textarea
+                            value={ackMessage}
+                            onChange={(e) => setAckMessage(e.target.value)}
+                            className="min-h-[100px]"
+                            placeholder="e.g. Investigating root cause..."
+                            autoFocus
+                            required
+                        />
                     </div>
-                )}
-            </AnimatePresence>
+                    <div className="flex items-center justify-end gap-3 pt-2">
+                        <Button type="button" variant="ghost" onClick={() => setAckEventId(null)}>Cancel</Button>
+                        <Button type="submit" disabled={isAckSubmitting || !ackMessage.trim()} variant="default" isLoading={isAckSubmitting} className="shadow-lg shadow-primary/20">
+                            Confirm
+                        </Button>
+                    </div>
+                </form>
+            </Modal>
 
             {/* Legacy/Detailed View */}
             <div className={`mt-8 ${isFullscreen ? 'fixed inset-0 z-40 bg-black' : ''}`}>

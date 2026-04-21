@@ -41,6 +41,8 @@ export interface ButtonProps
     isLoading?: boolean;
     leftIcon?: React.ReactNode;
     rightIcon?: React.ReactNode;
+    variant?: "default" | "destructive" | "outline" | "secondary" | "ghost" | "link" | null;
+    size?: "default" | "sm" | "lg" | "icon" | null;
 }
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(

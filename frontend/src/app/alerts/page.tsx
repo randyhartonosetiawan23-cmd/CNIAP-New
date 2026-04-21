@@ -427,7 +427,7 @@ export default function AlertsPage() {
                         <EmptyState
                             type="no-alerts"
                             title="All Clear"
-                            description="No alerts match your current filters."
+                            subtitle="No alerts match your current filters."
                         />
                     </div>
                 ) : (

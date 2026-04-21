@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { Plus, Trash2, RefreshCw, Server, Clock } from "lucide-react";
-import { EnhancedButton } from "@/components/ui/EnhancedButton";
+import { Button } from "@/components/ui/Button";
 import { PageContainer } from "@/components/ui/PageContainer";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Card } from "@/components/ui/Card";
@@ -98,20 +98,20 @@ export default function ZtpPage() {
                 breadcrumbs={[{ label: 'Automation' }, { label: 'ZTP' }]}
                 actions={
                     <div className="flex items-center gap-3">
-                        <EnhancedButton
+                        <Button
                             variant="secondary"
                             leftIcon={<RefreshCw className="h-4 w-4" />}
                             onClick={loadData}
                         >
                             Refresh
-                        </EnhancedButton>
-                        <EnhancedButton
+                        </Button>
+                        <Button
                             variant="default"
                             leftIcon={<Plus className="h-4 w-4" />}
                             onClick={() => setShowAddForm(true)}
                         >
                             Add Device
-                        </EnhancedButton>
+                        </Button>
                     </div>
                 }
             />
@@ -183,12 +183,12 @@ export default function ZtpPage() {
                             </div>
                         </div>
                         <div className="flex justify-end gap-3 mt-4">
-                            <EnhancedButton type="button" variant="ghost" onClick={() => setShowAddForm(false)}>
+                            <Button type="button" variant="ghost" onClick={() => setShowAddForm(false)}>
                                 Cancel
-                            </EnhancedButton>
-                            <EnhancedButton type="submit" variant="default">
+                            </Button>
+                            <Button type="submit" variant="default">
                                 Create Profile
-                            </EnhancedButton>
+                            </Button>
                         </div>
                     </form>
                 </Card>
@@ -238,14 +238,14 @@ export default function ZtpPage() {
                             </div>
 
                             <div className="flex items-center gap-3 opacity-0 group-hover:opacity-100 transition-opacity">
-                                <EnhancedButton
+                                <Button
                                     variant="destructive"
                                     size="sm"
                                     leftIcon={<Trash2 className="h-4 w-4" />}
                                     onClick={() => handleDelete(profile.id)}
                                 >
                                     Delete
-                                </EnhancedButton>
+                                </Button>
                             </div>
                         </Card>
                     ))

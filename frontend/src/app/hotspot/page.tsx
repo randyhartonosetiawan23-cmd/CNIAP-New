@@ -60,17 +60,14 @@ export default function HotspotDashboard() {
     const fetchData = useCallback(async () => {
         setIsLoading(true);
         try {
-            const [sessionData, hotspotData] = await Promise.all([
-                getSessionCounts(),
-                getHotspotStats()
-            ]);
+            const hotspotData = await getHotspotStats();
             
             setStats({
-                active_sessions: sessionData.active_sessions || 0,
+                active_sessions: hotspotData.active_sessions || 0,
                 vouchers_used_today: hotspotData.vouchers_used_today || 0,
                 unique_devices: hotspotData.unique_devices || 0,
-                throughput_down: 124.5, // Mock throughput as it requires Prometheus integration
-                throughput_up: 42.8
+                throughput_down: hotspotData.throughput_down || 0,
+                throughput_up: hotspotData.throughput_up || 0
             });
         } catch (error) {
             console.error("Hotspot stats load failed", error);
@@ -159,12 +156,22 @@ export default function HotspotDashboard() {
                         
                         {/* Animated Waveform Placeholder */}
                         <div className="absolute bottom-0 left-0 right-0 h-24 flex items-end gap-1 px-4 opacity-30">
-                            {[...Array(40)].map((_, i) => (
+                            {Array.from({ length: 40 }).map((_, i) => (
                                 <motion.div 
                                     key={i}
                                     className="flex-1 bg-primary rounded-t-sm"
-                                    animate={{ height: [`${20 + Math.random() * 60}%`, `${30 + Math.random() * 50}%`, `${20 + Math.random() * 60}%`] }}
-                                    transition={{ duration: 2 + Math.random(), repeat: Infinity, ease: "easeInOut" }}
+                                    animate={{ 
+                                        height: [
+                                            `${20 + (i % 7) * 8}%`, 
+                                            `${30 + (i % 5) * 10}%`, 
+                                            `${20 + (i % 7) * 8}%`
+                                        ] 
+                                    }}
+                                    transition={{ 
+                                        duration: 2 + (i % 4) * 0.5, 
+                                        repeat: Infinity, 
+                                        ease: "easeInOut" 
+                                    }}
                                 />
                             ))}
                         </div>

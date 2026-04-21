@@ -119,6 +119,8 @@ export async function getHotspotStats() {
         active_sessions: number;
         vouchers_used_today: number;
         unique_devices: number;
+        throughput_down: number;
+        throughput_up: number;
     }>("/hotspot/stats");
 }
 

@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
-import { PageContainer, PageHeader } from "@/components/ui/PageContainer";
+import { PageContainer } from '@/components/ui/PageContainer';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
@@ -103,7 +104,7 @@ export default function NetFlowBrowserPage() {
         <PageContainer>
             <PageHeader
                 title="NetFlow Browser"
-                description="Real-time traffic analysis and flow forensics."
+                subtitle="Real-time traffic analysis and flow forensics."
                 actions={
                     <div className="flex gap-2">
                         <Button variant="outline" onClick={fetchData} disabled={isLoading}>

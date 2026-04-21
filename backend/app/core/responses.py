@@ -1,4 +1,4 @@
-import json
+import orjson
 from typing import Any, TypeVar
 
 from fastapi import status
@@ -21,17 +21,15 @@ class APIResponse[T](BaseModel):
 class SafeJSONResponse(JSONResponse):
     """
     JSONResponse that safely handles bytes by converting them to strings.
+    Uses orjson for high-performance serialization.
     """
 
     def render(self, content: Any) -> bytes:
-        return json.dumps(
+        return orjson.dumps(
             content,
-            ensure_ascii=False,
-            allow_nan=False,
-            indent=None,
-            separators=(",", ":"),
+            option=orjson.OPT_NON_STR_KEYS | orjson.OPT_SERIALIZE_NUMPY,
             default=lambda x: x.decode("utf-8") if isinstance(x, bytes) else str(x),
-        ).encode("utf-8")
+        )
 
 
 class StandardJSONResponse(SafeJSONResponse):

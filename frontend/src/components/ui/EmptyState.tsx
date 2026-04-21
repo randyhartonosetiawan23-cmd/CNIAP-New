@@ -1,7 +1,7 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { AlertCircle, Database, RefreshCw, Wifi, WifiOff } from 'lucide-react';
+import { AlertCircle, Database, RefreshCw, Wifi, WifiOff, Ticket } from 'lucide-react';
 import React from 'react';
 import { Button } from './Button';
 
@@ -19,12 +19,13 @@ export type EmptyStateType =
     | 'connection-error'  // Failed to connect
     | 'awaiting-ingestion' // Waiting for data source
     | 'no-results'        // Search returned nothing
+    | 'no-vouchers'       // No vouchers in batch
     | 'maintenance';      // System maintenance
 
 interface EmptyStateConfig {
     icon: React.ReactNode;
     title: string;
-    description: string;
+    subtitle: string;
     hint?: string;
     action?: {
         label: string;
@@ -41,66 +42,72 @@ const emptyStateConfigs: Record<EmptyStateType, EmptyStateConfig> = {
     'no-data': {
         icon: <Database className="w-12 h-12" />,
         title: 'No Data Available',
-        description: 'There is no data to display for this time range.',
+        subtitle: 'There is no data to display for this time range.',
         hint: 'Try selecting a different time range or check the data source.',
     },
     'no-traffic': {
         icon: <Wifi className="w-12 h-12" />,
         title: 'No Traffic Recorded',
-        description: 'No network traffic has been captured for this period.',
+        subtitle: 'No network traffic has been captured for this period.',
         hint: 'Waiting for NetFlow/SNMP data ingestion from NAS devices.',
         action: { label: 'Refresh Data' },
     },
     'no-sessions': {
         icon: <Wifi className="w-12 h-12" />,
         title: 'No Active Sessions',
-        description: 'There are currently no active user sessions.',
+        subtitle: 'There are currently no active user sessions.',
         hint: 'Sessions will appear when users authenticate via RADIUS.',
     },
     'no-alerts': {
         icon: <AlertCircle className="w-12 h-12" />,
         title: 'All Systems Operational',
-        description: 'No active alerts or warnings at this time.',
+        subtitle: 'No active alerts or warnings at this time.',
         hint: 'Last checked just now. Monitoring continues in real-time.',
         isPositive: true,
     },
     'no-devices': {
         icon: <WifiOff className="w-12 h-12" />,
         title: 'No Devices Connected',
-        description: 'No network devices are currently registered.',
+        subtitle: 'No network devices are currently registered.',
         hint: 'Add NAS devices to start monitoring.',
         action: { label: 'Add Device' },
     },
     'loading-data': {
         icon: <RefreshCw className="w-12 h-12 animate-spin" />,
         title: 'Loading Data...',
-        description: 'Fetching the latest information from all sources.',
+        subtitle: 'Fetching the latest information from all sources.',
         hint: 'This usually takes a few seconds.',
     },
     'connection-error': {
         icon: <WifiOff className="w-12 h-12" />,
         title: 'Connection Error',
-        description: 'Unable to reach the data source.',
+        subtitle: 'Unable to reach the data source.',
         hint: 'Check network connectivity or API status.',
         action: { label: 'Retry Connection' },
     },
     'awaiting-ingestion': {
         icon: <Database className="w-12 h-12" />,
         title: 'Awaiting Data Ingestion',
-        description: 'No accounting data received from NAS yet.',
+        subtitle: 'No accounting data received from NAS yet.',
         hint: 'Configure RADIUS accounting on your network devices.',
         action: { label: 'View Setup Guide' },
     },
     'no-results': {
         icon: <Database className="w-12 h-12" />,
         title: 'No Results Found',
-        description: 'Your search did not match any records.',
+        subtitle: 'Your search did not match any records.',
         hint: 'Try adjusting your filters or search terms.',
+    },
+    'no-vouchers': {
+        icon: <Ticket className="w-12 h-12" />,
+        title: 'No Vouchers Generated',
+        subtitle: 'There are no vouchers in this batch or search.',
+        hint: 'Create a new batch to start issuing connectivity tokens.',
     },
     'maintenance': {
         icon: <AlertCircle className="w-12 h-12" />,
         title: 'Scheduled Maintenance',
-        description: 'This feature is temporarily unavailable.',
+        subtitle: 'This feature is temporarily unavailable.',
         hint: 'Expected to be back online shortly.',
     },
 };
@@ -112,7 +119,7 @@ const emptyStateConfigs: Record<EmptyStateType, EmptyStateConfig> = {
 interface EmptyStateProps {
     type?: EmptyStateType;
     title?: string;
-    description?: string;
+    subtitle?: string;
     hint?: string;
     icon?: React.ReactNode;
     action?: {
@@ -135,17 +142,17 @@ interface EmptyStateProps {
 export function EmptyState({
     type = 'no-data',
     title,
-    description,
+    subtitle,
     hint,
     icon,
     action,
     lastChecked,
     className = '',
 }: EmptyStateProps) {
-    const config = emptyStateConfigs[type];
+    const config = emptyStateConfigs[type] || emptyStateConfigs['no-data'];
 
     const displayTitle = title || config.title;
-    const displayDescription = description || config.description;
+    const displaySubtitle = subtitle || config.subtitle;
     const displayHint = hint || config.hint;
     const displayIcon = icon || config.icon;
     const displayAction = action || config.action;
@@ -178,9 +185,9 @@ export function EmptyState({
                 {displayTitle}
             </h3>
 
-            {/* Description */}
+            {/* Subtitle */}
             <p className="text-sm text-foreground-muted max-w-md mb-3">
-                {displayDescription}
+                {displaySubtitle}
             </p>
 
             {/* Hint */}

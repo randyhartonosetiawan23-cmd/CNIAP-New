@@ -21,7 +21,8 @@ import { DataTable } from '@/components/ui/DataTable';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { MetricCard } from '@/components/ui/MetricCard';
-import { PageContainer, PageHeader } from '@/components/ui/PageContainer';
+import { PageContainer } from '@/components/ui/PageContainer';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { HealthBadge } from '@/components/ui/SystemHealthIndicator';
 import { useToast } from '@/context/ToastContext';
@@ -275,7 +276,7 @@ export default function SessionsPage() {
                         <HealthBadge status={sessionHealth} showLabel />
                     </div>
                 }
-                description={`${counts?.active_sessions || sessions.length} active connections • ${counts?.unique_users_today || 0} unique users today`}
+                subtitle={`${counts?.active_sessions || sessions.length} active connections • ${counts?.unique_users_today || 0} unique users today`}
                 actions={
                     <div className="flex items-center gap-2">
                         <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -440,7 +441,7 @@ export default function SessionsPage() {
                 }}
                 onConfirm={handleDisconnect}
                 title={targetSession ? "Terminate Session" : "Bulk Disconnect"}
-                description={
+                subtitle={
                     targetSession
                         ? `You are about to disconnect ${targetSession.username} from ${targetSession.nas_ip_address}. This will immediately terminate their network access.`
                         : `You are about to disconnect ${selectedSessions.length} active sessions. All selected users will lose network access immediately.`

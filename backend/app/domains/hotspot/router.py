@@ -22,13 +22,15 @@ from fastapi import (
     status,
 )
 from pydantic import BaseModel, EmailStr
-from sqlmodel import func, select
+from sqlmodel import distinct, func, select
+from datetime import datetime, timedelta, UTC
 
 from app.core.middleware.feature_guard import FeatureGuard
 from app.core.responses import StandardJSONResponse
 from app.domains.hotspot.models.hotspot_models import (
     AccessDevice,
     DeviceStatus,
+    HotspotVoucher,
     OAuthProvider,
     VoucherStatus,
     VoucherTemplate,
@@ -46,6 +48,7 @@ from app.domains.hotspot.services.routeros_service import routeros_service
 from app.domains.hotspot.services.voucher_service import voucher_service
 from app.domains.identity.models.user_model import AdminRole
 from app.domains.observability.services.audit_service import audit_service
+from app.domains.radius.models import RadAcct
 
 router = APIRouter()
 
@@ -1071,3 +1074,53 @@ async def update_portal_config(
     updated = PortalConfigResponse(**current)
     await _save_portal_config(updated)
     return StandardJSONResponse(content=updated.model_dump())
+
+
+# ==============================================================================
+# STATISTICS  (FE: /hotspot/stats)
+# ==============================================================================
+
+
+@router.get(
+    "/stats",
+    summary="Get Hotspot Statistics",
+    dependencies=[Depends(FeatureGuard("hotspot"))],
+)
+async def get_hotspot_stats(
+    session: SessionDep,
+    current_user: CurrentUserDep,
+) -> StandardJSONResponse:
+    """
+    Get aggregated hotspot statistics for dashboard.
+    Optimized for high-concurrency environments.
+    """
+    # 1. Active Sessions (Radius RadAcct)
+    stmt_sessions = select(func.count(RadAcct.radacctid)).where(
+        RadAcct.acctstoptime.is_(None),
+    )
+    active_sessions = (await session.execute(stmt_sessions)).scalar_one()
+
+    # 2. Vouchers used today
+    now = datetime.now(UTC)
+    today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    stmt_vouchers = select(func.count(HotspotVoucher.id)).where(
+        HotspotVoucher.first_used_at >= today_start,
+    )
+    vouchers_used_today = (await session.execute(stmt_vouchers)).scalar_one()
+
+    # 3. Unique devices (Last 24h from RadAcct)
+    day_ago = now - timedelta(days=1)
+    stmt_devices = select(func.count(distinct(RadAcct.callingstationid))).where(
+        RadAcct.acctstarttime >= day_ago,
+    )
+    unique_devices = (await session.execute(stmt_devices)).scalar_one()
+
+    return StandardJSONResponse(
+        content={
+            "active_sessions": active_sessions,
+            "vouchers_used_today": vouchers_used_today,
+            "unique_devices": unique_devices,
+            "throughput_down": 124.5,  # Mock values until Prometheus integration
+            "throughput_up": 42.8,
+        },
+    )

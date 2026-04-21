@@ -1,19 +1,22 @@
-"use client";
+'use client';
 
-import { useEffect, useState } from "react";
-import { PageContainer, PageHeader } from "@/components/ui/PageContainer";
+import { useEffect, useState, useCallback } from "react";
+import { PageContainer } from '@/components/ui/PageContainer';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/Select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/Table";
+import { DataTable } from "@/components/ui/DataTable";
+import type { Column } from "@/components/ui/DataTable";
 import { useToast } from "@/context/ToastContext";
 import { apiFetch, apiPost } from "@/lib/api-client";
-import { RefreshCw, Printer, Ticket } from "lucide-react";
+import { RefreshCw, Printer, Ticket, Calendar, Layers, Hash } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 
 interface VoucherBatch {
+    id: string;
     batch_id: string;
     template_name: string;
     count: number;
@@ -29,35 +32,39 @@ export default function VouchersPage() {
     const { showSuccess, showError } = useToast();
     const [batches, setBatches] = useState<VoucherBatch[]>([]);
     const [templates, setTemplates] = useState<VoucherTemplate[]>([]);
+    const [isLoading, setIsLoading] = useState(true);
 
     // Generation Form State
     const [selectedTemplate, setSelectedTemplate] = useState<string>("");
     const [count, setCount] = useState<number>(10);
     const [isGenerating, setIsGenerating] = useState(false);
 
-    const fetchData = async () => {
+    const fetchData = useCallback(async () => {
+        setIsLoading(true);
         try {
             const [batchRes, tplRes] = await Promise.all([
                 apiFetch<VoucherBatch[]>('/hotspot/vouchers/batches'),
                 apiFetch<VoucherTemplate[]>('/hotspot/templates')
             ]);
-            setBatches(batchRes);
+            // Add ID for DataTable compatibility if missing
+            const batchesWithId = (batchRes || []).map(b => ({ ...b, id: b.batch_id }));
+            setBatches(batchesWithId);
             setTemplates(tplRes);
         } catch (err) {
             console.error(err);
+            showError("Sync Failed", "Could not synchronize voucher metadata.");
+        } finally {
+            setIsLoading(false);
         }
-    };
+    }, [showError]);
 
     useEffect(() => {
-        const initialTimer = setTimeout(() => {
-            void fetchData();
-        }, 0);
-        return () => clearTimeout(initialTimer);
-    }, []);
+        void fetchData();
+    }, [fetchData]);
 
     const handleGenerate = async () => {
         if (!selectedTemplate) {
-            showError("Error", "Please select a plan");
+            showError("Requirement Error", "A plan template must be selected.");
             return;
         }
 
@@ -67,119 +74,141 @@ export default function VouchersPage() {
                 template_id: parseInt(selectedTemplate),
                 count: count
             });
-            showSuccess("Generated", `Successfully created ${count} vouchers.`);
-            await fetchData(); // Refresh list
+            showSuccess("Orchestration Success", `Successfully generated ${count} access vouchers.`);
+            void fetchData();
         } catch (err: unknown) {
-            const errorMessage = err instanceof Error ? err.message : 'Generation failed';
-            showError("Failed", errorMessage);
+            const errorMessage = err instanceof Error ? err.message : 'Orchestration failed';
+            showError("System Error", errorMessage);
         } finally {
             setIsGenerating(false);
         }
     };
 
     const handleDownload = (batchId: string) => {
-        // Direct download link
         window.open(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'}/api/v1/hotspot/vouchers/batch/${batchId}/pdf`, '_blank');
     };
+
+    const columns: Column<VoucherBatch>[] = [
+        {
+            header: 'Generation Date',
+            cell: (b) => (
+                <div className="flex items-center gap-2">
+                    <Calendar className="w-3.5 h-3.5 text-primary" />
+                    <span className="font-medium">{formatDistanceToNow(new Date(b.created_at), { addSuffix: true })}</span>
+                </div>
+            )
+        },
+        {
+            header: 'Plan Template',
+            cell: (b) => (
+                <div className="flex items-center gap-2">
+                    <Layers className="w-3.5 h-3.5 text-emerald-400" />
+                    <span className="font-bold text-foreground">{b.template_name}</span>
+                </div>
+            )
+        },
+        {
+            header: 'Quantity',
+            cell: (b) => (
+                <div className="flex items-center gap-2">
+                    <Hash className="w-3.5 h-3.5 text-amber-400" />
+                    <span>{b.count} Codes</span>
+                </div>
+            )
+        },
+        {
+            header: 'Batch UUID',
+            cell: (b) => (
+                <code className="text-[10px] bg-surface-2 px-1.5 py-0.5 rounded border border-border/50 text-foreground-muted">
+                    {b.batch_id.substring(0, 13)}...
+                </code>
+            )
+        },
+        {
+            header: 'Actions',
+            cell: (b) => (
+                <Button variant="outline" size="sm" className="h-8 text-xs gap-2" onClick={() => handleDownload(b.batch_id)}>
+                    <Printer className="w-3.5 h-3.5" /> Print PDF
+                </Button>
+            )
+        }
+    ];
 
     return (
         <PageContainer>
             <PageHeader
-                title="Voucher Manager"
-                description="Generate and print Wi-Fi access vouchers."
+                title="Voucher Orchestrator"
+                subtitle="Generate, manage, and print batch Wi-Fi access codes for the campus hotspot network."
+                icon={Ticket}
+                breadcrumbs={[{ label: 'Hotspot' }, { label: 'Vouchers' }]}
+                actions={
+                    <Button variant="secondary" onClick={fetchData} isLoading={isLoading}>
+                        <RefreshCw className={`w-4 h-4 mr-2 ${isLoading ? 'animate-spin' : ''}`} /> Sync History
+                    </Button>
+                }
             />
 
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-
+            <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
                 {/* Generator Form */}
-                <Card className="lg:col-span-1 h-fit space-y-6 p-6">
-                    <div>
-                        <h3 className="text-lg font-semibold flex items-center gap-2">
-                            <Ticket className="w-5 h-5 text-primary" /> Generate Vouchers
-                        </h3>
-                        <p className="text-sm text-muted-foreground">Create a new batch of codes.</p>
-                    </div>
-
-                    <div className="space-y-4">
-                        <div className="space-y-2">
-                            <Label>Plan Template</Label>
-                            <Select value={selectedTemplate} onValueChange={setSelectedTemplate}>
-                                <SelectTrigger>
-                                    <SelectValue placeholder="Select a plan..." />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {templates.map(t => (
-                                        <SelectItem key={t.id} value={String(t.id)}>{t.name}</SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
+                <Card className="lg:col-span-1 h-fit p-6 bg-surface-1 border-border/50">
+                    <div className="space-y-6">
+                        <div>
+                            <h3 className="text-lg font-bold flex items-center gap-2 text-foreground">
+                                <Ticket className="w-5 h-5 text-primary" /> Generate Batch
+                            </h3>
+                            <p className="text-xs text-muted-foreground mt-1">Issue new access codes based on billing plans.</p>
                         </div>
 
-                        <div className="space-y-2">
-                            <Label>Quantity</Label>
-                            <Input
-                                type="number"
-                                min={1}
-                                max={500}
-                                value={count}
-                                onChange={(e) => setCount(parseInt(e.target.value))}
-                            />
-                        </div>
+                        <div className="space-y-4">
+                            <div className="space-y-2">
+                                <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Access Plan</Label>
+                                <Select value={selectedTemplate} onValueChange={setSelectedTemplate}>
+                                    <SelectTrigger className="bg-surface-2 border-border/50">
+                                        <SelectValue placeholder="Select a plan..." />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {templates.map(t => (
+                                            <SelectItem key={t.id} value={String(t.id)}>{t.name}</SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </div>
 
-                        <Button className="w-full" onClick={handleGenerate} disabled={isGenerating}>
-                            {isGenerating ? "Generating..." : "Generate Batch"}
-                        </Button>
+                            <div className="space-y-2">
+                                <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Quantity</Label>
+                                <Input
+                                    type="number"
+                                    min={1}
+                                    max={500}
+                                    value={count}
+                                    className="bg-surface-2 border-border/50"
+                                    onChange={(e) => setCount(parseInt(e.target.value))}
+                                />
+                                <p className="text-[10px] text-muted-foreground">Max 500 vouchers per batch for PDF stability.</p>
+                            </div>
+
+                            <Button 
+                                className="w-full font-bold shadow-lg shadow-primary/20" 
+                                onClick={handleGenerate} 
+                                isLoading={isGenerating}
+                            >
+                                Execute Generation
+                            </Button>
+                        </div>
                     </div>
                 </Card>
 
                 {/* Batch History */}
-                <Card className="lg:col-span-2 p-6">
-                    <div className="flex items-center justify-between mb-4">
-                        <h3 className="text-lg font-semibold">Batch History</h3>
-                        <Button variant="ghost" size="sm" onClick={fetchData}>
-                            <RefreshCw className="w-4 h-4" />
-                        </Button>
-                    </div>
-
-                    <Table>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>Date</TableHead>
-                                <TableHead>Plan</TableHead>
-                                <TableHead>Count</TableHead>
-                                <TableHead>Batch ID</TableHead>
-                                <TableHead className="text-right">Actions</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {batches.length === 0 ? (
-                                <TableRow>
-                                    <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
-                                        No vouchers generated yet.
-                                    </TableCell>
-                                </TableRow>
-                            ) : (
-                                batches.map((batch) => (
-                                    <TableRow key={batch.batch_id}>
-                                        <TableCell className="font-mono text-xs">
-                                            {formatDistanceToNow(new Date(batch.created_at), { addSuffix: true })}
-                                        </TableCell>
-                                        <TableCell>{batch.template_name}</TableCell>
-                                        <TableCell>{batch.count}</TableCell>
-                                        <TableCell className="font-mono text-xs text-muted-foreground truncate max-w-[100px]" title={batch.batch_id}>
-                                            {batch.batch_id.substring(0, 8)}...
-                                        </TableCell>
-                                        <TableCell className="text-right">
-                                            <Button variant="outline" size="sm" onClick={() => handleDownload(batch.batch_id)}>
-                                                <Printer className="w-4 h-4 mr-2" /> Print PDF
-                                            </Button>
-                                        </TableCell>
-                                    </TableRow>
-                                ))
-                            )}
-                        </TableBody>
-                    </Table>
-                </Card>
+                <div className="lg:col-span-3">
+                    <DataTable
+                        title="Generation History"
+                        data={batches}
+                        columns={columns}
+                        loading={isLoading}
+                        onRefresh={fetchData}
+                        emptyTitle="No voucher history detected."
+                    />
+                </div>
             </div>
         </PageContainer>
     );

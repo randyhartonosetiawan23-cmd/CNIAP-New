@@ -15,7 +15,8 @@
  */
 
 import React from "react";
-import { PageContainer, PageHeader } from "@/components/ui/PageContainer";
+import { PageContainer } from '@/components/ui/PageContainer';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { VoucherGenerator } from "@/components/features/vouchers/VoucherGenerator";
 
 export default function VouchersPage() {
@@ -23,7 +24,7 @@ export default function VouchersPage() {
         <PageContainer fullWidth>
             <PageHeader
                 title="Voucher Manager"
-                description="Design, generate, and print high-speed access vouchers."
+                subtitle="Design, generate, and print high-speed access vouchers."
             />
             <VoucherGenerator />
         </PageContainer>

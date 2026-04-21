@@ -16,11 +16,12 @@
  */
 
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
-import { PageContainer, PageHeader } from '@/components/ui/PageContainer';
-import { DataTable, Column } from '@/components/ui/DataTable';
+import { PageContainer } from '@/components/ui/PageContainer';
+import { PageHeader } from '@/components/layout/PageHeader';
+import { DataTable } from '@/components/ui/DataTable';
+import type { Column } from '@/components/ui/DataTable';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
-import { EnhancedButton } from '@/components/ui/EnhancedButton';
 import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/Select";
@@ -38,16 +39,14 @@ import { apiFetch } from '@/lib/api-client';
 import { 
     Shield, 
     Plus, 
-    Settings, 
     Clock, 
     Activity, 
     Layers, 
-    Network, 
     Cpu,
     Globe,
     Zap
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import type { RadiusProfile, RadiusProfileCreate, RadiusProfileUpdate, BandwidthProfile } from '@/types';
 
 export default function RadiusProfilesPage() {
@@ -233,11 +232,11 @@ export default function RadiusProfilesPage() {
             >
                 <PageHeader
                     title="RADIUS Profiles"
-                    description="Enterprise user groups with integrated QoS, security policies, and vendor-specific attributes."
+                    subtitle="Enterprise user groups with integrated QoS, security policies, and vendor-specific attributes."
                     actions={
-                        <EnhancedButton variant="default" onClick={() => { setEditingProfile(null); setFormData(initialForm); setIsModalOpen(true); }}>
+                        <Button variant="default" onClick={() => { setEditingProfile(null); setFormData(initialForm); setIsModalOpen(true); }}>
                             <Plus className="w-4 h-4 mr-2" /> New Profile
-                        </EnhancedButton>
+                        </Button>
                     }
                 />
 
@@ -272,8 +271,8 @@ export default function RadiusProfilesPage() {
             </motion.div>
 
             <Modal
-                isOpen={isModalOpen}
-                onClose={() => setIsModalOpen(false)}
+                open={isModalOpen}
+                onOpenChange={setIsModalOpen}
                 title={editingProfile ? 'Edit RADIUS Profile' : 'Configure New Profile'}
                 size="lg"
             >
@@ -441,9 +440,9 @@ export default function RadiusProfilesPage() {
                         </div>
                         <div className="flex gap-3">
                             <Button type="button" variant="ghost" onClick={() => setIsModalOpen(false)}>Cancel</Button>
-                            <EnhancedButton type="submit" variant="default" className="min-w-32 shadow-lg shadow-primary/20">
+                            <Button type="submit" variant="default" className="min-w-32 shadow-lg shadow-primary/20">
                                 {editingProfile ? 'Save Policy' : 'Deploy Profile'}
-                            </EnhancedButton>
+                            </Button>
                         </div>
                     </div>
                 </form>

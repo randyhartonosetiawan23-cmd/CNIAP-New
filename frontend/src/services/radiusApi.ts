@@ -142,6 +142,7 @@ export async function deleteRadiusUser(username: string) {
 
 // Profiles (FreeRADIUS Groups Management)
 import type { RadiusProfile, RadiusProfileCreate, RadiusProfileUpdate } from "@/types";
+export type { RadiusProfile, RadiusProfileCreate, RadiusProfileUpdate };
 
 export async function getRadiusProfiles(params?: { skip?: number; limit?: number }) {
     const searchParams = new URLSearchParams();

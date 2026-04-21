@@ -17,10 +17,10 @@
 
 import { DataTable } from '@/components/ui/DataTable';
 import { Button } from '@/components/ui/Button';
-import { EnhancedButton } from '@/components/ui/EnhancedButton';
 import { MetricCard } from '@/components/ui/MetricCard';
 import { Modal } from '@/components/ui/Modal';
-import { PageContainer, PageHeader } from '@/components/ui/PageContainer';
+import { PageContainer } from '@/components/ui/PageContainer';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { Input } from '@/components/ui/Input';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { Textarea } from '@/components/ui/Textarea';
@@ -378,7 +378,7 @@ export default function RadiusUsersPage() {
             >
                 <PageHeader
                     title="RADIUS Users"
-                    description="Manage network authentication identities, PPPoE accounts, and Hotspot vouchers."
+                    subtitle="Manage network authentication identities, PPPoE accounts, and Hotspot vouchers."
                     actions={
                         <div className="flex gap-2">
                             <Button
@@ -395,9 +395,9 @@ export default function RadiusUsersPage() {
                             >
                                 <Download className="w-4 h-4 mr-2" /> Export
                             </Button>
-                            <EnhancedButton variant="default" size="sm" onClick={openCreate} className="shadow-lg shadow-primary/20">
+                            <Button variant="default" size="sm" onClick={openCreate} className="shadow-lg shadow-primary/20">
                                 <Plus className="w-4 h-4 mr-2" /> Add User
-                            </EnhancedButton>
+                            </Button>
                         </div>
                     }
                 />
@@ -442,8 +442,8 @@ export default function RadiusUsersPage() {
 
             {/* Edit/Create Modal */}
             <Modal
-                isOpen={isModalOpen}
-                onClose={() => setIsModalOpen(false)}
+                open={isModalOpen}
+                onOpenChange={setIsModalOpen}
                 title={editingUser ? 'Edit Identity' : 'Create New Identity'}
                 size="md"
             >
@@ -532,19 +532,19 @@ export default function RadiusUsersPage() {
                         <Button type="button" variant="ghost" onClick={() => setIsModalOpen(false)}>
                             Cancel
                         </Button>
-                        <EnhancedButton type="submit" variant="default" isLoading={loading && isModalOpen}>
+                        <Button type="submit" variant="default" isLoading={loading && isModalOpen}>
                             {editingUser ? 'Save Changes' : 'Create Identity'}
-                        </EnhancedButton>
+                        </Button>
                     </div>
                 </form>
             </Modal>
 
             {/* Usage Stats Modal */}
             <Modal
-                isOpen={isUsageModalOpen}
-                onClose={() => setIsUsageModalOpen(false)}
+                open={isUsageModalOpen}
+                onOpenChange={setIsUsageModalOpen}
                 title={`Usage Analysis: ${selectedUsageUser}`}
-                description="Aggregated traffic and session data for the last 30 days."
+                subtitle="Aggregated traffic and session data for the last 30 days."
                 size="md"
             >
                 <div className="space-y-6">
@@ -613,8 +613,8 @@ export default function RadiusUsersPage() {
                 </div>
             </Modal >
             <Modal
-                isOpen={isSessionModalOpen}
-                onClose={() => setIsSessionModalOpen(false)}
+                open={isSessionModalOpen}
+                onOpenChange={setIsSessionModalOpen}
                 title={`Session Operations: ${sessionForm.username}`}
                 size="md"
             >

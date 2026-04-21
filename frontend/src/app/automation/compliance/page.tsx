@@ -10,7 +10,8 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { MetricCard } from '@/components/ui/MetricCard';
 import { Modal } from '@/components/ui/Modal';
-import { PageContainer, PageHeader } from '@/components/ui/PageContainer';
+import { PageContainer } from '@/components/ui/PageContainer';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { useToast } from '@/context/ToastContext';
 import { apiFetch } from '@/lib/api-client';
@@ -165,7 +166,7 @@ export default function CompliancePage() {
         <PageContainer>
             <PageHeader
                 title="Compliance Dashboard"
-                description="Configuration compliance monitoring and auditing"
+                subtitle="Configuration compliance monitoring and auditing"
                 actions={
                     <div className="flex gap-2">
                         <Button variant="outline" size="sm" onClick={() => setIsRulesOpen(true)}>

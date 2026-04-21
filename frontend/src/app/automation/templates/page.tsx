@@ -1,20 +1,31 @@
 'use client';
 
 /**
- * Templates Management Page
+ * ═══════════════════════════════════════════════════════════════════════════
+ * CNIAP - Configuration Templates Management
+ * ═══════════════════════════════════════════════════════════════════════════
  * 
- * CRUD interface for network configuration templates with Monaco editor.
+ * Enterprise-grade CRUD interface for network configuration templates.
+ * Features:
+ * - Monaco Editor integration with syntax highlighting
+ * - Jinja2 template support with variable injection
+ * - Vendor-specific configuration generation
+ * - Draft/Approval workflow management
+ * 
+ * @module pages/automation/templates
+ * @author CNIAP Team
  */
 
 import React, { useState, useEffect, useCallback } from 'react';
 import dynamic from 'next/dynamic';
-import { PageContainer } from '@/components/ui/PageContainer'; // Fixed import
-import { PageHeader } from '@/components/layout/PageHeader'; // Switched to premium PageHeader
+import { PageContainer } from '@/components/ui/PageContainer';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { StatusBadge } from '@/components/ui/StatusBadge';
-import { PremiumInput } from '@/components/ui/PremiumInput';
+import { Input } from '@/components/ui/Input';
+import { Label } from '@/components/ui/Label';
 import {
     Plus,
     FileCode,
@@ -22,7 +33,9 @@ import {
     Edit,
     Copy,
     Search,
-    Workflow
+    Workflow,
+    ChevronRight,
+    Settings2
 } from 'lucide-react';
 import { useToast } from '@/context/ToastContext';
 import { apiFetch } from '@/lib/api-client';
@@ -278,7 +291,7 @@ export default function TemplatesPage() {
                     { label: "Templates", href: "/automation/templates" }
                 ]}
                 actions={
-                    <Button onClick={() => setIsCreateOpen(true)}>
+                    <Button onClick={() => setIsCreateOpen(true)} className="shadow-lg shadow-primary/20">
                         <Plus className="w-4 h-4 mr-2" />
                         New Template
                     </Button>
@@ -286,37 +299,40 @@ export default function TemplatesPage() {
             />
 
             {/* Filters */}
-            <Card className="p-4 mb-6">
+            <Card className="p-4 mb-6 bg-surface/40 backdrop-blur-md border-white/5">
                 <div className="flex flex-wrap items-center gap-4">
-                    <div className="flex-1 min-w-50">
-                        <PremiumInput
+                    <div className="flex-1 min-w-[300px] relative">
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground z-10" />
+                        <Input
                             placeholder="Search templates..."
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
-                            icon={<Search className="w-4 h-4" />}
+                            className="pl-10 h-10 bg-background/50"
                         />
                     </div>
-                    <select
-                        value={vendorFilter}
-                        onChange={(e) => setVendorFilter(e.target.value)}
-                        className="px-3 py-2 bg-black/30 border border-white/10 rounded-lg text-white"
-                    >
-                        <option value="">All Vendors</option>
-                        {VENDOR_OPTIONS.map((v) => (
-                            <option key={v.value} value={v.value}>{v.label}</option>
-                        ))}
-                    </select>
-                    <select
-                        value={statusFilter}
-                        onChange={(e) => setStatusFilter(e.target.value)}
-                        className="px-3 py-2 bg-black/30 border border-white/10 rounded-lg text-white"
-                    >
-                        <option value="">All Statuses</option>
-                        <option value="DRAFT">Draft</option>
-                        <option value="PENDING_REVIEW">Pending Review</option>
-                        <option value="APPROVED">Approved</option>
-                        <option value="DEPRECATED">Deprecated</option>
-                    </select>
+                    <div className="flex items-center gap-2">
+                        <select
+                            value={vendorFilter}
+                            onChange={(e) => setVendorFilter(e.target.value)}
+                            className="h-10 px-3 bg-background/50 border border-input rounded-lg text-sm font-medium focus:ring-2 focus:ring-primary/20 transition-all outline-hidden"
+                        >
+                            <option value="">All Vendors</option>
+                            {VENDOR_OPTIONS.map((v) => (
+                                <option key={v.value} value={v.value}>{v.label}</option>
+                            ))}
+                        </select>
+                        <select
+                            value={statusFilter}
+                            onChange={(e) => setStatusFilter(e.target.value)}
+                            className="h-10 px-3 bg-background/50 border border-input rounded-lg text-sm font-medium focus:ring-2 focus:ring-primary/20 transition-all outline-hidden"
+                        >
+                            <option value="">All Statuses</option>
+                            <option value="DRAFT">Draft</option>
+                            <option value="PENDING_REVIEW">Pending Review</option>
+                            <option value="APPROVED">Approved</option>
+                            <option value="DEPRECATED">Deprecated</option>
+                        </select>
+                    </div>
                 </div>
             </Card>
 
@@ -324,27 +340,32 @@ export default function TemplatesPage() {
             {loading ? (
                 <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                     {[1, 2, 3].map((i) => (
-                        <div key={i} className="h-48 bg-white/5 animate-pulse rounded-xl" />
+                        <div key={i} className="h-64 bg-white/5 animate-pulse rounded-2xl border border-white/5" />
                     ))}
                 </div>
             ) : filteredTemplates.length === 0 ? (
-                <Card className="p-12 text-center">
-                    <FileCode className="w-12 h-12 mx-auto mb-4 text-gray-500" />
-                    <h3 className="text-lg font-medium text-white">No templates found</h3>
-                    <p className="mt-1 text-gray-400">Create your first configuration template</p>
+                <Card className="p-16 text-center bg-surface/20 border-dashed border-white/10">
+                    <div className="w-16 h-16 bg-white/5 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <FileCode className="w-8 h-8 text-muted-foreground" />
+                    </div>
+                    <h3 className="text-lg font-bold text-white tracking-tight">No templates found</h3>
+                    <p className="mt-1 text-sm text-muted-foreground">Start by creating your first configuration template</p>
+                    <Button variant="outline" className="mt-6" onClick={() => setIsCreateOpen(true)}>
+                        <Plus className="w-4 h-4 mr-2" /> Create Template
+                    </Button>
                 </Card>
             ) : (
                 <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                     {filteredTemplates.map((template) => (
-                        <Card key={template.id} className="p-6 hover:border-indigo-500/50 transition-colors">
+                        <Card key={template.id} className="p-6 hover:border-primary/40 transition-all duration-300 group relative flex flex-col">
                             <div className="flex items-start justify-between mb-4">
-                                <div className="flex items-center gap-3">
-                                    <div className="p-2 rounded-lg bg-indigo-500/20">
-                                        <FileCode className="w-5 h-5 text-indigo-400" />
+                                <div className="flex items-center gap-4">
+                                    <div className="p-2.5 rounded-xl bg-primary/10 text-primary group-hover:bg-primary/20 transition-colors border border-primary/10">
+                                        <FileCode className="w-5 h-5" />
                                     </div>
                                     <div>
-                                        <h3 className="font-medium text-white">{template.name}</h3>
-                                        <p className="text-xs text-gray-500">{template.slug}</p>
+                                        <h3 className="font-bold text-white tracking-tight">{template.name}</h3>
+                                        <p className="text-[10px] font-mono text-muted-foreground uppercase tracking-widest mt-0.5">{template.slug}</p>
                                     </div>
                                 </div>
                                 <StatusBadge
@@ -353,29 +374,29 @@ export default function TemplatesPage() {
                                 />
                             </div>
 
-                            <p className="text-sm text-gray-400 mb-4 line-clamp-2">
+                            <p className="text-sm text-muted-foreground mb-6 line-clamp-2 leading-relaxed">
                                 {template.description}
                             </p>
 
-                            <div className="flex items-center gap-4 text-xs text-gray-500 mb-4">
-                                <span className="px-2 py-1 rounded bg-white/5">
+                            <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-6 mt-auto">
+                                <span className="px-2 py-0.5 rounded-sm bg-white/5 border border-white/5">
                                     {VENDOR_OPTIONS.find((v) => v.value === template.vendor)?.label}
                                 </span>
-                                <span>v{template.version}</span>
-                                <span>{template.variables.length} vars</span>
+                                <span className="px-2 py-0.5 rounded-sm bg-white/5 border border-white/5">v{template.version}</span>
+                                <span className="px-2 py-0.5 rounded-sm bg-white/5 border border-white/5">{template.variables.length} vars</span>
                             </div>
 
-                            <div className="flex items-center gap-2">
-                                <Button size="sm" variant="ghost" onClick={() => openEdit(template)}>
-                                    <Edit className="w-4 h-4" />
+                            <div className="flex items-center gap-2 pt-4 border-t border-white/5">
+                                <Button size="sm" variant="ghost" onClick={() => openEdit(template)} className="flex-1">
+                                    <Edit className="w-4 h-4 mr-2" /> Edit
                                 </Button>
-                                <Button size="sm" variant="ghost">
+                                <Button size="sm" variant="ghost" className="px-3">
                                     <Copy className="w-4 h-4" />
                                 </Button>
                                 <Button
                                     size="sm"
                                     variant="ghost"
-                                    className="text-rose-400"
+                                    className="px-3 text-destructive hover:bg-destructive/10"
                                     onClick={() => handleDelete(template.id)}
                                 >
                                     <Trash2 className="w-4 h-4" />
@@ -388,40 +409,47 @@ export default function TemplatesPage() {
 
             {/* Create Modal */}
             <Modal
-                isOpen={isCreateOpen}
-                onClose={() => { setIsCreateOpen(false); resetForm(); }}
+                open={isCreateOpen}
+                onOpenChange={(open) => { if(!open) { setIsCreateOpen(false); resetForm(); } }}
                 title="Create New Template"
+                subtitle="Design a reusable configuration logic using Jinja2 syntax."
                 size="xl"
             >
-                <div className="space-y-4">
-                    <div className="grid gap-4 md:grid-cols-2">
-                        <PremiumInput
-                            label="Template Name"
-                            value={formData.name}
-                            onChange={(e) => handleFormChange('name', e.target.value)}
-                            placeholder="e.g., Cisco ACL Template"
-                        />
-                        <PremiumInput
-                            label="Slug"
-                            value={formData.slug}
-                            onChange={(e) => handleFormChange('slug', e.target.value)}
-                            placeholder="cisco-acl-template"
+                <div className="space-y-6">
+                    <div className="grid gap-6 md:grid-cols-2">
+                        <div className="space-y-2">
+                            <Label>Template Name</Label>
+                            <Input
+                                value={formData.name}
+                                onChange={(e) => handleFormChange('name', e.target.value)}
+                                placeholder="e.g., Cisco ACL Template"
+                            />
+                        </div>
+                        <div className="space-y-2">
+                            <Label>Slug</Label>
+                            <Input
+                                value={formData.slug}
+                                onChange={(e) => handleFormChange('slug', e.target.value)}
+                                placeholder="cisco-acl-template"
+                            />
+                        </div>
+                    </div>
+
+                    <div className="space-y-2">
+                        <Label>Description</Label>
+                        <Input
+                            value={formData.description}
+                            onChange={(e) => handleFormChange('description', e.target.value)}
+                            placeholder="Brief description of this template's purpose"
                         />
                     </div>
 
-                    <PremiumInput
-                        label="Description"
-                        value={formData.description}
-                        onChange={(e) => handleFormChange('description', e.target.value)}
-                        placeholder="Brief description of this template"
-                    />
-
-                    <div>
-                        <label className="block mb-2 text-sm font-medium text-gray-300">Vendor</label>
+                    <div className="space-y-2">
+                        <Label>Vendor Target</Label>
                         <select
                             value={formData.vendor}
                             onChange={(e) => handleFormChange('vendor', e.target.value)}
-                            className="w-full px-3 py-2 bg-black/30 border border-white/10 rounded-lg text-white"
+                            className="w-full h-10 px-3 bg-background border border-input rounded-lg text-sm font-medium focus:ring-2 focus:ring-primary/20 transition-all outline-hidden"
                         >
                             {VENDOR_OPTIONS.map((v) => (
                                 <option key={v.value} value={v.value}>{v.label}</option>
@@ -429,21 +457,26 @@ export default function TemplatesPage() {
                         </select>
                     </div>
 
-                    <div>
-                        <label className="block mb-2 text-sm font-medium text-gray-300">Template Content</label>
-                        <MonacoTemplateEditor
-                            initialValue={formData.content || EXAMPLE_TEMPLATES[formData.vendor] || ''}
-                            language={formData.vendor === 'juniper' ? 'juniper' : formData.vendor === 'mikrotik' ? 'mikrotik' : 'cisco'}
-                            height="400px"
-                            onSave={(content) => setFormData((prev) => ({ ...prev, content }))}
-                        />
+                    <div className="space-y-2">
+                        <Label className="flex items-center gap-2">
+                            <Settings2 className="w-3.5 h-3.5" />
+                            Template Content (Jinja2)
+                        </Label>
+                        <div className="rounded-xl overflow-hidden border border-border">
+                            <MonacoTemplateEditor
+                                initialValue={formData.content || EXAMPLE_TEMPLATES[formData.vendor] || ''}
+                                language={formData.vendor === 'juniper' ? 'juniper' : formData.vendor === 'mikrotik' ? 'mikrotik' : 'cisco'}
+                                height="400px"
+                                onSave={(content) => setFormData((prev) => ({ ...prev, content }))}
+                            />
+                        </div>
                     </div>
 
                     <div className="flex justify-end gap-3 pt-4">
                         <Button variant="ghost" onClick={() => { setIsCreateOpen(false); resetForm(); }}>
                             Cancel
                         </Button>
-                        <Button onClick={handleCreate}>
+                        <Button onClick={handleCreate} className="shadow-lg shadow-primary/20">
                             Create Template
                         </Button>
                     </div>
@@ -452,46 +485,58 @@ export default function TemplatesPage() {
 
             {/* Edit Modal */}
             <Modal
-                isOpen={isEditOpen}
-                onClose={() => { setIsEditOpen(false); resetForm(); }}
-                title={`Edit: ${selectedTemplate?.name}`}
+                open={isEditOpen}
+                onOpenChange={(open) => { if(!open) { setIsEditOpen(false); resetForm(); } }}
+                title="Edit Template"
+                subtitle={selectedTemplate?.name || "Modify template configuration"}
                 size="xl"
             >
-                <div className="space-y-4">
-                    <div className="grid gap-4 md:grid-cols-2">
-                        <PremiumInput
-                            label="Template Name"
-                            value={formData.name}
-                            onChange={(e) => handleFormChange('name', e.target.value)}
-                        />
-                        <PremiumInput
-                            label="Slug"
-                            value={formData.slug}
-                            onChange={(e) => handleFormChange('slug', e.target.value)}
+                <div className="space-y-6">
+                    <div className="grid gap-6 md:grid-cols-2">
+                        <div className="space-y-2">
+                            <Label>Template Name</Label>
+                            <Input
+                                value={formData.name}
+                                onChange={(e) => handleFormChange('name', e.target.value)}
+                            />
+                        </div>
+                        <div className="space-y-2">
+                            <Label>Slug</Label>
+                            <Input
+                                value={formData.slug}
+                                onChange={(e) => handleFormChange('slug', e.target.value)}
+                            />
+                        </div>
+                    </div>
+
+                    <div className="space-y-2">
+                        <Label>Description</Label>
+                        <Input
+                            value={formData.description}
+                            onChange={(e) => handleFormChange('description', e.target.value)}
                         />
                     </div>
 
-                    <PremiumInput
-                        label="Description"
-                        value={formData.description}
-                        onChange={(e) => handleFormChange('description', e.target.value)}
-                    />
-
-                    <div>
-                        <label className="block mb-2 text-sm font-medium text-gray-300">Template Content</label>
-                        <MonacoTemplateEditor
-                            initialValue={formData.content}
-                            language={formData.vendor === 'juniper' ? 'juniper' : formData.vendor === 'mikrotik' ? 'mikrotik' : 'cisco'}
-                            height="400px"
-                            onSave={(content) => setFormData((prev) => ({ ...prev, content }))}
-                        />
+                    <div className="space-y-2">
+                        <Label className="flex items-center gap-2">
+                            <Settings2 className="w-3.5 h-3.5" />
+                            Template Content
+                        </Label>
+                        <div className="rounded-xl overflow-hidden border border-border">
+                            <MonacoTemplateEditor
+                                initialValue={formData.content}
+                                language={formData.vendor === 'juniper' ? 'juniper' : formData.vendor === 'mikrotik' ? 'mikrotik' : 'cisco'}
+                                height="400px"
+                                onSave={(content) => setFormData((prev) => ({ ...prev, content }))}
+                            />
+                        </div>
                     </div>
 
                     <div className="flex justify-end gap-3 pt-4">
                         <Button variant="ghost" onClick={() => { setIsEditOpen(false); resetForm(); }}>
                             Cancel
                         </Button>
-                        <Button onClick={handleUpdate}>
+                        <Button onClick={handleUpdate} className="shadow-lg shadow-primary/20">
                             Save Changes
                         </Button>
                     </div>

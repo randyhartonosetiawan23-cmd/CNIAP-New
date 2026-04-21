@@ -18,7 +18,8 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { apiFetch } from '@/lib/api-client';
 import type { Nas, NasCreate, NasUpdate } from '@/types';
-import { PageContainer, PageHeader } from '@/components/ui/PageContainer';
+import { PageContainer } from '@/components/ui/PageContainer';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { Card } from '@/components/ui/Card';
 import type { Column } from '@/components/ui/DataTable';
 import { DataTable } from '@/components/ui/DataTable';
@@ -187,7 +188,7 @@ export default function NasPage() {
         <PageContainer>
             <PageHeader
                 title="NAS Inventory"
-                description="Manage Network Access Servers (Routers/Switches) for RADIUS Authentication."
+                subtitle="Manage Network Access Servers (Routers/Switches) for RADIUS Authentication."
                 actions={
                     <Button variant="default" onClick={() => { setEditingNas(null); setFormData(initialForm); setFormError(''); setIsModalOpen(true); }}>
                         <Plus className="w-4 h-4 mr-2" /> Register NAS

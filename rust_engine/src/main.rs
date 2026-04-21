@@ -54,6 +54,9 @@ use serde_json::json;
 use tokio::sync::mpsc;
 use tracing::info; // Integrated tracing
 
+#[global_allocator]
+static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
+
 // Module declarations
 mod aggregator;
 mod analytics;

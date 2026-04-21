@@ -31,7 +31,9 @@ const badgeVariants = cva(
 
 export interface BadgeProps
     extends React.HTMLAttributes<HTMLDivElement>,
-    VariantProps<typeof badgeVariants> { }
+    VariantProps<typeof badgeVariants> {
+    variant?: "default" | "secondary" | "destructive" | "success" | "warning" | "info" | "muted" | "outline" | null;
+}
 
 function Badge({ className, variant, ...props }: BadgeProps) {
     return (

@@ -6,10 +6,10 @@
  */
 
 import { Button } from "@/components/ui/Button";
-import { EnhancedButton } from "@/components/ui/EnhancedButton";
 import { Card } from "@/components/ui/Card";
 import { Modal } from "@/components/ui/Modal";
-import { PageContainer, PageHeader } from "@/components/ui/PageContainer";
+import { PageContainer } from '@/components/ui/PageContainer';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { HealthBadge, type SystemHealth } from "@/components/ui/SystemHealthIndicator";
 import { Badge } from "@/components/ui/Badge";
 import { useToast } from "@/context/ToastContext";
@@ -163,7 +163,7 @@ export default function UserDetailPage() {
             {/* Header */}
             <PageHeader
                 title="User Profile"
-                description={`${username} • ${activeSessions} active session${activeSessions !== 1 ? "s" : ""}`}
+                subtitle={`${username} • ${activeSessions} active session${activeSessions !== 1 ? "s" : ""}`}
                 actions={
                     <div className="flex gap-2">
                         <Button variant="ghost" size="sm" onClick={() => router.push("/radius-users")}>
@@ -321,8 +321,8 @@ export default function UserDetailPage() {
 
             {/* Disconnect Modal */}
             <Modal
-                isOpen={showDisconnectModal}
-                onClose={() => setShowDisconnectModal(false)}
+                open={showDisconnectModal}
+                onOpenChange={setShowDisconnectModal}
                 title="Disconnect All Sessions"
                 size="sm"
             >
@@ -342,22 +342,22 @@ export default function UserDetailPage() {
                         <Button variant="ghost" onClick={() => setShowDisconnectModal(false)}>
                             Cancel
                         </Button>
-                        <EnhancedButton
+                        <Button
                             variant="default"
                             className="bg-warning hover:bg-warning/80 text-black"
                             onClick={handleDisconnect}
                             isLoading={actionLoading}
                         >
                             Disconnect All
-                        </EnhancedButton>
+                        </Button>
                     </div>
                 </div>
             </Modal>
 
             {/* Disable User Modal */}
             <Modal
-                isOpen={showDisableModal}
-                onClose={() => setShowDisableModal(false)}
+                open={showDisableModal}
+                onOpenChange={setShowDisableModal}
                 title="Disable User Account"
                 size="sm"
             >
@@ -377,14 +377,14 @@ export default function UserDetailPage() {
                         <Button variant="ghost" onClick={() => setShowDisableModal(false)}>
                             Cancel
                         </Button>
-                        <EnhancedButton
+                        <Button
                             variant="default"
                             className="bg-danger hover:bg-danger/80 text-white border-danger/50"
                             onClick={handleDisableUser}
                             isLoading={actionLoading}
                         >
                             Disable Account
-                        </EnhancedButton>
+                        </Button>
                     </div>
                 </div>
             </Modal>

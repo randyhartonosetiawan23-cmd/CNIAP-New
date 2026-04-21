@@ -2,7 +2,8 @@
 "use client";
 
 import { Card } from "@/components/ui/Card";
-import { PageContainer, PageHeader } from "@/components/ui/PageContainer";
+import { PageContainer } from '@/components/ui/PageContainer';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { useToast } from "@/context/ToastContext";
@@ -96,7 +97,7 @@ export default function GeneralSettingsPage() {
         <PageContainer>
             <PageHeader
                 title="General Settings"
-                description="Configure campus information and branding."
+                subtitle="Configure campus information and branding."
                 actions={
                     <div className="flex gap-2">
                         <Button variant="ghost" onClick={() => router.push('/settings')}>

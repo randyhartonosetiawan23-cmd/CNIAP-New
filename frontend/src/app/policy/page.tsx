@@ -3,9 +3,9 @@
 import React, { useState } from "react";
 import { ConfirmActionModal } from "@/components/ui/ConfirmActionModal";
 import { Button } from "@/components/ui/Button";
-import { EnhancedButton } from "@/components/ui/EnhancedButton";
 import { Card } from "@/components/ui/Card";
-import { PageContainer, PageHeader } from "@/components/ui/PageContainer";
+import { PageContainer } from '@/components/ui/PageContainer';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { MetricCard } from "@/components/ui/MetricCard";
 import { DataTable } from "@/components/ui/DataTable";
 import type {
@@ -214,7 +214,7 @@ export default function PolicyPage() {
         <PageContainer>
             <PageHeader
                 title="Policy Engine"
-                description={
+                subtitle={
                     <span className="flex items-center gap-2">
                         Zero Trust access control • {stats.active_rules} active rules • {stats.total_hits.toLocaleString()} hits today
                         <HealthBadge status={engineHealth} />
@@ -222,14 +222,14 @@ export default function PolicyPage() {
                 }
                 actions={
                     <div className="flex gap-2">
-                        <EnhancedButton
+                        <Button
                             variant="ghost"
                             size="sm"
                             onClick={fetchData}
                             isLoading={isLoading}
                         >
                             <RefreshCw className="h-4 w-4" />
-                        </EnhancedButton>
+                        </Button>
                         <Button
                             variant="secondary"
                             onClick={async () => {
@@ -347,7 +347,7 @@ export default function PolicyPage() {
                 }}
                 onConfirm={handleConfirmDeploy}
                 title="Deploy Policy Changes"
-                description="You are about to deploy policy changes to the RADIUS server. This will affect all future authentication and authorization decisions."
+                subtitle="You are about to deploy policy changes to the RADIUS server. This will affect all future authentication and authorization decisions."
                 severity="warning"
                 actionLabel="Deploy to Production"
                 impact={{

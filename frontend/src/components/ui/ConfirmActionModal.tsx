@@ -80,7 +80,7 @@ interface ImpactInfo {
 // Legacy config interface for backwards compatibility
 interface ConfirmActionConfig {
     title: string;
-    description: string;
+    subtitle: string;
     severity: ActionSeverity;
     icon?: React.ElementType;
     impactPreview?: ImpactItem[];
@@ -103,7 +103,7 @@ export interface ConfirmActionModalProps {
     config?: ConfirmActionConfig;
     // Direct props (alternative to config)
     title?: string;
-    description?: string;
+    subtitle?: string;
     severity?: ActionSeverity;
     icon?: React.ElementType;
     actionLabel?: string;
@@ -266,7 +266,7 @@ export const ConfirmActionModal: React.FC<ConfirmActionModalProps> = ({
     config,
     // Direct props
     title: directTitle,
-    description: directDescription,
+    subtitle: directSubtitle,
     severity: directSeverity,
     icon: directIcon,
     actionLabel,
@@ -284,7 +284,7 @@ export const ConfirmActionModal: React.FC<ConfirmActionModalProps> = ({
     // Merge config with direct props (direct props take precedence)
     const resolvedConfig = useMemo(() => ({
         title: directTitle || config?.title || "Confirm Action",
-        description: directDescription || config?.description || "",
+        subtitle: directSubtitle || config?.subtitle || "",
         severity: directSeverity || config?.severity || "warning" as ActionSeverity,
         icon: directIcon || config?.icon,
         confirmButtonText: actionLabel || config?.confirmButtonText || "Confirm",
@@ -302,7 +302,7 @@ export const ConfirmActionModal: React.FC<ConfirmActionModalProps> = ({
         ] : config?.impactPreview,
         auditInfo: config?.auditInfo,
     }), [
-        directTitle, directDescription, directSeverity, directIcon, actionLabel,
+        directTitle, directSubtitle, directSeverity, directIcon, actionLabel,
         directRequireTyped, directConfirmationText, directOnConfirm, impact,
         directAffectedItems, rollbackInfo, config
     ]);
@@ -370,7 +370,7 @@ export const ConfirmActionModal: React.FC<ConfirmActionModalProps> = ({
                                 </div>
                                 <div>
                                     <h2 className="text-lg font-bold text-white">{resolvedConfig.title}</h2>
-                                    <p className="text-sm text-gray-400">{resolvedConfig.description}</p>
+                                    <p className="text-sm text-gray-400">{resolvedConfig.subtitle}</p>
                                 </div>
                             </div>
                             <button

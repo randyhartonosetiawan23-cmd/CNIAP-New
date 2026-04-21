@@ -1,17 +1,20 @@
-"use client";
+'use client';
 
 import { useEffect, useState, useCallback } from "react";
-import { PageContainer, PageHeader } from "@/components/ui/PageContainer";
+import { PageContainer } from '@/components/ui/PageContainer';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { useToast } from "@/context/ToastContext";
-import { apiFetch } from "@/lib/api-client";
-import { Plus, RefreshCw, Layers, Shield, Zap } from "lucide-react";
+import { apiFetch, apiPost } from "@/lib/api-client";
+import { Plus, RefreshCw, Layers, Shield, Zap, Clock, ChevronRight } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/Select";
 import { getRadiusProfiles } from "@/services/radiusApi";
-import type { RadiusProfile } from "@/types";
+import type { RadiusProfile } from "@/services/radiusApi";
+import { Modal } from "@/components/ui/Modal";
+import { motion, AnimatePresence } from "framer-motion";
 
 interface VoucherTemplate {
     id: number;
@@ -31,7 +34,18 @@ export default function PlansPage() {
     const [templates, setTemplates] = useState<VoucherTemplate[]>([]);
     const [profiles, setProfiles] = useState<RadiusProfile[]>([]);
     const [isLoading, setIsLoading] = useState(true);
-    const [selectedProfile, setSelectedProfile] = useState<string>("none");
+    const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+    const [isSaving, setIsSaving] = useState(false);
+
+    // Form State
+    const [newPlan, setNewPlan] = useState({
+        name: "",
+        description: "",
+        price: 0,
+        hours: 24,
+        devices: 1,
+        radius_profile_id: "none"
+    });
 
     const fetchData = useCallback(async () => {
         setIsLoading(true);
@@ -43,159 +57,213 @@ export default function PlansPage() {
             setTemplates(tRes);
             setProfiles(pRes);
         } catch {
-            showError("Load Failed", "Could not synchronize with hotspot engine");
+            showError("Load Failed", "Could not synchronize with hotspot engine.");
         } finally {
             setIsLoading(false);
         }
     }, [showError]);
 
     useEffect(() => {
-        const initialTimer = setTimeout(() => {
-            void fetchData();
-        }, 0);
-        return () => clearTimeout(initialTimer);
+        void fetchData();
     }, [fetchData]);
+
+    const handleCreatePlan = async (e: React.FormEvent) => {
+        e.preventDefault();
+        setIsSaving(true);
+        try {
+            await apiPost('/hotspot/templates', {
+                name: newPlan.name,
+                description: newPlan.description,
+                price: Number(newPlan.price),
+                session_timeout_minutes: Number(newPlan.hours) * 60,
+                simultaneous_use: Number(newPlan.devices),
+                radius_profile_id: newPlan.radius_profile_id === 'none' ? null : parseInt(newPlan.radius_profile_id)
+            });
+            showSuccess("Provisioned", `New access plan '${newPlan.name}' has been activated.`);
+            setIsCreateModalOpen(false);
+            setNewPlan({
+                name: "",
+                description: "",
+                price: 0,
+                hours: 24,
+                devices: 1,
+                radius_profile_id: "none"
+            });
+            void fetchData();
+        } catch (err: unknown) {
+            const msg = err instanceof Error ? err.message : "Orchestration failed";
+            showError("Creation Error", msg);
+        } finally {
+            setIsSaving(false);
+        }
+    };
 
     return (
         <PageContainer>
             <PageHeader
                 title="Voucher Plans"
-                description="Manage billing plans and voucher templates."
+                subtitle="Manage billing plans and voucher templates for granular hotspot access control."
+                icon={Layers}
                 actions={
-                    <Button onClick={() => window.location.reload()}>
-                        <RefreshCw className="mr-2 h-4 w-4" /> Refresh
-                    </Button>
+                    <div className="flex gap-3">
+                        <Button variant="secondary" onClick={fetchData} isLoading={isLoading}>
+                            <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
+                        </Button>
+                        <Button onClick={() => setIsCreateModalOpen(true)}>
+                            <Plus className="mr-2 h-4 w-4" /> Create Plan
+                        </Button>
+                    </div>
                 }
             />
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {/* Create New Plan Card */}
-                <Card className="flex flex-col items-center justify-center min-h-[250px] border-dashed border-2 bg-transparent hover:bg-secondary/10 transition-colors group relative overflow-hidden">
-                    <div className="absolute inset-0 p-4 flex flex-col justify-center">
-                        <form
-                            onSubmit={async (e) => {
-                                e.preventDefault();
-                                const form = e.target as HTMLFormElement;
-                                const formData = new FormData(form);
-                                try {
-                                    setIsLoading(true);
-                                    await apiFetch('/hotspot/templates', {
-                                        method: 'POST',
-                                        body: JSON.stringify({
-                                            name: formData.get('name'),
-                                            description: formData.get('description'),
-                                            price: Number(formData.get('price')),
-                                            session_timeout_minutes: Number(formData.get('duration')) * 60,
-                                            simultaneous_use: Number(formData.get('devices')),
-                                            radius_profile_id: selectedProfile === 'none' ? null : parseInt(selectedProfile)
-                                        })
-                                    });
-                                    fetchData();
-                                    form.reset();
-                                    setSelectedProfile("none");
-                                    showSuccess("Success", "Plan created successfully");
-                                } catch {
-                                    showError("Creation Failed", "Could not create plan");
-                                } finally {
-                                    setIsLoading(false);
-                                }
-                            }}
-                            className="space-y-3 w-full opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none group-hover:pointer-events-auto bg-card/95 backdrop-blur-sm absolute inset-0 z-10 p-4 flex flex-col justify-center"
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <AnimatePresence>
+                    {templates.map((plan, index) => (
+                        <motion.div
+                            key={plan.id}
+                            initial={{ opacity: 0, y: 20 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ delay: index * 0.05 }}
                         >
-                            <div className="space-y-1">
-                                <Label className="text-xs">Plan Name</Label>
-                                <Input name="name" placeholder="e.g. Gold" className="h-8" required />
-                            </div>
-                            <div className="space-y-1">
-                                <Label className="text-xs">Price (IDR)</Label>
-                                <Input name="price" type="number" placeholder="0" className="h-8" required />
-                            </div>
-                            <div className="flex gap-2">
-                                <div className="space-y-1 w-1/2">
-                                    <Label className="text-xs">Hours</Label>
-                                    <Input name="duration" type="number" placeholder="24" className="h-8" required />
+                            <Card className="relative group p-6 h-full flex flex-col bg-surface-1 border-border/50 hover:border-primary/30 transition-all">
+                                <div className="flex justify-between items-start mb-6">
+                                    <div className="p-2.5 bg-primary/10 rounded-xl border border-primary/20">
+                                        <Layers className="h-6 w-6 text-primary" />
+                                    </div>
+                                    <div className="text-right">
+                                        <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-1">Price Point</p>
+                                        <span className="text-2xl font-black text-white">
+                                            {plan.price > 0 ? `Rp ${plan.price.toLocaleString()}` : 'FREE'}
+                                        </span>
+                                    </div>
                                 </div>
-                                <div className="space-y-1 w-1/2">
-                                    <Label className="text-xs">Devices</Label>
-                                    <Input name="devices" type="number" placeholder="1" className="h-8" defaultValue={1} />
+
+                                <h3 className="text-lg font-bold text-foreground mb-1">{plan.name}</h3>
+                                <p className="text-xs text-muted-foreground mb-6 line-clamp-2 min-h-[32px]">
+                                    {plan.description || "Enterprise access plan with standardized QoS enforcement."}
+                                </p>
+
+                                <div className="space-y-3 mb-8 flex-1">
+                                    <div className="flex justify-between items-center p-3 rounded-lg bg-black/20 border border-white/5">
+                                        <span className="text-xs flex items-center gap-2 text-muted-foreground"><Clock className="w-3.5 h-3.5 text-success" /> Duration</span>
+                                        <span className="text-sm font-bold text-foreground">{plan.session_timeout_minutes} Mins</span>
+                                    </div>
+                                    <div className="flex justify-between items-center p-3 rounded-lg bg-black/20 border border-white/5">
+                                        <span className="text-xs flex items-center gap-2 text-muted-foreground"><Zap className="w-3.5 h-3.5 text-warning" /> Concurrency</span>
+                                        <span className="text-sm font-bold text-foreground">{plan.simultaneous_use} Device(s)</span>
+                                    </div>
+                                    <div className="flex justify-between items-center p-3 rounded-lg bg-black/20 border border-white/5">
+                                        <span className="text-xs flex items-center gap-2 text-muted-foreground"><Shield className="w-3.5 h-3.5 text-primary" /> QoS Policy</span>
+                                        <span className="text-xs font-bold text-foreground">
+                                            {plan.radius_profile?.name || "Standard"}
+                                        </span>
+                                    </div>
                                 </div>
-                            </div>
-                            <div className="space-y-1">
-                                <Label className="text-xs">Description</Label>
-                                <Input name="description" placeholder="Optional" className="h-8" />
-                            </div>
-                            <div className="space-y-1">
-                                <Label className="text-xs">RADIUS Profile (QoS)</Label>
-                                <Select value={selectedProfile} onValueChange={setSelectedProfile}>
-                                    <SelectTrigger className="h-8 text-xs">
-                                        <SelectValue placeholder="No Profile" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="none">No Profile (Standard)</SelectItem>
-                                        {profiles.map(p => (
-                                            <SelectItem key={p.id} value={p.id.toString()}>{p.name}</SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                            {/* @ts-ignore */}
-                            <Button size="sm" type="submit" className="w-full">Create Plan</Button>
-                        </form>
 
-                        <div className="flex flex-col items-center group-hover:opacity-0 transition-opacity">
-                            <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center mb-4">
-                                <Plus className="h-6 w-6 text-primary" />
-                            </div>
-                            <h3 className="font-semibold">Create New Plan</h3>
-                            <p className="text-sm text-muted-foreground text-center mt-2 px-4">
-                                Hover to configure new plan
-                            </p>
-                        </div>
-                    </div>
-                </Card>
-
-                {templates.map(plan => (
-                    <Card key={plan.id} className="relative group p-6">
-                        <div className="flex justify-between items-start mb-4">
-                            <div className="p-2 bg-primary/10 rounded-lg">
-                                <Layers className="h-6 w-6 text-primary" />
-                            </div>
-                            <span className="text-xl font-bold font-mono">
-                                {plan.price > 0 ? `Rp ${plan.price.toLocaleString()}` : 'Free'}
-                            </span>
-                        </div>
-
-                        <h3 className="text-lg font-bold mb-1">{plan.name}</h3>
-                        <p className="text-sm text-muted-foreground mb-4 line-clamp-2">
-                            {plan.description || "No description provided."}
-                        </p>
-
-                        <div className="space-y-2 text-sm text-muted-foreground mb-6">
-                            <div className="flex justify-between border-b border-border/50 pb-2">
-                                <span>Duration</span>
-                                <span className="text-foreground font-medium">{plan.session_timeout_minutes} Mins</span>
-                            </div>
-                            <div className="flex justify-between border-b border-border/50 py-2">
-                                <span>Devices</span>
-                                <span className="text-foreground font-medium">{plan.simultaneous_use} Device(s)</span>
-                            </div>
-                            <div className="flex justify-between pt-2">
-                                <span className="flex items-center gap-1.5"><Shield className="w-3.5 h-3.5 text-primary" /> Profile</span>
-                                <span className="text-foreground font-medium text-xs">
-                                    {plan.radius_profile?.name || <span className="text-muted-foreground italic">None</span>}
-                                </span>
-                            </div>
-                        </div>
-
-                        {/* @ts-ignore */}
-                        <Button className="w-full" variant="outline">Edit Plan</Button>
-                    </Card>
-                ))}
+                                <Button className="w-full font-bold group/btn" variant="outline">
+                                    Edit Architecture <ChevronRight className="w-4 h-4 ml-2 group-hover/btn:translate-x-1 transition-transform" />
+                                </Button>
+                            </Card>
+                        </motion.div>
+                    ))}
+                </AnimatePresence>
             </div>
 
-            {isLoading && templates.length === 0 && (
-                <div className="flex items-center justify-center h-40">
-                    <span className="animate-pulse text-muted-foreground">Loading plans...</span>
+            {/* Create Plan Modal */}
+            <Modal
+                open={isCreateModalOpen}
+                onOpenChange={setIsCreateModalOpen}
+                title="Orchestrate New Access Plan"
+                size="md"
+            >
+                <form onSubmit={handleCreatePlan} className="space-y-6 pt-2">
+                    <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                            <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Plan Identifier</Label>
+                            <Input 
+                                placeholder="e.g. Student-Gold" 
+                                value={newPlan.name}
+                                onChange={e => setNewPlan({...newPlan, name: e.target.value})}
+                                required 
+                            />
+                        </div>
+                        <div className="space-y-2">
+                            <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Monetary Value (IDR)</Label>
+                            <Input 
+                                type="number" 
+                                placeholder="0" 
+                                value={newPlan.price}
+                                onChange={e => setNewPlan({...newPlan, price: parseInt(e.target.value)})}
+                                required 
+                            />
+                        </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                            <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Validity (Hours)</Label>
+                            <Input 
+                                type="number" 
+                                placeholder="24" 
+                                value={newPlan.hours}
+                                onChange={e => setNewPlan({...newPlan, hours: parseInt(e.target.value)})}
+                                required 
+                            />
+                        </div>
+                        <div className="space-y-2">
+                            <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Device Limit</Label>
+                            <Input 
+                                type="number" 
+                                value={newPlan.devices}
+                                onChange={e => setNewPlan({...newPlan, devices: parseInt(e.target.value)})}
+                                defaultValue={1} 
+                            />
+                        </div>
+                    </div>
+
+                    <div className="space-y-2">
+                        <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">QoS Profile (RADIUS Group)</Label>
+                        <Select 
+                            value={newPlan.radius_profile_id} 
+                            onValueChange={val => setNewPlan({...newPlan, radius_profile_id: val})}
+                        >
+                            <SelectTrigger>
+                                <SelectValue placeholder="No Profile (Standard Best-Effort)" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="none">No Profile (Standard)</SelectItem>
+                                {profiles.map(p => (
+                                    <SelectItem key={p.id} value={p.id.toString()}>{p.name}</SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </div>
+
+                    <div className="space-y-2">
+                        <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Description</Label>
+                        <Input 
+                            placeholder="Optional metadata for this plan..." 
+                            value={newPlan.description}
+                            onChange={e => setNewPlan({...newPlan, description: e.target.value})}
+                        />
+                    </div>
+
+                    <div className="flex gap-3 pt-4">
+                        <Button type="button" variant="ghost" className="flex-1" onClick={() => setIsCreateModalOpen(false)}>
+                            Cancel
+                        </Button>
+                        <Button type="submit" className="flex-1 shadow-lg shadow-primary/20" isLoading={isSaving}>
+                            Activate Plan
+                        </Button>
+                    </div>
+                </form>
+            </Modal>
+
+            {!isLoading && templates.length === 0 && (
+                <div className="flex flex-col items-center justify-center h-64 border-2 border-dashed border-border/40 rounded-3xl bg-surface-1/50">
+                    <Layers className="w-12 h-12 text-muted-foreground mb-4 opacity-20" />
+                    <p className="text-muted-foreground font-medium">No access plans detected in the hotspot engine.</p>
+                    <Button variant="link" onClick={() => setIsCreateModalOpen(true)} className="mt-2">Create your first plan</Button>
                 </div>
             )}
         </PageContainer>

@@ -1,22 +1,33 @@
 "use client";
 
 /**
- * Device Access Management Page
- *
- * Manage network device access credentials and SSH/SNMP configurations
+ * ═══════════════════════════════════════════════════════════════════════════
+ * CNIAP - Device Access Management
+ * ═══════════════════════════════════════════════════════════════════════════
+ * 
+ * Secure credential vault and access management for network infrastructure.
+ * Supports multiple protocols: SSH, SNMP v2c/v3, Telnet, and REST APIs.
+ * 
  * Features:
- * - Credential vault with encryption
- * - Device groups and templates
- * - Bulk credential operations
- * - Access audit logging
+ * - AES-256 encrypted credential storage
+ * - Protocol-specific configuration profiles
+ * - Real-time connection testing
+ * - Logical device grouping and audit tracking
+ * 
+ * @module pages/infrastructure/device-access
+ * @author CNIAP Team
  */
 
 import { Card } from "@/components/ui/Card";
-import { PageContainer, PageHeader } from "@/components/ui/PageContainer";
-import { PremiumInput } from "@/components/ui/PremiumInput";
+import { PageContainer } from '@/components/ui/PageContainer';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useToast } from "@/context/ToastContext";
 import { apiDelete, apiFetch, apiPost, apiPut } from "@/lib/api-client";
+import { Button } from "@/components/ui/Button";
+import { Modal } from "@/components/ui/Modal";
+import { Input } from "@/components/ui/Input";
+import { Label } from "@/components/ui/Label";
 import {
     AlertTriangle,
     Check,
@@ -36,9 +47,16 @@ import {
     Settings,
     Shield,
     Terminal,
-    Trash2
+    Trash2,
+    ShieldCheck,
+    Globe,
+    Zap
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+
+// =============================================================================
+// TYPES & CONSTANTS
+// =============================================================================
 
 interface DeviceCredential {
     id: string;
@@ -78,12 +96,16 @@ interface DeviceGroup {
 }
 
 const PROTOCOL_OPTIONS = [
-    { value: "ssh", label: "SSH", icon: Terminal },
-    { value: "snmp_v2", label: "SNMP v2c", icon: Network },
-    { value: "snmp_v3", label: "SNMP v3", icon: Shield },
-    { value: "telnet", label: "Telnet", icon: Terminal },
-    { value: "api", label: "REST API", icon: Settings },
-];
+    { value: "ssh", label: "SSH", icon: Terminal, color: "text-indigo-400" },
+    { value: "snmp_v2", label: "SNMP v2c", icon: Network, color: "text-emerald-400" },
+    { value: "snmp_v3", label: "SNMP v3", icon: ShieldCheck, color: "text-amber-400" },
+    { value: "telnet", label: "Telnet", icon: Terminal, color: "text-rose-400" },
+    { value: "api", label: "REST API", icon: Globe, color: "text-sky-400" },
+] as const;
+
+// =============================================================================
+// MAIN COMPONENT
+// =============================================================================
 
 export default function DeviceAccessPage() {
     const { showSuccess, showError } = useToast();
@@ -115,7 +137,7 @@ export default function DeviceAccessPage() {
             setGroups(groupsRes || []);
         } catch (error) {
             console.error("Failed to fetch device access data:", error);
-            showError("Failed to load data", "Could not fetch device credentials.");
+            showError("Data Sync Failure", "Could not synchronize credential vault with primary engine.");
             setCredentials([]);
             setGroups([]);
         } finally {
@@ -134,34 +156,27 @@ export default function DeviceAccessPage() {
         try {
             if (editingCredential) {
                 await apiPut(`/topology/device-credentials/${editingCredential.id}`, formData);
-                showSuccess("Updated", "Credential updated successfully");
+                showSuccess("Vault Updated", "Access credentials have been re-encrypted and saved.");
             } else {
                 await apiPost("/topology/device-credentials", formData);
-                showSuccess("Created", "Credential created successfully");
+                showSuccess("Vault Entry Created", "New access profile has been successfully committed.");
             }
             setShowModal(false);
             setEditingCredential(null);
-            setFormData({
-                protocol: "ssh",
-                port: 22,
-                security_level: "authPriv",
-                auth_protocol: "SHA256",
-                priv_protocol: "AES256",
-            });
             fetchData();
-        } catch {
-            showError("Error", "Failed to save credential");
+        } catch (err) {
+            showError("Persistence Failure", (err as Error).message || "Failed to commit changes to the vault.");
         }
     };
 
     const handleDelete = async (id: string) => {
-        if (!confirm("Are you sure you want to delete this credential?")) return;
+        if (!confirm("DANGER: Are you sure you want to PERMANENTLY remove this credential? This will break access for all associated devices.")) return;
         try {
             await apiDelete(`/topology/device-credentials/${id}`);
-            showSuccess("Deleted", "Credential deleted successfully");
+            showSuccess("Vault Entry Purged", "Credential has been removed from the system.");
             fetchData();
         } catch {
-            showError("Error", "Failed to delete credential");
+            showError("Removal Failure", "Failed to delete the credential from the database.");
         }
     };
 
@@ -171,9 +186,9 @@ export default function DeviceAccessPage() {
             await apiPost(`/topology/device-credentials/${credential.id}/test`, {
                 device_ip: deviceIp || "10.0.0.1",
             });
-            showSuccess("Success", "Connection test passed");
+            showSuccess("Diagnostic Success", "Connection test verified successfully.");
         } catch {
-            showError("Failed", "Connection test failed");
+            showError("Diagnostic Failure", "Host unreachable or authentication rejected.");
         } finally {
             setTestingConnection(null);
         }
@@ -182,11 +197,8 @@ export default function DeviceAccessPage() {
     const togglePasswordVisibility = (id: string) => {
         setShowPasswords((prev) => {
             const next = new Set(prev);
-            if (next.has(id)) {
-                next.delete(id);
-            } else {
-                next.add(id);
-            }
+            if (next.has(id)) next.delete(id);
+            else next.add(id);
             return next;
         });
     };
@@ -194,18 +206,15 @@ export default function DeviceAccessPage() {
     const toggleGroupExpand = (id: string) => {
         setExpandedGroups((prev) => {
             const next = new Set(prev);
-            if (next.has(id)) {
-                next.delete(id);
-            } else {
-                next.add(id);
-            }
+            if (next.has(id)) next.delete(id);
+            else next.add(id);
             return next;
         });
     };
 
     const copyToClipboard = (text: string) => {
         navigator.clipboard.writeText(text);
-        showSuccess("Copied", "Value copied to clipboard");
+        showSuccess("Buffer Sync", "Value copied to clipboard successfully.");
     };
 
     const getProtocolIcon = (protocol: string) => {
@@ -215,9 +224,7 @@ export default function DeviceAccessPage() {
 
     const openEditModal = (credential: DeviceCredential) => {
         setEditingCredential(credential);
-        setFormData({
-            ...credential,
-        });
+        setFormData({ ...credential });
         setShowModal(true);
     };
 
@@ -236,8 +243,12 @@ export default function DeviceAccessPage() {
     if (loading) {
         return (
             <PageContainer>
-                <div className="flex items-center justify-center h-96">
-                    <Loader2 className="w-8 h-8 animate-spin text-primary-500" />
+                <div className="flex flex-col items-center justify-center h-[60vh] gap-4">
+                    <div className="relative">
+                        <div className="w-12 h-12 rounded-full border-2 border-primary/20 border-t-primary animate-spin" />
+                        <Lock className="w-5 h-5 absolute inset-0 m-auto text-primary animate-pulse" />
+                    </div>
+                    <p className="text-sm font-bold text-muted-foreground uppercase tracking-widest animate-pulse">Decrypting Vault...</p>
                 </div>
             </PageContainer>
         );
@@ -246,528 +257,503 @@ export default function DeviceAccessPage() {
     return (
         <PageContainer>
             <PageHeader
-                title="Device Access Management"
-                description="Manage credentials for network device access (SSH, SNMP, API)"
+                title="Access Control Engine"
+                subtitle="High-security credential vault for infrastructure orchestration"
+                icon={Shield}
+                breadcrumbs={[
+                    { label: "Infrastructure" },
+                    { label: "Access Control" }
+                ]}
                 actions={
-                    <button
+                    <Button
                         onClick={openCreateModal}
-                        className="flex items-center gap-2 px-4 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition"
+                        className="shadow-lg shadow-primary/20"
                     >
-                        <Plus className="w-4 h-4" />
-                        Add Credential
-                    </button>
+                        <Plus className="w-4 h-4 mr-2" />
+                        Provision Credential
+                    </Button>
                 }
             />
 
-            {/* Stats Overview */}
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-                <Card className="p-4">
-                    <div className="flex items-center gap-3">
-                        <div className="p-2 bg-blue-500/20 rounded-lg">
-                            <Key className="w-5 h-5 text-blue-400" />
+            {/* KPI Overlay */}
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
+                {[
+                    { label: "Active Profiles", value: credentials.length, icon: Key, color: "indigo" },
+                    { label: "Managed Nodes", value: credentials.reduce((sum, c) => sum + c.device_count, 0), icon: Server, color: "emerald" },
+                    { label: "Security Groups", value: groups.length, icon: Network, color: "purple" },
+                    { label: "Encrypted State", value: "AES-256", icon: ShieldCheck, color: "amber", isString: true },
+                ].map((stat, i) => (
+                    <Card key={i} className="p-5 flex items-center gap-5 group hover:border-white/20 transition-all cursor-default">
+                        <div className={`p-3 rounded-2xl bg-${stat.color}-500/10 text-${stat.color}-400 group-hover:bg-${stat.color}-500/20 transition-colors border border-${stat.color}-500/10`}>
+                            <stat.icon className="w-5 h-5" />
                         </div>
                         <div>
-                            <p className="text-2xl font-bold text-white">{credentials.length}</p>
-                            <p className="text-sm text-gray-400">Credentials</p>
+                            <h4 className="text-2xl font-bold text-white tracking-tight leading-none mb-1">{stat.value}</h4>
+                            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">{stat.label}</p>
                         </div>
-                    </div>
-                </Card>
-
-                <Card className="p-4">
-                    <div className="flex items-center gap-3">
-                        <div className="p-2 bg-green-500/20 rounded-lg">
-                            <Server className="w-5 h-5 text-green-400" />
-                        </div>
-                        <div>
-                            <p className="text-2xl font-bold text-white">
-                                {credentials.reduce((sum, c) => sum + c.device_count, 0)}
-                            </p>
-                            <p className="text-sm text-gray-400">Managed Devices</p>
-                        </div>
-                    </div>
-                </Card>
-
-                <Card className="p-4">
-                    <div className="flex items-center gap-3">
-                        <div className="p-2 bg-purple-500/20 rounded-lg">
-                            <Network className="w-5 h-5 text-purple-400" />
-                        </div>
-                        <div>
-                            <p className="text-2xl font-bold text-white">{groups.length}</p>
-                            <p className="text-sm text-gray-400">Device Groups</p>
-                        </div>
-                    </div>
-                </Card>
-
-                <Card className="p-4">
-                    <div className="flex items-center gap-3">
-                        <div className="p-2 bg-yellow-500/20 rounded-lg">
-                            <Shield className="w-5 h-5 text-yellow-400" />
-                        </div>
-                        <div>
-                            <p className="text-2xl font-bold text-white">
-                                {credentials.filter((c) => c.protocol === "snmp_v3").length}
-                            </p>
-                            <p className="text-sm text-gray-400">SNMPv3 (Secure)</p>
-                        </div>
-                    </div>
-                </Card>
+                    </Card>
+                ))}
             </div>
 
-            {/* Credentials List */}
-            <Card className="p-6 mb-6">
-                <h3 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
-                    <Lock className="w-5 h-5 text-primary-400" />
-                    Credential Vault
-                </h3>
-
-                <div className="space-y-3">
-                    {credentials.map((cred) => {
-                        const ProtocolIcon = getProtocolIcon(cred.protocol);
-                        const isPasswordVisible = showPasswords.has(cred.id);
-
-                        return (
-                            <div
-                                key={cred.id}
-                                className="p-4 bg-gray-800/50 rounded-lg border border-gray-700 hover:border-gray-600 transition"
-                            >
-                                <div className="flex items-center justify-between">
-                                    <div className="flex items-center gap-4">
-                                        <div className="p-2 bg-gray-700 rounded-lg">
-                                            <ProtocolIcon className="w-5 h-5 text-gray-300" />
-                                        </div>
-                                        <div>
-                                            <h4 className="text-white font-medium flex items-center gap-2">
-                                                {cred.name}
-                                                <StatusBadge
-                                                    status={cred.protocol === "snmp_v3" || cred.protocol === "ssh" ? "active" : "warning"}
-                                                    className="text-xs"
-                                                />
-                                            </h4>
-                                            <p className="text-sm text-gray-400">{cred.description}</p>
-                                            <div className="flex items-center gap-4 mt-1 text-xs text-gray-500">
-                                                <span>{PROTOCOL_OPTIONS.find((p) => p.value === cred.protocol)?.label}</span>
-                                                <span>•</span>
-                                                <span>{cred.device_count} devices</span>
-                                                {cred.last_used && (
-                                                    <>
-                                                        <span>•</span>
-                                                        <span>Last used: {new Date(cred.last_used).toLocaleDateString()}</span>
-                                                    </>
-                                                )}
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <div className="flex items-center gap-2">
-                                        <button
-                                            onClick={() => handleTestConnection(cred)}
-                                            disabled={testingConnection === cred.id}
-                                            className="p-2 text-gray-400 hover:text-green-400 transition"
-                                            title="Test Connection"
-                                        >
-                                            {testingConnection === cred.id ? (
-                                                <Loader2 className="w-4 h-4 animate-spin" />
-                                            ) : (
-                                                <RefreshCw className="w-4 h-4" />
-                                            )}
-                                        </button>
-                                        <button
-                                            onClick={() => togglePasswordVisibility(cred.id)}
-                                            className="p-2 text-gray-400 hover:text-white transition"
-                                            title="Toggle Visibility"
-                                        >
-                                            {isPasswordVisible ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                                        </button>
-                                        <button
-                                            onClick={() => openEditModal(cred)}
-                                            className="p-2 text-gray-400 hover:text-blue-400 transition"
-                                            title="Edit"
-                                        >
-                                            <Edit2 className="w-4 h-4" />
-                                        </button>
-                                        <button
-                                            onClick={() => handleDelete(cred.id)}
-                                            className="p-2 text-gray-400 hover:text-red-400 transition"
-                                            title="Delete"
-                                        >
-                                            <Trash2 className="w-4 h-4" />
-                                        </button>
-                                    </div>
-                                </div>
-
-                                {/* Credential Details (when visible) */}
-                                {isPasswordVisible && (
-                                    <div className="mt-4 p-3 bg-gray-900/50 rounded border border-gray-700">
-                                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
-                                            {cred.username && (
-                                                <div>
-                                                    <p className="text-gray-500">Username</p>
-                                                    <p className="text-white font-mono flex items-center gap-2">
-                                                        {cred.username}
-                                                        <button onClick={() => copyToClipboard(cred.username!)}>
-                                                            <Copy className="w-3 h-3 text-gray-500 hover:text-white" />
-                                                        </button>
-                                                    </p>
-                                                </div>
-                                            )}
-                                            {cred.password && (
-                                                <div>
-                                                    <p className="text-gray-500">Password</p>
-                                                    <p className="text-white font-mono flex items-center gap-2">
-                                                        ••••••••
-                                                        <button onClick={() => copyToClipboard(cred.password!)}>
-                                                            <Copy className="w-3 h-3 text-gray-500 hover:text-white" />
-                                                        </button>
-                                                    </p>
-                                                </div>
-                                            )}
-                                            {cred.port && (
-                                                <div>
-                                                    <p className="text-gray-500">Port</p>
-                                                    <p className="text-white font-mono">{cred.port}</p>
-                                                </div>
-                                            )}
-                                            {cred.community && (
-                                                <div>
-                                                    <p className="text-gray-500">Community</p>
-                                                    <p className="text-white font-mono flex items-center gap-2">
-                                                        {cred.community}
-                                                        <button onClick={() => copyToClipboard(cred.community!)}>
-                                                            <Copy className="w-3 h-3 text-gray-500 hover:text-white" />
-                                                        </button>
-                                                    </p>
-                                                </div>
-                                            )}
-                                            {cred.security_level && (
-                                                <div>
-                                                    <p className="text-gray-500">Security Level</p>
-                                                    <p className="text-white">{cred.security_level}</p>
-                                                </div>
-                                            )}
-                                            {cred.auth_protocol && (
-                                                <div>
-                                                    <p className="text-gray-500">Auth Protocol</p>
-                                                    <p className="text-white">{cred.auth_protocol}</p>
-                                                </div>
-                                            )}
-                                            {cred.priv_protocol && (
-                                                <div>
-                                                    <p className="text-gray-500">Privacy Protocol</p>
-                                                    <p className="text-white">{cred.priv_protocol}</p>
-                                                </div>
-                                            )}
-                                        </div>
-                                    </div>
-                                )}
-                            </div>
-                        );
-                    })}
-                </div>
-            </Card>
-
-            {/* Device Groups */}
-            <Card className="p-6">
-                <h3 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
-                    <Network className="w-5 h-5 text-primary-400" />
-                    Device Groups
-                </h3>
-
-                <div className="space-y-2">
-                    {groups.map((group) => {
-                        const credential = credentials.find((c) => c.id === group.credential_id);
-                        const isExpanded = expandedGroups.has(group.id);
-
-                        return (
-                            <div key={group.id} className="border border-gray-700 rounded-lg overflow-hidden">
-                                <div
-                                    className="p-4 bg-gray-800/50 flex items-center justify-between cursor-pointer hover:bg-gray-800 transition"
-                                    onClick={() => toggleGroupExpand(group.id)}
-                                >
-                                    <div className="flex items-center gap-3">
-                                        {isExpanded ? (
-                                            <ChevronDown className="w-4 h-4 text-gray-400" />
-                                        ) : (
-                                            <ChevronRight className="w-4 h-4 text-gray-400" />
-                                        )}
-                                        <div>
-                                            <h4 className="text-white font-medium">{group.name}</h4>
-                                            <p className="text-sm text-gray-400">
-                                                {group.device_count} devices • Credential: {credential?.name || "Unknown"}
-                                            </p>
-                                        </div>
-                                    </div>
-                                    <StatusBadge status="active" />
-                                </div>
-
-                                {isExpanded && (
-                                    <div className="p-4 bg-gray-900/50 border-t border-gray-700">
-                                        <p className="text-sm text-gray-400 mb-2">{group.description}</p>
-                                        <div className="flex flex-wrap gap-2">
-                                            {group.devices.slice(0, 10).map((device, i) => (
-                                                <span key={i} className="px-2 py-1 bg-gray-800 rounded text-sm text-gray-300 font-mono">
-                                                    {device}
-                                                </span>
-                                            ))}
-                                            {group.devices.length > 10 && (
-                                                <span className="px-2 py-1 bg-gray-700 rounded text-sm text-gray-400">
-                                                    +{group.devices.length - 10} more
-                                                </span>
-                                            )}
-                                        </div>
-                                    </div>
-                                )}
-                            </div>
-                        );
-                    })}
-                </div>
-            </Card>
-
-            {/* Add/Edit Modal */}
-            {showModal && (
-                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-                    <div className="bg-gray-900 rounded-xl border border-gray-700 w-full max-w-2xl max-h-[90vh] overflow-y-auto">
-                        <div className="p-6 border-b border-gray-700">
-                            <h3 className="text-xl font-semibold text-white">
-                                {editingCredential ? "Edit Credential" : "Add New Credential"}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                {/* Credentials Main Section */}
+                <div className="lg:col-span-2 space-y-6">
+                    <Card className="overflow-hidden border-white/5 shadow-2xl">
+                        <div className="p-4 border-b border-white/5 bg-white/[0.02] flex items-center justify-between">
+                            <h3 className="text-xs font-bold text-white flex items-center gap-2 uppercase tracking-widest">
+                                <Lock className="w-3.5 h-3.5 text-primary" />
+                                Secure Credential Repository
                             </h3>
                         </div>
 
-                        <div className="p-6 space-y-4">
-                            <PremiumInput
-                                label="Name"
+                        <div className="divide-y divide-white/5">
+                            {credentials.length > 0 ? credentials.map((cred) => {
+                                const ProtocolIcon = getProtocolIcon(cred.protocol);
+                                const isPasswordVisible = showPasswords.has(cred.id);
+                                const colorClass = PROTOCOL_OPTIONS.find(p => p.value === cred.protocol)?.color || "text-gray-400";
+
+                                return (
+                                    <div key={cred.id} className="p-5 hover:bg-white/[0.02] transition-colors group">
+                                        <div className="flex items-center justify-between gap-4">
+                                            <div className="flex items-center gap-5">
+                                                <div className="p-3 bg-surface/50 rounded-2xl border border-white/5 shadow-inner">
+                                                    <ProtocolIcon className={`w-5 h-5 ${colorClass}`} />
+                                                </div>
+                                                <div>
+                                                    <div className="flex items-center gap-3">
+                                                        <h4 className="text-sm font-bold text-white tracking-tight">{cred.name}</h4>
+                                                        <StatusBadge
+                                                            status={cred.protocol === "snmp_v3" || cred.protocol === "ssh" ? "active" : "warning"}
+                                                            label={cred.protocol === "snmp_v3" || cred.protocol === "ssh" ? "SECURE" : "UNSECURE"}
+                                                        />
+                                                    </div>
+                                                    <p className="text-xs text-muted-foreground mt-1 line-clamp-1">{cred.description}</p>
+                                                    <div className="flex items-center gap-3 mt-2 text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60">
+                                                        <span className="flex items-center gap-1.5"><Zap className="w-3 h-3 text-indigo-400" /> {PROTOCOL_OPTIONS.find((p) => p.value === cred.protocol)?.label}</span>
+                                                        <span>•</span>
+                                                        <span>{cred.device_count} Nodes Linked</span>
+                                                        {cred.last_used && (
+                                                            <>
+                                                                <span>•</span>
+                                                                <span>Audit: {new Date(cred.last_used).toLocaleDateString()}</span>
+                                                            </>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <div className="flex items-center gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                                                <Button
+                                                    size="sm"
+                                                    variant="ghost"
+                                                    onClick={() => handleTestConnection(cred)}
+                                                    disabled={testingConnection === cred.id}
+                                                    className="h-8 w-8 p-0"
+                                                >
+                                                    {testingConnection === cred.id ? (
+                                                        <Loader2 className="w-4 h-4 animate-spin text-primary" />
+                                                    ) : (
+                                                        <RefreshCw className="w-4 h-4" />
+                                                    )}
+                                                </Button>
+                                                <Button
+                                                    size="sm"
+                                                    variant="ghost"
+                                                    onClick={() => togglePasswordVisibility(cred.id)}
+                                                    className={`h-8 w-8 p-0 ${isPasswordVisible ? "text-primary" : ""}`}
+                                                >
+                                                    {isPasswordVisible ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                                                </Button>
+                                                <Button
+                                                    size="sm"
+                                                    variant="ghost"
+                                                    onClick={() => openEditModal(cred)}
+                                                    className="h-8 w-8 p-0"
+                                                >
+                                                    <Edit2 className="w-4 h-4" />
+                                                </Button>
+                                                <Button
+                                                    size="sm"
+                                                    variant="ghost"
+                                                    onClick={() => handleDelete(cred.id)}
+                                                    className="h-8 w-8 p-0 text-destructive hover:bg-destructive/10"
+                                                >
+                                                    <Trash2 className="w-4 h-4" />
+                                                </Button>
+                                            </div>
+                                        </div>
+
+                                        {/* Sensitive Data Overlay */}
+                                        {isPasswordVisible && (
+                                            <div className="mt-5 p-4 rounded-xl bg-background/50 border border-white/5 animate-in slide-in-from-top-2 duration-200">
+                                                <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+                                                    {cred.username && (
+                                                        <div className="space-y-1">
+                                                            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Ident</p>
+                                                            <div className="flex items-center gap-2">
+                                                                <code className="text-xs text-white font-mono">{cred.username}</code>
+                                                                <button onClick={() => copyToClipboard(cred.username!)} className="text-muted-foreground hover:text-white transition">
+                                                                    <Copy className="w-3 h-3" />
+                                                                </button>
+                                                            </div>
+                                                        </div>
+                                                    )}
+                                                    {(cred.password || cred.community || cred.auth_password) && (
+                                                        <div className="space-y-1">
+                                                            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Secret</p>
+                                                            <div className="flex items-center gap-2">
+                                                                <code className="text-xs text-white font-mono">••••••••</code>
+                                                                <button onClick={() => copyToClipboard(cred.password || cred.community || cred.auth_password || "")} className="text-muted-foreground hover:text-white transition">
+                                                                    <Copy className="w-3 h-3" />
+                                                                </button>
+                                                            </div>
+                                                        </div>
+                                                    )}
+                                                    {cred.port && (
+                                                        <div className="space-y-1">
+                                                            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Gateway Port</p>
+                                                            <code className="text-xs text-white font-mono">{cred.port}</code>
+                                                        </div>
+                                                    )}
+                                                    {cred.security_level && (
+                                                        <div className="space-y-1">
+                                                            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Engine Level</p>
+                                                            <span className="text-xs text-white">{cred.security_level}</span>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        )}
+                                    </div>
+                                );
+                            }) : (
+                                <div className="p-20 text-center">
+                                    <div className="w-16 h-16 bg-white/5 rounded-full flex items-center justify-center mx-auto mb-4">
+                                        <Key className="w-8 h-8 text-muted-foreground" />
+                                    </div>
+                                    <h4 className="text-white font-bold tracking-tight">No Access Profiles Found</h4>
+                                    <p className="text-sm text-muted-foreground mt-1 max-w-xs mx-auto">Vault is empty. Add your first credential to start managing devices.</p>
+                                    <Button onClick={openCreateModal} variant="outline" className="mt-6">
+                                        <Plus className="w-4 h-4 mr-2" /> Add Credential
+                                    </Button>
+                                </div>
+                            )}
+                        </div>
+                    </Card>
+
+                    {/* Security Compliance Banner */}
+                    <div className="p-4 bg-amber-500/5 border border-amber-500/20 rounded-[20px] flex items-start gap-4">
+                        <div className="p-2 rounded-xl bg-amber-500/10">
+                            <AlertTriangle className="w-5 h-5 text-amber-500" />
+                        </div>
+                        <div className="text-xs">
+                            <h5 className="font-bold text-amber-500 uppercase tracking-widest mb-1">Infrastructure Hardening Notice</h5>
+                            <p className="text-muted-foreground leading-relaxed">
+                                CNIAP enforces AES-256 GCM encryption for all sensitive secrets. 
+                                For enterprise production clusters, we recommend integrating <span className="text-white font-medium">HashiCorp Vault</span> or <span className="text-white font-medium">CyberArk</span> for dynamic secret rotation. 
+                                Avoid legacy protocols like SNMPv1/v2 or Telnet in mission-critical segments.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                {/* Sidebar: Groups & Organization */}
+                <div className="space-y-6">
+                    <Card className="border-white/5 shadow-2xl">
+                        <div className="p-4 border-b border-white/5 bg-white/[0.02]">
+                            <h3 className="text-xs font-bold text-white flex items-center gap-2 uppercase tracking-widest">
+                                <Network className="w-3.5 h-3.5 text-purple-400" />
+                                Device Segment Groups
+                            </h3>
+                        </div>
+
+                        <div className="p-4 space-y-3">
+                            {groups.map((group) => {
+                                const credential = credentials.find((c) => c.id === group.credential_id);
+                                const isExpanded = expandedGroups.has(group.id);
+
+                                return (
+                                    <div key={group.id} className="border border-white/5 rounded-2xl overflow-hidden transition-all hover:border-white/10">
+                                        <div
+                                            className={`p-4 flex items-center justify-between cursor-pointer transition-colors ${isExpanded ? "bg-white/[0.04]" : "bg-white/[0.01] hover:bg-white/[0.03]"}`}
+                                            onClick={() => toggleGroupExpand(group.id)}
+                                        >
+                                            <div className="flex items-center gap-3">
+                                                <div className="p-1.5 rounded-lg bg-surface border border-white/5">
+                                                    {isExpanded ? <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" /> : <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" />}
+                                                </div>
+                                                <div>
+                                                    <h4 className="text-sm font-bold text-white tracking-tight leading-none mb-1.5">{group.name}</h4>
+                                                    <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
+                                                        {group.device_count} Nodes • {credential?.name || "No Profile"}
+                                                    </p>
+                                                </div>
+                                            </div>
+                                            <div className="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]" />
+                                        </div>
+
+                                        {isExpanded && (
+                                            <div className="p-4 bg-black/20 border-t border-white/5 space-y-4 animate-in slide-in-from-top-2 duration-200">
+                                                <p className="text-xs text-muted-foreground leading-relaxed">{group.description}</p>
+                                                <div className="flex flex-wrap gap-1.5">
+                                                    {group.devices.slice(0, 15).map((device, i) => (
+                                                        <span key={i} className="px-2 py-1 bg-white/5 border border-white/5 rounded-md text-[10px] font-mono text-indigo-300">
+                                                            {device}
+                                                        </span>
+                                                    ))}
+                                                    {group.devices.length > 15 && (
+                                                        <span className="px-2 py-1 bg-white/5 border border-white/5 rounded-md text-[10px] font-bold text-muted-foreground uppercase">
+                                                            +{group.devices.length - 15} More
+                                                        </span>
+                                                    )}
+                                                </div>
+                                                <Button size="sm" variant="ghost" className="w-full text-[10px] font-bold uppercase tracking-widest h-8">
+                                                    Manage Segment Nodes
+                                                </Button>
+                                            </div>
+                                        )}
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </Card>
+                </div>
+            </div>
+
+            {/* PROVISIONING MODAL */}
+            <Modal
+                open={showModal}
+                onOpenChange={(open) => { if(!open) { setShowModal(false); setEditingCredential(null); } }}
+                title={editingCredential ? "Edit Vault Entry" : "New Access Provisioning"}
+                subtitle="Specify authentication parameters for device communication."
+                size="xl"
+            >
+                <div className="space-y-6">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div className="space-y-2">
+                            <Label>Profile Identity</Label>
+                            <Input
                                 value={formData.name || ""}
                                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                                placeholder="e.g., SSH Admin Credential"
-                                required
+                                placeholder="e.g. Core-SW-SSH-Admin"
                             />
-
-                            <PremiumInput
-                                label="Description"
+                        </div>
+                        <div className="space-y-2">
+                            <Label>Internal Description</Label>
+                            <Input
                                 value={formData.description || ""}
                                 onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                                placeholder="Description of this credential"
+                                placeholder="What is this used for?"
                             />
+                        </div>
+                    </div>
 
-                            <div>
-                                <label className="block text-sm font-medium text-gray-400 mb-2">Protocol</label>
-                                <div className="grid grid-cols-5 gap-2">
-                                    {PROTOCOL_OPTIONS.map((opt) => (
-                                        <button
-                                            key={opt.value}
-                                            type="button"
-                                            onClick={() =>
-                                                setFormData({
-                                                    ...formData,
-                                                    protocol: opt.value as DeviceCredential["protocol"],
-                                                    port: opt.value === "ssh" ? 22 : opt.value === "telnet" ? 23 : undefined,
-                                                })
-                                            }
-                                            className={`p-3 rounded-lg border text-center transition ${formData.protocol === opt.value
-                                                ? "border-primary-500 bg-primary-500/20 text-white"
-                                                : "border-gray-700 bg-gray-800 text-gray-400 hover:border-gray-600"
-                                                }`}
-                                        >
-                                            <opt.icon className="w-5 h-5 mx-auto mb-1" />
-                                            <span className="text-xs">{opt.label}</span>
-                                        </button>
-                                    ))}
-                                </div>
-                            </div>
+                    <div className="space-y-3">
+                        <Label>Access Protocol</Label>
+                        <div className="grid grid-cols-5 gap-3">
+                            {PROTOCOL_OPTIONS.map((opt) => {
+                                const IsSelected = formData.protocol === opt.value;
+                                return (
+                                    <button
+                                        key={opt.value}
+                                        type="button"
+                                        onClick={() =>
+                                            setFormData({
+                                                ...formData,
+                                                protocol: opt.value as DeviceCredential["protocol"],
+                                                port: opt.value === "ssh" ? 22 : opt.value === "telnet" ? 23 : undefined,
+                                            })
+                                        }
+                                        className={`p-4 rounded-2xl border flex flex-col items-center justify-center gap-2 transition-all duration-300 ${IsSelected
+                                            ? "border-primary bg-primary/10 shadow-lg shadow-primary/10"
+                                            : "border-white/5 bg-white/[0.02] text-muted-foreground hover:border-white/10 hover:bg-white/[0.04]"
+                                            }`}
+                                    >
+                                        <opt.icon className={`w-6 h-6 ${IsSelected ? "text-primary" : "text-muted-foreground opacity-50"}`} />
+                                        <span className={`text-[10px] font-bold uppercase tracking-widest ${IsSelected ? "text-white" : ""}`}>{opt.label}</span>
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    </div>
 
-                            {/* SSH/Telnet Fields */}
-                            {(formData.protocol === "ssh" || formData.protocol === "telnet") && (
-                                <>
-                                    <div className="grid grid-cols-2 gap-4">
-                                        <PremiumInput
-                                            label="Username"
+                    <div className="p-6 rounded-3xl bg-surface/50 border border-white/5 space-y-6">
+                        {/* SSH/Telnet Specialized Fields */}
+                        {(formData.protocol === "ssh" || formData.protocol === "telnet") && (
+                            <div className="space-y-6">
+                                <div className="grid grid-cols-2 gap-6">
+                                    <div className="space-y-2">
+                                        <Label>Remote Username</Label>
+                                        <Input
                                             value={formData.username || ""}
                                             onChange={(e) => setFormData({ ...formData, username: e.target.value })}
                                             placeholder="admin"
-                                            required
-                                        />
-                                        <PremiumInput
-                                            label="Port"
-                                            type="number"
-                                            value={formData.port || 22}
-                                            onChange={(e) => setFormData({ ...formData, port: parseInt(e.target.value) })}
                                         />
                                     </div>
-                                    <PremiumInput
-                                        label="Password"
+                                    <div className="space-y-2">
+                                        <Label>Gateway Port</Label>
+                                        <Input
+                                            type="number"
+                                            value={formData.port || ""}
+                                            onChange={(e) => setFormData({ ...formData, port: parseInt(e.target.value) || 22 })}
+                                        />
+                                    </div>
+                                </div>
+                                <div className="space-y-2">
+                                    <Label>Primary Password</Label>
+                                    <Input
                                         type="password"
                                         value={formData.password || ""}
                                         onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                                         placeholder="••••••••"
                                     />
-                                    {formData.protocol === "ssh" && (
-                                        <div>
-                                            <label className="block text-sm font-medium text-gray-400 mb-1">
-                                                Private Key (optional)
-                                            </label>
-                                            <textarea
-                                                value={formData.private_key || ""}
-                                                onChange={(e) => setFormData({ ...formData, private_key: e.target.value })}
-                                                rows={4}
-                                                placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"
-                                                className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white font-mono text-sm"
-                                            />
-                                        </div>
-                                    )}
-                                </>
-                            )}
+                                </div>
+                                {formData.protocol === "ssh" && (
+                                    <div className="space-y-2">
+                                        <Label className="flex items-center gap-2">
+                                            <Key className="w-3.5 h-3.5" />
+                                            RSA/ED25519 Private Key
+                                            <span className="text-[10px] text-muted-foreground font-normal ml-auto">(OPTIONAL)</span>
+                                        </Label>
+                                        <textarea
+                                            value={formData.private_key || ""}
+                                            onChange={(e) => setFormData({ ...formData, private_key: e.target.value })}
+                                            rows={5}
+                                            placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"
+                                            className="w-full bg-background border border-white/10 rounded-xl px-4 py-3 text-white font-mono text-xs focus:ring-2 focus:ring-primary/20 outline-hidden transition-all"
+                                        />
+                                    </div>
+                                )}
+                            </div>
+                        )}
 
-                            {/* SNMP v2 Fields */}
-                            {formData.protocol === "snmp_v2" && (
-                                <PremiumInput
-                                    label="Community String"
+                        {/* SNMP v2 Logic */}
+                        {formData.protocol === "snmp_v2" && (
+                            <div className="space-y-2">
+                                <Label>Read/Write Community String</Label>
+                                <Input
                                     value={formData.community || ""}
                                     onChange={(e) => setFormData({ ...formData, community: e.target.value })}
-                                    placeholder="public"
-                                    required
+                                    placeholder="e.g. publ1c_str1ng"
                                 />
-                            )}
+                            </div>
+                        )}
 
-                            {/* SNMP v3 Fields */}
-                            {formData.protocol === "snmp_v3" && (
-                                <>
-                                    <PremiumInput
-                                        label="Username"
-                                        value={formData.username || ""}
-                                        onChange={(e) => setFormData({ ...formData, username: e.target.value })}
-                                        placeholder="snmpadmin"
-                                        required
-                                    />
-                                    <div>
-                                        <label className="block text-sm font-medium text-gray-400 mb-1">Security Level</label>
+                        {/* SNMP v3 Advanced Security */}
+                        {formData.protocol === "snmp_v3" && (
+                            <div className="space-y-6">
+                                <div className="grid grid-cols-2 gap-6">
+                                    <div className="space-y-2">
+                                        <Label>Security User</Label>
+                                        <Input
+                                            value={formData.username || ""}
+                                            onChange={(e) => setFormData({ ...formData, username: e.target.value })}
+                                            placeholder="snmpv3_user"
+                                        />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label>Protection Level</Label>
                                         <select
                                             value={formData.security_level}
-                                            onChange={(e) =>
-                                                setFormData({
-                                                    ...formData,
-                                                    security_level: e.target.value as DeviceCredential["security_level"],
-                                                })
-                                            }
-                                            className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white"
+                                            onChange={(e) => setFormData({ ...formData, security_level: e.target.value as any })}
+                                            className="w-full h-10 px-3 bg-background border border-white/10 rounded-xl text-sm focus:ring-2 focus:ring-primary/20 outline-hidden"
                                         >
-                                            <option value="noAuthNoPriv">No Auth, No Privacy</option>
-                                            <option value="authNoPriv">Auth, No Privacy</option>
-                                            <option value="authPriv">Auth + Privacy (Recommended)</option>
+                                            <option value="noAuthNoPriv">noAuthNoPriv</option>
+                                            <option value="authNoPriv">authNoPriv (Hashed)</option>
+                                            <option value="authPriv">authPriv (Encrypted)</option>
                                         </select>
                                     </div>
-                                    {formData.security_level !== "noAuthNoPriv" && (
-                                        <div className="grid grid-cols-2 gap-4">
-                                            <div>
-                                                <label className="block text-sm font-medium text-gray-400 mb-1">Auth Protocol</label>
-                                                <select
-                                                    value={formData.auth_protocol}
-                                                    onChange={(e) =>
-                                                        setFormData({
-                                                            ...formData,
-                                                            auth_protocol: e.target.value as DeviceCredential["auth_protocol"],
-                                                        })
-                                                    }
-                                                    className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white"
-                                                >
-                                                    <option value="MD5">MD5 (Legacy)</option>
-                                                    <option value="SHA">SHA-1</option>
-                                                    <option value="SHA256">SHA-256 (Recommended)</option>
-                                                    <option value="SHA512">SHA-512</option>
-                                                </select>
-                                            </div>
-                                            <PremiumInput
-                                                label="Auth Password"
+                                </div>
+                                
+                                {formData.security_level !== "noAuthNoPriv" && (
+                                    <div className="grid grid-cols-2 gap-6 animate-in fade-in slide-in-from-top-2">
+                                        <div className="space-y-2">
+                                            <Label>Authentication Logic</Label>
+                                            <select
+                                                value={formData.auth_protocol}
+                                                onChange={(e) => setFormData({ ...formData, auth_protocol: e.target.value as any })}
+                                                className="w-full h-10 px-3 bg-background border border-white/10 rounded-xl text-sm focus:ring-2 focus:ring-primary/20 outline-hidden"
+                                            >
+                                                <option value="MD5">MD5</option>
+                                                <option value="SHA">SHA-1</option>
+                                                <option value="SHA256">SHA-256</option>
+                                                <option value="SHA512">SHA-512</option>
+                                            </select>
+                                        </div>
+                                        <div className="space-y-2">
+                                            <Label>Auth Password</Label>
+                                            <Input
                                                 type="password"
                                                 value={formData.auth_password || ""}
                                                 onChange={(e) => setFormData({ ...formData, auth_password: e.target.value })}
                                             />
                                         </div>
-                                    )}
-                                    {formData.security_level === "authPriv" && (
-                                        <div className="grid grid-cols-2 gap-4">
-                                            <div>
-                                                <label className="block text-sm font-medium text-gray-400 mb-1">Privacy Protocol</label>
-                                                <select
-                                                    value={formData.priv_protocol}
-                                                    onChange={(e) =>
-                                                        setFormData({
-                                                            ...formData,
-                                                            priv_protocol: e.target.value as DeviceCredential["priv_protocol"],
-                                                        })
-                                                    }
-                                                    className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white"
-                                                >
-                                                    <option value="DES">DES (Legacy)</option>
-                                                    <option value="AES">AES-128</option>
-                                                    <option value="AES192">AES-192</option>
-                                                    <option value="AES256">AES-256 (Recommended)</option>
-                                                </select>
-                                            </div>
-                                            <PremiumInput
-                                                label="Privacy Password"
+                                    </div>
+                                )}
+
+                                {formData.security_level === "authPriv" && (
+                                    <div className="grid grid-cols-2 gap-6 animate-in fade-in slide-in-from-top-2">
+                                        <div className="space-y-2">
+                                            <Label>Privacy Cipher</Label>
+                                            <select
+                                                value={formData.priv_protocol}
+                                                onChange={(e) => setFormData({ ...formData, priv_protocol: e.target.value as any })}
+                                                className="w-full h-10 px-3 bg-background border border-white/10 rounded-xl text-sm focus:ring-2 focus:ring-primary/20 outline-hidden"
+                                            >
+                                                <option value="DES">DES</option>
+                                                <option value="AES">AES-128</option>
+                                                <option value="AES192">AES-192</option>
+                                                <option value="AES256">AES-256</option>
+                                            </select>
+                                        </div>
+                                        <div className="space-y-2">
+                                            <Label>Privacy Key</Label>
+                                            <Input
                                                 type="password"
                                                 value={formData.priv_password || ""}
                                                 onChange={(e) => setFormData({ ...formData, priv_password: e.target.value })}
                                             />
                                         </div>
-                                    )}
-                                </>
-                            )}
+                                    </div>
+                                )}
+                            </div>
+                        )}
 
-                            {/* API Fields */}
-                            {formData.protocol === "api" && (
-                                <>
-                                    <PremiumInput
-                                        label="API Key"
+                        {/* REST API Support */}
+                        {formData.protocol === "api" && (
+                            <div className="space-y-6">
+                                <div className="space-y-2">
+                                    <Label>API Identity (Key/ID)</Label>
+                                    <Input
                                         value={formData.api_key || ""}
                                         onChange={(e) => setFormData({ ...formData, api_key: e.target.value })}
-                                        placeholder="API Key"
-                                        required
+                                        placeholder="Access Key ID"
                                     />
-                                    <PremiumInput
-                                        label="API Secret"
+                                </div>
+                                <div className="space-y-2">
+                                    <Label>Security Secret</Label>
+                                    <Input
                                         type="password"
                                         value={formData.api_secret || ""}
                                         onChange={(e) => setFormData({ ...formData, api_secret: e.target.value })}
-                                        placeholder="API Secret"
+                                        placeholder="Secret Access Token"
                                     />
-                                </>
-                            )}
-                        </div>
+                                </div>
+                            </div>
+                        )}
+                    </div>
 
-                        <div className="p-6 border-t border-gray-700 flex justify-end gap-3">
-                            <button
-                                onClick={() => {
-                                    setShowModal(false);
-                                    setEditingCredential(null);
-                                }}
-                                className="px-4 py-2 text-gray-400 hover:text-white transition"
-                            >
-                                Cancel
-                            </button>
-                            <button
-                                onClick={handleSave}
-                                className="flex items-center gap-2 px-4 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition"
-                            >
-                                <Check className="w-4 h-4" />
-                                {editingCredential ? "Save Changes" : "Create Credential"}
-                            </button>
-                        </div>
+                    <div className="flex justify-end gap-3 pt-4">
+                        <Button variant="ghost" onClick={() => { setShowModal(false); setEditingCredential(null); }}>
+                            Cancel
+                        </Button>
+                        <Button onClick={handleSave} className="shadow-lg shadow-primary/20 px-8">
+                            <Check className="w-4 h-4 mr-2" />
+                            {editingCredential ? "Save Changes" : "Commit to Vault"}
+                        </Button>
                     </div>
                 </div>
-            )}
-
-            {/* Security Warning */}
-            <div className="mt-6 p-4 bg-yellow-500/10 border border-yellow-500/30 rounded-lg flex items-start gap-3">
-                <AlertTriangle className="w-5 h-5 text-yellow-400 shrink-0 mt-0.5" />
-                <div className="text-sm">
-                    <p className="text-yellow-400 font-medium">Security Notice</p>
-                    <p className="text-gray-400 mt-1">
-                        Credentials are encrypted at rest using AES-256. For production environments, consider using a dedicated
-                        secrets manager like HashiCorp Vault. Avoid using SNMPv2 or Telnet for sensitive operations.
-                    </p>
-                </div>
-            </div>
+            </Modal>
         </PageContainer>
     );
 }

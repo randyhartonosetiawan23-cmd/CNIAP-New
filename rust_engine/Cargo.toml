@@ -20,6 +20,9 @@ name = "cniap_engine"
 path = "src/main.rs"
 
 [dependencies]
+# Global Allocator
+mimalloc = "0.1"
+
 # Web framework
 actix-web = { version = "4.13.0", features = ["rustls-0_23"] }  # Feb 2026: HTTP/2 upload improvement, new URL params API
 actix-rt = "2.10"

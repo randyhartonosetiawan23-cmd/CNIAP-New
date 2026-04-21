@@ -3,7 +3,8 @@
 
 import { IpGrid } from "@/components/features/ipam/IpGrid";
 import { Card } from "@/components/ui/Card";
-import { PageContainer, PageHeader } from "@/components/ui/PageContainer";
+import { PageContainer } from '@/components/ui/PageContainer';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/context/ToastContext";
@@ -94,7 +95,7 @@ export default function SubnetDetailPage() {
         <PageContainer>
             <PageHeader
                 title={subnet.name}
-                description={subnet.description || `Managed Subnet: ${subnet.cidr}`}
+                subtitle={subnet.description || `Managed Subnet: ${subnet.cidr}`}
                 actions={
                     <div className="flex gap-2">
                         <Button variant="ghost" onClick={() => router.push('/ipam')}>

@@ -7,6 +7,7 @@ interface BentoCardProps {
     colSpan?: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12; // Grid column span
     rowSpan?: number; // Grid row span
     title?: string;
+    subtitle?: string;
     icon?: React.ComponentType<{ className?: string }>;
     headerAction?: ReactNode;
     noPadding?: boolean;
@@ -20,6 +21,7 @@ export const BentoCard = ({
     colSpan = 3,
     rowSpan = 1,
     title,
+    subtitle,
     icon: Icon,
     headerAction,
     noPadding = false
@@ -54,10 +56,13 @@ export const BentoCard = ({
             {(title || headerAction) && (
                 <div className={cn("flex justify-between items-start mb-4 z-10 relative", !noPadding && "p-6 pb-0")}>
                     {title && (
-                        <h3 className="font-semibold text-lg text-foreground tracking-tight flex items-center gap-2">
-                            {Icon && <Icon className="w-5 h-5 text-indigo-400 drop-shadow-[0_0_8px_rgba(129,140,248,0.5)]" />}
-                            {title}
-                        </h3>
+                        <div>
+                            <h3 className="font-semibold text-lg text-foreground tracking-tight flex items-center gap-2">
+                                {Icon && <Icon className="w-5 h-5 text-indigo-400 drop-shadow-[0_0_8px_rgba(129,140,248,0.5)]" />}
+                                {title}
+                            </h3>
+                            {subtitle && <p className="text-xs text-foreground-muted mt-0.5">{subtitle}</p>}
+                        </div>
                     )}
                     {headerAction}
                 </div>

@@ -18,6 +18,7 @@ interface LegacyModalProps {
     isOpen: boolean;
     onClose: () => void;
     title: string;
+    subtitle?: string; // Standardized
     children: React.ReactNode;
     size?: 'sm' | 'md' | 'lg' | 'xl' | 'full';
     showCloseButton?: boolean;
@@ -29,9 +30,10 @@ interface CniapModalProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     title: string;
+    subtitle?: string; // Standardized
     children: React.ReactNode;
     size?: 'sm' | 'md' | 'lg' | 'xl' | 'full';
-    description?: string;
+    description?: string; // Legacy
     destructive?: boolean;
 }
 
@@ -56,7 +58,7 @@ export function Modal(props: ModalProps) {
     const { title, children, size = 'md' } = props;
     const className = isLegacyProps(props) ? props.className : undefined;
     const destructive = !isLegacyProps(props) && props.destructive;
-    const description = !isLegacyProps(props) ? props.description : undefined;
+    const subtitle = props.subtitle || (!isLegacyProps(props) ? props.description : undefined);
 
     // Memoize onClose to prevent dependency changes
     const onOpenChange = isLegacyProps(props) ? undefined : props.onOpenChange;
@@ -127,9 +129,9 @@ export function Modal(props: ModalProps) {
                                     )}>
                                         {title}
                                     </h2>
-                                    {description && (
+                                    {subtitle && (
                                         <p className="mt-1 text-sm text-foreground-muted">
-                                            {description}
+                                            {subtitle}
                                         </p>
                                     )}
                                 </div>

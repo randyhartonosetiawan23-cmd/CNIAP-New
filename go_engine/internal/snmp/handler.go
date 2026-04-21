@@ -36,6 +36,7 @@ type Handler struct {
 	timeout          time.Duration
 	concurrency      int
 	clientFactory    func(cfg *ClientConfig) SNMPClient
+	responsePool     sync.Pool
 }
 
 // NewHandler creates a new SNMP handler
@@ -49,6 +50,11 @@ func NewHandler(community string, timeout time.Duration, concurrency int) *Handl
 		concurrency:      concurrency,
 		clientFactory: func(cfg *ClientConfig) SNMPClient {
 			return NewClient(cfg)
+		},
+		responsePool: sync.Pool{
+			New: func() any {
+				return &Response{}
+			},
 		},
 	}
 }
@@ -110,14 +116,15 @@ func (h *Handler) Handle(ctx context.Context, body []byte) ([]byte, error) {
 	// Process targets concurrently
 	results := h.pollTargets(ctx, &req)
 
-	// Build response
-	resp := Response{
-		RequestID: req.RequestID,
-		Status:    h.determineStatus(results),
-		Results:   results,
-		Timestamp: time.Now().UTC(),
-		Duration:  float64(time.Since(start).Milliseconds()),
-	}
+	// Build response using pool
+	resp := h.responsePool.Get().(*Response)
+	defer h.responsePool.Put(resp)
+
+	resp.RequestID = req.RequestID
+	resp.Status = h.determineStatus(results)
+	resp.Results = results
+	resp.Timestamp = time.Now().UTC()
+	resp.Duration = float64(time.Since(start).Milliseconds())
 
 	slog.Info("Request completed",
 		"id", req.RequestID,

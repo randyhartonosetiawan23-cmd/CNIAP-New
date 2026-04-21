@@ -51,5 +51,6 @@ export { GlobalContextBar } from './GlobalContextBar';
 
 // Layout Components
 export { EmptyState, type EmptyStateType } from './EmptyState';
-export { PageContainer, PageHeader } from './PageContainer';
+export { PageContainer } from './PageContainer';
+export { PageHeader } from '../layout/PageHeader';
 

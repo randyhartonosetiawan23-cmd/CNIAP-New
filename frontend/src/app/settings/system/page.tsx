@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { PageContainer, PageHeader } from "@/components/ui/PageContainer";
+import { PageContainer } from '@/components/ui/PageContainer';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { Card } from "@/components/ui/Card";
 import { TabsRoot as Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/TabsRadix";
 import { Button } from "@/components/ui/Button";
@@ -35,7 +36,7 @@ export default function SystemConfigPage() {
                 </Link>
                 <PageHeader
                     title="System Configuration"
-                    description="Manage core system integrations and settings."
+                    subtitle="Manage core system integrations and settings."
                 />
             </div>
 

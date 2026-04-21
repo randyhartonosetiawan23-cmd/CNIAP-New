@@ -1,22 +1,27 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { History, RotateCcw, FileCode } from 'lucide-react';
+import { History, RotateCcw, FileCode, Clock } from 'lucide-react';
 import { rollbackApi, type SnapshotResponse } from '@/services/rollbackApi';
-import { toast } from 'react-hot-toast';
 import { motion } from 'framer-motion';
+import { useToast } from '@/context/ToastContext';
+import { BentoCard } from '@/components/ui/BentoCard';
+import { Button } from '@/components/ui/Button';
+import { Badge } from '@/components/ui/Badge';
+import Link from 'next/link';
 
 export default function RollbackManager() {
     const [snapshots, setSnapshots] = useState<SnapshotResponse[]>([]);
     const [isLoading, setIsLoading] = useState(false);
+    const { showSuccess, showError } = useToast();
 
     const loadData = async () => {
         setIsLoading(true);
         try {
             const data = await rollbackApi.listSnapshots();
-            setSnapshots(data.items);
+            setSnapshots(data.items || []);
         } catch {
-            toast.error('Failed to load snapshots');
+            showError('Sync Error', 'Failed to load configuration snapshots');
         } finally {
             setIsLoading(false);
         }
@@ -34,73 +39,73 @@ export default function RollbackManager() {
 
         try {
             await rollbackApi.executeRollback(snapshot.id, snapshot.device_name);
-            toast.success('Rollback initiated successfully');
-            loadData(); // Refresh to show history updates if we had a history view
+            showSuccess('Rollback Initiated', `Restoring ${snapshot.device_name} to historical checkpoint.`);
+            loadData();
         } catch {
-            toast.error('Failed to initiate rollback');
+            showError('Execution Failed', 'Rollback sequence was rejected by the engine');
         }
     };
 
     return (
-        <div className="space-y-6">
-            <div className="flex justify-between items-center">
-                <h3 className="text-lg font-medium text-white flex items-center gap-2">
-                    <History className="text-amber-400" size={20} />
-                    Configuration Checkpoints
-                </h3>
-                <button
-                    onClick={loadData}
-                    className="p-2 text-slate-400 hover:text-white transition-colors"
-                >
-                    Refresh
-                </button>
-            </div>
+        <BentoCard 
+            title="Configuration Checkpoints" 
+            icon={History}
+            headerAction={
+                <Link href="/automation/rollback" className="text-xs text-indigo-400 hover:text-indigo-300 font-medium">
+                    View Full Timeline
+                </Link>
+            }
+        >
+            <div className="space-y-4">
+                {isLoading && <div className="text-slate-500 text-center py-4 text-sm animate-pulse">Synchronizing snapshots...</div>}
 
-            {isLoading && <div className="text-slate-500 text-center py-4">Loading snapshots...</div>}
+                {!isLoading && snapshots.length === 0 && (
+                    <div className="text-slate-500 text-center py-8 border border-dashed border-white/5 rounded-2xl">
+                        <p className="text-sm">No checkpoints found</p>
+                        <p className="text-[10px] opacity-50 mt-1">Snapshots are created during device backups</p>
+                    </div>
+                )}
 
-            {!isLoading && snapshots.length === 0 && (
-                <div className="text-slate-500 text-center py-8 border border-dashed border-slate-800 rounded-lg">
-                    No configuration snapshots found.
-                    <br />
-                    <span className="text-xs">Snapshots are created automatically during backups.</span>
-                </div>
-            )}
-
-            <div className="grid gap-3 max-h-[400px] overflow-y-auto pr-2 custom-scrollbar">
-                {snapshots.map((snap) => (
-                    <motion.div
-                        key={snap.id}
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        className="p-3 bg-black/40 border border-slate-800 rounded-lg group hover:border-slate-700 transition-all"
-                    >
-                        <div className="flex justify-between items-start">
-                            <div className="flex gap-3">
-                                <div className="bg-slate-900 p-2 rounded-md h-fit">
-                                    <FileCode size={16} className="text-sky-400" />
-                                </div>
-                                <div>
-                                    <div className="text-sm font-medium text-white">{snap.device_name}</div>
-                                    <div className="text-xs text-slate-400 flex items-center gap-2 mt-1">
-                                        <span className={snap.triggered_by === 'manual' ? 'text-amber-400' : 'text-slate-500'}>
-                                            {snap.triggered_by}
-                                        </span>
-                                        <span>•</span>
-                                        <span>{new Date(snap.created_at).toLocaleString()}</span>
+                <div className="grid gap-3 max-h-[400px] overflow-y-auto pr-2 custom-scrollbar">
+                    {snapshots.slice(0, 5).map((snap) => (
+                        <motion.div
+                            key={snap.id}
+                            initial={{ opacity: 0, y: 5 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            className="p-3 bg-white/5 border border-white/5 rounded-xl group hover:border-indigo-500/30 transition-all"
+                        >
+                            <div className="flex justify-between items-center">
+                                <div className="flex gap-3 items-center">
+                                    <div className="bg-indigo-500/10 p-2 rounded-lg text-indigo-400">
+                                        <FileCode size={16} />
+                                    </div>
+                                    <div className="min-w-0">
+                                        <div className="text-sm font-medium text-white truncate">{snap.device_name}</div>
+                                        <div className="text-[10px] text-slate-500 flex items-center gap-2 mt-0.5">
+                                            <Badge variant="outline" className="px-1 py-0 h-auto text-[9px] bg-indigo-500/10 text-indigo-300 border-indigo-500/20">
+                                                {snap.triggered_by}
+                                            </Badge>
+                                            <span className="flex items-center gap-1">
+                                                <Clock size={10} />
+                                                {new Date(snap.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                            </span>
+                                        </div>
                                     </div>
                                 </div>
-                            </div>
 
-                            <button
-                                onClick={() => handleRollback(snap)}
-                                className="px-3 py-1.5 bg-amber-500/10 hover:bg-amber-500/20 text-amber-500 text-xs rounded-md border border-amber-500/20 transition-all opacity-0 group-hover:opacity-100 flex items-center gap-1"
-                            >
-                                <RotateCcw size={12} /> Restore
-                            </button>
-                        </div>
-                    </motion.div>
-                ))}
+                                <Button
+                                    size="sm"
+                                    variant="ghost"
+                                    onClick={() => handleRollback(snap)}
+                                    className="h-7 px-2 text-[10px] hover:bg-indigo-500 hover:text-white transition-all opacity-0 group-hover:opacity-100"
+                                >
+                                    <RotateCcw size={12} className="mr-1" /> Restore
+                                </Button>
+                            </div>
+                        </motion.div>
+                    ))}
+                </div>
             </div>
-        </div>
+        </BentoCard>
     );
 }

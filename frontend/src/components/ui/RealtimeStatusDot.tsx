@@ -26,41 +26,67 @@ function _formatBps(bps: number): string {
     return `${bps.toFixed(0)} bps`;
 }
 
-export function RealtimeStatusDot({ className }: { className?: string }) {
-    const { isConnected, flowStats, activeAnomalyCount } = useRealtimeDashboard();
+export interface RealtimeStatusDotProps {
+    className?: string;
+    status?: 'online' | 'offline' | 'warning' | 'error' | string;
+    size?: 'sm' | 'md' | 'lg';
+    pulse?: boolean;
+}
+
+export function RealtimeStatusDot({ 
+    className, 
+    status: manualStatus,
+    size = 'md',
+    pulse = true 
+}: RealtimeStatusDotProps) {
+    const realtime = useRealtimeDashboard();
+    
+    const isConnected = manualStatus ? (manualStatus === 'online' || manualStatus === 'success') : realtime.isConnected;
+    const { flowStats, activeAnomalyCount } = realtime;
+
+    const sizeClasses = {
+        sm: 'h-1.5 w-1.5',
+        md: 'h-2 w-2',
+        lg: 'h-3 w-3'
+    }[size];
+
+    const containerClasses = cn(
+        "flex items-center gap-1.5 rounded-full border transition-colors duration-300",
+        size === 'sm' ? "px-1.5 py-0.5 text-[10px]" : "px-2 py-1 text-xs",
+        isConnected
+            ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20"
+            : "border-red-500/30 bg-red-500/10 text-red-400 hover:bg-red-500/20",
+        className,
+    );
+
+    const dotContent = (
+        <span className={cn("relative flex", sizeClasses)}>
+            {isConnected && pulse && (
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+            )}
+            <span className={cn("relative inline-flex rounded-full", sizeClasses, isConnected ? "bg-emerald-500" : "bg-red-500")} />
+        </span>
+    );
+
+    const trigger = (
+        <button
+            className={containerClasses}
+            aria-label={isConnected ? "Status: online" : "Status: offline"}
+        >
+            {dotContent}
+            {!manualStatus && (isConnected ? <Activity className="h-3 w-3" /> : <WifiOff className="h-3 w-3" />)}
+        </button>
+    );
+
+    // If manualStatus is provided, we return just the dot (no tooltip needed for simple indicator)
+    if (manualStatus) {
+        return trigger;
+    }
 
     return (
         <Tooltip>
             <TooltipTrigger asChild>
-                <button
-                    className={cn(
-                        "flex items-center gap-1.5 rounded-full px-2 py-1 text-xs",
-                        "border transition-colors duration-300",
-                        isConnected
-                            ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20"
-                            : "border-red-500/30 bg-red-500/10 text-red-400 hover:bg-red-500/20",
-                        className,
-                    )}
-                    aria-label={isConnected ? "Realtime: connected" : "Realtime: disconnected"}
-                >
-                    {isConnected ? (
-                        <>
-                            {/* Animated pulse dot */}
-                            <span className="relative flex h-2 w-2">
-                                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-                                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
-                            </span>
-                            <Activity className="h-3 w-3" />
-                        </>
-                    ) : (
-                        <>
-                            <span className="relative flex h-2 w-2">
-                                <span className="relative inline-flex h-2 w-2 rounded-full bg-red-500" />
-                            </span>
-                            <WifiOff className="h-3 w-3" />
-                        </>
-                    )}
-                </button>
+                {trigger}
             </TooltipTrigger>
             <TooltipContent side="bottom" className="max-w-xs text-xs">
                 {isConnected ? (
