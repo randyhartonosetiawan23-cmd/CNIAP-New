@@ -227,6 +227,7 @@ class VoucherTemplateBase(BaseModel):
     max_up_kbps: int = Field(default=1024, ge=0)
     max_data_mb: int = Field(default=0, ge=0)
     price: float = Field(default=0.0, ge=0)
+    radius_profile_id: int | None = Field(default=None, description="Linked technical profile")
 
 
 class VoucherTemplateCreate(VoucherTemplateBase):
@@ -235,6 +236,7 @@ class VoucherTemplateCreate(VoucherTemplateBase):
 class VoucherTemplateRead(VoucherTemplateBase):
     model_config = ConfigDict(from_attributes=True)
     id: int
+    radius_profile: dict[str, Any] | None = None
 
 
 class VoucherGenerateRequest(BaseModel):

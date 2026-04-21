@@ -23,6 +23,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlmodel import Field, Relationship, SQLModel
 
 from app.core.datetime_utils import utcnow
+from app.domains.radius.models.radius_models import RadiusProfile
 
 # ==============================================================================
 # ENUMS
@@ -432,6 +433,16 @@ class VoucherTemplate(SQLModel, table=True):
     max_data_mb: int = Field(default=0, description="0 = Unlimited")
 
     price: float = Field(default=0.0)
+
+    # Link to Technical RADIUS Profile
+    radius_profile_id: int | None = Field(
+        default=None,
+        foreign_key="radius_profiles.id",
+        description="Optional link to a RADIUS profile for QoS and policy enforcement",
+    )
+    radius_profile: RadiusProfile | None = Relationship(
+        sa_relationship_kwargs={"lazy": "selectin"},
+    )
 
     # Relationships
     vouchers: list[HotspotVoucher] = Relationship(

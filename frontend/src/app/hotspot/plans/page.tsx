@@ -8,7 +8,10 @@ import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { useToast } from "@/context/ToastContext";
 import { apiFetch } from "@/lib/api-client";
-import { Plus, RefreshCw, Layers } from "lucide-react";
+import { Plus, RefreshCw, Layers, Shield, Zap } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/Select";
+import { getRadiusProfiles } from "@/services/radiusApi";
+import type { RadiusProfile } from "@/types";
 
 interface VoucherTemplate {
     id: number;
@@ -17,20 +20,30 @@ interface VoucherTemplate {
     session_timeout_minutes: number;
     simultaneous_use: number;
     price: number;
+    radius_profile_id: number | null;
+    radius_profile?: {
+        name: string;
+    };
 }
 
 export default function PlansPage() {
     const { showError, showSuccess } = useToast();
     const [templates, setTemplates] = useState<VoucherTemplate[]>([]);
+    const [profiles, setProfiles] = useState<RadiusProfile[]>([]);
     const [isLoading, setIsLoading] = useState(true);
+    const [selectedProfile, setSelectedProfile] = useState<string>("none");
 
-    const fetchTemplates = useCallback(async () => {
+    const fetchData = useCallback(async () => {
         setIsLoading(true);
         try {
-            const res = await apiFetch<VoucherTemplate[]>('/hotspot/templates');
-            setTemplates(res);
+            const [tRes, pRes] = await Promise.all([
+                apiFetch<VoucherTemplate[]>('/hotspot/templates'),
+                getRadiusProfiles()
+            ]);
+            setTemplates(tRes);
+            setProfiles(pRes);
         } catch {
-            showError("Load Failed", "Could not load voucher plans");
+            showError("Load Failed", "Could not synchronize with hotspot engine");
         } finally {
             setIsLoading(false);
         }
@@ -38,10 +51,10 @@ export default function PlansPage() {
 
     useEffect(() => {
         const initialTimer = setTimeout(() => {
-            void fetchTemplates();
+            void fetchData();
         }, 0);
         return () => clearTimeout(initialTimer);
-    }, [fetchTemplates]);
+    }, [fetchData]);
 
     return (
         <PageContainer>
@@ -74,10 +87,12 @@ export default function PlansPage() {
                                             price: Number(formData.get('price')),
                                             session_timeout_minutes: Number(formData.get('duration')) * 60,
                                             simultaneous_use: Number(formData.get('devices')),
+                                            radius_profile_id: selectedProfile === 'none' ? null : parseInt(selectedProfile)
                                         })
                                     });
-                                    fetchTemplates();
+                                    fetchData();
                                     form.reset();
+                                    setSelectedProfile("none");
                                     showSuccess("Success", "Plan created successfully");
                                 } catch {
                                     showError("Creation Failed", "Could not create plan");
@@ -109,6 +124,21 @@ export default function PlansPage() {
                                 <Label className="text-xs">Description</Label>
                                 <Input name="description" placeholder="Optional" className="h-8" />
                             </div>
+                            <div className="space-y-1">
+                                <Label className="text-xs">RADIUS Profile (QoS)</Label>
+                                <Select value={selectedProfile} onValueChange={setSelectedProfile}>
+                                    <SelectTrigger className="h-8 text-xs">
+                                        <SelectValue placeholder="No Profile" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="none">No Profile (Standard)</SelectItem>
+                                        {profiles.map(p => (
+                                            <SelectItem key={p.id} value={p.id.toString()}>{p.name}</SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            {/* @ts-ignore */}
                             <Button size="sm" type="submit" className="w-full">Create Plan</Button>
                         </form>
 
@@ -145,12 +175,19 @@ export default function PlansPage() {
                                 <span>Duration</span>
                                 <span className="text-foreground font-medium">{plan.session_timeout_minutes} Mins</span>
                             </div>
-                            <div className="flex justify-between pt-1">
+                            <div className="flex justify-between border-b border-border/50 py-2">
                                 <span>Devices</span>
                                 <span className="text-foreground font-medium">{plan.simultaneous_use} Device(s)</span>
                             </div>
+                            <div className="flex justify-between pt-2">
+                                <span className="flex items-center gap-1.5"><Shield className="w-3.5 h-3.5 text-primary" /> Profile</span>
+                                <span className="text-foreground font-medium text-xs">
+                                    {plan.radius_profile?.name || <span className="text-muted-foreground italic">None</span>}
+                                </span>
+                            </div>
                         </div>
 
+                        {/* @ts-ignore */}
                         <Button className="w-full" variant="outline">Edit Plan</Button>
                     </Card>
                 ))}

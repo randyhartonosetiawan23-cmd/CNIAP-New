@@ -243,6 +243,12 @@ export const NAVIGATION_CONFIG: NavSection[] = [
                 allowedRoles: ["admin", "finance", "operator"],
             },
             {
+                name: "Hotspot Sessions",
+                icon: Activity,
+                path: "/hotspot/sessions",
+                allowedRoles: ["admin", "engineer", "operator"],
+            },
+            {
                 name: "Academic Mgmt",
                 icon: GraduationCap,
                 path: "/academic",

@@ -9,6 +9,7 @@ import qrcode
 from jinja2 import BaseLoader, Environment
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 from sqlmodel import delete
 from structlog import get_logger
 
@@ -18,7 +19,8 @@ from app.domains.hotspot.models.hotspot_models import (
     VoucherTemplate,
     utcnow,
 )
-from app.domains.radius.models import RadCheck, RadReply
+from app.domains.radius.models import RadCheck, RadReply, RadUserGroup, RadAcct
+from app.domains.radius.services.radius_coa_service import radius_coa_service
 
 logger = get_logger("service.voucher")
 
@@ -138,7 +140,12 @@ class VoucherService:
                 logger.info("voucher.generate.idempotency_hit", batch_id=batch_id)
                 return batch_id
 
-        template = await session.get(VoucherTemplate, template_id)
+        # 1. Fetch template with its linked profile for QoS inheritance
+        stmt_template = select(VoucherTemplate).where(VoucherTemplate.id == template_id).options(
+            selectinload(VoucherTemplate.radius_profile)
+        )
+        template = (await session.execute(stmt_template)).scalar_one_or_none()
+        
         if not template:
             msg = f"Template {template_id} not found"
             raise ValueError(msg)
@@ -179,6 +186,12 @@ class VoucherService:
         # 3. Create RADIUS Records (Bulk)
         radchecks = []
         radreplies = []
+        radusergroups = []
+
+        # Optimization: Pre-fetch profile name if linked
+        profile_name = None
+        if template.radius_profile:
+            profile_name = template.radius_profile.name
 
         for code in codes:
             # Cleartext-Password
@@ -252,8 +265,21 @@ class VoucherService:
                     ),
                 )
 
+            # 4. Assign Profile (RadUserGroup)
+            if profile_name:
+                radusergroups.append(
+                    RadUserGroup(
+                        username=code,
+                        groupname=profile_name,
+                        priority=1,
+                        created_by=created_by,
+                        comment=f"Auto-assigned via Voucher Template #{template.id}",
+                    )
+                )
+
         session.add_all(radchecks)
         session.add_all(radreplies)
+        session.add_all(radusergroups)
 
         await session.commit()
         logger.info("voucher.generate.success", batch_id=batch_id, count=count)
@@ -430,6 +456,49 @@ class VoucherService:
         await session.commit()
         await session.refresh(voucher)
         return voucher
+
+    async def force_disconnect_batch(
+        self,
+        session: AsyncSession,
+        batch_id: str,
+    ) -> dict[str, Any]:
+        """
+        Forcefully disconnect all active sessions from a specific batch.
+        """
+        logger.info("voucher.force_disconnect_batch.start", batch_id=batch_id)
+
+        # 1. Find all active accounting sessions for users in this batch
+        stmt = (
+            select(RadAcct)
+            .where(RadAcct.acctstoptime.is_(None))
+            .join(HotspotVoucher, RadAcct.username == HotspotVoucher.code)
+            .where(HotspotVoucher.batch_id == batch_id)
+        )
+        
+        # 2. Get unique usernames in this batch
+        stmt_users = select(HotspotVoucher.code).where(HotspotVoucher.batch_id == batch_id)
+        usernames = (await session.execute(stmt_users)).scalars().all()
+        
+        count = 0
+        errors = 0
+        
+        for username in usernames:
+            try:
+                # Disconnect all sessions for this user
+                disconnected = await radius_coa_service.disconnect_user(session, username)
+                count += disconnected
+            except Exception:
+                logger.exception("voucher.force_disconnect.error", username=username)
+                errors += 1
+        
+        logger.info("voucher.force_disconnect_batch.complete", 
+                    batch_id=batch_id, disconnected=count, errors=errors)
+        
+        return {
+            "batch_id": batch_id,
+            "disconnected_count": count,
+            "error_count": errors
+        }
 
     async def get_batch_pdf(self, session: AsyncSession, batch_id: str) -> bytes:
         """

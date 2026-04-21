@@ -763,6 +763,24 @@ async def download_voucher_pdf(
     )
 
 
+@router.post(
+    "/vouchers/batch/{batch_id}/disconnect",
+    summary="Force Disconnect Batch",
+    dependencies=[Depends(FeatureGuard("voucher"))],
+)
+async def disconnect_batch(
+    session: SessionDep,
+    current_user: CurrentUserDep,
+    batch_id: str,
+) -> StandardJSONResponse:
+    """Force disconnect all active sessions in a batch."""
+    if current_user.admin_role not in (AdminRole.SUPER_ADMIN, AdminRole.NET_OPS):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Admin required")
+
+    result = await voucher_service.force_disconnect_batch(session, batch_id)
+    return StandardJSONResponse(content=result)
+
+
 # =============================================================================
 # EVENT WI-FI MANAGEMENT
 # =============================================================================
