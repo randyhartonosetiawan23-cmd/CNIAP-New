@@ -2,7 +2,7 @@
 
 > **Campus Network Intelligence & Automation Platform**
 > Dokumen ini adalah single source of truth untuk semua fase implementasi, dari infrastruktur dasar hingga production-ready deployment.
-> Terakhir diperbarui: 9 Maret 2026 (Sprint 8 — Zabbix Zero-Warning Polish & Frontend UI Unit Test Hardening)
+> Terakhir diperbarui: 21 April 2026 (Sprint 12 — v2.3.1 Enterprise Gold Sync & Rust AI Integration)
 
 ---
 
@@ -68,7 +68,7 @@
 | 0.2.3 | Internal API key auth antar engine | ✅ Selesai | INTERNAL_API_KEY |
 | 0.2.4 | Redis DB isolation (DB0/DB1/DB2) | ✅ Selesai | Sprint 10 |
 | 0.2.5 | Traefik reverse proxy ke Frontend/Backend | ⬜ Belum | Konfigurasi label Traefik |
-| 0.2.6 | TLS internal antar service (mTLS) | ⬜ Belum | Sertifikat sudah digenerate di `certs/` |
+| 0.2.6 | TLS internal antar service (mTLS) | ✅ Selesai | Sprint 12 — Verified RabbitMQ/mTLS stabilization (dev relaxed) |
 
 ### 0.3 Data Layer
 | # | Task | Status | Catatan |

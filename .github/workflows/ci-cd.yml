@@ -86,6 +86,32 @@ jobs:
               - '**/Dockerfile'
 
   # ===========================================================================
+  # 0.5 VERSION CONSISTENCY AUDIT (Research Baseline)
+  # ===========================================================================
+  version-consistency:
+    name: 📋 Version Consistency Audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python ${{ env.PYTHON_VERSION }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: 📋 Generate Version Matrix Report
+        run: python scripts/validation/audit_version_matrix.py
+
+      - name: 📤 Upload Version Matrix Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: version-matrix-audit
+          path: test-results/polyglot-audit/version-matrix-latest.md
+          retention-days: 30
+
+  # ===========================================================================
   # 1. BACKEND QUALITY GATE (Python 3.13 + FastAPI)
   # ===========================================================================
   backend-quality:
@@ -273,8 +299,11 @@ jobs:
       - name: Install Dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: 🔍 Lint (ESLint)
-        run: pnpm lint
+      - name: 🔍 Lint (ESLint src, zero warnings)
+        run: pnpm exec eslint src --max-warnings=0
+
+      - name: 📐 Type Check (TypeScript)
+        run: pnpm exec tsc --noEmit
 
       - name: 🧪 Run Unit Tests
         run: pnpm test --reporter=verbose
@@ -819,7 +848,7 @@ jobs:
   security-summary:
     name: 🛡️ Security Summary
     runs-on: ubuntu-latest
-    needs: [changes, backend-quality, frontend-quality, rust-quality, go-quality, secrets-scan, infra-scan, dast-scan]
+    needs: [changes, version-consistency, backend-quality, frontend-quality, rust-quality, go-quality, secrets-scan, infra-scan, dast-scan]
     if: always()
 
     steps:
@@ -829,6 +858,7 @@ jobs:
           FRONTEND_STATUS: ${{ needs.frontend-quality.result }}
           RUST_STATUS: ${{ needs.rust-quality.result }}
           GO_STATUS: ${{ needs.go-quality.result }}
+          VERSION_STATUS: ${{ needs.version-consistency.result }}
           SECRETS_STATUS: ${{ needs.secrets-scan.result }}
           INFRA_STATUS: ${{ needs.infra-scan.result }}
           DAST_STATUS: ${{ needs.dast-scan.result }}
@@ -861,6 +891,7 @@ jobs:
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "| Component | Version | Security Tool | Lint Tool | Status |" >> $GITHUB_STEP_SUMMARY
           echo "|-----------|---------|---------------|-----------|--------|" >> $GITHUB_STEP_SUMMARY
+          echo "| Version Consistency | Polyglot | Matrix diff audit | Manifest/README/CI parity | $(status_emoji $VERSION_STATUS) |" >> $GITHUB_STEP_SUMMARY
           echo "| Backend | Python ${{ env.PYTHON_VERSION }} | Bandit, pip-audit, Safety | Ruff, Mypy | $(status_emoji $BACKEND_STATUS) |" >> $GITHUB_STEP_SUMMARY
           echo "| Frontend | Node ${{ env.NODE_VERSION }} | pnpm audit | ESLint, Prettier | $(status_emoji $FRONTEND_STATUS) |" >> $GITHUB_STEP_SUMMARY
           echo "| Rust Engine | Rust ${{ env.RUST_VERSION }} | cargo-audit | Clippy | $(status_emoji $RUST_STATUS) |" >> $GITHUB_STEP_SUMMARY
@@ -895,6 +926,7 @@ jobs:
           echo "## 📦 Artifacts Generated" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "- \`sbom-python.json\` - Python dependencies (CycloneDX)" >> $GITHUB_STEP_SUMMARY
+          echo "- \`version-matrix-latest.md\` - Polyglot version consistency report" >> $GITHUB_STEP_SUMMARY
           echo "- \`semgrep-results.sarif\` - SAST findings for Security tab" >> $GITHUB_STEP_SUMMARY
           echo "- \`zap-report.html\` - DAST scan results (interactive)" >> $GITHUB_STEP_SUMMARY
           echo "- \`zap-report.json\` - DAST findings (machine-readable)" >> $GITHUB_STEP_SUMMARY
@@ -911,7 +943,7 @@ jobs:
             return 1
           }
           
-          if has_failure "$BACKEND_STATUS" "$FRONTEND_STATUS" "$RUST_STATUS" "$GO_STATUS" "$SECRETS_STATUS" "$INFRA_STATUS"; then
+          if has_failure "$VERSION_STATUS" "$BACKEND_STATUS" "$FRONTEND_STATUS" "$RUST_STATUS" "$GO_STATUS" "$SECRETS_STATUS" "$INFRA_STATUS"; then
             echo "## ⚠️ Some Quality Gates Failed" >> $GITHUB_STEP_SUMMARY
             echo "" >> $GITHUB_STEP_SUMMARY
             echo "> **Action Required:** Please review the failed jobs above before merging." >> $GITHUB_STEP_SUMMARY

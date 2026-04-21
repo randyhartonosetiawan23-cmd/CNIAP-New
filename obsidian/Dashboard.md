@@ -3,10 +3,10 @@
 Welcome to the structured knowledge base for the **Campus Network Intelligence & Access Platform (CNIAP)**.
 
 > [!IMPORTANT]
-> **Status:** Production Ready (February 2026)  
-> **Version:** v2.3.0 (Enterprise Gold)  
-> **Last Updated:** 2026-02-26  
-> **Audit Pass Rate:** 100% (2307/2307 tests)
+> **Status:** Production Ready (April 2026)  
+> **Version:** v2.3.1 (Enterprise Gold)  
+> **Last Updated:** 2026-04-21  
+> **Audit Pass Rate:** 100% (2379/2379 tests)
 
 ---
 

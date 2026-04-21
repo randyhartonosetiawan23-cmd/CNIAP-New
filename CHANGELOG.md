@@ -8,9 +8,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ---
 
 ## [Unreleased] - YYYY-MM-DD
+- (Items not yet released)
+
+---
+
+## [2.3.1] - 2026-04-21
 
 ### Added
-- (Items not yet released)
+- **AI/ML Layer**: Integration of Rust Engine Holt-Winters prediction signals into the global AI Orchestrator.
+- **NOC Dashboard**: Real-time contextual insights surfaced from Holt-Winters data-plane sensors.
+- **Audit Engine**: New formal audit reporting for 2026-Ready compliance.
+
+### Changed
+- **Frontend Stack**: Upgraded to Next.js 16 and React 19 (Strict Mode).
+- **Architecture**: Synchronized versioning across Backend, Rust Engine, and Frontend (v2.3.1).
+- **CI/CD**: Optimized pnpm dependency tree and resolved ESLint 9 compatibility regressions.
+
+### Fixed
+- **API Consistency**: Fixed endpoint mismatch where AIInsightsPanel was using legacy analytics insights.
 
 ---
 

@@ -13,7 +13,7 @@ services:
   # 1. BACKEND API (FastAPI)
   # ============================================================================
   backend:
-    image: ${DOCKERHUB_USERNAME:-cniap}/cniap-core-backend:staging
+    image: ${DOCKERHUB_USERNAME:-cniap}/cniap-core-backend@${STAGING_BACKEND_IMAGE_DIGEST:?Set STAGING_BACKEND_IMAGE_DIGEST to immutable sha256 digest}
     container_name: cniap-staging-backend
     restart: unless-stopped
     env_file:
@@ -41,7 +41,7 @@ services:
   # 2. FRONTEND (Next.js)
   # ============================================================================
   frontend:
-    image: ${DOCKERHUB_USERNAME:-cniap}/cniap-ui-frontend:staging
+    image: ${DOCKERHUB_USERNAME:-cniap}/cniap-ui-frontend@${STAGING_FRONTEND_IMAGE_DIGEST:?Set STAGING_FRONTEND_IMAGE_DIGEST to immutable sha256 digest}
     container_name: cniap-staging-frontend
     restart: unless-stopped
     environment:
@@ -58,7 +58,7 @@ services:
   # 3. RUST ENGINE (Analytics)
   # ============================================================================
   rust-engine:
-    image: ${DOCKERHUB_USERNAME:-cniap}/cniap-engine-rust:staging
+    image: ${DOCKERHUB_USERNAME:-cniap}/cniap-engine-rust@${STAGING_RUST_IMAGE_DIGEST:?Set STAGING_RUST_IMAGE_DIGEST to immutable sha256 digest}
     container_name: cniap-staging-rust
     restart: unless-stopped
     env_file:
@@ -75,7 +75,7 @@ services:
   # 4. GO ENGINE (Automation)
   # ============================================================================
   go-engine:
-    image: ${DOCKERHUB_USERNAME:-cniap}/cniap-engine-go:staging
+    image: ${DOCKERHUB_USERNAME:-cniap}/cniap-engine-go@${STAGING_GO_IMAGE_DIGEST:?Set STAGING_GO_IMAGE_DIGEST to immutable sha256 digest}
     container_name: cniap-staging-go
     restart: unless-stopped
     env_file:

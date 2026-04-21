@@ -7,6 +7,7 @@
 
 .PHONY: backup restore health-check health audit
 .PHONY: migrate migrate-new migrate-history shell-backend shell-frontend setup rebuild clean-slate
+.PHONY: audit-polyglot audit-polyglot-full audit-version-matrix
 
 # Default target
 .DEFAULT_GOAL := help
@@ -57,7 +58,7 @@ help: ## Show this help message
 	@grep -E '^lint-.*:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  $(YELLOW)%-20s$(NC) %s\n", $$1, $$2}'
 	@echo ""
 	@echo "$(GREEN)💾 BACKUP & MONITORING:$(NC)"
-	@grep -E '^(backup|restore|health-check|health|audit):.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  $(YELLOW)%-20s$(NC) %s\n", $$1, $$2}'
+	@grep -E '^(backup|restore|health-check|health|audit|audit-.*):.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  $(YELLOW)%-20s$(NC) %s\n", $$1, $$2}'
 	@echo ""
 	@echo "$(GREEN)🗄️  DATABASE MIGRATIONS:$(NC)"
 	@grep -E '^migrate-?.*:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  $(YELLOW)%-20s$(NC) %s\n", $$1, $$2}'
@@ -328,6 +329,21 @@ audit: ## Deep log audit across all containers
 			echo "$(GREEN)Clean$(NC)"; \
 		fi; \
 	done
+
+# ==============================================================================
+# POLYGLOT AUDIT
+# ==============================================================================
+audit-polyglot: ## Run strict polyglot audit (lint/type parity)
+	@echo "$(BLUE)🔎 Running strict polyglot audit...$(NC)"
+	bash scripts/validation/audit_polyglot_strict.sh
+
+audit-polyglot-full: ## Run strict polyglot audit including tests
+	@echo "$(BLUE)🔎 Running strict polyglot audit with tests...$(NC)"
+	bash scripts/validation/audit_polyglot_strict.sh --with-tests
+
+audit-version-matrix: ## Generate version compatibility matrix report
+	@echo "$(BLUE)📋 Generating version compatibility matrix...$(NC)"
+	python3 scripts/validation/audit_version_matrix.py
 
 # ==============================================================================
 # SHELL ACCESS
