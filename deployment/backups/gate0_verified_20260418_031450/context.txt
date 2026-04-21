@@ -1,0 +1,14 @@
+timestamp=20260418_031450
+host=1ct-shmonitoring
+git_branch=staging
+git_head=17c3dcdb396a3fb3e9c081b436a24f6e6c54df1a
+db_container=b68626f3d638_cniap-v2-db-timescale
+rabbit_container=cniap-v2-broker-rabbitmq
+redis_container=cniap-v2-cache-redis
+zabbix_db_container=cniap-v2-monitoring-db
+db_cniap_backup=ok
+db_cniap_integrity=ok
+zabbix_backup=ok
+zabbix_integrity=ok
+rabbitmq_definitions_backup=ok
+redis_backup=ok

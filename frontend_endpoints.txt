@@ -1,0 +1,7 @@
+analytics/* endpoints (FastAPI)
+automation/* endpoints
+* endpoints (direct for real-time data)
+payment/*
+predictions
+topology/* endpoints (device discovery)
+traffic/* endpoints (FastAPI)

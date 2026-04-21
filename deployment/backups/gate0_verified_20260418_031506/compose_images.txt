@@ -1,0 +1,14 @@
+CONTAINER                            REPOSITORY                      TAG                       PLATFORM            IMAGE ID            SIZE                CREATED
+b68626f3d638_cniap-v2-db-timescale   timescale/timescaledb           2.26.3-pg18               linux/amd64         52c2817087cb        220MB               3 days ago
+cniap-v2-auth-radius                 cniap-v2-radius                 latest                    linux/amd64         409fd4282779        104MB               3 months ago
+cniap-v2-broker-rabbitmq             rabbitmq                        4.2.5-management-alpine   linux/amd64         4e91bf239d25        88MB                2 days ago
+cniap-v2-cache-redis                 redis                           8.6.2-alpine              linux/amd64         c5e375abb885        34.5MB              2 days ago
+cniap-v2-core-backend-v2             cniap-v2-backend                latest                    linux/amd64         71157e52671a        832MB               33 minutes ago
+cniap-v2-core-scheduler              cniap-v2-taskiq_scheduler       latest                    linux/amd64         3ddc5466ef0c        832MB               33 minutes ago
+cniap-v2-core-worker                 cniap-v2-taskiq_worker          latest                    linux/amd64         0359f84c7cf4        832MB               33 minutes ago
+cniap-v2-engine-go                   cniap-v2-go_engine              latest                    linux/amd64         d680cae0f58c        10MB                5 weeks ago
+cniap-v2-engine-rust                 cniap-v2-rust_engine            latest                    linux/amd64         3a3b814ab550        39.4MB              15 hours ago
+cniap-v2-monitoring-db               postgres                        18.3-alpine               linux/amd64         52098013b4b6        114MB               2 days ago
+cniap-v2-monitoring-server           zabbix/zabbix-server-pgsql      alpine-7.4.9              linux/amd64         92d280d694a2        28.1MB              8 days ago
+cniap-v2-monitoring-web              zabbix/zabbix-web-nginx-pgsql   alpine-7.4.9              linux/amd64         4171f82155ce        67.9MB              8 days ago
+cniap-v2-ui-frontend                 cniap-v2-frontend               latest                    linux/amd64         3719d269814d        281MB               6 weeks ago

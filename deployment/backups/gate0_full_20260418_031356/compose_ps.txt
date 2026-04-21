@@ -1,0 +1,14 @@
+NAME                                 IMAGE                                        COMMAND                  SERVICE            CREATED         STATUS                   PORTS
+b68626f3d638_cniap-v2-db-timescale   timescale/timescaledb:2.26.3-pg18            "docker-entrypoint.s…"   db                 2 hours ago     Up 2 hours (healthy)     127.0.0.1:5432->5432/tcp
+cniap-v2-auth-radius                 cniap-v2-radius                              "/usr/bin/tini -- fr…"   radius             5 weeks ago     Up 2 weeks (healthy)     127.0.0.1:1812-1813->1812-1813/udp, 3799/udp
+cniap-v2-broker-rabbitmq             rabbitmq:4.2.5-management-alpine             "docker-entrypoint.s…"   rabbitmq           12 hours ago    Up 12 hours (healthy)    4369/tcp, 5671/tcp, 127.0.0.1:5672->5672/tcp, 15671/tcp, 15691-15692/tcp, 25672/tcp, 127.0.0.1:15672->15672/tcp
+cniap-v2-cache-redis                 redis:8.6.2-alpine                           "docker-entrypoint.s…"   redis              12 hours ago    Up 12 hours (healthy)    127.0.0.1:6379->6379/tcp
+cniap-v2-core-backend-v2             cniap-v2-backend                             "/usr/bin/tini -- ./…"   backend            7 minutes ago   Up 6 minutes (healthy)   127.0.0.1:8000->8000/tcp
+cniap-v2-core-scheduler              cniap-v2-taskiq_scheduler                    "/usr/bin/tini -- ta…"   taskiq_scheduler   6 minutes ago   Up 5 minutes (healthy)   8000/tcp
+cniap-v2-core-worker                 cniap-v2-taskiq_worker                       "/usr/bin/tini -- ta…"   taskiq_worker      6 minutes ago   Up 5 minutes (healthy)   8000/tcp
+cniap-v2-engine-go                   cniap-v2-go_engine                           "/app/entrypoint.sh …"   go_engine          5 weeks ago     Up 26 hours (healthy)    8091/tcp
+cniap-v2-engine-rust                 cniap-v2-rust_engine                         "/app/entrypoint.sh …"   rust_engine        15 hours ago    Up 15 hours (healthy)    127.0.0.1:5514->5514/udp, 8090/tcp
+cniap-v2-monitoring-db               postgres:18.3-alpine                         "docker-entrypoint.s…"   zabbix-db          12 hours ago    Up 12 hours (healthy)    5432/tcp
+cniap-v2-monitoring-server           zabbix/zabbix-server-pgsql:alpine-7.4.9      "/usr/bin/docker-ent…"   zabbix-server      12 hours ago    Up 12 hours (healthy)    127.0.0.1:10051->10051/tcp
+cniap-v2-monitoring-web              zabbix/zabbix-web-nginx-pgsql:alpine-7.4.9   "docker-entrypoint.sh"   zabbix-web         12 hours ago    Up 12 hours (healthy)    8443/tcp, 127.0.0.1:8081->8080/tcp
+cniap-v2-ui-frontend                 cniap-v2-frontend                            "docker-entrypoint.s…"   frontend           5 weeks ago     Up 2 weeks (healthy)     127.0.0.1:3000->3000/tcp
