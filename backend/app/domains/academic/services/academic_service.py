@@ -40,7 +40,7 @@ class AcademicService:
         return result.scalars().first() is not None
 
     async def list_years(
-        self, *, skip: int = 0, limit: int = 100
+        self, *, skip: int = 0, limit: int = 100,
     ) -> list[AcademicYear]:
         """List academic years with pagination."""
         stmt = select(AcademicYear).offset(skip).limit(limit)
@@ -66,7 +66,7 @@ class AcademicService:
         return holiday
 
     async def list_holidays(
-        self, *, skip: int = 0, limit: int = 100
+        self, *, skip: int = 0, limit: int = 100,
     ) -> list[AcademicHoliday]:
         """List holidays with pagination."""
         stmt = select(AcademicHoliday).offset(skip).limit(limit)
@@ -78,7 +78,7 @@ class AcademicService:
         return await self.db.get(AcademicHoliday, holiday_id)
 
     async def update_holiday(
-        self, holiday_id: UUID, data: AcademicHolidayUpdate
+        self, holiday_id: UUID, data: AcademicHolidayUpdate,
     ) -> AcademicHoliday:
         """Update an existing holiday. Raises ValueError if not found."""
         holiday = await self.db.get(AcademicHoliday, holiday_id)
@@ -132,7 +132,7 @@ class AcademicService:
         return rule
 
     async def list_graduate_rules(
-        self, *, skip: int = 0, limit: int = 100
+        self, *, skip: int = 0, limit: int = 100,
     ) -> list[GraduateRule]:
         """List graduate rules with pagination."""
         stmt = select(GraduateRule).offset(skip).limit(limit)

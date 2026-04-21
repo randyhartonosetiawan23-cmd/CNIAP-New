@@ -3,18 +3,15 @@
 # ==============================================================================
 
 import pytest
-import pytest_asyncio
-from pydantic import ValidationError
-from sqlalchemy.exc import IntegrityError
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlmodel import select
-
 from app.domains.radius.models.radius_models import (
     Nas,
     NasType,
     RadCheck,
     RadReply,
 )
+from pydantic import ValidationError
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
 
 
 class TestRadiusCoreModels:

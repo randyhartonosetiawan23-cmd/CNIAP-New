@@ -12,7 +12,6 @@ leaving the database uninitialized.
             to remain empty and blocked all login attempts.
 """
 
-import pytest
 
 
 # ==============================================================================
@@ -53,7 +52,7 @@ def test_password_model_import() -> None:
 
 def test_hotspot_model_imports() -> None:
     """All hotspot models must configure without forward reference errors."""
-    from app.domains.hotspot.models.hotspot_models import (  # noqa: F401
+    from app.domains.hotspot.models.hotspot_models import (
         AccessDevice,
         EventGuest,
         HotspotVoucher,
@@ -99,7 +98,7 @@ def test_audit_model_import() -> None:
 
 def test_monitoring_model_import() -> None:
     """Monitoring model must import without errors."""
-    from app.domains.observability.models.monitoring_model import (  # noqa: F401
+    from app.domains.observability.models.monitoring_model import (
         MonitoringAlert,
     )
 
@@ -113,9 +112,13 @@ def test_monitoring_model_import() -> None:
 
 def test_topology_model_imports() -> None:
     """Topology models must import without errors."""
-    from app.domains.topology.models.location_model import UserCurrentLocation  # noqa: F401
+    from app.domains.topology.models.credential_model import (
+        DeviceCredential,  # noqa: F401
+    )
     from app.domains.topology.models.group_model import DeviceGroup  # noqa: F401
-    from app.domains.topology.models.credential_model import DeviceCredential  # noqa: F401
+    from app.domains.topology.models.location_model import (
+        UserCurrentLocation,  # noqa: F401
+    )
 
 
 # ==============================================================================
@@ -125,7 +128,7 @@ def test_topology_model_imports() -> None:
 
 def test_radius_model_import() -> None:
     """RADIUS models must import without errors."""
-    from app.domains.radius.models.radius_models import RadCheck  # noqa: F401
+    from app.domains.radius.models.radius_models import RadCheck
 
     assert RadCheck.__tablename__ == "radcheck"
 
@@ -137,7 +140,7 @@ def test_radius_model_import() -> None:
 
 def test_ipam_model_import() -> None:
     """IPAM models must import without errors."""
-    from app.domains.ipam.models.ipam_models import Vlan  # noqa: F401
+    from app.domains.ipam.models.ipam_models import Vlan
 
     assert Vlan.__tablename__ == "ipam_vlans"
 
@@ -155,23 +158,22 @@ def test_all_models_coexist_in_mapper_registry() -> None:
     the SQLAlchemy mapper registry is fully populated.
     """
     # Identity
-    from app.domains.identity.models.user_model import AdminUser  # noqa: F401
-    from app.domains.identity.models.role_model import Role  # noqa: F401
-    from app.domains.identity.models.session_model import AdminSession  # noqa: F401
-
-    # Hotspot
-    from app.domains.hotspot.models.hotspot_models import (  # noqa: F401
-        UserOAuthIdentity,
-        HotspotVoucher,
-        WifiEvent,
-        EventGuest,
-    )
-
     # Analytics
     from app.domains.analytics.models.analytics_meta_model import (  # noqa: F401
         AnalyticsModelRegistry,
         AnalyticsUserAnomaly,
     )
+
+    # Hotspot
+    from app.domains.hotspot.models.hotspot_models import (  # noqa: F401
+        EventGuest,
+        HotspotVoucher,
+        UserOAuthIdentity,
+        WifiEvent,
+    )
+    from app.domains.identity.models.role_model import Role  # noqa: F401
+    from app.domains.identity.models.session_model import AdminSession  # noqa: F401
+    from app.domains.identity.models.user_model import AdminUser  # noqa: F401
 
     # All imports succeeded — mapper registry is consistent
     assert True

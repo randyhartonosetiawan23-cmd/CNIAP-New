@@ -8,11 +8,9 @@ import uuid
 from datetime import datetime
 
 import pytest
+from app.domains.security.models.consent_model import ConsentTracking
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
-
-from app.domains.security.models.consent_model import ConsentTracking
-
 
 # ==============================================================================
 # Instantiation Tests
@@ -108,7 +106,7 @@ class TestConsentTrackingCRUD:
         await db_session.commit()
 
         stmt = select(ConsentTracking).where(
-            ConsentTracking.consent_type == "privacy_policy"
+            ConsentTracking.consent_type == "privacy_policy",
         )
         result = await db_session.execute(stmt)
         found = result.scalars().all()

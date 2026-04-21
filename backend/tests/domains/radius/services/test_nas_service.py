@@ -87,7 +87,7 @@ class TestNasService:
 
         update_data = NasUpdate(secret="NewSecret123A1")
         updated = await nas_service.update(db_session, db_obj=nas, obj_in=update_data)
-        # Service update doesn't return schema usually, but model. 
+        # Service update doesn't return schema usually, but model.
         # Actually checking if it works.
         assert updated is not None
 
@@ -102,8 +102,8 @@ class TestNasService:
         from app.domains.observability.services.zabbix_service import zabbix_service
 
         with patch.object(
-            zabbix_service, "delete_host_if_exists", new_callable=AsyncMock
-        ) as m_del:
+            zabbix_service, "delete_host_if_exists", new_callable=AsyncMock,
+        ):
             # Soft delete
             deleted = await nas_service.remove(db_session, id=nas.id)
             assert deleted.is_deleted is True
@@ -123,7 +123,7 @@ class TestNasImportService:
         ip1, ip2 = get_random_ip(), get_random_ip()
         csv_data = f"nasname,shortname,type,description,secret\n{ip1},n1,mikrotik,desc,sec123A1\n{ip2},n2,cisco,desc,sec123B1"
         res = await nas_import_service.import_nas_from_csv(
-            db_session, csv_data, created_by="admin"
+            db_session, csv_data, created_by="admin",
         )
         assert res.total_rows == 2
         assert res.created == 2

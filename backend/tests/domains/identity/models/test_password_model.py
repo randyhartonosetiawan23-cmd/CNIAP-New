@@ -7,12 +7,13 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 import pytest_asyncio
+from app.domains.identity.models.password_model import (
+    PasswordHistory,
+    PasswordResetToken,
+)
+from app.domains.identity.models.user_model import AdminRole, AdminUser
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlmodel import select
-
-from app.domains.identity.models.user_model import AdminUser, AdminRole
-from app.domains.identity.models.password_model import PasswordHistory, PasswordResetToken
 
 
 @pytest_asyncio.fixture
@@ -113,7 +114,7 @@ class TestPasswordResetToken:
             user_id=1,
             token="valid",
             expires_at=datetime.now(UTC) + timedelta(minutes=15),
-            used=False
+            used=False,
         )
         assert valid_token.is_valid() is True
 
@@ -122,7 +123,7 @@ class TestPasswordResetToken:
             user_id=1,
             token="used",
             expires_at=datetime.now(UTC) + timedelta(minutes=15),
-            used=True
+            used=True,
         )
         assert used_token.is_valid() is False
 
@@ -131,6 +132,6 @@ class TestPasswordResetToken:
             user_id=1,
             token="expired",
             expires_at=datetime.now(UTC) - timedelta(minutes=5),
-            used=False
+            used=False,
         )
         assert expired_token.is_valid() is False

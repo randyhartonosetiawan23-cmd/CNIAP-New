@@ -12,6 +12,16 @@ interface HourlyBandwidthChartProps {
     chromeless?: boolean;
 }
 
+function HourlyBandwidthHeader({ hours }: { hours: number }) {
+    return (
+        <div className="flex items-center gap-2 mb-4">
+            <Activity className="w-5 h-5 text-blue-400" />
+            <h3 className="text-lg font-bold text-white">Hourly Bandwidth</h3>
+            <span className="ml-auto text-xs text-gray-500">Last {hours}h</span>
+        </div>
+    );
+}
+
 export function HourlyBandwidthChart({ hours = 24, chromeless }: HourlyBandwidthChartProps) {
     const chartRef = useRef<HTMLDivElement>(null);
     const chartInstanceRef = useRef<echarts.ECharts | null>(null);
@@ -220,14 +230,6 @@ export function HourlyBandwidthChart({ hours = 24, chromeless }: HourlyBandwidth
         };
     }, [hours]);
 
-    const Header = () => (
-        <div className="flex items-center gap-2 mb-4">
-            <Activity className="w-5 h-5 text-blue-400" />
-            <h3 className="text-lg font-bold text-white">Hourly Bandwidth</h3>
-            <span className="ml-auto text-xs text-gray-500">Last {hours}h</span>
-        </div>
-    );
-
     if (loading) {
         if (chromeless) {
             return (
@@ -245,7 +247,7 @@ export function HourlyBandwidthChart({ hours = 24, chromeless }: HourlyBandwidth
         }
         return (
             <Card className="p-6">
-                <Header />
+                <HourlyBandwidthHeader hours={hours} />
                 <div className="h-75 flex items-center justify-center">
                     <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-400" />
                 </div>
@@ -265,7 +267,7 @@ export function HourlyBandwidthChart({ hours = 24, chromeless }: HourlyBandwidth
         }
         return (
             <Card className="p-6">
-                <Header />
+                <HourlyBandwidthHeader hours={hours} />
                 <div className="h-75 flex items-center justify-center text-gray-400">
                     {error}
                 </div>
@@ -286,7 +288,7 @@ export function HourlyBandwidthChart({ hours = 24, chromeless }: HourlyBandwidth
 
     return (
         <Card className="p-6">
-            <Header />
+            <HourlyBandwidthHeader hours={hours} />
             <div ref={chartRef} className="h-75" />
         </Card>
     );

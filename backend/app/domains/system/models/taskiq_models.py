@@ -1,13 +1,14 @@
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import Column, JSON
-from sqlmodel import Field, SQLModel, create_engine, Session, select
+from sqlalchemy import JSON, Column
+from sqlmodel import Field, SQLModel
+
 
 class TaskDeadLetter(SQLModel, table=True):
     """
     [STABILITY] Persistent Dead Letter Queue for TaskIQ.
-    
+
     Stores tasks that have failed all retry attempts.
     """
     __tablename__ = "task_dead_letter"

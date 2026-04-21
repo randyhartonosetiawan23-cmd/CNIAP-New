@@ -115,9 +115,16 @@ export function ExternalSystemsStatus({ className = '' }: ExternalSystemsStatusP
     }, []);
 
     useEffect(() => {
-        fetchStatus();
-        const interval = setInterval(fetchStatus, 60000);
-        return () => clearInterval(interval);
+        const initialTimer = setTimeout(() => {
+            void fetchStatus();
+        }, 0);
+        const interval = setInterval(() => {
+            void fetchStatus();
+        }, 60000);
+        return () => {
+            clearTimeout(initialTimer);
+            clearInterval(interval);
+        };
     }, [fetchStatus]);
 
     const overallStatus = systems.every(s => s.status === 'online')

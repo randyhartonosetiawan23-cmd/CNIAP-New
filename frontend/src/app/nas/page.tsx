@@ -74,7 +74,12 @@ export default function NasPage() {
         }
     }, [showError]);
 
-    useEffect(() => { fetchNas(); }, [fetchNas]);
+    useEffect(() => {
+        const initialTimer = setTimeout(() => {
+            void fetchNas();
+        }, 0);
+        return () => clearTimeout(initialTimer);
+    }, [fetchNas]);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();

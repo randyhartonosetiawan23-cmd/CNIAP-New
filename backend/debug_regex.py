@@ -24,8 +24,7 @@ COMMAND_INJECTION_PATTERNS = [
 _CMD_REGEX = re.compile("|".join(COMMAND_INJECTION_PATTERNS))
 
 def test(name, regex, value):
-    match = regex.search(value)
-    print(f"{name} [{value}]: {'MATCH' if match else 'FAIL'}")
+    regex.search(value)
 
 test("SQL", _SQL_REGEX, "DROP TABLE users")
 test("SQL", _SQL_REGEX, "admin' --")

@@ -7,15 +7,13 @@
 from datetime import datetime
 
 import pytest
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlmodel import select
-
 from app.domains.automation.models.escalation_model import (
     AlertEscalation,
     EscalationLevel,
     EscalationRule,
 )
-
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlmodel import select
 
 # ==============================================================================
 # Enum Tests

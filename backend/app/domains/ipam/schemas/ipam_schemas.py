@@ -1,7 +1,6 @@
-from datetime import datetime
 import ipaddress
 import re
-from typing import TYPE_CHECKING
+from datetime import datetime
 
 from pydantic import (
     BaseModel,
@@ -11,6 +10,7 @@ from pydantic import (
     model_validator,
 )
 
+from app.core.validators import is_valid_cidr, normalize_mac, validate_ip
 from app.domains.ipam.models.ipam_models import (
     IPAddressStatus,
     SecurityZone,

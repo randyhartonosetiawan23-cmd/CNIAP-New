@@ -233,9 +233,19 @@ test-frontend: ## Run frontend tests with coverage
 
 test-engines: ## Run engine tests
 	@echo "$(BLUE)🧪 Running Go engine tests...$(NC)"
-	docker exec cniap-v2-engine-go go test -v ./... -cover
+	@if docker exec $(GO_ENGINE_CONTAINER) sh -lc 'command -v go >/dev/null 2>&1'; then \
+		docker exec $(GO_ENGINE_CONTAINER) go test -v ./... -cover; \
+	else \
+		echo "$(YELLOW)⚠️  Go toolchain not found in container, using host toolchain.$(NC)"; \
+		cd go_engine && go test -v ./... -cover; \
+	fi
 	@echo "$(BLUE)🧪 Running Rust engine tests...$(NC)"
-	docker exec cniap-v2-engine-rust cargo test --release
+	@if docker exec $(RUST_ENGINE_CONTAINER) sh -lc 'command -v cargo >/dev/null 2>&1'; then \
+		docker exec $(RUST_ENGINE_CONTAINER) cargo test --release; \
+	else \
+		echo "$(YELLOW)⚠️  Cargo not found in container, using host toolchain.$(NC)"; \
+		cd rust_engine && cargo test --release; \
+	fi
 	@echo "$(GREEN)✅ Engine tests complete!$(NC)"
 
 test-all: ## Run all tests sequentially

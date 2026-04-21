@@ -1,7 +1,6 @@
 from datetime import datetime
-from uuid import UUID
-
 from typing import TYPE_CHECKING, Any
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, computed_field, field_validator
 
@@ -13,7 +12,7 @@ from app.domains.identity.models.auth_types_model import (
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
-    
+
 
 
 # ======================================================================

@@ -227,9 +227,16 @@ export default function AnalyticsPage() {
     }, []);
 
     useEffect(() => {
-        fetchAnalyticsData();
-        const interval = setInterval(fetchAnalyticsData, 60000); // Refresh every minute
-        return () => clearInterval(interval);
+        const initialTimer = setTimeout(() => {
+            void fetchAnalyticsData();
+        }, 0);
+        const interval = setInterval(() => {
+            void fetchAnalyticsData();
+        }, 60000); // Refresh every minute
+        return () => {
+            clearTimeout(initialTimer);
+            clearInterval(interval);
+        };
     }, [fetchAnalyticsData]);
 
     const handleWidgetSelect = (widget: WidgetConfig) => {

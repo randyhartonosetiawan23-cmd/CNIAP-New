@@ -1,5 +1,5 @@
+from typing import Annotated
 from uuid import UUID
-from typing import TYPE_CHECKING, Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
 

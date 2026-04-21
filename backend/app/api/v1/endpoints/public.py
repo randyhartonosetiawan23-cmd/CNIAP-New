@@ -1,14 +1,13 @@
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from fastapi import APIRouter
 from sqlalchemy import func, select
 
+from app.api import deps
 from app.core.config import settings
 from app.domains.ai.reasoning_engine import reasoning_engine
 from app.domains.observability.models.monitoring_model import DeviceStatus
 from app.domains.policy.services.geoip_service import geoip_service
-
-from app.api import deps
 
 router = APIRouter()
 

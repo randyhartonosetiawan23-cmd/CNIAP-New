@@ -273,7 +273,7 @@ async def sync_zabbix_metrics_task() -> dict[str, Any]:
             linked_nas: list[Nas] = list(result.scalars().all())
 
             if not linked_nas:
-                logger.warning("observability.sync_zabbix_metrics.no_linked_nas")
+                logger.info("observability.sync_zabbix_metrics.no_linked_nas")
                 return {
                     "status": "skipped",
                     "reason": "No NAS devices linked to Zabbix hosts",

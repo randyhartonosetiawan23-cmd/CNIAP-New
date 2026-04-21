@@ -1,5 +1,4 @@
 import uuid
-
 from typing import TYPE_CHECKING, Any, ClassVar
 
 from pydantic import SecretStr

@@ -44,22 +44,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   // Use lazy initialization to avoid setState in effect
   const [theme, setThemeState] = useState<Theme>(getInitialTheme);
 
-  // Use ref to track if we're on client side
-  const isBrowser = typeof window !== "undefined";
-  const [mounted, setMounted] = useState(isBrowser);
-
-  // If not mounted yet, trigger mount on client
-  useEffect(() => {
-    if (!mounted) {
-      setMounted(true);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
   // Apply theme to DOM (external system sync)
   useEffect(() => {
-    if (!mounted) return;
-
     // Remove all theme classes
     THEMES.forEach((t) => document.documentElement.classList.remove(t.id));
     // Add current theme class
@@ -75,7 +61,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       document.documentElement.classList.add("dark");
     }
     localStorage.setItem("campus-nms-theme", theme);
-  }, [theme, mounted]);
+  }, [theme]);
 
   const setTheme = useCallback((newTheme: Theme) => {
     setThemeState(newTheme);
@@ -96,10 +82,6 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     () => ({ theme, setTheme, cycleTheme, isDark }),
     [theme, setTheme, cycleTheme, isDark]
   );
-
-  if (!mounted) {
-    return <>{children}</>;
-  }
 
   return (
     <ThemeContext.Provider value={value}>

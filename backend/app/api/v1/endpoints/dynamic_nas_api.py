@@ -1,13 +1,12 @@
-from typing import TYPE_CHECKING, Any
-from app.api.deps import SessionDep
+from typing import Any
 
 import structlog
 from fastapi import APIRouter
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
+from app.api.deps import SessionDep
 from app.domains.radius.services.dynamic_nas_service import dynamic_nas_service
-
 
 logger = structlog.get_logger("app.api.dynamic_nas")
 router = APIRouter()

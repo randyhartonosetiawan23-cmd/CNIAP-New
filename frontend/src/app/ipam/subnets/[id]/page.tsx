@@ -62,7 +62,11 @@ export default function SubnetDetailPage() {
     }, [params.id, loadSubnetOnly]);
 
     useEffect(() => {
-        if (params.id) fetchDetails();
+        if (!params.id) return;
+        const initialTimer = setTimeout(() => {
+            void fetchDetails();
+        }, 0);
+        return () => clearTimeout(initialTimer);
     }, [params.id, fetchDetails]);
 
     const allocatedSet = new Set(ips.map(ip => ip.address));

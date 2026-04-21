@@ -1237,7 +1237,7 @@ class ZabbixIntegrationService:
         Registers: API, Database, Redis, RabbitMQ.
         """
         logger.info("zabbix.infra.register_start")
-        
+
         infra_config = [
             {
                 "host": "cniap-backend",
@@ -1331,7 +1331,7 @@ class ZabbixIntegrationService:
 
             except Exception as e:
                 results["errors"] += 1
-                logger.error("zabbix.infra.registration_failed", host=item["host"], error=str(e))
+                logger.exception("zabbix.infra.registration_failed", host=item["host"], error=str(e))
 
         return results
 

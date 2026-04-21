@@ -1,13 +1,14 @@
-from datetime import datetime
 import base64
 import io
 import secrets
 import uuid
-from typing import TYPE_CHECKING, Any
+from datetime import datetime
+from typing import Any
 
 import qrcode
 from jinja2 import BaseLoader, Environment
 from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import delete
 from structlog import get_logger
 
@@ -18,9 +19,6 @@ from app.domains.hotspot.models.hotspot_models import (
     utcnow,
 )
 from app.domains.radius.models import RadCheck, RadReply
-
-
-from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger("service.voucher")
 

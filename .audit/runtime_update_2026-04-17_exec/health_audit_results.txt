@@ -1,0 +1,41 @@
+--- Versions ---
+TimescaleDB DB Server: 18.1
+TimescaleDB Ext Version: 2.24.0
+Zabbix DB Server: 18.3
+Zabbix Server Version Info:
+zabbix_server (Zabbix) 7.4.9
+Revision 75bd32d 8 April 2026, compilation time: Apr  9 2026 05:25:21
+
+Zabbix API Version: {"jsonrpc":"2.0","result":"7.4.9","id":1}
+--- Redis Cert Discovery and Ping ---
+total 32
+drwxr-xr-x    2 1000     redis         4096 Mar 10 13:25 .
+drwxr-xr-x    3 root     root          4096 Apr 17 22:19 ..
+-rwxr-xr-x    1 1000     redis         1419 Jan 25 14:55 ca.crt
+-rwxr-xr-x    1 1000     redis         1273 Jan 25 14:55 client.crt
+-rw-r--r--    1 1000     redis         1704 Jan 25 14:55 client.key
+-rw-------    1 1000     redis         2643 Mar 10 13:25 client.p12
+-rwxr-xr-x    1 1000     redis         1525 Jan 25 14:55 server.crt
+-rw-r--r--    1 1000     redis         1704 Jan 25 14:55 server.key
+/etc/redis/certs/client.key
+/etc/redis/certs/client.crt
+/etc/redis/certs/client.p12
+/etc/redis/certs/ca.crt
+/etc/redis/certs/server.crt
+/etc/redis/certs/server.key
+Attempting Redis Ping...
+Redis TLS Ping: FAIL (NOAUTH Authentication required.)
+Redis Plain/AUTH Ping: AUTH_FAILED
+
+--- RabbitMQ and Backend Health ---
+RabbitMQ Ping: Ping succeeded
+Backend Health (8000): 200
+Go Engine Health (8091): 200
+Rust Engine Health (8090): 200
+
+--- Log Counters (60m) ---
+Worker Critical Errors: 2
+Scheduler Critical Errors: 0
+Monitoring Server Errors: 0
+
+Timescale target image (2.26.3-pg18) is NOT available locally. Blocked by registry access/existence.

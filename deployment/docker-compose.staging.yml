@@ -1,7 +1,5 @@
 # Staging Environment - Docker Compose
 
-version: '3.8'
-
 # ==============================================================================
 # CNIAP Enterprise - Staging Environment
 # ==============================================================================
@@ -15,7 +13,7 @@ services:
   # 1. BACKEND API (FastAPI)
   # ============================================================================
   backend:
-    image: ${DOCKERHUB_USERNAME}/cniap-core-backend:staging
+    image: ${DOCKERHUB_USERNAME:-cniap}/cniap-core-backend:staging
     container_name: cniap-staging-backend
     restart: unless-stopped
     env_file:
@@ -43,7 +41,7 @@ services:
   # 2. FRONTEND (Next.js)
   # ============================================================================
   frontend:
-    image: ${DOCKERHUB_USERNAME}/cniap-ui-frontend:staging
+    image: ${DOCKERHUB_USERNAME:-cniap}/cniap-ui-frontend:staging
     container_name: cniap-staging-frontend
     restart: unless-stopped
     environment:
@@ -60,7 +58,7 @@ services:
   # 3. RUST ENGINE (Analytics)
   # ============================================================================
   rust-engine:
-    image: ${DOCKERHUB_USERNAME}/cniap-engine-rust:staging
+    image: ${DOCKERHUB_USERNAME:-cniap}/cniap-engine-rust:staging
     container_name: cniap-staging-rust
     restart: unless-stopped
     env_file:
@@ -77,7 +75,7 @@ services:
   # 4. GO ENGINE (Automation)
   # ============================================================================
   go-engine:
-    image: ${DOCKERHUB_USERNAME}/cniap-engine-go:staging
+    image: ${DOCKERHUB_USERNAME:-cniap}/cniap-engine-go:staging
     container_name: cniap-staging-go
     restart: unless-stopped
     env_file:
@@ -97,7 +95,7 @@ services:
   # 5. POSTGRESQL (TimescaleDB)
   # ============================================================================
   postgres:
-    image: timescale/timescaledb:2.23.1-pg18
+    image: timescale/timescaledb:2.26.3-pg18
     container_name: cniap-staging-postgres
     restart: unless-stopped
     environment:
@@ -121,7 +119,7 @@ services:
   # 6. REDIS (Cache)
   # ============================================================================
   redis:
-    image: redis:8.4.0-alpine
+    image: redis:8.6.2-alpine
     container_name: cniap-staging-redis
     restart: unless-stopped
     command: redis-server --appendonly yes
@@ -141,7 +139,7 @@ services:
   # 7. RABBITMQ (Message Queue)
   # ============================================================================
   rabbitmq:
-    image: rabbitmq:4.2-management-alpine
+    image: rabbitmq:4.2.5-management-alpine
     container_name: cniap-staging-rabbitmq
     restart: unless-stopped
     environment:
@@ -164,7 +162,7 @@ services:
   # 8. FREERADIUS (AAA)
   # ============================================================================
   radius:
-    image: freeradius/freeradius-server:3.2.7-alpine
+    image: freeradius/freeradius-server:3.2.8-alpine
     container_name: cniap-staging-radius
     restart: unless-stopped
     ports:
@@ -182,7 +180,7 @@ services:
   # 9. MONITORING (Zabbix Agent)
   # ============================================================================
   zabbix-agent:
-    image: zabbix/zabbix-agent2:alpine-7.4-latest
+    image: zabbix/zabbix-agent2:alpine-7.4.9
     container_name: cniap-staging-zabbix-agent
     hostname: zabbix-agent-staging
     restart: unless-stopped

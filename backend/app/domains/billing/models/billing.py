@@ -10,7 +10,7 @@ Standard: OWASP ASVS V8 (Data Protection) + Double-Entry Accounting Principles.
 from datetime import UTC, datetime
 from decimal import Decimal
 from enum import StrEnum
-from typing import Any
+from typing import Any, Optional
 
 from sqlalchemy import (
     BigInteger,
@@ -123,13 +123,16 @@ class BandwidthProfile(SQLModel, table=True):
     )
 
     # Relasi
-    plans: list[InternetPlan] = Relationship(
+    plans: list["InternetPlan"] = Relationship(
         back_populates="bandwidth_profile",
         sa_relationship_kwargs={"passive_deletes": False, "lazy": "selectin"},
     )
 
     def __repr__(self) -> str:
-        return f"<BandwidthProfile(name='{self.name}', up={self.upload_limit_kbps}, down={self.download_limit_kbps})>"
+        return (
+            f"<BandwidthProfile(name='{self.name}', "
+            f"up={self.upload_limit_kbps}, down={self.download_limit_kbps})>"
+        )
 
 
 class InternetPlan(SQLModel, table=True):
@@ -209,12 +212,12 @@ class InternetPlan(SQLModel, table=True):
         ),
     )
     # String forward ref
-    bandwidth_profile: BandwidthProfile | None = Relationship(
+    bandwidth_profile: Optional["BandwidthProfile"] = Relationship(
         back_populates="plans",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
 
-    vouchers: list[Voucher] = Relationship(
+    vouchers: list["Voucher"] = Relationship(
         back_populates="plan",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
@@ -284,13 +287,16 @@ class VoucherBatch(SQLModel, table=True):
         ),
     )
 
-    vouchers: list[Voucher] = Relationship(
+    vouchers: list["Voucher"] = Relationship(
         back_populates="batch",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
 
     def __repr__(self) -> str:
-        return f"<VoucherBatch(code='{self.batch_code}', plan_id={self.plan_id}, qty={self.quantity})>"
+        return (
+            f"<VoucherBatch(code='{self.batch_code}', "
+            f"plan_id={self.plan_id}, qty={self.quantity})>"
+        )
 
 
 class Voucher(SQLModel, table=True):
@@ -306,7 +312,10 @@ class Voucher(SQLModel, table=True):
     )
 
     def __repr__(self) -> str:
-        return f"<Voucher(code='{self.code}', status={self.status}, plan_id={self.plan_id})>"
+        return (
+            f"<Voucher(code='{self.code}', "
+            f"status={self.status}, plan_id={self.plan_id})>"
+        )
 
     id: int | None = Field(default=None, primary_key=True)
 
@@ -340,7 +349,7 @@ class Voucher(SQLModel, table=True):
             nullable=False,
         ),
     )
-    plan: InternetPlan = Relationship(
+    plan: Optional["InternetPlan"] = Relationship(
         back_populates="vouchers",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
@@ -352,7 +361,7 @@ class Voucher(SQLModel, table=True):
             ForeignKey("voucher_batches.id", ondelete="SET NULL"),
         ),
     )
-    batch: VoucherBatch | None = Relationship(
+    batch: Optional["VoucherBatch"] = Relationship(
         back_populates="vouchers",
         sa_relationship_kwargs={"lazy": "selectin"},
     )

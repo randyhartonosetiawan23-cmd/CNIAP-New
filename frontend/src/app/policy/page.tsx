@@ -70,7 +70,10 @@ export default function PolicyPage() {
     }, [toastError]);
 
     React.useEffect(() => {
-        fetchData();
+        const initialTimer = setTimeout(() => {
+            void fetchData();
+        }, 0);
+        return () => clearTimeout(initialTimer);
     }, [fetchData]);
 
     // Convert API types to PolicyChip types

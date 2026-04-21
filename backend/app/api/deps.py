@@ -35,6 +35,7 @@ from app.api._helpers import (
 )
 from app.core.config import settings
 from app.db.session import get_session
+from app.domains.identity.models.auth_types_model import Permission
 from app.domains.identity.models.user_model import AdminUser
 from app.domains.identity.services.auth_utils import get_client_ip, is_private_ip
 from app.security.manager import (
@@ -44,8 +45,6 @@ from app.security.manager import (
     TokenTypeError,
     decode_token,
 )
-
-from app.domains.identity.models.auth_types_model import Permission
 
 if TYPE_CHECKING:
     pass

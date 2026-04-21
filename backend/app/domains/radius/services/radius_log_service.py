@@ -1,9 +1,8 @@
 from datetime import datetime
 
-from typing import TYPE_CHECKING
-
 from sqlalchemy import func
 from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
 
 from app.domains.radius.models import RadAcct, RadIPPool, RadPostAuth
@@ -16,9 +15,6 @@ from app.domains.radius.schemas.radius_logs import (
     RadiusIPLeaseListResponse,
     RadiusIPLeaseRead,
 )
-
-
-from sqlalchemy.ext.asyncio import AsyncSession
 
 
 class RadiusLogService:

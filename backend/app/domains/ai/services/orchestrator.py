@@ -172,16 +172,14 @@ class AIOrchestrator:
         except Exception:
             self._rust_connected = False
 
-        # Get active anomalies count
+        # Get active anomalies from Rust Engine (Real-time sensor)
+        rust_active_anomalies = 0
         try:
-            from app.core.db import get_async_session
-
-            async with get_async_session() as db:
-                security = await ai_anomaly_service.analyze_security_posture(session=db)
-            active_anomalies = len(security.anomalies)
+            from app.domains.ai.services.anomaly_service import ai_anomaly_service
+            security = await ai_anomaly_service.analyze_security_posture(session=None) # Quick check, no DB session needed for Rust sensors
+            rust_active_anomalies = len(security.anomalies)
             risk_score = security.risk_score
         except Exception:
-            active_anomalies = 0
             risk_score = 0
 
         # Get pending recommendations count
@@ -199,7 +197,7 @@ class AIOrchestrator:
             correlation_active=True,
             rust_engine_connected=self._rust_connected,
             last_analysis=self._last_analysis,
-            active_anomalies=active_anomalies,
+            active_anomalies=rust_active_anomalies,
             pending_recommendations=pending_recs,
             risk_score=risk_score,
         )

@@ -9,13 +9,12 @@ Purpose: Serve widget definitions and layouts to the frontend.
 
 from typing import TYPE_CHECKING
 
+from app.api import deps
 from app.core.responses import StandardJSONResponse
 from app.domains.analytics.services.widget_registry import (
     widget_registry,
 )
 from fastapi import APIRouter, HTTPException
-
-from app.api import deps
 
 if TYPE_CHECKING:
     pass

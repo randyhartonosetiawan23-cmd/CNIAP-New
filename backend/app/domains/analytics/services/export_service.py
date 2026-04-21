@@ -1,4 +1,5 @@
 from datetime import datetime
+
 """
 Export Service - CSV/Excel Data Export.
 
@@ -21,7 +22,6 @@ from app.domains.radius.models import Nas, RadAcct, RadCheck
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
-    
 
     from sqlalchemy.ext.asyncio import AsyncSession
 

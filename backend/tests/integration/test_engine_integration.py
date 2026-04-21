@@ -334,8 +334,8 @@ class TestXDPIntegration:
     async def test_xdp_block_ip_rejects_ipv6(self):
         """Test XDPBlockIPRequest rejects IPv6 addresses (XDP only supports IPv4)."""
         import pytest
-        from pydantic import ValidationError
         from app.common.schemas.messages_schema import XDPBlockIPRequest
+        from pydantic import ValidationError
 
         with pytest.raises(ValidationError):
             XDPBlockIPRequest(ip="2001:db8::1", reason="test", duration_seconds=60)
@@ -351,8 +351,10 @@ class TestXDPIntegration:
         """Verify XDP queues are wired to Go Engine consumers via queue names."""
         # The queue names are established in go_engine/cmd/main.go consumers.
         # This test validates our schema queue annotations match the actual wiring.
-        import inspect
-        from app.common.schemas.messages_schema import XDPBlockIPRequest, XDPUnblockIPRequest
+        from app.common.schemas.messages_schema import (
+            XDPBlockIPRequest,
+            XDPUnblockIPRequest,
+        )
 
         block_doc = XDPBlockIPRequest.__doc__ or ""
         unblock_doc = XDPUnblockIPRequest.__doc__ or ""
@@ -382,7 +384,6 @@ class TestUpstreamChecks:
 
     async def test_check_go_engine_uses_ping_endpoint(self):
         """check_go_engine() must call /ping (unauthenticated liveness probe)."""
-        import httpx
         from unittest.mock import AsyncMock, MagicMock, patch
 
         mock_response = MagicMock()
@@ -426,8 +427,9 @@ class TestUpstreamChecks:
 
     async def test_check_go_engine_returns_false_on_timeout(self):
         """check_go_engine() should return False (not raise) on connection timeout."""
-        import httpx
         from unittest.mock import AsyncMock, patch
+
+        import httpx
 
         mock_client = AsyncMock()
         mock_client.__aenter__ = AsyncMock(return_value=mock_client)
@@ -478,7 +480,8 @@ class TestGatewayImplementation:
 
     async def test_xendit_cancel_tries_va_first(self):
         """XenditGateway.cancel_payment() should attempt VA expiry before e-wallet void."""
-        from unittest.mock import AsyncMock, patch
+        from unittest.mock import patch
+
         from app.domains.billing.services.gateway.xendit import XenditGateway
 
         gw = XenditGateway(server_key="xnd_test-key", is_production=False)
@@ -506,7 +509,8 @@ class TestGatewayImplementation:
 
     async def test_xendit_refund_calls_refunds_api(self):
         """XenditGateway.refund_payment() should call POST /refunds."""
-        from unittest.mock import AsyncMock, call, patch
+        from unittest.mock import patch
+
         from app.domains.billing.services.gateway.xendit import XenditGateway
 
         gw = XenditGateway(server_key="xnd_test-key", is_production=False)

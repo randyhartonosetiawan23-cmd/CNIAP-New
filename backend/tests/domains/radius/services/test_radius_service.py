@@ -1,12 +1,10 @@
 from datetime import UTC, datetime, timedelta
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, patch
 
 import pytest
 from app.domains.radius.models import (
     RadAcct,
     RadCheck,
-    RadReply,
-    RadUserGroup,
 )
 from app.domains.radius.models.radius_models import RadiusProfile
 from app.domains.radius.models.radius_qos import RadiusBandwidthProfile
@@ -16,9 +14,6 @@ from app.domains.radius.schemas.radius_common import (
 )
 from app.domains.radius.schemas.radius_user import RadiusUserCreate, RadiusUserUpdate
 from app.domains.radius.services.radius_dictionary_service import dictionary_service
-from app.domains.radius.services.radius_dimension_service import (
-    radius_dimension_usage_service,
-)
 from app.domains.radius.services.radius_log_service import radius_log_service
 from app.domains.radius.services.radius_profile_service import profile_service
 from app.domains.radius.services.radius_qos_service import qos_service
@@ -66,7 +61,7 @@ class TestRadiusUserManagement:
 
         # Verify DB
         res = await db_session.execute(
-            select(RadCheck).where(RadCheck.username == "test.atomic")
+            select(RadCheck).where(RadCheck.username == "test.atomic"),
         )
         checks = res.scalars().all()
         assert len(checks) == 2  # Password + Sim-Use
@@ -82,7 +77,7 @@ class TestRadiusUserManagement:
     async def test_get_user_details_db_flow(self, db_session: AsyncSession, mock_cache):
         user_in = RadiusUserCreate(username="get.u", password=SecretStr("StrongPass123!"), groups=["g1"])
         await radius_service.create_user(db_session, user_in, "admin")
-        
+
         # Test Fetch
         user = await radius_service.get_user_details(db_session, "get.u")
         assert user.username == "get.u"
@@ -131,7 +126,7 @@ class TestRadiusLogs:
             acctinputoctets=1000,
             acctoutputoctets=2000,
             callingstationid="MAC1",
-            calledstationid="SSID1"
+            calledstationid="SSID1",
         )
         db_session.add(acct)
         await db_session.commit()
@@ -144,7 +139,7 @@ class TestRadiusLogs:
     async def test_list_auth_logs(self, db_session: AsyncSession):
         # Use NOW() for PostgreSQL compatibility
         await db_session.execute(text(
-            "INSERT INTO radpostauth (username, pass, reply, authdate) VALUES ('u1', 'p', 'Accept', NOW())"
+            "INSERT INTO radpostauth (username, pass, reply, authdate) VALUES ('u1', 'p', 'Accept', NOW())",
         ))
         await db_session.commit()
 
@@ -162,7 +157,7 @@ class TestRadiusQoS:
             name="10M-Test",
             download_limit=10000,
             upload_limit=5000,
-            description="Test"
+            description="Test",
         )
         db_session.add(profile)
         await db_session.commit()
@@ -183,7 +178,7 @@ class TestRadiusProfileAndDict:
         from app.domains.radius.schemas.radius_profile import RadiusProfileCreate
         prof_in = RadiusProfileCreate(name="P1", simultaneous_use=2)
         await profile_service.create_profile(db_session, prof_in, "admin")
-        
+
         # Use direct DB access for verification
         res = await db_session.execute(select(RadiusProfile).where(RadiusProfile.name == "P1"))
         prof = res.scalars().first()
@@ -205,16 +200,16 @@ class TestRadiusAnalytics:
         # Insert usage data using NOW() and intervals for PostgreSQL
         await db_session.execute(text(
             "INSERT INTO analytics_daily_usage (day_bucket, username, nas_ip, total_upload, total_download, total_sessions, avg_duration) "
-            "VALUES (NOW() - INTERVAL '1 day', 'u1', '1.1.1.1', 100, 200, 1, 3600)"
+            "VALUES (NOW() - INTERVAL '1 day', 'u1', '1.1.1.1', 100, 200, 1, 3600)",
         ))
         await db_session.commit()
 
         # Use keyword arguments for get_user_usage_timeseries
         res = await radius_service.get_user_usage_timeseries(
-            session=db_session, 
-            username="u1", 
-            start=datetime.now(UTC)-timedelta(days=2), 
-            end=datetime.now(UTC)
+            session=db_session,
+            username="u1",
+            start=datetime.now(UTC)-timedelta(days=2),
+            end=datetime.now(UTC),
         )
         assert res.username == "u1"
         assert len(res.buckets) >= 1

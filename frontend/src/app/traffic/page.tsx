@@ -54,10 +54,17 @@ export default function TrafficPage() {
     }, [period]);
 
     useEffect(() => {
-        loadData();
+        const initialTimer = setTimeout(() => {
+            void loadData();
+        }, 0);
         // Auto-refresh every 30 seconds
-        const interval = setInterval(loadData, 30000);
-        return () => clearInterval(interval);
+        const interval = setInterval(() => {
+            void loadData();
+        }, 30000);
+        return () => {
+            clearTimeout(initialTimer);
+            clearInterval(interval);
+        };
     }, [loadData]);
 
     const totalPackets = collectorStatus

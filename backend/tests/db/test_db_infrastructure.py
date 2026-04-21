@@ -8,7 +8,6 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-
 # ==============================================================================
 # Session & Engine Tests
 # ==============================================================================
@@ -40,10 +39,10 @@ class TestDatabaseSession:
     async def test_session_rollback_on_test_end(self, db_session: AsyncSession):
         """Verify test isolation — create a temp table, it shouldn't persist."""
         await db_session.execute(
-            text("CREATE TEMPORARY TABLE _test_isolation (id int)")
+            text("CREATE TEMPORARY TABLE _test_isolation (id int)"),
         )
         result = await db_session.execute(
-            text("SELECT 1 FROM _test_isolation LIMIT 1")
+            text("SELECT 1 FROM _test_isolation LIMIT 1"),
         )
         # Table exists in this session
         assert result.scalar() is None or True  # Empty but exists
@@ -135,7 +134,7 @@ class TestDatabaseHealth:
     async def test_timescaledb_installed(self, db_session: AsyncSession):
         """Verify TimescaleDB extension is installed."""
         result = await db_session.execute(
-            text("SELECT extversion FROM pg_extension WHERE extname = 'timescaledb'")
+            text("SELECT extversion FROM pg_extension WHERE extname = 'timescaledb'"),
         )
         version = result.scalar()
         assert version is not None, "TimescaleDB extension not installed"
@@ -199,8 +198,8 @@ class TestSchemaIntegrity:
         result = await db_session.execute(
             text(
                 "SELECT column_name FROM information_schema.columns "
-                "WHERE table_name = 'admin_users' ORDER BY ordinal_position"
-            )
+                "WHERE table_name = 'admin_users' ORDER BY ordinal_position",
+            ),
         )
         columns = [row[0] for row in result.fetchall()]
         assert "id" in columns
@@ -213,8 +212,8 @@ class TestSchemaIntegrity:
         result = await db_session.execute(
             text(
                 "SELECT column_name FROM information_schema.columns "
-                "WHERE table_name = 'nas' ORDER BY ordinal_position"
-            )
+                "WHERE table_name = 'nas' ORDER BY ordinal_position",
+            ),
         )
         columns = [row[0] for row in result.fetchall()]
         assert "id" in columns
@@ -227,7 +226,7 @@ class TestSchemaIntegrity:
         result = await db_session.execute(
             text(
                 "SELECT 1 FROM information_schema.tables "
-                "WHERE table_name = 'radacct'"
-            )
+                "WHERE table_name = 'radacct'",
+            ),
         )
         assert result.scalar() is not None, "radacct table should exist"

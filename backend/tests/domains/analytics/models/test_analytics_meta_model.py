@@ -2,18 +2,16 @@
 # Tests: Analytics Domain Models - CNIAP Enterprise v2.3.0
 # ==============================================================================
 
-import pytest
-import pytest_asyncio
 from datetime import UTC, datetime
-from sqlalchemy.exc import IntegrityError
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlmodel import select
 
+import pytest
 from app.domains.analytics.models.analytics_meta_model import (
     AnalyticsModelRegistry,
     AnalyticsTrainingJob,
     ModelType,
 )
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
 
 
 class TestAnalyticsModelRegistry:

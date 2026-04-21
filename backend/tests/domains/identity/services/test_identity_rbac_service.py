@@ -1,8 +1,8 @@
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from app.domains.identity.models.user_model import AdminUser
 from app.domains.identity.models.role_model import Role
+from app.domains.identity.models.user_model import AdminUser
 from app.domains.identity.services.role_service import role_service
 
 

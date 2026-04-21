@@ -68,7 +68,7 @@ class UserService(CRUDBase[AdminUser, UserCreate, UserUpdate]):
             .where(
                 AdminUser.admin_role == AdminRole.SUPER_ADMIN,
                 AdminUser.is_active,
-                not AdminUser.is_deleted,
+                AdminUser.is_deleted.is_(False),
             )
         )
         res = await session.execute(stmt)

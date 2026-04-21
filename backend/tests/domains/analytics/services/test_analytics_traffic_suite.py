@@ -1,8 +1,10 @@
+from datetime import UTC, datetime, timedelta
+from unittest.mock import AsyncMock, patch
+
 import pytest
-from unittest.mock import AsyncMock, MagicMock, patch
-from datetime import datetime, UTC, timedelta
-from app.domains.analytics.services.flow_service import flow_service
 from app.domains.analytics.services.aggregation_service import aggregation_service
+from app.domains.analytics.services.flow_service import flow_service
+
 
 # =============================================================================
 # FLOW COLLECTOR & TOP TALKERS
@@ -25,9 +27,9 @@ class TestAnalyticsFlows:
                 "timestamp": datetime.now(UTC).isoformat(),
                 "window_seconds": 60,
                 "talkers": [
-                    {"ip": "1.1.1.1", "bytes": 100, "flows": 10, "rank": 1}
-                ]
-            }
+                    {"ip": "1.1.1.1", "bytes": 100, "flows": 10, "rank": 1},
+                ],
+            },
         }
         await flow_service.process_top_talkers(envelope)
         mock_cache.set.assert_called_once()
@@ -43,7 +45,7 @@ class TestAnalyticsTrafficAgg:
         now = datetime.now(UTC)
         start = now - timedelta(hours=1)
         end = now
-        
+
         with (
             patch.object(aggregation_service, "_aggregate_bandwidth_by_user", new_callable=AsyncMock) as m1,
             patch.object(aggregation_service, "_count_sessions", new_callable=AsyncMock) as m2,

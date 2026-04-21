@@ -145,7 +145,10 @@ export function MetricChart({
     }, [hostId, selectedPeriod, itemKeys]);
 
     useEffect(() => {
-        fetchData();
+        const initialTimer = setTimeout(() => {
+            void fetchData();
+        }, 0);
+        return () => clearTimeout(initialTimer);
     }, [fetchData]);
 
     // Transform data for Recharts

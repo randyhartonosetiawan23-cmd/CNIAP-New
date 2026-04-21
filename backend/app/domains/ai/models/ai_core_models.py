@@ -1,12 +1,10 @@
 from datetime import datetime
-from typing import TYPE_CHECKING
 from uuid import UUID, uuid4
 
 import sqlalchemy as sa
 from sqlmodel import Field, SQLModel
 
 from app.domains.ai.schemas import AnomalySeverity
-from typing import TYPE_CHECKING
 
 
 class ModelMetricsHistory(SQLModel, table=True):

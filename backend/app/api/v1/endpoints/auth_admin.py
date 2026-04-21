@@ -4,15 +4,14 @@ Admin authentication unlock endpoint.
 [OWASP A07] Super Admin-only account unlock capability.
 """
 
-from typing import TYPE_CHECKING, Annotated, Any
-from app.api.deps import SessionDep, SuperUserDep
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Body
 from structlog import get_logger
 
+from app.api.deps import SessionDep, SuperUserDep
 from app.core.rate_limit import get_rate_limit_dependencies
 from app.domains.identity.services.account_security_service import account_security
-
 
 logger = get_logger("api.auth_admin")
 router = APIRouter()

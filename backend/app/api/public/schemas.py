@@ -6,12 +6,11 @@ Security: Input validation, no sensitive data exposure
 
 from __future__ import annotations
 
+from datetime import datetime
 from enum import StrEnum
 from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel, Field, field_validator
-
-from datetime import datetime
 
 if TYPE_CHECKING:
     pass

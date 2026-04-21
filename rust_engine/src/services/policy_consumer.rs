@@ -136,11 +136,11 @@ impl PolicyConsumer {
         &self,
         url: &str,
         max_retries: u32,
-    ) -> Result<Connection, lapin::Error> {
+    ) -> Result<Connection, Box<dyn std::error::Error + Send + Sync>> {
         let mut retries = 0;
 
         loop {
-            match Connection::connect(url, ConnectionProperties::default()).await {
+            match self.connect_once(url).await {
                 Ok(conn) => {
                     info!("[policy_consumer] Connected to RabbitMQ");
                     return Ok(conn);
@@ -162,6 +162,57 @@ impl PolicyConsumer {
                 },
             }
         }
+    }
+
+    async fn connect_once(
+        &self,
+        url: &str,
+    ) -> Result<Connection, Box<dyn std::error::Error + Send + Sync>> {
+        let make_props = || {
+            ConnectionProperties::default()
+                .with_executor(tokio_executor_trait::Tokio::current())
+                .with_reactor(tokio_reactor_trait::Tokio)
+        };
+
+        if url.starts_with("amqps://") {
+            info!("[policy_consumer] Using AMQPS mTLS connection");
+
+            let pfx_der = tokio::fs::read("/app/certs/rabbitmq/client.p12").await?;
+            let ca_pem = tokio::fs::read_to_string("/app/certs/rabbitmq/ca.crt").await?;
+
+            let config = lapin::tcp::OwnedTLSConfig {
+                identity: Some(lapin::tcp::OwnedIdentity {
+                    der: pfx_der,
+                    password: "changeit".to_string(),
+                }),
+                cert_chain: Some(ca_pem),
+            };
+
+            match Connection::connect_with_config(url, make_props(), config).await {
+                Ok(conn) => return Ok(conn),
+                Err(e) => {
+                    let env = std::env::var("ENVIRONMENT")
+                        .unwrap_or_else(|_| "development".to_string());
+
+                    if env == "development" {
+                        let fallback_url = url
+                            .replacen("amqps://", "amqp://", 1)
+                            .replace(":5671/", ":5672/");
+                        warn!(
+                            "[policy_consumer] AMQPS connection failed: {}. Falling back to AMQP for development.",
+                            e
+                        );
+                        let conn = Connection::connect(&fallback_url, make_props()).await?;
+                        return Ok(conn);
+                    }
+
+                    return Err(Box::new(e));
+                },
+            }
+        }
+
+        let conn = Connection::connect(url, make_props()).await?;
+        Ok(conn)
     }
 }
 

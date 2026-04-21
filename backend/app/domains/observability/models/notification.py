@@ -1,16 +1,17 @@
 import uuid
+
 """
 Notification Model - CNIAP Enterprise v2.3.0.
 """
 
 from datetime import UTC, datetime
 from enum import StrEnum
-from typing import TYPE_CHECKING
 
 from sqlalchemy import Column, DateTime, Index, text
 from sqlmodel import Field, SQLModel
 
 from app.utils.identifiers import uuid7
+
 
 def utcnow() -> datetime:
     """Helper: timezone-aware UTC timestamp."""

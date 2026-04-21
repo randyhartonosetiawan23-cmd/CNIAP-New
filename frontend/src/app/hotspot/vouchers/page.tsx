@@ -49,7 +49,10 @@ export default function VouchersPage() {
     };
 
     useEffect(() => {
-        fetchData();
+        const initialTimer = setTimeout(() => {
+            void fetchData();
+        }, 0);
+        return () => clearTimeout(initialTimer);
     }, []);
 
     const handleGenerate = async () => {

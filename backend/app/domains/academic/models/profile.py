@@ -1,12 +1,11 @@
 import uuid
 from datetime import datetime
-from typing import TYPE_CHECKING
+from typing import Optional
 
 from sqlalchemy import Column, DateTime, text
 from sqlmodel import Field, Relationship, SQLModel
 
 from app.domains.academic.models.organization import Department
-from typing import TYPE_CHECKING
 
 
 class AcademicProfile(SQLModel, table=True):
@@ -72,7 +71,7 @@ class AcademicProfile(SQLModel, table=True):
     )
 
     # Relationships
-    department: Department | None = Relationship()
+    department: Optional["Department"] = Relationship()
 
     # Audit
     created_at: datetime = Field(

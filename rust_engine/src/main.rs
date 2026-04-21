@@ -92,7 +92,7 @@ use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use tokio::sync::RwLock;
 
-const VERSION: &str = "2.3.0";
+const VERSION: &str = "2.3.1";
 const SERVICE_NAME: &str = "rust_engine";
 
 #[allow(dead_code)] // websocket_hub prepared for real-time event push
@@ -400,6 +400,9 @@ async fn main() -> std::io::Result<()> {
     // Load environment variables
     dotenvy::dotenv().ok();
 
+    // rustls 0.23 requires process-level crypto provider installation.
+    let _ = rustls::crypto::ring::default_provider().install_default();
+
     // Initialize configuration (singleton)
     let config = config::Config::init();
 
@@ -408,6 +411,10 @@ async fn main() -> std::io::Result<()> {
         std::env::set_var("RUST_LOG", &config.log_level);
     }
     env_logger::init();
+
+    let is_development = std::env::var("ENVIRONMENT")
+        .map(|v| v.eq_ignore_ascii_case("development") || v.eq_ignore_ascii_case("dev"))
+        .unwrap_or(false);
 
     info!("╔════════════════════════════════════════════════════════════╗");
     info!(
@@ -542,6 +549,8 @@ async fn main() -> std::io::Result<()> {
     // Log TLS configuration
     if config.enable_tls {
         info!("TLS is enabled for secure connections");
+    } else if is_development {
+        info!("TLS is disabled in development mode");
     } else {
         log::warn!("TLS is disabled - not recommended for production");
     }
@@ -716,6 +725,8 @@ async fn main() -> std::io::Result<()> {
     // Share QueueClient for VPN logger endpoint
     let vpn_queue_data = web::Data::new(Arc::new(queue_client.clone()));
 
+    let config_for_server = Arc::clone(&config_arc);
+
     // ==================================================================
     // START HTTP API
     // ==================================================================
@@ -734,7 +745,7 @@ async fn main() -> std::io::Result<()> {
                     use std::future::Future;
                     use std::pin::Pin;
 
-                    let internal_key = config_inner.internal_api_key.as_deref();
+                    let internal_key: Option<&str> = config_inner.internal_api_key.as_deref();
 
                     // [ZERO TRUST] Constant-time API Key Validation
                     let has_valid_key = if let Some(key) = internal_key {
@@ -808,11 +819,23 @@ async fn main() -> std::io::Result<()> {
     });
 
     if config.enable_tls {
-        let tls_config = security::load_tls_config();
-        info!("[security] mTLS enabled - Binding with strict certificate verification");
-        server.bind_rustls_0_23(("0.0.0.0", 8090), tls_config)?.run().await
+        match security::load_tls_config() {
+            Ok(tls_config) => {
+                info!("[security] mTLS enabled - Binding with strict certificate verification");
+                server.bind_rustls_0_23(("0.0.0.0", 8090), tls_config)?.run().await
+            },
+            Err(err) => {
+                log::error!("[security] TLS config failed: {}", err);
+                log::warn!("[security] Falling back to plain HTTP binding on 8090");
+                server.bind(("0.0.0.0", 8090))?.run().await
+            },
+        }
     } else {
-        warn!("[security] TLS disabled - Binding to unsafe plain HTTP");
+        if is_development {
+            info!("[security] Development mode: binding plain HTTP on 8090");
+        } else {
+            log::warn!("[security] TLS disabled - Binding to unsafe plain HTTP");
+        }
         server.bind(("0.0.0.0", 8090))?.run().await
     }
 }

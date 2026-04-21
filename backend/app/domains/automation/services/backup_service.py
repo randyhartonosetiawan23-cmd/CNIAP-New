@@ -1,4 +1,5 @@
 from uuid import UUID
+
 """
 Device Configuration Backup Service
 ====================================
@@ -17,18 +18,16 @@ Standards:
 """
 
 
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from pydantic import BaseModel
+from sqlalchemy.ext.asyncio import AsyncSession
 from structlog import get_logger
 
 from app.domains.automation.services.rollback_service import (
     CreateSnapshotRequest,
     rollback_service,
 )
-
-
-from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger("service.backup")
 

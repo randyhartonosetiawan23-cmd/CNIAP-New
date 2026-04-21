@@ -7,15 +7,13 @@ Covers: create, update, remove, get_by_username, get_by_email, rotate_token_vers
 from __future__ import annotations
 
 import pytest
-from pydantic import SecretStr
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlmodel import select
-
 from app.domains.identity.models.role_model import AdminRole, Role
 from app.domains.identity.models.user_model import AdminUser
 from app.domains.identity.schemas.user_schema import UserCreate, UserUpdate
 from app.domains.identity.services.user_service import user_service
-
+from pydantic import SecretStr
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlmodel import select
 
 # ==============================================================================
 # HELPERS
@@ -24,17 +22,17 @@ from app.domains.identity.services.user_service import user_service
 
 async def ensure_super_role(db_session: AsyncSession) -> Role:
     """Ensure a Super Admin role exists in the database."""
-    res = await db_session.execute(select(Role).where(Role.name == "Super Admin"))
+    res = await db_session.execute(select(Role).where(Role.slug == "super_admin"))
     role = res.scalars().first()
     if not role:
         role = Role(
-            name="Super Admin",
+            name="Super Administrator",
             slug="super_admin",
             permissions=["*"],
             is_system=True,
         )
         db_session.add(role)
-        await db_session.commit()
+        await db_session.flush()  # Stay inside the test transaction; rollback will clean up
         await db_session.refresh(role)
     return role
 
@@ -81,14 +79,14 @@ class TestUserCreate:
             password=SecretStr("StrongPass123!@#"),
             role_id=role.id,
         )
-        
+
         user = await user_service.create(db_session, obj_in=user_in, created_by="tester")
-        
+
         assert user.id is not None
         assert user.username == "new_admin"
         assert user.hashed_password != "StrongPass123!@#"  # Must be hashed
         assert user.is_active is True
-        
+
         # Verify in DB
         db_user = await db_session.get(AdminUser, user.id)
         assert db_user.email == "new@example.com"
@@ -120,7 +118,7 @@ class TestUserUpdate:
     async def test_update_basic_info(self, db_session: AsyncSession, superuser: AdminUser):
         update_in = UserUpdate(full_name="Updated Name", department="IT")
         updated = await user_service.update(db_session, db_obj=superuser, obj_in=update_in)
-        
+
         assert updated.full_name == "Updated Name"
         assert updated.department == "IT"
 
@@ -128,9 +126,9 @@ class TestUserUpdate:
     async def test_update_password_rotates_token(self, db_session: AsyncSession, superuser: AdminUser):
         old_version = superuser.token_version
         update_in = UserUpdate(password=SecretStr("NewStrongPass999!"))
-        
+
         updated = await user_service.update(db_session, db_obj=superuser, obj_in=update_in)
-        
+
         assert updated.token_version == old_version + 1
         from app.security.manager import verify_password
         assert verify_password("NewStrongPass999!", updated.hashed_password) is True
@@ -140,7 +138,7 @@ class TestUserUpdate:
         old_version = superuser.token_version
         # mfa_enabled is not in UserUpdate schema, use dict
         update_data = {"mfa_enabled": not superuser.mfa_enabled}
-        
+
         updated = await user_service.update(db_session, db_obj=superuser, obj_in=update_data)
         assert updated.token_version == old_version + 1
 
@@ -149,7 +147,7 @@ class TestUserUpdate:
         # UserService explicitly pops protected fields from dict input
         update_data = {"id": 9999, "token_version": 500, "full_name": "Safe Name"}
         updated = await user_service.update(db_session, db_obj=superuser, obj_in=update_data)
-        
+
         assert updated.id != 9999
         assert updated.token_version != 500
         assert updated.full_name == "Safe Name"
@@ -189,8 +187,8 @@ class TestUserIntegrity:
             hashed_password="...",
         )
         db_session.add(user2)
-        await db_session.commit()
-        
+        await db_session.flush()  # Don't commit; stay within test transaction
+
         # Now deactivating the first one should work
         update_in = UserUpdate(is_active=False)
         updated = await user_service.update(db_session, db_obj=superuser, obj_in=update_in)
@@ -217,8 +215,8 @@ class TestUserRemove:
             hashed_password="...",
         )
         db_session.add(user2)
-        await db_session.commit()
-        
+        await db_session.flush()  # Don't commit; stay within test transaction
+
         removed = await user_service.remove(db_session, id=superuser.id)
         assert removed.is_deleted is True
         assert removed.deleted_at is not None
@@ -248,7 +246,7 @@ class TestUserSSO:
             sso_provider="google",
             sso_id="google-123",
         )
-        
+
         assert user.email == "sso@example.com"
         assert user.sso_provider == "google"
         assert user.sso_id == "google-123"

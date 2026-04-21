@@ -79,7 +79,8 @@ export function AIInsightsPanel({ className = '', maxInsights = 5 }: AIInsightsP
     const fetchInsights = useCallback(async () => {
         setIsRefreshing(true);
         try {
-            const response = await apiFetch<{ data: AIInsight[] }>('/analytics/insights');
+            // [INTEGRATION] Switch from legacy analytics to AI Orchestrator insights (v2.3.1 standard)
+      const response = await apiFetch<{ data: AIInsight[] }>('/ai/insights');
             if (response?.data && response.data.length > 0) {
                 setInsights(response.data.slice(0, maxInsights));
                 setNoData(false);
@@ -99,9 +100,16 @@ export function AIInsightsPanel({ className = '', maxInsights = 5 }: AIInsightsP
     }, [maxInsights]);
 
     useEffect(() => {
-        fetchInsights();
-        const interval = setInterval(fetchInsights, 60000);
-        return () => clearInterval(interval);
+        const initialTimer = setTimeout(() => {
+            void fetchInsights();
+        }, 0);
+        const interval = setInterval(() => {
+            void fetchInsights();
+        }, 60000);
+        return () => {
+            clearTimeout(initialTimer);
+            clearInterval(interval);
+        };
     }, [fetchInsights]);
 
     const overallConfidence = insights.length > 0

@@ -5,9 +5,9 @@ Targeting health endpoints and lifespan logic for coverage.
 
 from unittest.mock import AsyncMock, MagicMock, patch
 
+import httpx
 import pytest
 from app.main import app
-import httpx
 from httpx import ASGITransport, AsyncClient
 
 
@@ -46,14 +46,13 @@ async def test_engine_health_check_success(mock_verify):
     ) as ac:
         original_get = httpx.AsyncClient.get
         async def mock_get_fn(self, url, *args, **kwargs):
-            print(f"DEBUG URL SUCCESS: {url}")
             if "/health/engines" in str(url):
                 return await original_get(self, url, *args, **kwargs)
             mock_resp = MagicMock()
             mock_resp.status_code = 200
             mock_resp.json.return_value = {"status": "success", "data": {"overall": "healthy", "components": {}}}
             return mock_resp
-            
+
         with patch("httpx.AsyncClient.get", new=mock_get_fn):
 
             from app.core.config import settings
@@ -80,7 +79,7 @@ async def test_engine_health_check_degraded(mock_verify):
         async def mock_get_fn(self, url, *args, **kwargs):
             if "/health/engines" in str(url):
                 return await original_get(self, url, *args, **kwargs)
-            
+
             mock_resp = MagicMock()
             from app.core.config import settings
             if str(settings.RUST_ENGINE_URL).strip('/') in str(url):

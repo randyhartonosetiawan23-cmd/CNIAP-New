@@ -7,12 +7,10 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 import pytest_asyncio
+from app.domains.identity.models.session_model import AdminSession
+from app.domains.identity.models.user_model import AdminRole, AdminUser
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlmodel import select
-
-from app.domains.identity.models.user_model import AdminUser, AdminRole
-from app.domains.identity.models.session_model import AdminSession
 
 
 @pytest_asyncio.fixture
@@ -97,14 +95,14 @@ class TestSessionProperties:
         # Future expiry
         future_session = AdminSession(
             token_id="1", user_id=1, ip_address="1.1.1.1",
-            expires_at=datetime.now(UTC) + timedelta(minutes=5)
+            expires_at=datetime.now(UTC) + timedelta(minutes=5),
         )
         assert future_session.is_expired() is False
 
         # Past expiry
         past_session = AdminSession(
             token_id="2", user_id=1, ip_address="1.1.1.1",
-            expires_at=datetime.now(UTC) - timedelta(minutes=5)
+            expires_at=datetime.now(UTC) - timedelta(minutes=5),
         )
         assert past_session.is_expired() is True
 
@@ -113,9 +111,9 @@ class TestSessionProperties:
         session = AdminSession(
             token_id="1", user_id=1, ip_address="1.1.1.1",
             expires_at=datetime.now(UTC) + timedelta(hours=1),
-            last_activity_at=datetime.now(UTC)
+            last_activity_at=datetime.now(UTC),
         )
-        
+
         # Idle for 0 minutes against a 30 min limit
         assert session.is_idle_timeout(idle_minutes=30) is False
 
@@ -128,13 +126,13 @@ class TestSessionProperties:
         session = AdminSession(
             token_id="1", user_id=1, ip_address="1.1.1.1",
             expires_at=datetime.now(UTC) + timedelta(hours=1),
-            is_active=True
+            is_active=True,
         )
 
         session.is_active = False
         session.revoke_reason = "suspicious_activity"
         session.revoked_at = datetime.now(UTC)
-        
+
         assert session.is_active is False
         assert session.revoke_reason == "suspicious_activity"
         assert session.revoked_at is not None
@@ -145,7 +143,7 @@ class TestSessionProperties:
             token_id="1", user_id=1, ip_address="1.1.1.1",
             expires_at=datetime.now(UTC) + timedelta(hours=1),
             is_active=True,
-            mfa_verified=False
+            mfa_verified=False,
         )
 
         # Standard valid access

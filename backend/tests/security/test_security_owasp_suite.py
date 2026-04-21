@@ -1,10 +1,12 @@
-import jwt
-import pytest
 from datetime import UTC, datetime, timedelta
 from unittest.mock import patch
+
+import jwt
+import pytest
 from app.core.config import settings
-from httpx import AsyncClient
 from app.security.owasp_audit import OWASPComplianceAudit
+from httpx import AsyncClient
+
 
 @pytest.fixture
 def audit():
@@ -29,7 +31,7 @@ class TestSecurityComplianceAudit:
             mock_settings.DEBUG = False
             mock_settings.RATE_LIMIT_ENABLED = True
             mock_settings.BACKEND_CORS_ORIGINS = ["https://example.com"]
-            
+
             report = audit.run_full_audit()
             assert report["summary"]["score"] == 100.0
 
@@ -43,7 +45,7 @@ class TestSecurityAuthJWT:
         expired_token_data = {
             "sub": "test@example.com",
             "exp": datetime.now(UTC) - timedelta(hours=1),
-            "jti": "expired-jti"
+            "jti": "expired-jti",
         }
         expired_token = jwt.encode(expired_token_data, settings.SECRET_KEY.get_secret_value(), algorithm="HS256")
         response = await async_client.get(f"{settings.API_V1_STR}/login/me", headers={"Authorization": f"Bearer {expired_token}"})
@@ -67,7 +69,7 @@ class TestSecurityInjectionHeaders:
         for payload in malicious_inputs:
             response = await async_client.post(
                 f"{settings.API_V1_STR}/login/access-token",
-                json={"username": payload, "password": "any"}
+                json={"username": payload, "password": "any"},
             )
             assert response.status_code == 401
 

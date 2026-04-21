@@ -37,7 +37,10 @@ export default function PlansPage() {
     }, [showError]);
 
     useEffect(() => {
-        fetchTemplates();
+        const initialTimer = setTimeout(() => {
+            void fetchTemplates();
+        }, 0);
+        return () => clearTimeout(initialTimer);
     }, [fetchTemplates]);
 
     return (

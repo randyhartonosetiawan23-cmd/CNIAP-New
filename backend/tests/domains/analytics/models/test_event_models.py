@@ -3,7 +3,6 @@ Tests for analytics/models/event_models.py — UserSessionEvent model.
 Covers anonymize() logic (HMAC username, IP masking, MAC removal, detail cleanup).
 """
 
-import pytest
 from app.domains.analytics.models.event_models import LogSeverity, UserSessionEvent
 
 

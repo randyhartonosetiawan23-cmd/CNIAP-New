@@ -3,9 +3,10 @@
 Unit tests for backup_task.py
 Patches asyncio.create_subprocess_exec to avoid running the real backup script.
 """
-import pytest
 from pathlib import Path
-from unittest.mock import AsyncMock, MagicMock, patch, call
+from unittest.mock import AsyncMock, MagicMock, patch
+
+import pytest
 
 
 # ---------------------------------------------------------------------------
@@ -19,7 +20,7 @@ def passthrough_task(*args, **kwargs):
 
 
 with patch("app.core.taskiq_broker.broker.task", side_effect=passthrough_task):
-    from app.tasks.backup_task import run_daily_backup, _REPO_ROOT, _BACKUP_SCRIPT
+    from app.tasks.backup_task import _BACKUP_SCRIPT, _REPO_ROOT, run_daily_backup
 
 
 # ---------------------------------------------------------------------------
@@ -40,7 +41,7 @@ class TestBackupTaskPaths:
 
     def test_parents_depth(self):
         """backup_task.py is 4 levels deep: file→tasks→app→backend→root."""
-        task_file = Path(__file__).parent.parent.parent / "app" / "tasks" / "backup_task.py"
+        Path(__file__).parent.parent.parent / "app" / "tasks" / "backup_task.py"
         # parents[3] from backup_task.py should equal cniap-project root
         from app.tasks import backup_task
         module_file = Path(backup_task.__file__).resolve()
@@ -82,7 +83,7 @@ class TestRunDailyBackupSuccess:
 
         await run_daily_backup()
 
-        args, kwargs = mock_exec.call_args
+        args, _kwargs = mock_exec.call_args
         assert args[0] == "bash"
 
     @pytest.mark.asyncio

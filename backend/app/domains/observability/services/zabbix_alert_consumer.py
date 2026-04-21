@@ -174,7 +174,7 @@ class ZabbixAlertConsumer:
                             select(MonitoringAlert).where(
                                 MonitoringAlert.source == AlertSource.ZABBIX,
                                 MonitoringAlert.external_id == event_id,
-                            )
+                            ),
                         )
                     ).scalars().first()
 
@@ -188,7 +188,7 @@ class ZabbixAlertConsumer:
                     # Map severity
                     raw_severity = str(alert.get("severity", "0"))
                     severity = ZABBIX_SEVERITY_MAP.get(
-                        raw_severity, AlertSeverity.INFO
+                        raw_severity, AlertSeverity.INFO,
                     )
 
                     # Parse timestamp
@@ -228,11 +228,11 @@ class ZabbixAlertConsumer:
                     # [NEW] Forward to Correlation Engine for reactive remediation
                     try:
                         from app.domains.observability.services.correlation_service import (
+                            EventSource,
                             RawEvent,
                             correlation_service,
-                            EventSource,
                         )
-                        
+
                         raw_event = RawEvent(
                             id=event_id,
                             source=EventSource.ZABBIX,
@@ -242,13 +242,13 @@ class ZabbixAlertConsumer:
                             host=hostname,
                             host_ip=alert.get("ip"),
                             message=description,
-                            metadata=alert
+                            metadata=alert,
                         )
                         await correlation_service.ingest_event(raw_event)
                         # Optionally trigger correlation immediately for high severity
                         if (int(raw_severity) if raw_severity.isdigit() else 0) >= 4:
                              await correlation_service.correlate_events()
-                             
+
                     except Exception as corr_err:
                         logger.warning("zabbix_alert_consumer.correlation_failed", error=str(corr_err))
 

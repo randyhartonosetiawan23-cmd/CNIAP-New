@@ -133,8 +133,11 @@ export default function CompliancePage() {
 
     // Fetch data on mount
     useEffect(() => {
-        fetchRules();
-        fetchDeviceCompliance();
+        const initialTimer = setTimeout(() => {
+            void fetchRules();
+            void fetchDeviceCompliance();
+        }, 0);
+        return () => clearTimeout(initialTimer);
     }, [fetchRules, fetchDeviceCompliance]);
 
     const runComplianceCheck = async () => {

@@ -3,8 +3,8 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from app.domains.identity.models.user_model import AdminUser
 from app.domains.identity.schemas.user_schema import UserCreate, UserUpdate
-from app.domains.identity.services.user_service import user_service
 from app.domains.identity.services.import_service import import_service
+from app.domains.identity.services.user_service import user_service
 
 
 @pytest.fixture
@@ -28,7 +28,7 @@ class TestIdentityUserLifecycle:
             username="new.user",
             email="new@example.com",
             password="StrongPassword123!",
-            full_name="New User"
+            full_name="New User",
         )
         with patch("app.domains.identity.services.user_service.get_password_hash", return_value="hashed"):
             user = await user_service.create(mock_session, obj_in=obj_in, created_by="admin")
@@ -65,7 +65,7 @@ class TestIdentityImport:
     async def test_import_users_from_csv(self, mock_session):
         mock_file = MagicMock()
         mock_file.read = AsyncMock(return_value=b"username,email,full_name\nuser1,user1@ex.com,User One")
-        
+
         with patch("app.domains.identity.services.import_service.get_password_hash", return_value="hashed"):
             res = await import_service.process_csv_import(mock_session, mock_file)
             assert res.total_rows == 1

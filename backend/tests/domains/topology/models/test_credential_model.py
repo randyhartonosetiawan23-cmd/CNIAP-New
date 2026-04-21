@@ -5,11 +5,9 @@
 # ==============================================================================
 
 import pytest
+from app.domains.topology.models.credential_model import DeviceCredential
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
-
-from app.domains.topology.models.credential_model import DeviceCredential
-
 
 # ==============================================================================
 # Instantiation Tests

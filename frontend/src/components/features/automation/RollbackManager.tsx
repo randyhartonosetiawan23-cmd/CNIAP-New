@@ -23,7 +23,10 @@ export default function RollbackManager() {
     };
 
     useEffect(() => {
-        loadData();
+        const initialTimer = setTimeout(() => {
+            void loadData();
+        }, 0);
+        return () => clearTimeout(initialTimer);
     }, []);
 
     const handleRollback = async (snapshot: SnapshotResponse) => {

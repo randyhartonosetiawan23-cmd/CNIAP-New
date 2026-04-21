@@ -123,11 +123,11 @@ EXPOSE 8000
 ENTRYPOINT ["/usr/bin/tini", "--"]
 
 # [Production] Gunicorn with Uvicorn workers
-# - workers: Calculated as 2*CPU+1, using 4 as default
+# - workers: Optimized to 3 for 3GB RAM stability (reduced from 4)
 # - timeout: 120s for long-running requests
 # - graceful-timeout: 30s for graceful shutdown
 CMD ["gunicorn", "app.main:app", \
-    "--workers", "4", \
+    "--workers", "3", \
     "--worker-class", "uvicorn.workers.UvicornWorker", \
     "--bind", "0.0.0.0:8000", \
     "--timeout", "120", \

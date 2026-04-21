@@ -7,16 +7,15 @@ Covers: create_session, validate_session, revoke_session, revoke_all_user_sessio
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
-from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlmodel import select
-
 from app.domains.identity.models.session_model import AdminSession
 from app.domains.identity.models.user_model import AdminUser
-from app.domains.identity.services.session_service import SessionService, session_service
-
+from app.domains.identity.services.session_service import (
+    SessionService,
+    session_service,
+)
+from sqlalchemy.ext.asyncio import AsyncSession
 
 # ==============================================================================
 # HELPERS
@@ -151,7 +150,7 @@ class TestValidateSession:
     async def test_validate_expired_session_returns_none(self, db_session: AsyncSession, superuser: AdminUser):
         svc = SessionService()
         admin_session = await create_test_session(
-            db_session, superuser, expires_offset_hours=-1  # Already expired
+            db_session, superuser, expires_offset_hours=-1,  # Already expired
         )
 
         result = await svc.validate_session(db_session, admin_session.token_id)
@@ -178,7 +177,7 @@ class TestValidateSession:
         admin_session = await create_test_session(db_session, superuser)
 
         result = await svc.validate_session(
-            db_session, admin_session.token_id, require_mfa=True
+            db_session, admin_session.token_id, require_mfa=True,
         )
         assert result is None  # MFA not verified → blocked
 
@@ -217,7 +216,7 @@ class TestRevokeSession:
         await create_test_session(db_session, superuser)
 
         revoked_count = await svc.revoke_all_user_sessions(
-            db_session, superuser.id, "password_change"
+            db_session, superuser.id, "password_change",
         )
 
         assert revoked_count >= 3
@@ -227,11 +226,11 @@ class TestRevokeSession:
         svc = SessionService()
 
         s1 = await create_test_session(db_session, superuser)
-        s2 = await create_test_session(db_session, superuser)
+        await create_test_session(db_session, superuser)
 
         # Exclude s1 (the "current" session)
         revoked_count = await svc.revoke_all_user_sessions(
-            db_session, superuser.id, "security_event", exclude_session_id=s1.id
+            db_session, superuser.id, "security_event", exclude_session_id=s1.id,
         )
 
         assert revoked_count >= 1  # At least s2 revoked

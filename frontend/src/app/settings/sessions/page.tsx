@@ -46,7 +46,10 @@ export default function SessionsSettingsPage() {
     };
 
     useEffect(() => {
-        fetchSessions();
+        const initialTimer = setTimeout(() => {
+            void fetchSessions();
+        }, 0);
+        return () => clearTimeout(initialTimer);
     }, []);
 
     const handleRevoke = async (id: number) => {

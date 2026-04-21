@@ -87,9 +87,16 @@ export default function SystemStatusPage() {
     };
 
     useEffect(() => {
-        fetchStatus();
-        const interval = setInterval(() => fetchStatus(), 30000);
-        return () => clearInterval(interval);
+        const initialTimer = setTimeout(() => {
+            void fetchStatus();
+        }, 0);
+        const interval = setInterval(() => {
+            void fetchStatus();
+        }, 30000);
+        return () => {
+            clearTimeout(initialTimer);
+            clearInterval(interval);
+        };
     }, []);
 
     if (loading) {

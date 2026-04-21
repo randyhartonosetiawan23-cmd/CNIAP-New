@@ -1,14 +1,16 @@
 from uuid import UUID
+
 """
 Rollback API Router.
 
 REST endpoints for configuration rollback and snapshots.
 """
 
-from typing import TYPE_CHECKING, Annotated
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
+from sqlalchemy.ext.asyncio import AsyncSession
 from structlog import get_logger
 
 from app.api.deps import get_current_user
@@ -18,9 +20,6 @@ from app.domains.automation.services.rollback_service import (
     RollbackRequest,
     rollback_service,
 )
-
-
-from sqlalchemy.ext.asyncio import AsyncSession
 from app.domains.identity.models.user_model import AdminUser as User
 
 logger = get_logger("router.rollback")

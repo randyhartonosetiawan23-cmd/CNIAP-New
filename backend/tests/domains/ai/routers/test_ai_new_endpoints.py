@@ -12,14 +12,12 @@ from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import uuid4
 
 import pytest
-from fastapi import status
-from httpx import ASGITransport, AsyncClient
-
 from app.api.deps import get_current_user, get_session
 from app.domains.identity.models.role_model import Role
 from app.domains.identity.models.user_model import AdminRole, AdminUser
 from app.main import app
-
+from fastapi import status
+from httpx import ASGITransport, AsyncClient
 
 # ---------------------------------------------------------------------------
 # Shared helpers
@@ -352,7 +350,7 @@ async def test_reasoning_analyze_graceful_on_parse_error(client):
             "entity_id": "user@test.com",
             "message": "test",
             "timestamp": "NOT_A_VALID_DATETIME",
-        }
+        },
     ]
     response = await client.post("/api/v1/ai/reasoning/analyze", json=bad_signals)
     # Should not crash — either 200 with error key or 422

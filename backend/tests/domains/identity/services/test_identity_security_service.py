@@ -3,9 +3,8 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from app.domains.identity.models.user_model import AdminUser
-from app.domains.identity.services.password_service import password_service
 from app.domains.identity.services.account_security_service import account_security
-from fastapi import HTTPException
+from app.domains.identity.services.password_service import password_service
 
 
 @pytest.fixture
@@ -24,7 +23,7 @@ class TestIdentityPasswordSecurity:
     def test_password_strength_validator(self):
         # Valid
         password_service.validate_password_strength("StrongPass123!@#")
-        
+
         # Invalid (too short)
         from app.domains.identity.services.password_service import PasswordStrengthError
         with pytest.raises(PasswordStrengthError):
@@ -34,7 +33,7 @@ class TestIdentityPasswordSecurity:
     async def test_password_expiry_logic(self, mock_session):
         user = AdminUser(username="expiring")
         user.password_changed_at = datetime.now(UTC) - timedelta(days=100)
-        
+
         # Test the rotation logic used in AuthService
         rotation_days = 90
         expiry = user.password_changed_at + timedelta(days=rotation_days)
@@ -52,7 +51,7 @@ class TestIdentityAccountProtection:
             # Record 5 failures
             for _ in range(5):
                 res = await account_security.record_failed_attempt(mock_session, "target", "1.2.3.4")
-            
+
             assert res["locked"] is True
             assert account_security.is_locked("target") is True
 
@@ -63,10 +62,10 @@ class TestIdentityAccountProtection:
         # Setup locked state in memory
         from app.domains.identity.services.account_security_service import LoginAttempt
         account_security._attempts["locked_user"] = LoginAttempt(
-            username="locked_user", 
-            locked_until=datetime.now(UTC) + timedelta(minutes=15)
+            username="locked_user",
+            locked_until=datetime.now(UTC) + timedelta(minutes=15),
         )
-        
+
         await account_security.unlock_account(mock_session, username="locked_user", unlocked_by="admin")
         assert "locked_user" not in account_security._attempts
 

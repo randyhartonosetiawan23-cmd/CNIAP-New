@@ -1,10 +1,10 @@
 import uuid
 from datetime import datetime
+from typing import Optional
 
 from sqlalchemy import Column, DateTime, text
 from sqlalchemy.dialects.postgresql import ARRAY, UUID
 from sqlmodel import Field, Relationship, SQLModel
-from typing import TYPE_CHECKING, Any, Optional
 
 # ==============================================================================
 # ACADEMIC MODELS (SQLModel)
@@ -72,7 +72,8 @@ class ExamSchedule(SQLModel, table=True):
     end_time: datetime = Field(nullable=False)
 
     # Locations where this exam applies (List of Site IDs or NasGroup IDs)
-    # Note: SQLModel doesn't fully support ARRAY types out of the box nicely without sa_column
+    # Note: SQLModel doesn't fully support ARRAY types out of the box nicely
+    # without sa_column
     location_ids: list[uuid.UUID] = Field(
         default=[],
         sa_column=Column(ARRAY(UUID(as_uuid=True)), nullable=False),

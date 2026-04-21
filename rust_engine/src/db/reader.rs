@@ -5,7 +5,7 @@
 use super::writer::DbConfig;
 use chrono::Utc;
 use sqlx::{Pool, Postgres, Row, postgres::PgPoolOptions};
-use tracing::info;
+use tracing::{info, warn};
 
 /// Flow Reader for TimescaleDB
 #[derive(Clone)]
@@ -13,7 +13,70 @@ pub struct FlowReader {
     pool: Pool<Postgres>,
 }
 
+fn is_undefined_table(err: &sqlx::Error) -> bool {
+    match err {
+        sqlx::Error::Database(db_err) => db_err.code().is_some_and(|code| code == "42P01"),
+        _ => false,
+    }
+}
+
 impl FlowReader {
+    async fn ensure_flow_table_exists(
+        &self,
+        table_name: &str,
+        retention_interval: &str,
+    ) -> Result<(), sqlx::Error> {
+        let regclass: Option<String> = sqlx::query_scalar("SELECT to_regclass($1)::text")
+            .bind(format!("public.{table_name}"))
+            .fetch_one(&self.pool)
+            .await?;
+
+        if regclass.is_some() {
+            return Ok(());
+        }
+
+        let create_stmt = match table_name {
+            "flow_stats_1min" | "flow_stats_5min" => format!(
+                r#"
+                CREATE TABLE IF NOT EXISTS {table_name} (
+                    time TIMESTAMPTZ NOT NULL,
+                    src_ip INET NOT NULL,
+                    dst_ip INET NOT NULL,
+                    src_port INTEGER NOT NULL,
+                    dst_port INTEGER NOT NULL,
+                    protocol SMALLINT NOT NULL,
+                    packets BIGINT NOT NULL,
+                    bytes BIGINT NOT NULL,
+                    flow_count INTEGER NOT NULL DEFAULT 1
+                );
+                "#,
+            ),
+            _ => return Ok(()),
+        };
+
+        sqlx::query(&create_stmt).execute(&self.pool).await?;
+
+        let _ = sqlx::query(&format!(
+            "SELECT create_hypertable('{}', 'time', if_not_exists => TRUE)",
+            table_name
+        ))
+        .execute(&self.pool)
+        .await;
+
+        let _ = sqlx::query(&format!(
+            "SELECT add_retention_policy('{}', INTERVAL '{}', if_not_exists => TRUE)",
+            table_name, retention_interval
+        ))
+        .execute(&self.pool)
+        .await;
+
+        info!(
+            "{} was missing and has been recreated by FlowReader",
+            table_name
+        );
+        Ok(())
+    }
+
     /// Create a new reader with connection pool
     pub async fn new(config: DbConfig) -> Result<Self, sqlx::Error> {
         let pool = PgPoolOptions::new()
@@ -32,6 +95,17 @@ impl FlowReader {
         &self,
         hours: i32,
     ) -> Result<Vec<(i32, f64)>, sqlx::Error> {
+        if let Err(e) = self
+            .ensure_flow_table_exists("flow_stats_5min", "30 days")
+            .await
+        {
+            warn!(
+                "flow_stats_5min is unavailable and auto-create failed; returning empty traffic history: {}",
+                e
+            );
+            return Ok(Vec::new());
+        }
+
         // Query leveraging TimescaleDB's time_bucket if available, or standard date_trunc
         // We aggregate both 1min and 5min tables to get a complete picture if needed,
         // but typically 5min is enough for hourly trends.
@@ -40,8 +114,8 @@ impl FlowReader {
         let query = format!(
             r#"
             SELECT 
-                extract(hour from time) as hour_of_day,
-                SUM(bytes) as total_bytes
+                extract(hour from time)::int as hour_of_day,
+                COALESCE(SUM(bytes), 0)::double precision as total_bytes
             FROM flow_stats_5min
             WHERE time > NOW() - INTERVAL '{} hours'
             GROUP BY extract(hour from time)
@@ -50,15 +124,21 @@ impl FlowReader {
             hours
         );
 
-        let rows = sqlx::query(&query).fetch_all(&self.pool).await?;
+        let rows = match sqlx::query(&query).fetch_all(&self.pool).await {
+            Ok(rows) => rows,
+            Err(e) if is_undefined_table(&e) => {
+                warn!("flow_stats_5min is missing; returning empty traffic history");
+                return Ok(Vec::new());
+            },
+            Err(e) => return Err(e),
+        };
 
         let mut stats = Vec::new();
         for row in rows {
-            let hour: f64 = row.get("hour_of_day");
-            // bytes can be huge, cast to f64 for scientific calc
-            let bytes: i64 = row.get("total_bytes");
+            let hour: i32 = row.get("hour_of_day");
+            let bytes: f64 = row.get("total_bytes");
 
-            stats.push((hour as i32, bytes as f64));
+            stats.push((hour, bytes));
         }
 
         Ok(stats)
@@ -110,6 +190,17 @@ impl FlowReader {
         &self,
         limit: i32,
     ) -> Result<Vec<serde_json::Value>, sqlx::Error> {
+        if let Err(e) = self
+            .ensure_flow_table_exists("flow_stats_1min", "7 days")
+            .await
+        {
+            warn!(
+                "flow_stats_1min is unavailable and auto-create failed; returning empty recent flows: {}",
+                e
+            );
+            return Ok(Vec::new());
+        }
+
         let query = r#"
             SELECT 
                 time, src_ip, dst_ip, src_port, dst_port,
@@ -120,10 +211,14 @@ impl FlowReader {
             "#
         .to_string();
 
-        let rows = sqlx::query(&query)
-            .bind(limit)
-            .fetch_all(&self.pool)
-            .await?;
+        let rows = match sqlx::query(&query).bind(limit).fetch_all(&self.pool).await {
+            Ok(rows) => rows,
+            Err(e) if is_undefined_table(&e) => {
+                warn!("flow_stats_1min is missing; returning empty recent flows");
+                return Ok(Vec::new());
+            },
+            Err(e) => return Err(e),
+        };
 
         let mut flows = Vec::new();
         for row in rows {

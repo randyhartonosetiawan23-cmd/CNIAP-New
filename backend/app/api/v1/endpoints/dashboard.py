@@ -5,7 +5,7 @@ Allows users to create, read, update, delete their dashboard configurations.
 """
 
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel, Field
@@ -13,7 +13,6 @@ from structlog import get_logger
 
 from app.api.deps import CurrentUserDep, SessionDep
 from app.domains.analytics.services.dashboard_service import dashboard_service
-
 
 router = APIRouter()
 logger = get_logger("api.dashboard")

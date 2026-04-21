@@ -7,7 +7,7 @@
  * Supports Jinja2 syntax and vendor-specific highlighting.
  */
 
-import React, { useRef, useCallback, useState } from 'react';
+import React, { useRef, useCallback, useMemo, useState } from 'react';
 import type { OnMount, Monaco } from '@monaco-editor/react';
 import Editor from '@monaco-editor/react';
 import type { editor, IPosition } from 'monaco-editor';
@@ -163,16 +163,21 @@ export default function MonacoTemplateEditor({
     const [preview, setPreview] = useState<string>('');
     const [showPreview, setShowPreview] = useState(false);
     const [validationResult, setValidationResult] = useState<{ valid: boolean; errors?: string[] } | null>(null);
-    const [varValues, setVarValues] = useState<Record<string, unknown>>({});
-
-    // Initialize default variable values
-    React.useEffect(() => {
+    const [varValues, setVarValues] = useState<Record<string, unknown>>(() => {
         const defaults: Record<string, unknown> = {};
         variables.forEach((v) => {
             defaults[v.name] = v.default || '';
         });
-        setVarValues(defaults);
-    }, [variables]);
+        return defaults;
+    });
+
+    const effectiveVarValues = useMemo(() => {
+        const merged: Record<string, unknown> = {};
+        variables.forEach((v) => {
+            merged[v.name] = varValues[v.name] ?? v.default ?? '';
+        });
+        return merged;
+    }, [variables, varValues]);
 
     // Save content - defined before useCallback that uses it
     const handleSave = useCallback(() => {
@@ -252,7 +257,7 @@ export default function MonacoTemplateEditor({
     const handlePreview = async () => {
         if (onRender) {
             try {
-                const rendered = await onRender(content, varValues);
+                const rendered = await onRender(content, effectiveVarValues);
                 setPreview(rendered);
                 setShowPreview(true);
             } catch (err) {
@@ -406,8 +411,8 @@ export default function MonacoTemplateEditor({
                                 </label>
                                 <input
                                     type={v.type === 'number' ? 'number' : 'text'}
-                                    value={String(varValues[v.name] || '')}
-                                    onChange={(e) => setVarValues({ ...varValues, [v.name]: e.target.value })}
+                                    value={String(effectiveVarValues[v.name] || '')}
+                                    onChange={(e) => setVarValues((prev) => ({ ...prev, [v.name]: e.target.value }))}
                                     placeholder={v.description}
                                     className="w-full px-3 py-2 text-sm bg-black/30 border border-white/10 rounded-lg text-white placeholder-gray-500 focus:border-indigo-500 focus:outline-none"
                                 />

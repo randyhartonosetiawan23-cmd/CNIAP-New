@@ -18,14 +18,14 @@ def test_name(xendit_gateway):
     assert xendit_gateway.name == "xendit"
 
 
-def test_supports_cancel_false(xendit_gateway):
-    """XenditGateway does not implement cancel_payment → flag must be False."""
-    assert xendit_gateway.supports_cancel is False
+def test_supports_cancel_true(xendit_gateway):
+    """XenditGateway implements cancel_payment (VA expire + e-wallet void) → flag must be True."""
+    assert xendit_gateway.supports_cancel is True
 
 
-def test_supports_refund_false(xendit_gateway):
-    """XenditGateway does not implement refund_payment → flag must be False."""
-    assert xendit_gateway.supports_refund is False
+def test_supports_refund_true(xendit_gateway):
+    """XenditGateway implements refund_payment via /refunds API → flag must be True."""
+    assert xendit_gateway.supports_refund is True
 
 
 @pytest.fixture

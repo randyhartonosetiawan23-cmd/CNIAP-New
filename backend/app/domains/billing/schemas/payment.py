@@ -1,14 +1,10 @@
-from datetime import datetime
 import uuid
-
+from datetime import datetime
 from decimal import Decimal
-from typing import TYPE_CHECKING
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.domains.billing.models.payment import PaymentProvider, PaymentStatus
-
-    
 
 # ==============================================================================
 # PAYMENT METHOD SCHEMAS

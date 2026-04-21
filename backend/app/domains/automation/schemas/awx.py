@@ -1,4 +1,5 @@
 from datetime import datetime
+
 """
 AWX/Ansible Tower Schemas.
 
@@ -6,10 +7,9 @@ Pydantic models for AWX integration API.
 """
 
 
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
-
 
 from app.domains.automation.services.awx_service import AWXJobStatus
 

@@ -4,14 +4,11 @@ Privacy Settings API - System Configuration Endpoints.
 [SECURITY] Admin-only endpoints for managing privacy and retention settings.
 """
 
-from typing import TYPE_CHECKING
-from app.api.deps import SessionDep, SuperUserDep
-
 from fastapi import APIRouter
 from pydantic import BaseModel, Field
 
+from app.api.deps import SessionDep, SuperUserDep
 from app.core.config import settings
-
 
 router = APIRouter(prefix="/settings/privacy", tags=["Settings"])
 

@@ -17,10 +17,8 @@ sys.modules["onelogin.saml2"] = mock_onelogin_module.saml2
 sys.modules["onelogin.saml2.auth"] = mock_onelogin_module.saml2.auth
 
 import pytest
-from fastapi import HTTPException, Request
-
 from app.domains.identity.services.saml_service import SamlService
-
+from fastapi import HTTPException, Request
 
 # ==============================================================================
 # HELPERS
@@ -34,10 +32,10 @@ def create_mock_request(method="GET", scheme="https", host="localhost", path="/s
     request.url.path = path
     request.headers = {"host": host}
     request.query_params = {}
-    
+
     async def get_form():
         return form_data or {}
-    
+
     request.form = get_form
     return request
 
@@ -50,11 +48,11 @@ class TestSamlService:
     @pytest.mark.asyncio
     async def test_prepare_login_request_success(self):
         request = create_mock_request()
-        
+
         # Mock OneLogin_Saml2_Auth
         mock_auth = MagicMock()
         mock_auth.login.return_value = "https://idp.com/sso?SAMLRequest=..."
-        
+
         with patch("onelogin.saml2.auth.OneLogin_Saml2_Auth", return_value=mock_auth):
             sso_url = await SamlService.prepare_login_request(request)
             assert "https://idp.com/sso" in sso_url
@@ -65,17 +63,17 @@ class TestSamlService:
         # Mocking a POST request with SAMLResponse
         form_data = {"SAMLResponse": "valid_base64_blob"}
         request = create_mock_request(method="POST", form_data=form_data)
-        
+
         mock_auth = MagicMock()
         mock_auth.get_errors.return_value = []
         mock_auth.is_authenticated.return_value = True
         mock_auth.get_attributes.return_value = {"email": ["user@test.com"], "groups": ["Admin"]}
         mock_auth.get_nameid.return_value = "user@test.com"
         mock_auth.get_settings.return_value.get_settings.return_value = {}
-        
+
         with patch("onelogin.saml2.auth.OneLogin_Saml2_Auth", return_value=mock_auth):
             result = await SamlService.process_response(request)
-            
+
             assert result["name_id"] == "user@test.com"
             assert "email" in result["attributes"]
             mock_auth.process_response.assert_called_once()
@@ -83,11 +81,11 @@ class TestSamlService:
     @pytest.mark.asyncio
     async def test_process_response_validation_failed(self):
         request = create_mock_request(method="POST", form_data={"SAMLResponse": "bad"})
-        
+
         mock_auth = MagicMock()
         mock_auth.get_errors.return_value = ["invalid_signature"]
         mock_auth.get_last_error_reason.return_value = "Signature validation failed"
-        
+
         with patch("onelogin.saml2.auth.OneLogin_Saml2_Auth", return_value=mock_auth):
             with pytest.raises(HTTPException) as exc:
                 await SamlService.process_response(request)
@@ -97,11 +95,11 @@ class TestSamlService:
     @pytest.mark.asyncio
     async def test_process_response_not_authenticated(self):
         request = create_mock_request(method="POST", form_data={"SAMLResponse": "valid_but_not_auth"})
-        
+
         mock_auth = MagicMock()
         mock_auth.get_errors.return_value = []
         mock_auth.is_authenticated.return_value = False
-        
+
         with patch("onelogin.saml2.auth.OneLogin_Saml2_Auth", return_value=mock_auth):
             with pytest.raises(HTTPException) as exc:
                 await SamlService.process_response(request)

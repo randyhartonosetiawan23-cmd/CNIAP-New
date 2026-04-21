@@ -1,10 +1,11 @@
 from datetime import UTC, datetime, timedelta
-from typing import TYPE_CHECKING, Annotated, Any
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy import text
 from structlog import get_logger
 
+from app.api.deps import CurrentUserDep, SessionDep
 from app.core.middleware.feature_guard import FeatureGuard
 from app.domains.analytics.schemas.analytics_schema import (
     TopUserResponse,
@@ -12,8 +13,6 @@ from app.domains.analytics.schemas.analytics_schema import (
     UsageTrendResponse,
 )
 from app.domains.analytics.services.analytics_service import analytics_service
-from app.api.deps import CurrentUserDep, SessionDep
-
 
 router = APIRouter()
 logger = get_logger("api.analytics")

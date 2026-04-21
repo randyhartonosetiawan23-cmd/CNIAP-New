@@ -1,11 +1,10 @@
-from typing import TYPE_CHECKING, Annotated, Literal
+from typing import Annotated, Literal
 
 from fastapi import HTTPException, Query, status
 from structlog import get_logger
 
-from app.domains.identity.models.user_model import AdminRole
-
 from app.api.deps import CurrentUserDep
+from app.domains.identity.models.user_model import AdminRole
 
 logger = get_logger("app.api.scope_deps")
 

@@ -1,8 +1,6 @@
-version: '3.8'
-
 services:
   redis-master:
-    image: redis:8.4.0-alpine
+    image: redis:8.6.2-alpine
     container_name: cniap-redis-master
     command: [ "redis-server", "/usr/local/etc/redis/redis.conf" ]
     volumes:
@@ -15,7 +13,7 @@ services:
       - nms_network_prod
 
   redis-slave-1:
-    image: redis:8.4.0-alpine
+    image: redis:8.6.2-alpine
     container_name: cniap-redis-slave-1
     command: [ "redis-server", "/usr/local/etc/redis/redis.conf" ]
     volumes:
@@ -30,7 +28,7 @@ services:
       - nms_network_prod
 
   redis-slave-2:
-    image: redis:8.4.0-alpine
+    image: redis:8.6.2-alpine
     container_name: cniap-redis-slave-2
     command: [ "redis-server", "/usr/local/etc/redis/redis.conf" ]
     volumes:
@@ -45,7 +43,7 @@ services:
       - nms_network_prod
 
   sentinel-1:
-    image: redis:8.4.0-alpine
+    image: redis:8.6.2-alpine
     container_name: cniap-sentinel-1
     command: [ "redis-sentinel", "/usr/local/etc/redis/sentinel.conf" ]
     volumes:
@@ -61,7 +59,7 @@ services:
       - nms_network_prod
 
   sentinel-2:
-    image: redis:8.4.0-alpine
+    image: redis:8.6.2-alpine
     container_name: cniap-sentinel-2
     command: [ "redis-sentinel", "/usr/local/etc/redis/sentinel.conf" ]
     volumes:
@@ -77,7 +75,7 @@ services:
       - nms_network_prod
 
   sentinel-3:
-    image: redis:8.4.0-alpine
+    image: redis:8.6.2-alpine
     container_name: cniap-sentinel-3
     command: [ "redis-sentinel", "/usr/local/etc/redis/sentinel.conf" ]
     volumes:

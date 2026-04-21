@@ -230,7 +230,10 @@ export default function AlertsPage() {
 
     // Initial fetch
     useEffect(() => {
-        fetchData();
+        const initialTimer = setTimeout(() => {
+            void fetchData();
+        }, 0);
+        return () => clearTimeout(initialTimer);
     }, [fetchData]);
 
     // Auto-refresh every 30s

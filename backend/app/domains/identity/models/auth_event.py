@@ -1,5 +1,5 @@
 from datetime import datetime
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 
 from sqlalchemy import BigInteger, Column, DateTime, Index, text
@@ -9,7 +9,7 @@ from sqlmodel import Field, SQLModel
 from app.core.datetime_utils import utcnow
 
 
-class AuthEventType(str, Enum):
+class AuthEventType(StrEnum):
     """Types of authentication events for audit."""
 
     LOGIN_SUCCESS = "login_success"
@@ -105,7 +105,7 @@ class AuthEvent(SQLModel, table=True):
     created_at: datetime = Field(
         default_factory=utcnow,
         sa_column=Column(
-            DateTime(timezone=True), server_default=text("now()"), nullable=False
+            DateTime(timezone=True), server_default=text("now()"), nullable=False,
         ),
     )
 

@@ -1,9 +1,7 @@
 from datetime import datetime
 from enum import StrEnum
-from typing import TYPE_CHECKING
 
 from pydantic import BaseModel
-
 
 
 class AnomalySeverity(StrEnum):

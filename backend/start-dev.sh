@@ -19,8 +19,9 @@ export PYTHONUNBUFFERED=1
 #   docker compose up -d --build backend
 
 # 1. Wait for Critical Infrastructure (Strict Gate)
-echo "[start-dev] ⏳ Waiting for RabbitMQ (${RABBITMQ_HOST:-rabbitmq}:${RABBITMQ_PORT:-5672}) and Postgres (5432)..."
-timeout 300 bash -c "until echo > /dev/tcp/${RABBITMQ_HOST:-rabbitmq}/${RABBITMQ_PORT:-5672}; do sleep 1; done"
+# NOTE: Using 5672 (Plain) for connectivity gate as SSL ports can cause race conditions in raw bash sockets
+echo "[start-dev] ⏳ Waiting for RabbitMQ (${RABBITMQ_HOST:-rabbitmq}:5672) and Postgres (5432)..."
+timeout 300 bash -c "until echo > /dev/tcp/${RABBITMQ_HOST:-rabbitmq}/5672; do sleep 1; done"
 echo "[start-dev] ✅ RabbitMQ is UP."
 timeout 300 bash -c 'until echo > /dev/tcp/db/5432; do sleep 1; done'
 echo "[start-dev] ✅ Postgres is UP."

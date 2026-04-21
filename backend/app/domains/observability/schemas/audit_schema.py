@@ -1,4 +1,5 @@
 from datetime import datetime
+
 """
 [SECURITY] Audit & Security Log Schemas - CNIAP Enterprise v2.3.0
 [OWASP ASVS V7.1] Security Logging Requirements
@@ -7,7 +8,7 @@ from datetime import datetime
 
 
 from enum import StrEnum
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from pydantic import (
     BaseModel,
@@ -15,7 +16,6 @@ from pydantic import (
     Field,
     field_validator,
 )
-
 
 # ==============================================================================
 # ENUMS

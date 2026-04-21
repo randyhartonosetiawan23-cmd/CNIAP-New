@@ -69,6 +69,12 @@ def is_onnx_available() -> bool:
     return _onnx_available
 
 
+# Public constant aliases — use these for simple checks at import time
+# (avoids calling the predicate function on every request)
+TORCH_AVAILABLE: bool = _torch_available
+ONNX_AVAILABLE: bool = _onnx_available
+
+
 # ==============================================================================
 # TRAFFIC FORECASTING LSTM
 # ==============================================================================
@@ -129,7 +135,7 @@ class TrafficLSTM(nn.Module if _torch_available else object):
             nn.Linear(hidden_size // 2, forecast_horizon),
         )
 
-    def forward(self, x: "torch.Tensor") -> "torch.Tensor":
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
         """Forward pass: sequence → forecast.
 
         Args:
@@ -208,7 +214,7 @@ class AnomalyAutoencoder(nn.Module if _torch_available else object):
         # Output projection back to feature space
         self.output_layer = nn.Linear(hidden_size, n_features)
 
-    def forward(self, x: "torch.Tensor") -> "torch.Tensor":
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
         """Forward pass: encode → decode → reconstruct.
 
         Args:
@@ -217,7 +223,7 @@ class AnomalyAutoencoder(nn.Module if _torch_available else object):
         Returns:
             Reconstruction (batch, seq_len, n_features)
         """
-        batch_size, seq_len, _ = x.shape
+        _batch_size, seq_len, _ = x.shape
 
         # Encode
         _, (hidden, cell) = self.encoder(x)
@@ -231,7 +237,7 @@ class AnomalyAutoencoder(nn.Module if _torch_available else object):
 
         return reconstruction
 
-    def anomaly_score(self, x: "torch.Tensor") -> "torch.Tensor":
+    def anomaly_score(self, x: torch.Tensor) -> torch.Tensor:
         """Compute per-sample reconstruction error (anomaly score).
 
         Args:
@@ -357,7 +363,7 @@ class FeatureScaler:
         self.max_vals: np.ndarray | None = None
         self.is_fitted = False
 
-    def fit(self, data: np.ndarray) -> "FeatureScaler":
+    def fit(self, data: np.ndarray) -> FeatureScaler:
         """Compute min/max from training data."""
         self.min_vals = data.min(axis=0)
         self.max_vals = data.max(axis=0)
@@ -391,7 +397,7 @@ class FeatureScaler:
         }
 
     @classmethod
-    def from_dict(cls, data: dict[str, Any]) -> "FeatureScaler":
+    def from_dict(cls, data: dict[str, Any]) -> FeatureScaler:
         """Deserialize from model registry JSONB."""
         scaler = cls()
         if data.get("min_vals") is not None:

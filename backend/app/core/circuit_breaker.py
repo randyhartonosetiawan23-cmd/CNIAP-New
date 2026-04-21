@@ -35,19 +35,18 @@ Usage
         ...
 """
 
-from __future__ import annotations
+from typing import Any
 
 import asyncio
 import time
-from enum import Enum
-from typing import Type
+from enum import StrEnum
 
 import structlog
 
 logger = structlog.get_logger("core.circuit_breaker")
 
 
-class CircuitState(str, Enum):
+class CircuitState(StrEnum):
     CLOSED = "CLOSED"
     OPEN = "OPEN"
     HALF_OPEN = "HALF_OPEN"
@@ -60,7 +59,7 @@ class CircuitOpenError(Exception):
         self.name = name
         self.reset_in = round(reset_in, 1)
         super().__init__(
-            f"Circuit '{name}' is OPEN. Retry after {self.reset_in}s."
+            f"Circuit '{name}' is OPEN. Retry after {self.reset_in}s.",
         )
 
 
@@ -86,7 +85,7 @@ class CircuitBreaker:
         name: str,
         failure_threshold: int = 5,
         reset_timeout: float = 30.0,
-        expected_exception: Type[BaseException] | tuple[Type[BaseException], ...] = Exception,
+        expected_exception: type[BaseException] | tuple[type[BaseException], ...] = Exception,
         success_threshold: int = 1,
     ) -> None:
         self.name = name
@@ -194,7 +193,7 @@ class CircuitBreaker:
     # Context manager interface
     # ------------------------------------------------------------------
 
-    async def __aenter__(self) -> "CircuitBreaker":
+    async def __aenter__(self) -> CircuitBreaker:
         self.total_calls += 1
         await self._before_call()
         return self
@@ -217,12 +216,12 @@ class CircuitBreaker:
     # Decorator interface
     # ------------------------------------------------------------------
 
-    def protect(self, func):  # noqa: ANN001
+    def protect(self, func: Any) -> Any:
         """Decorator: wrap an async function with this circuit breaker."""
         import functools
 
         @functools.wraps(func)
-        async def wrapper(*args, **kwargs):
+        async def wrapper(*args: Any, **kwargs: Any) -> Any:
             async with self:
                 return await func(*args, **kwargs)
 
@@ -253,7 +252,6 @@ class CircuitBreaker:
 
 import httpx  # noqa: E402 — placed here to avoid circular imports at module load
 
-
 #: Zabbix API — 5 failures → open for 30 s
 zabbix_breaker = CircuitBreaker(
     name="zabbix",
@@ -282,7 +280,7 @@ __all__ = [
     "CircuitBreaker",
     "CircuitOpenError",
     "CircuitState",
-    "zabbix_breaker",
-    "rust_engine_breaker",
     "radius_coa_breaker",
+    "rust_engine_breaker",
+    "zabbix_breaker",
 ]

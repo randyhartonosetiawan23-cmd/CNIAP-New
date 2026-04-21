@@ -85,7 +85,7 @@ async def client_admin():
 @pytest.mark.asyncio
 async def test_get_audit_logs_superuser(client_superuser, mock_audit_service):
     """Test get audit logs with superuser."""
-    from datetime import datetime, UTC
+    from datetime import UTC, datetime
     log_item = {
         "id": 1,
         "action": "login",

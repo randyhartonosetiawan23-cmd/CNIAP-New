@@ -1,8 +1,14 @@
-import pytest
-from unittest.mock import AsyncMock, MagicMock, patch
 from datetime import datetime
+from unittest.mock import AsyncMock, MagicMock, patch
+
+import pytest
+from app.domains.analytics.schemas.report_schema import (
+    ReportFormat,
+    ReportRequest,
+    ReportType,
+)
 from app.domains.analytics.services.report_service import ReportService
-from app.domains.analytics.schemas.report_schema import ReportRequest, ReportType, ReportFormat
+
 
 @pytest.fixture
 def report_service():
@@ -43,7 +49,9 @@ class TestAnalyticsReports:
 class TestAnalyticsWidgets:
     @pytest.mark.asyncio
     async def test_active_users_widget_caching(self, mock_session):
-        from app.domains.analytics.services.widget_data_service import widget_data_service
+        from app.domains.analytics.services.widget_data_service import (
+            widget_data_service,
+        )
         with patch("app.core.cache.cache.get", new_callable=AsyncMock) as mock_get:
             mock_get.return_value = {"current_active": 50, "peak_today": 60, "avg_today": 40.0, "change_percent": 0.0}
             res = await widget_data_service.get_active_users_widget(mock_session)

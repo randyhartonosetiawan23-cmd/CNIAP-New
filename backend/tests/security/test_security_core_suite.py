@@ -1,19 +1,19 @@
-import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
-from app.security.encryption import field_encryption, EncryptedString
+
+import pytest
+from app.security.encryption import field_encryption
 from app.security.pwned_check import is_password_pwned
 from app.security.zero_trust import (
-    sanitize_string,
+    detect_command_injection,
+    detect_path_traversal,
     detect_sql_injection,
     detect_xss,
-    detect_path_traversal,
-    detect_command_injection,
-    validate_input,
-    validate_ip_address,
+    sanitize_string,
+    validate_email,
     validate_mac_address,
     validate_username,
-    validate_email
 )
+
 
 # =============================================================================
 # ENCRYPTION & PWNED CHECK
@@ -38,7 +38,7 @@ class TestSecurityCrypto:
             sha1 = hashlib.sha1(b"password123").hexdigest().upper()
             suffix = sha1[5:]
             mock_get.return_value.text = f"{suffix}:10"
-            
+
             pwned = await is_password_pwned("password123")
             assert pwned is True
 
@@ -47,7 +47,7 @@ class TestEncryptionMigration:
     @pytest.mark.asyncio
     async def test_migrate_nas_secrets(self):
         from app.security.encryption import migrate_nas_secrets_to_encrypted
-        
+
         # Mock session and result
         mock_session = AsyncMock()
         mock_result = MagicMock()
@@ -57,7 +57,7 @@ class TestEncryptionMigration:
             MagicMock(id=2, nasname="nas2", secret="enc:gAAAAAB..."),
         ]
         mock_session.execute.return_value = mock_result
-        
+
         with patch("app.core.db.get_async_session", return_value=MagicMock(__aenter__=AsyncMock(return_value=mock_session))):
             stats = await migrate_nas_secrets_to_encrypted()
             assert stats["total"] == 2
@@ -92,13 +92,11 @@ class TestSecurityZeroTrust:
         assert detect_command_injection(payload) is True
 
     def test_validate_mac_address(self):
-        from app.security.zero_trust import validate_mac_address
         assert validate_mac_address("00:11:22:33:44:55") is True
         assert validate_mac_address("00-11-22-33-44-55") is True
         assert validate_mac_address("invalid") is False
 
     def test_validate_username(self):
-        from app.security.zero_trust import validate_username
         valid, _ = validate_username("admin.user")
         assert valid is True
         valid, err = validate_username("a") # too short
@@ -106,7 +104,6 @@ class TestSecurityZeroTrust:
         assert "at least 3 characters" in err
 
     def test_validate_email(self):
-        from app.security.zero_trust import validate_email
         valid, _ = validate_email("test@example.com")
         assert valid is True
         valid, _ = validate_email("invalid-email")
@@ -116,7 +113,7 @@ class TestSecurityZeroTrust:
         from app.security.zero_trust import SecureInputMixin
         class TestModel(SecureInputMixin):
             name: str
-        
+
         m = TestModel(name="  clean  ")
         assert m.name == "clean" # check str_strip_whitespace
 

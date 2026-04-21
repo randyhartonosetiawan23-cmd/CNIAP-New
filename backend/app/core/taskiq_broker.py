@@ -164,7 +164,9 @@ try:
 
     # [STABILITY] Attach Persistent DLQ Middleware (PostgreSQL-backed)
     from app.core.taskiq_middleware import PersistentDLQMiddleware
-    broker.add_middleware(PersistentDLQMiddleware())
+
+    # taskiq>=0.12 exposes add_middlewares(*middlewares)
+    broker.add_middlewares(PersistentDLQMiddleware())
     logger.info("taskiq.broker.dlq_middleware.attached")
 
     logger.info(

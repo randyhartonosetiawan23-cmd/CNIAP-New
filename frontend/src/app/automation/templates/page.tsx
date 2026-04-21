@@ -160,7 +160,10 @@ export default function TemplatesPage() {
     }, [showError]);
 
     useEffect(() => {
-        fetchTemplates();
+        const initialTimer = setTimeout(() => {
+            void fetchTemplates();
+        }, 0);
+        return () => clearTimeout(initialTimer);
     }, [fetchTemplates]);
 
     // Auto-generate slug

@@ -1,9 +1,8 @@
-import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
 
 # Capture real task objects before mocking
 import app.domains.analytics.tasks.report_tasks as _report_mod
-import app.tasks.notifications as _notify_mod
+import pytest
 
 _REAL_DAILY = _report_mod.generate_daily_report_task
 
@@ -31,7 +30,7 @@ class TestTaskReports:
         mock_ctx = MagicMock()
         mock_ctx.__aenter__ = AsyncMock(return_value=mock_session)
         mock_ctx.__aexit__ = AsyncMock(return_value=None)
-        
+
         with (
             patch("app.domains.analytics.tasks.report_tasks.AsyncSessionLocal", return_value=mock_ctx),
             patch("app.domains.analytics.tasks.report_tasks.report_service") as mock_rs,

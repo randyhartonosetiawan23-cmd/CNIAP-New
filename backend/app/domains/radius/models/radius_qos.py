@@ -1,6 +1,6 @@
+from datetime import datetime
 from typing import TYPE_CHECKING
 
-from datetime import datetime
 from sqlalchemy import Column, DateTime, text
 from sqlmodel import Field, Relationship, SQLModel
 

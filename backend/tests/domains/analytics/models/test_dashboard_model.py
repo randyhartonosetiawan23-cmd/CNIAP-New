@@ -4,20 +4,17 @@
 # Purpose: Test DashboardConfig CRUD, DashboardWidget schema, WIDGET_TYPES
 # ==============================================================================
 
-from datetime import datetime
 
 import pytest
 import pytest_asyncio
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlmodel import select
-
 from app.domains.analytics.models.dashboard_model import (
     WIDGET_TYPES,
     DashboardConfig,
     DashboardWidget,
 )
 from app.domains.identity.models.user_model import AdminRole, AdminUser
-
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlmodel import select
 
 # ==============================================================================
 # Fixtures

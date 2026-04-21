@@ -1,8 +1,8 @@
 import sys
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pyotp
 import pytest
-from unittest.mock import AsyncMock, MagicMock, patch
 from app.domains.identity.models.user_model import AdminUser
 from app.domains.identity.services.auth_service import AuthService, RateLimitError
 from app.domains.identity.services.mfa_service import MfaService
@@ -39,7 +39,7 @@ class TestIdentityAuthCore:
 
         with patch("app.domains.identity.services.auth_service.security") as mock_sec, \
              patch("app.domains.identity.services.auth_service.cache", new_callable=AsyncMock) as mock_cache:
-            
+
             auth_service.check_rate_limit_fast = AsyncMock()
             auth_service.check_ip_access = AsyncMock()
             auth_service.calculate_risk_score = AsyncMock(return_value=(0, {}))
@@ -72,7 +72,7 @@ class TestIdentityMFA:
         mock_session = AsyncMock()
         user = MagicMock(spec=AdminUser)
         user.token_version = 1
-        
+
         secret = pyotp.random_base32()
         totp = pyotp.TOTP(secret)
         code = totp.now()

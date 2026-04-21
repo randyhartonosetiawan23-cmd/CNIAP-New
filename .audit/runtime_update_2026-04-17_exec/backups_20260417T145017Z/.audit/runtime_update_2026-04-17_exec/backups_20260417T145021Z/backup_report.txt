@@ -1,0 +1,7 @@
+--- Backup Job Starting ---
+db_cniap.sql.gz: OK 40K
+zabbix.sql.gz: OK 34M
+Exporting definitions in JSON to a file at "/tmp/definitions.json" ...
+rabbitmq_definitions.json: OK 4.0K
+redis_backup.rdb: FAIL
+container_image_digests.txt: OK 4.0K

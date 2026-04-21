@@ -7,10 +7,10 @@ Features: OAuth Identity, Device Management, Auth Events
 
 # Use explicit typing.Optional, typing.List, typing.Dict for compatibility.
 
-from enum import StrEnum
-from typing import TYPE_CHECKING, Any, Optional
-
 from datetime import datetime
+from enum import StrEnum
+from typing import Any, Optional
+
 from sqlalchemy import (
     Column,
     DateTime,
@@ -325,7 +325,7 @@ class AccessDevice(SQLModel, table=True):
     )
 
     # Relationships
-    oauth_identity: "UserOAuthIdentity" = Relationship(
+    oauth_identity: UserOAuthIdentity = Relationship(
         back_populates="devices",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
@@ -483,7 +483,7 @@ class HotspotVoucher(SQLModel, table=True):
     used_by_mac: str | None = Field(default=None, max_length=17)
 
     # Relationships
-    template: "VoucherTemplate" = Relationship(back_populates="vouchers")
+    template: Optional["VoucherTemplate"] = Relationship(back_populates="vouchers")
 
     # Link to Event Guest (Optional)
     guest_id: int | None = Field(default=None, foreign_key="event_guests.id")
@@ -561,7 +561,7 @@ class EventGuest(SQLModel, table=True):
     )
 
     # Relationships
-    event: "WifiEvent" = Relationship(back_populates="guests")
+    event: Optional["WifiEvent"] = Relationship(back_populates="guests")
     voucher: Optional["HotspotVoucher"] = Relationship(
         back_populates="guest",
         sa_relationship_kwargs={"lazy": "selectin"},

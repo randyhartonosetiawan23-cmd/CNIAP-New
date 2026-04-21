@@ -44,7 +44,10 @@ export default function IPAMDashboard() {
     }, [showError]);
 
     useEffect(() => {
-        fetchSubnets();
+        const initialTimer = setTimeout(() => {
+            void fetchSubnets();
+        }, 0);
+        return () => clearTimeout(initialTimer);
     }, [fetchSubnets]);
 
     // Table Columns

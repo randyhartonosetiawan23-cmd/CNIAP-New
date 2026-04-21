@@ -1,7 +1,6 @@
-from datetime import datetime
-
 import re
-from typing import TYPE_CHECKING, Any
+from datetime import datetime
+from typing import Any
 
 from pydantic import (
     BaseModel,
@@ -16,7 +15,6 @@ from app.domains.automation.models.automation_model import (
     NasVendor,
     TemplateStatus,
 )
-
 
 # ==============================================================================
 # CONFIG TEMPLATE SCHEMAS

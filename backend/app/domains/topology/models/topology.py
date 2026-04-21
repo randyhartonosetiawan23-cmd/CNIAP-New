@@ -6,7 +6,7 @@ Standard: OWASP ASVS V4.1 (Access Control) + TIA-942 (Data Center).
 
 from datetime import UTC, datetime
 from enum import StrEnum
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Optional
 
 from pydantic import field_validator
 from sqlalchemy import (
@@ -392,7 +392,7 @@ class Room(SQLModel, table=True):
     )
 
     # --- RELATIONSHIPS ---
-    site: "Site" = Relationship(
+    site: Optional["Site"] = Relationship(
         back_populates="rooms",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
@@ -546,7 +546,7 @@ class Rack(SQLModel, table=True):
     )
 
     # --- RELATIONSHIPS ---
-    room: "Room" = Relationship(
+    room: Optional["Room"] = Relationship(
         back_populates="racks",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
@@ -670,13 +670,13 @@ class TopologyLink(SQLModel, table=True):
     created_by: str | None = Field(default=None, max_length=64)
 
     # Relationships
-    source_nas: "Nas" = Relationship(
+    source_nas: Optional["Nas"] = Relationship(
         sa_relationship_kwargs={
             "foreign_keys": "[TopologyLink.source_nas_id]",
             "lazy": "selectin",
         },
     )
-    target_nas: "Nas" = Relationship(
+    target_nas: Optional["Nas"] = Relationship(
         sa_relationship_kwargs={
             "foreign_keys": "[TopologyLink.target_nas_id]",
             "lazy": "selectin",

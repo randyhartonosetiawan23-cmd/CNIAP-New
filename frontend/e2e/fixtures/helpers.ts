@@ -20,7 +20,7 @@ export const test = base.extend<TestFixtures>({
         const username = process.env.TEST_USER_USERNAME || 'admin_core';
         const password = process.env.TEST_USER_PASSWORD || 'DevAdmin@Cniap2025!';
 
-        console.log(`[E2E] Logging in as ${username}...`);
+        console.info(`[E2E] Logging in as ${username}...`);
 
         // Login as regular user
         await page.goto('/login');
@@ -29,7 +29,7 @@ export const test = base.extend<TestFixtures>({
         await page.click('button[type="submit"]');
 
         // Wait for navigation to complete
-        console.log('[E2E] Waiting for dashboard redirect...');
+        console.info('[E2E] Waiting for dashboard redirect...');
         await page.waitForURL('**/dashboard', { timeout: 30000 });
 
         await testFixture(page);
@@ -43,7 +43,7 @@ export const test = base.extend<TestFixtures>({
         const username = process.env.TEST_ADMIN_USERNAME || 'admin_core';
         const password = process.env.TEST_ADMIN_PASSWORD || 'DevAdmin@Cniap2025!';
 
-        console.log(`[E2E] Logging in as Admin: ${username}...`);
+        console.info(`[E2E] Logging in as Admin: ${username}...`);
 
         // Login as admin
         await page.goto('/login');
@@ -52,7 +52,7 @@ export const test = base.extend<TestFixtures>({
         await page.click('button[type="submit"]');
 
         // Wait for navigation to complete
-        console.log('[E2E] Waiting for admin dashboard redirect...');
+        console.info('[E2E] Waiting for admin dashboard redirect...');
         await page.waitForURL('**/dashboard', { timeout: 30000 });
 
         await testFixture(page);

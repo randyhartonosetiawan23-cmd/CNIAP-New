@@ -104,9 +104,16 @@ export function NOCWallBoard({
 
     // Initial fetch and refresh interval
     useEffect(() => {
-        fetchStats();
-        const interval = setInterval(fetchStats, refreshInterval * 1000);
-        return () => clearInterval(interval);
+        const initialTimer = setTimeout(() => {
+            void fetchStats();
+        }, 0);
+        const interval = setInterval(() => {
+            void fetchStats();
+        }, refreshInterval * 1000);
+        return () => {
+            clearTimeout(initialTimer);
+            clearInterval(interval);
+        };
     }, [fetchStats, refreshInterval]);
 
     // View rotation

@@ -1,17 +1,17 @@
 from datetime import datetime
+
 """
 AI Reasoning Engine (Operational Intelligence Layer)
 Purpose: Correlate disparate signals (Zabbix, Radius, Logs) to form actionable hypotheses.
 """
 
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from pydantic import BaseModel
 
 from app.domains.ai.services.anomaly_service import (
     ai_anomaly_service as anomaly_service,
 )
-
 
 # Risk Thresholds
 HIGH_RISK_THRESHOLD = 0.7

@@ -1,4 +1,5 @@
 from datetime import datetime
+
 """
 Policy Deployment Service - CNIAP.
 
@@ -107,7 +108,7 @@ class PolicyDeploymentService:
         go_message_id = await self._publish_to_go(go_payload)
 
         # 3. Save Deployment History
-        
+
 
         from app.domains.policy.services.history_service import (
             DeploymentSnapshot,

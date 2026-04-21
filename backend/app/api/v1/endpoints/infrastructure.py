@@ -8,16 +8,15 @@ Purpose: Provide unified 'Single Pane of Glass' view of all backend infrastructu
 """
 
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING, Any
-from app.api.deps import CurrentUserDep
+from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from structlog import get_logger
 
+from app.api.deps import CurrentUserDep
 from app.core.responses import StandardJSONResponse
 from app.domains.identity.models.auth_types_model import Permission
-
 
 logger = get_logger("api.infrastructure")
 

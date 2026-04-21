@@ -152,7 +152,7 @@ class AdminUser(SQLModel, table=True):
     admin_role: AdminRole = Field(
         default=AdminRole.VIEWER,
         sa_column=Column(
-            SaEnum(AdminRole, native_enum=False), nullable=False, index=True
+            SaEnum(AdminRole, native_enum=False), nullable=False, index=True,
         ),
         description="High-level admin classification (legacy label).",
     )

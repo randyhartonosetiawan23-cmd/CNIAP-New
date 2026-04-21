@@ -1,6 +1,5 @@
 from datetime import datetime
-
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from pydantic import (
     BaseModel,
@@ -9,7 +8,6 @@ from pydantic import (
     IPvAnyAddress,
     field_validator,
 )
-
 
 from app.domains.analytics.models.event_models import LogSeverity
 

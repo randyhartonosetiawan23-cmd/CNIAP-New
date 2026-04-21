@@ -6,14 +6,13 @@ import uuid
 
 import pytest
 import pytest_asyncio
+from app.domains.identity.models.auth_types_model import Permission
+from app.domains.identity.models.role_model import DEFAULT_ROLES, Role
+from app.domains.identity.models.user_model import AdminRole, AdminUser
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 from sqlmodel import select
-
-from app.domains.identity.models.role_model import DEFAULT_ROLES, Role
-from app.domains.identity.models.user_model import AdminUser, AdminRole
-from app.domains.identity.models.auth_types_model import Permission
 
 
 @pytest_asyncio.fixture
@@ -121,7 +120,7 @@ class TestRoleProperties:
     def test_has_permission(self) -> None:
         """Test: has_permission checks single permissions."""
         role = Role(name="Ops", slug="ops", permissions=[Permission.IAM_READ.value, Permission.DEVICE_WRITE.value])
-        
+
         assert role.has_permission(Permission.IAM_READ.value) is True
         assert role.has_permission(Permission.DEVICE_WRITE.value) is True
         assert role.has_permission(Permission.IAM_WRITE.value) is False
@@ -129,18 +128,18 @@ class TestRoleProperties:
     def test_has_all_permissions(self) -> None:
         """Test: has_all_permissions checks a subset of permissions."""
         role = Role(name="Ops", slug="ops", permissions=[
-            Permission.IAM_READ.value, 
-            Permission.TOPOLOGY_READ.value, 
-            Permission.TOPOLOGY_WRITE.value
+            Permission.IAM_READ.value,
+            Permission.TOPOLOGY_READ.value,
+            Permission.TOPOLOGY_WRITE.value,
         ])
-        
+
         assert role.has_all_permissions([Permission.IAM_READ.value, Permission.TOPOLOGY_READ.value]) is True
         assert role.has_all_permissions([Permission.TOPOLOGY_WRITE.value, Permission.SYSTEM_MAINTENANCE.value]) is False
 
     def test_permission_wildcard_all(self) -> None:
         """Test: Permission wildcard checks."""
         super_role = Role(name="Super", slug="super", permissions=["*"])
-        
+
         # In current design, check if application treats ["*"] specially.
         # Actually Role.has_permission does an exact match `in self.permissions`.
         # If wildcard is handled elsewhere, the basic has_permission shouldn't artificially pass.
@@ -151,7 +150,7 @@ class TestRoleProperties:
         """Test: System roles cannot be deleted."""
         custom_role = Role(name="Custom", slug="custom", permissions=["iam:read"], is_system=False)
         system_role = Role(name="System", slug="system", permissions=["iam:read"], is_system=True)
-        
+
         assert custom_role.can_be_deleted() is True
         assert system_role.can_be_deleted() is False
 
@@ -159,9 +158,9 @@ class TestRoleProperties:
         """Test: validate_permissions normalizes valid permissions and strips invalid ones."""
         # This function might need testing depending on implementation.
         role = Role(name="Test", slug="test", permissions=[
-            Permission.IAM_READ.value, "invalid_permission_format"
+            Permission.IAM_READ.value, "invalid_permission_format",
         ])
-        
+
         is_valid, errors = role.validate_permissions()
         assert is_valid is False
         assert len(errors) > 0

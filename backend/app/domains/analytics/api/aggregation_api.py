@@ -10,11 +10,10 @@ Purpose: Provide aggregated statistics for the analytics dashboard.
 from datetime import datetime
 from typing import TYPE_CHECKING, Annotated
 
+from app.api import deps
 from app.core.responses import StandardJSONResponse
 from app.domains.analytics.services.aggregation_service import AggregationService
 from fastapi import APIRouter, HTTPException, Query
-
-from app.api import deps
 
 if TYPE_CHECKING:
     pass

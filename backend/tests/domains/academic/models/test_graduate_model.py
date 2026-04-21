@@ -8,15 +8,12 @@ import uuid
 from datetime import datetime, timedelta
 
 import pytest
-import pytest_asyncio
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlmodel import select
-
 from app.domains.academic.models.graduate_model import (
     GraduateRule,
     GraduateRuleStatus,
 )
-
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlmodel import select
 
 # ==============================================================================
 # Enum Tests

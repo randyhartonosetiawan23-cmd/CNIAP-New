@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { AlertTriangle, Shield, Info, Clock, Trash2 } from "lucide-react";
 
 interface PrivacySettingsProps {
@@ -36,16 +36,12 @@ export default function PrivacySettings({ onSave }: PrivacySettingsProps) {
         retentionDays: 90,
         anonymizeAfterRetention: true,
     });
-    const [showWarning, setShowWarning] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
 
-    // Check if current selection needs warning
-    useEffect(() => {
-        const selectedOption = RETENTION_OPTIONS.find(
-            (opt) => opt.value === config.retentionDays
-        );
-        setShowWarning(selectedOption?.warning || config.retentionDays > 365);
-    }, [config.retentionDays]);
+    const selectedOption = RETENTION_OPTIONS.find(
+        (opt) => opt.value === config.retentionDays
+    );
+    const showWarning = Boolean(selectedOption?.warning || config.retentionDays > 365);
 
     const handleSave = async () => {
         setIsSaving(true);

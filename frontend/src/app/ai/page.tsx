@@ -71,10 +71,17 @@ export default function AIPage() {
     };
 
     useEffect(() => {
-        loadData();
+        const initialTimer = setTimeout(() => {
+            void loadData();
+        }, 0);
         // Auto-refresh every 5 minutes
-        const interval = setInterval(loadData, 5 * 60 * 1000);
-        return () => clearInterval(interval);
+        const interval = setInterval(() => {
+            void loadData();
+        }, 5 * 60 * 1000);
+        return () => {
+            clearTimeout(initialTimer);
+            clearInterval(interval);
+        };
     }, []);
 
     // Calculate prediction stats

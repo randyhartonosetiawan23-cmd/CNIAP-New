@@ -1,10 +1,7 @@
+import re
 from datetime import datetime
 
-import re
-from typing import TYPE_CHECKING
-
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator
-
 
 from app.domains.radius.schemas.radius_common import RadiusAttribute
 

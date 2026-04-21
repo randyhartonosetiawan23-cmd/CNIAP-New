@@ -1,5 +1,5 @@
+from typing import Any
 from uuid import UUID
-from typing import TYPE_CHECKING, Any
 
 import structlog
 from fastapi import APIRouter, Depends, HTTPException, status

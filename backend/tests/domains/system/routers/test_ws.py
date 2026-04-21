@@ -58,15 +58,12 @@ def client(monkeypatch):
 
 
 def test_websocket_anonymous(client):
-    with client.websocket_connect("/api/v1/ws") as websocket:
-        data = websocket.receive_json()
-        assert data["event"] == "connected"
-        assert "anon_" in data["data"]["user_id"]
-
-        # Test Ping/Pong
-        websocket.send_json({"type": "ping"})
-        data = websocket.receive_json()
-        assert data["type"] == "pong"
+    from starlette.websockets import WebSocketDisconnect
+    # API now strictly rejects connections without a valid token
+    with pytest.raises(WebSocketDisconnect) as exc:
+        with client.websocket_connect("/api/v1/ws"):
+            pass  # Should raise immediately on connect
+    assert exc.value.code == 1008
 
 
 def test_websocket_auth_success(client):
@@ -82,17 +79,30 @@ def test_websocket_auth_success(client):
         assert data["event"] == "connected"
         assert data["data"]["user_id"] == "user_123"
 
+        # Test Ping/Pong
+        websocket.send_json({"type": "ping"})
+        data = websocket.receive_json()
+        assert data["type"] == "pong"
+
 
 def test_websocket_auth_invalid(client):
-    # Invalid Token -> Falls back to anonymous
-    with client.websocket_connect("/api/v1/ws?token=invalid") as websocket:
-        data = websocket.receive_json()
-        assert data["event"] == "connected"
-        assert "anon_" in data["data"]["user_id"]
+    from starlette.websockets import WebSocketDisconnect
+    # Invalid Token -> Rejected
+    with pytest.raises(WebSocketDisconnect) as exc:
+        with client.websocket_connect("/api/v1/ws?token=invalid"):
+            pass
+    assert exc.value.code == 1008
 
 
 def test_websocket_subscription(client):
-    with client.websocket_connect("/api/v1/ws") as websocket:
+    # Valid Token
+    token = jwt.encode(
+        {"sub": "user_123"},
+        settings.SECRET_KEY.get_secret_value(),
+        algorithm=settings.ALGORITHM,
+    )
+
+    with client.websocket_connect(f"/api/v1/ws?token={token}") as websocket:
         websocket.receive_json()  # Welcome
 
         # Subscribe

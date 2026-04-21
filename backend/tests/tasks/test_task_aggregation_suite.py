@@ -1,12 +1,12 @@
 from unittest import mock
+
 import pytest
-from app.tasks.dns_aggregation import aggregate_dns_logs_hourly, cleanup_old_dns_logs
+from app.tasks.dns_aggregation import aggregate_dns_logs_hourly
 from app.tasks.metrics_aggregation import (
-    aggregate_daily_metrics,
     aggregate_hourly_metrics,
-    aggregate_weekly_metrics,
 )
 from app.tasks.traffic_aggregation import task_aggregate_daily_traffic
+
 
 # =============================================================================
 # DNS & LOG AGGREGATION

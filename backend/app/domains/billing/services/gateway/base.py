@@ -1,4 +1,5 @@
 from datetime import datetime
+
 """
 Payment Gateway Base - CNIAP Enterprise v2.3.0
 
@@ -12,10 +13,9 @@ import hmac
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from enum import StrEnum
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from structlog import get_logger
-
 
 logger = get_logger("gateway.base")
 
@@ -193,6 +193,7 @@ class PaymentGateway(ABC):
         """
         return False
 
+    @property
     @abstractmethod
     def base_url(self) -> str:
         """Base URL for API calls."""

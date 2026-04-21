@@ -66,80 +66,24 @@ except ImportError:
 # SQLModel 0.0.14+ calls issubclass(type_, Enum) where type_ might be a ForwardRef
 # or a UnionType on Python 3.14, triggering a TypeError.
 def patch_sqlmodel_issubclass():
-    import enum
-    import sqlmodel.main
+    import builtins
+    import types
     from typing import ForwardRef
-    
-    _orig_get_sqlalchemy_type = sqlmodel.main.get_sqlalchemy_type
-    
-    def patched_get_sqlalchemy_type(field: Any) -> Any:
-        # We need to ensure that the type_ extracted from field is a class
-        # before calling issubclass in the original function.
-        # However, it's easier to just wrap the issubclass calls or replace the function.
-        
-        # We recreate the logic of get_sqlalchemy_type but with safety checks.
-        import ipaddress
-        from pathlib import Path
+
+    import sqlmodel.main
+
+    _orig_issubclass = builtins.issubclass
+
+    def _safe_issubclass(cls, classinfo):
+        # ForwardRefs and UnionTypes trigger TypeError in python 3.14+
+        if isinstance(cls, (ForwardRef, types.UnionType)):
+            return False
         try:
-            from pydantic import EmailStr
-        except ImportError:
-            EmailStr = str
-        from datetime import datetime, date, timedelta, time
-        from decimal import Decimal
-        import uuid
-        from sqlalchemy import Enum as sa_Enum, DateTime, Date, Interval, Time, Float, Boolean, Integer, LargeBinary, Numeric
-        from sqlmodel.main import _get_sqlmodel_field_value, get_sa_type_from_field, get_field_metadata, AutoString, Uuid
-        from pydantic_core import PydanticUndefined as Undefined
+            return _orig_issubclass(cls, classinfo)
+        except TypeError:
+            return False
 
-        field_info = field
-        sa_type = _get_sqlmodel_field_value(field_info, "sa_type", Undefined)
-        if sa_type is not Undefined:
-            return sa_type
-
-        type_ = get_sa_type_from_field(field)
-        metadata = get_field_metadata(field)
-
-        def safe_issubclass(cls, class_or_tuple):
-            return isinstance(cls, type) and issubclass(cls, class_or_tuple)
-
-        # Check enums first (replicating SQLModel logic)
-        if safe_issubclass(type_, enum.Enum):
-            return sa_Enum(type_)
-        
-        if safe_issubclass(type_, (str, ipaddress.IPv4Address, ipaddress.IPv4Network, ipaddress.IPv6Address, ipaddress.IPv6Network, Path, EmailStr)):
-            max_length = getattr(metadata, "max_length", None)
-            if max_length:
-                return AutoString(length=max_length)
-            return AutoString
-        
-        if safe_issubclass(type_, float): return Float
-        if safe_issubclass(type_, bool): return Boolean
-        if safe_issubclass(type_, int): return Integer
-        if safe_issubclass(type_, datetime): return DateTime
-        if safe_issubclass(type_, date): return Date
-        if safe_issubclass(type_, timedelta): return Interval
-        if safe_issubclass(type_, time): return Time
-        if safe_issubclass(type_, bytes): return LargeBinary
-        if safe_issubclass(type_, Decimal):
-            return Numeric(
-                precision=getattr(metadata, "max_digits", None),
-                scale=getattr(metadata, "decimal_places", None),
-            )
-        if safe_issubclass(type_, uuid.UUID):
-            return Uuid
-            
-        if isinstance(type_, ForwardRef):
-             # If it's a ForwardRef, SQLModel can't determine the SA type yet.
-             # We could try to resolve it, but usually this means the model 
-             # import order is still slightly off or it's a circular ref.
-             # For now, we return AutoString or raise a clearer error.
-             # Actually, if we return a default, it might hide real issues.
-             # But it's better than a crash.
-             return AutoString
-             
-        raise ValueError(f"{type_} has no matching SQLAlchemy type")
-
-    sqlmodel.main.get_sqlalchemy_type = patched_get_sqlalchemy_type
+    sqlmodel.main.issubclass = _safe_issubclass
 
 patch_sqlmodel_issubclass()
 
@@ -418,6 +362,75 @@ async def _sync_pg_enum_values(conn: Any) -> None:
                         pass  # Value already exists or type doesn't exist
 
 
+async def _ensure_identity_tables_exist(db_session: AsyncSession) -> None:
+    """
+    Ensure core identity tables exist before auth fixtures query them.
+
+    This is a safety net for intermittent runs where another process may have
+    altered schema state while tests are executing.
+    """
+
+    missing_admin_users = await db_session.scalar(
+        text("SELECT to_regclass('public.admin_users') IS NULL"),
+    )
+    missing_roles = await db_session.scalar(
+        text("SELECT to_regclass('public.roles') IS NULL"),
+    )
+
+    if not (missing_admin_users or missing_roles):
+        return
+
+    preload_models()
+    bind = db_session.get_bind()
+    if bind is None:
+        return
+
+    async with bind.begin() as conn:
+        await conn.run_sync(SQLModel.metadata.create_all)
+
+
+def _is_deadlock_error(exc: Exception) -> bool:
+    return "deadlock detected" in str(exc).lower()
+
+
+def _is_missing_identity_table_error(exc: Exception) -> bool:
+    msg = str(exc).lower()
+    return (
+        'relation "admin_users" does not exist' in msg
+        or 'relation "roles" does not exist' in msg
+    )
+
+
+async def _execute_with_resilience(
+    db_session: AsyncSession,
+    statement: Any,
+    *,
+    retries: int = 3,
+) -> Any:
+    """
+    Execute DB statement with targeted retries for flaky test infrastructure
+    failures (deadlock / missing core tables).
+    """
+
+    for attempt in range(retries):
+        try:
+            return await db_session.execute(statement)
+        except Exception as exc:
+            is_last_attempt = attempt == retries - 1
+
+            if _is_deadlock_error(exc) and not is_last_attempt:
+                await db_session.rollback()
+                await asyncio.sleep(0.15 * (attempt + 1))
+                continue
+
+            if _is_missing_identity_table_error(exc) and not is_last_attempt:
+                await db_session.rollback()
+                await _ensure_identity_tables_exist(db_session)
+                continue
+
+            raise
+
+
 @pytest_asyncio.fixture(scope="function")
 async def db_engine() -> AsyncGenerator[AsyncEngine]:
     """
@@ -466,41 +479,80 @@ async def db_engine() -> AsyncGenerator[AsyncEngine]:
             with FileLock(str(lock_path)):
                 if not marker_path.exists():
                     preload_models()
-                    async with engine.connect() as conn:
-                        # [FIX] Drop schema CASCADE also drops enum types
-                        # AND extensions (TimescaleDB). We must recreate both.
-                        await conn.execute(text("DROP SCHEMA IF EXISTS public CASCADE"))
-                        await conn.execute(text("CREATE SCHEMA public"))
-                        # Grant default privileges back to public schema
-                        await conn.execute(text("GRANT ALL ON SCHEMA public TO PUBLIC"))
-                        await conn.commit()
 
-                    # [FIX] Restore TimescaleDB extension destroyed by DROP SCHEMA CASCADE.
-                    # This is in a separate block because if the extension was already
-                    # partially installed (internal schemas survive CASCADE), we need
-                    # to handle the inconsistency gracefully. Tests don't require
-                    # TimescaleDB, so we log a warning and continue.
+                    # Avoid destructive schema resets during tests because they race
+                    # with app startup/read queries and can trigger deadlocks/undefined
+                    # table errors in parallelized runs.
+                    async with engine.begin() as conn:
+                        await conn.run_sync(SQLModel.metadata.create_all)
+
+                    # [FIX] Recreate Rust flow_stats tables after schema reset.
+                    # These tables are consumed by rust_engine and are not guaranteed
+                    # to be restored by SQLModel metadata creation.
                     try:
                         async with engine.connect() as conn:
-                            # Drop then recreate to handle broken state after CASCADE
                             await conn.execute(
-                                text("DROP EXTENSION IF EXISTS timescaledb CASCADE"),
+                                text(
+                                    """
+                                    CREATE TABLE IF NOT EXISTS flow_stats_1min (
+                                        time TIMESTAMPTZ NOT NULL,
+                                        src_ip INET NOT NULL,
+                                        dst_ip INET NOT NULL,
+                                        src_port INTEGER NOT NULL,
+                                        dst_port INTEGER NOT NULL,
+                                        protocol SMALLINT NOT NULL,
+                                        packets BIGINT NOT NULL,
+                                        bytes BIGINT NOT NULL,
+                                        flow_count INTEGER NOT NULL DEFAULT 1
+                                    )
+                                    """,
+                                ),
                             )
                             await conn.execute(
                                 text(
-                                    "CREATE EXTENSION IF NOT EXISTS timescaledb CASCADE",
+                                    """
+                                    CREATE TABLE IF NOT EXISTS flow_stats_5min (
+                                        time TIMESTAMPTZ NOT NULL,
+                                        src_ip INET NOT NULL,
+                                        dst_ip INET NOT NULL,
+                                        src_port INTEGER NOT NULL,
+                                        dst_port INTEGER NOT NULL,
+                                        protocol SMALLINT NOT NULL,
+                                        packets BIGINT NOT NULL,
+                                        bytes BIGINT NOT NULL,
+                                        flow_count INTEGER NOT NULL DEFAULT 1
+                                    )
+                                    """,
+                                ),
+                            )
+                            await conn.execute(
+                                text(
+                                    "SELECT create_hypertable('flow_stats_1min', 'time', if_not_exists => TRUE)",
+                                ),
+                            )
+                            await conn.execute(
+                                text(
+                                    "SELECT create_hypertable('flow_stats_5min', 'time', if_not_exists => TRUE)",
+                                ),
+                            )
+                            await conn.execute(
+                                text(
+                                    "SELECT add_retention_policy('flow_stats_1min', INTERVAL '7 days', if_not_exists => true)",
+                                ),
+                            )
+                            await conn.execute(
+                                text(
+                                    "SELECT add_retention_policy('flow_stats_5min', INTERVAL '30 days', if_not_exists => true)",
                                 ),
                             )
                             await conn.commit()
-                    except Exception as _tsdb_err:
+                    except Exception as _flow_stats_err:
                         import logging
 
                         logging.warning(
-                            f"TimescaleDB extension restore skipped (tests don't require it): {_tsdb_err}",
+                            "Flow stats table setup skipped (non-critical for tests): "
+                            f"{_flow_stats_err}",
                         )
-
-                    async with engine.begin() as conn:
-                        await conn.run_sync(SQLModel.metadata.create_all)
 
                     # [FIX] Ensure PG enum types have all values from Python StrEnum.
                     # SQLAlchemy create_all may not update existing types if there's a
@@ -509,73 +561,6 @@ async def db_engine() -> AsyncGenerator[AsyncEngine]:
                         await _sync_pg_enum_values(conn)
                         await conn.commit()
 
-                    # [FIX] Convert time-series tables to hypertables.
-                    # Tests DROP SCHEMA CASCADE which destroys hypertables.
-                    # Re-create them so the dev DB stays functional after test runs.
-                    try:
-                        async with engine.connect() as conn:
-                            hypertable_configs = [
-                                ("traffic_netflow_logs", "timestamp", "1 day"),
-                                ("traffic_dns_logs", "timestamp", "1 day"),
-                                ("device_metrics", "time", "1 day"),
-                                ("audit_logs", "timestamp", "7 days"),
-                            ]
-                            for table, col, interval in hypertable_configs:
-                                # Check if already a hypertable
-                                result = await conn.execute(
-                                    text(
-                                        "SELECT 1 FROM timescaledb_information.hypertables "
-                                        "WHERE hypertable_name = :t"
-                                    ),
-                                    {"t": table},
-                                )
-                                if result.scalar() is None:
-                                    # Drop simple PK and recreate as composite
-                                    await conn.execute(
-                                        text(f"ALTER TABLE {table} DROP CONSTRAINT {table}_pkey")
-                                    )
-                                    await conn.execute(
-                                        text(f"ALTER TABLE {table} ADD PRIMARY KEY (id, {col})")
-                                    )
-                                    await conn.execute(
-                                        text(
-                                            f"SELECT create_hypertable('{table}', '{col}', "
-                                            f"chunk_time_interval => INTERVAL '{interval}', "
-                                            f"migrate_data => true)"
-                                        )
-                                    )
-                            await conn.commit()
-                    except Exception as _ht_err:
-                        import logging
-
-                        logging.warning(
-                            f"Hypertable setup skipped (non-critical for tests): {_ht_err}",
-                        )
-
-                    # Add retention policies for hypertables
-                    try:
-                        async with engine.connect() as conn:
-                            retention_configs = [
-                                ("traffic_netflow_logs", "30 days"),
-                                ("traffic_dns_logs", "14 days"),
-                                ("device_metrics", "90 days"),
-                                ("audit_logs", "365 days"),
-                            ]
-                            for table, interval in retention_configs:
-                                await conn.execute(
-                                    text(
-                                        f"SELECT add_retention_policy('{table}', "
-                                        f"INTERVAL '{interval}', if_not_exists => true)"
-                                    )
-                                )
-                            await conn.commit()
-                    except Exception as _ret_err:
-                        import logging
-
-                        logging.warning(
-                            f"Retention policy setup skipped: {_ret_err}",
-                        )
-
                     # [FIX] Stamp alembic_version so migration tracking persists.
                     try:
                         async with engine.connect() as conn:
@@ -583,15 +568,15 @@ async def db_engine() -> AsyncGenerator[AsyncEngine]:
                                 text(
                                     "CREATE TABLE IF NOT EXISTS alembic_version "
                                     "(version_num VARCHAR(32) NOT NULL, "
-                                    "CONSTRAINT alembic_version_pkc PRIMARY KEY (version_num))"
-                                )
+                                    "CONSTRAINT alembic_version_pkc PRIMARY KEY (version_num))",
+                                ),
                             )
                             await conn.execute(
                                 text(
                                     "INSERT INTO alembic_version (version_num) "
                                     "VALUES ('stabilize_db_fk_flow') "
-                                    "ON CONFLICT DO NOTHING"
-                                )
+                                    "ON CONFLICT DO NOTHING",
+                                ),
                             )
                             await conn.commit()
                     except Exception as _alembic_err:
@@ -733,7 +718,10 @@ async def superuser(db_session: AsyncSession) -> AdminUser:
     # Check if superuser exists
     from sqlmodel import select
 
-    res = await db_session.execute(
+    await _ensure_identity_tables_exist(db_session)
+
+    res = await _execute_with_resilience(
+        db_session,
         select(AdminUser).where(
             AdminUser.username == settings.FIRST_SUPERUSER_USERNAME,
         ),
@@ -751,12 +739,15 @@ async def superuser(db_session: AsyncSession) -> AdminUser:
         return existing_user
 
     # Create Role with wildcard permissions for super admin
-    res_role = await db_session.execute(select(Role).where(Role.name == "Super Admin"))
+    res_role = await _execute_with_resilience(
+        db_session,
+        select(Role).where(Role.slug == "super_admin"),
+    )
     super_role = res_role.scalars().first()
 
     if not super_role:
         super_role = Role(
-            name="Super Admin",
+            name="Super Administrator",
             slug="super_admin",
             description="Full system access",
             permissions=["*"],  # Wildcard permission

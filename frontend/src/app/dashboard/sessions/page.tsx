@@ -36,9 +36,16 @@ export default function SessionsPage() {
     };
 
     useEffect(() => {
-        fetchSessions();
-        const interval = setInterval(() => fetchSessions(true), 30000); // Auto refresh 30s
-        return () => clearInterval(interval);
+        const initialTimer = setTimeout(() => {
+            void fetchSessions();
+        }, 0);
+        const interval = setInterval(() => {
+            void fetchSessions(true);
+        }, 30000); // Auto refresh 30s
+        return () => {
+            clearTimeout(initialTimer);
+            clearInterval(interval);
+        };
     }, []);
 
     const handleDisconnect = async (session: ActiveSession) => {

@@ -1,12 +1,10 @@
 from datetime import datetime
-
-from typing import TYPE_CHECKING, Any
+from decimal import Decimal
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.domains.billing.models.billing import PlanType, VoucherStatus
-
-from decimal import Decimal
 
 # ==============================================================================
 # BANDWIDTH PROFILE SCHEMAS

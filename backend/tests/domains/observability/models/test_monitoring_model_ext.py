@@ -9,9 +9,6 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 import pytest_asyncio
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlmodel import select
-
 from app.domains.observability.models.monitoring_model import (
     AlertSeverity,
     AlertSource,
@@ -20,7 +17,8 @@ from app.domains.observability.models.monitoring_model import (
     PeriodType,
 )
 from app.domains.radius.models.radius_models import Nas, NasType
-
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlmodel import select
 
 # ==============================================================================
 # Enum Tests

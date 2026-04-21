@@ -1,4 +1,5 @@
 from datetime import datetime
+
 """
 [SECURITY] Password Management Schemas - CNIAP Enterprise v2.3.0
 [OWASP ASVS V2.1] Credential Security Requirements
@@ -7,7 +8,6 @@ from datetime import datetime
 
 
 import re
-from typing import TYPE_CHECKING
 
 from pydantic import (
     BaseModel,
@@ -17,7 +17,6 @@ from pydantic import (
     field_validator,
     model_validator,
 )
-
 
 # ==============================================================================
 # PASSWORD CHANGE SCHEMAS (Authenticated User)

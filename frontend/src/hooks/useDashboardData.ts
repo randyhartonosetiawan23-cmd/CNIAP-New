@@ -111,11 +111,17 @@ export function useDashboardData() {
     }, []);
 
     useEffect(() => {
-        refresh();
-        const interval = setInterval(refresh, 30000); // Auto-refresh every 30s
-        return () => clearInterval(interval);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
+        const initialTimer = setTimeout(() => {
+            void refresh();
+        }, 0);
+        const interval = setInterval(() => {
+            void refresh();
+        }, 30000); // Auto-refresh every 30s
+        return () => {
+            clearTimeout(initialTimer);
+            clearInterval(interval);
+        };
+    }, [refresh]);
 
     return { ...data, refresh };
 }

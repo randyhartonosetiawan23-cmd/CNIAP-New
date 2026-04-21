@@ -88,9 +88,16 @@ export default function SessionsPage() {
     }, [showError]);
 
     useEffect(() => {
-        fetchData();
-        const interval = setInterval(fetchData, 30000); // Live poll 30s
-        return () => clearInterval(interval);
+        const initialTimer = setTimeout(() => {
+            void fetchData();
+        }, 0);
+        const interval = setInterval(() => {
+            void fetchData();
+        }, 30000); // Live poll 30s
+        return () => {
+            clearTimeout(initialTimer);
+            clearInterval(interval);
+        };
     }, [fetchData]);
 
     // Actions

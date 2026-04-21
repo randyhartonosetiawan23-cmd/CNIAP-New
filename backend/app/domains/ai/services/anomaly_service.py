@@ -143,7 +143,7 @@ class AnomalyDetectionService:
                     "source": "rust_engine",
                 }
         except Exception as e:
-            logger.warning("Rust engine unavailable, using demo mode", error=str(e))
+            logger.info("rust_engine.demo_mode", reason=str(e))
             return None
 
     async def analyze_security_posture(

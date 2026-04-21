@@ -205,10 +205,11 @@ async def get_ai_insights(session: deps.SessionDep) -> list[AIInsight]:
                 ],
             )
 
-        # 2. Get forecasts and generate recommendations
+        # 2. Get forecasts (Combined Long-Term + Short-Term Rust Predictions)
         GROWTH_THRESHOLD_PERCENT = 10
         forecasts = await forecasting_service.get_growth_forecast()
 
+        # Add long-term forecasts
         insights.extend(
             [
                 AIInsight(
@@ -229,6 +230,28 @@ async def get_ai_insights(session: deps.SessionDep) -> list[AIInsight]:
                 and forecast.trend_percentage > GROWTH_THRESHOLD_PERCENT
             ],
         )
+
+        # 2b. [NEW] Add Short-Term Rust Holt-Winters Predictions
+        try:
+            from app.domains.ai.services.anomaly_service import ai_anomaly_service
+            rust_data = await ai_anomaly_service._fetch_rust_data()
+            if rust_data and rust_data.get("predictions"):
+                rust_preds = rust_data["predictions"].get("predictions", [])
+                for rp in rust_preds:
+                    if rp.get("predicted_flows", 0) > 40000: # Threshold for "High Traffic" alert
+                        insights.append(
+                            AIInsight(
+                                id=f"rust-pred-{rp.get('timestamp')}",
+                                type="prediction",
+                                title="Data-Plane Traffic Alert",
+                                description=f"Rust Engine predicts spike to {rp.get('predicted_flows'):,} flows. Engine: Holt-Winters (HW).",
+                                confidence=0.92,
+                                timestamp=rp.get("timestamp"),
+                                engine="rust_hw",
+                            ),
+                        )
+        except Exception as e:
+            logger.debug("ai.insights.rust_preds_failed", error=str(e))
 
         # 3. Add general recommendations based on risk score
         if security.risk_score > 50:

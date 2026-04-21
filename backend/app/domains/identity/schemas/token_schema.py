@@ -1,14 +1,13 @@
 from datetime import datetime
+
 """
 [SECURITY] Token Schemas - CNIAP Enterprise v2.3.0
 [OWASP ASVS V3.5] Token-based session management.
 """
 
 
-from typing import TYPE_CHECKING
 
 from pydantic import BaseModel, ConfigDict, Field
-
 
 
 class Token(BaseModel):

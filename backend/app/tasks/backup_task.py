@@ -89,7 +89,7 @@ async def run_daily_backup() -> dict:
             }
 
     except TimeoutError:
-        logger.error("backup.timeout", env=env, timeout_seconds=1800)
+        logger.exception("backup.timeout", env=env, timeout_seconds=1800)
         if proc.returncode is None:
             proc.kill()
         return {"success": False, "exit_code": -1, "error": "Backup timed out after 30 minutes"}

@@ -1,6 +1,5 @@
-import sys
 import os
-import traceback
+import sys
 
 # Set up environment for app imports
 sys.path.append("backend")
@@ -22,25 +21,24 @@ os.environ["PORTAL_HMAC_SECRET"] = "aportalhmacsecretthatislongenough"
 from app.main import app
 from fastapi.openapi.utils import get_openapi
 
+
 def inspect_models():
     # We want to find which model has an unhashable annotation
     for route in app.routes:
         if hasattr(route, "endpoint"):
-            print(f"Checking route: {route.path}")
             try:
                 get_openapi(
                     title="temp",
                     version="1",
-                    routes=[route]
+                    routes=[route],
                 )
-            except TypeError as e:
-                print(f"Error in {route.path}: {e}")
+            except TypeError:
                 # If it's a TypeError, let's try to find the field
                 if hasattr(route, "dependant"):
                     # This is complex, let's try to get ALL fields from the route
                     pass
                 # Breakdown the error further if needed
-                break 
+                break
 
 if __name__ == "__main__":
     inspect_models()

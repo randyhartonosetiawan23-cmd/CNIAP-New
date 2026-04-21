@@ -39,6 +39,7 @@ from app.api.v1.endpoints import (
     ws,
     zabbix,
 )
+from app.core.rate_limit import get_rate_limit_dependencies
 from app.domains.academic.routers import academic_router
 from app.domains.ai import router as ai_router
 from app.domains.analytics.api import (
@@ -68,7 +69,6 @@ from app.domains.security import router as security_router
 from app.domains.system.api import settings_api
 from app.domains.topology.router import router as topology_router
 from app.domains.traffic import router as traffic_router
-from app.core.rate_limit import get_rate_limit_dependencies
 
 api_router = APIRouter()
 
@@ -83,42 +83,42 @@ api_router.include_router(
     public.router,
     prefix="/public",
     tags=["Public"],
-    dependencies=get_rate_limit_dependencies("public")
+    dependencies=get_rate_limit_dependencies("public"),
 )
 api_router.include_router(
     login.router,
     tags=["Auth (Legacy)"],
-    dependencies=get_rate_limit_dependencies("auth")
+    dependencies=get_rate_limit_dependencies("auth"),
 )
 api_router.include_router(
     auth_domain_router,
     prefix="/auth",
     tags=["Auth"],
-    dependencies=get_rate_limit_dependencies("auth")
+    dependencies=get_rate_limit_dependencies("auth"),
 )
 api_router.include_router(
     auth_admin.router,
     prefix="/auth",
     tags=["Auth Admin"],
-    dependencies=get_rate_limit_dependencies("auth")
+    dependencies=get_rate_limit_dependencies("auth"),
 )
 api_router.include_router(
     saml_api.router,
     prefix="/auth/saml",
     tags=["SAML"],
-    dependencies=get_rate_limit_dependencies("auth")
+    dependencies=get_rate_limit_dependencies("auth"),
 )
 # External callbacks (use internal token auth, not user scope)
 api_router.include_router(
     awx_callback_router,
     prefix="/automation/awx/callback",
     tags=["AWX Callbacks"],
-    dependencies=get_rate_limit_dependencies("webhook")
+    dependencies=get_rate_limit_dependencies("webhook"),
 )
 # Zabbix proxy (uses own auth mechanism)
 api_router.include_router(
     proxy.router,
-    dependencies=get_rate_limit_dependencies("global")
+    dependencies=get_rate_limit_dependencies("global"),
 )
 # Feature flags (application-level config, not scope-scoped)
 api_router.include_router(features.router, prefix="/features", tags=["Feature Flags"])

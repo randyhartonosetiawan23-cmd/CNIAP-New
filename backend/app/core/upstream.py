@@ -100,6 +100,7 @@ async def check_rust_engine() -> bool:
     """Return True if Rust engine API responds."""
     try:
         import httpx
+
         from app.core.config import settings
         url = getattr(settings, "RUST_ENGINE_URL", "http://rust_engine:8090")
         # Rust engine requires X-API-Key on all routes (middleware-level auth).
@@ -116,6 +117,7 @@ async def check_go_engine() -> bool:
     """Return True if Go SNMP Engine API responds."""
     try:
         import httpx
+
         from app.core.config import settings
         url = getattr(settings, "GO_ENGINE_URL", "http://go_engine:8091")
         async with httpx.AsyncClient(timeout=2) as client:
@@ -165,5 +167,5 @@ async def get_services_status() -> dict[str, bool]:
     )
     return {
         name: (isinstance(result, bool) and result)
-        for name, result in zip(_CHECKERS.keys(), results)
+        for name, result in zip(_CHECKERS.keys(), results, strict=False)
     }

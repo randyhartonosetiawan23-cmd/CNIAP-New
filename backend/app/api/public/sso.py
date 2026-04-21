@@ -20,6 +20,7 @@ from fastapi import APIRouter, HTTPException, Query, Request, status
 from fastapi.responses import RedirectResponse
 from structlog import get_logger
 
+from app.api.deps import SessionDep
 from app.api.public.schemas import (
     AuthStatus,
     OAuthCompleteResponse,
@@ -34,8 +35,6 @@ from app.domains.hotspot.models import (
     UserOAuthIdentity,
 )
 from app.domains.radius.models import RadCheck
-
-from app.api.deps import SessionDep
 
 if TYPE_CHECKING:
     pass

@@ -75,7 +75,12 @@ function AuditLogsTab() {
         }
     }, [searchQuery, dateRange, showError]);
 
-    useEffect(() => { fetchLogs(); }, [fetchLogs]);
+    useEffect(() => {
+        const initialTimer = setTimeout(() => {
+            void fetchLogs();
+        }, 0);
+        return () => clearTimeout(initialTimer);
+    }, [fetchLogs]);
 
 
     const getActionBadge = (action: string) => {
@@ -235,7 +240,12 @@ function IpRulesTab() {
         }
     }, [showError]);
 
-    useEffect(() => { fetchRules(); }, [fetchRules]);
+    useEffect(() => {
+        const initialTimer = setTimeout(() => {
+            void fetchRules();
+        }, 0);
+        return () => clearTimeout(initialTimer);
+    }, [fetchRules]);
 
     const columns: Column<IpAccessRule>[] = [
         {

@@ -1,11 +1,10 @@
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING, Annotated, Any
-from app.api.deps import CurrentUserDep, SessionDep
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Query
 
+from app.api.deps import CurrentUserDep, SessionDep
 from app.domains.radius.services.radius_service import radius_service
-
 
 router = APIRouter()
 

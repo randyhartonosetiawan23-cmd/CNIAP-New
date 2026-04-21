@@ -9,7 +9,6 @@ import { VoucherPreview } from "./VoucherPreview";
 import { Ticket, Zap, Printer, Loader2 } from "lucide-react";
 import { apiFetch } from "@/lib/api-client";
 import { useToast } from "@/context/ToastContext";
-import type { RadiusGroup } from "@/services/radiusApi";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/Select";
 
 interface VoucherConfig {
@@ -19,6 +18,11 @@ interface VoucherConfig {
     duration: string;
     prefix: string;
     length: number;
+}
+
+interface VoucherTemplate {
+    id: number;
+    name: string;
 }
 
 export const VoucherGenerator = () => {
@@ -38,13 +42,20 @@ export const VoucherGenerator = () => {
         customText: "Login at wifi.portal"
     });
 
-    const [templates, setTemplates] = useState<any[]>([]);
+    const [templates, setTemplates] = useState<VoucherTemplate[]>([]);
     const [loading, setLoading] = useState(false);
     const { showSuccess, showError } = useToast();
 
+    const getErrorMessage = (error: unknown): string => {
+        if (error instanceof Error && error.message) {
+            return error.message;
+        }
+        return "Could not complete batch.";
+    };
+
     // Load Voucher Templates from API
     useEffect(() => {
-        apiFetch<any[]>("/hotspot/templates")
+        apiFetch<VoucherTemplate[]>("/hotspot/templates")
             .then(data => {
                 setTemplates(data);
                 if (data.length > 0) {
@@ -54,7 +65,7 @@ export const VoucherGenerator = () => {
             .catch(() => {
                 showError("Error", "Could not load voucher templates.");
             });
-    }, []);
+    }, [showError]);
 
     const handleGenerate = async () => {
         if (!config.profileId && templates.length > 0) {
@@ -72,8 +83,8 @@ export const VoucherGenerator = () => {
             });
 
             showSuccess("Batch Started", `Generating ${config.quantity} vouchers in the background.`);
-        } catch (err: any) {
-            showError("Generation Failed", err.message || "Could not complete batch.");
+        } catch (err: unknown) {
+            showError("Generation Failed", getErrorMessage(err));
         } finally {
             setLoading(false);
         }
@@ -118,7 +129,7 @@ export const VoucherGenerator = () => {
                             <Select
                                 value={config.profileId?.toString() || templates[0].id.toString()}
                                 onValueChange={(val) => {
-                                    const t = templates.find(x => x.id.toString() === val);
+                                    const t = templates.find(templateItem => templateItem.id.toString() === val);
                                     setConfig({ ...config, profileId: parseInt(val), profile: t?.name || "" });
                                 }}
                             >
@@ -126,8 +137,8 @@ export const VoucherGenerator = () => {
                                     <SelectValue placeholder="Select profile" />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    {templates.map(g => (
-                                        <SelectItem key={g.id} value={g.id.toString()}>{g.name}</SelectItem>
+                                    {templates.map(templateItem => (
+                                        <SelectItem key={templateItem.id} value={templateItem.id.toString()}>{templateItem.name}</SelectItem>
                                     ))}
                                 </SelectContent>
                             </Select>

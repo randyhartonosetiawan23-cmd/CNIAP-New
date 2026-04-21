@@ -23,12 +23,12 @@ import structlog
 # [PATCH] Python 3.14 / FastAPI Compatibility Fix
 try:
     import annotationlib
-    # Make ForwardRef hashable by using its forward argument. 
-    # Python 3.14 ForwardRefs can capture closures (cells) which are unhashable, 
+    # Make ForwardRef hashable by using its forward argument.
+    # Python 3.14 ForwardRefs can capture closures (cells) which are unhashable,
     # breaking FastAPI's internal type caching during OpenAPI generation.
-    def _safe_fr_hash(self) -> int:
+    def _safe_fr_hash(self: Any) -> int:
         return hash((getattr(self, "__forward_arg__", str(self)), getattr(self, "__forward_module__", None)))
-    
+
     annotationlib.ForwardRef.__hash__ = _safe_fr_hash
 except (ImportError, AttributeError):
     pass

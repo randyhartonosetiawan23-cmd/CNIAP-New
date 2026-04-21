@@ -149,7 +149,10 @@ export default function InfrastructurePage() {
     }, []);
 
     useEffect(() => {
-        fetchInfrastructureData();
+        const initialTimer = setTimeout(() => {
+            void fetchInfrastructureData();
+        }, 0);
+        return () => clearTimeout(initialTimer);
     }, [fetchInfrastructureData]);
 
     const handleNodeClick = (node: TreeMapNode) => {

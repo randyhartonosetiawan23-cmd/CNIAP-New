@@ -124,7 +124,10 @@ export default function DeviceAccessPage() {
     }, [showError]);
 
     useEffect(() => {
-        fetchData();
+        const initialTimer = setTimeout(() => {
+            void fetchData();
+        }, 0);
+        return () => clearTimeout(initialTimer);
     }, [fetchData]);
 
     const handleSave = async () => {

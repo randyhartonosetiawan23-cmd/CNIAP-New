@@ -5,17 +5,16 @@ Provides time-series metrics with aggregation by period (hour/day/week/month/yea
 """
 
 from datetime import datetime
-from typing import TYPE_CHECKING, Annotated, Any
-from app.api.deps import CurrentUserDep, SessionDep
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Query
 from pydantic import BaseModel
 
+from app.api.deps import CurrentUserDep, SessionDep
 from app.domains.observability.models.monitoring_model import PeriodType
 from app.domains.observability.services.metrics_aggregation_service import (
     metrics_aggregation_service,
 )
-
 
 router = APIRouter()
 

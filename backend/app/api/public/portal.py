@@ -16,6 +16,7 @@ import structlog
 from fastapi import APIRouter, Depends, Query, Request
 from sqlmodel import select
 
+from app.api.deps import SessionDep
 from app.api.public.schemas import (
     AuthStatus,
     GuestRegisterRequest,
@@ -37,8 +38,6 @@ from app.domains.hotspot.models import (
     DeviceStatus,
 )
 from app.domains.radius.models import RadCheck
-
-from app.api.deps import SessionDep
 
 if TYPE_CHECKING:
     pass

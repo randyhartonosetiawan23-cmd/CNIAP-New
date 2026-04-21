@@ -58,6 +58,10 @@ class _MacVendorLookup:
             # Fallback for unexpected library errors
             logger.warning("unexpected mac lookup error", mac=mac_address, error=str(e))
             return "Unknown"
+        except Exception as e:
+            # Catch mac_vendor_lookup.InvalidMacError and other library-specific exceptions
+            logger.debug("mac lookup invalid address", mac=mac_address, error=str(e))
+            return "Unknown"
 
     def get_vendor_confidence(self, mac_address: str) -> tuple[str, float]:
         """Get vendor and confidence score."""
@@ -67,12 +71,13 @@ class _MacVendorLookup:
 
         try:
             vendor = self.lookup(mac_address)
-        except RuntimeError:
+        except Exception:
             return ("Unknown", 0.0)
         else:
             if vendor and vendor != "Unknown":
                 return (vendor, 0.9)
             return ("Unknown", 0.0)
+
 
 
 # Singleton instance

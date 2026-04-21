@@ -71,10 +71,16 @@ export function useWebSocket(options: UseWebSocketOptions = {}): UseWebSocketRet
     const retriesRef = useRef(0);
     const reconnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const onEventRef = useRef(onEvent);
-    onEventRef.current = onEvent;
     // Keep rooms in a ref so getWsUrl has a stable identity (no re-connect on each render)
     const roomsRef = useRef(rooms);
-    roomsRef.current = rooms;
+
+    useEffect(() => {
+        onEventRef.current = onEvent;
+    }, [onEvent]);
+
+    useEffect(() => {
+        roomsRef.current = rooms;
+    }, [rooms]);
 
     // Build WS URL — stable callback (reads roomsRef at call time, not via deps)
     const getWsUrl = useCallback(() => {
@@ -147,17 +153,12 @@ export function useWebSocket(options: UseWebSocketOptions = {}): UseWebSocketRet
         };
     }, [getWsUrl, maxRetries]);
 
-    // Stable send — initialised once via ref so the function identity is
-    // constant across renders while still reading the live WebSocket at call time.
-    const sendMessageRef = useRef<(message: Record<string, unknown>) => void>(
-        (message) => {
-            const activeWs = wsRef.current;
-            if (activeWs !== null && activeWs.readyState === WebSocket.OPEN) {
-                activeWs.send(JSON.stringify(message));
-            }
-        },
-    );
-    const sendMessage = sendMessageRef.current;
+    const sendMessage = useCallback((message: Record<string, unknown>) => {
+        const activeWs = wsRef.current;
+        if (activeWs !== null && activeWs.readyState === WebSocket.OPEN) {
+            activeWs.send(JSON.stringify(message));
+        }
+    }, []);
 
     // Auto-connect on mount
     useEffect(() => {

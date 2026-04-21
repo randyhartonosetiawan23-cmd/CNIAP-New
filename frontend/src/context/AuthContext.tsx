@@ -119,6 +119,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [validateSession]);
 
   /**
+   * [OWASP ASVS V3.3] Secure logout with server invalidation
+   */
+  const logout = useCallback(async () => {
+    try {
+      // [SECURITY] Notify server to invalidate token
+      await apiFetch("/auth/logout", { method: "POST" });
+    } catch {
+      // Proceed with client-side logout even if server fails
+    } finally {
+      removeToken();
+      setUser(null);
+      setMfaChallenge(null);
+      setPendingCredentials(null);
+      router.push("/cniap/login");
+    }
+  }, [router]);
+
+  /**
    * [ZERO-TRUST] Auto-logout on idle (15 minutes)
    */
   useEffect(() => {
@@ -149,8 +167,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       clearTimeout(timeoutId);
       events.forEach(event => window.removeEventListener(event, handleActivity));
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user]); // Re-run when user changes (logout defined below)
+  }, [user, logout]);
 
 
   /**
@@ -263,24 +280,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setMfaChallenge(null);
     setPendingCredentials(null);
   }, []);
-
-  /**
-   * [OWASP ASVS V3.3] Secure logout with server invalidation
-   */
-  const logout = useCallback(async () => {
-    try {
-      // [SECURITY] Notify server to invalidate token
-      await apiFetch("/auth/logout", { method: "POST" });
-    } catch {
-      // Proceed with client-side logout even if server fails
-    } finally {
-      removeToken();
-      setUser(null);
-      setMfaChallenge(null);
-      setPendingCredentials(null);
-      router.push("/cniap/login");
-    }
-  }, [router]);
 
   const value = React.useMemo(() => ({
     user,

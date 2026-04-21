@@ -172,7 +172,10 @@ class MLInferenceService:
                 session, "anomaly", name_prefix="anomaly_autoencoder",
             )
             if info and info.get("file_path"):
-                from app.domains.ai.ml.networks import AnomalyAutoencoder, is_torch_available
+                from app.domains.ai.ml.networks import (
+                    AnomalyAutoencoder,
+                    is_torch_available,
+                )
 
                 if is_torch_available():
                     metadata = info.get("parameters", {})

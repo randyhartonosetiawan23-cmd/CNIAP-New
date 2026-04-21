@@ -16,11 +16,11 @@ Features: Rich Commenting (User Manager Style), Security Masking, Optimistic Loc
 
 import ipaddress
 import re
+from datetime import datetime
 from enum import StrEnum
 from typing import TYPE_CHECKING, Any, Optional
 
 from pydantic import field_validator
-from datetime import datetime
 from sqlalchemy import (
     BigInteger,
     Column,
@@ -153,7 +153,10 @@ class RadCheck(SQLModel, table=True):
     # [FIX ANN101] Explicit self typing
     def __repr__(self: RadCheck) -> str:
         """[SECURITY] Masking value to prevent leak in logs."""
-        return f"<RadCheck(username='{self.username}', attr='{self.attribute}', value='*****')>"
+        return (
+            f"<RadCheck(username='{self.username}', "
+            f"attr='{self.attribute}', value='*****')>"
+        )
 
     # --------------------------------------------------------------------------
     #  SECURITY HELPERS (OWASP ASVS Compliance)
@@ -264,7 +267,10 @@ class RadReply(SQLModel, table=True):
     created_by: str | None = Field(default=None, max_length=64)
 
     def __repr__(self) -> str:
-        return f"<RadReply(username='{self.username}', attr='{self.attribute}', value='{self.value}')>"
+        return (
+            f"<RadReply(username='{self.username}', "
+            f"attr='{self.attribute}', value='{self.value}')>"
+        )
 
 
 # ==============================================================================
@@ -395,7 +401,7 @@ class RadiusProfileAttribute(SQLModel, table=True):
     )
     comment: str | None = Field(default=None, max_length=200)
 
-    profile: "RadiusProfile" = Relationship(
+    profile: RadiusProfile = Relationship(
         back_populates="attributes",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
@@ -476,8 +482,10 @@ class RadAcct(SQLModel, table=True):
     Table: radacct
 
     [RUST INTEGRATION]
-    - Rust Engine (Accounting Collector) writes directly to this table for high performance.
-    - Rust Service also reads this table for 'Active Session Kick' and 'Quota Enforcement' features.
+    - Rust Engine (Accounting Collector) writes directly to this table
+      for high performance.
+    - Rust Service also reads this table for 'Active Session Kick' and
+      'Quota Enforcement' features.
 
     Optimization:
     - Primary write-heavy table.
@@ -489,7 +497,8 @@ class RadAcct(SQLModel, table=True):
     __table_args__ = (
         Index("ix_radacct_user_time", "username", "acctstarttime"),
         Index("ix_radacct_nas_time", "nasipaddress", "acctstarttime"),
-        # [PERFORMANCE] Finding active sessions (Online Users) is very fast with this index
+        # [PERFORMANCE] Finding active sessions (Online Users) is very fast
+        # with this index
         Index(
             "ix_radacct_active_session",
             "username",
@@ -589,8 +598,8 @@ class RadPostAuth(SQLModel, table=True):
 
     username: str = Field(index=True, max_length=64, nullable=False)
 
-    # [SECURITY] FreeRADIUS stores the user-submitted password here (User-Password).
-    # This field must be treated as highly confidential or truncated in FreeRADIUS config.
+    # [SECURITY] FreeRADIUS stores the user-submitted password here.
+    # This field must be treated as highly confidential in FreeRADIUS config.
     pass_val: str = Field(
         sa_column=Column("pass", String(64), nullable=False),
         repr=False,  # Jangan print di debug app
@@ -670,7 +679,8 @@ class Nas(SQLModel, table=True):
     )
 
     shortname: str | None = Field(max_length=32, nullable=True)
-    # NOTE: Field named 'type_' to avoid Python keyword, but DB column must be 'type' for FreeRADIUS
+    # NOTE: Field named 'type_' to avoid Python keyword, but DB column
+    # must be 'type' for FreeRADIUS
     type_: NasType = Field(
         default=NasType.MIKROTIK,
         sa_column=Column(

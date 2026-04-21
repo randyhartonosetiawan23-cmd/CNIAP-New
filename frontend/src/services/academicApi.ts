@@ -1,7 +1,12 @@
 import { apiFetch } from "@/lib/api-client";
 
+// ============================================================
+// TYPE DEFINITIONS — Aligned with backend schemas (2026-04-21)
+// ============================================================
+
 export interface AcademicYear {
     id: string;
+    /** e.g. "2026/2027" — maps to `academic_year` on the model */
     name: string;
     start_date: string;
     end_date: string;
@@ -28,6 +33,17 @@ export interface ExamSchedule {
     semester?: Semester;
 }
 
+export interface CreateAcademicYearPayload {
+    name: string;
+    start_date: string;
+    end_date: string;
+}
+
+export interface CreateSemesterPayload {
+    name: string;
+    academic_year_id: string;
+}
+
 export interface CreateExamPayload {
     name: string;
     semester_id: string;
@@ -37,47 +53,59 @@ export interface CreateExamPayload {
     policy_id: string;
 }
 
+// ============================================================
+// API CLIENT
+// ============================================================
+
 export const academicApi = {
-    // Years
-    getYears: async () => {
-        const data = await apiFetch<AcademicYear[]>("/academic/years");
-        return data;
+    // --- Academic Years ---
+    getYears: async (params?: { skip?: number; limit?: number }) => {
+        const qs = new URLSearchParams();
+        if (params?.skip !== undefined) qs.set("skip", String(params.skip));
+        if (params?.limit !== undefined) qs.set("limit", String(params.limit));
+        const query = qs.toString() ? `?${qs.toString()}` : "";
+        return apiFetch<AcademicYear[]>(`/academic/years${query}`);
     },
-    createYear: async (data: { name: string; start: string; end: string }) => {
-        const res = await apiFetch<AcademicYear>("/academic/years", { method: "POST", body: JSON.stringify(data) });
-        return res;
-    },
+    createYear: async (data: CreateAcademicYearPayload) =>
+        apiFetch<AcademicYear>("/academic/years", {
+            method: "POST",
+            body: JSON.stringify(data),
+        }),
 
-    // Semesters
-    getSemesters: async (yearId?: string) => {
-        // Build query string manually or assume apiFetch handles params? 
-        // apiFetch only takes RequestInit. We need to append query params.
-        const query = yearId ? `?year_id=${yearId}` : "";
-        const data = await apiFetch<Semester[]>(`/academic/semesters${query}`);
-        return data;
+    // --- Semesters ---
+    getSemesters: async (params?: { year_id?: string; skip?: number; limit?: number }) => {
+        const qs = new URLSearchParams();
+        if (params?.year_id) qs.set("year_id", params.year_id);
+        if (params?.skip !== undefined) qs.set("skip", String(params.skip));
+        if (params?.limit !== undefined) qs.set("limit", String(params.limit));
+        const query = qs.toString() ? `?${qs.toString()}` : "";
+        return apiFetch<Semester[]>(`/academic/semesters${query}`);
     },
-    createSemester: async (data: { name: string; year_id: string }) => {
-        const res = await apiFetch<Semester>("/academic/semesters", { method: "POST", body: JSON.stringify(data) });
-        return res;
-    },
+    createSemester: async (data: CreateSemesterPayload) =>
+        apiFetch<Semester>("/academic/semesters", {
+            method: "POST",
+            body: JSON.stringify(data),
+        }),
 
-    // Exams
-    getExams: async (activeOnly = false) => {
-        const query = activeOnly ? `?active_only=true` : "";
-        const data = await apiFetch<ExamSchedule[]>(`/academic/exams${query}`);
-        return data;
+    // --- Exam Schedules ---
+    getExams: async (params?: { active_only?: boolean; skip?: number; limit?: number }) => {
+        const qs = new URLSearchParams();
+        if (params?.active_only) qs.set("active_only", "true");
+        if (params?.skip !== undefined) qs.set("skip", String(params.skip));
+        if (params?.limit !== undefined) qs.set("limit", String(params.limit));
+        const query = qs.toString() ? `?${qs.toString()}` : "";
+        return apiFetch<ExamSchedule[]>(`/academic/exams${query}`);
     },
-    createExam: async (data: CreateExamPayload) => {
-        const res = await apiFetch<ExamSchedule>("/academic/exams", { method: "POST", body: JSON.stringify(data) });
-        return res;
-    },
-    toggleExamMode: async (examId: string, enable: boolean) => {
-        const res = await apiFetch<{ status: string; is_active: boolean }>(
+    createExam: async (data: CreateExamPayload) =>
+        apiFetch<ExamSchedule>("/academic/exams", {
+            method: "POST",
+            body: JSON.stringify(data),
+        }),
+    toggleExamMode: async (examId: string, enable: boolean) =>
+        apiFetch<{ status: string; is_active: boolean }>(
             `/academic/exams/${examId}/toggle`,
             { method: "POST", body: JSON.stringify({ enable }) }
-        );
-        return res;
-    },
+        ),
 };
 
 export default academicApi;

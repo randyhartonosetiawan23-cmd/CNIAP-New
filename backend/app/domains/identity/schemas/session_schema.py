@@ -1,4 +1,5 @@
 from datetime import datetime
+
 """
 [SECURITY] Session Management Schemas - CNIAP Enterprise v2.3.0
 [OWASP ASVS V3.2] Session Binding & Management Requirements
@@ -6,7 +7,6 @@ from datetime import datetime
 """
 
 
-from typing import TYPE_CHECKING
 
 from pydantic import (
     BaseModel,
@@ -14,7 +14,6 @@ from pydantic import (
     Field,
     model_validator,
 )
-
 
 # ==============================================================================
 # SESSION READ SCHEMAS

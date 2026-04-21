@@ -1,20 +1,21 @@
 from uuid import UUID
+
 """
 Configuration Snapshot Models.
 
 Database models for storing configuration snapshots and rollback history.
 """
 
-from enum import StrEnum
-from typing import TYPE_CHECKING
-
 from datetime import datetime
+from enum import StrEnum
+
 from sqlalchemy import DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy import Enum as SQLEnum
 from sqlalchemy.dialects.postgresql import UUID as PGUUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.models.base import Base
+
 
 class RollbackStatus(StrEnum):
     """Rollback execution status."""

@@ -3,7 +3,6 @@ Tests for radius_qos.py — RadiusBandwidthProfile model.
 Covers get_mikrotik_rate_limit_string() in simple and advanced modes.
 """
 
-import pytest
 from app.domains.radius.models.radius_qos import RadiusBandwidthProfile
 
 

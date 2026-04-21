@@ -1,10 +1,11 @@
-from typing import TYPE_CHECKING
 
 from datetime import datetime
+
 from sqlalchemy import Column, DateTime, UniqueConstraint, text
 from sqlmodel import Field, SQLModel
 
 from app.domains.radius.models.radius_models import utcnow
+
 
 class RadiusDictionaryAttribute(SQLModel, table=True):
     """

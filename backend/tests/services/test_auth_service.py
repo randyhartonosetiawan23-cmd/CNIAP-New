@@ -10,17 +10,14 @@ from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from app.core.exceptions import AuthenticationError
-from app.security import manager as security
 from app.domains.identity.services.auth_service import (
     AuthService,
     IPBlockedError,
     RateLimitError,
-    auth_service,
 )
-
+from app.security import manager as security
+from sqlalchemy.ext.asyncio import AsyncSession
 
 # ==============================================================================
 # HELPERS
@@ -46,7 +43,6 @@ def make_mock_user(
     is_locked_val: bool = False,
     hashed_password: str = "hashed_pw",
 ) -> MagicMock:
-    from datetime import UTC, datetime
     user = MagicMock()
     user.id = 1
     user.username = username
@@ -164,7 +160,7 @@ class TestRateLimitFast:
             mock_cache.set = AsyncMock()
             await svc.increment_rate_limit("admin", "10.0.0.1")
             # Verify counter was incremented (4 set)
-            set_calls = [call for call in mock_cache.set.call_args_list]
+            set_calls = list(mock_cache.set.call_args_list)
             values = [call[0][1] for call in set_calls]
             assert 4 in values
 
@@ -263,7 +259,7 @@ class TestIpAccessControl:
             mock_cache.set = AsyncMock()
             # 192.168.1.50 is in range
             await svc.check_ip_access(session, "192.168.1.50")
-            
+
     @pytest.mark.asyncio
     async def test_not_in_whitelist_raises(self):
         svc = AuthService()
@@ -365,11 +361,11 @@ class TestRiskScore:
     @pytest.mark.asyncio
     async def test_risk_score_new_ip(self, db_session: AsyncSession):
         svc = AuthService()
-        user = make_mock_user()
+        make_mock_user()
 
         # No auth history → new IP = +30 risk
-        score, factors = await svc.calculate_risk_score(
-            db_session, "admin", "192.168.1.200", user=None
+        score, _factors = await svc.calculate_risk_score(
+            db_session, "admin", "192.168.1.200", user=None,
         )
         # At minimum 0 (no user provided), no failures
         assert score >= 0
@@ -378,7 +374,7 @@ class TestRiskScore:
     async def test_risk_score_no_failures(self, db_session: AsyncSession):
         svc = AuthService()
         score, factors = await svc.calculate_risk_score(
-            db_session, "admin", "127.0.0.1", user=None
+            db_session, "admin", "127.0.0.1", user=None,
         )
         assert score == 0
         assert factors == {}
@@ -389,18 +385,18 @@ class TestRiskScore:
         # Add some failed attempts
         for _ in range(3):
             await svc.log_auth_attempt(
-                db_session, 
-                username="risky_user", 
+                db_session,
+                username="risky_user",
                 user_id=None,
-                ip_address="1.1.1.1", 
+                ip_address="1.1.1.1",
                 user_agent=None,
-                success=False, 
-                failure_reason="wrong_pass"
+                success=False,
+                failure_reason="wrong_pass",
             )
         await db_session.commit()
-        
+
         score, factors = await svc.calculate_risk_score(
-            db_session, "risky_user", "1.1.1.1", user=None
+            db_session, "risky_user", "1.1.1.1", user=None,
         )
         assert score > 0
         assert "recent_failures" in factors
@@ -420,9 +416,9 @@ class TestAuthenticateUser:
         superuser.hashed_password = get_password_hash("TestPass123!")
         db_session.add(superuser)
         await db_session.commit()
-        
+
         user = await svc.authenticate_user(
-            db_session, superuser.username, "TestPass123!", "127.0.0.1"
+            db_session, superuser.username, "TestPass123!", "127.0.0.1",
         )
         assert user.id == superuser.id
 
@@ -431,7 +427,7 @@ class TestAuthenticateUser:
         svc = AuthService()
         with pytest.raises(AuthenticationError):
             await svc.authenticate_user(
-                db_session, superuser.username, "WrongPass!", "127.0.0.1"
+                db_session, superuser.username, "WrongPass!", "127.0.0.1",
             )
 
     @pytest.mark.asyncio
@@ -439,7 +435,7 @@ class TestAuthenticateUser:
         svc = AuthService()
         with pytest.raises(AuthenticationError):
             await svc.authenticate_user(
-                db_session, "nobody", "SomePass!", "127.0.0.1"
+                db_session, "nobody", "SomePass!", "127.0.0.1",
             )
 
     @pytest.mark.asyncio
@@ -449,10 +445,10 @@ class TestAuthenticateUser:
         superuser.hashed_password = security.get_password_hash("TestPass123!")
         db_session.add(superuser)
         await db_session.commit()
-        
+
         with pytest.raises(AuthenticationError) as exc:
             await svc.authenticate_user(
-                db_session, superuser.username, "TestPass123!", "127.0.0.1"
+                db_session, superuser.username, "TestPass123!", "127.0.0.1",
             )
         assert "invalid credentials" in exc.value.message.lower()
 
@@ -464,9 +460,9 @@ class TestAuthenticateUser:
         superuser.hashed_password = security.get_password_hash("TestPass123!")
         db_session.add(superuser)
         await db_session.commit()
-        
+
         with pytest.raises(AuthenticationError) as exc:
             await svc.authenticate_user(
-                db_session, superuser.username, "TestPass123!", "127.0.0.1"
+                db_session, superuser.username, "TestPass123!", "127.0.0.1",
             )
         assert "invalid credentials" in exc.value.message.lower()

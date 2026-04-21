@@ -1,8 +1,7 @@
-from datetime import datetime
-import uuid
-
 import re
-from typing import TYPE_CHECKING, Any
+import uuid
+from datetime import datetime
+from typing import Any
 
 from pydantic import (
     BaseModel,
@@ -14,8 +13,6 @@ from pydantic import (
 )
 
 from app.domains.identity.models.auth_types_model import parse_permission_codes
-
-    
 
 # ============================================================================
 # BASE: Properti Bersama

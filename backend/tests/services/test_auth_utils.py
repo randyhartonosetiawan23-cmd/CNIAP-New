@@ -6,20 +6,16 @@ Covers: IP extraction, GeoIP factory, Zero Trust provider selection.
 from unittest.mock import MagicMock, patch
 
 import pytest
-from fastapi import Request
-
 from app.domains.identity.services.auth_utils import (
-    GeoIPData,
     MaxMindGeoIPProvider,
     StubGeoIPProvider,
-    _GeoIPProviderHolder,
     _create_geoip_provider,
+    _GeoIPProviderHolder,
     get_client_ip,
     get_geo_data_for_ip,
-    get_geo_ip_provider,
     is_private_ip,
 )
-
+from fastapi import Request
 
 # ==============================================================================
 # IP EXTRACTION
@@ -140,9 +136,9 @@ async def test_maxmind_provider_delegation():
     mock_result.is_vpn = False
     mock_result.is_proxy = False
     mock_result.is_tor = False
-    
+
     mock_geoip_svc.lookup.return_value = mock_result
-    
+
     with patch("app.domains.policy.services.geoip_service.geoip_service", mock_geoip_svc):
         data = await provider.lookup("8.8.8.8")
         assert data.country_code == "US"

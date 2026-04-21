@@ -21,7 +21,7 @@ import { useToast } from "@/context/ToastContext";
 import { apiFetch, apiPut } from "@/lib/api-client";
 import {
     ArrowLeft,
-    Chrome, Eye,
+    Eye,
     FileText,
     Globe,
     Image as ImageIcon,
@@ -290,7 +290,7 @@ export default function PortalEditorPage() {
                     <Card className="space-y-6">
                         <div className="flex items-center gap-3 pb-4 border-b border-border">
                             <div className="p-2 bg-blue-500/10 rounded-lg">
-                                <Chrome className="h-5 w-5 text-blue-500" />
+                                <Globe className="h-5 w-5 text-blue-500" />
                             </div>
                             <div>
                                 <h3 className="font-semibold">Google OAuth</h3>

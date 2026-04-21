@@ -56,7 +56,8 @@ SENSITIVE_KEYS = {
 
 # Regex to capture sensitive patterns in raw text (CLI Output / Config Dump).
 # Captures keyword followed by space/equals/colon, then non-whitespace value.
-# Example match: password 12345, secret=mysecret, community public, wpa-passphrase secret
+# Example match: password 12345, secret=mysecret, community public,
+# wpa-passphrase secret
 SENSITIVE_PATTERN = re.compile(
     r"(password|secret|key|token|community|auth|passphrase)([\s=:\"']+)([\S]+)",
     re.IGNORECASE,
@@ -202,7 +203,9 @@ class ConfigTemplate(SQLModel, table=True):
     lock_version: int = Field(
         default=1,
         sa_column=Column(Integer, nullable=False, server_default=text("1")),
-        description="Optimistic locking version to prevent race conditions during edit.",
+        description=(
+            "Optimistic locking version to prevent race conditions during edit."
+        ),
     )
 
     # Audit Trail
@@ -226,13 +229,17 @@ class ConfigTemplate(SQLModel, table=True):
     versions: list["ConfigTemplateVersion"] = Relationship(back_populates="template")
 
     def __repr__(self) -> str:
-        return f"<ConfigTemplate(name='{self.name}', vendor={self.vendor}, status={self.status}, v={self.version})>"
+        return (
+            f"<ConfigTemplate(name='{self.name}', vendor={self.vendor}, "
+            f"status={self.status}, v={self.version})>"
+        )
 
 
 class ConfigTemplateVersion(SQLModel, table=True):
     """
     [CMDB] Template Version History.
-    Every time ConfigTemplate is updated (Approved), a snapshot of the old version is stored here.
+    Every time ConfigTemplate is updated (Approved), a snapshot of
+    the old version is stored here.
     """
 
     __tablename__ = "config_template_versions"
@@ -288,7 +295,7 @@ class ConfigTemplateVersion(SQLModel, table=True):
     created_by: str | None = Field(default=None, max_length=64)
 
     # Relationship - ConfigTemplate is already defined above
-    template: "ConfigTemplate" = Relationship(back_populates="versions")
+    template: ConfigTemplate = Relationship(back_populates="versions")
 
 
 # ==============================================================================
@@ -361,7 +368,10 @@ class ConfigDeployment(SQLModel, table=True):
     is_rollback: bool = Field(default=False)
 
     def __repr__(self) -> str:
-        return f"<ConfigDeployment(uid='{self.job_uid}', target={self.target_nas_id}, status={self.status})>"
+        return (
+            f"<ConfigDeployment(uid='{self.job_uid}', "
+            f"target={self.target_nas_id}, status={self.status})>"
+        )
 
     rollback_job_id: int | None = Field(
         default=None,

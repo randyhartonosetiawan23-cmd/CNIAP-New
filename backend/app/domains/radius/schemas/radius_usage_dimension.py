@@ -1,7 +1,6 @@
-from datetime import datetime
-
 import re
-from typing import TYPE_CHECKING, Literal
+from datetime import datetime
+from typing import Literal
 
 from pydantic import (
     BaseModel,
@@ -11,7 +10,6 @@ from pydantic import (
     field_validator,
     model_validator,
 )
-
 
 Granularity = Literal["hour", "day", "week", "month", "custom"]
 DimensionType = Literal["nas", "site", "room"]

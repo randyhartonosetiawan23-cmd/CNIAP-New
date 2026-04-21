@@ -9,6 +9,7 @@ Purpose: Exposes AI-driven anomaly detection capabilities.
 
 from typing import TYPE_CHECKING, Annotated
 
+from app.api import deps
 from app.core.responses import StandardJSONResponse
 from app.domains.analytics.schemas.analytics_schema import (
     AnomalySummaryResponse,
@@ -16,8 +17,6 @@ from app.domains.analytics.schemas.analytics_schema import (
 )
 from app.domains.analytics.services.analytics_service import AnalyticsService
 from fastapi import APIRouter, Query
-
-from app.api import deps
 
 if TYPE_CHECKING:
     pass

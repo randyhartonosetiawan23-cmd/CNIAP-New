@@ -1,4 +1,5 @@
 from datetime import datetime
+
 """
 [SECURITY] Authentication Flow Schemas - CNIAP Enterprise v2.3.0
 [OWASP ASVS V2] Authentication Verification Requirements
@@ -7,7 +8,6 @@ from datetime import datetime
 
 
 import re
-from typing import TYPE_CHECKING
 
 from pydantic import (
     BaseModel,
@@ -16,7 +16,6 @@ from pydantic import (
     SecretStr,
     field_validator,
 )
-
 
 from app.domains.identity.schemas.user_schema import UserWithPermissions
 

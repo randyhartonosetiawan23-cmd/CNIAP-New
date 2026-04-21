@@ -7,15 +7,13 @@
 import uuid
 
 import pytest
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlmodel import select
-
 from app.domains.config.models.config_models import (
     ConfigDiff,
     ConfigSnapshot,
     ConfigType,
 )
-
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlmodel import select
 
 # ==============================================================================
 # Enum Tests

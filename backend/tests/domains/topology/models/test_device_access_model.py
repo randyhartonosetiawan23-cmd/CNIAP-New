@@ -7,11 +7,9 @@
 from datetime import datetime, timedelta
 
 import pytest
+from app.domains.topology.models.device_access_model import MACAccessControl
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
-
-from app.domains.topology.models.device_access_model import MACAccessControl
-
 
 # ==============================================================================
 # Instantiation Tests
@@ -149,7 +147,7 @@ class TestMACAccessControlCRUD:
         await db_session.commit()
 
         stmt = select(MACAccessControl).where(
-            MACAccessControl.username == "student01"
+            MACAccessControl.username == "student01",
         )
         result = await db_session.execute(stmt)
         found = result.scalars().all()

@@ -45,7 +45,10 @@ export default function ZtpPage() {
     };
 
     useEffect(() => {
-        loadData();
+        const initialTimer = setTimeout(() => {
+            void loadData();
+        }, 0);
+        return () => clearTimeout(initialTimer);
     }, []);
 
     const handleSubmit = async (e: React.FormEvent) => {

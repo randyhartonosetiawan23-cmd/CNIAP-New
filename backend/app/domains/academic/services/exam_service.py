@@ -1,19 +1,15 @@
+import logging
 from datetime import datetime
 from uuid import UUID
-import logging
-from typing import TYPE_CHECKING
 
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.cache import cache
 from app.domains.academic.models.academic import AcademicYear, ExamSchedule, Semester
 from app.domains.policy.services.policy_service import PolicyService
 from app.domains.radius.models import Nas
 from app.domains.radius.services.radius_coa_service import RadiusCoAService
-
-
-
-from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = logging.getLogger(__name__)
 
@@ -128,6 +124,21 @@ class ExamService:
         self.db.add(year)
         await self.db.commit()  # Added await
         return year
+
+    async def list_semesters(
+        self,
+        *,
+        year_id: UUID | None = None,
+        skip: int = 0,
+        limit: int = 100,
+    ) -> list[Semester]:
+        """List semesters with optional academic year filter and pagination."""
+        stmt = select(Semester)
+        if year_id is not None:
+            stmt = stmt.where(Semester.academic_year_id == year_id)
+        stmt = stmt.offset(skip).limit(limit)
+        result = await self.db.execute(stmt)
+        return list(result.scalars().all())
 
     async def list_schedules(
         self,

@@ -13,7 +13,7 @@ use anyhow::Context as _;
 use lapin::{Channel, Connection, ConnectionProperties, options::*, types::FieldTable};
 use crate::utils::tls;
 use futures_util::stream::StreamExt;
-use log::{error, info};
+use log::{error, info, warn};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 use tokio::sync::RwLock;
@@ -56,32 +56,61 @@ impl QueueClient {
     pub async fn connect(&self) -> anyhow::Result<()> {
         info!("[queue] Connecting to RabbitMQ...");
 
-        let props = ConnectionProperties::default()
-            .with_executor(tokio_executor_trait::Tokio::current())
-            .with_reactor(tokio_reactor_trait::Tokio);
+        let make_props = || {
+            ConnectionProperties::default()
+                .with_executor(tokio_executor_trait::Tokio::current())
+                .with_reactor(tokio_reactor_trait::Tokio)
+        };
 
         let conn = if self.url.starts_with("amqps://") {
             info!("[queue] Using AMQPS mTLS connection");
-            
-            // Load Certificates
-            let pfx_der = tokio::fs::read("/app/certs/rabbitmq/client.p12").await
-                .context("Failed to read RabbitMQ client PKCS12 certificate")?;
-            let ca_pem = tokio::fs::read_to_string("/app/certs/rabbitmq/ca.crt").await
-                .context("Failed to read RabbitMQ CA certificate")?;
 
-            let config = lapin::tcp::OwnedTLSConfig {
-                identity: Some(lapin::tcp::OwnedIdentity {
-                    der: pfx_der,
-                    password: "changeit".to_string(), // Standar 2026: password verified
-                }),
-                cert_chain: Some(ca_pem),
-            };
+            let amqps_result = async {
+                // Load Certificates
+                let pfx_der = tokio::fs::read("/app/certs/rabbitmq/client.p12").await
+                    .context("Failed to read RabbitMQ client PKCS12 certificate")?;
+                let ca_pem = tokio::fs::read_to_string("/app/certs/rabbitmq/ca.crt").await
+                    .context("Failed to read RabbitMQ CA certificate")?;
 
-            Connection::connect_with_config(&self.url, props, config)
-                .await
-                .context("Failed to connect to RabbitMQ (mTLS)")?
+                let config = lapin::tcp::OwnedTLSConfig {
+                    identity: Some(lapin::tcp::OwnedIdentity {
+                        der: pfx_der,
+                        password: "changeit".to_string(),
+                    }),
+                    cert_chain: Some(ca_pem),
+                };
+
+                Connection::connect_with_config(&self.url, make_props(), config)
+                    .await
+                    .context("Failed to connect to RabbitMQ (mTLS)")
+            }
+            .await;
+
+            match amqps_result {
+                Ok(conn) => conn,
+                Err(e) => {
+                    let env = std::env::var("ENVIRONMENT")
+                        .unwrap_or_else(|_| "development".to_string());
+
+                    if env == "development" {
+                        let fallback_url = self
+                            .url
+                            .replacen("amqps://", "amqp://", 1)
+                            .replace(":5671/", ":5672/");
+                        warn!(
+                            "[queue] AMQPS connection failed: {}. Falling back to AMQP for development.",
+                            e
+                        );
+                        Connection::connect(&fallback_url, make_props())
+                            .await
+                            .context("Failed to connect to RabbitMQ fallback (AMQP)")?
+                    } else {
+                        return Err(e);
+                    }
+                },
+            }
         } else {
-            Connection::connect(&self.url, props)
+            Connection::connect(&self.url, make_props())
                 .await
                 .context("Failed to connect to RabbitMQ")?
         };

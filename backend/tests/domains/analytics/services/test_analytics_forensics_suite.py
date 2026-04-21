@@ -1,8 +1,14 @@
-import pytest
 from datetime import UTC, datetime
+
+import pytest
 from app.domains.analytics.services.forensic_engine import (
-    PolicyEngine, ResponseEngine, NarrativeEngine, ForensicContext, AnomalyType, ActionType
+    AnomalyType,
+    ForensicContext,
+    NarrativeEngine,
+    PolicyEngine,
+    ResponseEngine,
 )
+
 
 @pytest.fixture
 def mock_context():
@@ -11,7 +17,7 @@ def mock_context():
         activity_count=25,
         anomaly_type=AnomalyType.BRUTE_FORCE,
         timestamp=datetime.now(UTC),
-        ip_address="1.2.3.4"
+        ip_address="1.2.3.4",
     )
 
 # =============================================================================
@@ -28,10 +34,10 @@ class TestAnalyticsForensics:
         policy = PolicyEngine()
         resp = ResponseEngine()
         narrative = NarrativeEngine()
-        
+
         severity = policy.calculate_severity(mock_context)
         actions = resp.generate_actions(mock_context, severity)
         report = narrative.generate_narrative(mock_context, severity, actions)
-        
+
         assert "**SECURITY INCIDENT REPORT**" in report
         assert "attacker" in report

@@ -9,9 +9,6 @@ from uuid import UUID
 
 import pytest
 import pytest_asyncio
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlmodel import select
-
 from app.domains.automation.models.ztp_model import (
     ZtpProfile,
     ZtpProfileBase,
@@ -20,7 +17,8 @@ from app.domains.automation.models.ztp_model import (
     ZtpStatus,
     ZtpVendor,
 )
-
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlmodel import select
 
 # ==============================================================================
 # Enum Tests

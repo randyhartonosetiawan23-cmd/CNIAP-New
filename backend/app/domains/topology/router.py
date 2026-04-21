@@ -31,6 +31,7 @@ from app.domains.topology.schemas.site import (
     SiteRead,
     SiteUpdate,
 )
+from app.domains.topology.schemas.visual import TopologyGraph
 from app.domains.topology.services.credential_service import credential_service
 from app.domains.topology.services.discovery_service import discovery_service
 from app.domains.topology.services.topology_service import (
@@ -39,8 +40,6 @@ from app.domains.topology.services.topology_service import (
     site_service,
 )
 from app.domains.topology.services.visual_service import topology_visual_service
-
-from app.domains.topology.schemas.visual import TopologyGraph
 
 if TYPE_CHECKING:
     pass
@@ -829,7 +828,7 @@ async def delete_discovered_device(
     summary="Promote Device to Managed NAS",
     dependencies=[Depends(deps.PermissionChecker(Permission.TOPOLOGY_WRITE))],
 )
-async def promote_device_to_nas(
+async def promote_existing_device_to_nas(
     device_id: int,
     session: deps.SessionDep,
 ) -> dict[str, Any]:

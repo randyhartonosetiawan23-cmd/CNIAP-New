@@ -4,16 +4,13 @@
 # Purpose: Test AnomalyEvent CRUD, defaults, enums
 # ==============================================================================
 
-from datetime import datetime
 from uuid import UUID
 
 import pytest
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlmodel import select
-
 from app.domains.ai.models.ai_core_models import AnomalyEvent
 from app.domains.ai.schemas import AnomalySeverity
-
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlmodel import select
 
 # ==============================================================================
 # Enum Tests

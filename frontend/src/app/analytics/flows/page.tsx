@@ -70,9 +70,16 @@ export default function NetFlowBrowserPage() {
     }, []);
 
     useEffect(() => {
-        fetchData();
-        const interval = setInterval(fetchData, 10000); // Refresh every 10s
-        return () => clearInterval(interval);
+        const initialTimer = setTimeout(() => {
+            void fetchData();
+        }, 0);
+        const interval = setInterval(() => {
+            void fetchData();
+        }, 10000); // Refresh every 10s
+        return () => {
+            clearTimeout(initialTimer);
+            clearInterval(interval);
+        };
     }, [fetchData]);
 
     const handleControl = async (action: 'start' | 'stop') => {

@@ -3,14 +3,9 @@
 # ==============================================================================
 
 import uuid
-from datetime import UTC, datetime, timedelta
 
 import pytest
 import pytest_asyncio
-from sqlalchemy.exc import IntegrityError
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlmodel import select
-
 from app.domains.hotspot.models.hotspot_models import (
     AccessDevice,
     DeviceStatus,
@@ -20,6 +15,8 @@ from app.domains.hotspot.models.hotspot_models import (
     VoucherStatus,
     VoucherTemplate,
 )
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
 
 
 @pytest_asyncio.fixture

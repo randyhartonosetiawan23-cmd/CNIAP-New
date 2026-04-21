@@ -9,9 +9,6 @@ from datetime import datetime
 
 import pytest
 import pytest_asyncio
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlmodel import select
-
 from app.domains.automation.models.automation_model import (
     SENSITIVE_KEYS,
     SENSITIVE_PATTERN,
@@ -19,12 +16,12 @@ from app.domains.automation.models.automation_model import (
     ConfigDeployment,
     ConfigJobStatus,
     ConfigTemplate,
-    ConfigTemplateVersion,
     NasVendor,
     TemplateStatus,
 )
 from app.domains.radius.models import Nas, NasType
-
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlmodel import select
 
 # ==============================================================================
 # Enum Tests

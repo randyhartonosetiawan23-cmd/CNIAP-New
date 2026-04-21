@@ -5,7 +5,6 @@ is_read_only_permission, get_permissions_for_groups, validate_permission_depende
 get_permission_level, and get_all_required_permissions.
 """
 
-import pytest
 from app.domains.identity.models.auth_types_model import (
     Permission,
     get_all_required_permissions,
@@ -95,7 +94,7 @@ class TestPermissionHelpers:
         # POLICY_DELETE -> [POLICY_READ, POLICY_WRITE]
         # POLICY_WRITE  -> [POLICY_READ]
         all_perms = get_all_required_permissions(Permission.POLICY_DELETE)
-        
+
         assert Permission.POLICY_DELETE in all_perms
         assert Permission.POLICY_WRITE in all_perms
         assert Permission.POLICY_READ in all_perms

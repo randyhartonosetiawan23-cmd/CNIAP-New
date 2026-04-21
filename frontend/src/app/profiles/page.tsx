@@ -55,7 +55,10 @@ export default function ProfilesPage() {
     };
 
     useEffect(() => {
-        fetchProfiles();
+        const initialTimer = setTimeout(() => {
+            void fetchProfiles();
+        }, 0);
+        return () => clearTimeout(initialTimer);
     }, []);
 
     const handleSubmit = async (e: React.FormEvent) => {

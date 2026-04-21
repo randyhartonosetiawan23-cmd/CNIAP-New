@@ -1,11 +1,13 @@
+from datetime import UTC, datetime
+from unittest.mock import AsyncMock, MagicMock, patch
+
 import pytest
 import respx
-import httpx
-from unittest.mock import AsyncMock, MagicMock, patch
-from datetime import datetime, UTC, timedelta
-from app.api.public.sso import generate_state_token, verify_state_token, generate_radius_username
-from app.domains.hotspot.models import UserOAuthIdentity, OAuthProvider, AuthEventType
-from app.api.public.schemas import AuthStatus
+from app.api.public.sso import (
+    generate_radius_username,
+    generate_state_token,
+    verify_state_token,
+)
 
 CLIENT_IP = "1.2.3.4"
 
@@ -13,22 +15,22 @@ def test_state_token_logic():
     """Test state token generation and verification."""
     token = generate_state_token(CLIENT_IP)
     assert len(token.split(":")) == 3
-    
+
     # Success
     assert verify_state_token(token, CLIENT_IP) is True
-    
+
     # Failure: Wrong IP
     assert verify_state_token(token, "9.9.9.9") is False
-    
+
     # Failure: Malformed
     assert verify_state_token("badtoken", CLIENT_IP) is False
-    
+
     # Failure: Expired
     with patch("app.api.public.sso.datetime") as mock_dt:
         # Generate token at t=100
         mock_dt.now.return_value = datetime(2026, 1, 1, 12, 0, 0, tzinfo=UTC)
         t_token = generate_state_token(CLIENT_IP)
-        
+
         # Verify at t=1000 (expiry is 600)
         mock_dt.now.return_value = datetime(2026, 1, 1, 12, 15, 0, tzinfo=UTC)
         assert verify_state_token(t_token, CLIENT_IP) is False
@@ -85,7 +87,7 @@ async def test_sso_complete_token_failure(async_client):
     """Test failure during token exchange."""
     state = generate_state_token("127.0.0.1")
     respx.post("https://oauth2.googleapis.com/token").respond(status_code=400, json={"error": "invalid_grant"})
-    
+
     resp = await async_client.get(f"/api/public/portal/sso/google/complete?code=abc&state={state}")
     assert resp.json()["status"] == "failed"
     assert "exchange" in resp.json()["message"]
@@ -97,7 +99,7 @@ async def test_sso_complete_userinfo_failure(async_client):
     state = generate_state_token("127.0.0.1")
     respx.post("https://oauth2.googleapis.com/token").respond(json={"access_token": "fake_token"})
     respx.get("https://openidconnect.googleapis.com/v1/userinfo").respond(status_code=401)
-    
+
     resp = await async_client.get(f"/api/public/portal/sso/google/complete?code=abc&state={state}")
     assert resp.json()["status"] == "failed"
     assert "user information" in resp.json()["message"]
@@ -112,18 +114,18 @@ async def test_sso_complete_success_new_user(async_client):
         "sub": "google_123",
         "email": "new@example.com",
         "email_verified": True,
-        "name": "New User"
+        "name": "New User",
     })
-    
+
     mock_session = AsyncMock()
     mock_result = MagicMock()
     mock_result.scalars.return_value.first.return_value = None # No existing identity
     mock_session.execute.return_value = mock_result
-    
+
     from app.api.deps import get_session
     from app.main import app
     app.dependency_overrides[get_session] = lambda: mock_session
-    
+
     try:
         resp = await async_client.get(f"/api/public/portal/sso/google/complete?code=abc&state={state}")
         assert resp.status_code == 200
@@ -141,19 +143,19 @@ async def test_sso_complete_success_existing_user(async_client):
     respx.get("https://openidconnect.googleapis.com/v1/userinfo").respond(json={
         "sub": "google_123",
         "email": "ex@example.com",
-        "email_verified": True
+        "email_verified": True,
     })
-    
+
     mock_session = AsyncMock()
     mock_result = MagicMock()
     mock_identity = MagicMock()
     mock_result.scalars.return_value.first.return_value = mock_identity
     mock_session.execute.return_value = mock_result
-    
+
     from app.api.deps import get_session
     from app.main import app
     app.dependency_overrides[get_session] = lambda: mock_session
-    
+
     try:
         resp = await async_client.get(f"/api/public/portal/sso/google/complete?code=abc&state={state}")
         assert resp.status_code == 200
@@ -180,14 +182,14 @@ async def test_sso_complete_db_error(async_client):
     state = generate_state_token("127.0.0.1")
     respx.post("https://oauth2.googleapis.com/token").respond(json={"access_token": "fake_token"})
     respx.get("https://openidconnect.googleapis.com/v1/userinfo").respond(json={"sub": "1", "email": "e@e.com"})
-    
+
     mock_session = AsyncMock()
     mock_session.commit.side_effect = Exception("DB Error")
-    
+
     from app.api.deps import get_session
     from app.main import app
     app.dependency_overrides[get_session] = lambda: mock_session
-    
+
     try:
         resp = await async_client.get(f"/api/public/portal/sso/google/complete?code=abc&state={state}")
         assert resp.json()["status"] == "failed"

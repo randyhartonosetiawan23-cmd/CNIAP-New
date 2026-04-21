@@ -1,4 +1,5 @@
 from datetime import datetime
+
 """
 Hotspot Platform Schemas - CNIAP Enterprise v2.3.0
 Standard: OWASP ASVS + GDPR Compliance + Zero Trust
@@ -7,10 +8,9 @@ Matches: models/hotspot.py
 
 
 from enum import StrEnum
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
-
 
 from app.domains.identity.models.auth_event import AuthEventType
 

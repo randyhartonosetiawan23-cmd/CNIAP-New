@@ -5,11 +5,9 @@
 # ==============================================================================
 
 import pytest
+from app.domains.topology.models.group_model import DeviceGroup
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
-
-from app.domains.topology.models.group_model import DeviceGroup
-
 
 # ==============================================================================
 # Instantiation Tests

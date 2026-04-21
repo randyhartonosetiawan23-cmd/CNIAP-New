@@ -27,7 +27,7 @@ import { Checkbox } from '@/components/ui/Checkbox';
 import type { BandwidthProfile, InternetPlan, InternetPlanCreate } from '@/types';
 import { PlanType } from '@/types';
 import { apiFetch } from '@/lib/api-client';
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useToast } from '@/context/ToastContext';
 
 export default function PlansPage() {
@@ -54,7 +54,7 @@ export default function PlansPage() {
         max_session_seconds: null
     });
 
-    const fetchData = async () => {
+    const fetchData = useCallback(async () => {
         setLoading(true);
         try {
             const [plansData, profilesData] = await Promise.all([
@@ -69,12 +69,14 @@ export default function PlansPage() {
         } finally {
             setLoading(false);
         }
-    };
+    }, [showError]);
 
     useEffect(() => {
-        fetchData();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
+        const initialTimer = setTimeout(() => {
+            void fetchData();
+        }, 0);
+        return () => clearTimeout(initialTimer);
+    }, [fetchData]);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();

@@ -55,7 +55,8 @@ async def cleanup_expired_tokens_task() -> dict[str, Any]:
                 now = datetime.now(UTC)
                 # Delete expired or revoked sessions
                 stmt = delete(AdminSession).where(
-                    (AdminSession.expires_at < now) | (not AdminSession.is_active),
+                    (AdminSession.expires_at < now)
+                    | (AdminSession.is_active.is_(False)),
                 )
                 result = await session.execute(stmt)
                 count = result.rowcount or 0
@@ -101,14 +102,11 @@ async def optimize_database_task() -> dict[str, Any]:
             vacuumed = []
 
             async with engine.connect() as conn:
-                raw_conn = await conn.get_raw_connection()
-                await raw_conn.driver_connection.set_isolation_level(0)  # AUTOCOMMIT
+                await conn.execution_options(isolation_level="AUTOCOMMIT")
 
                 for table in tables:
                     try:
-                        await raw_conn.driver_connection.execute(
-                            f"VACUUM ANALYZE {table}",
-                        )
+                        await conn.exec_driver_sql(f"VACUUM ANALYZE {table}")
                         vacuumed.append(table)
                     except Exception as te:
                         logger.warning(
@@ -141,12 +139,29 @@ async def aggregate_traffic_stats_task() -> dict[str, Any]:
         logger.info("maintenance.traffic_stats.started")
         try:
             async with get_async_session() as session:
-                # Refresh continuous aggregate
-                sql = text(
-                    "CALL refresh_continuous_aggregate('netflow_hourly_stats', now() - INTERVAL '2 hours', now());",
+                aggregate_exists = await session.execute(
+                    text(
+                        "SELECT to_regclass('public.netflow_hourly_stats') IS NOT NULL",
+                    ),
                 )
-                await session.execute(sql)
-                await session.commit()
+                if not aggregate_exists.scalar():
+                    logger.warning(
+                        "maintenance.traffic_stats.skipped_missing_table",
+                        table="netflow_hourly_stats",
+                    )
+                    return {
+                        "status": "skipped",
+                        "reason": "netflow_hourly_stats_missing",
+                    }
+
+            # Timescale refresh_continuous_aggregate must run outside a transaction.
+            from app.db.session import engine
+
+            async with engine.connect() as conn:
+                await conn.execution_options(isolation_level="AUTOCOMMIT")
+                await conn.exec_driver_sql(
+                    "CALL refresh_continuous_aggregate('netflow_hourly_stats', now() - INTERVAL '2 hours', now())",
+                )
 
             logger.info("maintenance.traffic_stats.success")
             return {"status": "success"}
@@ -204,7 +219,16 @@ async def cleanup_stale_jobs_task() -> dict[str, Any]:
         logger.info("maintenance.job_cleanup.started")
         try:
             async with get_async_session() as session:
-                # Assuming job_queue table exists (from original code)
+                queue_exists = await session.execute(
+                    text("SELECT to_regclass('public.job_queue') IS NOT NULL"),
+                )
+                if not queue_exists.scalar():
+                    logger.warning(
+                        "maintenance.job_cleanup.skipped_missing_table",
+                        table="job_queue",
+                    )
+                    return {"status": "skipped", "reason": "job_queue_missing"}
+
                 sql = text("""
                     UPDATE job_queue
                     SET status = 'failed',
@@ -311,7 +335,7 @@ async def nas_health_check_task() -> dict[str, Any]:
 
             async with get_async_session() as session:
                 # [FIX] Nas has no is_active field. Use is_monitored and not is_deleted.
-                stmt = select(Nas).where(Nas.is_monitored, not Nas.is_deleted)
+                stmt = select(Nas).where(Nas.is_monitored, Nas.is_deleted.is_(False))
                 result = await session.execute(stmt)
                 nas_list = result.scalars().all()
 

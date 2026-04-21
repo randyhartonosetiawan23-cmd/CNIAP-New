@@ -22,7 +22,7 @@ class Faculty(SQLModel, table=True):
     is_active: bool = Field(default=True)
 
     # Relationships
-    departments: list["Department"] = Relationship(
+    departments: list[Department] = Relationship(
         back_populates="faculty",
         sa_relationship_kwargs={"cascade": "all, delete-orphan"},
     )
@@ -55,7 +55,7 @@ class Department(SQLModel, table=True):
     is_active: bool = Field(default=True)
 
     # Relationships
-    faculty: "Faculty" = Relationship(back_populates="departments")
+    faculty: Faculty = Relationship(back_populates="departments")
 
     # [ORG] Hierarchical Groups (Adjacency List)
     parent_id: uuid.UUID | None = Field(
@@ -64,7 +64,7 @@ class Department(SQLModel, table=True):
         nullable=True,
     )
     # Recursive relationships
-    children: list["Department"] = Relationship(
+    children: list[Department] = Relationship(
         sa_relationship_kwargs={"cascade": "all", "remote_side": "Department.id"},
     )
 

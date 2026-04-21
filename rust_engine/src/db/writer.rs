@@ -4,7 +4,7 @@
 //! Optimized for 50K+ inserts/second.
 
 use sqlx::{Pool, Postgres, postgres::PgPoolOptions};
-use tracing::info;
+use tracing::{info, warn};
 
 use crate::aggregator::{AggregatedFlow, AggregationResult, WindowType};
 
@@ -29,6 +29,23 @@ impl Default for DbConfig {
 pub struct FlowWriter {
     pool: Pool<Postgres>,
     batch_size: usize,
+}
+
+fn is_undefined_table(err: &sqlx::Error) -> bool {
+    match err {
+        sqlx::Error::Database(db_err) => db_err.code().is_some_and(|code| code == "42P01"),
+        _ => false,
+    }
+}
+
+fn is_missing_relation_oid(err: &sqlx::Error) -> bool {
+    match err {
+        sqlx::Error::Database(db_err) => db_err
+            .message()
+            .to_ascii_lowercase()
+            .contains("could not open relation with oid"),
+        _ => false,
+    }
 }
 
 impl FlowWriter {
@@ -58,7 +75,22 @@ impl FlowWriter {
 
         // Process in batches
         for chunk in result.flows.chunks(self.batch_size) {
-            written += self.insert_batch(table, chunk).await?;
+            match self.insert_batch(table, chunk).await {
+                Ok(count) => {
+                    written += count;
+                },
+                Err(e) if is_undefined_table(&e) || is_missing_relation_oid(&e) => {
+                    // Self-heal after schema drift/test cleanup or stale relation references.
+                    warn!(
+                        "Flow write failed for {} ({}), reinitializing tables",
+                        table,
+                        e
+                    );
+                    self.ensure_tables().await?;
+                    written += self.insert_batch(table, chunk).await?;
+                },
+                Err(e) => return Err(e),
+            }
         }
 
         info!("Wrote {} flows to {}", written, table);
@@ -107,7 +139,12 @@ impl FlowWriter {
 
         query.push_str(" ON CONFLICT DO NOTHING");
 
-        sqlx::query(&query).execute(&self.pool).await?;
+        // Dynamic SQL over rotated tables can hit stale relation OIDs with cached plans.
+        // Disable persistent prepared statements for this write path.
+        sqlx::query(&query)
+            .persistent(false)
+            .execute(&self.pool)
+            .await?;
 
         Ok(values.len())
     }
@@ -245,37 +282,77 @@ impl FlowWriter {
         .execute(&self.pool)
         .await;
 
-        // [NEW] Create traffic_dns_hourly Continuous Aggregate
-        // Maps to backend DNSTopDomainsHourly model
-        // We use a Materialized View for high-performance querying
-        sqlx::query(
-            r#"
-            CREATE MATERIALIZED VIEW IF NOT EXISTS traffic_dns_hourly
-            WITH (timescaledb.continuous) AS
-            SELECT
-                time_bucket('1 hour', timestamp) as hour,
-                domain,
-                'Uncategorized' as category,
-                count(*) as hit_count,
-                count(DISTINCT client_ip) as unique_clients,
-                0::bigint as bytes_estimate
-            FROM traffic_dns_logs
-            GROUP BY hour, domain;
-            "#,
+        // [COMPAT] Backend manages traffic_dns_hourly as a regular table.
+        // Only add cagg policy when it is actually a continuous aggregate.
+        let dns_hourly_is_cagg: bool = sqlx::query_scalar(
+            "SELECT EXISTS (
+                SELECT 1
+                FROM timescaledb_information.continuous_aggregates
+                WHERE view_name = 'traffic_dns_hourly'
+            )",
         )
-        .execute(&self.pool)
-        .await?;
+        .fetch_one(&self.pool)
+        .await
+        .unwrap_or(false);
 
-        // Add refresh policy for the view (refresh every hour)
-        let _ = sqlx::query(
-            "SELECT add_continuous_aggregate_policy('traffic_dns_hourly',
-                start_offset => INTERVAL '3 days',
-                end_offset => INTERVAL '1 hour',
-                schedule_interval => INTERVAL '1 hour',
-                if_not_exists => TRUE)",
-        )
-        .execute(&self.pool)
-        .await;
+        if dns_hourly_is_cagg {
+            let _ = sqlx::query(
+                "SELECT add_continuous_aggregate_policy('traffic_dns_hourly',
+                    start_offset => INTERVAL '3 days',
+                    end_offset => INTERVAL '1 hour',
+                    schedule_interval => INTERVAL '1 hour',
+                    if_not_exists => TRUE)",
+            )
+            .execute(&self.pool)
+            .await;
+        } else {
+            // Keep schema aligned with backend DNSTopDomainsHourly model.
+            sqlx::query(
+                r#"
+                CREATE TABLE IF NOT EXISTS traffic_dns_hourly (
+                    id BIGSERIAL PRIMARY KEY,
+                    hour TIMESTAMPTZ NOT NULL,
+                    domain TEXT NOT NULL,
+                    category VARCHAR(50),
+                    hit_count BIGINT NOT NULL DEFAULT 0,
+                    unique_clients INTEGER NOT NULL DEFAULT 0,
+                    bytes_estimate BIGINT DEFAULT 0
+                );
+                "#,
+            )
+            .execute(&self.pool)
+            .await?;
+
+            let _ = sqlx::query(
+                "CREATE INDEX IF NOT EXISTS ix_dns_hourly_ts ON traffic_dns_hourly (hour)",
+            )
+            .execute(&self.pool)
+            .await;
+
+            let _ = sqlx::query(
+                "CREATE INDEX IF NOT EXISTS ix_dns_hourly_domain ON traffic_dns_hourly (domain)",
+            )
+            .execute(&self.pool)
+            .await;
+
+            // Remove any stale cagg jobs that reference a non-cagg table.
+            let stale_jobs: Vec<i64> = sqlx::query_scalar(
+                "SELECT job_id
+                 FROM timescaledb_information.jobs
+                 WHERE hypertable_name = 'traffic_dns_hourly'
+                 AND application_name ILIKE '%Continuous Aggregate%'",
+            )
+            .fetch_all(&self.pool)
+            .await
+            .unwrap_or_default();
+
+            for job_id in stale_jobs {
+                let _ = sqlx::query("SELECT delete_job($1)")
+                    .bind(job_id)
+                    .execute(&self.pool)
+                    .await;
+            }
+        }
 
         info!("Flow tables & DNS views initialized");
         Ok(())

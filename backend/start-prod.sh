@@ -21,18 +21,22 @@ python -m app.core.init_superadmin
 
 # 3. Calculate Workers
 # Formula: (2 x CPU Cores) + 1
-# For Docker, we usually set this via env var or use a fixed number based on limits.
-# We'll use 4 workers as a balanced default for enterprise deployment.
-WORKERS=${BACKEND_WORKERS:-4}
+# Optimized default: 3 workers (Balanced for 2.0 CPU / 3GB RAM limits)
+WORKERS=${BACKEND_WORKERS:-3}
 
-echo "[start-prod] 📡 Starting Production Server with ${WORKERS} workers..."
+echo "[start-prod] 📡 Starting Production Server with ${WORKERS} gunicorn workers..."
 
-# [SECURITY] Running without --reload, with explicit worker count
-exec python -m uvicorn app.main:app \
-    --host 0.0.0.0 \
-    --port 8000 \
+# [SECURITY] Running with Gunicorn (Process Manager) + Uvicorn (ASGI Worker)
+# - loop: uvloop (high performance)
+# - http: httptools
+# - access-log: disabled for performance
+exec gunicorn app.main:app \
+    --bind 0.0.0.0:8000 \
     --workers "$WORKERS" \
-    --loop uvloop \
-    --http httptools \
-    --no-access-log \
+    --worker-class uvicorn.workers.UvicornWorker \
+    --timeout 120 \
+    --graceful-timeout 30 \
+    --keep-alive 5 \
+    --access-logfile - \
+    --error-logfile - \
     --log-level info

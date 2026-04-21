@@ -24,7 +24,7 @@ logger = structlog.get_logger(__name__)
 
 async def seed_roles(session: AsyncSession) -> dict[str, int]:
     """Seed default roles from DEFAULT_ROLES registry. Idempotent."""
-    from app.domains.identity.models.role_model import Role, DEFAULT_ROLES
+    from app.domains.identity.models.role_model import DEFAULT_ROLES, Role
 
     created = 0
     skipped = 0
@@ -65,14 +65,14 @@ async def seed_roles(session: AsyncSession) -> dict[str, int]:
 
 async def seed_feature_flags(session: AsyncSession) -> dict[str, int]:
     """Seed feature flags from FEATURE_REGISTRY. Idempotent."""
-    from app.domains.system.models.feature_flag import FeatureFlag, FEATURE_REGISTRY
+    from app.domains.system.models.feature_flag import FEATURE_REGISTRY, FeatureFlag
 
     created = 0
     skipped = 0
 
     for feature_data in FEATURE_REGISTRY:
         stmt = select(FeatureFlag).where(
-            FeatureFlag.name == feature_data["name"]
+            FeatureFlag.name == feature_data["name"],
         )
         result = await session.execute(stmt)
         existing = result.scalars().first()
@@ -330,7 +330,11 @@ async def seed_radius_dictionary(session: AsyncSession) -> dict[str, int]:
 
 async def seed_internet_plans(session: AsyncSession) -> dict[str, int]:
     """Seed default internet plans and bandwidth profiles. Idempotent."""
-    from app.domains.billing.models.billing import InternetPlan, BandwidthProfile, PlanType
+    from app.domains.billing.models.billing import (
+        BandwidthProfile,
+        InternetPlan,
+        PlanType,
+    )
 
     BANDWIDTH_PROFILES = [
         {
@@ -405,7 +409,7 @@ async def seed_internet_plans(session: AsyncSession) -> dict[str, int]:
         for bp_data in BANDWIDTH_PROFILES:
             if bp_data["name"] not in bp_map:
                 stmt = select(BandwidthProfile).where(
-                    BandwidthProfile.name == bp_data["name"]
+                    BandwidthProfile.name == bp_data["name"],
                 )
                 result = await session.execute(stmt)
                 obj = result.scalars().first()

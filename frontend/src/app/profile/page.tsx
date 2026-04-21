@@ -28,12 +28,6 @@ export default function ProfilePage() {
     const [sessions, setSessions] = useState<Session[]>([]);
     const [loadingSessions, setLoadingSessions] = useState(false);
 
-    useEffect(() => {
-        if (activeTab === "sessions") {
-            fetchSessions();
-        }
-    }, [activeTab]);
-
     const fetchSessions = async () => {
         try {
             setLoadingSessions(true);
@@ -45,6 +39,14 @@ export default function ProfilePage() {
             setLoadingSessions(false);
         }
     };
+
+    useEffect(() => {
+        if (activeTab !== "sessions") return;
+        const initialTimer = setTimeout(() => {
+            void fetchSessions();
+        }, 0);
+        return () => clearTimeout(initialTimer);
+    }, [activeTab]);
 
     const handlePasswordChange = async (e: React.FormEvent) => {
         e.preventDefault();

@@ -81,7 +81,10 @@ export default function RadiusUsersPage() {
     }, [showError]);
 
     useEffect(() => {
-        fetchUsers();
+        const initialTimer = setTimeout(() => {
+            void fetchUsers();
+        }, 0);
+        return () => clearTimeout(initialTimer);
     }, [fetchUsers]);
 
     const handleSubmit = async (e: React.FormEvent) => {

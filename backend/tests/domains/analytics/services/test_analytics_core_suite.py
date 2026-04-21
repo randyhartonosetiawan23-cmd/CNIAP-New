@@ -1,7 +1,9 @@
-import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
+
+import pytest
 from app.domains.analytics.services.analytics_service import AnalyticsService
 from app.domains.observability.services.zabbix_service import ZabbixClient
+
 
 @pytest.fixture
 def analytics_service():
@@ -55,8 +57,8 @@ class TestAnalyticsDashboard:
         from app.domains.analytics.services.dashboard_service import dashboard_service
         # Fix: Patch select AND DashboardConfig to avoid ArgumentError
         with (
-            patch("app.domains.analytics.services.dashboard_service.select") as mock_select,
-            patch("app.domains.analytics.services.dashboard_service.DashboardConfig") as MockConfig
+            patch("app.domains.analytics.services.dashboard_service.select"),
+            patch("app.domains.analytics.services.dashboard_service.DashboardConfig") as MockConfig,
         ):
             MockConfig.return_value.name = "My Dash"
             mock_res = MagicMock()

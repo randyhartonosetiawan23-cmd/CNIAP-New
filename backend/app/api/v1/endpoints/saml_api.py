@@ -6,20 +6,19 @@ SAML 2.0 SSO API Endpoints.
 """
 
 from datetime import timedelta
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request, status
 from fastapi.responses import RedirectResponse
 from structlog import get_logger
 
+from app.api import deps
 from app.core.config import settings
 from app.domains.identity.schemas.token_schema import Token
 from app.domains.identity.services.saml_service import SamlService
 from app.domains.identity.services.session_service import session_service
 from app.domains.identity.services.user_service import user_service
 from app.security import manager as security
-
-from app.api import deps
 
 router = APIRouter()
 logger = get_logger("api.saml")

@@ -75,10 +75,13 @@ export default function AutomationPage() {
 
     // Load vendors on mount
     useEffect(() => {
-        automationService.listVendors()
-            .then(res => setVendors(res.vendors))
-            .catch(err => console.error("Failed to load vendors:", err));
-        loadDevices();
+        const initialTimer = setTimeout(() => {
+            automationService.listVendors()
+                .then(res => setVendors(res.vendors))
+                .catch(err => console.error("Failed to load vendors:", err));
+            void loadDevices();
+        }, 0);
+        return () => clearTimeout(initialTimer);
     }, [loadDevices]);
 
     // Filter devices

@@ -11,12 +11,10 @@
 from datetime import datetime
 
 import pytest
-
 from app.domains.analytics.models.aggregation_models import (
     AnalyticsDailyUsage,
     AnalyticsHourlyUsage,
 )
-
 
 # ==============================================================================
 # Instantiation Tests

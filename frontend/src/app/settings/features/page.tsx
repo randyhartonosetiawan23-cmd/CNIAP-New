@@ -149,10 +149,6 @@ export default function FeaturesPage() {
 
     const isSuperAdmin = user?.is_superuser || user?.role_name === "super_admin" || user?.role_name === "Super Administrator";
 
-    useEffect(() => {
-        loadFeatures();
-    }, []);
-
     const loadFeatures = async () => {
         try {
             setLoading(true);
@@ -166,6 +162,13 @@ export default function FeaturesPage() {
             setLoading(false);
         }
     };
+
+    useEffect(() => {
+        const initialTimer = setTimeout(() => {
+            void loadFeatures();
+        }, 0);
+        return () => clearTimeout(initialTimer);
+    }, []);
 
     const handleToggle = async (name: string, enabled: boolean) => {
         try {

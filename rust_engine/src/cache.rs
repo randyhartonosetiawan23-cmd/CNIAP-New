@@ -109,8 +109,19 @@ impl CacheClient {
             client = Client::open(
                 redis::ConnectionInfo {
                     addr: redis::ConnectionAddr::TcpTls {
-                        host: url.split("://").nth(1).and_then(|s| s.split('@').last()).and_then(|s| s.split(':').next()).unwrap_or("redis").to_string(),
-                        port: url.split(':').last().and_then(|s| s.split('/').next()).and_then(|s| s.parse().ok()).unwrap_or(6379),
+                        host: url
+                            .split("://")
+                            .nth(1)
+                            .and_then(|s| s.split('@').next_back())
+                            .and_then(|s| s.split(':').next())
+                            .unwrap_or("redis")
+                            .to_string(),
+                        port: url
+                            .rsplit(':')
+                            .next()
+                            .and_then(|s| s.split('/').next())
+                            .and_then(|s| s.parse().ok())
+                            .unwrap_or(6379),
                         insecure: false,
                         tls_params: None, // Use default for now, then refine if needed
                     },

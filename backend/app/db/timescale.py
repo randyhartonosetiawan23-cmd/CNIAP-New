@@ -453,6 +453,118 @@ async def _ensure_flow_stats_tables(session: AsyncSession) -> None:
         logger.info("timescaledb.%s.created", table_name)
 
 
+async def _ensure_netflow_continuous_aggregate(session: AsyncSession) -> None:
+    """Create netflow_hourly_stats continuous aggregate for maintenance tasks."""
+    source_table = await session.execute(
+        text("SELECT to_regclass('public.traffic_netflow_logs')"),
+    )
+    if not source_table.scalar():
+        logger.info(
+            "timescaledb.netflow_hourly_stats.skipped",
+            reason="traffic_netflow_logs table not found",
+        )
+        return
+
+    hypertable_check = await session.execute(
+        text(
+            "SELECT 1 FROM timescaledb_information.hypertables "
+            "WHERE hypertable_name = 'traffic_netflow_logs'",
+        ),
+    )
+    if not hypertable_check.scalar():
+        logger.warning(
+            "timescaledb.netflow_hourly_stats.skipped",
+            reason="traffic_netflow_logs is not a hypertable",
+        )
+        return
+
+    cagg_check = await session.execute(
+        text(
+            "SELECT 1 FROM timescaledb_information.continuous_aggregates "
+            "WHERE view_name = 'netflow_hourly_stats'",
+        ),
+    )
+    if not cagg_check.scalar():
+        stale_check = await session.execute(
+            text("SELECT to_regclass('public.netflow_hourly_stats')"),
+        )
+        if stale_check.scalar():
+            logger.warning(
+                "timescaledb.netflow_hourly_stats.stale",
+                action="dropping stale relation to recreate as continuous aggregate",
+            )
+            await _drop_analytics_relation(session, "netflow_hourly_stats")
+
+        logger.info("timescaledb.netflow_hourly_stats.creating")
+        await session.execute(
+            text("""
+                CREATE MATERIALIZED VIEW netflow_hourly_stats
+                WITH (timescaledb.continuous) AS
+                SELECT
+                    time_bucket('1 hour', timestamp) AS hour,
+                    src_ip,
+                    dst_ip,
+                    protocol,
+                    count(*)::BIGINT AS flow_count,
+                    COALESCE(sum(packet_count), 0)::BIGINT AS packet_count,
+                    COALESCE(sum(byte_count), 0)::BIGINT AS byte_count
+                FROM traffic_netflow_logs
+                GROUP BY hour, src_ip, dst_ip, protocol
+                WITH NO DATA;
+            """),
+        )
+        await session.execute(
+            text("""
+                SELECT add_continuous_aggregate_policy('netflow_hourly_stats',
+                    start_offset => INTERVAL '7 days',
+                    end_offset => INTERVAL '1 hour',
+                    schedule_interval => INTERVAL '30 minutes');
+            """),
+        )
+
+    compression_check = await session.execute(
+        text(
+            "SELECT 1 FROM timescaledb_information.compression_settings "
+            "WHERE hypertable_name = 'netflow_hourly_stats'",
+        ),
+    )
+    if not compression_check.scalar():
+        await session.execute(
+            text(
+                "ALTER MATERIALIZED VIEW netflow_hourly_stats "
+                "SET (timescaledb.compress = true)",
+            ),
+        )
+        compression_policy_check = await session.execute(
+            text(
+                "SELECT 1 FROM timescaledb_information.jobs "
+                "WHERE (application_name LIKE '%Compression Policy%' "
+                "OR application_name LIKE '%Columnstore Policy%') "
+                "AND hypertable_name = 'netflow_hourly_stats'",
+            ),
+        )
+        if not compression_policy_check.scalar():
+            await session.execute(
+                text(
+                    "SELECT add_compression_policy('netflow_hourly_stats', INTERVAL '14 days', if_not_exists => TRUE)",
+                ),
+            )
+
+    retention_policy_check = await session.execute(
+        text(
+            "SELECT 1 FROM timescaledb_information.jobs "
+            "WHERE application_name LIKE '%Retention Policy%' "
+            "AND hypertable_name = 'netflow_hourly_stats'",
+        ),
+    )
+    if not retention_policy_check.scalar():
+        await session.execute(
+            text(
+                "SELECT add_retention_policy('netflow_hourly_stats', INTERVAL '90 days')",
+            ),
+        )
+
+
 async def ensure_optimization(session: AsyncSession) -> None:
     """
     [CRITICAL] Enforce TimescaleDB optimizations.
@@ -472,6 +584,15 @@ async def ensure_optimization(session: AsyncSession) -> None:
         await session.rollback()
         errors.append(f"flow_stats: {e}")
         logger.exception("timescaledb.flow_stats.error", error=str(e))
+
+    # 0b. NETFLOW HOURLY CONTINUOUS AGGREGATE
+    try:
+        await _ensure_netflow_continuous_aggregate(session)
+        await session.commit()
+    except Exception as e:
+        await session.rollback()
+        errors.append(f"netflow_hourly_stats: {e}")
+        logger.exception("timescaledb.netflow_hourly_stats.error", error=str(e))
 
     # 1. HYPERTABLE: user_session_events
     try:

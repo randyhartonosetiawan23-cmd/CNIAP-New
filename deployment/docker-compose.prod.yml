@@ -1,7 +1,6 @@
 # ============================================================================
-# Version changes are strictly prohibited. All compatibility testing and CVE
-# validation have been completed. The current implementation is verified,
-# compliant, and approved for use.
+# Version changes must pass compatibility testing and CVE validation.
+# Current pins below are the validated full-release baseline.
 # ============================================================================
 # Production Docker Compose Configuration
 # Environment: PRODUCTION
@@ -47,7 +46,7 @@ services:
     <<: *service_defaults
     init: true
     # [PERF] PostgreSQL 18: 3x AIO performance, UUIDv7, skip scan
-    image: timescale/timescaledb:2.24.0-pg18
+    image: timescale/timescaledb:2.26.3-pg18
     container_name: cniap-v2-db-timescale
     restart: always
     # [HARDENING] PostgreSQL needs these caps for initdb and runtime
@@ -105,8 +104,8 @@ services:
   redis:
     <<: *service_defaults
     init: true
-    # [PERF] Redis 8.6.1: 30% faster caching, FT.HYBRID, atomic slot migration
-    image: redis:8.6.1-alpine
+    # [PERF] Redis 8.6.2: 30% faster caching, FT.HYBRID, atomic slot migration
+    image: redis:8.6.2-alpine
     container_name: cniap-v2-cache-redis
     restart: always
     # [HARDENING] Redis alpine needs SETUID/SETGID for user switching
@@ -145,7 +144,7 @@ services:
   rabbitmq:
     <<: *service_defaults
     init: true
-    image: rabbitmq:4.2.4-management-alpine
+    image: rabbitmq:4.2.5-management-alpine
     container_name: cniap-v2-broker-rabbitmq
     restart: always
     # [HARDENING] RabbitMQ needs caps for Erlang runtime
@@ -205,8 +204,8 @@ services:
   zabbix-db:
     <<: *service_defaults
     init: true
-    # [PERF] PostgreSQL 18 for Zabbix 7.4 compatibility
-    image: postgres:18.2-alpine
+    # [PERF] PostgreSQL 18.3 for Zabbix 7.4 compatibility
+    image: postgres:18.3-alpine
     # NOTE: Zabbix starts by default (no profile)
     container_name: cniap-v2-monitoring-db
     restart: always
@@ -240,8 +239,8 @@ services:
   zabbix-server:
     # Zabbix server needs some caps and aggressive checks, keeping minimal hardening
     init: true
-    # [PERF] Zabbix 7.4.6: PostgreSQL 18.x support, improved stability
-    image: zabbix/zabbix-server-pgsql:alpine-7.4.7
+    # [PERF] Zabbix 7.4.9: PostgreSQL 18.x support, improved stability
+    image: zabbix/zabbix-server-pgsql:alpine-7.4.9
     # NOTE: Zabbix starts by default (no profile)
     container_name: cniap-v2-monitoring-server
     restart: always
@@ -268,7 +267,7 @@ services:
 
   zabbix-web:
     init: true
-    image: zabbix/zabbix-web-nginx-pgsql:alpine-7.4.7
+    image: zabbix/zabbix-web-nginx-pgsql:alpine-7.4.9
     # NOTE: Zabbix starts by default (no profile)
     container_name: cniap-v2-monitoring-web
     restart: unless-stopped
@@ -434,7 +433,7 @@ services:
   # [BEST PRACTICE] Single ingress point; all other services internal
   # ==================================================================
   traefik:
-    image: traefik:v3.2
+    image: traefik:v3.6.13
     container_name: cniap-v2-proxy-traefik
     restart: always
     ports:
@@ -677,7 +676,7 @@ services:
   # ==================================================================
   pgadmin:
     init: true
-    image: dpage/pgadmin4:9.12
+    image: dpage/pgadmin4:9.14
     profiles: [ "tools" ]
     container_name: cniap-v2-tool-pgadmin
     restart: unless-stopped

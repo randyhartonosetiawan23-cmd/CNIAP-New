@@ -258,7 +258,7 @@ async def test_reset_expired_password(
         },
     )
     assert resp.status_code == 200
-    
+
     # Response is a standard dict: {"success": True, "message": "Password reset successfully"}
     json_resp = resp.json()
     assert json_resp.get("success") is True

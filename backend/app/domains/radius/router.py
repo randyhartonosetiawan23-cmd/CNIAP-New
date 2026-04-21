@@ -23,10 +23,6 @@ from app.domains.identity.models.auth_types_model import Permission
 from app.domains.observability.services.audit_service import audit_service
 from app.domains.radius.models import RadAcct, RadCheck, RadiusProfile, RadUserGroup
 from app.domains.radius.schemas.nas import NasCreate, NasRead, NasUpdate
-from app.domains.radius.services.nas_service import nas_service
-from app.domains.radius.services.radius_coa_service import radius_coa_service
-from app.domains.radius.services.radius_service import radius_service
-
 from app.domains.radius.schemas.radius_user import (
     RadiusUserCreate,
     RadiusUserRead,
@@ -34,6 +30,9 @@ from app.domains.radius.schemas.radius_user import (
 )
 from app.domains.radius.services.import_service import ImportResult
 from app.domains.radius.services.nas_import_service import NasImportResult
+from app.domains.radius.services.nas_service import nas_service
+from app.domains.radius.services.radius_coa_service import radius_coa_service
+from app.domains.radius.services.radius_service import radius_service
 
 if TYPE_CHECKING:
     pass

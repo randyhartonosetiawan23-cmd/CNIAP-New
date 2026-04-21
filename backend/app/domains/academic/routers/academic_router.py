@@ -1,7 +1,15 @@
 from datetime import datetime
+from typing import Any
 from uuid import UUID
-from typing import TYPE_CHECKING, Any
 
+from app.api import deps
+from app.domains.academic.models.academic import (
+    AcademicHoliday,
+)
+from app.domains.academic.models.graduate_model import (
+    GraduateRule,
+    GraduateRuleStatus,
+)
 from app.domains.academic.schemas import (
     AcademicHolidayCreate,
     AcademicHolidayRead,
@@ -19,17 +27,6 @@ from app.domains.academic.services.exam_service import ExamService
 from app.domains.academic.services.graduate_service import graduate_service
 from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel, Field
-
-
-
-from app.api import deps
-from app.domains.academic.models.academic import (
-    AcademicHoliday,
-)
-from app.domains.academic.models.graduate_model import (
-    GraduateRule,
-    GraduateRuleStatus,
-)
 
 router = APIRouter()
 
@@ -66,6 +63,17 @@ async def create_semester(
 ) -> SemesterRead:
     service = ExamService(session)
     return await service.create_semester(data.name, data.academic_year_id)
+
+
+@router.get("/semesters")
+async def get_semesters(
+    session: deps.SessionDep,
+    year_id: UUID | None = None,
+    skip: int = 0,
+    limit: int = 100,
+) -> list[SemesterRead]:
+    service = ExamService(session)
+    return await service.list_semesters(year_id=year_id, skip=skip, limit=limit)
 
 
 @router.get("/exams")

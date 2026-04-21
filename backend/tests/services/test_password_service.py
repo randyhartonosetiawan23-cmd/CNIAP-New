@@ -7,18 +7,15 @@ Covers: validate_password_strength, check_password_history, change_password,
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import MagicMock, patch
 
 import pytest
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from app.domains.identity.services.password_service import (
     PasswordReuseError,
-    PasswordStrengthError,
     PasswordService,
-    password_service,
+    PasswordStrengthError,
 )
-
+from sqlalchemy.ext.asyncio import AsyncSession
 
 # ==============================================================================
 # HELPERS
@@ -206,7 +203,7 @@ class TestChangePassword:
         )
         db_session.add(user)
         await db_session.commit()
-        
+
         svc = PasswordService()
         await svc.change_password(db_session, user, "StrongPass123!@#")
         assert user.hashed_password != ""
@@ -231,13 +228,13 @@ class TestCleanupHistory:
         # Add 30 history entries (limit is 24)
         for i in range(30):
             h = PasswordHistory(
-                user_id=superuser.id, 
+                user_id=superuser.id,
                 password_hash=f"hash_{i}",
-                changed_at=datetime.now(UTC) - timedelta(days=i)
+                changed_at=datetime.now(UTC) - timedelta(days=i),
             )
             db_session.add(h)
         await db_session.commit()
-        
+
         deleted = await svc.cleanup_old_history(db_session)
         assert deleted == 6 # 30 - 24
 
@@ -271,7 +268,7 @@ class TestResetToken:
 
         svc = PasswordService()
         token = await svc.generate_reset_token(
-            db_session, user, requested_from_ip="10.0.0.1"
+            db_session, user, requested_from_ip="10.0.0.1",
         )
 
         assert token is not None
@@ -340,7 +337,7 @@ class TestResetToken:
         # Invalid token raises ValueError (expected) or returns None depending on implementation
         try:
             result = await svc.reset_password_with_token(
-                db_session, "nonexistent_token", "NewPass123!"
+                db_session, "nonexistent_token", "NewPass123!",
             )
             assert result is None
         except ValueError:
@@ -361,7 +358,7 @@ class TestResetToken:
         token.used = True
         db_session.add(token)
         await db_session.commit()
-        
+
         result = await svc.validate_reset_token(db_session, token.token)
         assert result is None
 
@@ -369,15 +366,15 @@ class TestResetToken:
     async def test_reset_password_with_token_user_not_found(self, db_session: AsyncSession, superuser: AdminUser):
         svc = PasswordService()
         token = await svc.generate_reset_token(db_session, superuser)
-        
+
         # Mock session.execute to return None for the user query
         mock_result = MagicMock()
         mock_result.scalars.return_value.first.return_value = None
-        
+
         # We need to be careful with patching session.execute because it's used for tokens too.
-        # It's better to patch the specific call within the method if possible, 
+        # It's better to patch the specific call within the method if possible,
         # but here we can just use a sid_effect that returns different things based on the query.
-        
+
         orig_execute = db_session.execute
         async def side_effect(stmt, *args, **kwargs):
             # If it's the AdminUser query (simple check on table/model in stmt)
@@ -393,7 +390,7 @@ class TestResetToken:
     async def test_reset_password_with_token_db_error(self, db_session: AsyncSession, superuser: AdminUser):
         svc = PasswordService()
         token = await svc.generate_reset_token(db_session, superuser)
-        
+
         with patch.object(db_session, "commit", side_effect=Exception("DB FAIL")):
             with pytest.raises(Exception, match="DB FAIL"):
                 await svc.reset_password_with_token(db_session, token.token, "NewStrongPass123!")

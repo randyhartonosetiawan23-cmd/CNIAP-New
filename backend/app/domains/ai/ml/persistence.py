@@ -27,7 +27,6 @@ Storage Layout:
 import json
 import math
 import os
-import shutil
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -66,9 +65,20 @@ class ModelPersistenceManager:
         self._ensure_directories()
 
     def _ensure_directories(self) -> None:
-        """Create model storage directories if they don't exist."""
-        for subdir in ["anomaly", "forecast", "metadata"]:
-            (self.model_dir / subdir).mkdir(parents=True, exist_ok=True)
+        """Create model storage directories if they don't exist.
+
+        Falls back to a writable temp path when the configured path is not
+        writable in the current runtime (for example local test execution).
+        """
+        try:
+            for subdir in ["anomaly", "forecast", "metadata"]:
+                (self.model_dir / subdir).mkdir(parents=True, exist_ok=True)
+        except PermissionError:
+            fallback_dir = Path(os.getenv("ML_MODEL_DIR_FALLBACK", "/tmp/cniap_models"))
+            self.model_dir = fallback_dir
+            for subdir in ["anomaly", "forecast", "metadata"]:
+                (self.model_dir / subdir).mkdir(parents=True, exist_ok=True)
+            logger.info("ai.ml.persistence.model_dir_fallback", model_dir=str(self.model_dir))
 
     # ==========================================================================
     # SKLEARN MODEL PERSISTENCE (IsolationForest, LOF)
@@ -312,7 +322,7 @@ class ModelPersistenceManager:
         filepath = self.model_dir / subdirectory / filename
 
         if not filepath.exists():
-            # Check for generic filename without version if needed, 
+            # Check for generic filename without version if needed,
             # but enterprise standard requires versioning.
             logger.debug("ai.ml.onnx.not_found", path=str(filepath))
             return None
@@ -326,7 +336,7 @@ class ModelPersistenceManager:
             logger.info("ai.ml.onnx.session_created", model=model_name, version=version)
             return session
         except Exception as e:
-            logger.error("ai.ml.onnx.session_failed", error=str(e))
+            logger.exception("ai.ml.onnx.session_failed", error=str(e))
             return None
 
     # ==========================================================================
@@ -414,7 +424,7 @@ class ModelPersistenceManager:
                 update(AnalyticsModelRegistry)
                 .where(
                     AnalyticsModelRegistry.model_type == model_type_enum,
-                    AnalyticsModelRegistry.model_name.startswith(model_name.split("_v")[0]),
+                    AnalyticsModelRegistry.model_name.startswith(model_name.split("_v", maxsplit=1)[0]),
                     AnalyticsModelRegistry.is_active.is_(True),
                 )
                 .values(is_active=False)

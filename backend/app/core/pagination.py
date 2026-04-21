@@ -62,12 +62,12 @@ class PageParams:
     )
 
     @property
-    def skip(self) -> int:  # noqa: D401
+    def skip(self) -> int:
         """Offset for SQL OFFSET clause."""
         return (self.page - 1) * self.size
 
     @property
-    def limit(self) -> int:  # noqa: D401
+    def limit(self) -> int:
         """Alias for `size` — matches SQLAlchemy .limit() convention."""
         return self.size
 
@@ -112,4 +112,4 @@ def paginate(
     )
 
 
-__all__ = ["PageParams", "paginate", "PaginatedResponse"]
+__all__ = ["PageParams", "PaginatedResponse", "paginate"]

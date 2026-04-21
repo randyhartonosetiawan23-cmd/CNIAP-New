@@ -16,10 +16,9 @@ import httpx
 from fastapi import APIRouter, HTTPException, Request
 from structlog import get_logger
 
+from app.api import deps
 from app.core.circuit_breaker import CircuitOpenError, rust_engine_breaker
 from app.core.config import settings
-
-from app.api import deps
 
 if TYPE_CHECKING:
     pass

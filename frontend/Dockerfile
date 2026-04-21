@@ -14,8 +14,8 @@
 # ==============================================================================
 
 # Stage 1: Base (Dependency Layer)
-# Node.js 22 LTS required for Next.js 16.1+
-FROM node:22-alpine AS base
+# Node.js 24 LTS recommended for Next.js 16.2+
+FROM node:24-alpine AS base
 
 WORKDIR /app
 
@@ -55,13 +55,14 @@ COPY . .
 # [Security] Disable telemetry
 ENV NEXT_TELEMETRY_DISABLED=1
 
-# [Build] Create production build
+# [Build] Create production build with memory optimization
+ENV NODE_OPTIONS="--max-old-space-size=1024"
 RUN pnpm run build
 
 # ==============================================================================
 # Stage 4: Runner (Production Image)
 # ==============================================================================
-FROM node:22-alpine AS runner
+FROM node:24-alpine AS runner
 
 # [Security] OCI Labels for traceability
 LABEL org.opencontainers.image.title="CNIAP Enterprise - Frontend"

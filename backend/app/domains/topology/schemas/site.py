@@ -1,12 +1,10 @@
-from datetime import datetime
-
 import re
-from typing import TYPE_CHECKING, Any
+from datetime import datetime
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.domains.topology.models.topology import OperationalStatus, SiteCategory
-
 
 # ======================================================================
 # BASE - field bersama (Create & Read)

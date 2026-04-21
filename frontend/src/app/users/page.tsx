@@ -52,7 +52,10 @@ export default function UsersPage() {
     }, [showError]);
 
     useEffect(() => {
-        fetchUsers();
+        const initialTimer = setTimeout(() => {
+            void fetchUsers();
+        }, 0);
+        return () => clearTimeout(initialTimer);
     }, [fetchUsers]);
 
     // Filter users locally

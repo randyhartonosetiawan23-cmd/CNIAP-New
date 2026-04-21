@@ -9,21 +9,20 @@ All Zabbix API calls go through this proxy layer.
 """
 
 from datetime import UTC, datetime, timedelta
-from typing import TYPE_CHECKING, Annotated, Any
-from app.api.deps import CurrentUserDep, SessionDep
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 from sqlmodel import text as sql_text
 from structlog import get_logger
 
+from app.api.deps import CurrentUserDep, SessionDep
 from app.core.upstream import require_service
 from app.domains.identity.models.auth_types_model import Permission
 from app.domains.observability.services.zabbix_service import (
     ZabbixAPIError,
     zabbix_service,
 )
-
 
 logger = get_logger("api.zabbix")
 

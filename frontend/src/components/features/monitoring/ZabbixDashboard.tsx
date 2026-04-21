@@ -93,9 +93,16 @@ export function ZabbixDashboard() {
     };
 
     useEffect(() => {
-        fetchData();
-        const interval = setInterval(fetchData, 60000); // Refresh every minute
-        return () => clearInterval(interval);
+        const initialTimer = setTimeout(() => {
+            void fetchData();
+        }, 0);
+        const interval = setInterval(() => {
+            void fetchData();
+        }, 60000); // Refresh every minute
+        return () => {
+            clearTimeout(initialTimer);
+            clearInterval(interval);
+        };
     }, []);
 
     if (loading && !data) {

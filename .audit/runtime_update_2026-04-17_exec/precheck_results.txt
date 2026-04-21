@@ -1,0 +1,16 @@
+Baseline Preflight Checks - Fri Apr 17 02:45:21 PM UTC 2026
+Checking Timescale Postgres Version... OK
+   PostgreSQL 18.1 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit
+-----------------------------------
+Checking TimescaleDB Extension Version... OK
+   2.24.0
+-----------------------------------
+Checking Zabbix Postgres Version... FAIL
+  psql: error: connection to server on socket "/var/run/postgresql/.s.PGSQL.5432" failed: FATAL:  role "zabbix" does not exist
+-----------------------------------
+Checking Redis TLS Ping... FAIL
+  Warning: Using a password with '-a' or '-u' option on the command line interface may not be safe.
+  Could not negotiate a TLS connection: Invalid CA Certificate File/Directory
+  Could not negotiate a TLS connection: Invalid CA Certificate File/Directory
+-----------------------------------
+Checking RabbitMQ Diagnostics Ping... 

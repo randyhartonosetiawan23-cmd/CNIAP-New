@@ -1,12 +1,9 @@
-from datetime import datetime
-
 import re
-from typing import TYPE_CHECKING
+from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.domains.radius.models import EndpointAuthMode
-
 
 # ============================================================================
 # Base - Shared fields (Create & Read)

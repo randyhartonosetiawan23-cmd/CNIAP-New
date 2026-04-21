@@ -1,10 +1,7 @@
 from datetime import datetime
 from uuid import UUID
-from typing import TYPE_CHECKING
 
 from pydantic import BaseModel, ConfigDict
-
-
 
 
 class AcademicProfileBase(BaseModel):

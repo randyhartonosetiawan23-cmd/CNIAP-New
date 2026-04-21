@@ -6,14 +6,11 @@ Covers: generate_secret, get_provisioning_uri, enable_mfa, generate_recovery_cod
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock
 
 import pyotp
 import pytest
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from app.domains.identity.services.mfa_service import MfaService, mfa_service
+from app.domains.identity.services.mfa_service import mfa_service
 
 
 def make_mock_user(
@@ -134,7 +131,7 @@ class TestMfaServiceEnableDisable:
         plain_codes = await mfa_service.generate_recovery_codes(mock_session, user)
 
         # Hashed codes stored must verify against plain codes
-        for plain, hashed in zip(plain_codes, user.recovery_codes):
+        for plain, hashed in zip(plain_codes, user.recovery_codes, strict=False):
             assert verify_password(plain, hashed) is True
 
     @pytest.mark.asyncio

@@ -37,7 +37,7 @@ class Settings(BaseSettings):
     # ------------------------------------------------------------------
     PROJECT_NAME: str = "CNIAP Enterprise"
     API_V1_STR: str = "/api/v1"
-    API_VERSION: str = "v2.3.0"
+    API_VERSION: str = "v2.3.1"
 
     # Context environment (Critical for security toggles)
     ENVIRONMENT: Literal["development", "production", "testing"] = "development"
@@ -480,7 +480,8 @@ class Settings(BaseSettings):
     )
     HSTS_MAX_AGE: int = 31536000  # 1 year
     # * GZip Compression
-    GZIP_ENABLED: bool = True
+    # [PERF] Disabled because Traefik handles compression (offloads CPU)
+    GZIP_ENABLED: bool = False
     GZIP_MIN_SIZE: int = 1000  # bytes
 
     # * Session cookie security

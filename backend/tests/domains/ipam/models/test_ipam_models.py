@@ -8,9 +8,6 @@ import ipaddress
 
 import pytest
 import pytest_asyncio
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlmodel import select
-
 from app.domains.ipam.models.ipam_models import (
     IPAddress,
     IPAddressStatus,
@@ -21,7 +18,8 @@ from app.domains.ipam.models.ipam_models import (
     Vlan,
     VlanCategory,
 )
-
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlmodel import select
 
 # ==============================================================================
 # Enum Tests

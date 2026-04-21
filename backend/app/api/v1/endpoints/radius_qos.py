@@ -7,14 +7,13 @@ from app.api.deps import CurrentUserDep, PermissionChecker, get_session
 from app.common.schemas import PaginatedResponse
 from app.core.pagination import PageParams, paginate
 from app.domains.identity.models.auth_types_model import Permission
+from app.domains.radius.models.radius_dictionary import RadiusDictionaryAttribute
 from app.domains.radius.models.radius_qos import (
     RadiusBandwidthProfile,
     RadiusBandwidthProfileBase,
     RadiusBandwidthProfileRead,
 )
 from app.domains.radius.services.radius_dictionary_service import dictionary_service
-
-from app.domains.radius.models.radius_dictionary import RadiusDictionaryAttribute
 
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession

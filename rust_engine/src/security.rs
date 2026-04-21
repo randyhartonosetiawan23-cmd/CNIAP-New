@@ -17,50 +17,86 @@ use std::future::{Ready, ready};
 use tracing::{info, warn};
 use std::fs::File;
 use std::io::BufReader;
+use std::path::Path;
 use rustls::{ServerConfig, RootCertStore};
 use rustls::server::WebPkiClientVerifier;
 
+fn resolve_cert_path(candidates: &[&'static str]) -> Result<&'static str, String> {
+    candidates
+        .iter()
+        .copied()
+        .find(|path| Path::new(path).exists())
+        .ok_or_else(|| format!("No certificate file found in candidates: {:?}", candidates))
+}
+
 /// Load TLS configuration for Actix-web server (mTLS enabled)
-pub fn load_tls_config() -> ServerConfig {
-    let cert_file = &mut BufReader::new(File::open("certs/server.crt")
-        .expect("Failed to open server certificate"));
-    let key_file = &mut BufReader::new(File::open("certs/server.key")
-        .expect("Failed to open server key"));
-    let ca_file = &mut BufReader::new(File::open("certs/ca.crt")
-        .expect("Failed to open CA certificate"));
+pub fn load_tls_config() -> Result<ServerConfig, String> {
+    let cert_path = resolve_cert_path(&[
+        "/app/certs/server.crt",
+        "/app/certs/rabbitmq/server.crt",
+        "certs/server.crt",
+        "certs/rabbitmq/server.crt",
+    ])?;
+    let key_path = resolve_cert_path(&[
+        "/app/certs/server.key",
+        "/app/certs/rabbitmq/server.key",
+        "certs/server.key",
+        "certs/rabbitmq/server.key",
+    ])?;
+    let ca_path = resolve_cert_path(&[
+        "/app/certs/ca.crt",
+        "/app/certs/rabbitmq/ca.crt",
+        "certs/ca.crt",
+        "certs/rabbitmq/ca.crt",
+    ])?;
+
+    let cert_file = &mut BufReader::new(
+        File::open(cert_path)
+            .map_err(|e| format!("Failed to open server certificate {}: {}", cert_path, e))?,
+    );
+    let key_file = &mut BufReader::new(
+        File::open(key_path)
+            .map_err(|e| format!("Failed to open server key {}: {}", key_path, e))?,
+    );
+    let ca_file = &mut BufReader::new(
+        File::open(ca_path)
+            .map_err(|e| format!("Failed to open CA certificate {}: {}", ca_path, e))?,
+    );
 
     // [SECURITY] Load server certificate chain
     let cert_chain = rustls_pemfile::certs(cert_file)
         .collect::<Result<Vec<_>, _>>()
-        .expect("Failed to load certs");
+        .map_err(|e| format!("Failed to load certs: {}", e))?;
 
     // [SECURITY] Load private key
     let keys = rustls_pemfile::pkcs8_private_keys(key_file)
         .collect::<Result<Vec<_>, _>>()
-        .expect("Failed to load keys");
+        .map_err(|e| format!("Failed to load keys: {}", e))?;
     
     if keys.is_empty() {
-        panic!("No private keys found in certs/server.key");
+        return Err(format!("No private keys found in {}", key_path));
     }
 
     // [SECURITY] Configure client certificate verification (mTLS)
     let mut roots = RootCertStore::empty();
     let ca_certs = rustls_pemfile::certs(ca_file)
         .collect::<Result<Vec<_>, _>>()
-        .expect("Failed to load CA certs");
+        .map_err(|e| format!("Failed to load CA certs: {}", e))?;
     
     for cert in ca_certs {
-        roots.add(cert).expect("Failed to add CA cert to store");
+        roots
+            .add(cert)
+            .map_err(|e| format!("Failed to add CA cert to store: {}", e))?;
     }
 
     let verifier = WebPkiClientVerifier::builder(Arc::new(roots))
         .build()
-        .expect("Failed to build client verifier");
+        .map_err(|e| format!("Failed to build client verifier: {}", e))?;
 
     ServerConfig::builder()
         .with_client_cert_verifier(verifier)
-        .with_single_cert(cert_chain, rustls::pki_types::PrivateKeyDer::Pkcs8(keys[0].clone()))
-        .expect("Failed to create TLS config")
+        .with_single_cert(cert_chain, rustls::pki_types::PrivateKeyDer::Pkcs8(keys[0].clone_key()))
+        .map_err(|e| format!("Failed to create TLS config: {}", e))
 }
 
 /// Actix-web extractor for API Key authentication (Zero Trust)

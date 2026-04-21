@@ -360,7 +360,7 @@ class AuthService:
                 select(func.count(AuthAttempt.id)).where(  # type: ignore
                     and_(
                         AuthAttempt.username == username,  # type: ignore
-                        not AuthAttempt.success,
+                        AuthAttempt.success.is_(False),
                         AuthAttempt.attempted_at > threshold_time,
                     ),
                 ),
@@ -387,7 +387,7 @@ class AuthService:
             select(func.count(AuthAttempt.id)).where(  # type: ignore
                 and_(
                     AuthAttempt.ip_address == ip_address,
-                    not AuthAttempt.success,
+                    AuthAttempt.success.is_(False),
                     AuthAttempt.attempted_at > threshold_time,
                 ),
             ),
@@ -625,7 +625,7 @@ class AuthService:
         stmt = select(func.count(AuthAttempt.id)).where(  # type: ignore[arg-type]
             and_(
                 AuthAttempt.ip_address == ip_address,
-                not AuthAttempt.success,
+                AuthAttempt.success.is_(False),
                 AuthAttempt.attempted_at > threshold_time,
             ),
         )

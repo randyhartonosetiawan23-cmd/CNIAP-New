@@ -91,9 +91,11 @@ export default function UserDetailPage() {
     }, [username, showError]);
 
     useEffect(() => {
-        if (username) {
-            fetchData();
-        }
+        if (!username) return;
+        const initialTimer = setTimeout(() => {
+            void fetchData();
+        }, 0);
+        return () => clearTimeout(initialTimer);
     }, [username, fetchData]);
 
     // Action handlers

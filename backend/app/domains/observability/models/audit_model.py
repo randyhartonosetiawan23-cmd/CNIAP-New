@@ -1,5 +1,6 @@
 # [CRITICAL] Do NOT use '' here.
 import uuid
+
 """
 Audit Models - CNIAP Enterprise v2.3.0.
 
@@ -12,13 +13,14 @@ Standard: OWASP ASVS V7 (Security Logging) + Zero Trust.
 
 from datetime import UTC, datetime
 from enum import StrEnum
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from sqlalchemy import Column, DateTime, ForeignKey, Index, Integer, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlmodel import Field, SQLModel
 
 from app.utils.identifiers import uuid7
+
 
 def utcnow() -> datetime:
     """Helper: timezone-aware UTC timestamp."""

@@ -7,12 +7,11 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 import pytest_asyncio
+from app.domains.identity.models.role_model import AdminRole
+from app.domains.identity.models.user_model import AdminUser
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
-
-from app.domains.identity.models.role_model import AdminRole
-from app.domains.identity.models.user_model import AdminUser
 
 
 @pytest_asyncio.fixture
@@ -114,21 +113,21 @@ class TestAdminUserProperties:
         """Test: is_superuser property logic."""
         super_admin = AdminUser(username="super", email="s@a.c", admin_role=AdminRole.SUPER_ADMIN)
         admin = AdminUser(username="admin", email="a@a.c", admin_role=AdminRole.NET_OPS)
-        
+
         assert super_admin.is_superuser is True
         assert admin.is_superuser is False
 
     def test_is_locked_property(self) -> None:
         """Test: is_locked property logic based on locked_until."""
         user = AdminUser(username="locked_user", email="l@a.c")
-        
+
         # Not locked initially
         assert user.is_locked is False
-        
+
         # Locked in the future
         user.locked_until = datetime.now(UTC) + timedelta(minutes=15)
         assert user.is_locked is True
-        
+
         # Lock expired in the past
         user.locked_until = datetime.now(UTC) - timedelta(minutes=5)
         assert user.is_locked is False
@@ -174,9 +173,9 @@ class TestAdminUserProperties:
         """Test: Domain logic for successful login resets counters."""
         base_user.failed_login_count = 5
         base_user.locked_until = datetime.now(UTC) + timedelta(minutes=10)
-        
+
         base_user.register_login_success()
-        
+
         assert base_user.failed_login_count == 0
         assert base_user.locked_until is None
         assert base_user.last_login_at is not None
@@ -213,7 +212,6 @@ class TestAdminUserProperties:
             require_password_change=True,
             must_rotate_password=True,
         )
-        before = user.password_changed_at
         user.mark_password_changed()
 
         assert user.require_password_change is False

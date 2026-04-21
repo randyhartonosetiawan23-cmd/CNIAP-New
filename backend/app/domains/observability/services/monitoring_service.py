@@ -436,18 +436,18 @@ class MonitoringService:
         Mengecek REST API (v7+) dan SNMP connectivity.
         """
         from app.domains.radius.models import Nas
-        from app.integrations.mikrotik.mikrotik_api import MikrotikClient
         from app.domains.topology.services.discovery_service import discovery_service
+        from app.integrations.mikrotik.mikrotik_api import MikrotikClient
 
         # 1. Fetch NAS info
         stmt = select(Nas).where(Nas.nasname == ip)
         nas = (await session.execute(stmt)).scalar_one_or_none()
-        
+
         if not nas:
             return {
                 "connected": False,
                 "error": f"NAS with IP {ip} not found in inventory",
-                "status": "not_found"
+                "status": "not_found",
             }
 
         result = {
@@ -457,24 +457,24 @@ class MonitoringService:
             "connected": False,
             "api_status": "skipped",
             "snmp_status": "skipped",
-            "timestamp": utcnow().isoformat()
+            "timestamp": utcnow().isoformat(),
         }
 
         # 2. Check REST API (specifically for MikroTik v7)
         if nas.type == "mikrotik":
             try:
                 # Use default credentials from system or NAS-specific if available
-                # For now, we assume standard integration credentials 
+                # For now, we assume standard integration credentials
                 # (to be improved with individual NAS credentials in CredentialModel)
                 client = MikrotikClient(
                     host=ip,
                     username="admin", # Default check, should be secured in prod
                     password=nas.secret, # Fallback to radius secret if not otherwise defined
-                    verify_ssl=False
+                    verify_ssl=False,
                 )
                 api_health = await client.health_check()
                 await client.close()
-                
+
                 result["api_status"] = "healthy" if api_health.get("connected") else "unhealthy"
                 result["version"] = api_health.get("version")
                 result["uptime"] = api_health.get("uptime")
@@ -494,7 +494,7 @@ class MonitoringService:
             scan_id = await discovery_service.start_network_scan(
                 session,
                 cidr=f"{ip}/32",
-                snmp_community=nas.community or "public"
+                snmp_community=nas.community or "public",
             )
             result["snmp_request_id"] = scan_id
             result["snmp_status"] = "requested"

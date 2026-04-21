@@ -50,7 +50,12 @@ function SitesTab() {
         }
     }, [showError]);
 
-    useEffect(() => { fetchSites(); }, [fetchSites]);
+    useEffect(() => {
+        const initialTimer = setTimeout(() => {
+            void fetchSites();
+        }, 0);
+        return () => clearTimeout(initialTimer);
+    }, [fetchSites]);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -266,7 +271,12 @@ function RoomsTab() {
         }
     }, [showError]);
 
-    useEffect(() => { fetchRooms(); }, [fetchRooms]);
+    useEffect(() => {
+        const initialTimer = setTimeout(() => {
+            void fetchRooms();
+        }, 0);
+        return () => clearTimeout(initialTimer);
+    }, [fetchRooms]);
 
     const columns: Column<Room>[] = [
         { header: 'Name', accessorKey: 'name' },
@@ -314,7 +324,12 @@ function RacksTab() {
         }
     }, [showError]);
 
-    useEffect(() => { fetchRacks(); }, [fetchRacks]);
+    useEffect(() => {
+        const initialTimer = setTimeout(() => {
+            void fetchRacks();
+        }, 0);
+        return () => clearTimeout(initialTimer);
+    }, [fetchRacks]);
 
     const columns: Column<Rack>[] = [
         { header: 'Name', accessorKey: 'name' },

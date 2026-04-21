@@ -1,7 +1,7 @@
 import uuid
-from typing import TYPE_CHECKING
 
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.academic.models.organization import Department, Faculty
 from app.domains.academic.schemas.organization_schema import (
@@ -11,9 +11,6 @@ from app.domains.academic.schemas.organization_schema import (
     FacultyUpdate,
 )
 from app.services.base import CRUDBase
-
-
-from sqlalchemy.ext.asyncio import AsyncSession
 
 
 class FacultyService(CRUDBase[Faculty, FacultyCreate, FacultyUpdate]):

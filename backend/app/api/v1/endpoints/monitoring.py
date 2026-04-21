@@ -1,13 +1,15 @@
-from app.api.deps import CurrentUserDep, SessionDep
 from datetime import datetime
 from uuid import UUID
+
+from app.api.deps import CurrentUserDep, SessionDep
+
 """
 Monitoring & Webhook Endpoints.
 
 Handles Zabbix webhook alerts and device monitoring.
 """
 
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel, Field
@@ -15,17 +17,14 @@ from structlog import get_logger
 
 from app.core.rate_limit import get_rate_limit_dependencies
 from app.core.upstream import require_service
+from app.domains.observability.models.monitoring_model import (
+    AlertSeverity,
+    AlertStatus,
+)
 from app.domains.observability.services.monitoring_service import monitoring_service
 from app.domains.observability.services.zabbix_service import (
     ZabbixAPIError,
     zabbix_service,
-)
-
-
-    
-from app.domains.observability.models.monitoring_model import (
-    AlertSeverity,
-    AlertStatus,
 )
 
 logger = get_logger("api.monitoring")

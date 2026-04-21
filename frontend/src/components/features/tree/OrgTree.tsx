@@ -17,6 +17,22 @@ interface TopologyGraphResponse {
     edges: Record<string, unknown>[];
 }
 
+function filterTree(nodes: TreeNode[], term: string): TreeNode[] {
+    const normalizedTerm = term.toLowerCase();
+    return nodes.reduce((acc: TreeNode[], node) => {
+        const matches = node.label.toLowerCase().includes(normalizedTerm);
+        const filteredChildren = node.children ? filterTree(node.children, term) : [];
+
+        if (matches || filteredChildren.length > 0) {
+            acc.push({
+                ...node,
+                children: filteredChildren
+            });
+        }
+        return acc;
+    }, []);
+}
+
 export function OrgTree({ onSelectNode }: { onSelectNode?: (node: TreeNode) => void }) {
     const [searchTerm, setSearchTerm] = useState("");
     const [selectedId, setSelectedId] = useState<string>("");
@@ -83,27 +99,9 @@ export function OrgTree({ onSelectNode }: { onSelectNode?: (node: TreeNode) => v
         }
     }, [buildTreeFromNodes]);
 
-
-
-    // Recursive search filter
-    const filterTree = useCallback((nodes: TreeNode[], term: string): TreeNode[] => {
-        return nodes.reduce((acc: TreeNode[], node) => {
-            const matches = node.label.toLowerCase().includes(term.toLowerCase());
-            const filteredChildren = node.children ? filterTree(node.children, term) : [];
-
-            if (matches || filteredChildren.length > 0) {
-                acc.push({
-                    ...node,
-                    children: filteredChildren
-                });
-            }
-            return acc;
-        }, []);
-    }, []);
-
     const displayTree = useMemo(() =>
         searchTerm ? filterTree(treeData, searchTerm) : treeData
-        , [searchTerm, treeData, filterTree]);
+        , [searchTerm, treeData]);
 
     const handleSelect = (node: TreeNode) => {
         setSelectedId(node.id);

@@ -130,7 +130,7 @@ async def enforce_exam_policy_task() -> dict[str, Any]:
                         "name": schedule.name,
                         "action": action,
                         "error": str(exc),
-                    }
+                    },
                 )
 
     except Exception as exc:

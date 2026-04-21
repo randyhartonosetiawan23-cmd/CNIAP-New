@@ -15,30 +15,29 @@ interface FeatureContextType {
 const FeatureContext = createContext<FeatureContextType | undefined>(undefined);
 
 export function FeatureProvider({ children }: { children: ReactNode }) {
-    const [features, setFeatures] = useState<Record<FeatureFlag, boolean>>(DEFAULT_FEATURES);
-    const [isLoaded, setIsLoaded] = useState(false);
-
-    // Load from localStorage on mount
-    useEffect(() => {
+    const [features, setFeatures] = useState<Record<FeatureFlag, boolean>>(() => {
+        if (typeof window === 'undefined') {
+            return DEFAULT_FEATURES;
+        }
         try {
             const stored = localStorage.getItem('feature_flags');
-            if (stored) {
-                const parsed = JSON.parse(stored);
-                setFeatures((prev) => ({ ...prev, ...parsed }));
+            if (!stored) {
+                return DEFAULT_FEATURES;
             }
+            const parsed = JSON.parse(stored) as Partial<Record<FeatureFlag, boolean>>;
+            return { ...DEFAULT_FEATURES, ...parsed };
         } catch (e) {
             console.error('Failed to load feature flags', e);
-        } finally {
-            setIsLoaded(true);
+            return DEFAULT_FEATURES;
         }
-    }, []);
+    });
 
     // Save to localStorage on change
     useEffect(() => {
-        if (isLoaded) {
+        if (typeof window !== 'undefined') {
             localStorage.setItem('feature_flags', JSON.stringify(features));
         }
-    }, [features, isLoaded]);
+    }, [features]);
 
     const isEnabled = (flag: FeatureFlag) => {
         return features[flag] ?? false;

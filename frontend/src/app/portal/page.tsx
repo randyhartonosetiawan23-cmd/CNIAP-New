@@ -11,7 +11,7 @@
  * - Terms & Conditions
  */
 
-import { CheckCircle, Chrome, Key, Ticket, User, XCircle } from "lucide-react";
+import { CheckCircle, Globe, Key, Ticket, User, XCircle } from "lucide-react";
 import { AppLogo } from "@/components/layout/AppLogo";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -46,13 +46,14 @@ export default function PortalPage() {
     const [result, setResult] = useState<LoginResult | null>(null);
 
     // Get MAC from URL params (set by MikroTik)
-    const [macAddress, setMacAddress] = useState("");
+    const [macAddress] = useState(() => {
+        if (typeof window === "undefined") {
+            return "";
+        }
+        return new URLSearchParams(window.location.search).get("mac") || "";
+    });
 
     useEffect(() => {
-        // Read params from URL (MikroTik passes these)
-        const params = new URLSearchParams(window.location.search);
-        setMacAddress(params.get("mac") || "");
-
         // Fetch terms
         fetch(`${API_URL}/portal/terms`)
             .then(r => r.json())
@@ -305,7 +306,7 @@ export default function PortalPage() {
                         border: "1px solid var(--color-border)",
                     }}
                 >
-                    <Chrome className="w-4 h-4" />
+                    <Globe className="w-4 h-4" />
                     Google (@politala.ac.id)
                 </Button>
             </div>
