@@ -32,16 +32,40 @@ export function BandwidthControlModal({
     const [maxDown, setMaxDown] = useState<string>('10');
     const [maxUp, setMaxUp] = useState<string>('5');
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [validationError, setValidationError] = useState<string | null>(null);
     const { showSuccess, showError } = useToast();
 
+    const parseBandwidth = (value: string): number | null => {
+        const parsed = Number.parseFloat(value);
+        if (!Number.isFinite(parsed) || parsed <= 0) return null;
+        return parsed;
+    };
+
     const handleApply = async () => {
+        if (!session.nas_ip_address) {
+            const message = "NAS IP address is required for CoA request.";
+            setValidationError(message);
+            showError("Validation Failed", message);
+            return;
+        }
+
+        const down = parseBandwidth(maxDown);
+        const up = parseBandwidth(maxUp);
+        if (down === null || up === null) {
+            const message = "Download and upload limits must be numbers greater than 0.";
+            setValidationError(message);
+            showError("Validation Failed", message);
+            return;
+        }
+
+        setValidationError(null);
         setIsSubmitting(true);
         try {
             await changeBandwidth({
                 username: session.username,
                 nas_ip: session.nas_ip_address,
-                max_down_kbps: parseFloat(maxDown) * 1024,
-                max_up_kbps: parseFloat(maxUp) * 1024,
+                max_down_kbps: down * 1024,
+                max_up_kbps: up * 1024,
             });
 
             showSuccess("Success", `Bandwidth limit updated for ${session.username}`);
@@ -74,7 +98,10 @@ export function BandwidthControlModal({
                             <Input
                                 type="number"
                                 value={maxDown}
-                                onChange={e => setMaxDown(e.target.value)}
+                                onChange={e => {
+                                    setMaxDown(e.target.value);
+                                    if (validationError) setValidationError(null);
+                                }}
                                 className="pr-12 h-12 bg-slate-950/50 border-slate-800"
                                 placeholder="0"
                                 min="0"
@@ -90,7 +117,10 @@ export function BandwidthControlModal({
                             <Input
                                 type="number"
                                 value={maxUp}
-                                onChange={e => setMaxUp(e.target.value)}
+                                onChange={e => {
+                                    setMaxUp(e.target.value);
+                                    if (validationError) setValidationError(null);
+                                }}
                                 className="pr-12 h-12 bg-slate-950/50 border-slate-800"
                                 placeholder="0"
                                 min="0"
@@ -100,6 +130,12 @@ export function BandwidthControlModal({
                         </div>
                     </div>
                 </div>
+
+                {validationError && (
+                    <p className="text-xs text-danger rounded-md border border-danger/40 bg-danger/10 px-3 py-2">
+                        {validationError}
+                    </p>
+                )}
 
                 <p className="text-[10px] text-muted-foreground italic">
                     * Limits are applied in real-time via RADIUS CoA (Change of Authorization).

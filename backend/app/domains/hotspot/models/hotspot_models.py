@@ -9,7 +9,7 @@ Features: OAuth Identity, Device Management, Auth Events
 
 from datetime import datetime
 from enum import StrEnum
-from typing import Any, Optional
+from typing import Any
 
 from sqlalchemy import (
     Column,
@@ -188,7 +188,7 @@ class UserOAuthIdentity(SQLModel, table=True):
     )
 
     # Relationships (to be added when User model is ready)
-    devices: list["AccessDevice"] = Relationship(
+    devices: list[AccessDevice] = Relationship(
         back_populates="oauth_identity",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
@@ -434,7 +434,7 @@ class VoucherTemplate(SQLModel, table=True):
     price: float = Field(default=0.0)
 
     # Relationships
-    vouchers: list["HotspotVoucher"] = Relationship(
+    vouchers: list[HotspotVoucher] = Relationship(
         back_populates="template",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
@@ -483,11 +483,11 @@ class HotspotVoucher(SQLModel, table=True):
     used_by_mac: str | None = Field(default=None, max_length=17)
 
     # Relationships
-    template: Optional["VoucherTemplate"] = Relationship(back_populates="vouchers")
+    template: VoucherTemplate | None = Relationship(back_populates="vouchers")
 
     # Link to Event Guest (Optional)
     guest_id: int | None = Field(default=None, foreign_key="event_guests.id")
-    guest: Optional["EventGuest"] = Relationship(
+    guest: EventGuest | None = Relationship(
         back_populates="voucher",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
@@ -530,7 +530,7 @@ class WifiEvent(SQLModel, table=True):
     )
 
     # Relationships
-    guests: list["EventGuest"] = Relationship(
+    guests: list[EventGuest] = Relationship(
         back_populates="event",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
@@ -561,8 +561,8 @@ class EventGuest(SQLModel, table=True):
     )
 
     # Relationships
-    event: Optional["WifiEvent"] = Relationship(back_populates="guests")
-    voucher: Optional["HotspotVoucher"] = Relationship(
+    event: WifiEvent | None = Relationship(back_populates="guests")
+    voucher: HotspotVoucher | None = Relationship(
         back_populates="guest",
         sa_relationship_kwargs={"lazy": "selectin"},
     )

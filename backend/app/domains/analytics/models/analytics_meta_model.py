@@ -194,8 +194,8 @@ class AnalyticsModelRegistry(SQLModel, table=True):
     )
     created_by: str | None = Field(default=None, max_length=64)
 
-    anomalies: list["AnalyticsUserAnomaly"] = Relationship(back_populates="registry")
-    forecasts: list["AnalyticsCapacityForecast"] = Relationship(
+    anomalies: list[AnalyticsUserAnomaly] = Relationship(back_populates="registry")
+    forecasts: list[AnalyticsCapacityForecast] = Relationship(
         back_populates="registry",
     )
 
@@ -387,7 +387,7 @@ class AnalyticsUserAnomaly(SQLModel, table=True):
             nullable=False,
         ),
     )
-    registry: Optional["AnalyticsModelRegistry"] = Relationship(
+    registry: AnalyticsModelRegistry | None = Relationship(
         back_populates="anomalies",
     )
 

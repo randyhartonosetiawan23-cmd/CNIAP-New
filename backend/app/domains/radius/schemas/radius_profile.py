@@ -71,6 +71,9 @@ class RadiusProfileBase(BaseModel):
         pattern=r"^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$",
     )
 
+    mikrotik_address_list: str | None = Field(default=None, max_length=64)
+    mikrotik_group: str | None = Field(default=None, max_length=64)
+
     @field_validator("name")
     @classmethod
     def validate_name(cls, v: str) -> str:
@@ -111,6 +114,9 @@ class RadiusProfileUpdate(BaseModel):
     schedule_days: list[str] | None = None
     schedule_start_time: str | None = None
     schedule_end_time: str | None = None
+
+    mikrotik_address_list: str | None = None
+    mikrotik_group: str | None = None
 
 
 class RadiusProfileRead(RadiusProfileBase):

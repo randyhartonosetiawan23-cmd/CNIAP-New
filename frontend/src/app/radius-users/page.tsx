@@ -25,9 +25,18 @@ import { Input } from '@/components/ui/Input';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { Textarea } from '@/components/ui/Textarea';
 import { useToast } from '@/context/ToastContext';
-import type { RadiusUser, RadiusUserCreate, RadiusUserUpdate } from '@/types';
-import { apiFetch } from '@/lib/api-client';
-import { Activity, ChevronRight, Download, History, Key, Plus, ShieldCheck, User, Users, X } from 'lucide-react';
+import { 
+    getRadiusUsers, 
+    createRadiusUser, 
+    updateRadiusUser, 
+    deleteRadiusUser, 
+    changeBandwidth, 
+    disconnectSession,
+    getUserUsage,
+    getActiveSessions
+} from '@/services/radiusApi';
+import type { RadiusUser, RadiusUserCreatePayload as RadiusUserCreate, RadiusUserUpdatePayload as RadiusUserUpdate } from '@/services/radiusApi';
+import { Activity, ChevronRight, Download, History, Key, Plus, ShieldCheck, User, Users, Wifi, X } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useRouter } from 'next/navigation';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -39,6 +48,13 @@ interface UsageStats {
     total_bytes_in: number;
     total_sessions: number;
     total_duration_seconds: number;
+}
+
+interface SessionActionForm {
+    username: string;
+    nas_ip: string;
+    max_down_kbps: number;
+    max_up_kbps: number;
 }
 
 export default function RadiusUsersPage() {
@@ -58,6 +74,16 @@ export default function RadiusUsersPage() {
         custom_attributes: []
     });
     const [newGroup, setNewGroup] = useState('');
+    const [userFormError, setUserFormError] = useState<string>('');
+    const [sessionFormError, setSessionFormError] = useState<string>('');
+
+    const usernamePattern = /^[a-zA-Z0-9._@-]{3,64}$/;
+    const isStrongPassword = (value: string): boolean => {
+        if (value.length < 8) return false;
+        const hasLetter = /[a-zA-Z]/.test(value);
+        const hasDigit = /\d/.test(value);
+        return hasLetter && hasDigit;
+    };
 
     // Metrics Calculation
     const metrics = useMemo(() => {
@@ -70,7 +96,7 @@ export default function RadiusUsersPage() {
     const fetchUsers = React.useCallback(async () => {
         setLoading(true);
         try {
-            const data = await apiFetch<RadiusUser[]>('/radius/users');
+            const data = await getRadiusUsers();
             setUsers(data);
         } catch (error) {
             console.error("Failed to fetch radius users", error);
@@ -89,6 +115,29 @@ export default function RadiusUsersPage() {
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+
+        if (!usernamePattern.test(formData.username)) {
+            const message = 'Username harus 3-64 karakter dan hanya boleh huruf, angka, . _ @ -';
+            setUserFormError(message);
+            showError('Validation Failed', message);
+            return;
+        }
+
+        if (!editingUser && !isStrongPassword(formData.password)) {
+            const message = 'Password minimal 8 karakter dan harus mengandung huruf serta angka.';
+            setUserFormError(message);
+            showError('Validation Failed', message);
+            return;
+        }
+
+        if (editingUser && formData.password && !isStrongPassword(formData.password)) {
+            const message = 'Password baru minimal 8 karakter dan harus mengandung huruf serta angka.';
+            setUserFormError(message);
+            showError('Validation Failed', message);
+            return;
+        }
+
+        setUserFormError('');
         try {
             if (editingUser) {
                 // Update
@@ -99,17 +148,11 @@ export default function RadiusUsersPage() {
                 };
                 if (!payload.password) delete payload.password;
 
-                await apiFetch(`/radius/users/${editingUser.username}`, {
-                    method: 'PATCH',
-                    body: JSON.stringify(payload)
-                });
+                await updateRadiusUser(editingUser.username, payload);
                 showSuccess("User Updated", `Successfully updated ${editingUser.username}`);
             } else {
                 // Create
-                await apiFetch('/radius/users', {
-                    method: 'POST',
-                    body: JSON.stringify(formData)
-                });
+                await createRadiusUser(formData);
                 showSuccess("User Created", `Successfully created ${formData.username}`);
             }
             setIsModalOpen(false);
@@ -123,7 +166,7 @@ export default function RadiusUsersPage() {
     const handleDelete = async (user: RadiusUser) => {
         if (!confirm(`Are you sure you want to delete ${user.username}?`)) return;
         try {
-            await apiFetch(`/radius/users/${user.username}`, { method: 'DELETE' });
+            await deleteRadiusUser(user.username);
             showSuccess("User Deleted", `${user.username} has been removed.`);
             fetchUsers();
         } catch {
@@ -134,6 +177,7 @@ export default function RadiusUsersPage() {
     const openCreate = () => {
         setEditingUser(null);
         resetForm();
+        setUserFormError('');
         setIsModalOpen(true);
     };
 
@@ -146,6 +190,7 @@ export default function RadiusUsersPage() {
             groups: user.groups,
             custom_attributes: user.custom_attributes
         });
+        setUserFormError('');
         setIsModalOpen(true);
     };
 
@@ -155,8 +200,9 @@ export default function RadiusUsersPage() {
     };
 
     const addGroup = () => {
-        if (newGroup && !formData.groups.includes(newGroup)) {
-            setFormData({ ...formData, groups: [...formData.groups, newGroup] });
+        const groups = formData.groups || [];
+        if (newGroup && !groups.includes(newGroup)) {
+            setFormData({ ...formData, groups: [...groups, newGroup] });
             setNewGroup('');
         }
     };
@@ -166,6 +212,13 @@ export default function RadiusUsersPage() {
     const [usageStats, setUsageStats] = useState<UsageStats | null>(null);
     const [usageLoading, setUsageLoading] = useState(false);
     const [selectedUsageUser, setSelectedUsageUser] = useState<string>('');
+    const [isSessionModalOpen, setIsSessionModalOpen] = useState(false);
+    const [sessionForm, setSessionForm] = useState<SessionActionForm>({
+        username: '',
+        nas_ip: '',
+        max_down_kbps: 10240,
+        max_up_kbps: 10240
+    });
 
     const openUsageStats = async (username: string) => {
         setSelectedUsageUser(username);
@@ -174,8 +227,8 @@ export default function RadiusUsersPage() {
         setUsageStats(null);
         try {
             // Updated Endpoint: Uses Optimized Backend Service
-            const data = await apiFetch<UsageStats>(`/radius/users/${username}/usage?days=30`);
-            setUsageStats(data);
+            const data = await getUserUsage(username);
+            setUsageStats(data as unknown as UsageStats);
         } catch (error) {
             const msg = (error as Error).message;
             // Extract requestId if available (custom ApiError property)
@@ -188,7 +241,69 @@ export default function RadiusUsersPage() {
     };
 
     const removeGroup = (group: string) => {
-        setFormData({ ...formData, groups: formData.groups.filter(g => g !== group) });
+        setFormData({ ...formData, groups: (formData.groups || []).filter(g => g !== group) });
+    };
+
+    const openSessionOps = async (username: string) => {
+        try {
+            const sessions = await getActiveSessions({ username, limit: 1 });
+            setSessionForm({
+                username,
+                nas_ip: sessions[0]?.nas_ip_address || '',
+                max_down_kbps: 10240,
+                max_up_kbps: 10240
+            });
+            setSessionFormError('');
+            setIsSessionModalOpen(true);
+        } catch (error) {
+            showError("Session Lookup Failed", (error as Error).message);
+        }
+    };
+
+    const submitBandwidthChange = async () => {
+        try {
+            if (!sessionForm.nas_ip) {
+                const message = 'NAS IP wajib diisi.';
+                setSessionFormError(message);
+                showError("Validation Failed", message);
+                return;
+            }
+
+            if (!Number.isFinite(sessionForm.max_down_kbps) || sessionForm.max_down_kbps <= 0 || !Number.isFinite(sessionForm.max_up_kbps) || sessionForm.max_up_kbps <= 0) {
+                const message = 'Nilai bandwidth harus lebih dari 0.';
+                setSessionFormError(message);
+                showError("Validation Failed", message);
+                return;
+            }
+
+            setSessionFormError('');
+            await changeBandwidth(sessionForm);
+            showSuccess("CoA Submitted", `Perubahan speed untuk ${sessionForm.username} berhasil dikirim.`);
+            setIsSessionModalOpen(false);
+        } catch (error) {
+            showError("CoA Failed", (error as Error).message);
+        }
+    };
+
+    const submitDisconnect = async () => {
+        try {
+            if (!sessionForm.nas_ip) {
+                const message = 'NAS IP wajib diisi untuk disconnect request.';
+                setSessionFormError(message);
+                showError('Validation Failed', message);
+                return;
+            }
+
+            setSessionFormError('');
+            await disconnectSession({
+                username: sessionForm.username,
+                nas_ip: sessionForm.nas_ip
+            });
+            showSuccess("Disconnect Submitted", `Disconnect request untuk ${sessionForm.username} berhasil dikirim.`);
+            setIsSessionModalOpen(false);
+        } catch (error) {
+            showError("Disconnect Failed", (error as Error).message);
+        }
     };
 
     // Columns Definition
@@ -244,6 +359,9 @@ export default function RadiusUsersPage() {
                 <div className="flex gap-2 justify-end">
                     <Button size="sm" variant="ghost" onClick={() => openUsageStats(u.username)} title="View Usage">
                         <Activity className="w-4 h-4 text-primary" />
+                    </Button>
+                    <Button size="sm" variant="ghost" onClick={() => void openSessionOps(u.username)} title="Session Operations">
+                        <Wifi className="w-4 h-4 text-warning" />
                     </Button>
                 </div>
             )
@@ -330,6 +448,12 @@ export default function RadiusUsersPage() {
                 size="md"
             >
                 <form onSubmit={handleSubmit} className="space-y-6">
+                    {userFormError && (
+                        <div className="rounded-md border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger">
+                            {userFormError}
+                        </div>
+                    )}
+
                     <div>
                         <label className="block text-sm font-medium mb-1">Username <span className="text-red-500">*</span></label>
                         <div className="relative">
@@ -339,7 +463,7 @@ export default function RadiusUsersPage() {
                                 value={formData.username}
                                 onChange={e => setFormData({ ...formData, username: e.target.value })}
                                 placeholder="john.doe"
-                                className="pl-9"
+                                className={`pl-9 ${formData.username && !usernamePattern.test(formData.username) ? 'border-danger/60' : ''}`}
                             />
                             <User className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
                         </div>
@@ -349,12 +473,12 @@ export default function RadiusUsersPage() {
                         <label className="block text-sm font-medium mb-1">{editingUser ? 'Reset Password (Optional)' : 'Password'} {!editingUser && <span className="text-red-500">*</span>}</label>
                         <div className="relative">
                             <Input
-                                type="text"
+                                type="password"
                                 required={!editingUser}
                                 value={formData.password}
                                 onChange={e => setFormData({ ...formData, password: e.target.value })}
                                 placeholder={editingUser ? "Unchanged" : "SecurePassword123!"}
-                                className="pl-9"
+                                className={`pl-9 ${formData.password && !isStrongPassword(formData.password) ? 'border-danger/60' : ''}`}
                             />
                             <Key className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
                         </div>
@@ -377,7 +501,7 @@ export default function RadiusUsersPage() {
                             </Button>
                         </div>
                         <div className="flex flex-wrap gap-2 min-h-12 p-3 rounded-lg bg-surface-highlight border border-border">
-                            {formData.groups.map(g => (
+                            {(formData.groups || []).map(g => (
                                 <div key={g} className="flex items-center gap-1 pl-3 pr-1 py-1 rounded-full bg-primary/10 text-primary text-xs font-medium border border-primary/20 animate-in zoom-in duration-200">
                                     {g}
                                     <button
@@ -389,7 +513,7 @@ export default function RadiusUsersPage() {
                                     </button>
                                 </div>
                             ))}
-                            {formData.groups.length === 0 && (
+                            {(!formData.groups || formData.groups.length === 0) && (
                                 <span className="text-foreground-muted text-xs italic opacity-50 flex items-center h-full">No groups assigned</span>
                             )}
                         </div>
@@ -488,6 +612,58 @@ export default function RadiusUsersPage() {
                     </div>
                 </div>
             </Modal >
+            <Modal
+                isOpen={isSessionModalOpen}
+                onClose={() => setIsSessionModalOpen(false)}
+                title={`Session Operations: ${sessionForm.username}`}
+                size="md"
+            >
+                <div className="space-y-4">
+                    {sessionFormError && (
+                        <div className="rounded-md border border-danger/40 bg-danger/10 px-3 py-2 text-xs text-danger">
+                            {sessionFormError}
+                        </div>
+                    )}
+
+                    <p className="text-xs text-foreground-muted">NAS IP</p>
+                    <Input
+                        value={sessionForm.nas_ip}
+                        onChange={e => {
+                            setSessionForm({ ...sessionForm, nas_ip: e.target.value });
+                            if (sessionFormError) setSessionFormError('');
+                        }}
+                        placeholder="10.200.0.1"
+                    />
+                    <div className="grid grid-cols-2 gap-3">
+                        <div className="space-y-1">
+                            <p className="text-xs text-foreground-muted">Max Down (kbps)</p>
+                            <Input
+                                type="number"
+                                value={sessionForm.max_down_kbps}
+                                onChange={e => {
+                                    setSessionForm({ ...sessionForm, max_down_kbps: Number(e.target.value) || 0 });
+                                    if (sessionFormError) setSessionFormError('');
+                                }}
+                            />
+                        </div>
+                        <div className="space-y-1">
+                            <p className="text-xs text-foreground-muted">Max Up (kbps)</p>
+                            <Input
+                                type="number"
+                                value={sessionForm.max_up_kbps}
+                                onChange={e => {
+                                    setSessionForm({ ...sessionForm, max_up_kbps: Number(e.target.value) || 0 });
+                                    if (sessionFormError) setSessionFormError('');
+                                }}
+                            />
+                        </div>
+                    </div>
+                    <div className="flex justify-end gap-2">
+                        <Button variant="destructive" onClick={() => void submitDisconnect()}>Disconnect</Button>
+                        <Button onClick={() => void submitBandwidthChange()}>Change Speed</Button>
+                    </div>
+                </div>
+            </Modal>
         </PageContainer >
     );
 }

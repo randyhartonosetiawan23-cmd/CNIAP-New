@@ -32,7 +32,9 @@ import {
     AlertOctagon,
     Grid2X2,
     ShieldCheck,
-    KeyRound
+    KeyRound,
+    AlertTriangle,
+    Brain
 } from "lucide-react";
 
 // Adatpers & Widgets
@@ -46,7 +48,7 @@ import TrafficHeatmapWidget from "@/components/features/dashboard/widgets/Traffi
 import { ZabbixMapWidget } from "@/components/widgets/specialized/ZabbixMapWidget";
 import { SystemResourcesWidget } from "@/components/widgets/kpi/SystemResourcesWidget";
 import { NetworkTrafficWidget } from "@/components/widgets/charts/NetworkTrafficWidget";
-import { DEFAULT_DASHBOARD, ENGINEERING_DASHBOARD, NETWORK_OPS_DASHBOARD, SECURITY_OPS_DASHBOARD } from "@/config/dashboards";
+import { DEFAULT_DASHBOARD, ENGINEERING_DASHBOARD, NETWORK_OPS_DASHBOARD, SECURITY_OPS_DASHBOARD, NOC_OVERVIEW_DASHBOARD } from "@/config/dashboards";
 import { HoneycombWidget } from "@/components/features/monitoring/HoneycombWidget";
 import { DashboardSummaryWidget } from "@/components/features/widgets/DashboardSummaryWidget";
 
@@ -59,6 +61,8 @@ import { PolicyComplianceWidget } from "@/components/widgets/kpi/PolicyComplianc
 import { RadiusAccountingWidget } from "@/components/widgets/kpi/RadiusAccountingWidget";
 import { ThreatIntelligenceWidget } from "@/components/widgets/specialized/ThreatIntelligenceWidget";
 import { SystemHealthWidget } from "@/components/widgets/specialized/SystemHealthWidget";
+import { SLARegistryWidget, AIInsightsRegistryWidget, ExternalSystemsRegistryWidget, QuickActionsRegistryWidget } from "@/components/features/noc/NOCWidgets";
+import { IncidentSummaryWidget } from "@/components/features/noc/IncidentSummaryWidget";
 
 // GOLDEN RADIUS OF DEFINITIONS - PRO LEVEL
 const INITIAL_DEFINITIONS: WidgetDefinition[] = [
@@ -331,6 +335,57 @@ const INITIAL_DEFINITIONS: WidgetDefinition[] = [
         type: "kpi",
         defaultConfig: { title: "System Health", refreshInterval: 30, dataSource: { provider: 'api' } },
         component: SystemHealthWidget
+    },
+    // --- NOC SPECIALIZED WIDGETS ---
+    {
+        id: "noc.sla",
+        name: "SLA Compliance",
+        description: "Real-time SLA tracking against targets",
+        icon: ShieldCheck,
+        category: "analytics",
+        type: "kpi",
+        defaultConfig: { title: "Network Availability", refreshInterval: 60, target: 99.9 },
+        component: SLARegistryWidget
+    },
+    {
+        id: "noc.incidents",
+        name: "Unified Incidents",
+        description: "Priority incident stream from all sources",
+        icon: AlertTriangle,
+        category: "monitoring",
+        type: "list",
+        defaultConfig: { title: "Active Incidents", refreshInterval: 30, limit: 10 },
+        component: IncidentSummaryWidget
+    },
+    {
+        id: "noc.ai-insights",
+        name: "AI Insights",
+        description: "ML-powered anomaly detection and recommendations",
+        icon: Brain,
+        category: "analytics",
+        type: "list",
+        defaultConfig: { title: "AI Intelligence", refreshInterval: 60, limit: 5 },
+        component: AIInsightsRegistryWidget
+    },
+    {
+        id: "noc.external-status",
+        name: "External Systems",
+        description: "Health status of upstream and external dependencies",
+        icon: Globe,
+        category: "monitoring",
+        type: "list",
+        defaultConfig: { title: "External Status", refreshInterval: 60 },
+        component: ExternalSystemsRegistryWidget
+    },
+    {
+        id: "noc.quick-actions",
+        name: "Operator Actions",
+        description: "Contextual commands for active incidents",
+        icon: Zap,
+        category: "system",
+        type: "list",
+        defaultConfig: { title: "Quick Actions" },
+        component: QuickActionsRegistryWidget
     }
 ].map((def: any /* eslint-disable-line @typescript-eslint/no-explicit-any */) => ({
     ...def,
@@ -341,7 +396,7 @@ const INITIAL_DEFINITIONS: WidgetDefinition[] = [
 })) as WidgetDefinition[];
 
 // GOLDEN DASHBOARD DEFAULT LAYOUT
-const INITIAL_DASHBOARDS = [DEFAULT_DASHBOARD, ENGINEERING_DASHBOARD, NETWORK_OPS_DASHBOARD, SECURITY_OPS_DASHBOARD];
+const INITIAL_DASHBOARDS = [DEFAULT_DASHBOARD, ENGINEERING_DASHBOARD, NETWORK_OPS_DASHBOARD, SECURITY_OPS_DASHBOARD, NOC_OVERVIEW_DASHBOARD];
 
 interface WidgetRegistryContextType {
     definitions: WidgetDefinition[];

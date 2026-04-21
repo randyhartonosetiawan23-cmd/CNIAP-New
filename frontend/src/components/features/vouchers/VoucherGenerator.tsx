@@ -44,6 +44,8 @@ export const VoucherGenerator = () => {
 
     const [templates, setTemplates] = useState<VoucherTemplate[]>([]);
     const [loading, setLoading] = useState(false);
+    const [validationError, setValidationError] = useState<string | null>(null);
+    const [currentBatchId, setCurrentBatchId] = useState<string>(crypto.randomUUID());
     const { showSuccess, showError } = useToast();
 
     const getErrorMessage = (error: unknown): string => {
@@ -68,7 +70,33 @@ export const VoucherGenerator = () => {
     }, [showError]);
 
     const handleGenerate = async () => {
-        if (!config.profileId && templates.length > 0) {
+        const quantity = Number.isFinite(config.quantity) ? config.quantity : 0;
+        if (!Number.isInteger(quantity) || quantity < 1 || quantity > 100) {
+            const message = "Quantity must be between 1 and 100.";
+            setValidationError(message);
+            showError("Validation Failed", message);
+            return;
+        }
+
+        if (!Number.isInteger(config.length) || config.length < 4 || config.length > 12) {
+            const message = "Code length must be between 4 and 12.";
+            setValidationError(message);
+            showError("Validation Failed", message);
+            return;
+        }
+
+        if (!config.profileId && templates.length === 0) {
+            const message = "No voucher template available. Please create a template first.";
+            setValidationError(message);
+            showError("Validation Failed", message);
+            return;
+        }
+
+        setValidationError(null);
+
+        let templateId = config.profileId;
+        if (!templateId && templates.length > 0) {
+            templateId = templates[0].id;
             setConfig({ ...config, profileId: templates[0].id });
         }
 
@@ -77,12 +105,15 @@ export const VoucherGenerator = () => {
             await apiFetch('/hotspot/vouchers/generate', {
                 method: 'POST',
                 body: JSON.stringify({
-                    template_id: config.profileId || (templates.length > 0 ? templates[0].id : 1),
-                    count: config.quantity
+                    template_id: templateId,
+                    count: quantity,
+                    batch_id: currentBatchId
                 })
             });
 
-            showSuccess("Batch Started", `Generating ${config.quantity} vouchers in the background.`);
+            showSuccess("Batch Started", `Generating ${quantity} vouchers in the background.`);
+            // Reset batch ID for next generation
+            setCurrentBatchId(crypto.randomUUID());
         } catch (err: unknown) {
             showError("Generation Failed", getErrorMessage(err));
         } finally {
@@ -108,7 +139,12 @@ export const VoucherGenerator = () => {
                                 min={1}
                                 max={100}
                                 value={config.quantity}
-                                onChange={(e) => setConfig({ ...config, quantity: parseInt(e.target.value) || 1 })}
+                                onChange={(e) => {
+                                    const next = Number.parseInt(e.target.value, 10);
+                                    setConfig({ ...config, quantity: Number.isNaN(next) ? 0 : next });
+                                    if (validationError) setValidationError(null);
+                                }}
+                                className={config.quantity < 1 || config.quantity > 100 ? 'border-danger/60' : ''}
                             />
                         </div>
                         <div className="space-y-2">
@@ -118,10 +154,21 @@ export const VoucherGenerator = () => {
                                 min={4}
                                 max={12}
                                 value={config.length}
-                                onChange={(e) => setConfig({ ...config, length: parseInt(e.target.value) || 6 })}
+                                onChange={(e) => {
+                                    const next = Number.parseInt(e.target.value, 10);
+                                    setConfig({ ...config, length: Number.isNaN(next) ? 0 : next });
+                                    if (validationError) setValidationError(null);
+                                }}
+                                className={config.length < 4 || config.length > 12 ? 'border-danger/60' : ''}
                             />
                         </div>
                     </div>
+
+                    {validationError && (
+                        <div className="rounded-md border border-danger/40 bg-danger/10 px-3 py-2 text-xs text-danger">
+                            {validationError}
+                        </div>
+                    )}
 
                     <div className="space-y-2">
                         <Label>Profile Group</Label>
@@ -171,7 +218,7 @@ export const VoucherGenerator = () => {
                         size="lg"
                         className="w-full mt-4"
                         onClick={handleGenerate}
-                        disabled={loading}
+                        disabled={loading || config.quantity < 1 || config.quantity > 100 || config.length < 4 || config.length > 12}
                     >
                         {loading ? (
                             <Loader2 className="mr-2 w-4 h-4 animate-spin" />

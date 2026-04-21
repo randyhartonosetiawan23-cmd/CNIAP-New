@@ -10,7 +10,6 @@ Standard: RFC 1918 (Private IP) + Zero Trust Network Segmentation.
 import ipaddress
 from datetime import UTC, datetime
 from enum import StrEnum
-from typing import Optional
 
 from pydantic import model_validator
 from sqlalchemy import (
@@ -157,7 +156,7 @@ class Vlan(SQLModel, table=True):
     # site: Site | None = Relationship(
     #     back_populates="vlans", sa_relationship_kwargs={"lazy": "selectin"}
     # )
-    subnets: list["Subnet"] = Relationship(
+    subnets: list[Subnet] = Relationship(
         back_populates="vlan",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
@@ -287,7 +286,7 @@ class Subnet(SQLModel, table=True):
     updated_by: str | None = Field(default=None, max_length=64)
 
     # Relationships
-    vlan: Optional["Vlan"] = Relationship(
+    vlan: Vlan | None = Relationship(
         back_populates="subnets",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
@@ -295,7 +294,7 @@ class Subnet(SQLModel, table=True):
     # site: Site | None = Relationship(
     #     back_populates="subnets", sa_relationship_kwargs={"lazy": "selectin"}
     # )
-    ip_addresses: list["IPAddress"] = Relationship(
+    ip_addresses: list[IPAddress] = Relationship(
         back_populates="subnet",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
@@ -476,7 +475,7 @@ class IPAddress(SQLModel, table=True):
         sa_column=Column(DateTime(timezone=True), onupdate=text("now()")),
     )
 
-    subnet: Optional["Subnet"] = Relationship(
+    subnet: Subnet | None = Relationship(
         back_populates="ip_addresses",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
@@ -575,8 +574,8 @@ class IPRange(SQLModel, table=True):
     created_by: str | None = Field(default=None, max_length=64)
 
     # Relationship
-    subnet: Optional["Subnet"] = Relationship(
-        sa_relationship_kwargs={"lazy": "selectin"}
+    subnet: Subnet | None = Relationship(
+        sa_relationship_kwargs={"lazy": "selectin"},
     )
 
     def __repr__(self) -> str:

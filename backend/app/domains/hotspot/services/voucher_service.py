@@ -122,19 +122,28 @@ class VoucherService:
         template_id: int,
         count: int,
         created_by: str = "system",
+        batch_id: str | None = None,
     ) -> str:
         """
         Generate bulk vouchers based on template.
         Returns: batch_id
         """
-        logger.info("voucher.generate", template_id=template_id, count=count)
+        logger.info("voucher.generate", template_id=template_id, count=count, batch_id=batch_id)
+
+        # [IDEMPOTENCY] Check if batch already exists
+        if batch_id:
+            stmt = select(HotspotVoucher).where(HotspotVoucher.batch_id == batch_id).limit(1)
+            existing = (await session.execute(stmt)).scalar_one_or_none()
+            if existing:
+                logger.info("voucher.generate.idempotency_hit", batch_id=batch_id)
+                return batch_id
 
         template = await session.get(VoucherTemplate, template_id)
         if not template:
             msg = f"Template {template_id} not found"
             raise ValueError(msg)
 
-        batch_id = str(uuid.uuid4())
+        batch_id = batch_id or str(uuid.uuid4())
 
         # 1. Generate Unique Codes
         codes = set()

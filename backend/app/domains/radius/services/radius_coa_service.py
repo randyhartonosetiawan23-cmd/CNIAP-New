@@ -1,13 +1,13 @@
 import uuid
-from typing import TYPE_CHECKING, Any, ClassVar
+from typing import Any
 
 from pydantic import SecretStr
+from sqlalchemy.ext.asyncio import AsyncSession
 from structlog import get_logger
 
+from app.common.schemas.messages_schema import CoAGenericRequest
 from app.core.rabbitmq import rabbitmq_publisher
-
-if TYPE_CHECKING:
-    import asyncio
+from app.domains.radius.models.coa_audit import CoAAudit, CoAStatus
 
 logger = get_logger("service.radius_coa")
 
@@ -30,17 +30,20 @@ class RadiusCoAService:
         secret: SecretStr,
         task_id: str,
         vendor_strategy: str = "generic",
-        attributes: list[dict[str, Any]] | None = None,
+        attributes: list[dict[str, Any]] | dict[str, Any] | None = None,
+        username: str | None = None,
+        session: AsyncSession | None = None,
+        request_type: str = "generic",
     ) -> bool:
-        """
-        Send a generic CoA request via RabbitMQ.
+        """Send CoA request payload to Go engine through RabbitMQ and log audit."""
+        # Validate NAS IP early
+        CoAGenericRequest(
+            task_id=task_id,
+            nas_ip=nas_ip,
+            secret=secret.get_secret_value(),
+            attributes={},
+        )
 
-        Args:
-            vendor_strategy: 'mikrotik', 'unifi', 'cisco', 'generic'
-            attributes: List of RawAttribute dicts:
-                        {'id': 8, 'value': '192.168.1.1', 'data_type': 'ip'}
-                        {'id': 26, 'vendor_id': 14988, 'vendor_type': 8, 'value': '10M/10M', 'data_type': 'string'}
-        """
         payload = {
             "task_id": task_id,
             "nas_ip": nas_ip,
@@ -48,8 +51,21 @@ class RadiusCoAService:
             "attributes": attributes or [],
         }
 
-        # Routing key for Go handler
-        routing_key = "go.coa.requests"
+        # [AUDIT] Record the attempt before publishing
+        if session and username:
+            audit = CoAAudit(
+                username=username,
+                nas_ip=nas_ip,
+                request_type=request_type,
+                attributes=attributes if isinstance(attributes, dict) else {"list": attributes},
+                status=CoAStatus.SENT,
+                request_id=task_id,
+            )
+            session.add(audit)
+            try:
+                await session.flush()
+            except Exception:
+                logger.warning("radius.coa.audit_flush_failed")
 
         logger.info(
             "radius.coa.publish",
@@ -59,11 +75,10 @@ class RadiusCoAService:
         )
 
         try:
-            # We use the generic publisher. Ensure RabbitMQ is connected.
             await rabbitmq_publisher.publish(
                 message=payload,
-                routing_key=routing_key,
-                exchange_name="campus.events",  # Standard exchange
+                routing_key="go.coa.requests",
+                exchange_name="campus.events",
             )
             return True
         except Exception as e:
@@ -78,49 +93,29 @@ class RadiusCoAService:
         max_down_kbps: int,
         max_up_kbps: int,
         vendor: str = "mikrotik",  # mikrotik, unifi, etc
+        session: AsyncSession | None = None,
     ) -> bool:
         """
         High-Level API to change bandwidth.
         IMPLEMENTS THE "HARDCODED" LOGIC requested by User for stability.
         """
-        pass
-
         task_id = str(uuid.uuid4())
+        raw_attrs: list[dict[str, Any]] = []
 
-        raw_attrs = []
+        # Identify target session/user first.
+        raw_attrs.append({"id": 1, "value": username, "data_type": "string"})
 
-        # 1. Always identify User
-        raw_attrs.append(
-            {"id": 1, "value": username, "data_type": "string"},  # User-Name
-        )
-
-        # 2. Add Vendor Specifics (The "Hardcoded" Logic)
-
-        # MIKROTIK (Works for v6 & v7)
         if vendor.lower() in ["mikrotik", "mikrotik_v6", "mikrotik_v7"]:
-            # Mikrotik-Rate-Limit (Vendor 14988, Type 8)
-            # Format: Rx/Tx (upload/download from router perspective? usually client-up/client-down in NMS logic)
-            # NMS max_up_kbps = Client Upload = Router Rx
-            # NMS max_down_kbps = Client Download = Router Tx
-            # MikroTik format: rx-rate[/tx-rate]
-            # So: upload/download (k=kbps, M=Mbps)
-
-            # Using integer bits is safer if converted to k/M strings
-            val_str = f"{max_up_kbps}k/{max_down_kbps}k"
-
             raw_attrs.append(
                 {
-                    "id": 26,  # VSA
+                    "id": 26,
                     "vendor_id": 14988,
-                    "vendor_type": 8,  # Mikrotik-Rate-Limit
-                    "value": val_str,
+                    "vendor_type": 8,
+                    "value": f"{max_up_kbps}k/{max_down_kbps}k",
                     "data_type": "string",
                 },
             )
-
-        # UNIFI / WISPr (Standard)
-        elif vendor.lower() in ["unifi", "ruckus", "wispr"]:
-            # WISPr-Bandwidth-Max-Down (Vendor 14122, Type 2, Integer bps)
+        else:
             raw_attrs.append(
                 {
                     "id": 26,
@@ -130,7 +125,6 @@ class RadiusCoAService:
                     "data_type": "integer",
                 },
             )
-            # WISPr-Bandwidth-Max-Up (Vendor 14122, Type 3, Integer bps)
             raw_attrs.append(
                 {
                     "id": 26,
@@ -141,82 +135,40 @@ class RadiusCoAService:
                 },
             )
 
-        # CISCO (Legacy/AV-Pair)
-        elif vendor.lower() == "cisco":
-            # Ascend-Data-Rate (Vendor 529, Type 197, Int) - Just an example
-            # Really depends on model (IOS vs WLC).
-            # Let's use standard Ascend/Lucent attributes often supported
-            logger.warning(
-                "coa.bandwidth.cisco_not_implemented",
-                vendor=vendor,
-                note="Cisco bandwidth CoA attributes vary by model (IOS/WLC). "
-                "Implement Ascend-Data-Rate or Cisco-AVPair as needed.",
-            )
-
         return await self.send_coa_request_async(
-            nas_ip,
-            secret,
-            task_id,
-            vendor,
-            raw_attrs,
+            nas_ip=nas_ip,
+            secret=secret,
+            task_id=task_id,
+            vendor_strategy=vendor,
+            attributes=raw_attrs,
+            username=username,
+            session=session,
+            request_type="change_bandwidth",
         )
 
-    # Keep strong references to background tasks to prevent GC
-    _background_tasks: ClassVar[set[asyncio.Task[Any]]] = set()
-
-    def send_disconnect_request(
+    async def send_disconnect_request(
         self,
         nas_ip: str,
         secret: SecretStr,
         username: str | None = None,
         session_id: str | None = None,
+        session: AsyncSession | None = None,
     ) -> bool:
-        """
-        Send Disconnect-Request (PoD) to NAS via Go Engine.
-
-        This is a synchronous wrapper that publishes a disconnect request
-        to RabbitMQ for the Go Engine to handle.
-
-        Args:
-            nas_ip: NAS IP address to send CoA to
-            secret: RADIUS shared secret
-            username: Target username to disconnect
-            session_id: Target session ID to disconnect
-
-        Returns:
-            True if the message was published successfully
-        """
-        import asyncio
-        pass
-
         task_id = str(uuid.uuid4())
 
-        # Build disconnect attributes
-        raw_attrs = []
-
-        # RFC 5176: Disconnect-Request must identify the session
+        raw_attrs: list[dict[str, Any]] = []
         if username:
-            raw_attrs.append(
-                {"id": 1, "value": username, "data_type": "string"},  # User-Name
-            )
+            raw_attrs.append({"id": 1, "value": username, "data_type": "string"})
         if session_id:
-            raw_attrs.append(
-                {
-                    "id": 44,
-                    "value": session_id,
-                    "data_type": "string",
-                },  # Acct-Session-Id
-            )
+            raw_attrs.append({"id": 44, "value": session_id, "data_type": "string"})
 
         payload = {
             "task_id": task_id,
             "nas_ip": nas_ip,
             "secret": secret.get_secret_value(),
-            "packet_type": "disconnect",  # Signal Go Engine this is a PoD
+            "packet_type": "disconnect",
             "attributes": raw_attrs,
         }
-
-        routing_key = "go.coa.requests"
 
         logger.info(
             "radius.disconnect.publish",
@@ -225,43 +177,15 @@ class RadiusCoAService:
             session_id=session_id,
         )
 
-        try:
-            # Run async publish in sync context
-            # Use local reference to avoid unbound local error in some edge cases
-            current_loop: asyncio.AbstractEventLoop | None = None
-            try:
-                current_loop = asyncio.get_running_loop()
-            except RuntimeError:
-                pass  # No running loop
-
-            if current_loop and current_loop.is_running():
-                # Already in async context, create task
-                task = asyncio.create_task(
-                    rabbitmq_publisher.publish(
-                        message=payload,
-                        routing_key=routing_key,
-                        exchange_name="campus.events",
-                    ),
-                )
-                # Add to set to prevent GC
-                self._background_tasks.add(task)
-                task.add_done_callback(self._background_tasks.discard)
-                return True
-            # Sync context, run until complete
-            # Create a new loop if none exists (rare in FastAPI but possible in scripts)
-            loop = asyncio.new_event_loop()
-            asyncio.set_event_loop(loop)
-            loop.run_until_complete(
-                rabbitmq_publisher.publish(
-                    message=payload,
-                    routing_key=routing_key,
-                    exchange_name="campus.events",
-                ),
-            )
-            return True
-        except Exception as e:
-            logger.exception("radius.disconnect.publish_failed", error=str(e))
-            return False
+        return await self.send_coa_request_async(
+            nas_ip=nas_ip,
+            secret=secret,
+            task_id=task_id,
+            attributes=raw_attrs,
+            username=username,
+            session=session,
+            request_type="disconnect",
+        )
 
     async def disconnect_user(self, session: Any, username: str) -> int:
         """
@@ -294,20 +218,15 @@ class RadiusCoAService:
             nas = nas_res.scalars().first()
 
             if nas and nas.secret:
-                # Call generic disconnect (which handles asyncio wrapping if needed,
-                # but we are already async here, so we might need to be careful if it creates loop)
-                # send_disconnect_request is sync wrapper.
-                # If we are in async context, calling send_disconnect_request calls loop.run_until_complete which fails if loop running.
-                # BUT send_disconnect_request handles `loop.is_running()` check! (Line 217).
-                # So it is safe to call.
-
-                self.send_disconnect_request(
+                ok = await self.send_disconnect_request(
                     nas_ip=acct.nasipaddress,
                     secret=SecretStr(nas.secret),
                     username=username,
                     session_id=acct.acctsessionid,
+                    session=session,
                 )
-                count += 1
+                if ok:
+                    count += 1
 
                 # [PERF] Invalidate individual session from cache
                 if acct.acctuniqueid:

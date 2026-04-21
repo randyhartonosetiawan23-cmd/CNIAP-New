@@ -10,7 +10,6 @@
  * - Confidence scores
  */
 
-import { Card } from '@/components/ui/Card';
 import { apiFetch } from '@/lib/api-client';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
@@ -19,13 +18,15 @@ import {
     Brain,
     CheckCircle2,
     Lightbulb,
-    RefreshCw,
     Sparkles,
     TrendingUp,
     Zap,
 } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { WidgetStates } from '@/components/widgets/states/WidgetStates';
+import { BaseWidget } from '@/components/widgets/base/BaseWidget';
+import { useWidgetData } from '@/hooks/useWidgetData';
+import type { BaseWidgetProps } from '@/types/widget-base';
 
 interface AIInsight {
     id: string;
@@ -43,9 +44,9 @@ interface AIInsight {
     engine?: string;
 }
 
-interface AIInsightsPanelProps {
-    className?: string;
+export interface AIInsightsPanelProps extends Partial<BaseWidgetProps> {
     maxInsights?: number;
+    className?: string;
 }
 
 const INSIGHT_ICONS = {
@@ -56,109 +57,74 @@ const INSIGHT_ICONS = {
 };
 
 const SEVERITY_COLORS = {
-    low: 'border-gray-500/30 bg-gray-500/5',
+    low: 'border-slate-500/30 bg-slate-500/5',
     medium: 'border-blue-500/30 bg-blue-500/5',
     high: 'border-amber-500/30 bg-amber-500/5',
-    critical: 'border-red-500/30 bg-red-500/5 animate-pulse',
+    critical: 'border-red-500/30 bg-red-500/5 shadow-[0_0_15px_-5px_rgba(239,68,68,0.4)]',
 };
 
 const SEVERITY_TEXT = {
-    low: 'text-gray-400',
+    low: 'text-slate-400',
     medium: 'text-blue-400',
     high: 'text-amber-400',
     critical: 'text-red-400',
 };
 
-export function AIInsightsPanel({ className = '', maxInsights = 5 }: AIInsightsPanelProps) {
-    const [insights, setInsights] = useState<AIInsight[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [isRefreshing, setIsRefreshing] = useState(false);
+export function AIInsightsPanel({ 
+    className = '', 
+    maxInsights = 5,
+    config = {},
+    id = "ai-insights-panel",
+    ...props 
+}: AIInsightsPanelProps) {
     const [expandedId, setExpandedId] = useState<string | null>(null);
-    const [noData, setNoData] = useState(false);
 
     const fetchInsights = useCallback(async () => {
-        setIsRefreshing(true);
-        try {
-            // [INTEGRATION] Switch from legacy analytics to AI Orchestrator insights (v2.3.1 standard)
-      const response = await apiFetch<{ data: AIInsight[] }>('/ai/insights');
-            if (response?.data && response.data.length > 0) {
-                setInsights(response.data.slice(0, maxInsights));
-                setNoData(false);
-            } else {
-                // No insights available from API
-                setInsights([]);
-                setNoData(true);
-            }
-        } catch {
-            // API unavailable - show empty state
-            setInsights([]);
-            setNoData(true);
-        } finally {
-            setLoading(false);
-            setIsRefreshing(false);
+        const response = await apiFetch<{ data: AIInsight[] }>('/ai/insights');
+        if (response?.data) {
+            return response.data.slice(0, maxInsights);
         }
+        return [];
     }, [maxInsights]);
 
-    useEffect(() => {
-        const initialTimer = setTimeout(() => {
-            void fetchInsights();
-        }, 0);
-        const interval = setInterval(() => {
-            void fetchInsights();
-        }, 60000);
-        return () => {
-            clearTimeout(initialTimer);
-            clearInterval(interval);
-        };
-    }, [fetchInsights]);
+    const { data: insightsData = [], state, refresh } = useWidgetData<AIInsight[]>({
+        queryKey: ['ai-insights', String(maxInsights)],
+        refreshInterval: config.refreshInterval || 60,
+        fetchFn: fetchInsights
+    });
+
+    const insights = insightsData || [];
 
     const overallConfidence = insights.length > 0
         ? Math.round(insights.reduce((sum, i) => sum + i.confidence, 0) / insights.length)
         : 0;
 
     return (
-        <Card className={`p-6 ${className}`}>
-            {/* Header */}
-            <div className="flex items-center justify-between mb-6">
-                <div className="flex items-center gap-3">
-                    <div className="p-2.5 rounded-xl bg-linear-to-br from-purple-500/20 to-indigo-500/20 border border-purple-500/30">
-                        <Brain className="w-6 h-6 text-purple-400" />
-                    </div>
-                    <div>
-                        <h3 className="text-lg font-bold text-white flex items-center gap-2">
-                            AI Insights
-                            <Sparkles className="w-4 h-4 text-amber-400" />
-                        </h3>
-                        <p className="text-xs text-gray-500">
-                            Powered by ML Anomaly Detection
-                        </p>
-                    </div>
-                </div>
-
-                <div className="flex items-center gap-3">
-                    {/* Confidence Score */}
-                    <div className="flex items-center gap-2 px-3 py-1.5 bg-white/5 rounded-lg border border-white/10">
-                        <div className={`w-2 h-2 rounded-full ${overallConfidence >= 80 ? 'bg-emerald-400' :
+        <BaseWidget
+            id={id}
+            title={config.title || "AI Intelligence"}
+            subtitle="ML-powered anomaly detection & predictive alerts"
+            state={state}
+            onRefresh={refresh}
+            className={className}
+            config={{
+                ...config,
+                colorScheme: 'purple',
+                action: (
+                    <div className="flex items-center gap-2 px-3 py-1 bg-white/5 rounded-lg border border-white/10">
+                        <div className={`w-1.5 h-1.5 rounded-full ${overallConfidence >= 80 ? 'bg-emerald-400' :
                             overallConfidence >= 60 ? 'bg-amber-400' : 'bg-red-400'
                             }`} />
-                        <span className="text-sm font-medium text-gray-300">
-                            {overallConfidence}% Confidence
+                        <span className="text-[10px] font-bold text-gray-300 uppercase tracking-wider">
+                            {overallConfidence}% Accuracy
                         </span>
                     </div>
-
-                    <button
-                        onClick={fetchInsights}
-                        disabled={isRefreshing}
-                        className="p-2 hover:bg-white/10 rounded-lg transition-colors"
-                    >
-                        <RefreshCw className={`w-4 h-4 text-gray-400 ${isRefreshing ? 'animate-spin' : ''}`} />
-                    </button>
-                </div>
-            </div>
-
-            {/* Insights List */}
+                )
+            }}
+            {...props}
+        >
             <div className="space-y-3">
-                <AnimatePresence>
+                <AnimatePresence mode="popLayout">
                     {insights.map((insight, idx) => {
                         const Icon = INSIGHT_ICONS[insight.type];
                         const isExpanded = expandedId === insight.id;
@@ -166,35 +132,33 @@ export function AIInsightsPanel({ className = '', maxInsights = 5 }: AIInsightsP
                         return (
                             <motion.div
                                 key={insight.id}
-                                initial={{ opacity: 0, y: 10 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                exit={{ opacity: 0, y: -10 }}
+                                layout
+                                initial={{ opacity: 0, x: -20 }}
+                                animate={{ opacity: 1, x: 0 }}
+                                exit={{ opacity: 0, scale: 0.95 }}
                                 transition={{ delay: idx * 0.05 }}
-                                className={`p-4 rounded-xl border cursor-pointer transition-all ${SEVERITY_COLORS[insight.severity]} hover:bg-white/3`}
+                                className={`p-3 rounded-xl border cursor-pointer transition-all ${SEVERITY_COLORS[insight.severity]} hover:bg-white/3 group`}
                                 onClick={() => setExpandedId(isExpanded ? null : insight.id)}
                             >
                                 <div className="flex items-start gap-3">
-                                    <div className={`p-2 rounded-lg bg-white/5 ${SEVERITY_TEXT[insight.severity]}`}>
-                                        <Icon className="w-5 h-5" />
+                                    <div className={`p-2 rounded-lg bg-black/20 ${SEVERITY_TEXT[insight.severity]} group-hover:scale-110 transition-transform`}>
+                                        <Icon className="w-4 h-4" />
                                     </div>
                                     <div className="flex-1 min-w-0">
-                                        <div className="flex items-center gap-2">
+                                        <div className="flex items-center gap-2 flex-wrap">
                                             <h4 className="text-sm font-semibold text-white truncate">
                                                 {insight.title}
                                             </h4>
-                                            <span className={`text-[10px] px-2 py-0.5 rounded-full uppercase font-bold ${SEVERITY_TEXT[insight.severity]} bg-white/5`}>
+                                            <span className={`text-[9px] px-2 py-0.5 rounded-full uppercase font-bold ${SEVERITY_TEXT[insight.severity]} bg-white/5`}>
                                                 {insight.type}
                                             </span>
                                             {insight.engine && (
-                                                <span className={`text-[9px] px-1.5 py-0.5 rounded-sm border font-mono ${insight.engine === 'onnx' ? 'border-emerald-500/50 text-emerald-400 bg-emerald-500/10' :
-                                                    insight.engine === 'torch' ? 'border-indigo-500/50 text-indigo-400 bg-indigo-500/10' :
-                                                        'border-gray-500/30 text-gray-500 bg-gray-500/10'
-                                                    }`}>
+                                                <span className="text-[8px] px-1.5 py-0.5 rounded border border-white/10 font-mono text-gray-500 bg-white/5">
                                                     {insight.engine.toUpperCase()}
                                                 </span>
                                             )}
                                         </div>
-                                        <p className="text-xs text-gray-400 mt-1 line-clamp-2">
+                                        <p className="text-xs text-gray-400 mt-1 line-clamp-2 leading-relaxed">
                                             {insight.description}
                                         </p>
 
@@ -205,20 +169,23 @@ export function AIInsightsPanel({ className = '', maxInsights = 5 }: AIInsightsP
                                                     initial={{ height: 0, opacity: 0 }}
                                                     animate={{ height: 'auto', opacity: 1 }}
                                                     exit={{ height: 0, opacity: 0 }}
-                                                    className="mt-3 pt-3 border-t border-white/10"
+                                                    className="mt-3 pt-3 border-t border-white/5 overflow-hidden"
                                                 >
                                                     <div className="flex items-center justify-between">
-                                                        <div className="flex items-center gap-4 text-xs text-gray-500">
+                                                        <div className="flex items-center gap-4 text-[10px] text-gray-500">
                                                             <span className="flex items-center gap-1">
-                                                                <CheckCircle2 className="w-3 h-3" />
+                                                                <CheckCircle2 className="w-3 h-3 text-emerald-500" />
                                                                 {insight.confidence}% confidence
                                                             </span>
-                                                            <span>{insight.timestamp}</span>
+                                                            <span className="flex items-center gap-1">
+                                                                <Sparkles className="w-3 h-3 text-amber-500" />
+                                                                {insight.timestamp}
+                                                            </span>
                                                         </div>
                                                         {insight.action && (
                                                             <a
                                                                 href={insight.action.href || '#'}
-                                                                className="flex items-center gap-1 text-xs font-medium text-indigo-400 hover:text-indigo-300"
+                                                                className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-indigo-400 hover:text-indigo-300"
                                                                 onClick={(e) => e.stopPropagation()}
                                                             >
                                                                 {insight.action.label}
@@ -231,17 +198,18 @@ export function AIInsightsPanel({ className = '', maxInsights = 5 }: AIInsightsP
                                         </AnimatePresence>
                                     </div>
 
-                                    {/* Confidence Bar */}
-                                    <div className="w-16 shrink-0">
-                                        <div className="h-1.5 bg-white/10 rounded-full overflow-hidden">
-                                            <div
-                                                className={`h-full rounded-full transition-all ${insight.confidence >= 80 ? 'bg-emerald-400' :
-                                                    insight.confidence >= 60 ? 'bg-amber-400' : 'bg-red-400'
+                                    {/* Confidence Sparkle Bar */}
+                                    <div className="w-12 shrink-0 flex flex-col items-center justify-center h-full pt-1">
+                                        <div className="h-1 w-full bg-white/5 rounded-full overflow-hidden">
+                                            <motion.div
+                                                initial={{ width: 0 }}
+                                                animate={{ width: `${insight.confidence}%` }}
+                                                className={`h-full rounded-full ${insight.confidence >= 80 ? 'bg-emerald-500' :
+                                                    insight.confidence >= 60 ? 'bg-amber-500' : 'bg-red-500'
                                                     }`}
-                                                style={{ width: `${insight.confidence}%` }}
                                             />
                                         </div>
-                                        <p className="text-[10px] text-gray-500 text-center mt-1">
+                                        <p className="text-[9px] font-mono text-gray-500 mt-1">
                                             {insight.confidence}%
                                         </p>
                                     </div>
@@ -253,20 +221,16 @@ export function AIInsightsPanel({ className = '', maxInsights = 5 }: AIInsightsP
             </div>
 
             {/* Empty State */}
-            {(insights.length === 0 || noData) && !loading && (
-                <div className="py-6">
-                    {noData ? (
-                        <WidgetStates.Empty
-                            title="AI Engine Initializing"
-                            message="Insights will appear when ML models are ready."
-                            help="Check AI service health and data ingestion status."
-                        />
-                    ) : (
-                        <WidgetStates.NoAlerts />
-                    )}
+            {insights.length === 0 && state.status === 'idle' && (
+                <div className="py-12">
+                    <WidgetStates.Empty
+                        title="AI Engine Initializing"
+                        message="Deep learning models are currently analyzing network telemetry."
+                        help="Insights will appear automatically when anomalies or trends are detected."
+                    />
                 </div>
             )}
-        </Card>
+        </BaseWidget>
     );
 }
 

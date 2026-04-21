@@ -101,6 +101,12 @@ jobs:
       run: |
         source .venv/bin/activate
         pytest -v --cov=app --cov-report=xml --cov-report=term-missing --cov-report=html --cov-fail-under=80
+
+    - name: Run CoA contract smoke test
+      working-directory: backend
+      run: |
+        source .venv/bin/activate
+        pytest -v tests/integration/fase2/test_coa_integration.py -k "coa_request_publish or coa_disconnect_request"
     
     - name: Upload coverage to Codecov
       uses: codecov/codecov-action@v4

@@ -6,7 +6,7 @@ Standard: OWASP ASVS V4.1 (Access Control) + TIA-942 (Data Center).
 
 from datetime import UTC, datetime
 from enum import StrEnum
-from typing import TYPE_CHECKING, Any, Optional
+from typing import TYPE_CHECKING, Any
 
 from pydantic import field_validator
 from sqlalchemy import (
@@ -255,17 +255,17 @@ class Site(SQLModel, table=True):
     )
 
     # --- RELATIONSHIPS ---
-    rooms: list["Room"] = Relationship(
+    rooms: list[Room] = Relationship(
         back_populates="site",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
 
     # Relations to Devices (NAS & IoT/Endpoints) - sync with models.radius
-    devices: list["Nas"] = Relationship(
+    devices: list[Nas] = Relationship(
         back_populates="site",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
-    endpoints: list["NetworkEndpoint"] = Relationship(
+    endpoints: list[NetworkEndpoint] = Relationship(
         back_populates="site",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
@@ -392,17 +392,17 @@ class Room(SQLModel, table=True):
     )
 
     # --- RELATIONSHIPS ---
-    site: Optional["Site"] = Relationship(
+    site: Site | None = Relationship(
         back_populates="rooms",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
-    racks: list["Rack"] = Relationship(
+    racks: list[Rack] = Relationship(
         back_populates="room",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
 
     # [BI-DIRECTIONAL] NAS devices directly mapped to this room (e.g., AP on ceiling)
-    nas_devices: list["Nas"] = Relationship(
+    nas_devices: list[Nas] = Relationship(
         back_populates="room",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
@@ -546,13 +546,13 @@ class Rack(SQLModel, table=True):
     )
 
     # --- RELATIONSHIPS ---
-    room: Optional["Room"] = Relationship(
+    room: Room | None = Relationship(
         back_populates="racks",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
 
     # Relations to Devices (NAS) installed in this Rack
-    devices: list["Nas"] = Relationship(
+    devices: list[Nas] = Relationship(
         back_populates="rack",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
@@ -670,13 +670,13 @@ class TopologyLink(SQLModel, table=True):
     created_by: str | None = Field(default=None, max_length=64)
 
     # Relationships
-    source_nas: Optional["Nas"] = Relationship(
+    source_nas: Nas | None = Relationship(
         sa_relationship_kwargs={
             "foreign_keys": "[TopologyLink.source_nas_id]",
             "lazy": "selectin",
         },
     )
-    target_nas: Optional["Nas"] = Relationship(
+    target_nas: Nas | None = Relationship(
         sa_relationship_kwargs={
             "foreign_keys": "[TopologyLink.target_nas_id]",
             "lazy": "selectin",

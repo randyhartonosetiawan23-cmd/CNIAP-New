@@ -126,7 +126,7 @@ export default function AnalyticsPage() {
                 apiFetch<{ protocols: ProtocolStats[] }>('/analytics/protocols'),
                 apiFetch<{ destinations: DestinationStats[] }>('/analytics/destinations'),
                 apiFetch<{ talkers: { username: string; total_bytes: number }[] }>('/analytics/top-talkers?limit=10'),
-                apiFetch<{ data: { period_start: string; total_bytes: number }[] }>('/analytics/daily?days=365'),
+                apiFetch<{ period_start: string; total_bytes: number }[]>('/analytics/daily?days=365'),
                 apiFetch<{ logs: { created_at: string; action: string; details: string; level: string }[] }>('/audit/logs?limit=20'),
                 apiFetch<{ nodes: { id: string; label: string }[]; edges: { source: string; target: string }[] }>('/topology/visual/enhanced'),
             ]);
@@ -175,8 +175,8 @@ export default function AnalyticsPage() {
             }
 
             // Process daily data for calendar heatmap
-            if (dailyRes.status === 'fulfilled' && dailyRes.value?.data) {
-                setCalendarData(dailyRes.value.data.map(d => ({
+            if (dailyRes.status === 'fulfilled' && dailyRes.value) {
+                setCalendarData(dailyRes.value.map(d => ({
                     date: d.period_start.split('T')[0],
                     value: Math.round(d.total_bytes / (1024 * 1024 * 1024)), // GB
                 })));

@@ -83,3 +83,28 @@ export const SECURITY_OPS_DASHBOARD: Dashboard = {
     ],
     isLocked: false,
 };
+
+// NOC Overview Dashboard
+export const NOC_OVERVIEW_DASHBOARD: Dashboard = {
+    id: "ops-noc",
+    name: "NOC Unified Overview",
+    layout: [
+        // Row 1: SLA Metrics
+        { id: "noc-sla-1", definitionId: "noc.sla", config: { title: "Network Availability", target: 99.9 }, layout: { x: 0, y: 0, w: 3, h: 4 } },
+        { id: "noc-sla-2", definitionId: "noc.sla", config: { title: "Response Time", target: 95 }, layout: { x: 3, y: 0, w: 3, h: 4 } },
+        { id: "noc-sla-3", definitionId: "noc.sla", config: { title: "Incident Resolution", target: 95 }, layout: { x: 6, y: 0, w: 3, h: 4 } },
+        { id: "noc-sla-4", definitionId: "noc.sla", config: { title: "Security Compliance", target: 100 }, layout: { x: 9, y: 0, w: 3, h: 4 } },
+
+        // Row 2: Main Content
+        { id: "noc-incidents", definitionId: "noc.incidents", config: { title: "Active Incidents", limit: 8 }, layout: { x: 0, y: 4, w: 5, h: 10 } },
+        { id: "noc-ai-insights", definitionId: "noc.ai-insights", config: { title: "AI Intelligence", limit: 3 }, layout: { x: 5, y: 4, w: 4, h: 5 } },
+        { id: "noc-quick-actions", definitionId: "noc.quick-actions", config: { title: "Quick Actions" }, layout: { x: 5, y: 9, w: 4, h: 5 } },
+        { id: "noc-external-status", definitionId: "noc.external-status", config: { title: "External Systems" }, layout: { x: 9, y: 4, w: 3, h: 5 } },
+        { id: "noc-cpu-trend", definitionId: "net.trend", config: { title: "Core System Load", type: "zabbix" }, layout: { x: 9, y: 9, w: 3, h: 5 } },
+
+        // Row 3: Data Visualization
+        { id: "noc-traffic-heatmap", definitionId: "net.traffic-heatmap", config: { title: "Global Traffic Density" }, layout: { x: 0, y: 14, w: 7, h: 8 } },
+        { id: "noc-mem-trend", definitionId: "net.trend", config: { title: "Memory Intensity", type: "zabbix" }, layout: { x: 7, y: 14, w: 5, h: 8 } },
+    ],
+    isLocked: false,
+};

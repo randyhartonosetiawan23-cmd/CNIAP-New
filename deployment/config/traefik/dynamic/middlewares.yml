@@ -101,6 +101,7 @@ http:
           - "10.0.0.0/8"           # Campus LAN / VPN
           - "172.16.0.0/12"        # Docker internal
           - "192.168.0.0/16"       # Private subnets
+          - "36.67.117.67/32"       # Server Public IP (Politala)
 
 # ==============================================================================
 # TLS Options — minimum TLS 1.2, prefer TLS 1.3

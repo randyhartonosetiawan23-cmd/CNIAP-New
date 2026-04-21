@@ -145,9 +145,30 @@ class RadiusProfileService:
                 attribute="Login-Time",
                 op=":=",
                 value=val,
-                comment="NMS Time Schedule",
+                comment="NMS Schedule",
             )
             session.add(time_limit)
+
+        # 4d. MikroTik Extensions (Reply Attributes)
+        if profile.mikrotik_address_list:
+            addr_list = RadGroupReply(
+                groupname=profile.name,
+                attribute="Mikrotik-Address-List",
+                op="=",
+                value=profile.mikrotik_address_list,
+                comment="NMS MikroTik Address List",
+            )
+            session.add(addr_list)
+
+        if profile.mikrotik_group:
+            mt_group = RadGroupReply(
+                groupname=profile.name,
+                attribute="Mikrotik-Group",
+                op="=",
+                value=profile.mikrotik_group,
+                comment="NMS MikroTik User Group",
+            )
+            session.add(mt_group)
 
         logger.info("radius.profile.sync.success", profile=profile.name)
 
@@ -168,6 +189,8 @@ class RadiusProfileService:
             schedule_days=payload.schedule_days,
             schedule_start_time=payload.schedule_start_time,
             schedule_end_time=payload.schedule_end_time,
+            mikrotik_address_list=payload.mikrotik_address_list,
+            mikrotik_group=payload.mikrotik_group,
             created_by=created_by,
         )
         session.add(db_obj)
@@ -234,6 +257,10 @@ class RadiusProfileService:
             db_obj.schedule_start_time = payload.schedule_start_time
         if payload.schedule_end_time is not None:
             db_obj.schedule_end_time = payload.schedule_end_time
+        if payload.mikrotik_address_list is not None:
+            db_obj.mikrotik_address_list = payload.mikrotik_address_list
+        if payload.mikrotik_group is not None:
+            db_obj.mikrotik_group = payload.mikrotik_group
 
         # Update attributes if provided (Full replacement for simplicity)
         if payload.attributes is not None:

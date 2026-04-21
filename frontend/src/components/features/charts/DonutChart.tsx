@@ -2,6 +2,7 @@
 
 import { Card } from "@/components/ui/Card";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend } from "recharts";
+import type { TooltipProps } from "recharts";
 import { ChartContainer } from "@/components/ui/ChartContainer";
 
 export interface DonutChartProps {
@@ -24,8 +25,9 @@ const DEFAULT_COLORS = [
     "#14b8a6", // Teal
 ];
 
-const DonutTooltip = ({ active, payload, total }: any /* eslint-disable-line @typescript-eslint/no-explicit-any */) => {
+const DonutTooltip = ({ active, payload, total }: any) => {
     if (!active || !payload || payload.length === 0) return null;
+    
     const entry = payload[0];
     const percentage = total ? ((Number(entry.value) / total) * 100).toFixed(1) : '0.0';
 

@@ -1,16 +1,20 @@
 "use client";
 
 import { format } from "date-fns";
-import { motion } from "framer-motion";
-import { AlertTriangle, Calendar, Monitor, Play, Plus, Shield, Square, Zap } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import { AlertTriangle, Calendar, Monitor, Play, Plus, Shield, Square, Zap, RefreshCw, GraduationCap } from "lucide-react";
 import { useEffect, useState } from "react";
 import academicApi, { type AcademicYear, type Semester, type ExamSchedule } from "@/services/academicApi";
 import { PageContainer } from "@/components/ui/PageContainer";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { CalendarPolicyView } from "@/components/features/academic/CalendarPolicyView";
+import { useToast } from "@/context/ToastContext";
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
 
 export default function AcademicPage() {
     const [activeTab, setActiveTab] = useState<"calendar" | "exams" | "semesters" | "years">("calendar");
+    const { showSuccess, showError } = useToast();
 
     // Data State
     const [years, setYears] = useState<AcademicYear[]>([]);
@@ -22,27 +26,28 @@ export default function AcademicPage() {
     // Toggle processing state
     const [processingId, setProcessingId] = useState<string | null>(null);
 
-    useEffect(() => {
-        const fetchData = async () => {
-            setIsLoading(true);
-            try {
-                if (activeTab === "years") {
-                    const data = await academicApi.getYears();
-                    setYears(data);
-                } else if (activeTab === "semesters") {
-                    const data = await academicApi.getSemesters();
-                    setSemesters(data);
-                } else if (activeTab === "exams" || activeTab === "calendar") {
-                    const data = await academicApi.getExams();
-                    setExams(data);
-                }
-            } catch (error: unknown) {
-                console.error("Failed to fetch academic data", error);
-            } finally {
-                setIsLoading(false);
+    const fetchData = async () => {
+        setIsLoading(true);
+        try {
+            if (activeTab === "years") {
+                const data = await academicApi.getYears();
+                setYears(data);
+            } else if (activeTab === "semesters") {
+                const data = await academicApi.getSemesters();
+                setSemesters(data);
+            } else if (activeTab === "exams" || activeTab === "calendar") {
+                const data = await academicApi.getExams();
+                setExams(data);
             }
-        };
+        } catch (error: unknown) {
+            console.error("Failed to fetch academic data", error);
+            showError("Fetch Error", "Failed to load academic records. AI Engine might be offline.");
+        } finally {
+            setIsLoading(false);
+        }
+    };
 
+    useEffect(() => {
         fetchData();
     }, [activeTab]);
 
@@ -53,13 +58,19 @@ export default function AcademicPage() {
         try {
             const newState = !exam.is_active;
             await academicApi.toggleExamMode(exam.id, newState);
+            
+            showSuccess(
+                newState ? "Exam Mode Active" : "Exam Mode Stopped", 
+                `${exam.name} policy enforcement has been ${newState ? 'activated' : 'deactivated'}.`
+            );
+
             // Update local state
             setExams((prev) =>
                 prev.map((e) => e.id === exam.id ? { ...e, is_active: newState } : e)
             );
         } catch (error: unknown) {
             console.error("Failed to toggle exam mode", error);
-            alert("Failed to toggle exam mode");
+            showError("Enforcement Failed", "Could not synchronize policy state with the network gateway.");
         } finally {
             setProcessingId(null);
         }
@@ -71,169 +82,200 @@ export default function AcademicPage() {
             <PageHeader
                 title="Academic Management"
                 subtitle="Manage academic years, semesters, and exam schedules (bandwidth boosting & policy enforcement)."
-                icon={Calendar}
-                breadcrumbs={[{ label: "Academic" }]}
+                icon={GraduationCap}
+                breadcrumbs={[{ label: "Operations" }, { label: "Academic" }]}
                 actions={
-                    <button
-                        className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all hover:scale-105 active:scale-95 shadow-lg shadow-primary/20"
-                        style={{ background: "var(--gradient-primary)", color: "white" }}
-                    >
-                        <Plus className="w-4 h-4" />
-                        Create New
-                    </button>
+                    <div className="flex items-center gap-3">
+                        <Button 
+                            variant="secondary" 
+                            leftIcon={<RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />}
+                            onClick={fetchData}
+                        >
+                            Refresh
+                        </Button>
+                        <Button
+                            variant="default"
+                            leftIcon={<Plus className="w-4 h-4" />}
+                        >
+                            Create New
+                        </Button>
+                    </div>
                 }
             />
 
-            {/* Tabs */}
-            <div className="flex gap-1 p-1 rounded-xl w-fit" style={{ background: "var(--color-background-secondary)", border: "1px solid var(--color-border)" }}>
-                {["calendar", "exams", "semesters", "years"].map((tab) => (
-                    <button
-                        key={tab}
-                        onClick={() => setActiveTab(tab as typeof activeTab)}
-                        className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${activeTab === tab ? "shadow-md" : "hover:bg-white/5"
-                            }`}
-                        style={{
-                            background: activeTab === tab ? "var(--color-card)" : "transparent",
-                            color: activeTab === tab ? "var(--color-primary)" : "var(--color-foreground-muted)",
-                        }}
-                    >
-                        {tab.charAt(0).toUpperCase() + tab.slice(1)}
-                    </button>
-                ))}
-            </div>
+            {/* Tabs Container */}
+            <div className="flex flex-col gap-6">
+                <div className="flex gap-1 p-1 rounded-xl w-fit bg-surface-1 border border-border">
+                    {["calendar", "exams", "semesters", "years"].map((tab) => (
+                        <button
+                            key={tab}
+                            id={`tab-${tab}`}
+                            onClick={() => setActiveTab(tab as typeof activeTab)}
+                            className={`px-6 py-2 rounded-lg text-sm font-bold uppercase tracking-wider transition-all ${activeTab === tab 
+                                ? "bg-surface-2 text-primary shadow-sm ring-1 ring-white/5" 
+                                : "text-foreground-muted hover:text-foreground hover:bg-white/5"
+                                }`}
+                        >
+                            {tab}
+                        </button>
+                    ))}
+                </div>
 
-            {/* Content Area */}
-            <motion.div
-                key={activeTab}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.2 }}
-                className="space-y-4"
-            >
-                {isLoading ? (
-                    <div className="text-center py-20 opacity-50">Loading...</div>
-                ) : (
-                    <>
-                        {activeTab === "calendar" && (
-                            <CalendarPolicyView 
-                                exams={exams} 
-                                onSelectExam={(_exam) => {
-                                    setActiveTab("exams");
-                                }}
-                            />
-                        )}
-                        {activeTab === "exams" && (
-                            <div className="grid gap-4">
-                                {exams.length === 0 && <div className="p-8 text-center opacity-50">No exam schedules found.</div>}
-                                {exams.map((exam) => (
-                                    <div
-                                        key={exam.id}
-                                        className="p-6 rounded-2xl border flex flex-col md:flex-row gap-6 items-start md:items-center justify-between transition-all hover:shadow-lg"
-                                        style={{
-                                            background: "var(--color-card)",
-                                            borderColor: exam.is_active ? "var(--color-primary)" : "var(--color-border)",
-                                            boxShadow: exam.is_active ? "0 0 20px -10px var(--color-primary)" : "none"
+                {/* Content Area */}
+                <motion.div
+                    key={activeTab}
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.3, ease: "easeOut" }}
+                    className="min-h-[400px]"
+                >
+                    <AnimatePresence mode="wait">
+                        {isLoading ? (
+                            <motion.div 
+                                initial={{ opacity: 0 }}
+                                animate={{ opacity: 1 }}
+                                exit={{ opacity: 0 }}
+                                className="flex flex-col items-center justify-center py-32 gap-4"
+                            >
+                                <RefreshCw className="w-8 h-8 text-primary animate-spin" />
+                                <p className="text-sm font-medium text-foreground-muted">Synchronizing with academic engine...</p>
+                            </motion.div>
+                        ) : (
+                            <motion.div
+                                initial={{ opacity: 0 }}
+                                animate={{ opacity: 1 }}
+                                className="space-y-4"
+                            >
+                                {activeTab === "calendar" && (
+                                    <CalendarPolicyView 
+                                        exams={exams} 
+                                        onSelectExam={(_exam) => {
+                                            setActiveTab("exams");
                                         }}
-                                    >
-                                        <div className="space-y-2">
-                                            <div className="flex items-center gap-3">
-                                                <h3 className="text-lg font-bold" style={{ color: "var(--color-foreground)" }}>{exam.name}</h3>
-                                                {exam.is_active ? (
-                                                    <span className="px-2 py-0.5 rounded-md text-xs font-bold bg-green-500/20 text-green-500 border border-green-500/20 flex items-center gap-1">
-                                                        <Zap className="w-3 h-3" /> ACTIVE
-                                                    </span>
-                                                ) : (
-                                                    <span className="px-2 py-0.5 rounded-md text-xs font-bold bg-gray-500/10 text-gray-500 border border-gray-500/20">
-                                                        INACTIVE
-                                                    </span>
-                                                )}
+                                    />
+                                )}
+                                
+                                {activeTab === "exams" && (
+                                    <div className="grid gap-4">
+                                        {exams.length === 0 && (
+                                            <div className="p-20 text-center bg-surface-1/50 rounded-3xl border border-dashed border-border text-foreground-muted">
+                                                No active exam schedules detected for this period.
                                             </div>
-                                            <div className="flex flex-wrap gap-4 text-sm" style={{ color: "var(--color-foreground-muted)" }}>
-                                                <div className="flex items-center gap-1.5">
-                                                    <Calendar className="w-4 h-4" />
-                                                    {format(new Date(exam.start_time), "MMM d, yyyy HH:mm")} - {format(new Date(exam.end_time), "HH:mm")}
-                                                </div>
-                                                <div className="flex items-center gap-1.5">
-                                                    <Monitor className="w-4 h-4" />
-                                                    {exam.location_ids.length} Locations
-                                                </div>
-                                                <div className="flex items-center gap-1.5">
-                                                    <Shield className="w-4 h-4" />
-                                                    Policy: {exam.policy_id || "None"}
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        <div className="flex items-center gap-4 w-full md:w-auto">
-                                            {exam.is_active && (
-                                                <div className="px-4 py-2 rounded-lg bg-orange-500/10 border border-orange-500/20 text-orange-500 text-xs font-bold flex items-center gap-2 animate-pulse">
-                                                    <AlertTriangle className="w-4 h-4" />
-                                                    EXAM MODE ENFORCED
-                                                </div>
-                                            )}
-
-                                            <button
-                                                onClick={() => handleToggleExam(exam)}
-                                                disabled={processingId === exam.id}
-                                                className={`
-                                            flex items-center gap-2 px-6 py-3 rounded-xl font-bold transition-all w-full md:w-auto justify-center
-                                            ${exam.is_active
-                                                        ? "bg-red-500/10 text-red-500 hover:bg-red-500/20 border border-red-500/20"
-                                                        : "bg-green-500/10 text-green-500 hover:bg-green-500/20 border border-green-500/20"}
-                                        `}
+                                        )}
+                                        {exams.map((exam, idx) => (
+                                            <motion.div
+                                                key={exam.id}
+                                                initial={{ opacity: 0, x: -10 }}
+                                                animate={{ opacity: 1, x: 0 }}
+                                                transition={{ delay: idx * 0.05 }}
+                                                className={`p-6 rounded-2xl border flex flex-col md:flex-row gap-6 items-start md:items-center justify-between transition-all group glass-card-interactive ${
+                                                    exam.is_active ? "border-primary/40 ring-1 ring-primary/20 bg-primary/5" : ""
+                                                }`}
                                             >
-                                                {processingId === exam.id ? (
-                                                    "Processing..."
-                                                ) : exam.is_active ? (
-                                                    <><Square className="w-4 h-4 fill-current" /> Stop Exam</>
-                                                ) : (
-                                                    <><Play className="w-4 h-4 fill-current" /> Start Exam</>
-                                                )}
-                                            </button>
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                        )}
+                                                <div className="space-y-3">
+                                                    <div className="flex items-center gap-3">
+                                                        <h3 className="text-lg font-bold text-foreground group-hover:text-primary transition-colors">{exam.name}</h3>
+                                                        {exam.is_active ? (
+                                                            <Badge variant="success" className="animate-pulse">
+                                                                <Zap className="w-3 h-3 mr-1" /> ENFORCED
+                                                            </Badge>
+                                                        ) : (
+                                                            <Badge variant="muted">STAGING</Badge>
+                                                        )}
+                                                    </div>
+                                                    <div className="flex flex-wrap gap-x-6 gap-y-2 text-xs font-medium text-foreground-muted">
+                                                        <div className="flex items-center gap-1.5 bg-black/20 px-2 py-1 rounded-md border border-white/5">
+                                                            <Calendar className="w-3.5 h-3.5 text-blue-400" />
+                                                            {format(new Date(exam.start_time), "MMM d, HH:mm")} — {format(new Date(exam.end_time), "HH:mm")}
+                                                        </div>
+                                                        <div className="flex items-center gap-1.5 bg-black/20 px-2 py-1 rounded-md border border-white/5">
+                                                            <Monitor className="w-3.5 h-3.5 text-indigo-400" />
+                                                            {exam.location_ids.length} Active Nodes
+                                                        </div>
+                                                        <div className="flex items-center gap-1.5 bg-black/20 px-2 py-1 rounded-md border border-white/5">
+                                                            <Shield className="w-3.5 h-3.5 text-emerald-400" />
+                                                            Policy: {exam.policy_id || "Default"}
+                                                        </div>
+                                                    </div>
+                                                </div>
 
-                        {activeTab === "semesters" && (
-                            <div className="grid gap-4">
-                                {semesters.length === 0 && <div className="p-8 text-center opacity-50">No semesters found.</div>}
-                                {semesters.map((sem) => (
-                                    <div key={sem.id} className="p-4 rounded-xl border flex justify-between items-center" style={{ background: "var(--color-card)", borderColor: "var(--color-border)" }}>
-                                        <div>
-                                            <h3 className="font-bold">{sem.name}</h3>
-                                            <p className="text-sm opacity-60">Academic Year: {sem.academic_year?.name || sem.academic_year_id}</p>
-                                        </div>
-                                        <div className={`px-2 py-1 rounded text-xs font-bold ${sem.is_active ? "text-green-500 bg-green-500/10" : "text-gray-500"}`}>
-                                            {sem.is_active ? "ACTIVE" : "INACTIVE"}
-                                        </div>
+                                                <div className="flex items-center gap-4 w-full md:w-auto">
+                                                    <Button
+                                                        id={`btn-toggle-exam-${exam.id}`}
+                                                        variant={exam.is_active ? "destructive" : "default"}
+                                                        onClick={() => handleToggleExam(exam)}
+                                                        isLoading={processingId === exam.id}
+                                                        className="w-full md:w-auto min-w-[140px]"
+                                                        leftIcon={exam.is_active ? <Square className="w-4 h-4 fill-current" /> : <Play className="w-4 h-4 fill-current" />}
+                                                    >
+                                                        {exam.is_active ? "Stop Exam" : "Start Exam"}
+                                                    </Button>
+                                                </div>
+                                            </motion.div>
+                                        ))}
                                     </div>
-                                ))}
-                            </div>
-                        )}
+                                )}
 
-                        {activeTab === "years" && (
-                            <div className="grid gap-4">
-                                {years.length === 0 && <div className="p-8 text-center opacity-50">No academic years found.</div>}
-                                {years.map((year) => (
-                                    <div key={year.id} className="p-4 rounded-xl border flex justify-between items-center" style={{ background: "var(--color-card)", borderColor: "var(--color-border)" }}>
-                                        <div>
-                                            <h3 className="font-bold">{year.name}</h3>
-                                            <p className="text-sm opacity-60">
-                                                {format(new Date(year.start_date), "MMM yyyy")} - {format(new Date(year.end_date), "MMM yyyy")}
-                                            </p>
-                                        </div>
-                                        <div className={`px-2 py-1 rounded text-xs font-bold ${year.is_active ? "text-green-500 bg-green-500/10" : "text-gray-500"}`}>
-                                            {year.is_active ? "ACTIVE" : "INACTIVE"}
-                                        </div>
+                                {activeTab === "semesters" && (
+                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                                        {semesters.map((sem, idx) => (
+                                            <motion.div 
+                                                key={sem.id}
+                                                initial={{ opacity: 0, scale: 0.95 }}
+                                                animate={{ opacity: 1, scale: 1 }}
+                                                transition={{ delay: idx * 0.03 }}
+                                                className="p-5 rounded-2xl border border-border bg-surface-1 hover:border-primary/30 transition-all group cursor-default"
+                                            >
+                                                <div className="flex justify-between items-start mb-3">
+                                                    <h3 className="font-bold text-foreground group-hover:text-primary transition-colors">{sem.name}</h3>
+                                                    <Badge variant={sem.is_active ? "success" : "muted"}>
+                                                        {sem.is_active ? "ACTIVE" : "PAST"}
+                                                    </Badge>
+                                                </div>
+                                                <p className="text-xs text-foreground-muted mb-4">
+                                                    Academic Year: <span className="text-foreground">{sem.academic_year?.name || sem.academic_year_id}</span>
+                                                </p>
+                                                <div className="w-full h-1 bg-white/5 rounded-full overflow-hidden">
+                                                    <div className={`h-full ${sem.is_active ? 'bg-primary' : 'bg-foreground-muted/20'}`} style={{ width: sem.is_active ? '65%' : '100%' }} />
+                                                </div>
+                                            </motion.div>
+                                        ))}
                                     </div>
-                                ))}
-                            </div>
+                                )}
+
+                                {activeTab === "years" && (
+                                    <div className="grid gap-3">
+                                        {years.map((year, idx) => (
+                                            <motion.div 
+                                                key={year.id} 
+                                                initial={{ opacity: 0, x: 20 }}
+                                                animate={{ opacity: 1, x: 0 }}
+                                                transition={{ delay: idx * 0.05 }}
+                                                className="p-4 rounded-xl border border-border bg-surface-1 flex justify-between items-center group hover:bg-white/5 transition-colors"
+                                            >
+                                                <div className="flex items-center gap-4">
+                                                    <div className={`w-10 h-10 rounded-full flex items-center justify-center ${year.is_active ? 'bg-primary/20 text-primary' : 'bg-white/5 text-foreground-muted'}`}>
+                                                        <Calendar className="w-5 h-5" />
+                                                    </div>
+                                                    <div>
+                                                        <h3 className="font-bold text-foreground">{year.name}</h3>
+                                                        <p className="text-xs text-foreground-muted">
+                                                            {format(new Date(year.start_date), "MMMM yyyy")} — {format(new Date(year.end_date), "MMMM yyyy")}
+                                                        </p>
+                                                    </div>
+                                                </div>
+                                                <Badge variant={year.is_active ? "success" : "muted"} className="font-bold">
+                                                    {year.is_active ? "CURRENT" : "ARCHIVED"}
+                                                </Badge>
+                                            </motion.div>
+                                        ))}
+                                    </div>
+                                )}
+                            </motion.div>
                         )}
-                    </>
-                )}
-            </motion.div>
+                    </AnimatePresence>
+                </motion.div>
+            </div>
         </PageContainer>
     );
 }

@@ -1,6 +1,5 @@
 import uuid
 from datetime import datetime
-from typing import Optional
 
 from sqlalchemy import Column, DateTime, text
 from sqlalchemy.dialects.postgresql import ARRAY, UUID
@@ -21,7 +20,7 @@ class AcademicYear(SQLModel, table=True):
     is_active: bool = Field(default=False)
 
     # Relationships
-    semesters: list["Semester"] = Relationship(
+    semesters: list[Semester] = Relationship(
         back_populates="academic_year",
         sa_relationship_kwargs={"cascade": "all, delete-orphan"},
     )
@@ -45,8 +44,8 @@ class Semester(SQLModel, table=True):
     is_active: bool = Field(default=False)
 
     # Relationships
-    academic_year: Optional["AcademicYear"] = Relationship(back_populates="semesters")
-    exams: list["ExamSchedule"] = Relationship(back_populates="semester")
+    academic_year: AcademicYear | None = Relationship(back_populates="semesters")
+    exams: list[ExamSchedule] = Relationship(back_populates="semester")
 
     created_at: datetime = Field(
         default_factory=datetime.now,
@@ -88,7 +87,7 @@ class ExamSchedule(SQLModel, table=True):
     is_active: bool = Field(default=False)
 
     # Relationships
-    semester: Optional["Semester"] = Relationship(back_populates="exams")
+    semester: Semester | None = Relationship(back_populates="exams")
 
     created_at: datetime = Field(
         default_factory=datetime.now,

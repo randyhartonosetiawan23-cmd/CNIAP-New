@@ -192,6 +192,33 @@ Tests otomatis berjalan di GitHub Actions untuk setiap:
 - Automatic upload ke Codecov
 - HTML report available as artifact
 
+## Dev/Lab RADIUS + MikroTik Validation
+
+Untuk validasi baseline integrasi FreeRADIUS dan MikroTik di Dev/Lab gunakan script berikut:
+
+```bash
+# Ensure dev stack is up
+make dev-up
+
+# Run validation script
+bash scripts/validation/validate_radius_mikrotik_dev.sh
+```
+
+Optional environment overrides:
+
+```bash
+export RADTEST_USER="loadtest1"
+export RADTEST_PASS="LoadTest123!"
+export API_BEARER_TOKEN="<admin-jwt>"  # optional, enables authenticated API smoke
+```
+
+Script checks:
+- Docker compose syntax validity
+- Radius container running/healthy
+- MikroTik NAS client block exists in `backend/radius-config/clients.conf`
+- `radtest` authentication smoke to UDP/1812
+- Optional backend API smoke for sessions/count endpoint
+
 ## Adding New Tests
 
 ### 1. Integration Test Example

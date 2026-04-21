@@ -1,0 +1,6 @@
+
+> cniap-frontend@2.3.1 type-check /home/ict-sysadmin/cniap-project/frontend
+> tsc --noEmit
+
+src/components/features/noc/NOCWidgets.tsx(34,13): error TS2783: 'title' is specified more than once, so this usage will be overwritten.
+ ELIFECYCLE  Command failed with exit code 2.

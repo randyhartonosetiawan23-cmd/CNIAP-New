@@ -35,11 +35,10 @@ Usage
         ...
 """
 
-from typing import Any
-
 import asyncio
 import time
 from enum import StrEnum
+from typing import Any
 
 import structlog
 

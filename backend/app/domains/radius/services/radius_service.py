@@ -100,13 +100,26 @@ class RadiusService:
         logger.info("radius.create_user.start", username=user_in.username)
 
         try:
-            # Check if username already exists (at least in Cleartext-Password)
-            if await self.user_exists(session, user_in.username):
+            # Check if username already exists
+            existing_user = await self.get_user_details(session, user_in.username)
+            if existing_user:
+                # [IDEMPOTENCY] Check if the existing user matches the requested creation
+                # We check groups and basic attributes. Password is not easily checked if hashed,
+                # but if Cleartext we can.
+                matches = set(existing_user.groups) == set(user_in.groups)
+                if matches:
+                    logger.info(
+                        "radius.create_user.idempotent_hit",
+                        username=user_in.username,
+                    )
+                    # Return the existing user as if it was just created
+                    return await session.get(RadCheck, existing_user.id)
+
                 logger.warning(
-                    "radius.create_user.duplicate",
+                    "radius.create_user.duplicate_conflict",
                     username=user_in.username,
                 )
-                msg = "RADIUS username already registered."
+                msg = "RADIUS username already registered with different properties."
                 raise ValueError(msg)
 
             # 1. Primary Entry: Password (RadCheck)

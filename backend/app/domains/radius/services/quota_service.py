@@ -2,7 +2,7 @@
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import func
+from sqlalchemy import func, text
 from sqlmodel import select
 from structlog import get_logger
 
@@ -10,6 +10,7 @@ from app.domains.identity.models.user_model import AdminUser
 from app.domains.policy.models.policy import PolicyScope
 from app.domains.policy.services.policy_service import policy_service
 from app.domains.radius.models import RadAcct
+from app.domains.radius.models.radius_utils import utcnow
 from app.domains.radius.services.radius_coa_service import radius_coa_service
 from app.domains.radius.services.radius_service import radius_service
 
@@ -182,7 +183,42 @@ class QuotaService:
                     # For now, disconnect to force re-auth
                     await radius_coa_service.disconnect_user(session, username)
 
-            # Future: 'block_user', 'change_group', etc.
+    async def reconcile_stale_sessions(
+        self,
+        session: AsyncSession,
+        stale_threshold_minutes: int = 60,
+    ) -> int:
+        """
+        Close sessions that have 'ghosted' (no update for long time).
+        Useful for cleanup after NAS reboot or network failures.
+        """
+        from sqlalchemy import update
+
+        now = utcnow()
+        # threshold = now - stale_threshold_minutes
+        # Using simple timedelta logic (conceptual for now as utcnow returns db 'now()')
+        # We'll use a raw SQL expression for the time comparison if needed,
+        # but for robustness:
+
+        stmt = (
+            update(RadAcct)
+            .where(
+                RadAcct.acctstoptime.is_(None),
+                RadAcct.acctupdatetime < text(f"now() - interval '{stale_threshold_minutes} minutes'"),
+            )
+            .values(
+                acctstoptime=text("now()"),
+                acctterminatecause="Stale-Session-Cleanup",
+            )
+        )
+        res = await session.execute(stmt)
+        count = res.rowcount
+        if count > 0:
+            await session.commit()
+            logger.info("quota.reconcile_stale.success", cleaned_count=count)
+        return count
+
+    # Future: 'block_user', 'change_group', etc.
 
 
 quota_service = QuotaService()

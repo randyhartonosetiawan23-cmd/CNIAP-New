@@ -43,7 +43,12 @@ function useWidth() {
     return { width, ref };
 }
 
-export function DashboardGrid() {
+interface DashboardGridProps {
+    title?: string;
+    subtitle?: string;
+}
+
+export function DashboardGrid({ title, subtitle }: DashboardGridProps) {
     // Destructure new Dashboard props
     const { activeDashboard, definitions, saveLayout, addWidgetInstance } = useWidgetRegistry();
     const { isTheaterMode, toggleTheaterMode } = useLayout();
@@ -174,8 +179,8 @@ export function DashboardGrid() {
             {/* Standardized Page Header - Hidden in Theater Mode */}
             {!isTheaterMode && (
                 <PageHeader
-                    title="Operations Center"
-                    subtitle="Real-time network telemetry and infrastructure health monitoring."
+                    title={title || "Operations Center"}
+                    subtitle={subtitle || "Real-time network telemetry and infrastructure health monitoring."}
                     icon={LayoutDashboard}
                     breadcrumbs={[
                         { label: "Dashboard", href: "/dashboard" },

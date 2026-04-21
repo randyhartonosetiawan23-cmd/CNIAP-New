@@ -66,6 +66,30 @@ export interface RadiusUserUpdate {
     is_active?: boolean;
 }
 
+// RADIUS Profile Types (Groups)
+export interface RadiusProfile {
+    id: number;
+    name: string;
+    description: string | null;
+    tracking_mode: 'off' | 'coarse' | 'full';
+    is_active: boolean;
+    simultaneous_use: number | null;
+    session_timeout: number | null;
+    schedule_days: string[] | null;
+    schedule_start_time: string | null;
+    schedule_end_time: string | null;
+    mikrotik_address_list: string | null;
+    mikrotik_group: string | null;
+    bandwidth_profile_id: number | null;
+    attributes: RadiusAttribute[];
+    created_at: string;
+    updated_at: string | null;
+    created_by: string | null;
+}
+
+export type RadiusProfileCreate = Omit<RadiusProfile, 'id' | 'created_at' | 'updated_at' | 'created_by'>;
+export type RadiusProfileUpdate = Partial<RadiusProfileCreate>;
+
 // NAS Types
 export interface Nas {
     id: number;

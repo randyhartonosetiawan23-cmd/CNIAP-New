@@ -18,7 +18,7 @@ import ipaddress
 import re
 from datetime import datetime
 from enum import StrEnum
-from typing import TYPE_CHECKING, Any, Optional
+from typing import TYPE_CHECKING, Any
 
 from pydantic import field_validator
 from sqlalchemy import (
@@ -331,6 +331,18 @@ class RadiusProfile(SQLModel, table=True):
         description="HH:MM format (e.g., '17:00')",
     )
 
+    # [MIKROTIK EXTENSIONS]
+    mikrotik_address_list: str | None = Field(
+        default=None,
+        max_length=64,
+        description="Mikrotik-Address-List attribute.",
+    )
+    mikrotik_group: str | None = Field(
+        default=None,
+        max_length=64,
+        description="Mikrotik-Group attribute (User Manager style).",
+    )
+
     # [CONCURRENCY] Optimistic Locking
     version: int = Field(
         default=1,
@@ -355,7 +367,7 @@ class RadiusProfile(SQLModel, table=True):
         return f"<RadiusProfile(name='{self.name}', mode={self.tracking_mode})>"
 
     # Relation: If Profile is deleted, child attributes are deleted (Cascade)
-    attributes: list["RadiusProfileAttribute"] = Relationship(
+    attributes: list[RadiusProfileAttribute] = Relationship(
         back_populates="profile",
         sa_relationship_kwargs={"cascade": "all, delete-orphan", "lazy": "selectin"},
     )
@@ -366,7 +378,7 @@ class RadiusProfile(SQLModel, table=True):
         foreign_key="radius_bandwidth_profiles.id",
         nullable=True,
     )
-    bandwidth_profile: Optional["RadiusBandwidthProfile"] = Relationship(
+    bandwidth_profile: RadiusBandwidthProfile | None = Relationship(
         sa_relationship_kwargs={"lazy": "selectin"},
     )
 
@@ -771,19 +783,19 @@ class Nas(SQLModel, table=True):
     rack_position: int | None = Field(default=None, nullable=True)
 
     # Relasi
-    site: Optional["Site"] = Relationship(
+    site: Site | None = Relationship(
         back_populates="devices",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
-    rack: Optional["Rack"] = Relationship(
+    rack: Rack | None = Relationship(
         back_populates="devices",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
-    room: Optional["Room"] = Relationship(
+    room: Room | None = Relationship(
         back_populates="nas_devices",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
-    endpoints: list["NetworkEndpoint"] = Relationship(
+    endpoints: list[NetworkEndpoint] = Relationship(
         back_populates="nas",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
@@ -876,11 +888,11 @@ class NetworkEndpoint(SQLModel, table=True):
     created_by: str | None = Field(default=None, max_length=64)
 
     # Relation
-    nas: Optional["Nas"] = Relationship(
+    nas: Nas | None = Relationship(
         back_populates="endpoints",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
-    site: Optional["Site"] = Relationship(
+    site: Site | None = Relationship(
         back_populates="endpoints",
         sa_relationship_kwargs={"lazy": "selectin"},
     )

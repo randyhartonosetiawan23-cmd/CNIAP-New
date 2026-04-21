@@ -19,7 +19,9 @@ from aio_pika import DeliveryMode, ExchangeType, Message
 from structlog import get_logger
 
 from app.common.schemas.messages_schema import MESSAGE_TYPES, MessageEnvelope
-from app.core.taskiq_broker import broker
+
+# [FIX] Moved broker import inside _publish_message to break circular dependency
+# from app.core.taskiq_broker import broker
 
 if TYPE_CHECKING:
     from pydantic import BaseModel
@@ -143,7 +145,10 @@ async def _publish_message(
 
     # Get channel from broker (aio_pika)
     try:
-        # Type: ignore because broker.write_conn may not exist yet
+        # [FIX] Lazy import to break circular dependency:
+        # messaging -> taskiq_broker -> tasks -> radius_coa_service -> messaging
+        from app.core.taskiq_broker import broker
+
         if not hasattr(broker, "write_conn") or broker.write_conn is None:  # type: ignore[attr-defined]
             msg = "Broker connection not initialized"
             raise RuntimeError(msg)

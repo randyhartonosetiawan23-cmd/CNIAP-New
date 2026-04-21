@@ -1,7 +1,0 @@
-aiApi.ts: *     ├── getPredictions() ──→ Rust Engine /api/v1/predictions
-analyticsApi.ts: * - Backend /api/v1/analytics/* endpoints (FastAPI)
-automationApi.ts: * Connects to backend /api/v1/automation/* endpoints
-billingApi.ts: * Aligned with backend billing domain at /api/v1/billing/* and /api/v1/payment/*
-discoveryApi.ts: * - Backend /api/v1/topology/* endpoints (device discovery)
-trafficApi.ts: * - Backend /api/v1/traffic/* endpoints (FastAPI)
-trafficApi.ts: * - Rust Engine /api/v1/* endpoints (direct for real-time data)

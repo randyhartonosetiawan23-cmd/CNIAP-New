@@ -47,9 +47,9 @@ async def enforce_exam_policy_task() -> dict[str, Any]:
     Hourly task: sync ExamSchedule.is_active with current wall-clock time.
 
     Returns a summary dict with:
-      activated   – schedules turned ON this run
-      deactivated – schedules turned OFF this run
-      errors      – schedules that failed to toggle
+      activated   - schedules turned ON this run
+      deactivated - schedules turned OFF this run
+      errors      - schedules that failed to toggle
     """
     now_utc = datetime.now(UTC)
     logger.info("academic.policy.start", now=now_utc.isoformat())

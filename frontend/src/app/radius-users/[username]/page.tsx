@@ -80,8 +80,8 @@ export default function UserDetailPage() {
             setUser(userData as UserDetail);
 
             // Fetch user sessions
-            const sessData = await apiFetch<{ data: RadiusSession[] }>(`/radius/sessions/active?username=${username}`);
-            setSessions(sessData.data || []);
+            const sessData = await apiFetch<RadiusSession[]>(`/radius/sessions/active?username=${username}`);
+            setSessions(sessData || []);
         } catch (err) {
             console.error("Failed to fetch user detail:", err);
             showError("Load Failed", "Could not load user details");

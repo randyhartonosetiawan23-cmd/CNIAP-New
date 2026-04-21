@@ -61,6 +61,39 @@ export default function NasPage() {
         site_id: null, rack_id: null, room_id: null, rack_position: null, rack_face: 'front'
     };
     const [formData, setFormData] = useState<NasCreate>(initialForm);
+    const [formError, setFormError] = useState<string>('');
+
+    const isValidIpOrHostname = (value: string): boolean => {
+        const v = value.trim();
+        if (!v) return false;
+        const ipv4 = /^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/;
+        const hostname = /^(?=.{1,253}$)(?!-)[a-zA-Z0-9-]{1,63}(\.(?!-)[a-zA-Z0-9-]{1,63})*$/;
+        return ipv4.test(v) || hostname.test(v);
+    };
+
+    const validateNasForm = (): string | null => {
+        if (!isValidIpOrHostname(formData.nasname)) {
+            return 'IP address/hostname NAS tidak valid.';
+        }
+
+        if (!editingNas && (!formData.secret || formData.secret.trim().length < 12)) {
+            return 'RADIUS secret minimal 12 karakter untuk keamanan.';
+        }
+
+        if (editingNas && formData.secret && formData.secret.trim().length > 0 && formData.secret.trim().length < 12) {
+            return 'RADIUS secret baru minimal 12 karakter.';
+        }
+
+        if (!Number.isInteger(formData.snmp_port) || formData.snmp_port < 1 || formData.snmp_port > 65535) {
+            return 'SNMP port harus di rentang 1-65535.';
+        }
+
+        if (formData.is_monitored && (!formData.community || formData.community.trim().length === 0)) {
+            return 'SNMP community wajib diisi saat monitoring diaktifkan.';
+        }
+
+        return null;
+    };
 
     const fetchNas = useCallback(async () => {
         setLoading(true);
@@ -83,6 +116,14 @@ export default function NasPage() {
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        const validationError = validateNasForm();
+        if (validationError) {
+            setFormError(validationError);
+            showError('Validation Failed', validationError);
+            return;
+        }
+
+        setFormError('');
         try {
             if (editingNas) {
                 const payload: NasUpdate = { ...formData };
@@ -114,6 +155,7 @@ export default function NasPage() {
     const openEdit = (nas: Nas) => {
         setEditingNas(nas);
         setFormData({ ...nas, secret: '' }); // Don't show existing secret
+        setFormError('');
         setIsModalOpen(true);
     };
 
@@ -147,7 +189,7 @@ export default function NasPage() {
                 title="NAS Inventory"
                 description="Manage Network Access Servers (Routers/Switches) for RADIUS Authentication."
                 actions={
-                    <Button variant="default" onClick={() => { setEditingNas(null); setFormData(initialForm); setIsModalOpen(true); }}>
+                    <Button variant="default" onClick={() => { setEditingNas(null); setFormData(initialForm); setFormError(''); setIsModalOpen(true); }}>
                         <Plus className="w-4 h-4 mr-2" /> Register NAS
                     </Button>
                 }
@@ -174,6 +216,12 @@ export default function NasPage() {
                 size="lg"
             >
                 <form onSubmit={handleSubmit} className="space-y-6">
+                    {formError && (
+                        <div className="rounded-md border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger">
+                            {formError}
+                        </div>
+                    )}
+
                     <div className="grid grid-cols-2 gap-4">
                         <div className="space-y-2">
                             <label className="text-sm font-medium text-foreground">IP Address / Hostname</label>
@@ -182,7 +230,11 @@ export default function NasPage() {
                                 onChange={(e) => setFormData({ ...formData, nasname: e.target.value })}
                                 placeholder="192.168.88.1"
                                 required
+                                className={!formData.nasname || isValidIpOrHostname(formData.nasname) ? '' : 'border-danger/60'}
                             />
+                            {formData.nasname && !isValidIpOrHostname(formData.nasname) && (
+                                <p className="text-xs text-danger">Masukkan IPv4 atau hostname yang valid.</p>
+                            )}
                         </div>
                         <div className="space-y-2">
                             <label className="text-sm font-medium text-foreground">Short Identifier</label>
@@ -219,7 +271,11 @@ export default function NasPage() {
                                 onChange={(e) => setFormData({ ...formData, secret: e.target.value })}
                                 placeholder={editingNas ? "Unchanged" : "Secret Key"}
                                 required={!editingNas}
+                                className={formData.secret && formData.secret.length < 12 ? 'border-danger/60' : ''}
                             />
+                            {formData.secret && formData.secret.length < 12 && (
+                                <p className="text-xs text-danger">Minimal 12 karakter.</p>
+                            )}
                         </div>
                     </div>
 
@@ -236,6 +292,7 @@ export default function NasPage() {
                                     value={formData.community || ''}
                                     onChange={(e) => setFormData({ ...formData, community: e.target.value })}
                                     placeholder="public"
+                                    className={formData.is_monitored && !(formData.community || '').trim() ? 'border-danger/60' : ''}
                                 />
                             </div>
                             <div className="space-y-2">
@@ -243,8 +300,15 @@ export default function NasPage() {
                                 <Input
                                     type="number"
                                     value={formData.snmp_port}
-                                    onChange={(e) => setFormData({ ...formData, snmp_port: parseInt(e.target.value) })}
+                                    onChange={(e) => {
+                                        const port = Number.parseInt(e.target.value, 10);
+                                        setFormData({ ...formData, snmp_port: Number.isNaN(port) ? 0 : port });
+                                    }}
+                                    className={formData.snmp_port < 1 || formData.snmp_port > 65535 ? 'border-danger/60' : ''}
                                 />
+                                {(formData.snmp_port < 1 || formData.snmp_port > 65535) && (
+                                    <p className="text-xs text-danger">Rentang valid: 1-65535.</p>
+                                )}
                             </div>
                             {/* Unified Select for Version */}
                             <div className="space-y-1">

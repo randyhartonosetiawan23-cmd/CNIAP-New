@@ -83,6 +83,7 @@ const nextConfig: NextConfig = {
           "10.0.0.3:3000", // Client VPN IP
 
           // Traefik Domains (Production)
+          "acc.politala.ac.id",
           "campus-nms.politala.ac.id",
           "api.campus-nms.politala.ac.id",
         ],
@@ -94,6 +95,7 @@ const nextConfig: NextConfig = {
     "10.200.0.254",
     "localhost",
     "127.0.0.1",
+    "acc.politala.ac.id",
     "campus-nms.politala.ac.id",
     "api.campus-nms.politala.ac.id",
   ],

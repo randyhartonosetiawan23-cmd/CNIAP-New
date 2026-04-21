@@ -1,6 +1,5 @@
 import uuid
 from datetime import datetime
-from typing import Optional
 
 from sqlalchemy import Column, DateTime, text
 from sqlmodel import Field, Relationship, SQLModel
@@ -71,7 +70,7 @@ class AcademicProfile(SQLModel, table=True):
     )
 
     # Relationships
-    department: Optional["Department"] = Relationship()
+    department: Department | None = Relationship()
 
     # Audit
     created_at: datetime = Field(

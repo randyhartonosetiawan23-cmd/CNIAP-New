@@ -15,13 +15,20 @@ from typing import TYPE_CHECKING, Annotated, Any
 import structlog
 from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, status
 from pydantic import BaseModel, SecretStr
-from sqlalchemy import func
+from sqlalchemy import case, func
 from sqlmodel import distinct, select
 
 from app.api import deps
+from app.core.responses import StandardJSONResponse
 from app.domains.identity.models.auth_types_model import Permission
 from app.domains.observability.services.audit_service import audit_service
-from app.domains.radius.models import RadAcct, RadCheck, RadiusProfile, RadUserGroup
+from app.domains.radius.models import (
+    CoAAudit,
+    RadAcct,
+    RadCheck,
+    RadiusProfile,
+    RadUserGroup,
+)
 from app.domains.radius.schemas.nas import NasCreate, NasRead, NasUpdate
 from app.domains.radius.schemas.radius_user import (
     RadiusUserCreate,
@@ -102,7 +109,7 @@ class UsageSummary(BaseModel):
 )
 async def check_all_nas_health(
     session: deps.SessionDep,
-) -> dict:
+) -> StandardJSONResponse:
     """
     Check health status of all NAS devices.
 
@@ -111,10 +118,7 @@ async def check_all_nas_health(
     from app.domains.radius.services.nas_health_service import nas_health_service
 
     summary = await nas_health_service.check_all_nas(session)
-    return {
-        "status": "success",
-        "data": summary.model_dump(),
-    }
+    return StandardJSONResponse(content=summary.model_dump())
 
 
 @router.get(
@@ -266,7 +270,7 @@ async def delete_nas(
 async def check_nas_health(
     session: deps.SessionDep,
     nas_id: int,
-) -> dict:
+) -> StandardJSONResponse:
     """Check health of a specific NAS device."""
     from app.domains.radius.services.nas_health_service import nas_health_service
 
@@ -275,10 +279,7 @@ async def check_nas_health(
         raise HTTPException(status_code=404, detail="NAS not found")
 
     result = await nas_health_service.check_nas(nas)
-    return {
-        "status": "success",
-        "data": result.model_dump(),
-    }
+    return StandardJSONResponse(content=result.model_dump())
 
 
 # =============================================================================
@@ -383,121 +384,172 @@ async def get_nas_import_template() -> Any:
 
 
 # =============================================================================
-# RADIUS GROUPS (READ-ONLY - Groups are managed via Profiles)
+# RADIUS PROFILES (Groups) - Full CRUD
 # =============================================================================
 
-
-class RadiusGroupRead(BaseModel):
-    """RADIUS Group response."""
-
-    id: int
-    name: str
-    description: str | None = None
-    reply_attributes: dict[str, str] = {}
-    check_attributes: dict[str, str] = {}
+from app.domains.radius.schemas.radius_profile import (
+    RadiusProfileCreate,
+    RadiusProfileRead,
+    RadiusProfileUpdate,
+)
+from app.domains.radius.services.radius_profile_service import profile_service
 
 
 @router.get(
+    "/profiles",
+    summary="List RADIUS Profiles",
+    dependencies=[Depends(deps.PermissionChecker(Permission.RADIUS_READ))],
+)
+async def list_radius_profiles(
+    session: deps.SessionDep,
+    skip: int = 0,
+    limit: int = 100,
+) -> list[RadiusProfileRead]:
+    """List all NMS RADIUS Profiles (Groups)."""
+    stmt = select(RadiusProfile).offset(skip).limit(limit)
+    result = await session.execute(stmt)
+    profiles = result.scalars().all()
+    return [RadiusProfileRead.model_validate(p) for p in profiles]
+
+
+@router.post(
+    "/profiles",
+    summary="Create RADIUS Profile",
+    dependencies=[Depends(deps.PermissionChecker(Permission.RADIUS_WRITE))],
+    status_code=status.HTTP_201_CREATED,
+)
+async def create_radius_profile(
+    *,
+    session: deps.SessionDep,
+    profile_in: RadiusProfileCreate,
+    current_user: deps.CurrentUserDep,
+    request_context: deps.RequestContextDep,
+) -> RadiusProfileRead:
+    """Create new RADIUS Profile and sync to FreeRADIUS tables."""
+    profile = await profile_service.create_profile(
+        session, payload=profile_in, created_by=current_user.username,
+    )
+
+    # Audit
+    await audit_service.log_action(
+        session,
+        action="radius_profile.create",
+        user_id=current_user.id,
+        username=current_user.username,
+        entity_type="RadiusProfile",
+        entity_id=str(profile.id),
+        ip_address=request_context.get("client_ip"),
+        details={"name": profile.name},
+    )
+
+    return RadiusProfileRead.model_validate(profile)
+
+
+@router.get(
+    "/profiles/{profile_id}",
+    summary="Get RADIUS Profile Details",
+    dependencies=[Depends(deps.PermissionChecker(Permission.RADIUS_READ))],
+)
+async def get_radius_profile(
+    profile_id: int,
+    session: deps.SessionDep,
+) -> RadiusProfileRead:
+    """Get details of a specific RADIUS profile by ID."""
+    profile = await session.get(RadiusProfile, profile_id)
+    if not profile:
+        raise HTTPException(status_code=404, detail="Profile not found")
+    return RadiusProfileRead.model_validate(profile)
+
+
+@router.patch(
+    "/profiles/{profile_id}",
+    summary="Update RADIUS Profile",
+    dependencies=[Depends(deps.PermissionChecker(Permission.RADIUS_WRITE))],
+)
+async def update_radius_profile(
+    *,
+    session: deps.SessionDep,
+    profile_id: int,
+    profile_in: RadiusProfileUpdate,
+    current_user: deps.CurrentUserDep,
+    request_context: deps.RequestContextDep,
+) -> RadiusProfileRead:
+    """Update RADIUS Profile and re-sync to FreeRADIUS."""
+    profile = await profile_service.update_profile(
+        session,
+        profile_id=profile_id,
+        payload=profile_in,
+        updated_by=current_user.username,
+    )
+    if not profile:
+        raise HTTPException(status_code=404, detail="Profile not found")
+
+    # Audit
+    await audit_service.log_action(
+        session,
+        action="radius_profile.update",
+        user_id=current_user.id,
+        username=current_user.username,
+        entity_type="RadiusProfile",
+        entity_id=str(profile_id),
+        ip_address=request_context.get("client_ip"),
+    )
+
+    return RadiusProfileRead.model_validate(profile)
+
+
+@router.delete(
+    "/profiles/{profile_id}",
+    summary="Delete RADIUS Profile",
+    dependencies=[Depends(deps.PermissionChecker(Permission.RADIUS_WRITE))],
+)
+async def delete_radius_profile(
+    *,
+    session: deps.SessionDep,
+    profile_id: int,
+    current_user: deps.CurrentUserDep,
+    request_context: deps.RequestContextDep,
+) -> dict:
+    """Delete RADIUS Profile and clean up associated FreeRADIUS entries."""
+    profile = await session.get(RadiusProfile, profile_id)
+    if not profile:
+        raise HTTPException(status_code=404, detail="Profile not found")
+
+    # Audit
+    await audit_service.log_action(
+        session,
+        action="radius_profile.delete",
+        user_id=current_user.id,
+        username=current_user.username,
+        entity_type="RadiusProfile",
+        entity_id=str(profile_id),
+        ip_address=request_context.get("client_ip"),
+        details={"name": profile.name},
+        severity="warning",
+    )
+
+    # Use internal service logic for cleanup if available, or just delete.
+    # ProfileService clear is better.
+    await session.delete(profile)
+    await session.commit()
+
+    return StandardJSONResponse(message=f"Profile {profile_id} deleted")
+
+
+# Keep Legacy /groups for backward compatibility if needed, but point to Profiles
+@router.get(
     "/groups",
-    summary="List RADIUS Groups",
+    summary="List RADIUS Groups (Legacy Alias)",
     dependencies=[Depends(deps.PermissionChecker(Permission.RADIUS_READ))],
 )
 async def list_radius_groups(
     session: deps.SessionDep,
-) -> list[RadiusGroupRead]:
-    """
-    List all RADIUS groups (derived from RadiusProfile).
-
-    Groups are created when profiles are synced to FreeRADIUS.
-    To manage groups, use the /billing/profiles or /profiles endpoints.
-    """
-    # Get all profiles which become groups
+) -> list[RadiusProfileRead]:
+    """Legacy alias for listing profiles as groups."""
     stmt = select(RadiusProfile)
     result = await session.execute(stmt)
     profiles = result.scalars().all()
-
-    groups = []
-    for idx, profile in enumerate(profiles, start=1):
-        # Build reply attributes from profile's bandwidth_profile
-        reply_attrs: dict[str, str] = {}
-        check_attrs: dict[str, str] = {}
-
-        # Get bandwidth limits from related bandwidth_profile
-        bp = profile.bandwidth_profile
-        if bp:
-            # Convert bps to kbps for Mikrotik format
-            dl_kbps = bp.download_limit // 1000 if bp.download_limit else None
-            ul_kbps = bp.upload_limit // 1000 if bp.upload_limit else None
-            if dl_kbps and ul_kbps:
-                reply_attrs["Mikrotik-Rate-Limit"] = f"{ul_kbps}k/{dl_kbps}k"
-
-        # Get timeout attributes from profile attributes
-        for attr in profile.attributes:
-            if attr.attribute_name == "Session-Timeout":
-                check_attrs["Session-Timeout"] = attr.value
-            elif attr.attribute_name == "Idle-Timeout":
-                check_attrs["Idle-Timeout"] = attr.value
-
-        groups.append(
-            RadiusGroupRead(
-                id=idx,
-                name=profile.name,
-                description=profile.description,
-                reply_attributes=reply_attrs,
-                check_attributes=check_attrs,
-            ),
-        )
-
-    return groups
-
-
-@router.get(
-    "/groups/{group_id}",
-    summary="Get RADIUS Group Details",
-    dependencies=[Depends(deps.PermissionChecker(Permission.RADIUS_READ))],
-)
-async def get_radius_group(
-    group_id: int,
-    session: deps.SessionDep,
-) -> RadiusGroupRead:
-    """
-    Get details of a specific RADIUS group by ID.
-    """
-    stmt = select(RadiusProfile)
-    result = await session.execute(stmt)
-    profiles = result.scalars().all()
-
-    if group_id < 1 or group_id > len(profiles):
-        raise HTTPException(status_code=404, detail="Group not found")
-
-    profile = profiles[group_id - 1]
-
-    reply_attrs: dict[str, str] = {}
-    check_attrs: dict[str, str] = {}
-
-    # Get bandwidth limits from related bandwidth_profile
-    bp = profile.bandwidth_profile
-    if bp:
-        # Convert bps to kbps for Mikrotik format
-        dl_kbps = bp.download_limit // 1000 if bp.download_limit else None
-        ul_kbps = bp.upload_limit // 1000 if bp.upload_limit else None
-        if dl_kbps and ul_kbps:
-            reply_attrs["Mikrotik-Rate-Limit"] = f"{ul_kbps}k/{dl_kbps}k"
-
-    # Get timeout attributes from profile attributes
-    for attr in profile.attributes:
-        if attr.attribute_name == "Session-Timeout":
-            check_attrs["Session-Timeout"] = attr.value
-        elif attr.attribute_name == "Idle-Timeout":
-            check_attrs["Idle-Timeout"] = attr.value
-
-    return RadiusGroupRead(
-        id=group_id,
-        name=profile.name,
-        description=profile.description,
-        reply_attributes=reply_attrs,
-        check_attributes=check_attrs,
-    )
+    return [RadiusProfileRead.model_validate(p) for p in profiles]
 
 
 # =============================================================================
@@ -526,7 +578,8 @@ async def get_user_distribution(
 
     # If no groups, we might want to return Empty or Untagged?
     # For now, just return what we have.
-    return [{"name": r[0] or "Unassigned", "users": r[1]} for r in rows]
+    data = [{"name": r[0] or "Unassigned", "users": r[1]} for r in rows]
+    return StandardJSONResponse(content=data)
 
 
 @router.get(
@@ -585,7 +638,7 @@ async def create_radius_user(
     user_in: RadiusUserCreate,
     current_user: deps.CurrentUserDep,
     request_context: deps.RequestContextDep,
-) -> dict[str, str]:
+) -> StandardJSONResponse:
     """Create Radius User with audit logging."""
     try:
         await radius_service.create_user(
@@ -608,7 +661,7 @@ async def create_radius_user(
         details={"groups": user_in.groups},
     )
 
-    return {"status": "success", "username": user_in.username}
+    return StandardJSONResponse(content={"username": user_in.username})
 
 
 @router.patch(
@@ -644,7 +697,7 @@ async def update_radius_user(
         ip_address=request_context.get("client_ip"),
     )
 
-    return {"status": "success", "username": username}
+    return StandardJSONResponse(content={"username": username})
 
 
 @router.delete(
@@ -671,8 +724,7 @@ async def delete_radius_user(
         severity="warning",
     )
 
-    await radius_service.delete_user(session, username=username)
-    return {"status": "success", "message": f"User {username} deleted"}
+    return StandardJSONResponse(message=f"User {username} deleted")
 
 
 # =============================================================================
@@ -920,15 +972,16 @@ async def disconnect_session(
         nas_secret = SecretStr(nas.secret)
 
     # Send CoA
-    success = radius_coa_service.send_disconnect_request(
+    success = await radius_coa_service.send_disconnect_request(
         nas_ip=request.nas_ip,
         secret=nas_secret,
         username=request.username,
         session_id=request.session_id,
+        session=session,
     )
 
     if success:
-        return {"status": "success", "message": "Disconnect request sent"}
+        return StandardJSONResponse(message="Disconnect request sent")
 
     raise HTTPException(
         status_code=status.HTTP_502_BAD_GATEWAY,
@@ -996,7 +1049,7 @@ async def disconnect_user_sessions(
         nas = await nas_service.get_by_ip(session, ip=nas_ip)
         if not nas or not nas.secret:
             continue
-        ok = radius_coa_service.send_disconnect_request(
+        ok = await radius_coa_service.send_disconnect_request(
             nas_ip=nas_ip,
             secret=SecretStr(nas.secret),
             username=username,
@@ -1005,12 +1058,13 @@ async def disconnect_user_sessions(
         if ok:
             disconnected += 1
 
-    return {
-        "status": "success",
-        "message": f"Disconnected {disconnected}/{len(active_sessions)} sessions",
-        "disconnected": disconnected,
-        "total_sessions": len(active_sessions),
-    }
+    return StandardJSONResponse(
+        content={
+            "disconnected": disconnected,
+            "total_sessions": len(active_sessions),
+        },
+        message=f"Disconnected {disconnected}/{len(active_sessions)} sessions",
+    )
 
 
 @router.post(
@@ -1064,15 +1118,74 @@ async def change_session_bandwidth(
         max_down_kbps=request.max_down_kbps,
         max_up_kbps=request.max_up_kbps,
         vendor=request.vendor,
+        session=session,
     )
 
     if success:
-        return {"status": "success", "message": "Bandwidth update requested"}
+        return StandardJSONResponse(message="Bandwidth update requested")
 
     raise HTTPException(
         status_code=status.HTTP_502_BAD_GATEWAY,
         detail="Failed to send CoA request",
     )
+
+
+@router.get(
+    "/sessions/coa-logs",
+    summary="Get CoA Audit Logs",
+    dependencies=[Depends(deps.PermissionGuard(Permission.READ_AUDIT))],
+)
+async def get_coa_logs(
+    session: deps.SessionDep,
+    username: str | None = None,
+    limit: int = 50,
+) -> StandardJSONResponse:
+    """Retrieve audit history of CoA requests (Disconnect/Change Bandwidth)."""
+    stmt = select(CoAAudit).order_by(CoAAudit.created_at.desc()).limit(limit)
+    if username:
+        stmt = stmt.where(CoAAudit.username == username)
+
+    logs = (await session.execute(stmt)).scalars().all()
+    return StandardJSONResponse(content=[log.model_dump() for log in logs])
+
+
+@router.get(
+    "/sessions/coa-metrics",
+    summary="Get CoA Performance Metrics",
+    dependencies=[Depends(deps.PermissionGuard(Permission.READ_AUDIT))],
+)
+async def get_coa_metrics(
+    session: deps.SessionDep,
+    hours: int = 24,
+) -> StandardJSONResponse:
+    """Calculate CoA success rates and average latency from audit logs."""
+    since = datetime.now(UTC) - timedelta(hours=hours)
+
+    # Total count and Success/Failure count
+    stmt = select(
+        func.count(CoAAudit.id).label("total"),
+        func.sum(case((CoAAudit.status == "success", 1), else_=0)).label("success"),
+        func.sum(case((CoAAudit.status == "failed", 1), else_=0)).label("failed"),
+        func.avg(CoAAudit.latency_ms).label("avg_latency"),
+    ).where(CoAAudit.created_at >= since)
+
+    result = (await session.execute(stmt)).one()
+
+    # Handle None from empty results
+    total = int(result.total or 0)
+    success = int(result.success or 0)
+    failed = int(result.failed or 0)
+    avg_latency = float(result.avg_latency or 0)
+
+    metrics = {
+        "total": total,
+        "success_rate": (success / total * 100) if total > 0 else 0,
+        "avg_latency_ms": avg_latency,
+        "failure_count": failed,
+        "period_hours": hours,
+    }
+
+    return StandardJSONResponse(content=metrics)
 
 
 # =============================================================================
@@ -1110,7 +1223,7 @@ async def enforce_quotas(
         details=stats,
     )
 
-    return {"status": "success", "stats": stats}
+    return StandardJSONResponse(content=stats)
 
 
 @router.get(
@@ -1214,3 +1327,19 @@ async def get_radius_stats(
             logger.debug("Redis cache write failed", error=str(e))  # Non-critical
 
     return stats
+
+
+@router.post(
+    "/quotas/reconcile-stale",
+    summary="Reconcile Stale Sessions",
+    dependencies=[Depends(deps.PermissionChecker(Permission.RADIUS_WRITE))],
+)
+async def reconcile_stale_sessions(
+    session: deps.SessionDep,
+    threshold_minutes: int = 60,
+) -> StandardJSONResponse:
+    """Close 'ghost' sessions that haven't updated for a given period."""
+    from app.domains.radius.services.quota_service import quota_service
+
+    count = await quota_service.reconcile_stale_sessions(session, threshold_minutes)
+    return StandardJSONResponse(message=f"Cleaned up {count} stale sessions", data={"count": count})

@@ -25,11 +25,24 @@ import { PageContainer, PageHeader } from '@/components/ui/PageContainer';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { HealthBadge } from '@/components/ui/SystemHealthIndicator';
 import { useToast } from '@/context/ToastContext';
-import type { DisconnectRequest, RadiusSession, SessionCounts } from '@/types';
-import { apiFetch } from '@/lib/api-client';
-import { Activity, Clock, Download, Power, RefreshCw, Users, Wifi } from 'lucide-react';
+import { BandwidthControlModal } from '@/components/features/radius/BandwidthControlModal';
+import { 
+    getActiveSessions, 
+    getSessionCounts, 
+    getCoAMetrics, 
+    disconnectSession, 
+    reconcileStaleSessions 
+} from '@/services/radiusApi';
+import type { ActiveSession as RadiusSession } from '@/services/radiusApi';
+import { Activity, Clock, Download, Power, RefreshCw, Users, Wifi, Gauge, BarChart3, Shield } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
+import { cn } from '@/lib/utils';
 import exportService from '@/services/exportApi';
+
+interface SessionCounts {
+    active_sessions: number;
+    unique_users_today: number;
+}
 
 // --- Helpers ---
 function formatBytes(bytes: number): string {
@@ -55,11 +68,27 @@ export default function SessionsPage() {
     const [sessions, setSessions] = useState<RadiusSessionWithId[]>([]);
     const [counts, setCounts] = useState<SessionCounts | null>(null);
     const [loading, setLoading] = useState(true);
+    const [disconnecting, setDisconnecting] = useState(false);
+    const [disconnectProgress, setDisconnectProgress] = useState({ done: 0, total: 0 });
+    const [disconnectFailures, setDisconnectFailures] = useState<string[]>([]);
+    
+    // Telemetry State
+    const [coaMetrics, setCoAMetrics] = useState<{
+        total: number;
+        success_rate: number;
+        avg_latency_ms: number;
+        failure_count: number;
+        period_hours: number;
+    } | null>(null);
 
     // Disconnect State
     const [selectedSessions, setSelectedSessions] = useState<RadiusSessionWithId[]>([]);
     const [isDisconnectModalOpen, setIsDisconnectModalOpen] = useState(false);
     const [targetSession, setTargetSession] = useState<RadiusSessionWithId | null>(null); // If null, bulk mode
+    
+    // Bandwidth Control State
+    const [isBandwidthModalOpen, setIsBandwidthModalOpen] = useState(false);
+    const [bandwidthSession, setBandwidthSession] = useState<RadiusSessionWithId | null>(null);
 
     const { showSuccess, showError, showInfo } = useToast();
 
@@ -69,16 +98,18 @@ export default function SessionsPage() {
     const fetchData = useCallback(async () => {
         setLoading(true);
         try {
-            const [sessRes, countRes] = await Promise.all([
-                apiFetch<{ data: RadiusSession[] }>('/radius/sessions/active'),
-                apiFetch<{ data: SessionCounts }>('/radius/sessions/count')
+            const [sessRes, countRes, metricsRes] = await Promise.all([
+                getActiveSessions(),
+                getSessionCounts(),
+                getCoAMetrics(24)
             ]);
 
-            setSessions((sessRes.data || []).map((s, i) => ({
+            setSessions((sessRes || []).map((s: RadiusSession, i: number) => ({
                 ...s,
                 id: s.acct_session_id || `sess-${i}`
             })));
-            setCounts(countRes.data);
+            setCounts(countRes as unknown as SessionCounts);
+            setCoAMetrics(metricsRes);
         } catch (err) {
             console.error(err);
             showError("Data Error", "Failed to load live sessions.");
@@ -102,6 +133,8 @@ export default function SessionsPage() {
 
     // Actions
     const initiateDisconnect = (session?: RadiusSessionWithId) => {
+        setDisconnectFailures([]);
+        setDisconnectProgress({ done: 0, total: 0 });
         if (session) {
             setTargetSession(session);
         } else {
@@ -112,37 +145,60 @@ export default function SessionsPage() {
 
     const handleDisconnect = async () => {
         const targets = targetSession ? [targetSession] : selectedSessions;
+        if (targets.length === 0) {
+            showError("No Session Selected", "Please select at least one session to disconnect.");
+            return;
+        }
+
+        setDisconnecting(true);
+        setDisconnectFailures([]);
+        setDisconnectProgress({ done: 0, total: targets.length });
+
         let success = 0;
         let fail = 0;
+        const failures: string[] = [];
 
         try {
-            for (const s of targets) {
+            for (let i = 0; i < targets.length; i++) {
+                const s = targets[i];
                 try {
-                    const payload: DisconnectRequest = {
-                        nas_ip: s.nas_ip_address || '',
-                        nas_secret: 'auto', // Using configured NAS secret
+                    if (!s.nas_ip_address) {
+                        fail++;
+                        failures.push(`${s.username}: missing NAS IP`);
+                        continue;
+                    }
+
+                    await disconnectSession({
+                        nas_ip: s.nas_ip_address,
                         username: s.username,
                         session_id: s.acct_session_id ?? undefined
-                    };
-                    await apiFetch('/radius/sessions/disconnect', { method: 'POST', body: JSON.stringify(payload) });
+                    });
                     success++;
-                } catch {
+                } catch (error) {
                     fail++;
+                    failures.push(`${s.username}: ${(error as Error).message || 'unknown error'}`);
+                } finally {
+                    setDisconnectProgress({ done: i + 1, total: targets.length });
                 }
             }
+
+            setDisconnectFailures(failures);
 
             if (fail === 0) {
                 showSuccess("Disconnect Complete", `Successfully terminated ${success} session(s).`);
             } else {
-                showInfo("Partial Success", `Terminated: ${success}, Failed: ${fail}`);
+                const preview = failures.slice(0, 3).join(' | ');
+                showInfo("Partial Success", `Terminated: ${success}, Failed: ${fail}${preview ? ` (${preview})` : ''}`);
             }
 
             setIsDisconnectModalOpen(false);
             setSelectedSessions([]);
             setTargetSession(null);
-            fetchData();
+            void fetchData();
         } catch {
             showError("Action Failed", "Could not reach NAS device.");
+        } finally {
+            setDisconnecting(false);
         }
     };
 
@@ -150,7 +206,7 @@ export default function SessionsPage() {
     const columns: Column<RadiusSessionWithId>[] = [
         {
             header: 'User Identity',
-            accessorKey: 'username',
+            accessorKey: 'username' as keyof RadiusSessionWithId,
             sortable: true,
             cell: (row) => (
                 <div className="flex items-center gap-2">
@@ -159,7 +215,7 @@ export default function SessionsPage() {
                 </div>
             )
         },
-        { header: 'NAS IP', accessorKey: 'nas_ip_address', sortable: true },
+        { header: 'NAS IP', accessorKey: 'nas_ip_address' as keyof RadiusSessionWithId, sortable: true },
         {
             header: 'Session Time',
             accessorKey: 'duration_seconds' as keyof RadiusSessionWithId,
@@ -176,21 +232,36 @@ export default function SessionsPage() {
         },
         {
             header: 'Session ID',
-            accessorKey: 'acct_session_id',
+            accessorKey: 'acct_session_id' as keyof RadiusSessionWithId,
             cell: (row) => <span className="text-xs text-foreground-muted font-mono">{row.acct_session_id?.substring(0, 8)}...</span>
         },
         {
             header: 'Action',
             cell: (row) => (
-                <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-8 w-8 p-0 text-danger hover:bg-danger/10"
-                    onClick={(e) => { e.stopPropagation(); initiateDisconnect(row); }}
-                    title="Disconnect User"
-                >
-                    <Power className="w-4 h-4" />
-                </Button>
+                <div className="flex gap-1 justify-end">
+                    <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-8 w-8 p-0 text-primary hover:bg-primary/10"
+                        onClick={(e) => { 
+                            e.stopPropagation(); 
+                            setBandwidthSession(row);
+                            setIsBandwidthModalOpen(true);
+                        }}
+                        title="Change Bandwidth (CoA)"
+                    >
+                        <Gauge className="w-4 h-4" />
+                    </Button>
+                    <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-8 w-8 p-0 text-danger hover:bg-danger/10"
+                        onClick={(e) => { e.stopPropagation(); initiateDisconnect(row); }}
+                        title="Disconnect User"
+                    >
+                        <Power className="w-4 h-4" />
+                    </Button>
+                </div>
             )
         }
     ];
@@ -225,6 +296,22 @@ export default function SessionsPage() {
                         >
                             <Download className="w-4 h-4 mr-2" /> Export
                         </Button>
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={async () => {
+                                if (!confirm("Are you sure you want to reconcile stale sessions? This will close any session without activity for >60 minutes.")) return;
+                                try {
+                                    const res = await reconcileStaleSessions(60);
+                                    showSuccess('Maintenance Complete', `Cleaned up ${res.data.count} stale sessions.`);
+                                    void fetchData();
+                                } catch (err) {
+                                    showError('Maintenance Failed', (err as Error).message);
+                                }
+                            }}
+                        >
+                            <Shield className="w-4 h-4 mr-2" /> Cleanup
+                        </Button>
                         <Button variant="outline" size="sm" onClick={fetchData} disabled={loading}>
                             <RefreshCw className={`w-4 h-4 mr-2 ${loading ? 'animate-spin' : ''}`} /> Refresh
                         </Button>
@@ -233,27 +320,43 @@ export default function SessionsPage() {
             />
 
             {/* Live Metrics */}
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
                 <MetricCard
                     title="Active Sessions"
                     value={counts?.active_sessions.toString() || sessions.length.toString()}
-                    icon={<Users className="w-5 h-5" />}
+                    icon={<Users className="w-5 h-5 text-primary" />}
                     trend={{ value: 12, isPositive: true }}
                 />
                 <MetricCard
-                    title="Today's Total"
-                    value={counts?.today_sessions.toString() || '0'}
-                    icon={<Activity className="w-5 h-5" />}
-                />
-                <MetricCard
-                    title="Unique Users"
+                    title="Unique (Today)"
                     value={counts?.unique_users_today.toString() || '0'}
-                    icon={<Wifi className="w-5 h-5" />}
+                    icon={<Wifi className="w-5 h-5 text-success" />}
                 />
                 <MetricCard
-                    title="Bandwidth Peak"
+                    title="Success Rate"
+                    value={coaMetrics ? `${coaMetrics.success_rate.toFixed(1)}%` : '0%'}
+                    subValue={`CoA | Last 24h`}
+                    icon={<Power className={cn("w-5 h-5", (coaMetrics?.success_rate || 0) > 95 ? "text-success" : "text-amber-500")} />}
+                    loading={loading && !coaMetrics}
+                />
+                <MetricCard
+                    title="Avg Latency"
+                    value={coaMetrics ? `${coaMetrics.avg_latency_ms.toFixed(0)}ms` : '0ms'}
+                    subValue="Network response"
+                    icon={<Gauge className="w-5 h-5 text-indigo-400" />}
+                    loading={loading && !coaMetrics}
+                />
+                <MetricCard
+                    title="CoA Volume"
+                    value={coaMetrics?.total.toString() || '0'}
+                    subValue="Total requests"
+                    icon={<BarChart3 className="w-5 h-5 text-sky-400" />}
+                    loading={loading && !coaMetrics}
+                />
+                <MetricCard
+                    title="Peak Bandwidth"
                     value="1.2 Gbps"
-                    icon={<Activity className="w-5 h-5" />}
+                    icon={<Activity className="w-5 h-5 text-rose-400" />}
                     trend={{ value: 5, isPositive: true }}
                 />
             </div>
@@ -272,6 +375,28 @@ export default function SessionsPage() {
                     searchPlaceholder="Search IP, Username, or Session ID..."
                 />
 
+                {disconnecting && disconnectProgress.total > 0 && (
+                    <div className="absolute inset-0 bg-background/60 backdrop-blur-sm z-50 flex items-center justify-center">
+                        <div className="bg-surface border border-border p-6 rounded-2xl shadow-2xl w-full max-w-sm space-y-4 animate-in zoom-in-95">
+                            <div className="flex items-center justify-between">
+                                <span className="text-sm font-bold">Terminating Sessions...</span>
+                                <span className="text-xs font-mono text-muted-foreground">
+                                    {Math.round((disconnectProgress.done / disconnectProgress.total) * 100)}%
+                                </span>
+                            </div>
+                            <div className="h-2 w-full bg-border rounded-full overflow-hidden">
+                                <div 
+                                    className="h-full bg-primary transition-all duration-300 ease-out"
+                                    style={{ width: `${(disconnectProgress.done / disconnectProgress.total) * 100}%` }}
+                                />
+                            </div>
+                            <p className="text-[10px] text-center text-muted-foreground uppercase tracking-widest">
+                                Processing {disconnectProgress.done} of {disconnectProgress.total}
+                            </p>
+                        </div>
+                    </div>
+                )}
+
                 {/* Bulk Action Bar */}
                 {selectedSessions.length > 0 && (
                     <div className="absolute bottom-8 left-1/2 -translate-x-1/2 flex items-center gap-4 px-6 py-3 bg-popover/90 backdrop-blur-xl border border-border rounded-full shadow-2xl animate-in slide-in-from-bottom-6 z-20">
@@ -286,6 +411,7 @@ export default function SessionsPage() {
                             variant="ghost"
                             size="sm"
                             onClick={() => initiateDisconnect()}
+                            disabled={disconnecting}
                             className="text-destructive hover:text-destructive hover:bg-destructive/10 h-auto p-0"
                         >
                             <Power className="w-4 h-4 mr-2" /> Disconnect All
@@ -293,6 +419,17 @@ export default function SessionsPage() {
                     </div>
                 )}
             </Card>
+
+            {disconnectFailures.length > 0 && (
+                <Card className="p-4 border-warning/30 bg-warning/5">
+                    <p className="text-sm font-semibold text-warning mb-2">Disconnect Failures ({disconnectFailures.length})</p>
+                    <ul className="space-y-1 text-xs text-foreground-muted max-h-32 overflow-auto">
+                        {disconnectFailures.map((item) => (
+                            <li key={item}>- {item}</li>
+                        ))}
+                    </ul>
+                </Card>
+            )}
 
             {/* Disconnect Confirmation Modal - Enterprise Grade */}
             <ConfirmActionModal
@@ -338,6 +475,22 @@ export default function SessionsPage() {
                 requireTypedConfirmation={selectedSessions.length > 10}
                 confirmationText="DISCONNECT"
             />
+
+            {/* Bandwidth Control Modal (CoA) */}
+            {bandwidthSession && (
+                <BandwidthControlModal
+                    isOpen={isBandwidthModalOpen}
+                    onClose={() => {
+                        setIsBandwidthModalOpen(false);
+                        setBandwidthSession(null);
+                    }}
+                    session={{
+                        username: bandwidthSession.username,
+                        nas_ip_address: bandwidthSession.nas_ip_address || '',
+                    }}
+                    onSuccess={fetchData}
+                />
+            )}
         </PageContainer>
     );
 }

@@ -102,7 +102,7 @@ export default function ZabbixPage() {
             const [problemsData, hostsData, historyData] = await Promise.all([
                 apiFetch<ZabbixProblem[]>('/zabbix/problems').catch(() => []),
                 apiFetch<ZabbixHost[]>('/zabbix/hosts').catch(() => []),
-                apiFetch<{ data: MonitoringAlert[] }>('/monitoring/alerts?limit=50').then(res => res.data).catch(() => [])
+                apiFetch<MonitoringAlert[]>('/monitoring/alerts?limit=50').catch(() => [])
             ]);
             setProblems(problemsData);
             setHosts(hostsData);

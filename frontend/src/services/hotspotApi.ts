@@ -121,3 +121,26 @@ export async function getHotspotStats() {
         unique_devices: number;
     }>("/hotspot/stats");
 }
+
+export interface RouterOSReconcileResult {
+    missing_on_router: string[];
+    orphan_on_router: string[];
+}
+
+export async function provisionRouterOSUser(data: {
+    username: string;
+    password: string;
+    profile: string;
+    rate_limit?: string;
+    shared_users?: number;
+    idempotency_key?: string;
+}) {
+    return apiFetch<Record<string, unknown>>("/hotspot/routeros/provision-user", {
+        method: "POST",
+        body: JSON.stringify(data),
+    });
+}
+
+export async function reconcileRouterOSUsers() {
+    return apiFetch<RouterOSReconcileResult>("/hotspot/routeros/reconcile");
+}

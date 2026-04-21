@@ -72,6 +72,10 @@ class RadiusBandwidthProfileBase(SQLModel):
         default=None,
         description="Guaranteed Download limit in bps (Limit At)",
     )
+    max_data_mb: int | None = Field(
+        default=None,
+        description="Total data limit in MB (Total-Limit)",
+    )
 
 
 # ==============================================================================
@@ -125,7 +129,7 @@ class RadiusBandwidthProfile(RadiusBandwidthProfileBase, table=True):
     created_by: str | None = Field(default=None, max_length=64)
 
     # Relations
-    radius_profiles: list["RadiusProfile"] = Relationship(
+    radius_profiles: list[RadiusProfile] = Relationship(
         back_populates="bandwidth_profile",
     )
 

@@ -60,6 +60,15 @@ class RadiusQoSService:
             ("ChilliSpot-Bandwidth-Max-Up", ":=", str(profile.upload_limit)),
         )
 
+        # 5. Data Limit (MikroTik Total Limit)
+        if profile.max_data_mb:
+            limit_bytes = profile.max_data_mb * 1024 * 1024
+            attributes.append(("Mikrotik-Total-Limit", ":=", str(limit_bytes)))
+
+        # 6. Global Observability: Interim Interval
+        # Default to 600s (10 min) for the 1k-5k user scale to balance DB load.
+        attributes.append(("Acct-Interim-Interval", ":=", "600"))
+
         return attributes
 
 

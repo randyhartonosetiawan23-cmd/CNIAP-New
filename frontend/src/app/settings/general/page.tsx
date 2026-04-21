@@ -39,9 +39,9 @@ export default function GeneralSettingsPage() {
     useEffect(() => {
         const fetchSettings = async () => {
             try {
-                const res = await apiFetch<{ data: Record<string, { value: string }> }>('/system/settings/general');
+                const res = await apiFetch<Record<string, { value: string }>>('/system/settings/general');
                 // Transform API response to local state
-                const data = res.data || {};
+                const data = res || {};
                 setSettings({
                     campus_name: data.campus_name?.value || '',
                     campus_address: data.campus_address?.value || '',

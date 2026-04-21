@@ -1,0 +1,4 @@
+
+> cniap-frontend@2.3.1 type-check /home/ict-sysadmin/cniap-project/frontend
+> tsc --noEmit
+

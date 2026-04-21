@@ -1,3 +1,4 @@
+from app.domains.radius.models.coa_audit import CoAAudit, CoAStatus
 from app.domains.radius.models.radius_dictionary import (
     RadiusDictionaryAttribute,
     RadiusDictionaryValue,
@@ -23,6 +24,8 @@ from app.domains.radius.models.radius_models import (
 from app.domains.radius.models.radius_qos import RadiusBandwidthProfile
 
 __all__ = [
+    "CoAAudit",
+    "CoAStatus",
     "EndpointAuthMode",
     "Nas",
     "NasType",

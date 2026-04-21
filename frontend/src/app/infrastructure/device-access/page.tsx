@@ -108,11 +108,11 @@ export default function DeviceAccessPage() {
         try {
             setLoading(true);
             const [credsRes, groupsRes] = await Promise.all([
-                apiFetch<{ data: DeviceCredential[] }>("/topology/device-credentials"),
-                apiFetch<{ data: DeviceGroup[] }>("/topology/device-groups"),
+                apiFetch<DeviceCredential[]>("/topology/device-credentials"),
+                apiFetch<DeviceGroup[]>("/topology/device-groups"),
             ]);
-            setCredentials(credsRes?.data || []);
-            setGroups(groupsRes?.data || []);
+            setCredentials(credsRes || []);
+            setGroups(groupsRes || []);
         } catch (error) {
             console.error("Failed to fetch device access data:", error);
             showError("Failed to load data", "Could not fetch device credentials.");

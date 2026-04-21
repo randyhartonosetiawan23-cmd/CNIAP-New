@@ -52,6 +52,21 @@ export interface UsageSummary {
     total_duration_seconds: number;
 }
 
+export interface CoAAudit {
+    id: number;
+    username: string;
+    nas_ip: string;
+    request_type: string;
+    attributes: Record<string, unknown>;
+    status: 'pending' | 'sent' | 'success' | 'failed' | 'timeout';
+    error_message: string | null;
+    request_id: string;
+    created_at: string;
+    updated_at: string | null;
+    created_by: string | null;
+    latency_ms?: number; // Note: Backend model might be missing this
+}
+
 // ─── API Functions ───────────────────────────────────────────────────────────
 
 /**
@@ -125,13 +140,38 @@ export async function deleteRadiusUser(username: string) {
     );
 }
 
-// Groups
-export async function getRadiusGroups() {
-    return apiFetch<RadiusGroup[]>("/radius/groups");
+// Profiles (FreeRADIUS Groups Management)
+import type { RadiusProfile, RadiusProfileCreate, RadiusProfileUpdate } from "@/types";
+
+export async function getRadiusProfiles(params?: { skip?: number; limit?: number }) {
+    const searchParams = new URLSearchParams();
+    if (params?.skip) searchParams.set("skip", params.skip.toString());
+    if (params?.limit) searchParams.set("limit", params.limit.toString());
+    return apiFetch<RadiusProfile[]>(`/radius/profiles?${searchParams}`);
 }
 
-export async function getRadiusGroup(id: number) {
-    return apiFetch<RadiusGroup>(`/radius/groups/${id}`);
+export async function getRadiusProfile(id: number) {
+    return apiFetch<RadiusProfile>(`/radius/profiles/${id}`);
+}
+
+export async function createRadiusProfile(data: RadiusProfileCreate) {
+    return apiFetch<RadiusProfile>("/radius/profiles", {
+        method: "POST",
+        body: JSON.stringify(data),
+    });
+}
+
+export async function updateRadiusProfile(id: number, data: RadiusProfileUpdate) {
+    return apiFetch<RadiusProfile>(`/radius/profiles/${id}`, {
+        method: "PATCH",
+        body: JSON.stringify(data),
+    });
+}
+
+export async function deleteRadiusProfile(id: number) {
+    return apiFetch<{ status: string; message: string }>(`/radius/profiles/${id}`, {
+        method: "DELETE",
+    });
 }
 
 // Sessions (backend path: /sessions/active NOT /coa)
@@ -206,6 +246,40 @@ export async function disconnectSession(
         method: "POST",
         body: JSON.stringify(request),
     });
+}
+
+/**
+ * Get CoA Audit Logs for monitoring and troubleshooting
+ */
+export async function getCoALogs(params?: { username?: string; limit?: number }) {
+    const searchParams = new URLSearchParams();
+    if (params?.username) searchParams.set("username", params.username);
+    if (params?.limit) searchParams.set("limit", params.limit.toString());
+    
+    return apiFetch<CoAAudit[]>(`/radius/sessions/coa-logs?${searchParams}`);
+}
+
+/**
+ * Trigger manual stale session cleanup
+ */
+export async function reconcileStaleSessions(thresholdMinutes: number = 60) {
+    return apiFetch<{ message: string; data: { count: number } }>("/radius/quotas/reconcile-stale", {
+        method: "POST",
+        body: JSON.stringify({ threshold_minutes: thresholdMinutes }),
+    });
+}
+
+/**
+ * Get CoA Performance Metrics (Success Rate, Latency)
+ */
+export async function getCoAMetrics(hours: number = 24) {
+    return apiFetch<{
+        total: number;
+        success_rate: number;
+        avg_latency_ms: number;
+        failure_count: number;
+        period_hours: number;
+    }>(`/radius/sessions/coa-metrics?hours=${hours}`);
 }
 
 /**

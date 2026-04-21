@@ -240,6 +240,7 @@ class VoucherTemplateRead(VoucherTemplateBase):
 class VoucherGenerateRequest(BaseModel):
     template_id: int
     count: int = Field(default=1, ge=1, le=1000)
+    batch_id: str | None = Field(default=None, description="Optional idempotency key")
 
 
 class VoucherRead(BaseModel):

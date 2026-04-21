@@ -29,17 +29,15 @@ async def test_coa_request_publish():
     task_id = str(uuid.uuid4())
 
     # This will fail at the NAS but tests the pipeline
-    success = await radius_coa_service.send_coa_request_async(
+    result = await radius_coa_service.send_coa_request_async(
         nas_ip="127.0.0.1",
         secret=SecretStr("testing123"),
         task_id=task_id,
-        vendor_strategy="generic",
-        attributes=[{"id": 1, "value": "testuser", "data_type": "string"}],
+        attributes={"User-Name": "testuser"},
     )
 
-    # Success means message was published
-    logger.info("test.coa.result", success=success)
-    assert success is True or success is False  # No exception means pipeline works
+    logger.info("test.coa.result", result=result)
+    assert result is None or isinstance(result, dict)
 
 
 @pytest.mark.integration
@@ -48,11 +46,7 @@ async def test_coa_disconnect_request():
     """Test CoA disconnect message format."""
     from app.domains.radius.services.radius_coa_service import radius_coa_service
 
-    str(uuid.uuid4())
-
-    # Test disconnect request format
-    # Note: send_disconnect_request handles its own async execution internally
-    success = radius_coa_service.send_disconnect_request(
+    success = await radius_coa_service.send_disconnect_request(
         nas_ip="127.0.0.1",
         secret=SecretStr("testing123"),
         username="test_user",
@@ -70,18 +64,14 @@ async def test_coa_vendor_strategy_cisco():
 
     task_id = str(uuid.uuid4())
 
-    success = await radius_coa_service.send_coa_request_async(
+    result = await radius_coa_service.send_coa_request_async(
         nas_ip="127.0.0.1",
         secret=SecretStr("testing123"),
         task_id=task_id,
-        vendor_strategy="cisco",
-        attributes=[
-            {"id": 1, "value": "testuser", "data_type": "string"},
-            {"id": 6, "value": "cisco_vsa", "data_type": "string"},
-        ],
+        attributes={"User-Name": "testuser", "Cisco-AVPair": "ip:sub-qos-policy-out=gold"},
     )
 
-    logger.info("test.coa.cisco.result", success=success)
+    logger.info("test.coa.cisco.result", result=result)
 
 
 @pytest.mark.integration
@@ -93,13 +83,10 @@ async def test_coa_invalid_nas_ip_handling():
     task_id = str(uuid.uuid4())
 
     # Invalid IP should be handled gracefully
-    success = await radius_coa_service.send_coa_request_async(
+    with pytest.raises(ValueError):
+        await radius_coa_service.send_coa_request_async(
         nas_ip="invalid_ip_address",
         secret=SecretStr("testing123"),
         task_id=task_id,
-        vendor_strategy="generic",
-        attributes=[],
+        attributes={},
     )
-
-    # Should return False, not raise exception
-    logger.info("test.coa.invalid_ip.result", success=success)

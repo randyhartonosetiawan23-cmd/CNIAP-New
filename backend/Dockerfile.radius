@@ -33,26 +33,19 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
-# [Security] Ensure permission directories exist (handle user/group creation if missing)
-RUN set -x \
-    && if ! getent group freerad > /dev/null 2>&1; then addgroup -S freerad; fi \
-    && if ! getent passwd freerad > /dev/null 2>&1; then adduser -S -G freerad freerad; fi \
-    && mkdir -p /var/log/radius \
-    && chown freerad:freerad /var/log/radius \
-    && chmod 750 /var/log/radius
+# [Security] Ensure permission directories exist
+RUN mkdir -p /var/log/radius /var/run/radiusd \
+    && chown -R freerad:freerad /var/log/radius /var/run/radiusd \
+    && chmod 750 /var/log/radius /var/run/radiusd
 
-# [Security] Create run directory
-RUN mkdir -p /var/run/radiusd \
-    && chown freerad:freerad /var/run/radiusd \
-    && chmod 750 /var/run/radiusd
-
-# [Zero Trust] Switch to non-root user (freerad is built-in)
+# [Zero Trust] Switch to non-root user
 USER freerad
 
 # [Resilience] Healthcheck via radclient
-# NOTE: Uses $RADIUS_SECRET from environment (set in docker-compose)
-HEALTHCHECK --interval=30s --timeout=10s --start-period=10s --retries=3 \
-    CMD echo "Message-Authenticator = 0x00" | radclient -x 127.0.0.1:1812 status "$RADIUS_SECRET" 2>/dev/null | grep -q "Received" || exit 1
+# NOTE: Uses $RADIUS_SECRET from environment
+# Optimized for 2026 responsiveness
+HEALTHCHECK --interval=20s --timeout=5s --start-period=15s --retries=3 \
+    CMD echo "Message-Authenticator = 0x00" | radclient -x 127.0.0.1:1812 status "${RADIUS_SECRET:-testing123}" 2>/dev/null | grep -q "Received" || exit 1
 
 # [Networking] RADIUS ports
 EXPOSE 1812/udp 1813/udp 3799/udp

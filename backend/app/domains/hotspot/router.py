@@ -42,6 +42,7 @@ from app.domains.hotspot.schemas.hotspot import (
 )
 from app.domains.hotspot.services.event_service import event_service
 from app.domains.hotspot.services.hotspot_service import hotspot_service
+from app.domains.hotspot.services.routeros_service import routeros_service
 from app.domains.hotspot.services.voucher_service import voucher_service
 from app.domains.identity.models.user_model import AdminRole
 from app.domains.observability.services.audit_service import audit_service
@@ -71,6 +72,15 @@ class DeviceRegister(BaseModel):
     mac_address: str
     device_name: str | None = None
     device_type: str | None = None
+
+
+class RouterOSProvisionRequest(BaseModel):
+    username: str
+    password: str
+    profile: str = "default"
+    rate_limit: str | None = None
+    shared_users: int | None = None
+    idempotency_key: str | None = None
 
 
 class DeviceResponse(BaseModel):
@@ -329,7 +339,7 @@ async def delete_user_data(
             detail=result["error"],
         )
 
-    return {"status": "success", "data": result}
+    return StandardJSONResponse(content=result)
 
 
 # =============================================================================
@@ -527,6 +537,7 @@ async def generate_vouchers(
             data.template_id,
             data.count,
             created_by=current_user.username,
+            batch_id=data.batch_id,
         )
         return StandardJSONResponse(
             content={
@@ -835,7 +846,7 @@ async def generate_event_vouchers(
         event_id,
         template_id,
     )
-    return {"status": "success", "message": f"Generated {count} vouchers for guests"}
+    return StandardJSONResponse(message=f"Generated {count} vouchers for guests")
 
 
 @router.get(
@@ -854,7 +865,7 @@ async def list_voucher_batches(
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Admin required")
 
     batches = await voucher_service.get_batches(session, limit=limit, offset=offset)
-    return {"status": "success", "data": batches}
+    return StandardJSONResponse(content=batches)
 
 
 # ==============================================================================
@@ -880,23 +891,21 @@ async def list_mac_bindings(
         stmt = stmt.where(AccessDevice.oauth_identity_id == user_id)
     stmt = stmt.order_by(AccessDevice.created_at.desc())  # type: ignore[union-attr]
     devices = (await session.execute(stmt)).scalars().all()
-    return {
-        "status": "success",
-        "data": [
-            {
-                "id": d.id,
-                "mac_address": d.mac_address,
-                "device_name": d.device_name,
-                "device_type": d.device_type,
-                "status": d.status.value if d.status else "active",
-                "user_id": d.oauth_identity_id,
-                "is_auto_login_enabled": d.is_auto_login_enabled,
-                "last_seen_at": d.last_seen_at.isoformat() if d.last_seen_at else None,
-                "created_at": d.created_at.isoformat() if d.created_at else None,
-            }
-            for d in devices
-        ],
-    }
+    data = [
+        {
+            "id": d.id,
+            "mac_address": d.mac_address,
+            "device_name": d.device_name,
+            "device_type": d.device_type,
+            "status": d.status.value if d.status else "active",
+            "user_id": d.oauth_identity_id,
+            "is_auto_login_enabled": d.is_auto_login_enabled,
+            "last_seen_at": d.last_seen_at.isoformat() if d.last_seen_at else None,
+            "created_at": d.created_at.isoformat() if d.created_at else None,
+        }
+        for d in devices
+    ]
+    return StandardJSONResponse(content=data)
 
 
 @router.post("/mac-bindings", summary="Create MAC Binding", status_code=201)
@@ -924,9 +933,8 @@ async def create_mac_binding(
         mac_address=mac,
         device_name=data.device_name,
     )
-    return {
-        "status": "success",
-        "data": {
+    return StandardJSONResponse(
+        content={
             "id": device.id,
             "mac_address": device.mac_address,
             "device_name": device.device_name,
@@ -934,7 +942,7 @@ async def create_mac_binding(
             "user_id": device.oauth_identity_id,
             "created_at": device.created_at.isoformat() if device.created_at else None,
         },
-    }
+    )
 
 
 @router.delete("/mac-bindings/{binding_id}", summary="Delete MAC Binding")
@@ -947,7 +955,36 @@ async def delete_mac_binding(
     success = await hotspot_service.remove_device(session, binding_id)
     if not success:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "MAC binding not found")
-    return {"status": "success", "message": "MAC binding removed"}
+    return StandardJSONResponse(message="MAC binding removed")
+
+
+@router.post("/routeros/provision-user", summary="Provision RouterOS Hotspot User")
+async def provision_routeros_user(
+    data: RouterOSProvisionRequest,
+    current_user: CurrentUserDep,
+) -> dict[str, Any]:
+    if current_user.admin_role not in (AdminRole.SUPER_ADMIN, AdminRole.NET_OPS):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Admin required")
+    result = await routeros_service.provision_hotspot_user(
+        username=data.username,
+        password=data.password,
+        profile=data.profile,
+        rate_limit=data.rate_limit,
+        shared_users=data.shared_users,
+        idempotency_key=data.idempotency_key,
+    )
+    return StandardJSONResponse(content=result)
+
+
+@router.get("/routeros/reconcile", summary="Reconcile Local Users with RouterOS")
+async def reconcile_routeros_users(session: SessionDep) -> dict[str, Any]:
+    from app.domains.hotspot.models.hotspot_models import UserOAuthIdentity
+
+    stmt = select(UserOAuthIdentity.username).where(UserOAuthIdentity.is_active)
+    result = await session.execute(stmt)
+    usernames = list(result.scalars().all())
+    diff = await routeros_service.reconcile_hotspot_users(usernames)
+    return StandardJSONResponse(content=diff)
 
 
 # ==============================================================================
@@ -999,7 +1036,7 @@ async def get_portal_config(
 ) -> dict[str, Any]:
     """Get current captive portal configuration."""
     config = await _load_portal_config()
-    return {"status": "success", "data": config.model_dump()}
+    return StandardJSONResponse(content=config.model_dump())
 
 
 @router.patch("/portal/config", summary="Update Portal Configuration")
@@ -1015,4 +1052,4 @@ async def update_portal_config(
     current.update(data)
     updated = PortalConfigResponse(**current)
     await _save_portal_config(updated)
-    return {"status": "success", "data": updated.model_dump()}
+    return StandardJSONResponse(content=updated.model_dump())
