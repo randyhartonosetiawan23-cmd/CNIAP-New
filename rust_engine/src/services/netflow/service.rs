@@ -12,11 +12,10 @@ use crate::models::ParsedFlow;
 use crate::queue::QueueClient;
 use crate::services::netflow::models::NetFlowLog;
 use chrono::Utc;
-use netflow_parser::variable_versions::data_number::{DataNumber, FieldValue};
-use netflow_parser::variable_versions::ipfix_lookup::{IANAIPFixField, IPFixField};
+use netflow_parser::variable_versions::ipfix::lookup::{IANAIPFixField, IPFixField};
+use netflow_parser::variable_versions::field_value::{DataNumber, FieldValue};
 use netflow_parser::variable_versions::ttl::TtlConfig;
-use netflow_parser::variable_versions::v9_lookup::V9Field;
-use netflow_parser::{NetflowPacket, NetflowParser};
+use netflow_parser::{NetflowPacket, NetflowParser, V9Field};
 use sqlx::{PgPool, QueryBuilder, query_builder::Separated};
 use std::net::{Ipv4Addr, SocketAddr};
 use std::sync::Arc;
@@ -213,13 +212,13 @@ impl NetflowService {
         _source: SocketAddr,
     ) -> Vec<NetFlowLog> {
         let mut parser_guard = parser.lock();
-        let packets = parser_guard.parse_bytes(data);
+        let parse_result = parser_guard.parse_bytes(data);
         drop(parser_guard);
 
         let mut logs = Vec::new();
         let timestamp = Utc::now();
 
-        for packet in packets {
+        for packet in parse_result.packets {
             match packet {
                 NetflowPacket::V5(v5) => {
                     for flow in &v5.flowsets {
@@ -281,9 +280,7 @@ impl NetflowService {
                         }
                     }
                 },
-                NetflowPacket::Error(e) => {
-                    eprintln!("NetFlow parse error: {:?}", e);
-                },
+                _ => {},
             }
         }
 
@@ -307,16 +304,16 @@ impl NetflowService {
             flow_version: 9,
         };
 
-        for (field, value) in record {
-            match field {
-                V9Field::Ipv4SrcAddr => log.src_ip = Self::val_to_ip(value),
-                V9Field::Ipv4DstAddr => log.dst_ip = Self::val_to_ip(value),
-                V9Field::L4SrcPort => log.src_port = Self::val_to_u64(value) as i32,
-                V9Field::L4DstPort => log.dst_port = Self::val_to_u64(value) as i32,
-                V9Field::Protocol => log.protocol = Self::val_to_u64(value) as i32,
-                V9Field::TcpFlags => log.tcp_flags = Self::val_to_u64(value) as i32,
-                V9Field::InPkts => log.packet_count = Self::val_to_u64(value) as i64,
-                V9Field::InBytes => log.byte_count = Self::val_to_u64(value) as i64,
+        for pair in record {
+            match pair.0 {
+                V9Field::Ipv4SrcAddr => log.src_ip = Self::val_to_ip(&pair.1),
+                V9Field::Ipv4DstAddr => log.dst_ip = Self::val_to_ip(&pair.1),
+                V9Field::L4SrcPort => log.src_port = Self::val_to_u64(&pair.1) as i32,
+                V9Field::L4DstPort => log.dst_port = Self::val_to_u64(&pair.1) as i32,
+                V9Field::Protocol => log.protocol = Self::val_to_u64(&pair.1) as i32,
+                V9Field::TcpFlags => log.tcp_flags = Self::val_to_u64(&pair.1) as i32,
+                V9Field::InPkts => log.packet_count = Self::val_to_u64(&pair.1) as i64,
+                V9Field::InBytes => log.byte_count = Self::val_to_u64(&pair.1) as i64,
                 _ => {},
             }
         }
@@ -328,7 +325,7 @@ impl NetflowService {
     }
 
     fn extract_ipfix_flow(
-        record: &netflow_parser::variable_versions::ipfix::IpFixFlowRecord,
+        record: &netflow_parser::variable_versions::ipfix::IPFixFlowRecord,
         timestamp: chrono::DateTime<Utc>,
     ) -> Option<NetFlowLog> {
         let mut log = NetFlowLog {
@@ -344,28 +341,28 @@ impl NetflowService {
             flow_version: 10,
         };
 
-        for (field, value) in record {
-            if let IPFixField::IANA(iana) = field {
+        for pair in record {
+            if let IPFixField::IANA(iana) = pair.0 {
                 match iana {
-                    IANAIPFixField::SourceIpv4address => log.src_ip = Self::val_to_ip(value),
-                    IANAIPFixField::DestinationIpv4address => log.dst_ip = Self::val_to_ip(value),
+                    IANAIPFixField::SourceIpv4address => log.src_ip = Self::val_to_ip(&pair.1),
+                    IANAIPFixField::DestinationIpv4address => log.dst_ip = Self::val_to_ip(&pair.1),
                     IANAIPFixField::SourceTransportPort => {
-                        log.src_port = Self::val_to_u64(value) as i32
+                        log.src_port = Self::val_to_u64(&pair.1) as i32
                     },
                     IANAIPFixField::DestinationTransportPort => {
-                        log.dst_port = Self::val_to_u64(value) as i32
+                        log.dst_port = Self::val_to_u64(&pair.1) as i32
                     },
                     IANAIPFixField::ProtocolIdentifier => {
-                        log.protocol = Self::val_to_u64(value) as i32
+                        log.protocol = Self::val_to_u64(&pair.1) as i32
                     },
                     IANAIPFixField::TcpControlBits => {
-                        log.tcp_flags = Self::val_to_u64(value) as i32
+                        log.tcp_flags = Self::val_to_u64(&pair.1) as i32
                     },
                     IANAIPFixField::PacketDeltaCount => {
-                        log.packet_count = Self::val_to_u64(value) as i64
+                        log.packet_count = Self::val_to_u64(&pair.1) as i64
                     },
                     IANAIPFixField::OctetDeltaCount => {
-                        log.byte_count = Self::val_to_u64(value) as i64
+                        log.byte_count = Self::val_to_u64(&pair.1) as i64
                     },
                     _ => {},
                 }

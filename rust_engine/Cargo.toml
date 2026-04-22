@@ -26,7 +26,7 @@ mimalloc = "0.1"
 # Web framework
 actix-web = { version = "4.13.0", features = ["rustls-0_23"] }  # Feb 2026: HTTP/2 upload improvement, new URL params API
 actix-rt = "2.10"
-actix-ws = "0.3"  # Modern WebSocket (replaces deprecated actix-web-actors)
+actix-ws = "0.4"  # Modern WebSocket (replaces deprecated actix-web-actors)
 
 # Async runtime
 tokio = { version = "1.49", features = ["full"] }
@@ -48,7 +48,7 @@ dotenvy = "0.15"
 sqlx = { version = "0.8.6", default-features = false, features = ["runtime-tokio", "postgres", "chrono", "tls-rustls", "ipnetwork"] }
 
 # Message queue
-lapin = { version = "2.5", features = ["rustls"] }  # RabbitMQ client
+lapin = { version = "4.5", features = ["rustls", "tokio"] }  # RabbitMQ client
 rustls-pemfile = "2.1" # [HARDENING] Required for mTLS certificate parsing
 tokio-rustls = "0.26" # [HARDENING] Required for mTLS
 rustls = { version = "0.23", features = ["ring"] } # [HARDENING]
@@ -57,7 +57,7 @@ tokio-reactor-trait = "1.1"
 futures-util = { version = "0.3", features = ["sink"] }  # For StreamExt trait
 
 # Redis client
-redis = { version = "0.27", features = ["tokio-comp", "tokio-rustls-comp", "connection-manager", "tls-rustls"] }
+redis = { version = "0.28", features = ["tokio-comp", "tokio-rustls-comp", "connection-manager", "tls-rustls"] }
 
 # Date/Time
 chrono = { version = "0.4", features = ["serde"] }
@@ -68,9 +68,10 @@ bytes = "1.9"
 # Error handling
 thiserror = "2.0"
 anyhow = "1.0"
+async-rs = "0.8"
 
 # Concurrent hashmap
-dashmap = "=6.1.0"  # LOCKED Feb 2026
+dashmap = "6.1"  # UPGRADED Apr 2026
 
 # UUID generation
 uuid = { version = "1.11", features = ["v4", "serde"] }
@@ -80,16 +81,16 @@ urlencoding = "2"
 
 # Regex for Syslog Parsing
 regex = "1.10"
-netflow_parser = "0.7.4"
+netflow_parser = "1.0.2"
 tokio-util = { version = "0.7.17", features = ["codec"] }
 parking_lot = "0.12.5"
 ipnet = "2.11.0"
 
 [dev-dependencies]
 tokio-test = "0.4"
-dashmap = "=6.1.0"
-home = "=0.5.9"
-backon = "=1.5.0"
+dashmap = "6.1"
+home = "0.5"
+backon = "1.6"
 
 [profile.release]
 opt-level = 3

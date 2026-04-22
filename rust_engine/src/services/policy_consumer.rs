@@ -22,6 +22,7 @@ use lapin::{
     options::{BasicAckOptions, BasicConsumeOptions, QueueDeclareOptions},
     types::FieldTable,
 };
+use async_rs::Runtime;
 use tokio::sync::RwLock;
 use tracing::{error, info, warn};
 
@@ -59,7 +60,7 @@ impl PolicyConsumer {
         let queue_name = "rust.policy.update";
         let _queue = channel
             .queue_declare(
-                queue_name,
+                queue_name.into(),
                 QueueDeclareOptions {
                     durable: true,
                     ..Default::default()
@@ -73,8 +74,8 @@ impl PolicyConsumer {
         // Start consuming
         let mut consumer = channel
             .basic_consume(
-                queue_name,
-                "rust_engine_policy_consumer",
+                queue_name.into(),
+                "rust_engine_policy_consumer".into(),
                 BasicConsumeOptions::default(),
                 FieldTable::default(),
             )
@@ -170,8 +171,6 @@ impl PolicyConsumer {
     ) -> Result<Connection, Box<dyn std::error::Error + Send + Sync>> {
         let make_props = || {
             ConnectionProperties::default()
-                .with_executor(tokio_executor_trait::Tokio::current())
-                .with_reactor(tokio_reactor_trait::Tokio)
         };
 
         if url.starts_with("amqps://") {
@@ -181,14 +180,14 @@ impl PolicyConsumer {
             let ca_pem = tokio::fs::read_to_string("/app/certs/rabbitmq/ca.crt").await?;
 
             let config = lapin::tcp::OwnedTLSConfig {
-                identity: Some(lapin::tcp::OwnedIdentity {
+                identity: Some(lapin::tcp::OwnedIdentity::PKCS12 {
                     der: pfx_der,
                     password: "changeit".to_string(),
                 }),
                 cert_chain: Some(ca_pem),
             };
 
-            match Connection::connect_with_config(url, make_props(), config).await {
+            match Connection::connect_with_config(url, make_props(), config, Runtime::tokio_current()).await {
                 Ok(conn) => return Ok(conn),
                 Err(e) => {
                     let env = std::env::var("ENVIRONMENT")

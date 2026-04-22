@@ -149,7 +149,7 @@ dependencies = [
 # Analytics / ML - isolated, heavy, offline/batch processing
 # Used for: Anomaly Detection, Traffic Profiling, Predictive Forecasting
 analytics = [
-    "pyarrow>=14.0.0",                 # Arrow columnar format (zero-copy)
+    "pyarrow>=24.0.0",                 # UPGRADED Apr 2026 — Zero-copy optimization
     "scipy>=1.17.1",                   # Scientific computing
     "joblib>=1.5.3",                   # Parallel processing
     "statsmodels>=0.14.0",             # Time-series (ARIMA/SARIMAX)

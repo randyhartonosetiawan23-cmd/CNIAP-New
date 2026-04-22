@@ -11,6 +11,7 @@
 
 use anyhow::Context as _;
 use lapin::{Channel, Connection, ConnectionProperties, options::*, types::FieldTable};
+use async_rs::Runtime;
 use crate::utils::tls;
 use futures_util::stream::StreamExt;
 use log::{error, info, warn};
@@ -58,8 +59,6 @@ impl QueueClient {
 
         let make_props = || {
             ConnectionProperties::default()
-                .with_executor(tokio_executor_trait::Tokio::current())
-                .with_reactor(tokio_reactor_trait::Tokio)
         };
 
         let conn = if self.url.starts_with("amqps://") {
@@ -73,14 +72,14 @@ impl QueueClient {
                     .context("Failed to read RabbitMQ CA certificate")?;
 
                 let config = lapin::tcp::OwnedTLSConfig {
-                    identity: Some(lapin::tcp::OwnedIdentity {
+                    identity: Some(lapin::tcp::OwnedIdentity::PKCS12 {
                         der: pfx_der,
                         password: "changeit".to_string(),
                     }),
                     cert_chain: Some(ca_pem),
                 };
 
-                Connection::connect_with_config(&self.url, make_props(), config)
+                Connection::connect_with_config(&self.url, make_props(), config, Runtime::tokio_current())
                     .await
                     .context("Failed to connect to RabbitMQ (mTLS)")
             }
@@ -123,7 +122,7 @@ impl QueueClient {
         // Declare exchange
         channel
             .exchange_declare(
-                EXCHANGE_NAME,
+                EXCHANGE_NAME.into(),
                 lapin::ExchangeKind::Direct,
                 ExchangeDeclareOptions {
                     durable: true,
@@ -192,8 +191,8 @@ impl QueueClient {
         // Publish
         channel
             .basic_publish(
-                EXCHANGE_NAME,
-                queue,
+                EXCHANGE_NAME.into(),
+                queue.into(),
                 BasicPublishOptions::default(),
                 &body,
                 lapin::BasicProperties::default()
@@ -220,7 +219,7 @@ impl QueueClient {
         // Declare queue
         channel
             .queue_declare(
-                queue,
+                queue.into(),
                 QueueDeclareOptions {
                     durable: true,
                     ..Default::default()
@@ -239,8 +238,8 @@ impl QueueClient {
         // Start consuming
         let mut consumer: lapin::Consumer = channel
             .basic_consume(
-                queue,
-                "",
+                queue.into(),
+                "".into(),
                 BasicConsumeOptions::default(),
                 FieldTable::default(),
             )
@@ -290,7 +289,7 @@ impl QueueClient {
     /// Close the connection
     pub async fn close(&self) -> anyhow::Result<()> {
         if let Some(conn) = self.connection.write().await.take() {
-            conn.close(200, "Normal shutdown")
+            conn.close(200, "Normal shutdown".into())
                 .await
                 .context("Failed to close connection")?;
         }
