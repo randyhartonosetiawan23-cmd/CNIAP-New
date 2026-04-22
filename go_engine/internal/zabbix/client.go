@@ -23,6 +23,8 @@ import (
 // Client represents a Zabbix API client
 type Client struct {
 	baseURL    string
+	username   string
+	password   string
 	authToken  string
 	httpClient *http.Client
 }
@@ -45,7 +47,9 @@ func NewClient(cfg *Config) (*Client, error) {
 	}
 
 	client := &Client{
-		baseURL: cfg.URL + "/api_jsonrpc.php",
+		baseURL:  cfg.URL + "/api_jsonrpc.php",
+		username: cfg.Username,
+		password: cfg.Password,
 		httpClient: &http.Client{
 			Timeout: cfg.Timeout,
 		},
@@ -135,6 +139,16 @@ func (c *Client) call(method string, params any) (any, error) {
 	}
 
 	if result.Error != nil {
+		// Session terminated, re-login, please. (Code -32602)
+		// Or other session related errors (Code -32611 for some versions)
+		if (result.Error.Code == -32602 || result.Error.Code == -32611) && c.username != "" && method != "user.login" {
+			newToken, err := c.authenticate(c.username, c.password)
+			if err == nil {
+				c.authToken = newToken
+				// Recursive call once
+				return c.call(method, params)
+			}
+		}
 		return nil, fmt.Errorf("zabbix error %d: %s - %s",
 			result.Error.Code, result.Error.Message, result.Error.Data)
 	}

@@ -1,0 +1,3285 @@
+RUF100 [*] Unused `noqa` directive (non-enabled: `D415`)
+  --> .venv-3.14/bin/activate_this.py:29:6
+   |
+28 | This can be used when you must use an existing Python interpreter, not the virtualenv bin/python.
+29 | """  # noqa: D415
+   |      ^^^^^^^^^^^^
+30 |
+31 | from __future__ import annotations
+   |
+help: Remove unused `noqa` directive
+
+PTH100 `os.path.abspath()` should be replaced by `Path.resolve()`
+  --> .venv-3.14/bin/activate_this.py:38:16
+   |
+37 | try:
+38 |     abs_file = os.path.abspath(__file__)
+   |                ^^^^^^^^^^^^^^^
+39 | except NameError as exc:
+40 |     msg = "You must use import runpy; runpy.run_path(this_file)"
+   |
+help: Replace with `Path(...).resolve()`
+
+PTH120 `os.path.dirname()` should be replaced by `Path.parent`
+  --> .venv-3.14/bin/activate_this.py:43:11
+   |
+41 |     raise AssertionError(msg) from exc
+42 |
+43 | bin_dir = os.path.dirname(abs_file)
+   |           ^^^^^^^^^^^^^^^
+44 | base = bin_dir[: -len("bin") - 1]  # strip away the bin part from the __file__, plus the path separator
+   |
+help: Replace with `Path(...).parent`
+
+PTH119 `os.path.basename()` should be replaced by `Path.name`
+  --> .venv-3.14/bin/activate_this.py:49:42
+   |
+47 | os.environ["PATH"] = os.pathsep.join([bin_dir, *os.environ.get("PATH", "").split(os.pathsep)])
+48 | os.environ["VIRTUAL_ENV"] = base  # virtual env is right above bin directory
+49 | os.environ["VIRTUAL_ENV_PROMPT"] = "" or os.path.basename(base)  # noqa: SIM222
+   |                                          ^^^^^^^^^^^^^^^^
+50 |
+51 | # add the virtual environments libraries to the host python import mechanism
+   |
+help: Replace with `Path(...).name`
+
+RUF100 [*] Unused `noqa` directive (non-enabled: `SIM222`)
+  --> .venv-3.14/bin/activate_this.py:49:66
+   |
+47 | os.environ["PATH"] = os.pathsep.join([bin_dir, *os.environ.get("PATH", "").split(os.pathsep)])
+48 | os.environ["VIRTUAL_ENV"] = base  # virtual env is right above bin directory
+49 | os.environ["VIRTUAL_ENV_PROMPT"] = "" or os.path.basename(base)  # noqa: SIM222
+   |                                                                  ^^^^^^^^^^^^^^
+50 |
+51 | # add the virtual environments libraries to the host python import mechanism
+   |
+help: Remove unused `noqa` directive
+
+PTH118 `os.path.join()` should be replaced by `Path` with `/` operator
+  --> .venv-3.14/bin/activate_this.py:54:29
+   |
+52 | prev_length = len(sys.path)
+53 | for lib in "../lib/python3.14/site-packages".split(os.pathsep):
+54 |     path = os.path.realpath(os.path.join(bin_dir, lib))
+   |                             ^^^^^^^^^^^^
+55 |     site.addsitedir(path)
+56 | sys.path[:] = sys.path[prev_length:] + sys.path[0:prev_length]
+   |
+
+S110 `try`-`except`-`pass` detected, consider logging the exception
+   --> app/api/v1/endpoints/analytics.py:828:5
+    |
+826 |               period_label = "Libur Semester"
+827 |               policy_recommendation = "relaxed"
+828 | /     except Exception:
+829 | |         pass
+    | |____________^
+830 |
+831 |       # 3. Upcoming exams in next 7 days
+    |
+
+S110 `try`-`except`-`pass` detected, consider logging the exception
+   --> app/api/v1/endpoints/analytics.py:857:5
+    |
+855 |               for e in upcoming
+856 |           ]
+857 | /     except Exception:
+858 | |         pass
+    | |____________^
+859 |
+860 |       # 4. Current bandwidth vs historical average for this period type
+    |
+
+S110 `try`-`except`-`pass` detected, consider logging the exception
+   --> app/api/v1/endpoints/analytics.py:884:5
+    |
+882 |                   "active_users": active_users,
+883 |               }
+884 | /     except Exception:
+885 | |         pass
+    | |____________^
+886 |
+887 |       # 5. Policy recommendation details
+    |
+
+S608 Possible SQL injection vector through string-based query construction
+   --> app/api/v1/endpoints/analytics.py:976:21
+    |
+975 |           result = await session.execute(
+976 |               sa_text(f"""
+    |  _____________________^
+977 | |             SELECT
+978 | |                 CASE WHEN {exam_filter} THEN 'exam' ELSE 'regular' END AS period,
+979 | |                 COUNT(DISTINCT DATE_TRUNC('hour', acctstarttime)) AS sample_hours,
+980 | |                 COALESCE(AVG(hourly.bytes_total), 0) AS avg_bytes_per_hour,
+981 | |                 COALESCE(AVG(hourly.user_count), 0) AS avg_users_per_hour
+982 | |             FROM (
+983 | |                 SELECT
+984 | |                     DATE_TRUNC('hour', acctstarttime) AS hour,
+985 | |                     SUM(acctinputoctets + acctoutputoctets) AS bytes_total,
+986 | |                     COUNT(DISTINCT username) AS user_count,
+987 | |                     MIN(acctstarttime) AS acctstarttime
+988 | |                 FROM radacct
+989 | |                 WHERE acctstarttime >= NOW() - INTERVAL '{days_back} days'
+990 | |                 GROUP BY 1
+991 | |             ) AS hourly
+992 | |             GROUP BY 1
+993 | |         """),
+    | |___________^
+994 |           )
+995 |           rows = result.fetchall()
+    |
+
+E402 Module level import not at top of file
+  --> app/api/v1/endpoints/audit.py:12:1
+   |
+10 | """
+11 |
+12 | from typing import Annotated, Any
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+13 |
+14 | from fastapi import APIRouter, Depends, HTTPException, Query, status
+   |
+
+E402 Module level import not at top of file
+  --> app/api/v1/endpoints/audit.py:14:1
+   |
+12 | from typing import Annotated, Any
+13 |
+14 | from fastapi import APIRouter, Depends, HTTPException, Query, status
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+15 |
+16 | from app.api.deps import CurrentUserDep, PermissionChecker, SessionDep
+   |
+
+E402 Module level import not at top of file
+  --> app/api/v1/endpoints/audit.py:16:1
+   |
+14 | from fastapi import APIRouter, Depends, HTTPException, Query, status
+15 |
+16 | from app.api.deps import CurrentUserDep, PermissionChecker, SessionDep
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+17 | from app.domains.identity.models.auth_types_model import Permission
+18 | from app.domains.identity.models.user_model import AdminRole
+   |
+
+E402 Module level import not at top of file
+  --> app/api/v1/endpoints/audit.py:17:1
+   |
+16 | from app.api.deps import CurrentUserDep, PermissionChecker, SessionDep
+17 | from app.domains.identity.models.auth_types_model import Permission
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+18 | from app.domains.identity.models.user_model import AdminRole
+19 | from app.domains.observability.schemas.audit_schema import (
+   |
+
+E402 Module level import not at top of file
+  --> app/api/v1/endpoints/audit.py:18:1
+   |
+16 | from app.api.deps import CurrentUserDep, PermissionChecker, SessionDep
+17 | from app.domains.identity.models.auth_types_model import Permission
+18 | from app.domains.identity.models.user_model import AdminRole
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+19 | from app.domains.observability.schemas.audit_schema import (
+20 |     AuditLogListResponse,
+   |
+
+E402 Module level import not at top of file
+  --> app/api/v1/endpoints/audit.py:19:1
+   |
+17 |   from app.domains.identity.models.auth_types_model import Permission
+18 |   from app.domains.identity.models.user_model import AdminRole
+19 | / from app.domains.observability.schemas.audit_schema import (
+20 | |     AuditLogListResponse,
+21 | |     AuditLogRead,
+22 | | )
+   | |_^
+23 |   from app.domains.observability.services.audit_service import audit_service
+   |
+
+E402 Module level import not at top of file
+  --> app/api/v1/endpoints/audit.py:23:1
+   |
+21 |     AuditLogRead,
+22 | )
+23 | from app.domains.observability.services.audit_service import audit_service
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+24 |
+25 | router = APIRouter()
+   |
+
+RUF003 Comment contains ambiguous `–` (EN DASH). Did you mean `-` (HYPHEN-MINUS)?
+   --> app/api/v1/endpoints/dashboard.py:774:30
+    |
+772 |     if default:
+773 |         return _config_to_layout(default)
+774 |     # No dashboard saved yet – return empty scaffold
+    |                              ^
+775 |     now = datetime.now(UTC).isoformat()
+776 |     return {
+    |
+
+B904 Within an `except` clause, raise exceptions with `raise ... from err` or `raise ... from None` to distinguish them from errors in exception handling
+   --> app/api/v1/endpoints/dashboard.py:800:9
+    |
+798 |           did = int(dashboard_id)
+799 |       except ValueError:
+800 | /         raise HTTPException(
+801 | |             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+802 | |             detail="Invalid dashboard ID — must be a numeric integer",
+803 | |         )
+    | |_________^
+804 |
+805 |       dashboard = await dashboard_service.get_dashboard(
+    |
+
+B904 Within an `except` clause, raise exceptions with `raise ... from err` or `raise ... from None` to distinguish them from errors in exception handling
+  --> app/api/v1/endpoints/flow.py:68:9
+   |
+66 |       except Exception:
+67 |           logger.exception("flow.control.start.error", collector=collector)
+68 | /         raise HTTPException(
+69 | |             status_code=503, detail="Flow collector service unavailable",
+70 | |         )
+   | |_________^
+   |
+
+B904 Within an `except` clause, raise exceptions with `raise ... from err` or `raise ... from None` to distinguish them from errors in exception handling
+  --> app/api/v1/endpoints/flow.py:90:9
+   |
+88 |       except Exception:
+89 |           logger.exception("flow.control.stop.error", collector=collector)
+90 | /         raise HTTPException(
+91 | |             status_code=503, detail="Flow collector service unavailable",
+92 | |         )
+   | |_________^
+   |
+
+E402 Module level import not at top of file
+  --> app/api/v1/endpoints/monitoring.py:12:1
+   |
+10 | """
+11 |
+12 | from typing import Any
+   | ^^^^^^^^^^^^^^^^^^^^^^
+13 |
+14 | from fastapi import APIRouter, HTTPException, status
+   |
+
+E402 Module level import not at top of file
+  --> app/api/v1/endpoints/monitoring.py:14:1
+   |
+12 | from typing import Any
+13 |
+14 | from fastapi import APIRouter, HTTPException, status
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+15 | from pydantic import BaseModel, Field
+16 | from structlog import get_logger
+   |
+
+E402 Module level import not at top of file
+  --> app/api/v1/endpoints/monitoring.py:15:1
+   |
+14 | from fastapi import APIRouter, HTTPException, status
+15 | from pydantic import BaseModel, Field
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+16 | from structlog import get_logger
+   |
+
+E402 Module level import not at top of file
+  --> app/api/v1/endpoints/monitoring.py:16:1
+   |
+14 | from fastapi import APIRouter, HTTPException, status
+15 | from pydantic import BaseModel, Field
+16 | from structlog import get_logger
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+17 |
+18 | from app.core.rate_limit import get_rate_limit_dependencies
+   |
+
+E402 Module level import not at top of file
+  --> app/api/v1/endpoints/monitoring.py:18:1
+   |
+16 | from structlog import get_logger
+17 |
+18 | from app.core.rate_limit import get_rate_limit_dependencies
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+19 | from app.core.upstream import require_service
+20 | from app.domains.observability.models.monitoring_model import (
+   |
+
+E402 Module level import not at top of file
+  --> app/api/v1/endpoints/monitoring.py:19:1
+   |
+18 | from app.core.rate_limit import get_rate_limit_dependencies
+19 | from app.core.upstream import require_service
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+20 | from app.domains.observability.models.monitoring_model import (
+21 |     AlertSeverity,
+   |
+
+E402 Module level import not at top of file
+  --> app/api/v1/endpoints/monitoring.py:20:1
+   |
+18 |   from app.core.rate_limit import get_rate_limit_dependencies
+19 |   from app.core.upstream import require_service
+20 | / from app.domains.observability.models.monitoring_model import (
+21 | |     AlertSeverity,
+22 | |     AlertStatus,
+23 | | )
+   | |_^
+24 |   from app.domains.observability.services.monitoring_service import monitoring_service
+25 |   from app.domains.observability.services.zabbix_service import (
+   |
+
+E402 Module level import not at top of file
+  --> app/api/v1/endpoints/monitoring.py:24:1
+   |
+22 |     AlertStatus,
+23 | )
+24 | from app.domains.observability.services.monitoring_service import monitoring_service
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+25 | from app.domains.observability.services.zabbix_service import (
+26 |     ZabbixAPIError,
+   |
+
+E402 Module level import not at top of file
+  --> app/api/v1/endpoints/monitoring.py:25:1
+   |
+23 |   )
+24 |   from app.domains.observability.services.monitoring_service import monitoring_service
+25 | / from app.domains.observability.services.zabbix_service import (
+26 | |     ZabbixAPIError,
+27 | |     zabbix_service,
+28 | | )
+   | |_^
+29 |
+30 |   logger = get_logger("api.monitoring")
+   |
+
+E402 Module level import not at top of file
+  --> app/api/v1/endpoints/notifications.py:9:1
+   |
+ 7 | """
+ 8 |
+ 9 | from typing import Annotated, Any
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+10 |
+11 | from fastapi import APIRouter, HTTPException, Query, status
+   |
+
+E402 Module level import not at top of file
+  --> app/api/v1/endpoints/notifications.py:11:1
+   |
+ 9 | from typing import Annotated, Any
+10 |
+11 | from fastapi import APIRouter, HTTPException, Query, status
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+12 | from pydantic import BaseModel
+   |
+
+E402 Module level import not at top of file
+  --> app/api/v1/endpoints/notifications.py:12:1
+   |
+11 | from fastapi import APIRouter, HTTPException, Query, status
+12 | from pydantic import BaseModel
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+13 |
+14 | from app.domains.observability.services.notification_service import notification_service
+   |
+
+E402 Module level import not at top of file
+  --> app/api/v1/endpoints/notifications.py:14:1
+   |
+12 | from pydantic import BaseModel
+13 |
+14 | from app.domains.observability.services.notification_service import notification_service
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+15 |
+16 | router = APIRouter()
+   |
+
+E402 Module level import not at top of file
+  --> app/api/v1/endpoints/organization_api.py:10:1
+   |
+ 9 |   logger = structlog.get_logger("app.api.organization")
+10 | / from app.domains.academic.schemas.organization_schema import (
+11 | |     DepartmentCreate,
+12 | |     DepartmentRead,
+13 | |     FacultyCreate,
+14 | |     FacultyRead,
+15 | | )
+   | |_^
+16 |   from app.domains.academic.services.organization_service import (
+17 |       department_service,
+   |
+
+E402 Module level import not at top of file
+  --> app/api/v1/endpoints/organization_api.py:16:1
+   |
+14 |       FacultyRead,
+15 |   )
+16 | / from app.domains.academic.services.organization_service import (
+17 | |     department_service,
+18 | |     faculty_service,
+19 | | )
+   | |_^
+20 |   from app.domains.identity.models.auth_types_model import Permission
+   |
+
+E402 Module level import not at top of file
+  --> app/api/v1/endpoints/organization_api.py:20:1
+   |
+18 |     faculty_service,
+19 | )
+20 | from app.domains.identity.models.auth_types_model import Permission
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+21 |
+22 | router = APIRouter()
+   |
+
+RUF002 Docstring contains ambiguous `–` (EN DASH). Did you mean `-` (HYPHEN-MINUS)?
+  --> app/core/pagination.py:48:19
+   |
+47 |     Query params exposed to callers:
+48 |       - ``page``  – 1-based page number  (default 1)
+   |                   ^
+49 |       - ``size``  – items per page        (default 50, max 500)
+   |
+
+RUF002 Docstring contains ambiguous `–` (EN DASH). Did you mean `-` (HYPHEN-MINUS)?
+  --> app/core/pagination.py:49:19
+   |
+47 |     Query params exposed to callers:
+48 |       - ``page``  – 1-based page number  (default 1)
+49 |       - ``size``  – items per page        (default 50, max 500)
+   |                   ^
+50 |
+51 |     Internal helpers:
+   |
+
+RUF002 Docstring contains ambiguous `–` (EN DASH). Did you mean `-` (HYPHEN-MINUS)?
+  --> app/core/pagination.py:52:19
+   |
+51 |     Internal helpers:
+52 |       - ``skip``  – computed offset  (page-1) * size
+   |                   ^
+53 |       - ``limit`` – alias for size (matches SQLAlchemy convention)
+54 |     """
+   |
+
+RUF002 Docstring contains ambiguous `–` (EN DASH). Did you mean `-` (HYPHEN-MINUS)?
+  --> app/core/pagination.py:53:19
+   |
+51 |     Internal helpers:
+52 |       - ``skip``  – computed offset  (page-1) * size
+53 |       - ``limit`` – alias for size (matches SQLAlchemy convention)
+   |                   ^
+54 |     """
+   |
+
+I001 [*] Import block is un-sorted or un-formatted
+ --> app/core/responses.py:1:1
+  |
+1 | / import orjson
+2 | | from typing import Any, TypeVar
+3 | |
+4 | | from fastapi import status
+5 | | from fastapi.responses import JSONResponse
+6 | | from pydantic import BaseModel
+  | |______________________________^
+7 |
+8 |   T = TypeVar("T")
+  |
+help: Organize imports
+
+E402 Module level import not at top of file
+   --> app/core/taskiq_broker.py:287:1
+    |
+285 | # [AUDIT] All task modules imported here for worker process discovery.
+286 | # TaskIQ workers must import this module to find decorated tasks.
+287 | import app.tasks.anomaly_digest  # Daily security digest (07:00 UTC)
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+288 | import app.tasks.automation_tasks  # Backup, compliance
+289 | import app.tasks.dns_aggregation  # DNS hourly rollup
+    |
+
+E402 Module level import not at top of file
+   --> app/core/taskiq_broker.py:288:1
+    |
+286 | # TaskIQ workers must import this module to find decorated tasks.
+287 | import app.tasks.anomaly_digest  # Daily security digest (07:00 UTC)
+288 | import app.tasks.automation_tasks  # Backup, compliance
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+289 | import app.tasks.dns_aggregation  # DNS hourly rollup
+290 | import app.tasks.generation  # Voucher generation
+    |
+
+E402 Module level import not at top of file
+   --> app/core/taskiq_broker.py:289:1
+    |
+287 | import app.tasks.anomaly_digest  # Daily security digest (07:00 UTC)
+288 | import app.tasks.automation_tasks  # Backup, compliance
+289 | import app.tasks.dns_aggregation  # DNS hourly rollup
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+290 | import app.tasks.generation  # Voucher generation
+291 | import app.tasks.maintenance_tasks  # DB cleanup, session pruning
+    |
+
+E402 Module level import not at top of file
+   --> app/core/taskiq_broker.py:290:1
+    |
+288 | import app.tasks.automation_tasks  # Backup, compliance
+289 | import app.tasks.dns_aggregation  # DNS hourly rollup
+290 | import app.tasks.generation  # Voucher generation
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+291 | import app.tasks.maintenance_tasks  # DB cleanup, session pruning
+292 | import app.tasks.metrics_aggregation  # Metrics rollup
+    |
+
+E402 Module level import not at top of file
+   --> app/core/taskiq_broker.py:291:1
+    |
+289 | import app.tasks.dns_aggregation  # DNS hourly rollup
+290 | import app.tasks.generation  # Voucher generation
+291 | import app.tasks.maintenance_tasks  # DB cleanup, session pruning
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+292 | import app.tasks.metrics_aggregation  # Metrics rollup
+293 | import app.tasks.ml_training  # ML nightly training (LSTM/IF)
+    |
+
+E402 Module level import not at top of file
+   --> app/core/taskiq_broker.py:292:1
+    |
+290 | import app.tasks.generation  # Voucher generation
+291 | import app.tasks.maintenance_tasks  # DB cleanup, session pruning
+292 | import app.tasks.metrics_aggregation  # Metrics rollup
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+293 | import app.tasks.ml_training  # ML nightly training (LSTM/IF)
+294 | import app.tasks.notifications  # Email, push, webhook
+    |
+
+E402 Module level import not at top of file
+   --> app/core/taskiq_broker.py:293:1
+    |
+291 | import app.tasks.maintenance_tasks  # DB cleanup, session pruning
+292 | import app.tasks.metrics_aggregation  # Metrics rollup
+293 | import app.tasks.ml_training  # ML nightly training (LSTM/IF)
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+294 | import app.tasks.notifications  # Email, push, webhook
+295 | import app.tasks.privacy_cleanup_task  # PII retention cleanup
+    |
+
+E402 Module level import not at top of file
+   --> app/core/taskiq_broker.py:294:1
+    |
+292 | import app.tasks.metrics_aggregation  # Metrics rollup
+293 | import app.tasks.ml_training  # ML nightly training (LSTM/IF)
+294 | import app.tasks.notifications  # Email, push, webhook
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+295 | import app.tasks.privacy_cleanup_task  # PII retention cleanup
+296 | import app.tasks.radius_maintenance  # Ghost session cleanup
+    |
+
+E402 Module level import not at top of file
+   --> app/core/taskiq_broker.py:295:1
+    |
+293 | import app.tasks.ml_training  # ML nightly training (LSTM/IF)
+294 | import app.tasks.notifications  # Email, push, webhook
+295 | import app.tasks.privacy_cleanup_task  # PII retention cleanup
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+296 | import app.tasks.radius_maintenance  # Ghost session cleanup
+297 | import app.tasks.reports  # Scheduled report generation
+    |
+
+E402 Module level import not at top of file
+   --> app/core/taskiq_broker.py:296:1
+    |
+294 | import app.tasks.notifications  # Email, push, webhook
+295 | import app.tasks.privacy_cleanup_task  # PII retention cleanup
+296 | import app.tasks.radius_maintenance  # Ghost session cleanup
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+297 | import app.tasks.reports  # Scheduled report generation
+298 | import app.tasks.traffic_aggregation  # NetFlow aggregation
+    |
+
+E402 Module level import not at top of file
+   --> app/core/taskiq_broker.py:297:1
+    |
+295 | import app.tasks.privacy_cleanup_task  # PII retention cleanup
+296 | import app.tasks.radius_maintenance  # Ghost session cleanup
+297 | import app.tasks.reports  # Scheduled report generation
+    | ^^^^^^^^^^^^^^^^^^^^^^^^
+298 | import app.tasks.traffic_aggregation  # NetFlow aggregation
+299 | import app.tasks.zabbix_sync  # noqa: F401  # Zabbix status sync
+    |
+
+E402 Module level import not at top of file
+   --> app/core/taskiq_broker.py:298:1
+    |
+296 | import app.tasks.radius_maintenance  # Ghost session cleanup
+297 | import app.tasks.reports  # Scheduled report generation
+298 | import app.tasks.traffic_aggregation  # NetFlow aggregation
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+299 | import app.tasks.zabbix_sync  # noqa: F401  # Zabbix status sync
+    |
+
+E402 Module level import not at top of file
+   --> app/core/taskiq_broker.py:299:1
+    |
+297 | import app.tasks.reports  # Scheduled report generation
+298 | import app.tasks.traffic_aggregation  # NetFlow aggregation
+299 | import app.tasks.zabbix_sync  # noqa: F401  # Zabbix status sync
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+
+S108 Probable insecure usage of temporary file or directory: "/tmp/cniap_models"
+  --> app/domains/ai/ml/persistence.py:77:68
+   |
+75 |                 (self.model_dir / subdir).mkdir(parents=True, exist_ok=True)
+76 |         except PermissionError:
+77 |             fallback_dir = Path(os.getenv("ML_MODEL_DIR_FALLBACK", "/tmp/cniap_models"))
+   |                                                                    ^^^^^^^^^^^^^^^^^^^
+78 |             self.model_dir = fallback_dir
+79 |             for subdir in ["anomaly", "forecast", "metadata"]:
+   |
+
+PTH123 `open()` should be replaced by `Path.open()`
+   --> app/domains/ai/ml/persistence.py:357:14
+    |
+355 |         filepath = self.model_dir / subdirectory / filename
+356 |
+357 |         with open(filepath, "w") as f:
+    |              ^^^^
+358 |             json.dump(scaler_dict, f, indent=2)
+    |
+help: Replace with `Path.open()`
+
+PTH123 `open()` should be replaced by `Path.open()`
+   --> app/domains/ai/ml/persistence.py:376:14
+    |
+374 |             return None
+375 |
+376 |         with open(filepath) as f:
+    |              ^^^^
+377 |             return json.load(f)
+    |
+help: Replace with `Path.open()`
+
+E402 Module level import not at top of file
+  --> app/domains/ai/reasoning_engine.py:8:1
+   |
+ 6 | """
+ 7 |
+ 8 | from typing import Any
+   | ^^^^^^^^^^^^^^^^^^^^^^
+ 9 |
+10 | from pydantic import BaseModel
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/ai/reasoning_engine.py:10:1
+   |
+ 8 | from typing import Any
+ 9 |
+10 | from pydantic import BaseModel
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+11 |
+12 | from app.domains.ai.services.anomaly_service import (
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/ai/reasoning_engine.py:12:1
+   |
+10 |   from pydantic import BaseModel
+11 |
+12 | / from app.domains.ai.services.anomaly_service import (
+13 | |     ai_anomaly_service as anomaly_service,
+14 | | )
+   | |_^
+15 |
+16 |   # Risk Thresholds
+   |
+
+F823 Local variable `ai_anomaly_service` referenced before assignment
+   --> app/domains/ai/router.py:191:26
+    |
+190 |         # 1. Analyze security anomalies
+191 |         security = await ai_anomaly_service.analyze_security_posture(session=session)
+    |                          ^^^^^^^^^^^^^^^^^^
+192 |         if security.risk_score > 50:
+193 |             insights.extend(
+    |
+
+B904 Within an `except` clause, raise exceptions with `raise ... from err` or `raise ... from None` to distinguish them from errors in exception handling
+   --> app/domains/ai/router.py:417:9
+    |
+415 |       except Exception as e:
+416 |           logger.exception("ai.recommendations.update.failed", error=str(e))
+417 | /         raise HTTPException(
+418 | |             status_code=500, detail="Failed to update recommendation status",
+419 | |         )
+    | |_________^
+    |
+
+B904 Within an `except` clause, raise exceptions with `raise ... from err` or `raise ... from None` to distinguish them from errors in exception handling
+   --> app/domains/ai/router.py:507:9
+    |
+505 |           }
+506 |       except ImportError:
+507 | /         raise HTTPException(
+508 | |             status_code=503, detail="Performance monitoring module not available",
+509 | |         )
+    | |_________^
+510 |       except Exception as e:
+511 |           logger.exception("ai.performance.stats.failed", error=str(e))
+    |
+
+B904 Within an `except` clause, raise exceptions with `raise ... from err` or `raise ... from None` to distinguish them from errors in exception handling
+   --> app/domains/ai/router.py:512:9
+    |
+510 |       except Exception as e:
+511 |           logger.exception("ai.performance.stats.failed", error=str(e))
+512 | /         raise HTTPException(
+513 | |             status_code=500, detail="Failed to retrieve performance stats",
+514 | |         )
+    | |_________^
+    |
+
+RUF002 Docstring contains ambiguous `–` (EN DASH). Did you mean `-` (HYPHEN-MINUS)?
+   --> app/domains/ai/router.py:552:51
+    |
+550 |     - Recommended actions
+551 |
+552 |     Use `hours` to control the look-back window (1–168 hours).
+    |                                                   ^
+553 |     """
+554 |     try:
+    |
+
+B904 Within an `except` clause, raise exceptions with `raise ... from err` or `raise ... from None` to distinguish them from errors in exception handling
+   --> app/domains/ai/router.py:651:9
+    |
+649 |           raise
+650 |       except ValueError:
+651 | /         raise HTTPException(
+652 | |             status_code=422, detail="Invalid anomaly ID format — must be a valid UUID",
+653 | |         )
+    | |_________^
+654 |       except Exception as e:
+655 |           logger.exception("ai.anomaly_resolve.failed", error=str(e))
+    |
+
+B904 Within an `except` clause, raise exceptions with `raise ... from err` or `raise ... from None` to distinguish them from errors in exception handling
+   --> app/domains/ai/router.py:656:9
+    |
+654 |     except Exception as e:
+655 |         logger.exception("ai.anomaly_resolve.failed", error=str(e))
+656 |         raise HTTPException(status_code=500, detail="Failed to resolve anomaly")
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+
+B904 Within an `except` clause, raise exceptions with `raise ... from err` or `raise ... from None` to distinguish them from errors in exception handling
+   --> app/domains/ai/router.py:749:9
+    |
+747 |     except Exception as e:
+748 |         logger.exception("ai.model_train.failed", error=str(e))
+749 |         raise HTTPException(status_code=500, detail="Failed to initiate model training")
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+
+S112 `try`-`except`-`continue` detected, consider logging the exception
+   --> app/domains/ai/router.py:803:13
+    |
+801 |                       ),
+802 |                   )
+803 | /             except Exception:
+804 | |                 continue  # Skip malformed signals
+    | |________________________^
+805 |
+806 |           hypotheses = engine.analyze(parsed_signals)
+    |
+
+E402 Module level import not at top of file
+  --> app/domains/ai/services/action_executor.py:8:1
+   |
+ 6 | """
+ 7 |
+ 8 | from typing import TYPE_CHECKING
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ 9 |
+10 | from structlog import get_logger
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/ai/services/action_executor.py:10:1
+   |
+ 8 | from typing import TYPE_CHECKING
+ 9 |
+10 | from structlog import get_logger
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+11 |
+12 | from app.core.config import settings
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/ai/services/action_executor.py:12:1
+   |
+10 | from structlog import get_logger
+11 |
+12 | from app.core.config import settings
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+13 | from app.domains.analytics.services.forensic_engine import ActionType, ResponseAction
+14 | from app.domains.observability.models.notification import NotificationType
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/ai/services/action_executor.py:13:1
+   |
+12 | from app.core.config import settings
+13 | from app.domains.analytics.services.forensic_engine import ActionType, ResponseAction
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+14 | from app.domains.observability.models.notification import NotificationType
+15 | from app.domains.observability.services.notification_service import (
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/ai/services/action_executor.py:14:1
+   |
+12 | from app.core.config import settings
+13 | from app.domains.analytics.services.forensic_engine import ActionType, ResponseAction
+14 | from app.domains.observability.models.notification import NotificationType
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+15 | from app.domains.observability.services.notification_service import (
+16 |     notification_service,
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/ai/services/action_executor.py:15:1
+   |
+13 |   from app.domains.analytics.services.forensic_engine import ActionType, ResponseAction
+14 |   from app.domains.observability.models.notification import NotificationType
+15 | / from app.domains.observability.services.notification_service import (
+16 | |     notification_service,
+17 | | )
+   | |_^
+18 |
+19 |   if TYPE_CHECKING:
+   |
+
+S112 `try`-`except`-`continue` detected, consider logging the exception
+   --> app/domains/ai/services/recommendation_engine.py:170:17
+    |
+168 |                   try:
+169 |                       result[rec_id] = self._from_dict(rec_data)
+170 | /                 except Exception:
+171 | |                     continue  # Skip corrupted entries
+    | |____________________________^
+172 |               return result
+173 |           except Exception as e:
+    |
+
+B904 Within an `except` clause, raise exceptions with `raise ... from err` or `raise ... from None` to distinguish them from errors in exception handling
+  --> app/domains/analytics/api/aggregation_api.py:76:13
+   |
+74 |               )
+75 |           except ValueError:
+76 | /             raise HTTPException(
+77 | |                 status_code=422,
+78 | |                 detail="Invalid date format. Use YYYY-MM-DD (e.g. 2026-03-04)",
+79 | |             )
+   | |_____________^
+80 |       else:
+81 |           parsed_date = datetime.now(tz=datetime.timezone.utc)
+   |
+
+B904 Within an `except` clause, raise exceptions with `raise ... from err` or `raise ... from None` to distinguish them from errors in exception handling
+   --> app/domains/analytics/api/aggregation_api.py:119:9
+    |
+117 |           end_dt = datetime.fromisoformat(end_time)
+118 |       except ValueError:
+119 | /         raise HTTPException(
+120 | |             status_code=422,
+121 | |             detail="Invalid timestamp format. Use ISO 8601 (e.g. 2026-03-04T00:00:00)",
+122 | |         )
+    | |_________^
+123 |
+124 |       return await aggregation_service._get_top_talkers(
+    |
+
+B904 Within an `except` clause, raise exceptions with `raise ... from err` or `raise ... from None` to distinguish them from errors in exception handling
+   --> app/domains/analytics/api/aggregation_api.py:157:9
+    |
+155 |           end_dt = datetime.fromisoformat(end_time)
+156 |       except ValueError:
+157 | /         raise HTTPException(
+158 | |             status_code=422,
+159 | |             detail="Invalid timestamp format. Use ISO 8601 (e.g. 2026-03-04T00:00:00)",
+160 | |         )
+    | |_________^
+161 |
+162 |       # Query bandwidth by user
+    |
+
+E402 Module level import not at top of file
+  --> app/domains/analytics/services/export_service.py:13:1
+   |
+13 | import csv
+   | ^^^^^^^^^^
+14 | import io
+15 | from typing import TYPE_CHECKING, Any, Literal
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/analytics/services/export_service.py:14:1
+   |
+13 | import csv
+14 | import io
+   | ^^^^^^^^^
+15 | from typing import TYPE_CHECKING, Any, Literal
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/analytics/services/export_service.py:15:1
+   |
+13 | import csv
+14 | import io
+15 | from typing import TYPE_CHECKING, Any, Literal
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+16 |
+17 | from sqlalchemy import select
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/analytics/services/export_service.py:17:1
+   |
+15 | from typing import TYPE_CHECKING, Any, Literal
+16 |
+17 | from sqlalchemy import select
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+18 | from structlog import get_logger
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/analytics/services/export_service.py:18:1
+   |
+17 | from sqlalchemy import select
+18 | from structlog import get_logger
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+19 |
+20 | from app.domains.billing.models.billing import Voucher, VoucherStatus
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/analytics/services/export_service.py:20:1
+   |
+18 | from structlog import get_logger
+19 |
+20 | from app.domains.billing.models.billing import Voucher, VoucherStatus
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+21 | from app.domains.radius.models import Nas, RadAcct, RadCheck
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/analytics/services/export_service.py:21:1
+   |
+20 | from app.domains.billing.models.billing import Voucher, VoucherStatus
+21 | from app.domains.radius.models import Nas, RadAcct, RadCheck
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+22 |
+23 | if TYPE_CHECKING:
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/automation/models/config_snapshot.py:9:1
+   |
+ 7 | """
+ 8 |
+ 9 | from datetime import datetime
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+10 | from enum import StrEnum
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/automation/models/config_snapshot.py:10:1
+   |
+ 9 | from datetime import datetime
+10 | from enum import StrEnum
+   | ^^^^^^^^^^^^^^^^^^^^^^^^
+11 |
+12 | from sqlalchemy import DateTime, ForeignKey, Integer, String, Text
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/automation/models/config_snapshot.py:12:1
+   |
+10 | from enum import StrEnum
+11 |
+12 | from sqlalchemy import DateTime, ForeignKey, Integer, String, Text
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+13 | from sqlalchemy import Enum as SQLEnum
+14 | from sqlalchemy.dialects.postgresql import UUID as PGUUID
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/automation/models/config_snapshot.py:13:1
+   |
+12 | from sqlalchemy import DateTime, ForeignKey, Integer, String, Text
+13 | from sqlalchemy import Enum as SQLEnum
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+14 | from sqlalchemy.dialects.postgresql import UUID as PGUUID
+15 | from sqlalchemy.orm import Mapped, mapped_column, relationship
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/automation/models/config_snapshot.py:14:1
+   |
+12 | from sqlalchemy import DateTime, ForeignKey, Integer, String, Text
+13 | from sqlalchemy import Enum as SQLEnum
+14 | from sqlalchemy.dialects.postgresql import UUID as PGUUID
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+15 | from sqlalchemy.orm import Mapped, mapped_column, relationship
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/automation/models/config_snapshot.py:15:1
+   |
+13 | from sqlalchemy import Enum as SQLEnum
+14 | from sqlalchemy.dialects.postgresql import UUID as PGUUID
+15 | from sqlalchemy.orm import Mapped, mapped_column, relationship
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+16 |
+17 | from app.core.models.base import Base
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/automation/models/config_snapshot.py:17:1
+   |
+15 | from sqlalchemy.orm import Mapped, mapped_column, relationship
+16 |
+17 | from app.core.models.base import Base
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/automation/routers/rollback_router.py:9:1
+   |
+ 7 | """
+ 8 |
+ 9 | from typing import Annotated
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+10 |
+11 | from fastapi import APIRouter, Depends, HTTPException, status
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/automation/routers/rollback_router.py:11:1
+   |
+ 9 | from typing import Annotated
+10 |
+11 | from fastapi import APIRouter, Depends, HTTPException, status
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+12 | from pydantic import BaseModel
+13 | from sqlalchemy.ext.asyncio import AsyncSession
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/automation/routers/rollback_router.py:12:1
+   |
+11 | from fastapi import APIRouter, Depends, HTTPException, status
+12 | from pydantic import BaseModel
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+13 | from sqlalchemy.ext.asyncio import AsyncSession
+14 | from structlog import get_logger
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/automation/routers/rollback_router.py:13:1
+   |
+11 | from fastapi import APIRouter, Depends, HTTPException, status
+12 | from pydantic import BaseModel
+13 | from sqlalchemy.ext.asyncio import AsyncSession
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+14 | from structlog import get_logger
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/automation/routers/rollback_router.py:14:1
+   |
+12 | from pydantic import BaseModel
+13 | from sqlalchemy.ext.asyncio import AsyncSession
+14 | from structlog import get_logger
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+15 |
+16 | from app.api.deps import get_current_user
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/automation/routers/rollback_router.py:16:1
+   |
+14 | from structlog import get_logger
+15 |
+16 | from app.api.deps import get_current_user
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+17 | from app.core.db import get_db
+18 | from app.domains.automation.services.rollback_service import (
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/automation/routers/rollback_router.py:17:1
+   |
+16 | from app.api.deps import get_current_user
+17 | from app.core.db import get_db
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+18 | from app.domains.automation.services.rollback_service import (
+19 |     CreateSnapshotRequest,
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/automation/routers/rollback_router.py:18:1
+   |
+16 |   from app.api.deps import get_current_user
+17 |   from app.core.db import get_db
+18 | / from app.domains.automation.services.rollback_service import (
+19 | |     CreateSnapshotRequest,
+20 | |     RollbackRequest,
+21 | |     rollback_service,
+22 | | )
+   | |_^
+23 |   from app.domains.identity.models.user_model import AdminUser as User
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/automation/routers/rollback_router.py:23:1
+   |
+21 |     rollback_service,
+22 | )
+23 | from app.domains.identity.models.user_model import AdminUser as User
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+24 |
+25 | logger = get_logger("router.rollback")
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/automation/schemas/awx.py:10:1
+   |
+10 | from typing import Any
+   | ^^^^^^^^^^^^^^^^^^^^^^
+11 |
+12 | from pydantic import BaseModel, ConfigDict, Field
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/automation/schemas/awx.py:12:1
+   |
+10 | from typing import Any
+11 |
+12 | from pydantic import BaseModel, ConfigDict, Field
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+13 |
+14 | from app.domains.automation.services.awx_service import AWXJobStatus
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/automation/schemas/awx.py:14:1
+   |
+12 | from pydantic import BaseModel, ConfigDict, Field
+13 |
+14 | from app.domains.automation.services.awx_service import AWXJobStatus
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+15 |
+16 | # ==============================================================================
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/automation/services/backup_service.py:21:1
+   |
+21 | from typing import Any
+   | ^^^^^^^^^^^^^^^^^^^^^^
+22 |
+23 | from pydantic import BaseModel
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/automation/services/backup_service.py:23:1
+   |
+21 | from typing import Any
+22 |
+23 | from pydantic import BaseModel
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+24 | from sqlalchemy.ext.asyncio import AsyncSession
+25 | from structlog import get_logger
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/automation/services/backup_service.py:24:1
+   |
+23 | from pydantic import BaseModel
+24 | from sqlalchemy.ext.asyncio import AsyncSession
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+25 | from structlog import get_logger
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/automation/services/backup_service.py:25:1
+   |
+23 | from pydantic import BaseModel
+24 | from sqlalchemy.ext.asyncio import AsyncSession
+25 | from structlog import get_logger
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+26 |
+27 | from app.domains.automation.services.rollback_service import (
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/automation/services/backup_service.py:27:1
+   |
+25 |   from structlog import get_logger
+26 |
+27 | / from app.domains.automation.services.rollback_service import (
+28 | |     CreateSnapshotRequest,
+29 | |     rollback_service,
+30 | | )
+   | |_^
+31 |
+32 |   logger = get_logger("service.backup")
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/billing/routers/payment.py:16:1
+   |
+14 | """
+15 |
+16 | from decimal import Decimal
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+17 | from typing import Annotated, Any
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/billing/routers/payment.py:17:1
+   |
+16 | from decimal import Decimal
+17 | from typing import Annotated, Any
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+18 |
+19 | import structlog
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/billing/routers/payment.py:19:1
+   |
+17 | from typing import Annotated, Any
+18 |
+19 | import structlog
+   | ^^^^^^^^^^^^^^^^
+20 | from fastapi import APIRouter, HTTPException, Query, status
+21 | from pydantic import BaseModel
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/billing/routers/payment.py:20:1
+   |
+19 | import structlog
+20 | from fastapi import APIRouter, HTTPException, Query, status
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+21 | from pydantic import BaseModel
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/billing/routers/payment.py:21:1
+   |
+19 | import structlog
+20 | from fastapi import APIRouter, HTTPException, Query, status
+21 | from pydantic import BaseModel
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+22 |
+23 | from app.domains.billing.models.payment import PaymentProvider, PaymentStatus
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/billing/routers/payment.py:23:1
+   |
+21 | from pydantic import BaseModel
+22 |
+23 | from app.domains.billing.models.payment import PaymentProvider, PaymentStatus
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+24 | from app.domains.billing.services.payment_service import payment_service
+25 | from app.domains.identity.models.user_model import AdminRole
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/billing/routers/payment.py:24:1
+   |
+23 | from app.domains.billing.models.payment import PaymentProvider, PaymentStatus
+24 | from app.domains.billing.services.payment_service import payment_service
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+25 | from app.domains.identity.models.user_model import AdminRole
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/billing/routers/payment.py:25:1
+   |
+23 | from app.domains.billing.models.payment import PaymentProvider, PaymentStatus
+24 | from app.domains.billing.services.payment_service import payment_service
+25 | from app.domains.identity.models.user_model import AdminRole
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+26 |
+27 | logger = structlog.get_logger("app.billing.payment")
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/billing/services/gateway/base.py:11:1
+   |
+11 | import hashlib
+   | ^^^^^^^^^^^^^^
+12 | import hmac
+13 | from abc import ABC, abstractmethod
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/billing/services/gateway/base.py:12:1
+   |
+11 | import hashlib
+12 | import hmac
+   | ^^^^^^^^^^^
+13 | from abc import ABC, abstractmethod
+14 | from dataclasses import dataclass, field
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/billing/services/gateway/base.py:13:1
+   |
+11 | import hashlib
+12 | import hmac
+13 | from abc import ABC, abstractmethod
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+14 | from dataclasses import dataclass, field
+15 | from enum import StrEnum
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/billing/services/gateway/base.py:14:1
+   |
+12 | import hmac
+13 | from abc import ABC, abstractmethod
+14 | from dataclasses import dataclass, field
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+15 | from enum import StrEnum
+16 | from typing import Any
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/billing/services/gateway/base.py:15:1
+   |
+13 | from abc import ABC, abstractmethod
+14 | from dataclasses import dataclass, field
+15 | from enum import StrEnum
+   | ^^^^^^^^^^^^^^^^^^^^^^^^
+16 | from typing import Any
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/billing/services/gateway/base.py:16:1
+   |
+14 | from dataclasses import dataclass, field
+15 | from enum import StrEnum
+16 | from typing import Any
+   | ^^^^^^^^^^^^^^^^^^^^^^
+17 |
+18 | from structlog import get_logger
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/billing/services/gateway/base.py:18:1
+   |
+16 | from typing import Any
+17 |
+18 | from structlog import get_logger
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+19 |
+20 | logger = get_logger("gateway.base")
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/hotspot/router.py:12:1
+   |
+10 | """
+11 |
+12 | from typing import Annotated, Any
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+13 |
+14 | from fastapi import (
+   |
+
+I001 [*] Import block is un-sorted or un-formatted
+  --> app/domains/hotspot/router.py:12:1
+   |
+10 |   """
+11 |
+12 | / from typing import Annotated, Any
+13 | |
+14 | | from fastapi import (
+15 | |     APIRouter,
+16 | |     Depends,
+17 | |     File,
+18 | |     HTTPException,
+19 | |     Query,
+20 | |     Response,
+21 | |     UploadFile,
+22 | |     status,
+23 | | )
+24 | | from pydantic import BaseModel, EmailStr
+25 | | from sqlmodel import distinct, func, select
+26 | | from datetime import datetime, timedelta, UTC
+27 | |
+28 | | from app.core.middleware.feature_guard import FeatureGuard
+29 | | from app.core.responses import StandardJSONResponse
+30 | | from app.domains.hotspot.models.hotspot_models import (
+31 | |     AccessDevice,
+32 | |     DeviceStatus,
+33 | |     HotspotVoucher,
+34 | |     OAuthProvider,
+35 | |     VoucherStatus,
+36 | |     VoucherTemplate,
+37 | |     WifiEvent,
+38 | | )
+39 | | from app.domains.hotspot.schemas.hotspot import (
+40 | |     VoucherGenerateRequest,
+41 | |     VoucherTemplateCreate,
+42 | |     VoucherUpdate,
+43 | |     WifiEventCreate,
+44 | | )
+45 | | from app.domains.hotspot.services.event_service import event_service
+46 | | from app.domains.hotspot.services.hotspot_service import hotspot_service
+47 | | from app.domains.hotspot.services.routeros_service import routeros_service
+48 | | from app.domains.hotspot.services.voucher_service import voucher_service
+49 | | from app.domains.identity.models.user_model import AdminRole
+50 | | from app.domains.observability.services.audit_service import audit_service
+51 | | from app.domains.radius.models import RadAcct
+   | |_____________________________________________^
+52 |
+53 |   router = APIRouter()
+   |
+help: Organize imports
+
+E402 Module level import not at top of file
+  --> app/domains/hotspot/router.py:14:1
+   |
+12 |   from typing import Annotated, Any
+13 |
+14 | / from fastapi import (
+15 | |     APIRouter,
+16 | |     Depends,
+17 | |     File,
+18 | |     HTTPException,
+19 | |     Query,
+20 | |     Response,
+21 | |     UploadFile,
+22 | |     status,
+23 | | )
+   | |_^
+24 |   from pydantic import BaseModel, EmailStr
+25 |   from sqlmodel import distinct, func, select
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/hotspot/router.py:24:1
+   |
+22 |     status,
+23 | )
+24 | from pydantic import BaseModel, EmailStr
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+25 | from sqlmodel import distinct, func, select
+26 | from datetime import datetime, timedelta, UTC
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/hotspot/router.py:25:1
+   |
+23 | )
+24 | from pydantic import BaseModel, EmailStr
+25 | from sqlmodel import distinct, func, select
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+26 | from datetime import datetime, timedelta, UTC
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/hotspot/router.py:26:1
+   |
+24 | from pydantic import BaseModel, EmailStr
+25 | from sqlmodel import distinct, func, select
+26 | from datetime import datetime, timedelta, UTC
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+27 |
+28 | from app.core.middleware.feature_guard import FeatureGuard
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/hotspot/router.py:28:1
+   |
+26 | from datetime import datetime, timedelta, UTC
+27 |
+28 | from app.core.middleware.feature_guard import FeatureGuard
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+29 | from app.core.responses import StandardJSONResponse
+30 | from app.domains.hotspot.models.hotspot_models import (
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/hotspot/router.py:29:1
+   |
+28 | from app.core.middleware.feature_guard import FeatureGuard
+29 | from app.core.responses import StandardJSONResponse
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+30 | from app.domains.hotspot.models.hotspot_models import (
+31 |     AccessDevice,
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/hotspot/router.py:30:1
+   |
+28 |   from app.core.middleware.feature_guard import FeatureGuard
+29 |   from app.core.responses import StandardJSONResponse
+30 | / from app.domains.hotspot.models.hotspot_models import (
+31 | |     AccessDevice,
+32 | |     DeviceStatus,
+33 | |     HotspotVoucher,
+34 | |     OAuthProvider,
+35 | |     VoucherStatus,
+36 | |     VoucherTemplate,
+37 | |     WifiEvent,
+38 | | )
+   | |_^
+39 |   from app.domains.hotspot.schemas.hotspot import (
+40 |       VoucherGenerateRequest,
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/hotspot/router.py:39:1
+   |
+37 |       WifiEvent,
+38 |   )
+39 | / from app.domains.hotspot.schemas.hotspot import (
+40 | |     VoucherGenerateRequest,
+41 | |     VoucherTemplateCreate,
+42 | |     VoucherUpdate,
+43 | |     WifiEventCreate,
+44 | | )
+   | |_^
+45 |   from app.domains.hotspot.services.event_service import event_service
+46 |   from app.domains.hotspot.services.hotspot_service import hotspot_service
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/hotspot/router.py:45:1
+   |
+43 |     WifiEventCreate,
+44 | )
+45 | from app.domains.hotspot.services.event_service import event_service
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+46 | from app.domains.hotspot.services.hotspot_service import hotspot_service
+47 | from app.domains.hotspot.services.routeros_service import routeros_service
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/hotspot/router.py:46:1
+   |
+44 | )
+45 | from app.domains.hotspot.services.event_service import event_service
+46 | from app.domains.hotspot.services.hotspot_service import hotspot_service
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+47 | from app.domains.hotspot.services.routeros_service import routeros_service
+48 | from app.domains.hotspot.services.voucher_service import voucher_service
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/hotspot/router.py:47:1
+   |
+45 | from app.domains.hotspot.services.event_service import event_service
+46 | from app.domains.hotspot.services.hotspot_service import hotspot_service
+47 | from app.domains.hotspot.services.routeros_service import routeros_service
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+48 | from app.domains.hotspot.services.voucher_service import voucher_service
+49 | from app.domains.identity.models.user_model import AdminRole
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/hotspot/router.py:48:1
+   |
+46 | from app.domains.hotspot.services.hotspot_service import hotspot_service
+47 | from app.domains.hotspot.services.routeros_service import routeros_service
+48 | from app.domains.hotspot.services.voucher_service import voucher_service
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+49 | from app.domains.identity.models.user_model import AdminRole
+50 | from app.domains.observability.services.audit_service import audit_service
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/hotspot/router.py:49:1
+   |
+47 | from app.domains.hotspot.services.routeros_service import routeros_service
+48 | from app.domains.hotspot.services.voucher_service import voucher_service
+49 | from app.domains.identity.models.user_model import AdminRole
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+50 | from app.domains.observability.services.audit_service import audit_service
+51 | from app.domains.radius.models import RadAcct
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/hotspot/router.py:50:1
+   |
+48 | from app.domains.hotspot.services.voucher_service import voucher_service
+49 | from app.domains.identity.models.user_model import AdminRole
+50 | from app.domains.observability.services.audit_service import audit_service
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+51 | from app.domains.radius.models import RadAcct
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/hotspot/router.py:51:1
+   |
+49 | from app.domains.identity.models.user_model import AdminRole
+50 | from app.domains.observability.services.audit_service import audit_service
+51 | from app.domains.radius.models import RadAcct
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+52 |
+53 | router = APIRouter()
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/hotspot/schemas/hotspot.py:10:1
+   |
+10 | from enum import StrEnum
+   | ^^^^^^^^^^^^^^^^^^^^^^^^
+11 | from typing import Any
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/hotspot/schemas/hotspot.py:11:1
+   |
+10 | from enum import StrEnum
+11 | from typing import Any
+   | ^^^^^^^^^^^^^^^^^^^^^^
+12 |
+13 | from pydantic import BaseModel, ConfigDict, Field, field_validator
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/hotspot/schemas/hotspot.py:13:1
+   |
+11 | from typing import Any
+12 |
+13 | from pydantic import BaseModel, ConfigDict, Field, field_validator
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+14 |
+15 | from app.domains.identity.models.auth_event import AuthEventType
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/hotspot/schemas/hotspot.py:15:1
+   |
+13 | from pydantic import BaseModel, ConfigDict, Field, field_validator
+14 |
+15 | from app.domains.identity.models.auth_event import AuthEventType
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+16 |
+17 | # ==============================================================================
+   |
+
+I001 [*] Import block is un-sorted or un-formatted
+  --> app/domains/hotspot/services/voucher_service.py:1:1
+   |
+ 1 | / import base64
+ 2 | | import io
+ 3 | | import secrets
+ 4 | | import uuid
+ 5 | | from datetime import datetime
+ 6 | | from typing import Any
+ 7 | |
+ 8 | | import qrcode
+ 9 | | from jinja2 import BaseLoader, Environment
+10 | | from sqlalchemy import func, select
+11 | | from sqlalchemy.ext.asyncio import AsyncSession
+12 | | from sqlalchemy.orm import selectinload
+13 | | from sqlmodel import delete
+14 | | from structlog import get_logger
+15 | |
+16 | | from app.domains.hotspot.models.hotspot_models import (
+17 | |     HotspotVoucher,
+18 | |     VoucherStatus,
+19 | |     VoucherTemplate,
+20 | |     utcnow,
+21 | | )
+22 | | from app.domains.radius.models import RadCheck, RadReply, RadUserGroup, RadAcct
+23 | | from app.domains.radius.services.radius_coa_service import radius_coa_service
+   | |_____________________________________________________________________________^
+24 |
+25 |   logger = get_logger("service.voucher")
+   |
+help: Organize imports
+
+COM812 [*] Trailing comma missing
+   --> app/domains/hotspot/services/voucher_service.py:145:57
+    |
+143 |         # 1. Fetch template with its linked profile for QoS inheritance
+144 |         stmt_template = select(VoucherTemplate).where(VoucherTemplate.id == template_id).options(
+145 |             selectinload(VoucherTemplate.radius_profile)
+    |                                                         ^
+146 |         )
+147 |         template = (await session.execute(stmt_template)).scalar_one_or_none()
+    |
+help: Add trailing comma
+
+W293 [*] Blank line contains whitespace
+   --> app/domains/hotspot/services/voucher_service.py:148:1
+    |
+146 |         )
+147 |         template = (await session.execute(stmt_template)).scalar_one_or_none()
+148 |         
+    | ^^^^^^^^
+149 |         if not template:
+150 |             msg = f"Template {template_id} not found"
+    |
+help: Remove whitespace from blank line
+
+COM812 [*] Trailing comma missing
+   --> app/domains/hotspot/services/voucher_service.py:277:22
+    |
+275 |                         created_by=created_by,
+276 |                         comment=f"Auto-assigned via Voucher Template #{template.id}",
+277 |                     )
+    |                      ^
+278 |                 )
+    |
+help: Add trailing comma
+
+F841 Local variable `stmt` is assigned to but never used
+   --> app/domains/hotspot/services/voucher_service.py:471:9
+    |
+470 |         # 1. Find all active accounting sessions for users in this batch
+471 |         stmt = (
+    |         ^^^^
+472 |             select(RadAcct)
+473 |             .where(RadAcct.acctstoptime.is_(None))
+    |
+help: Remove assignment to unused variable `stmt`
+
+W293 [*] Blank line contains whitespace
+   --> app/domains/hotspot/services/voucher_service.py:477:1
+    |
+475 |             .where(HotspotVoucher.batch_id == batch_id)
+476 |         )
+477 |         
+    | ^^^^^^^^
+478 |         # 2. Get unique usernames in this batch
+479 |         stmt_users = select(HotspotVoucher.code).where(HotspotVoucher.batch_id == batch_id)
+    |
+help: Remove whitespace from blank line
+
+W293 [*] Blank line contains whitespace
+   --> app/domains/hotspot/services/voucher_service.py:481:1
+    |
+479 |         stmt_users = select(HotspotVoucher.code).where(HotspotVoucher.batch_id == batch_id)
+480 |         usernames = (await session.execute(stmt_users)).scalars().all()
+481 |         
+    | ^^^^^^^^
+482 |         count = 0
+483 |         errors = 0
+    |
+help: Remove whitespace from blank line
+
+W293 [*] Blank line contains whitespace
+   --> app/domains/hotspot/services/voucher_service.py:484:1
+    |
+482 |         count = 0
+483 |         errors = 0
+484 |         
+    | ^^^^^^^^
+485 |         for username in usernames:
+486 |             try:
+    |
+help: Remove whitespace from blank line
+
+W293 [*] Blank line contains whitespace
+   --> app/domains/hotspot/services/voucher_service.py:493:1
+    |
+491 |                 logger.exception("voucher.force_disconnect.error", username=username)
+492 |                 errors += 1
+493 |         
+    | ^^^^^^^^
+494 |         logger.info("voucher.force_disconnect_batch.complete", 
+495 |                     batch_id=batch_id, disconnected=count, errors=errors)
+    |
+help: Remove whitespace from blank line
+
+W291 [*] Trailing whitespace
+   --> app/domains/hotspot/services/voucher_service.py:494:63
+    |
+492 |                 errors += 1
+493 |         
+494 |         logger.info("voucher.force_disconnect_batch.complete", 
+    |                                                               ^
+495 |                     batch_id=batch_id, disconnected=count, errors=errors)
+    |
+help: Remove trailing whitespace
+
+W293 [*] Blank line contains whitespace
+   --> app/domains/hotspot/services/voucher_service.py:496:1
+    |
+494 |         logger.info("voucher.force_disconnect_batch.complete", 
+495 |                     batch_id=batch_id, disconnected=count, errors=errors)
+496 |         
+    | ^^^^^^^^
+497 |         return {
+498 |             "batch_id": batch_id,
+    |
+help: Remove whitespace from blank line
+
+COM812 [*] Trailing comma missing
+   --> app/domains/hotspot/services/voucher_service.py:500:34
+    |
+498 |             "batch_id": batch_id,
+499 |             "disconnected_count": count,
+500 |             "error_count": errors
+    |                                  ^
+501 |         }
+    |
+help: Add trailing comma
+
+E402 Module level import not at top of file
+  --> app/domains/identity/schemas/auth_flow_schema.py:10:1
+   |
+10 | import re
+   | ^^^^^^^^^
+11 |
+12 | from pydantic import (
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/identity/schemas/auth_flow_schema.py:12:1
+   |
+10 |   import re
+11 |
+12 | / from pydantic import (
+13 | |     BaseModel,
+14 | |     ConfigDict,
+15 | |     Field,
+16 | |     SecretStr,
+17 | |     field_validator,
+18 | | )
+   | |_^
+19 |
+20 |   from app.domains.identity.schemas.user_schema import UserWithPermissions
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/identity/schemas/auth_flow_schema.py:20:1
+   |
+18 | )
+19 |
+20 | from app.domains.identity.schemas.user_schema import UserWithPermissions
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+21 |
+22 | # ==============================================================================
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/identity/schemas/password_schema.py:10:1
+   |
+10 | import re
+   | ^^^^^^^^^
+11 |
+12 | from pydantic import (
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/identity/schemas/password_schema.py:12:1
+   |
+10 |   import re
+11 |
+12 | / from pydantic import (
+13 | |     BaseModel,
+14 | |     ConfigDict,
+15 | |     Field,
+16 | |     SecretStr,
+17 | |     field_validator,
+18 | |     model_validator,
+19 | | )
+   | |_^
+20 |
+21 |   # ==============================================================================
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/identity/schemas/session_schema.py:11:1
+   |
+11 | / from pydantic import (
+12 | |     BaseModel,
+13 | |     ConfigDict,
+14 | |     Field,
+15 | |     model_validator,
+16 | | )
+   | |_^
+17 |
+18 |   # ==============================================================================
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/identity/schemas/token_schema.py:10:1
+   |
+10 | from pydantic import BaseModel, ConfigDict, Field
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/observability/models/audit_model.py:14:1
+   |
+12 | # Therefore, we suppress Ruff warnings about "modern" type hinting style.
+13 |
+14 | from datetime import UTC, datetime
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+15 | from enum import StrEnum
+16 | from typing import Any
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/observability/models/audit_model.py:15:1
+   |
+14 | from datetime import UTC, datetime
+15 | from enum import StrEnum
+   | ^^^^^^^^^^^^^^^^^^^^^^^^
+16 | from typing import Any
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/observability/models/audit_model.py:16:1
+   |
+14 | from datetime import UTC, datetime
+15 | from enum import StrEnum
+16 | from typing import Any
+   | ^^^^^^^^^^^^^^^^^^^^^^
+17 |
+18 | from sqlalchemy import Column, DateTime, ForeignKey, Index, Integer, text
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/observability/models/audit_model.py:18:1
+   |
+16 | from typing import Any
+17 |
+18 | from sqlalchemy import Column, DateTime, ForeignKey, Index, Integer, text
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+19 | from sqlalchemy.dialects.postgresql import JSONB
+20 | from sqlmodel import Field, SQLModel
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/observability/models/audit_model.py:19:1
+   |
+18 | from sqlalchemy import Column, DateTime, ForeignKey, Index, Integer, text
+19 | from sqlalchemy.dialects.postgresql import JSONB
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+20 | from sqlmodel import Field, SQLModel
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/observability/models/audit_model.py:20:1
+   |
+18 | from sqlalchemy import Column, DateTime, ForeignKey, Index, Integer, text
+19 | from sqlalchemy.dialects.postgresql import JSONB
+20 | from sqlmodel import Field, SQLModel
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+21 |
+22 | from app.utils.identifiers import uuid7
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/observability/models/audit_model.py:22:1
+   |
+20 | from sqlmodel import Field, SQLModel
+21 |
+22 | from app.utils.identifiers import uuid7
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+
+E402 Module level import not at top of file
+ --> app/domains/observability/models/notification.py:7:1
+  |
+5 | """
+6 |
+7 | from datetime import UTC, datetime
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+8 | from enum import StrEnum
+  |
+
+E402 Module level import not at top of file
+  --> app/domains/observability/models/notification.py:8:1
+   |
+ 7 | from datetime import UTC, datetime
+ 8 | from enum import StrEnum
+   | ^^^^^^^^^^^^^^^^^^^^^^^^
+ 9 |
+10 | from sqlalchemy import Column, DateTime, Index, text
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/observability/models/notification.py:10:1
+   |
+ 8 | from enum import StrEnum
+ 9 |
+10 | from sqlalchemy import Column, DateTime, Index, text
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+11 | from sqlmodel import Field, SQLModel
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/observability/models/notification.py:11:1
+   |
+10 | from sqlalchemy import Column, DateTime, Index, text
+11 | from sqlmodel import Field, SQLModel
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+12 |
+13 | from app.utils.identifiers import uuid7
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/observability/models/notification.py:13:1
+   |
+11 | from sqlmodel import Field, SQLModel
+12 |
+13 | from app.utils.identifiers import uuid7
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/observability/schemas/audit_schema.py:10:1
+   |
+10 | from enum import StrEnum
+   | ^^^^^^^^^^^^^^^^^^^^^^^^
+11 | from typing import Any
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/observability/schemas/audit_schema.py:11:1
+   |
+10 | from enum import StrEnum
+11 | from typing import Any
+   | ^^^^^^^^^^^^^^^^^^^^^^
+12 |
+13 | from pydantic import (
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/observability/schemas/audit_schema.py:13:1
+   |
+11 |   from typing import Any
+12 |
+13 | / from pydantic import (
+14 | |     BaseModel,
+15 | |     ConfigDict,
+16 | |     Field,
+17 | |     field_validator,
+18 | | )
+   | |_^
+19 |
+20 |   # ==============================================================================
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/policy/services/deployment_service.py:15:1
+   |
+13 | """
+14 |
+15 | from datetime import UTC
+   | ^^^^^^^^^^^^^^^^^^^^^^^^
+16 | from typing import TYPE_CHECKING, Any
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/policy/services/deployment_service.py:16:1
+   |
+15 | from datetime import UTC
+16 | from typing import TYPE_CHECKING, Any
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+17 |
+18 | from pydantic import BaseModel
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/policy/services/deployment_service.py:18:1
+   |
+16 | from typing import TYPE_CHECKING, Any
+17 |
+18 | from pydantic import BaseModel
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+19 | from sqlalchemy import select
+20 | from structlog import get_logger
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/policy/services/deployment_service.py:19:1
+   |
+18 | from pydantic import BaseModel
+19 | from sqlalchemy import select
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+20 | from structlog import get_logger
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/policy/services/deployment_service.py:20:1
+   |
+18 | from pydantic import BaseModel
+19 | from sqlalchemy import select
+20 | from structlog import get_logger
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+21 |
+22 | from app.core.messaging import send_to_go_engine, send_to_rust_engine
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/policy/services/deployment_service.py:22:1
+   |
+20 | from structlog import get_logger
+21 |
+22 | from app.core.messaging import send_to_go_engine, send_to_rust_engine
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+23 | from app.domains.policy.models.policy import PolicyEffect, PolicyMode, PolicyRule
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/policy/services/deployment_service.py:23:1
+   |
+22 | from app.core.messaging import send_to_go_engine, send_to_rust_engine
+23 | from app.domains.policy.models.policy import PolicyEffect, PolicyMode, PolicyRule
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+24 |
+25 | if TYPE_CHECKING:
+   |
+
+E402 Module level import not at top of file
+   --> app/domains/radius/router.py:390:1
+    |
+388 |   # =============================================================================
+389 |
+390 | / from app.domains.radius.schemas.radius_profile import (
+391 | |     RadiusProfileCreate,
+392 | |     RadiusProfileRead,
+393 | |     RadiusProfileUpdate,
+394 | | )
+    | |_^
+395 |   from app.domains.radius.services.radius_profile_service import profile_service
+    |
+
+E402 Module level import not at top of file
+   --> app/domains/radius/router.py:395:1
+    |
+393 |     RadiusProfileUpdate,
+394 | )
+395 | from app.domains.radius.services.radius_profile_service import profile_service
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+
+F841 Local variable `now` is assigned to but never used
+   --> app/domains/radius/services/quota_service.py:197:9
+    |
+195 |         from sqlalchemy import update
+196 |
+197 |         now = utcnow()
+    |         ^^^
+198 |         # threshold = now - stale_threshold_minutes
+199 |         # Using simple timedelta logic (conceptual for now as utcnow returns db 'now()')
+    |
+help: Remove assignment to unused variable `now`
+
+F841 Local variable `payload` is assigned to but never used
+   --> app/domains/radius/services/radius_coa_service.py:165:9
+    |
+163 |             raw_attrs.append({"id": 44, "value": session_id, "data_type": "string"})
+164 |
+165 |         payload = {
+    |         ^^^^^^^
+166 |             "task_id": task_id,
+167 |             "nas_ip": nas_ip,
+    |
+help: Remove assignment to unused variable `payload`
+
+E402 Module level import not at top of file
+  --> app/domains/topology/schemas/location_schema.py:10:1
+   |
+10 | from pydantic import BaseModel, ConfigDict, Field
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+
+E402 Module level import not at top of file
+  --> app/main.py:79:1
+   |
+77 | # [PERF] Suppress high-frequency healthcheck & metrics access log spam from
+78 | # Traefik/orchestrator probes. Uvicorn.access args tuple: (addr, method, path, ver, status).
+79 | import logging as _logging
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^
+80 |
+81 | from app.core.responses import StandardJSONResponse
+   |
+
+E402 Module level import not at top of file
+  --> app/main.py:81:1
+   |
+79 | import logging as _logging
+80 |
+81 | from app.core.responses import StandardJSONResponse
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+82 |
+83 | if TYPE_CHECKING:
+   |
+
+I001 [*] Import block is un-sorted or un-formatted
+ --> app/scratch/verify_stats.py:1:1
+  |
+1 | / import asyncio
+2 | | import sys
+3 | | import os
+  | |_________^
+4 |
+5 |   # Add parent directory to sys.path to allow imports
+  |
+help: Organize imports
+
+PTH100 `os.path.abspath()` should be replaced by `Path.resolve()`
+ --> app/scratch/verify_stats.py:6:17
+  |
+5 | # Add parent directory to sys.path to allow imports
+6 | sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+  |                 ^^^^^^^^^^^^^^^
+7 |
+8 | from app.core.database import get_session
+  |
+help: Replace with `Path(...).resolve()`
+
+PTH118 `os.path.join()` should be replaced by `Path` with `/` operator
+ --> app/scratch/verify_stats.py:6:33
+  |
+5 | # Add parent directory to sys.path to allow imports
+6 | sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+  |                                 ^^^^^^^^^^^^
+7 |
+8 | from app.core.database import get_session
+  |
+
+PTH120 `os.path.dirname()` should be replaced by `Path.parent`
+ --> app/scratch/verify_stats.py:6:46
+  |
+5 | # Add parent directory to sys.path to allow imports
+6 | sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+  |                                              ^^^^^^^^^^^^^^^
+7 |
+8 | from app.core.database import get_session
+  |
+help: Replace with `Path(...).parent`
+
+I001 [*] Import block is un-sorted or un-formatted
+  --> app/scratch/verify_stats.py:8:1
+   |
+ 6 |   sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+ 7 |
+ 8 | / from app.core.database import get_session
+ 9 | | from app.domains.hotspot.router import get_hotspot_stats
+10 | | from sqlmodel import Session
+11 | | from unittest.mock import MagicMock
+   | |___________________________________^
+12 |
+13 |   async def verify():
+   |
+help: Organize imports
+
+F401 [*] `app.core.database.get_session` imported but unused
+  --> app/scratch/verify_stats.py:8:31
+   |
+ 6 | sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+ 7 |
+ 8 | from app.core.database import get_session
+   |                               ^^^^^^^^^^^
+ 9 | from app.domains.hotspot.router import get_hotspot_stats
+10 | from sqlmodel import Session
+   |
+help: Remove unused import: `app.core.database.get_session`
+
+F401 [*] `app.domains.hotspot.router.get_hotspot_stats` imported but unused
+  --> app/scratch/verify_stats.py:9:40
+   |
+ 8 | from app.core.database import get_session
+ 9 | from app.domains.hotspot.router import get_hotspot_stats
+   |                                        ^^^^^^^^^^^^^^^^^
+10 | from sqlmodel import Session
+11 | from unittest.mock import MagicMock
+   |
+help: Remove unused import: `app.domains.hotspot.router.get_hotspot_stats`
+
+F401 [*] `sqlmodel.Session` imported but unused
+  --> app/scratch/verify_stats.py:10:22
+   |
+ 8 | from app.core.database import get_session
+ 9 | from app.domains.hotspot.router import get_hotspot_stats
+10 | from sqlmodel import Session
+   |                      ^^^^^^^
+11 | from unittest.mock import MagicMock
+   |
+help: Remove unused import: `sqlmodel.Session`
+
+F401 [*] `unittest.mock.MagicMock` imported but unused
+  --> app/scratch/verify_stats.py:11:27
+   |
+ 9 | from app.domains.hotspot.router import get_hotspot_stats
+10 | from sqlmodel import Session
+11 | from unittest.mock import MagicMock
+   |                           ^^^^^^^^^
+12 |
+13 | async def verify():
+   |
+help: Remove unused import: `unittest.mock.MagicMock`
+
+T201 `print` found
+  --> app/scratch/verify_stats.py:14:5
+   |
+13 | async def verify():
+14 |     print("🚀 Starting Hotspot Stats verification...")
+   |     ^^^^^
+15 |     
+16 |     # We'll use the actual database if available, otherwise mock the session
+   |
+help: Remove `print`
+
+W293 [*] Blank line contains whitespace
+  --> app/scratch/verify_stats.py:15:1
+   |
+13 | async def verify():
+14 |     print("🚀 Starting Hotspot Stats verification...")
+15 |     
+   | ^^^^
+16 |     # We'll use the actual database if available, otherwise mock the session
+17 |     # Since I don't want to mess with the real DB state if it's not ready, 
+   |
+help: Remove whitespace from blank line
+
+W291 [*] Trailing whitespace
+  --> app/scratch/verify_stats.py:17:75
+   |
+16 |     # We'll use the actual database if available, otherwise mock the session
+17 |     # Since I don't want to mess with the real DB state if it's not ready, 
+   |                                                                           ^
+18 |     # I'll just check if the function can be imported and has correct logic.
+   |
+help: Remove trailing whitespace
+
+W293 [*] Blank line contains whitespace
+  --> app/scratch/verify_stats.py:19:1
+   |
+17 |     # Since I don't want to mess with the real DB state if it's not ready, 
+18 |     # I'll just check if the function can be imported and has correct logic.
+19 |     
+   | ^^^^
+20 |     try:
+21 |         from app.domains.hotspot.router import get_hotspot_stats
+   |
+help: Remove whitespace from blank line
+
+F401 [*] `app.domains.hotspot.router.get_hotspot_stats` imported but unused
+  --> app/scratch/verify_stats.py:21:48
+   |
+20 |     try:
+21 |         from app.domains.hotspot.router import get_hotspot_stats
+   |                                                ^^^^^^^^^^^^^^^^^
+22 |         print("✅ get_hotspot_stats imported successfully")
+   |
+help: Remove unused import: `app.domains.hotspot.router.get_hotspot_stats`
+
+T201 `print` found
+  --> app/scratch/verify_stats.py:22:9
+   |
+20 |     try:
+21 |         from app.domains.hotspot.router import get_hotspot_stats
+22 |         print("✅ get_hotspot_stats imported successfully")
+   |         ^^^^^
+23 |         
+24 |         # Test query construction (optional if we have DB access)
+   |
+help: Remove `print`
+
+W293 [*] Blank line contains whitespace
+  --> app/scratch/verify_stats.py:23:1
+   |
+21 |         from app.domains.hotspot.router import get_hotspot_stats
+22 |         print("✅ get_hotspot_stats imported successfully")
+23 |         
+   | ^^^^^^^^
+24 |         # Test query construction (optional if we have DB access)
+25 |         # For now, let's just check the code structure via static analysis or a dry run
+   |
+help: Remove whitespace from blank line
+
+W293 [*] Blank line contains whitespace
+  --> app/scratch/verify_stats.py:26:1
+   |
+24 |         # Test query construction (optional if we have DB access)
+25 |         # For now, let's just check the code structure via static analysis or a dry run
+26 |         
+   | ^^^^^^^^
+27 |     except Exception as e:
+28 |         print(f"❌ Error during verification: {e}")
+   |
+help: Remove whitespace from blank line
+
+T201 `print` found
+  --> app/scratch/verify_stats.py:28:9
+   |
+27 |     except Exception as e:
+28 |         print(f"❌ Error during verification: {e}")
+   |         ^^^^^
+29 |         sys.exit(1)
+   |
+help: Remove `print`
+
+I001 [*] Import block is un-sorted or un-formatted
+ --> check_schema_scratch.py:1:1
+  |
+1 | / import asyncio
+2 | | from sqlalchemy import text
+3 | | from app.db.session import async_session_factory
+  | |________________________________________________^
+4 |
+5 |   async def check_schema():
+  |
+help: Organize imports
+
+T201 `print` found
+  --> check_schema_scratch.py:9:9
+   |
+ 7 |         res = await session.execute(text("SELECT column_name FROM information_schema.columns WHERE table_name = 'radius_profiles'"))
+ 8 |         columns = [r[0] for r in res.fetchall()]
+ 9 |         print(f"Columns in 'radius_profiles': {columns}")
+   |         ^^^^^
+10 |
+11 | if __name__ == "__main__":
+   |
+help: Remove `print`
+
+PTH118 `os.path.join()` should be replaced by `Path` with `/` operator
+ --> fix_models.py:7:24
+  |
+5 |     for file in files:
+6 |         if file.endswith('.py'):
+7 |             filepath = os.path.join(root, file)
+  |                        ^^^^^^^^^^^^
+8 |             with open(filepath) as f:
+9 |                 content = f.read()
+  |
+
+PTH123 `open()` should be replaced by `Path.open()`
+ --> fix_models.py:8:18
+  |
+6 |         if file.endswith('.py'):
+7 |             filepath = os.path.join(root, file)
+8 |             with open(filepath) as f:
+  |                  ^^^^
+9 |                 content = f.read()
+  |
+help: Replace with `Path.open()`
+
+PTH123 `open()` should be replaced by `Path.open()`
+  --> fix_models.py:19:22
+   |
+17 |                 content = re.sub(r'([A-Za-z0-9_]+)\s*\|\s*None\s*=\s*Relationship', r'Optional["\1"] = Relationship', content)
+18 |
+19 |                 with open(filepath, 'w') as f:
+   |                      ^^^^
+20 |                     f.write(content)
+   |
+help: Replace with `Path.open()`
+
+PTH118 `os.path.join()` should be replaced by `Path` with `/` operator
+ --> revert_optional_quotes.py:7:24
+  |
+5 |     for file in files:
+6 |         if file.endswith('.py'):
+7 |             filepath = os.path.join(root, file)
+  |                        ^^^^^^^^^^^^
+8 |             with open(filepath) as f:
+9 |                 content = f.read()
+  |
+
+PTH123 `open()` should be replaced by `Path.open()`
+ --> revert_optional_quotes.py:8:18
+  |
+6 |         if file.endswith('.py'):
+7 |             filepath = os.path.join(root, file)
+8 |             with open(filepath) as f:
+  |                  ^^^^
+9 |                 content = f.read()
+  |
+help: Replace with `Path.open()`
+
+PTH123 `open()` should be replaced by `Path.open()`
+  --> revert_optional_quotes.py:14:22
+   |
+12 |             if 'Optional["' in content:
+13 |                 content = re.sub(r'Optional\["([A-Za-z0-9_]+)"\]', r'\1 | None', content)
+14 |                 with open(filepath, 'w') as f:
+   |                      ^^^^
+15 |                     f.write(content)
+   |
+help: Replace with `Path.open()`
+
+S105 Possible hardcoded password assigned to: "FIRST_SUPERUSER_PASSWORD"
+  --> scratch/debug_openapi.py:9:42
+   |
+ 7 | # Set dummy env vars
+ 8 | os.environ["FIRST_SUPERUSER_USERNAME"] = "admin"
+ 9 | os.environ["FIRST_SUPERUSER_PASSWORD"] = "adminpassword"
+   |                                          ^^^^^^^^^^^^^^^
+10 | os.environ["FIRST_SUPERUSER_EMAIL"] = "admin@example.com"
+11 | os.environ["SECRET_KEY"] = "asecretkeythatislongenoughforsecurity"
+   |
+
+S105 Possible hardcoded password assigned to: "SECRET_KEY"
+  --> scratch/debug_openapi.py:11:28
+   |
+ 9 | os.environ["FIRST_SUPERUSER_PASSWORD"] = "adminpassword"
+10 | os.environ["FIRST_SUPERUSER_EMAIL"] = "admin@example.com"
+11 | os.environ["SECRET_KEY"] = "asecretkeythatislongenoughforsecurity"
+   |                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+12 | os.environ["POSTGRES_SERVER"] = "localhost"
+13 | os.environ["POSTGRES_USER"] = "postgres"
+   |
+
+S105 Possible hardcoded password assigned to: "POSTGRES_PASSWORD"
+  --> scratch/debug_openapi.py:15:35
+   |
+13 | os.environ["POSTGRES_USER"] = "postgres"
+14 | os.environ["POSTGRES_DB"] = "cniap"
+15 | os.environ["POSTGRES_PASSWORD"] = "postgrespassword"
+   |                                   ^^^^^^^^^^^^^^^^^^
+16 | os.environ["REDIS_HOST"] = "localhost"
+17 | os.environ["RABBITMQ_HOST"] = "localhost"
+   |
+
+S105 Possible hardcoded password assigned to: "RADIUS_SECRET"
+  --> scratch/debug_openapi.py:18:31
+   |
+16 | os.environ["REDIS_HOST"] = "localhost"
+17 | os.environ["RABBITMQ_HOST"] = "localhost"
+18 | os.environ["RADIUS_SECRET"] = "aradiussecretthatislongenough"
+   |                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+19 | os.environ["PORTAL_HMAC_SECRET"] = "aportalhmacsecretthatislongenough"
+   |
+
+S105 Possible hardcoded password assigned to: "PORTAL_HMAC_SECRET"
+  --> scratch/debug_openapi.py:19:36
+   |
+17 | os.environ["RABBITMQ_HOST"] = "localhost"
+18 | os.environ["RADIUS_SECRET"] = "aradiussecretthatislongenough"
+19 | os.environ["PORTAL_HMAC_SECRET"] = "aportalhmacsecretthatislongenough"
+   |                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+20 |
+21 | from app.main import app
+   |
+
+S110 `try`-`except`-`pass` detected, consider logging the exception
+  --> scratch/test_annotationlib.py:10:1
+   |
+ 8 |   except TypeError:
+ 9 |       pass
+10 | / except Exception:
+11 | |     pass
+   | |________^
+   |
+
+S110 `try`-`except`-`pass` detected, consider logging the exception
+ --> scratch/test_hash.py:8:1
+  |
+6 |   except TypeError:
+7 |       pass
+8 | / except Exception:
+9 | |     pass
+  | |________^
+  |
+
+F821 Undefined name `builtins`
+ --> scratch/test_issubclass_patch.py:5:20
+  |
+3 | import sqlmodel.main
+4 |
+5 | _orig_issubclass = builtins.issubclass if hasattr(builtins, "issubclass") else issubclass
+  |                    ^^^^^^^^
+6 |
+7 | def _safe_issubclass(cls, classinfo):
+  |
+
+F821 Undefined name `builtins`
+ --> scratch/test_issubclass_patch.py:5:51
+  |
+3 | import sqlmodel.main
+4 |
+5 | _orig_issubclass = builtins.issubclass if hasattr(builtins, "issubclass") else issubclass
+  |                                                   ^^^^^^^^
+6 |
+7 | def _safe_issubclass(cls, classinfo):
+  |
+
+S110 `try`-`except`-`pass` detected, consider logging the exception
+  --> scratch/test_owner_hash.py:18:1
+   |
+16 |   except TypeError:
+17 |       pass
+18 | / except Exception:
+19 | |     pass
+   | |________^
+   |
+
+DTZ001 `datetime.datetime()` called without a `tzinfo` argument
+  --> tests/domains/analytics/models/test_aggregation_models.py:29:20
+   |
+27 |     def test_create_instance(self):
+28 |         usage = AnalyticsHourlyUsage.model_construct(
+29 |             bucket=datetime(2025, 1, 15, 10, 0, 0),
+   |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+30 |             username="student01",
+31 |             nas_ip="10.0.0.1",
+   |
+help: Pass a `datetime.timezone` object to the `tzinfo` parameter
+
+DTZ001 `datetime.datetime()` called without a `tzinfo` argument
+  --> tests/domains/analytics/models/test_aggregation_models.py:45:20
+   |
+43 |         """Verify bucket + username + nas_ip form composite PK."""
+44 |         usage = AnalyticsHourlyUsage.model_construct(
+45 |             bucket=datetime(2025, 1, 15, 10),
+   |                    ^^^^^^^^^^^^^^^^^^^^^^^^^
+46 |             username="user1",
+47 |             nas_ip="10.0.0.1",
+   |
+help: Pass a `datetime.timezone` object to the `tzinfo` parameter
+
+DTZ001 `datetime.datetime()` called without a `tzinfo` argument
+  --> tests/domains/analytics/models/test_aggregation_models.py:60:20
+   |
+58 |         """AnalyticsHourlyUsage is frozen (immutable read-only view)."""
+59 |         usage = AnalyticsHourlyUsage.model_construct(
+60 |             bucket=datetime(2025, 1, 15, 10),
+   |                    ^^^^^^^^^^^^^^^^^^^^^^^^^
+61 |             username="u",
+62 |             nas_ip="1.1.1.1",
+   |
+help: Pass a `datetime.timezone` object to the `tzinfo` parameter
+
+B017 Do not assert blind exception: `Exception`
+  --> tests/domains/analytics/models/test_aggregation_models.py:69:14
+   |
+67 |         )
+68 |         # Frozen models should raise on attribute assignment
+69 |         with pytest.raises(Exception):
+   |              ^^^^^^^^^^^^^^^^^^^^^^^^
+70 |             usage.total_upload = 999
+   |
+
+DTZ001 `datetime.datetime()` called without a `tzinfo` argument
+  --> tests/domains/analytics/models/test_aggregation_models.py:86:24
+   |
+84 |     def test_create_instance(self):
+85 |         usage = AnalyticsDailyUsage.model_construct(
+86 |             day_bucket=datetime(2025, 1, 15),
+   |                        ^^^^^^^^^^^^^^^^^^^^^
+87 |             username="staff01",
+88 |             nas_ip="10.0.0.2",
+   |
+help: Pass a `datetime.timezone` object to the `tzinfo` parameter
+
+DTZ001 `datetime.datetime()` called without a `tzinfo` argument
+   --> tests/domains/analytics/models/test_aggregation_models.py:99:24
+    |
+ 97 |     def test_frozen_config(self):
+ 98 |         usage = AnalyticsDailyUsage.model_construct(
+ 99 |             day_bucket=datetime(2025, 1, 15),
+    |                        ^^^^^^^^^^^^^^^^^^^^^
+100 |             username="u",
+101 |             nas_ip="1.1.1.1",
+    |
+help: Pass a `datetime.timezone` object to the `tzinfo` parameter
+
+B017 Do not assert blind exception: `Exception`
+   --> tests/domains/analytics/models/test_aggregation_models.py:107:14
+    |
+105 |             avg_duration=0.0,
+106 |         )
+107 |         with pytest.raises(Exception):
+    |              ^^^^^^^^^^^^^^^^^^^^^^^^
+108 |             usage.total_download = 999
+    |
+
+I001 [*] Import block is un-sorted or un-formatted
+  --> tests/domains/radius/services/test_quota_service.py:1:1
+   |
+ 1 | / import pytest
+ 2 | | from unittest.mock import AsyncMock, patch
+ 3 | | from datetime import datetime, UTC, timedelta
+ 4 | | from sqlalchemy.ext.asyncio import AsyncSession
+ 5 | | from sqlmodel import select
+ 6 | |
+ 7 | | from app.domains.radius.models import RadAcct, RadCheck, RadUserGroup, RadiusProfile
+ 8 | | from app.domains.radius.schemas.radius_profile import RadiusProfileCreate
+ 9 | | from app.domains.radius.services.quota_service import quota_service
+10 | | from app.domains.radius.services.radius_profile_service import profile_service
+   | |______________________________________________________________________________^
+11 |
+12 |   @pytest.fixture
+   |
+help: Organize imports
+
+F401 [*] `unittest.mock.patch` imported but unused
+ --> tests/domains/radius/services/test_quota_service.py:2:38
+  |
+1 | import pytest
+2 | from unittest.mock import AsyncMock, patch
+  |                                      ^^^^^
+3 | from datetime import datetime, UTC, timedelta
+4 | from sqlalchemy.ext.asyncio import AsyncSession
+  |
+help: Remove unused import: `unittest.mock.patch`
+
+F401 [*] `app.domains.radius.models.RadCheck` imported but unused
+ --> tests/domains/radius/services/test_quota_service.py:7:48
+  |
+5 | from sqlmodel import select
+6 |
+7 | from app.domains.radius.models import RadAcct, RadCheck, RadUserGroup, RadiusProfile
+  |                                                ^^^^^^^^
+8 | from app.domains.radius.schemas.radius_profile import RadiusProfileCreate
+9 | from app.domains.radius.services.quota_service import quota_service
+  |
+help: Remove unused import
+
+F401 [*] `app.domains.radius.models.RadUserGroup` imported but unused
+ --> tests/domains/radius/services/test_quota_service.py:7:58
+  |
+5 | from sqlmodel import select
+6 |
+7 | from app.domains.radius.models import RadAcct, RadCheck, RadUserGroup, RadiusProfile
+  |                                                          ^^^^^^^^^^^^
+8 | from app.domains.radius.schemas.radius_profile import RadiusProfileCreate
+9 | from app.domains.radius.services.quota_service import quota_service
+  |
+help: Remove unused import
+
+F401 [*] `app.domains.radius.models.RadiusProfile` imported but unused
+ --> tests/domains/radius/services/test_quota_service.py:7:72
+  |
+5 | from sqlmodel import select
+6 |
+7 | from app.domains.radius.models import RadAcct, RadCheck, RadUserGroup, RadiusProfile
+  |                                                                        ^^^^^^^^^^^^^
+8 | from app.domains.radius.schemas.radius_profile import RadiusProfileCreate
+9 | from app.domains.radius.services.quota_service import quota_service
+  |
+help: Remove unused import
+
+W291 [*] Trailing whitespace
+  --> tests/domains/radius/services/test_quota_service.py:16:20
+   |
+14 |     # Create Profile with quota
+15 |     profile = await profile_service.create_profile(
+16 |         db_session, 
+   |                    ^
+17 |         payload=RadiusProfileCreate(name="quota_100mb", description="100MB Quota", simultaneous_use=1),
+18 |         created_by="test"
+   |
+help: Remove trailing whitespace
+
+COM812 [*] Trailing comma missing
+  --> tests/domains/radius/services/test_quota_service.py:18:26
+   |
+16 |         db_session, 
+17 |         payload=RadiusProfileCreate(name="quota_100mb", description="100MB Quota", simultaneous_use=1),
+18 |         created_by="test"
+   |                          ^
+19 |     )
+20 |     # Add dummy RadCheck for quota enforcement (normally handled by logic)
+   |
+help: Add trailing comma
+
+W293 [*] Blank line contains whitespace
+  --> tests/domains/radius/services/test_quota_service.py:21:1
+   |
+19 |     )
+20 |     # Add dummy RadCheck for quota enforcement (normally handled by logic)
+21 |     
+   | ^^^^
+22 |     # Create active session for a user who is OVER quota
+23 |     # (Simplified test: we check if it identifies the session)
+   |
+help: Remove whitespace from blank line
+
+W293 [*] Blank line contains whitespace
+  --> tests/domains/radius/services/test_quota_service.py:35:1
+   |
+33 |     )
+34 |     db_session.add(acct)
+35 |     
+   | ^^^^
+36 |     # Create a "STALE" session (no update for 2 hours)
+37 |     stale = RadAcct(
+   |
+help: Remove whitespace from blank line
+
+W293 [*] Blank line contains whitespace
+  --> tests/domains/radius/services/test_quota_service.py:48:1
+   |
+46 |     )
+47 |     db_session.add(stale)
+48 |     
+   | ^^^^
+49 |     await db_session.commit()
+50 |     return profile
+   |
+help: Remove whitespace from blank line
+
+W293 [*] Blank line contains whitespace
+  --> tests/domains/radius/services/test_quota_service.py:57:1
+   |
+55 |         # Action: Cleanup sessions older than 60 minutes
+56 |         count = await quota_service.reconcile_stale_sessions(db_session, threshold_minutes=60)
+57 |         
+   | ^^^^^^^^
+58 |         assert count >= 1
+   |
+help: Remove whitespace from blank line
+
+W293 [*] Blank line contains whitespace
+  --> tests/domains/radius/services/test_quota_service.py:59:1
+   |
+58 |         assert count >= 1
+59 |         
+   | ^^^^^^^^
+60 |         # Verify in DB
+61 |         stmt = select(RadAcct).where(RadAcct.acctsessionid == "S_STALE")
+   |
+help: Remove whitespace from blank line
+
+I001 [*] Import block is un-sorted or un-formatted
+  --> tests/domains/radius/services/test_radius_coa_service.py:1:1
+   |
+ 1 | / import pytest
+ 2 | | from unittest.mock import AsyncMock, patch
+ 3 | | from datetime import datetime, UTC
+ 4 | | from sqlalchemy.ext.asyncio import AsyncSession
+ 5 | | from sqlmodel import select
+ 6 | | from pydantic import SecretStr
+ 7 | |
+ 8 | | from app.domains.radius.services.radius_coa_service import radius_coa_service
+ 9 | | from app.domains.radius.models.coa_audit import CoAAudit, CoAStatus
+   | |___________________________________________________________________^
+10 |
+11 |   @pytest.fixture
+   |
+help: Organize imports
+
+F401 [*] `datetime.datetime` imported but unused
+ --> tests/domains/radius/services/test_radius_coa_service.py:3:22
+  |
+1 | import pytest
+2 | from unittest.mock import AsyncMock, patch
+3 | from datetime import datetime, UTC
+  |                      ^^^^^^^^
+4 | from sqlalchemy.ext.asyncio import AsyncSession
+5 | from sqlmodel import select
+  |
+help: Remove unused import
+
+F401 [*] `datetime.UTC` imported but unused
+ --> tests/domains/radius/services/test_radius_coa_service.py:3:32
+  |
+1 | import pytest
+2 | from unittest.mock import AsyncMock, patch
+3 | from datetime import datetime, UTC
+  |                                ^^^
+4 | from sqlalchemy.ext.asyncio import AsyncSession
+5 | from sqlmodel import select
+  |
+help: Remove unused import
+
+COM812 [*] Trailing comma missing
+  --> tests/domains/radius/services/test_radius_coa_service.py:20:54
+   |
+18 |     @pytest.mark.asyncio
+19 |     async def test_send_coa_request_audit_success(
+20 |         self, db_session: AsyncSession, mock_rabbitmq
+   |                                                      ^
+21 |     ):
+22 |         # Setup
+   |
+help: Add trailing comma
+
+W293 [*] Blank line contains whitespace
+  --> tests/domains/radius/services/test_radius_coa_service.py:26:1
+   |
+24 |         secret = SecretStr("nas_secret_1234567890")
+25 |         username = "test_user"
+26 |         
+   | ^^^^^^^^
+27 |         # Action
+28 |         success = await radius_coa_service.send_coa_request_async(
+   |
+help: Remove whitespace from blank line
+
+COM812 [*] Trailing comma missing
+  --> tests/domains/radius/services/test_radius_coa_service.py:33:31
+   |
+31 |             task_id="test-task",
+32 |             username=username,
+33 |             session=db_session
+   |                               ^
+34 |         )
+   |
+help: Add trailing comma
+
+W293 [*] Blank line contains whitespace
+  --> tests/domains/radius/services/test_radius_coa_service.py:35:1
+   |
+33 |             session=db_session
+34 |         )
+35 |         
+   | ^^^^^^^^
+36 |         # Assertions
+37 |         assert success is True
+   |
+help: Remove whitespace from blank line
+
+W293 [*] Blank line contains whitespace
+  --> tests/domains/radius/services/test_radius_coa_service.py:38:1
+   |
+36 |         # Assertions
+37 |         assert success is True
+38 |         
+   | ^^^^^^^^
+39 |         # Verify Audit Log
+40 |         stmt = select(CoAAudit).where(CoAAudit.username == username)
+   |
+help: Remove whitespace from blank line
+
+W293 [*] Blank line contains whitespace
+  --> tests/domains/radius/services/test_radius_coa_service.py:42:1
+   |
+40 |         stmt = select(CoAAudit).where(CoAAudit.username == username)
+41 |         audit = (await db_session.execute(stmt)).scalars().first()
+42 |         
+   | ^^^^^^^^
+43 |         assert audit is not None
+44 |         assert audit.nas_ip == nas_ip
+   |
+help: Remove whitespace from blank line
+
+COM812 [*] Trailing comma missing
+  --> tests/domains/radius/services/test_radius_coa_service.py:51:63
+   |
+49 |     @pytest.mark.asyncio
+50 |     async def test_send_disconnect_request_audit_failure(
+51 |         self, db_session: AsyncSession, mock_radius_coa_client
+   |                                                               ^
+52 |     ):
+53 |         # Setup failure
+   |
+help: Add trailing comma
+
+W293 [*] Blank line contains whitespace
+  --> tests/domains/radius/services/test_radius_coa_service.py:58:1
+   |
+56 |         secret = SecretStr("nas_secret_1234567890")
+57 |         username = "fail_user"
+58 |         
+   | ^^^^^^^^
+59 |         # Action
+60 |         success = await radius_coa_service.send_disconnect_request(
+   |
+help: Remove whitespace from blank line
+
+COM812 [*] Trailing comma missing
+  --> tests/domains/radius/services/test_radius_coa_service.py:64:31
+   |
+62 |             secret=secret,
+63 |             username=username,
+64 |             session=db_session
+   |                               ^
+65 |         )
+   |
+help: Add trailing comma
+
+W293 [*] Blank line contains whitespace
+  --> tests/domains/radius/services/test_radius_coa_service.py:66:1
+   |
+64 |             session=db_session
+65 |         )
+66 |         
+   | ^^^^^^^^
+67 |         # Assertions
+68 |         assert success is False
+   |
+help: Remove whitespace from blank line
+
+W293 [*] Blank line contains whitespace
+  --> tests/domains/radius/services/test_radius_coa_service.py:69:1
+   |
+67 |         # Assertions
+68 |         assert success is False
+69 |         
+   | ^^^^^^^^
+70 |         # Verify Audit Log
+71 |         stmt = select(CoAAudit).where(CoAAudit.username == username)
+   |
+help: Remove whitespace from blank line
+
+W293 [*] Blank line contains whitespace
+  --> tests/domains/radius/services/test_radius_coa_service.py:73:1
+   |
+71 |         stmt = select(CoAAudit).where(CoAAudit.username == username)
+72 |         audit = (await db_session.execute(stmt)).scalars().first()
+73 |         
+   | ^^^^^^^^
+74 |         assert audit is not None
+75 |         assert audit.status == CoAStatus.FAILED
+   |
+help: Remove whitespace from blank line
+
+COM812 [*] Trailing comma missing
+  --> tests/domains/radius/services/test_radius_coa_service.py:80:63
+   |
+78 |     @pytest.mark.asyncio
+79 |     async def test_change_bandwidth_audit(
+80 |         self, db_session: AsyncSession, mock_radius_coa_client
+   |                                                               ^
+81 |     ):
+82 |         # Setup
+   |
+help: Add trailing comma
+
+W293 [*] Blank line contains whitespace
+  --> tests/domains/radius/services/test_radius_coa_service.py:86:1
+   |
+84 |         secret = SecretStr("nas_secret_1234567890")
+85 |         username = "bw_user"
+86 |         
+   | ^^^^^^^^
+87 |         # Action
+88 |         success = await radius_coa_service.change_bandwidth(
+   |
+help: Remove whitespace from blank line
+
+COM812 [*] Trailing comma missing
+  --> tests/domains/radius/services/test_radius_coa_service.py:94:31
+   |
+92 |             max_down_kbps=10000,
+93 |             max_up_kbps=5000,
+94 |             session=db_session
+   |                               ^
+95 |         )
+   |
+help: Add trailing comma
+
+W293 [*] Blank line contains whitespace
+  --> tests/domains/radius/services/test_radius_coa_service.py:96:1
+   |
+94 |             session=db_session
+95 |         )
+96 |         
+   | ^^^^^^^^
+97 |         # Assertions
+98 |         assert success is True
+   |
+help: Remove whitespace from blank line
+
+W293 [*] Blank line contains whitespace
+   --> tests/domains/radius/services/test_radius_coa_service.py:99:1
+    |
+ 97 |         # Assertions
+ 98 |         assert success is True
+ 99 |         
+    | ^^^^^^^^
+100 |         # Verify Audit Log
+101 |         stmt = select(CoAAudit).where(CoAAudit.username == username)
+    |
+help: Remove whitespace from blank line
+
+W293 [*] Blank line contains whitespace
+   --> tests/domains/radius/services/test_radius_coa_service.py:103:1
+    |
+101 |         stmt = select(CoAAudit).where(CoAAudit.username == username)
+102 |         audit = (await db_session.execute(stmt)).scalars().first()
+103 |         
+    | ^^^^^^^^
+104 |         assert audit is not None
+105 |         assert audit.action == "change_bandwidth"
+    |
+help: Remove whitespace from blank line
+
+S324 Probable use of insecure hash functions in `hashlib`: `sha1`
+  --> tests/security/test_security_core_suite.py:38:20
+   |
+36 |             # Let's mock a payload that matches our input
+37 |             import hashlib
+38 |             sha1 = hashlib.sha1(b"password123").hexdigest().upper()
+   |                    ^^^^^^^^^^^^
+39 |             suffix = sha1[5:]
+40 |             mock_get.return_value.text = f"{suffix}:10"
+   |
+
+F821 Undefined name `AdminUser`
+   --> tests/services/test_auth_service.py:412:76
+    |
+410 | class TestAuthenticateUser:
+411 |     @pytest.mark.asyncio
+412 |     async def test_auth_success(self, db_session: AsyncSession, superuser: AdminUser):
+    |                                                                            ^^^^^^^^^
+413 |         svc = AuthService()
+414 |         # Set a known password hash for the superuser in this test
+    |
+
+F821 Undefined name `AdminUser`
+   --> tests/services/test_auth_service.py:426:88
+    |
+425 |     @pytest.mark.asyncio
+426 |     async def test_auth_invalid_credentials(self, db_session: AsyncSession, superuser: AdminUser):
+    |                                                                                        ^^^^^^^^^
+427 |         svc = AuthService()
+428 |         with pytest.raises(AuthenticationError):
+    |
+
+F821 Undefined name `AdminUser`
+   --> tests/services/test_auth_service.py:442:82
+    |
+441 |     @pytest.mark.asyncio
+442 |     async def test_auth_inactive_user(self, db_session: AsyncSession, superuser: AdminUser):
+    |                                                                                  ^^^^^^^^^
+443 |         svc = AuthService()
+444 |         superuser.is_active = False
+    |
+
+F821 Undefined name `AdminUser`
+   --> tests/services/test_auth_service.py:456:80
+    |
+455 |     @pytest.mark.asyncio
+456 |     async def test_auth_locked_user(self, db_session: AsyncSession, superuser: AdminUser):
+    |                                                                                ^^^^^^^^^
+457 |         svc = AuthService()
+458 |         from app.domains.identity.services.auth_service import utcnow
+    |
+
+F821 Undefined name `AdminUser`
+   --> tests/services/test_password_service.py:107:97
+    |
+106 |     @pytest.mark.asyncio
+107 |     async def test_previously_used_password_detected(self, db_session: AsyncSession, superuser: AdminUser):
+    |                                                                                                 ^^^^^^^^^
+108 |         """Create a user and password history, then check for reuse."""
+109 |         from app.domains.identity.models.password_model import PasswordHistory
+    |
+
+F821 Undefined name `AdminUser`
+   --> tests/services/test_password_service.py:161:91
+    |
+160 |     @pytest.mark.asyncio
+161 |     async def test_change_password_reuse_fails(self, db_session: AsyncSession, superuser: AdminUser):
+    |                                                                                           ^^^^^^^^^
+162 |         """Reusing a previously changed password should raise PasswordReuseError."""
+163 |         svc = PasswordService()
+    |
+
+F821 Undefined name `AdminUser`
+   --> tests/services/test_password_service.py:212:97
+    |
+211 |     @pytest.mark.asyncio
+212 |     async def test_change_password_db_error_rollback(self, db_session: AsyncSession, superuser: AdminUser):
+    |                                                                                                 ^^^^^^^^^
+213 |         svc = PasswordService()
+214 |         with patch.object(db_session, "commit", side_effect=Exception("DB FAIL")):
+    |
+
+F821 Undefined name `AdminUser`
+   --> tests/services/test_password_service.py:225:83
+    |
+223 | class TestCleanupHistory:
+224 |     @pytest.mark.asyncio
+225 |     async def test_cleanup_old_history(self, db_session: AsyncSession, superuser: AdminUser):
+    |                                                                                   ^^^^^^^^^
+226 |         from app.domains.identity.models.password_model import PasswordHistory
+227 |         svc = PasswordService()
+    |
+
+F821 Undefined name `AdminUser`
+   --> tests/services/test_password_service.py:347:93
+    |
+346 |     @pytest.mark.asyncio
+347 |     async def test_generate_reset_token_db_error(self, db_session: AsyncSession, superuser: AdminUser):
+    |                                                                                             ^^^^^^^^^
+348 |         svc = PasswordService()
+349 |         with patch.object(db_session, "commit", side_effect=Exception("DB FAIL")):
+    |
+
+F821 Undefined name `AdminUser`
+   --> tests/services/test_password_service.py:354:99
+    |
+353 |     @pytest.mark.asyncio
+354 |     async def test_reset_password_token_invalid_logged(self, db_session: AsyncSession, superuser: AdminUser):
+    |                                                                                                   ^^^^^^^^^
+355 |         svc = PasswordService()
+356 |         # Create expired/used token
+    |
+
+F821 Undefined name `AdminUser`
+   --> tests/services/test_password_service.py:366:104
+    |
+365 |     @pytest.mark.asyncio
+366 |     async def test_reset_password_with_token_user_not_found(self, db_session: AsyncSession, superuser: AdminUser):
+    |                                                                                                        ^^^^^^^^^
+367 |         svc = PasswordService()
+368 |         token = await svc.generate_reset_token(db_session, superuser)
+    |
+
+F821 Undefined name `AdminUser`
+   --> tests/services/test_password_service.py:390:98
+    |
+389 |     @pytest.mark.asyncio
+390 |     async def test_reset_password_with_token_db_error(self, db_session: AsyncSession, superuser: AdminUser):
+    |                                                                                                  ^^^^^^^^^
+391 |         svc = PasswordService()
+392 |         token = await svc.generate_reset_token(db_session, superuser)
+    |
+
+E402 Module level import not at top of file
+  --> tests/services/test_saml_service.py:19:1
+   |
+17 | sys.modules["onelogin.saml2.auth"] = mock_onelogin_module.saml2.auth
+18 |
+19 | import pytest
+   | ^^^^^^^^^^^^^
+20 | from app.domains.identity.services.saml_service import SamlService
+21 | from fastapi import HTTPException, Request
+   |
+
+E402 Module level import not at top of file
+  --> tests/services/test_saml_service.py:20:1
+   |
+19 | import pytest
+20 | from app.domains.identity.services.saml_service import SamlService
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+21 | from fastapi import HTTPException, Request
+   |
+
+E402 Module level import not at top of file
+  --> tests/services/test_saml_service.py:21:1
+   |
+19 | import pytest
+20 | from app.domains.identity.services.saml_service import SamlService
+21 | from fastapi import HTTPException, Request
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+22 |
+23 | # ==============================================================================
+   |
+
+Found 287 errors.
+[*] 61 fixable with the `--fix` option (7 hidden fixes can be enabled with the `--unsafe-fixes` option).

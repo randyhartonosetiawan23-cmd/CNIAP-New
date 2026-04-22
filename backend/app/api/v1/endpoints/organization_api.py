@@ -5,8 +5,6 @@ import structlog
 from fastapi import APIRouter, Depends, HTTPException, status
 
 from app.api import deps
-
-logger = structlog.get_logger("app.api.organization")
 from app.domains.academic.schemas.organization_schema import (
     DepartmentCreate,
     DepartmentRead,
@@ -18,6 +16,8 @@ from app.domains.academic.services.organization_service import (
     faculty_service,
 )
 from app.domains.identity.models.auth_types_model import Permission
+
+logger = structlog.get_logger("app.api.organization")
 
 router = APIRouter()
 
@@ -35,7 +35,8 @@ async def list_faculties(
     """List faculties."""
     try:
         return await faculty_service.get_multi(session, skip=skip, limit=limit)
-    except Exception:
+    except Exception as e:
+        logger.debug("org.faculties.list.failed", error=str(e))
         logger.exception("org.faculties.list.error")
         return []
 
@@ -85,7 +86,8 @@ async def list_departments(
         if faculty_id:
             return await department_service.get_by_faculty(session, faculty_id)
         return await department_service.get_multi(session, skip=skip, limit=limit)
-    except Exception:
+    except Exception as e:
+        logger.debug("org.departments.list.failed", error=str(e))
         logger.exception(
             "org.departments.list.error",
             faculty_id=str(faculty_id) if faculty_id else None,

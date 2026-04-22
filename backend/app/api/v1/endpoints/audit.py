@@ -1,14 +1,4 @@
 from datetime import datetime
-
-"""
-Audit Endpoints - CNIAP Enterprise v2.3.0
-Purpose: Security logging, IP access control, audit trail viewing
-
-Permissions:
-- Audit logs: SUPER_ADMIN only
-- IP rules: SUPER_ADMIN only
-"""
-
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -21,6 +11,15 @@ from app.domains.observability.schemas.audit_schema import (
     AuditLogRead,
 )
 from app.domains.observability.services.audit_service import audit_service
+
+"""
+Audit Endpoints - CNIAP Enterprise v2.3.0
+Purpose: Security logging, IP access control, audit trail viewing
+
+Permissions:
+- Audit logs: SUPER_ADMIN only
+- IP rules: SUPER_ADMIN only
+"""
 
 router = APIRouter()
 

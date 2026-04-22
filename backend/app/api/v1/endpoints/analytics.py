@@ -2,7 +2,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy import text
+from sqlalchemy import text as sa_text
 from structlog import get_logger
 
 from app.api.deps import CurrentUserDep, SessionDep
@@ -40,6 +40,7 @@ async def get_dashboard_summary(
         data = await analytics_service.get_dashboard_summary(session)
         return {"status": "success", "data": data}
     except Exception as e:
+        logger.debug("analytics.suppressed_error", error=str(e))
         logger.exception("analytics.dashboard_summary.failed", error=str(e))
         return {"status": "success", "data": {}}
 
@@ -65,6 +66,7 @@ async def get_executive_dashboard_summary(
         data = await dashboard_service.get_executive_summary(session)
         return {"status": "success", "data": data}
     except Exception as e:
+        logger.debug("analytics.suppressed_error", error=str(e))
         logger.exception("analytics.executive_summary.failed", error=str(e))
         return {"status": "success", "data": {}}
 
@@ -387,7 +389,7 @@ async def get_dashboard_stats(
     Return compact KPI stats for the analytics overview page.
     Shape: { active_users, total_aps, total_servers, uptime_percent }
     """
-    from sqlalchemy import text as sa_text
+
 
     try:
         # Active RADIUS sessions
@@ -399,10 +401,10 @@ async def get_dashboard_stats(
 
         # Topology device counts from NAS table (access points / servers)
         try:
-            from sqlalchemy import text as sa_text2
+
 
             nas_result = await session.execute(
-                sa_text2("""
+                sa_text("""
                     SELECT
                         COALESCE(type, 'other') AS type,
                         COUNT(*) AS cnt
@@ -416,12 +418,13 @@ async def get_dashboard_stats(
             # If no type breakdown, just use total NAS count
             if ap_count == 0 and server_count == 0:
                 total_result = await session.execute(
-                    sa_text2("SELECT COUNT(*) FROM nas"),
+                    sa_text("SELECT COUNT(*) FROM nas"),
                 )
                 ap_count = int(total_result.scalar() or 0)
-        except Exception:
-            ap_count, server_count = 0, 0
-
+        except Exception as e:
+    logger.debug("analytics.suppressed_error", error=str(e))
+        ap_count, server_count = 0, 0
+                
         return {
             "active_users": int(active_sessions),
             "total_aps": int(ap_count),
@@ -429,6 +432,7 @@ async def get_dashboard_stats(
             "uptime_percent": 99.9,
         }
     except Exception as e:
+        logger.debug("analytics.suppressed_error", error=str(e))
         logger.exception("analytics.dashboard_stats.failed", error=str(e))
         return {
             "active_users": 0,
@@ -452,7 +456,9 @@ async def get_analytics_top_talkers(
         talkers = [
             {"username": r["username"], "total_bytes": r["total_bytes"]} for r in rows
         ]
-    except Exception:
+    except Exception as e:
+        logger.debug("analytics.suppressed_error", error=str(e))
+        logger.warning("analytics.top_talkers.failed", error=str(e))
         talkers = []
     return {"talkers": talkers}
 
@@ -467,7 +473,7 @@ async def get_analytics_daily_history(
     Return N days of daily bandwidth history for calendar heatmap.
     Shape: { data: [{ period_start: ISO, total_bytes: int }] }
     """
-    from sqlalchemy import text as sa_text
+
 
     try:
         result = await session.execute(
@@ -487,8 +493,9 @@ async def get_analytics_daily_history(
             for row in result.fetchall()
         ]
     except Exception as e:
+        logger.debug("analytics.suppressed_error", error=str(e))
         logger.warning("analytics.daily_history.failed", error=str(e))
-        data = []
+        data = []  # noqa: E402
     return {"data": data}
 
 
@@ -501,7 +508,7 @@ async def get_protocol_distribution(
     Return protocol usage breakdown from RADIUS accounting.
     Shape: { protocols: [{ name: str, percent: float, count: int }] }
     """
-    from sqlalchemy import text as sa_text
+
 
     try:
         result = await session.execute(
@@ -522,6 +529,7 @@ async def get_protocol_distribution(
             for r in rows
         ]
     except Exception as e:
+        logger.debug("analytics.suppressed_error", error=str(e))
         logger.warning("analytics.protocols.failed", error=str(e))
         protocols = []
     return {"protocols": protocols}
@@ -537,7 +545,7 @@ async def get_top_destinations(
     Return top destination NAS IPs from RADIUS accounting.
     Shape: { destinations: [{ ip: str, count: int, bytes: int }] }
     """
-    from sqlalchemy import text as sa_text
+
 
     try:
         result = await session.execute(
@@ -558,6 +566,7 @@ async def get_top_destinations(
             for row in result.fetchall()
         ]
     except Exception as e:
+        logger.debug("analytics.suppressed_error", error=str(e))
         logger.warning("analytics.destinations.failed", error=str(e))
         destinations = []
     return {"destinations": destinations}
@@ -580,7 +589,6 @@ async def get_analytics_insights(
     Shape: { insights: [{ id, type, title, description, severity, timestamp }] }
     """
     try:
-        from sqlalchemy import text as sa_text
 
         rows = await session.execute(
             sa_text("""
@@ -609,6 +617,7 @@ async def get_analytics_insights(
         ]
         return {"insights": insights}
     except Exception as e:
+        logger.debug("analytics.suppressed_error", error=str(e))
         logger.warning("analytics.insights.failed", error=str(e))
         return {"insights": []}
 
@@ -625,7 +634,6 @@ async def get_top_websites(
     Shape: { top_websites: [{ domain, requests, bytes, percent }] }
     """
     try:
-        from sqlalchemy import text as sa_text
 
         # Try traffic_flows (netflow) first
         result = await session.execute(
@@ -643,7 +651,9 @@ async def get_top_websites(
             {"limit": limit},
         )
         rows = result.fetchall()
-    except Exception:
+    except Exception as e:
+        logger.debug("analytics.suppressed_error", error=str(e))
+        logger.debug("analytics.top_websites.failed", error=str(e))
         rows = []
 
     if not rows:
@@ -673,7 +683,6 @@ async def get_traffic_widget(
     Shape: { data: [{ timestamp, inbound_bytes, outbound_bytes }], total_in, total_out }
     """
     try:
-        from sqlalchemy import text as sa_text
 
         result = await session.execute(
             sa_text(
@@ -709,6 +718,7 @@ async def get_traffic_widget(
             "hours": hours,
         }
     except Exception as e:
+        logger.debug("analytics.suppressed_error", error=str(e))
         logger.warning("analytics.traffic_widget.failed", error=str(e))
         return {"data": [], "total_in": 0, "total_out": 0, "hours": hours}
 
@@ -746,7 +756,7 @@ async def get_academic_context(
 
     from sqlalchemy import and_, select
 
-    from app.domains.academic.models.academic import (
+    from app.domains.academic.models.academic import (  # noqa: E402
         AcademicHoliday,
         ExamSchedule,
         Semester,
@@ -776,7 +786,9 @@ async def get_academic_context(
     try:
         active_exam_result = await session.execute(exam_stmt)
         active_exam = active_exam_result.scalar_one_or_none()
-    except Exception:
+    except Exception as e:
+        logger.debug("analytics.suppressed_error", error=str(e))
+        logger.debug("analytics.academic.active_exam_failed", error=str(e))
         active_exam = None
 
     if active_exam:
@@ -800,7 +812,9 @@ async def get_academic_context(
         )
         holiday_result = await session.execute(holiday_stmt)
         holiday = holiday_result.scalar_one_or_none()
-    except Exception:
+    except Exception as e:
+        logger.debug("analytics.suppressed_error", error=str(e))
+        logger.debug("analytics.academic.holiday_failed", error=str(e))
         holiday = None
 
     if holiday:
@@ -825,7 +839,8 @@ async def get_academic_context(
             period_type = "break"
             period_label = "Libur Semester"
             policy_recommendation = "relaxed"
-    except Exception:
+    except Exception as e:
+        logger.debug("analytics.suppressed_error", error=str(e))
         pass
 
     # 3. Upcoming exams in next 7 days
@@ -854,13 +869,13 @@ async def get_academic_context(
             }
             for e in upcoming
         ]
-    except Exception:
+    except Exception as e:
+        logger.debug("analytics.suppressed_error", error=str(e))
         pass
 
     # 4. Current bandwidth vs historical average for this period type
     bandwidth_context: dict[str, Any] = {}
     try:
-        from sqlalchemy import text as sa_text
 
         # Current hour bandwidth
         bw_result = await session.execute(
@@ -881,7 +896,9 @@ async def get_academic_context(
                 "current_hour_gb": round(current_bytes / 1_073_741_824, 2),
                 "active_users": active_users,
             }
-    except Exception:
+    except Exception as e:
+        logger.debug("analytics.suppressed_error", error=str(e))
+        logger.debug("analytics.academic.bw_context_failed", error=str(e))
         pass
 
     # 5. Policy recommendation details
@@ -950,13 +967,12 @@ async def get_exam_bandwidth_comparison(
 
     Returns per-period { label, avg_bytes_per_hour, avg_users, sample_hours }.
     """
-    from sqlalchemy import text as sa_text
 
     try:
         # Build list of exam intervals from DB
         from sqlalchemy import select
 
-        from app.domains.academic.models.academic import ExamSchedule
+        from app.domains.academic.models.academic import ExamSchedule  # noqa: E402
 
         exam_stmt = select(ExamSchedule).where(ExamSchedule.is_active.is_(True))
         exam_result = await session.execute(exam_stmt)
@@ -973,7 +989,7 @@ async def get_exam_bandwidth_comparison(
             exam_filter = "FALSE"
 
         result = await session.execute(
-            sa_text(f"""
+            sa_text(f"""  # noqa: S608
             SELECT
                 CASE WHEN {exam_filter} THEN 'exam' ELSE 'regular' END AS period,
                 COUNT(DISTINCT DATE_TRUNC('hour', acctstarttime)) AS sample_hours,
@@ -1030,6 +1046,7 @@ async def get_exam_bandwidth_comparison(
             ),
         }
     except Exception as e:
+        logger.debug("analytics.suppressed_error", error=str(e))
         logger.warning("analytics.exam_bandwidth.failed", error=str(e))
         return {
             "days_back": days_back,

@@ -16,9 +16,9 @@ sys.modules["onelogin"] = mock_onelogin_module
 sys.modules["onelogin.saml2"] = mock_onelogin_module.saml2
 sys.modules["onelogin.saml2.auth"] = mock_onelogin_module.saml2.auth
 
-import pytest
-from app.domains.identity.services.saml_service import SamlService
-from fastapi import HTTPException, Request
+import pytest  # noqa: E402
+from app.domains.identity.services.saml_service import SamlService  # noqa: E402
+from fastapi import HTTPException, Request  # noqa: E402
 
 # ==============================================================================
 # HELPERS

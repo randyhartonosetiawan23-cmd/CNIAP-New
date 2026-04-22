@@ -1,6 +1,6 @@
-import orjson
 from typing import Any, TypeVar
 
+import orjson
 from fastapi import status
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel

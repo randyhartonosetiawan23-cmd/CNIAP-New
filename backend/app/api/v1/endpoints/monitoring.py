@@ -1,20 +1,10 @@
-from datetime import datetime
-from uuid import UUID
-
-from app.api.deps import CurrentUserDep, SessionDep
-
-"""
-Monitoring & Webhook Endpoints.
-
-Handles Zabbix webhook alerts and device monitoring.
-"""
-
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel, Field
 from structlog import get_logger
 
+from app.api.deps import CurrentUserDep, SessionDep
 from app.core.rate_limit import get_rate_limit_dependencies
 from app.core.upstream import require_service
 from app.domains.observability.models.monitoring_model import (
@@ -26,6 +16,12 @@ from app.domains.observability.services.zabbix_service import (
     ZabbixAPIError,
     zabbix_service,
 )
+
+"""
+Monitoring & Webhook Endpoints.
+
+Handles Zabbix webhook alerts and device monitoring.
+"""
 
 logger = get_logger("api.monitoring")
 
@@ -115,7 +111,8 @@ async def receive_zabbix_webhook(
             "message": f"Alert {action}",
             "alert_id": alert.id if alert.id else None,
         }
-    except Exception:
+    except Exception as e:
+        logger.debug("monitoring.webhook.zabbix.failed", error=str(e))
         logger.exception("monitoring.webhook.zabbix.error", event_id=payload.event_id)
         return {"status": "error", "message": "Webhook processing failed"}
 

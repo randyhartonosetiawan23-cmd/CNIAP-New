@@ -1,17 +1,15 @@
 import uuid
-
-from app.api.deps import CurrentUserDep, SessionDep
-
-"""
-Notifications API Endpoint
-"""
-
 from typing import Annotated, Any
 
 from fastapi import APIRouter, HTTPException, Query, status
 from pydantic import BaseModel
 
+from app.api.deps import CurrentUserDep, SessionDep
 from app.domains.observability.services.notification_service import notification_service
+
+"""
+Notifications API Endpoint
+"""
 
 router = APIRouter()
 

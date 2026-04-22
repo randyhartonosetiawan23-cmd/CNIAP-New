@@ -9,6 +9,7 @@ Hotspot Domain Router - CNIAP Enterprise v2.3.0
 Purpose: Handle Hotspot/Voucher logic, device registration, and OAuth identity integration.
 """
 
+from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any
 
 from fastapi import (
@@ -23,7 +24,6 @@ from fastapi import (
 )
 from pydantic import BaseModel, EmailStr
 from sqlmodel import distinct, func, select
-from datetime import datetime, timedelta, UTC
 
 from app.core.middleware.feature_guard import FeatureGuard
 from app.core.responses import StandardJSONResponse
@@ -373,7 +373,8 @@ async def create_template(
             content=template.model_dump(),
             status_code=status.HTTP_201_CREATED,
         )
-    except Exception:
+    except Exception as e:
+        logger.exception("hotspot.template.create_failed", error=str(e))
         # [SECURITY] Return graceful error instead of 500
         return StandardJSONResponse(
             content={"message": "Template creation failed"},
@@ -393,7 +394,8 @@ async def list_templates(
         stmt = select(VoucherTemplate)
         templates = (await session.execute(stmt)).scalars().all()
         return StandardJSONResponse(content=[t.model_dump() for t in templates])
-    except Exception:
+    except Exception as e:
+        logger.exception("hotspot.templates.list_failed", error=str(e))
         # [SECURITY] Return empty list instead of 500 error
         return StandardJSONResponse(content=[])
 
@@ -488,7 +490,8 @@ async def delete_template(
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Template not found")
 
     # Check if template has vouchers
-    from app.domains.hotspot.models.hotspot_models import HotspotVoucher
+    # [COMPAT] Late import to avoid circular dependency
+    from app.domains.hotspot.models.hotspot_models import HotspotVoucher  # noqa: E402
 
     voucher_count_stmt = select(func.count(HotspotVoucher.id)).where(
         HotspotVoucher.template_id == template_id,
@@ -549,7 +552,8 @@ async def generate_vouchers(
             },
             status_code=status.HTTP_201_CREATED,
         )
-    except Exception:
+    except Exception as e:
+        logger.exception("hotspot.vouchers.generate_failed", error=str(e))
         # [SECURITY] Return graceful error instead of 500
         return StandardJSONResponse(
             content={"message": "Voucher generation failed"},

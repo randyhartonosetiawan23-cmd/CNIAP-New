@@ -117,7 +117,8 @@ async def get_security_warnings(session: deps.SessionDep) -> SecurityEarlyWarnin
     """
     try:
         return await ai_anomaly_service.analyze_security_posture(session=session)
-    except Exception:
+    except Exception as e:
+        logger.debug("ai.security_warnings.failed", error=str(e))
         # [SECURITY] Return empty warning instead of 500 error
         return SecurityEarlyWarning(anomalies=[], risk_score=0, active_threats=0)
 
@@ -180,7 +181,7 @@ async def get_ai_insights(session: deps.SessionDep) -> list[AIInsight]:
     - Capacity predictions with recommendations
     - Performance optimization suggestions
     """
-    from app.domains.ai.ml.networks import ONNX_AVAILABLE
+    from app.domains.ai.ml.networks import ONNX_AVAILABLE  # noqa: E402
 
     engine_type = "onnx" if ONNX_AVAILABLE else "torch"
 
@@ -233,7 +234,7 @@ async def get_ai_insights(session: deps.SessionDep) -> list[AIInsight]:
 
         # 2b. [NEW] Add Short-Term Rust Holt-Winters Predictions
         try:
-            from app.domains.ai.services.anomaly_service import ai_anomaly_service
+            # [COMPAT] Using top-level ai_anomaly_service
             rust_data = await ai_anomaly_service._fetch_rust_data()
             if rust_data and rust_data.get("predictions"):
                 rust_preds = rust_data["predictions"].get("predictions", [])
@@ -549,7 +550,7 @@ async def get_anomaly_history(
     - Contextual severity scores
     - Recommended actions
 
-    Use `hours` to control the look-back window (1–168 hours).
+    Use `hours` to control the look-back window (1-168 hours).
     """
     try:
         from datetime import timedelta

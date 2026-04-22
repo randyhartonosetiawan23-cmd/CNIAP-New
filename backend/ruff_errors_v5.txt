@@ -1,0 +1,3716 @@
+BLE001 Do not catch blind exception: `Exception`
+   --> app/api/public/portal.py:552:12
+    |
+550 |             message="If the email is registered, you will receive a reset link.",
+551 |         )
+552 |     except Exception:
+    |            ^^^^^^^^^
+553 |         # [SECURITY] Return success to prevent enumeration (OWASP)
+554 |         return PasswordResetResponse(
+    |
+
+invalid-syntax: Expected an indented block after `except` clause
+   --> app/api/v1/endpoints/analytics.py:424:31
+    |
+422 |                 )
+423 |                 ap_count = int(total_result.scalar() or 0)
+424 |         except Exception as e:
+    |                               ^
+425 |     logger.debug("analytics.suppressed_error", error=str(e))
+426 |         ap_count, server_count = 0, 0
+    |
+
+invalid-syntax: Expected `except` or `finally` after `try` block
+   --> app/api/v1/endpoints/analytics.py:425:5
+    |
+423 |                 ap_count = int(total_result.scalar() or 0)
+424 |         except Exception as e:
+425 |     logger.debug("analytics.suppressed_error", error=str(e))
+    |     ^^^^^^
+426 |         ap_count, server_count = 0, 0
+    |
+
+invalid-syntax: Unexpected indentation
+   --> app/api/v1/endpoints/analytics.py:426:1
+    |
+424 |         except Exception as e:
+425 |     logger.debug("analytics.suppressed_error", error=str(e))
+426 |         ap_count, server_count = 0, 0
+    | ^^^^^^^^
+427 |                 
+428 |         return {
+    |
+
+invalid-syntax: Expected a statement
+   --> app/api/v1/endpoints/analytics.py:434:5
+    |
+432 |             "uptime_percent": 99.9,
+433 |         }
+434 |     except Exception as e:
+    |     ^^^^^^
+435 |         logger.debug("analytics.suppressed_error", error=str(e))
+436 |         logger.exception("analytics.dashboard_stats.failed", error=str(e))
+    |
+
+invalid-syntax: Expected a statement
+   --> app/api/v1/endpoints/analytics.py:434:22
+    |
+432 |             "uptime_percent": 99.9,
+433 |         }
+434 |     except Exception as e:
+    |                      ^^
+435 |         logger.debug("analytics.suppressed_error", error=str(e))
+436 |         logger.exception("analytics.dashboard_stats.failed", error=str(e))
+    |
+
+invalid-syntax: Expected an expression
+   --> app/api/v1/endpoints/analytics.py:434:27
+    |
+432 |             "uptime_percent": 99.9,
+433 |         }
+434 |     except Exception as e:
+    |                           ^
+435 |         logger.debug("analytics.suppressed_error", error=str(e))
+436 |         logger.exception("analytics.dashboard_stats.failed", error=str(e))
+    |
+
+invalid-syntax: Unexpected indentation
+   --> app/api/v1/endpoints/analytics.py:435:1
+    |
+433 |         }
+434 |     except Exception as e:
+435 |         logger.debug("analytics.suppressed_error", error=str(e))
+    | ^^^^^^^^
+436 |         logger.exception("analytics.dashboard_stats.failed", error=str(e))
+437 |         return {
+    |
+
+invalid-syntax: Expected a statement
+   --> app/api/v1/endpoints/analytics.py:445:1
+    |
+445 | @router.get("/top-talkers", summary="Get Top Bandwidth Users (Analytics Page)")
+    | ^
+446 | async def get_analytics_top_talkers(
+447 |     session: SessionDep,
+    |
+
+B904 Within an `except` clause, raise exceptions with `raise ... from err` or `raise ... from None` to distinguish them from errors in exception handling
+   --> app/api/v1/endpoints/dashboard.py:800:9
+    |
+798 |           did = int(dashboard_id)
+799 |       except ValueError:
+800 | /         raise HTTPException(
+801 | |             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+802 | |             detail="Invalid dashboard ID — must be a numeric integer",
+803 | |         )
+    | |_________^
+804 |
+805 |       dashboard = await dashboard_service.get_dashboard(
+    |
+
+B904 Within an `except` clause, raise exceptions with `raise ... from err` or `raise ... from None` to distinguish them from errors in exception handling
+  --> app/api/v1/endpoints/flow.py:68:9
+   |
+66 |       except Exception:
+67 |           logger.exception("flow.control.start.error", collector=collector)
+68 | /         raise HTTPException(
+69 | |             status_code=503, detail="Flow collector service unavailable",
+70 | |         )
+   | |_________^
+   |
+
+B904 Within an `except` clause, raise exceptions with `raise ... from err` or `raise ... from None` to distinguish them from errors in exception handling
+  --> app/api/v1/endpoints/flow.py:90:9
+   |
+88 |       except Exception:
+89 |           logger.exception("flow.control.stop.error", collector=collector)
+90 | /         raise HTTPException(
+91 | |             status_code=503, detail="Flow collector service unavailable",
+92 | |         )
+   | |_________^
+   |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/api/v1/endpoints/infrastructure.py:143:12
+    |
+141 |             last_checked=datetime.now(UTC).isoformat(),
+142 |         )
+143 |     except Exception as e:
+    |            ^^^^^^^^^
+144 |         return ServiceStatus(
+145 |             name="Redis",
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/api/v1/endpoints/infrastructure.py:186:12
+    |
+184 |             last_checked=datetime.now(UTC).isoformat(),
+185 |         )
+186 |     except Exception as e:
+    |            ^^^^^^^^^
+187 |         return ServiceStatus(
+188 |             name="RabbitMQ",
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/api/v1/endpoints/infrastructure.py:217:12
+    |
+215 |             last_checked=datetime.now(UTC).isoformat(),
+216 |         )
+217 |     except Exception as e:
+    |            ^^^^^^^^^
+218 |         return ServiceStatus(
+219 |             name="PostgreSQL/TimescaleDB",
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/api/v1/endpoints/infrastructure.py:257:12
+    |
+255 |             last_checked=datetime.now(UTC).isoformat(),
+256 |         )
+257 |     except Exception as e:
+    |            ^^^^^^^^^
+258 |         return ServiceStatus(
+259 |             name="Go Engine",
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/api/v1/endpoints/infrastructure.py:297:12
+    |
+295 |             last_checked=datetime.now(UTC).isoformat(),
+296 |         )
+297 |     except Exception as e:
+    |            ^^^^^^^^^
+298 |         return ServiceStatus(
+299 |             name="Rust Engine",
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/api/v1/endpoints/infrastructure.py:323:12
+    |
+321 |             last_checked=datetime.now(UTC).isoformat(),
+322 |         )
+323 |     except Exception as e:
+    |            ^^^^^^^^^
+324 |         return ServiceStatus(
+325 |             name="Zabbix",
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+  --> app/api/v1/endpoints/radius_qos.py:48:12
+   |
+46 |         page_items = all_items[params.skip : params.skip + params.size]
+47 |         return paginate(page_items, total, params, RadiusBandwidthProfileRead)
+48 |     except Exception:
+   |            ^^^^^^^^^
+49 |         # [SECURITY] Return empty page instead of 500 error
+50 |         return PaginatedResponse(items=[], total=0, page=1, size=params.size, pages=1)
+   |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/api/v1/endpoints/radius_qos.py:125:12
+    |
+123 |     try:
+124 |         return await dictionary_service.get_all_attributes(session, vendor)
+125 |     except Exception:
+    |            ^^^^^^^^^
+126 |         # [SECURITY] Return empty list instead of 500 error
+127 |         return []
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/api/v1/endpoints/radius_qos.py:142:12
+    |
+140 |         await dictionary_service.seed_defaults(session)
+141 |         return {"message": "Dictionary seeded successfully"}
+142 |     except Exception:
+    |            ^^^^^^^^^
+143 |         # [SECURITY] Return error message instead of 500 error
+144 |         return {"message": "Dictionary seeding skipped (tables may not exist)"}
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/api/v1/endpoints/ws.py:156:24
+    |
+154 |                 try:
+155 |                     await websocket.send_json({"type": "ping"})
+156 |                 except Exception:
+    |                        ^^^^^^^^^
+157 |                     break
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/core/background_services.py:113:16
+    |
+111 |             await anomaly_consumer.stop()
+112 |             logger.info("background_services.anomaly_consumer.stopped")
+113 |         except Exception as e:
+    |                ^^^^^^^^^
+114 |             logger.warning(
+115 |                 "background_services.anomaly_consumer.stop_error",
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/core/background_services.py:127:16
+    |
+125 |             await zabbix_alert_consumer.stop()
+126 |             logger.info("background_services.zabbix_alert_consumer.stopped")
+127 |         except Exception as e:
+    |                ^^^^^^^^^
+128 |             logger.warning(
+129 |                 "background_services.zabbix_alert_consumer.stop_error",
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/core/background_services.py:141:16
+    |
+139 |             await flow_stats_consumer.stop()
+140 |             logger.info("background_services.flow_stats_consumer.stopped")
+141 |         except Exception as e:
+    |                ^^^^^^^^^
+142 |             logger.warning(
+143 |                 "background_services.flow_stats_consumer.stop_error",
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+  --> app/core/middleware/feature_guard.py:53:16
+   |
+51 |         try:
+52 |             is_enabled = await feature_service.is_enabled(session, self.feature_name)
+53 |         except Exception:
+   |                ^^^^^^^^^
+54 |             # [SECURITY] If DB error occurs, default to enabled to prevent 500
+55 |             # This allows the endpoint to handle errors gracefully
+   |
+
+BLE001 Do not catch blind exception: `Exception`
+  --> app/core/middleware/rate_limit.py:46:16
+   |
+45 |             return cache.redis
+46 |         except Exception:
+   |                ^^^^^^^^^
+47 |             return None
+   |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/core/middleware/rate_limit.py:124:16
+    |
+122 |             else:
+123 |                 count, remaining = self._check_fallback(client_ip)
+124 |         except Exception:
+    |                ^^^^^^^^^
+125 |             # Redis error — graceful fallback
+126 |             logger.debug("rate_limit.redis_fallback", ip=client_ip)
+    |
+
+RUF002 Docstring contains ambiguous `–` (EN DASH). Did you mean `-` (HYPHEN-MINUS)?
+  --> app/core/pagination.py:48:19
+   |
+47 |     Query params exposed to callers:
+48 |       - ``page``  – 1-based page number  (default 1)
+   |                   ^
+49 |       - ``size``  – items per page        (default 50, max 500)
+   |
+
+RUF002 Docstring contains ambiguous `–` (EN DASH). Did you mean `-` (HYPHEN-MINUS)?
+  --> app/core/pagination.py:49:19
+   |
+47 |     Query params exposed to callers:
+48 |       - ``page``  – 1-based page number  (default 1)
+49 |       - ``size``  – items per page        (default 50, max 500)
+   |                   ^
+50 |
+51 |     Internal helpers:
+   |
+
+RUF002 Docstring contains ambiguous `–` (EN DASH). Did you mean `-` (HYPHEN-MINUS)?
+  --> app/core/pagination.py:52:19
+   |
+51 |     Internal helpers:
+52 |       - ``skip``  – computed offset  (page-1) * size
+   |                   ^
+53 |       - ``limit`` – alias for size (matches SQLAlchemy convention)
+54 |     """
+   |
+
+RUF002 Docstring contains ambiguous `–` (EN DASH). Did you mean `-` (HYPHEN-MINUS)?
+  --> app/core/pagination.py:53:19
+   |
+51 |     Internal helpers:
+52 |       - ``skip``  – computed offset  (page-1) * size
+53 |       - ``limit`` – alias for size (matches SQLAlchemy convention)
+   |                   ^
+54 |     """
+   |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/core/taskiq_broker.py:117:8
+    |
+115 |         redis_db=1,
+116 |     )
+117 | except Exception as e:
+    |        ^^^^^^^^^
+118 |     logger.warning(
+119 |         "taskiq.result_backend.failed",
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/core/taskiq_broker.py:179:21
+    |
+177 |         is_dev_mode=is_dev,
+178 |     )
+179 | except (ValueError, Exception) as e:
+    |                     ^^^^^^^^^
+180 |     # [RISK] Fallback to InMemoryBroker for development/testing
+181 |     logger.warning(
+    |
+
+E402 Module level import not at top of file
+   --> app/core/taskiq_broker.py:287:1
+    |
+285 | # [AUDIT] All task modules imported here for worker process discovery.
+286 | # TaskIQ workers must import this module to find decorated tasks.
+287 | import app.tasks.anomaly_digest  # Daily security digest (07:00 UTC)
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+288 | import app.tasks.automation_tasks  # Backup, compliance
+289 | import app.tasks.dns_aggregation  # DNS hourly rollup
+    |
+
+E402 Module level import not at top of file
+   --> app/core/taskiq_broker.py:288:1
+    |
+286 | # TaskIQ workers must import this module to find decorated tasks.
+287 | import app.tasks.anomaly_digest  # Daily security digest (07:00 UTC)
+288 | import app.tasks.automation_tasks  # Backup, compliance
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+289 | import app.tasks.dns_aggregation  # DNS hourly rollup
+290 | import app.tasks.generation  # Voucher generation
+    |
+
+E402 Module level import not at top of file
+   --> app/core/taskiq_broker.py:289:1
+    |
+287 | import app.tasks.anomaly_digest  # Daily security digest (07:00 UTC)
+288 | import app.tasks.automation_tasks  # Backup, compliance
+289 | import app.tasks.dns_aggregation  # DNS hourly rollup
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+290 | import app.tasks.generation  # Voucher generation
+291 | import app.tasks.maintenance_tasks  # DB cleanup, session pruning
+    |
+
+E402 Module level import not at top of file
+   --> app/core/taskiq_broker.py:290:1
+    |
+288 | import app.tasks.automation_tasks  # Backup, compliance
+289 | import app.tasks.dns_aggregation  # DNS hourly rollup
+290 | import app.tasks.generation  # Voucher generation
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+291 | import app.tasks.maintenance_tasks  # DB cleanup, session pruning
+292 | import app.tasks.metrics_aggregation  # Metrics rollup
+    |
+
+E402 Module level import not at top of file
+   --> app/core/taskiq_broker.py:291:1
+    |
+289 | import app.tasks.dns_aggregation  # DNS hourly rollup
+290 | import app.tasks.generation  # Voucher generation
+291 | import app.tasks.maintenance_tasks  # DB cleanup, session pruning
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+292 | import app.tasks.metrics_aggregation  # Metrics rollup
+293 | import app.tasks.ml_training  # ML nightly training (LSTM/IF)
+    |
+
+E402 Module level import not at top of file
+   --> app/core/taskiq_broker.py:292:1
+    |
+290 | import app.tasks.generation  # Voucher generation
+291 | import app.tasks.maintenance_tasks  # DB cleanup, session pruning
+292 | import app.tasks.metrics_aggregation  # Metrics rollup
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+293 | import app.tasks.ml_training  # ML nightly training (LSTM/IF)
+294 | import app.tasks.notifications  # Email, push, webhook
+    |
+
+E402 Module level import not at top of file
+   --> app/core/taskiq_broker.py:293:1
+    |
+291 | import app.tasks.maintenance_tasks  # DB cleanup, session pruning
+292 | import app.tasks.metrics_aggregation  # Metrics rollup
+293 | import app.tasks.ml_training  # ML nightly training (LSTM/IF)
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+294 | import app.tasks.notifications  # Email, push, webhook
+295 | import app.tasks.privacy_cleanup_task  # PII retention cleanup
+    |
+
+E402 Module level import not at top of file
+   --> app/core/taskiq_broker.py:294:1
+    |
+292 | import app.tasks.metrics_aggregation  # Metrics rollup
+293 | import app.tasks.ml_training  # ML nightly training (LSTM/IF)
+294 | import app.tasks.notifications  # Email, push, webhook
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+295 | import app.tasks.privacy_cleanup_task  # PII retention cleanup
+296 | import app.tasks.radius_maintenance  # Ghost session cleanup
+    |
+
+E402 Module level import not at top of file
+   --> app/core/taskiq_broker.py:295:1
+    |
+293 | import app.tasks.ml_training  # ML nightly training (LSTM/IF)
+294 | import app.tasks.notifications  # Email, push, webhook
+295 | import app.tasks.privacy_cleanup_task  # PII retention cleanup
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+296 | import app.tasks.radius_maintenance  # Ghost session cleanup
+297 | import app.tasks.reports  # Scheduled report generation
+    |
+
+E402 Module level import not at top of file
+   --> app/core/taskiq_broker.py:296:1
+    |
+294 | import app.tasks.notifications  # Email, push, webhook
+295 | import app.tasks.privacy_cleanup_task  # PII retention cleanup
+296 | import app.tasks.radius_maintenance  # Ghost session cleanup
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+297 | import app.tasks.reports  # Scheduled report generation
+298 | import app.tasks.traffic_aggregation  # NetFlow aggregation
+    |
+
+E402 Module level import not at top of file
+   --> app/core/taskiq_broker.py:297:1
+    |
+295 | import app.tasks.privacy_cleanup_task  # PII retention cleanup
+296 | import app.tasks.radius_maintenance  # Ghost session cleanup
+297 | import app.tasks.reports  # Scheduled report generation
+    | ^^^^^^^^^^^^^^^^^^^^^^^^
+298 | import app.tasks.traffic_aggregation  # NetFlow aggregation
+299 | import app.tasks.zabbix_sync  # noqa: F401  # Zabbix status sync
+    |
+
+E402 Module level import not at top of file
+   --> app/core/taskiq_broker.py:298:1
+    |
+296 | import app.tasks.radius_maintenance  # Ghost session cleanup
+297 | import app.tasks.reports  # Scheduled report generation
+298 | import app.tasks.traffic_aggregation  # NetFlow aggregation
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+299 | import app.tasks.zabbix_sync  # noqa: F401  # Zabbix status sync
+    |
+
+E402 Module level import not at top of file
+   --> app/core/taskiq_broker.py:299:1
+    |
+297 | import app.tasks.reports  # Scheduled report generation
+298 | import app.tasks.traffic_aggregation  # NetFlow aggregation
+299 | import app.tasks.zabbix_sync  # noqa: F401  # Zabbix status sync
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+  --> app/core/upstream.py:74:12
+   |
+72 |         result = await zabbix_client.health_check()
+73 |         return bool(result.get("connected", False))
+74 |     except Exception:
+   |            ^^^^^^^^^
+75 |         return False
+   |
+
+BLE001 Do not catch blind exception: `Exception`
+  --> app/core/upstream.py:86:12
+   |
+84 |         await cache.redis.ping()
+85 |         return True
+86 |     except Exception:
+   |            ^^^^^^^^^
+87 |         return False
+   |
+
+BLE001 Do not catch blind exception: `Exception`
+  --> app/core/upstream.py:95:12
+   |
+93 |         from app.core.taskiq_broker import broker
+94 |         return broker is not None
+95 |     except Exception:
+   |            ^^^^^^^^^
+96 |         return False
+   |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/core/upstream.py:112:12
+    |
+110 |             r = await client.get(f"{url}/health", headers=headers)
+111 |             return r.status_code == 200
+112 |     except Exception:
+    |            ^^^^^^^^^
+113 |         return False
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/core/upstream.py:127:12
+    |
+125 |             r = await client.get(f"{url}/ping")
+126 |             return r.status_code == 200
+127 |     except Exception:
+    |            ^^^^^^^^^
+128 |         return False
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/core/websocket.py:155:20
+    |
+153 |                 await connection.send_json(message.model_dump())
+154 |                 sent += 1
+155 |             except Exception:
+    |                    ^^^^^^^^^
+156 |                 dead_connections.append(connection)
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/core/websocket.py:185:20
+    |
+183 |                 await connection.send_json(message.model_dump())
+184 |                 sent += 1
+185 |             except Exception:
+    |                    ^^^^^^^^^
+186 |                 dead_connections.append(connection)
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/db/ensure_hygiene.py:111:12
+    |
+109 |     try:
+110 |         asyncio.run(verify_hygiene())
+111 |     except Exception as e:
+    |            ^^^^^^^^^
+112 |         print(f"Error: {e}")  # noqa: T201
+113 |         sys.exit(1)
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/academic/services/ldap_sync_service.py:532:24
+    |
+530 |                         result.users_updated += 1
+531 |
+532 |                 except Exception as e:
+    |                        ^^^^^^^^^
+533 |                     result.errors.append(f"User {user.username}: {e}")
+534 |                     logger.warning(
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/academic/services/ldap_sync_service.py:590:16
+    |
+588 |             }
+589 |
+590 |         except Exception as e:
+    |                ^^^^^^^^^
+591 |             return {
+592 |                 "success": False,
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/ai/ml/inference_service.py:99:16
+    |
+ 97 |             else:
+ 98 |                 result["isolation_forest"] = False
+ 99 |         except Exception as e:
+    |                ^^^^^^^^^
+100 |             logger.warning("ai.ml.inference.load_failed", model="isolation_forest", error=str(e))
+101 |             result["isolation_forest"] = False
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/ai/ml/inference_service.py:115:16
+    |
+113 |             else:
+114 |                 result["local_outlier_factor"] = False
+115 |         except Exception as e:
+    |                ^^^^^^^^^
+116 |             logger.warning("ai.ml.inference.load_failed", model="lof", error=str(e))
+117 |             result["local_outlier_factor"] = False
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/ai/ml/inference_service.py:165:16
+    |
+163 |             else:
+164 |                 result["traffic_lstm"] = False
+165 |         except Exception as e:
+    |                ^^^^^^^^^
+166 |             logger.warning("ai.ml.inference.load_failed", model="lstm", error=str(e))
+167 |             result["traffic_lstm"] = False
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/ai/ml/inference_service.py:216:16
+    |
+214 |             else:
+215 |                 result["anomaly_autoencoder"] = False
+216 |         except Exception as e:
+    |                ^^^^^^^^^
+217 |             logger.warning("ai.ml.inference.load_failed", model="autoencoder", error=str(e))
+218 |             result["anomaly_autoencoder"] = False
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/ai/ml/inference_service.py:262:20
+    |
+260 |                 if_predictions = self._isolation_forest.predict(data)
+261 |                 if_scores = self._isolation_forest.decision_function(data)
+262 |             except Exception as e:
+    |                    ^^^^^^^^^
+263 |                 logger.warning("ai.ml.inference.if_failed", error=str(e))
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/ai/ml/inference_service.py:272:20
+    |
+270 |                 lof_predictions = self._lof_model.predict(data)
+271 |                 lof_scores = self._lof_model.decision_function(data)
+272 |             except Exception as e:
+    |                    ^^^^^^^^^
+273 |                 logger.warning("ai.ml.inference.lof_failed", error=str(e))
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/ai/ml/inference_service.py:356:24
+    |
+354 |                     pred_values = prediction.squeeze(0)
+355 |                     logger.debug("ai.ml.inference.onnx_executed", model="traffic_lstm")
+356 |                 except Exception as e:
+    |                        ^^^^^^^^^
+357 |                     logger.warning("ai.ml.inference.onnx_failed", model="traffic_lstm", error=str(e))
+358 |                     # Fallback to PyTorch below
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/ai/ml/inference_service.py:450:24
+    |
+448 |                     score = float(mse[0])
+449 |                     logger.debug("ai.ml.inference.onnx_executed", model="anomaly_autoencoder")
+450 |                 except Exception as e:
+    |                        ^^^^^^^^^
+451 |                     logger.warning("ai.ml.inference.onnx_failed", model="anomaly_autoencoder", error=str(e))
+452 |                     score = None
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+  --> app/domains/ai/ml/training_service.py:92:16
+   |
+90 |             cpu_count = os.cpu_count() or 4
+91 |             return (load_1min / cpu_count) * 100
+92 |         except Exception:
+   |                ^^^^^^^^^
+93 |             return 50.0
+   |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/ai/ml/training_service.py:821:16
+    |
+819 |                 subdirectory="forecast",
+820 |             )
+821 |         except Exception as e:
+    |                ^^^^^^^^^
+822 |             logger.warning("ai.ml.onnx.export_failed", model="traffic_lstm", error=str(e))
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+    --> app/domains/ai/ml/training_service.py:1034:16
+     |
+1032 |                 subdirectory="anomaly",
+1033 |             )
+1034 |         except Exception as e:
+     |                ^^^^^^^^^
+1035 |             logger.warning("ai.ml.onnx.export_failed", model="anomaly_autoencoder", error=str(e))
+     |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/ai/performance.py:245:24
+    |
+243 |                     )
+244 |                     results[index] = result
+245 |                 except Exception as e:
+    |                        ^^^^^^^^^
+246 |                     errors.append((index, e))
+247 |                     logger.warning(
+    |
+
+E402 Module level import not at top of file
+  --> app/domains/ai/reasoning_engine.py:8:1
+   |
+ 6 | """
+ 7 |
+ 8 | from typing import Any
+   | ^^^^^^^^^^^^^^^^^^^^^^
+ 9 |
+10 | from pydantic import BaseModel
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/ai/reasoning_engine.py:10:1
+   |
+ 8 | from typing import Any
+ 9 |
+10 | from pydantic import BaseModel
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+11 |
+12 | from app.domains.ai.services.anomaly_service import (
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/ai/reasoning_engine.py:12:1
+   |
+10 |   from pydantic import BaseModel
+11 |
+12 | / from app.domains.ai.services.anomaly_service import (
+13 | |     ai_anomaly_service as anomaly_service,
+14 | | )
+   | |_^
+15 |
+16 |   # Risk Thresholds
+   |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/ai/router.py:120:12
+    |
+118 |     try:
+119 |         return await ai_anomaly_service.analyze_security_posture(session=session)
+120 |     except Exception as e:
+    |            ^^^^^^^^^
+121 |         logger.debug("ai.security_warnings.failed", error=str(e))
+122 |         # [SECURITY] Return empty warning instead of 500 error
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/ai/router.py:136:12
+    |
+134 |     try:
+135 |         return await forecasting_service.get_growth_forecast()
+136 |     except Exception:
+    |            ^^^^^^^^^
+137 |         # [SECURITY] Return empty list instead of 500 error
+138 |         return []
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/ai/router.py:254:16
+    |
+252 |                             ),
+253 |                         )
+254 |         except Exception as e:
+    |                ^^^^^^^^^
+255 |             logger.debug("ai.insights.rust_preds_failed", error=str(e))
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/ai/router.py:273:12
+    |
+271 |         return insights
+272 |
+273 |     except Exception:
+    |            ^^^^^^^^^
+274 |         # [SECURITY] Return empty list instead of 500 error
+275 |         return []
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/ai/router.py:357:16
+    |
+355 |             health = await correlation_service.get_network_health()
+356 |             network_health = {"score": health.score}
+357 |         except Exception as e:
+    |                ^^^^^^^^^
+358 |             logger.debug("ai.recommendations.correlation_fetch_optional", error=str(e))
+    |
+
+B904 Within an `except` clause, raise exceptions with `raise ... from err` or `raise ... from None` to distinguish them from errors in exception handling
+   --> app/domains/ai/router.py:418:9
+    |
+416 |       except Exception as e:
+417 |           logger.exception("ai.recommendations.update.failed", error=str(e))
+418 | /         raise HTTPException(
+419 | |             status_code=500, detail="Failed to update recommendation status",
+420 | |         )
+    | |_________^
+    |
+
+B904 Within an `except` clause, raise exceptions with `raise ... from err` or `raise ... from None` to distinguish them from errors in exception handling
+   --> app/domains/ai/router.py:508:9
+    |
+506 |           }
+507 |       except ImportError:
+508 | /         raise HTTPException(
+509 | |             status_code=503, detail="Performance monitoring module not available",
+510 | |         )
+    | |_________^
+511 |       except Exception as e:
+512 |           logger.exception("ai.performance.stats.failed", error=str(e))
+    |
+
+B904 Within an `except` clause, raise exceptions with `raise ... from err` or `raise ... from None` to distinguish them from errors in exception handling
+   --> app/domains/ai/router.py:513:9
+    |
+511 |       except Exception as e:
+512 |           logger.exception("ai.performance.stats.failed", error=str(e))
+513 | /         raise HTTPException(
+514 | |             status_code=500, detail="Failed to retrieve performance stats",
+515 | |         )
+    | |_________^
+    |
+
+B904 Within an `except` clause, raise exceptions with `raise ... from err` or `raise ... from None` to distinguish them from errors in exception handling
+   --> app/domains/ai/router.py:652:9
+    |
+650 |           raise
+651 |       except ValueError:
+652 | /         raise HTTPException(
+653 | |             status_code=422, detail="Invalid anomaly ID format — must be a valid UUID",
+654 | |         )
+    | |_________^
+655 |       except Exception as e:
+656 |           logger.exception("ai.anomaly_resolve.failed", error=str(e))
+    |
+
+B904 Within an `except` clause, raise exceptions with `raise ... from err` or `raise ... from None` to distinguish them from errors in exception handling
+   --> app/domains/ai/router.py:657:9
+    |
+655 |     except Exception as e:
+656 |         logger.exception("ai.anomaly_resolve.failed", error=str(e))
+657 |         raise HTTPException(status_code=500, detail="Failed to resolve anomaly")
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+
+B904 Within an `except` clause, raise exceptions with `raise ... from err` or `raise ... from None` to distinguish them from errors in exception handling
+   --> app/domains/ai/router.py:750:9
+    |
+748 |     except Exception as e:
+749 |         logger.exception("ai.model_train.failed", error=str(e))
+750 |         raise HTTPException(status_code=500, detail="Failed to initiate model training")
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/ai/router.py:804:20
+    |
+802 |                     ),
+803 |                 )
+804 |             except Exception:
+    |                    ^^^^^^^^^
+805 |                 continue  # Skip malformed signals
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/ai/router.py:901:12
+    |
+899 |         ]
+900 |         return {"alerts": alerts}
+901 |     except Exception as e:
+    |            ^^^^^^^^^
+902 |         logger.warning("ai.anomalies.recent.failed", error=str(e))
+903 |         return {"alerts": []}
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/ai/router.py:972:12
+    |
+970 |         ]
+971 |         return {"forecasts": forecasts}
+972 |     except Exception as e:
+    |            ^^^^^^^^^
+973 |         logger.warning("ai.predictions.trend.failed", error=str(e))
+974 |         return {"forecasts": []}
+    |
+
+E402 Module level import not at top of file
+  --> app/domains/ai/services/action_executor.py:8:1
+   |
+ 6 | """
+ 7 |
+ 8 | from typing import TYPE_CHECKING
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ 9 |
+10 | from structlog import get_logger
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/ai/services/action_executor.py:10:1
+   |
+ 8 | from typing import TYPE_CHECKING
+ 9 |
+10 | from structlog import get_logger
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+11 |
+12 | from app.core.config import settings
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/ai/services/action_executor.py:12:1
+   |
+10 | from structlog import get_logger
+11 |
+12 | from app.core.config import settings
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+13 | from app.domains.analytics.services.forensic_engine import ActionType, ResponseAction
+14 | from app.domains.observability.models.notification import NotificationType
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/ai/services/action_executor.py:13:1
+   |
+12 | from app.core.config import settings
+13 | from app.domains.analytics.services.forensic_engine import ActionType, ResponseAction
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+14 | from app.domains.observability.models.notification import NotificationType
+15 | from app.domains.observability.services.notification_service import (
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/ai/services/action_executor.py:14:1
+   |
+12 | from app.core.config import settings
+13 | from app.domains.analytics.services.forensic_engine import ActionType, ResponseAction
+14 | from app.domains.observability.models.notification import NotificationType
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+15 | from app.domains.observability.services.notification_service import (
+16 |     notification_service,
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/ai/services/action_executor.py:15:1
+   |
+13 |   from app.domains.analytics.services.forensic_engine import ActionType, ResponseAction
+14 |   from app.domains.observability.models.notification import NotificationType
+15 | / from app.domains.observability.services.notification_service import (
+16 | |     notification_service,
+17 | | )
+   | |_^
+18 |
+19 |   if TYPE_CHECKING:
+   |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/ai/services/anomaly_consumer.py:189:16
+    |
+187 |         try:
+188 |             return AnomalySeverity(level)
+189 |         except Exception:
+    |                ^^^^^^^^^
+190 |             return AnomalySeverity.MEDIUM
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/ai/services/anomaly_service.py:145:16
+    |
+143 |                     "source": "rust_engine",
+144 |                 }
+145 |         except Exception as e:
+    |                ^^^^^^^^^
+146 |             logger.info("rust_engine.demo_mode", reason=str(e))
+147 |             return None
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/ai/services/anomaly_service.py:174:20
+    |
+172 |                 time_engine = TimeEngine(session)
+173 |                 time_context = await time_engine.get_context()
+174 |             except Exception as e:
+    |                    ^^^^^^^^^
+175 |                 logger.warning("anomaly.time_context_failed", error=str(e))
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/ai/services/anomaly_service.py:598:16
+    |
+596 |                 )
+597 |                 return results
+598 |         except Exception as e:
+    |                ^^^^^^^^^
+599 |             logger.warning("anomaly.detect.persistent_fallback", error=str(e))
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+  --> app/domains/ai/services/forecasting_service.py:75:16
+   |
+73 |                 is_growth=trend > 0,
+74 |             )
+75 |         except Exception as e:
+   |                ^^^^^^^^^
+76 |             logger.warning("Error getting active users forecast: %s", e)
+77 |             return ForecastMetric(
+   |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/ai/services/forecasting_service.py:108:16
+    |
+106 |                 is_growth=trend > 0,
+107 |             )
+108 |         except Exception as e:
+    |                ^^^^^^^^^
+109 |             logger.warning("Error getting incident forecast: %s", e)
+110 |             return ForecastMetric(
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/ai/services/forecasting_service.py:168:16
+    |
+166 |                 is_growth=True,
+167 |             )
+168 |         except Exception as e:
+    |                ^^^^^^^^^
+169 |             logger.warning("Error getting storage forecast: %s", e)
+170 |             return ForecastMetric(
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/ai/services/forecasting_service.py:231:16
+    |
+229 |                 )
+230 |
+231 |         except Exception:
+    |                ^^^^^^^^^
+232 |             # Fallback on error
+233 |             metrics.append(
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/ai/services/orchestrator.py:172:16
+    |
+170 |                 resp = await client.get(f"{RUST_ENGINE_URL}/api/v1/health")
+171 |                 self._rust_connected = resp.status_code == 200
+172 |         except Exception:
+    |                ^^^^^^^^^
+173 |             self._rust_connected = False
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/ai/services/orchestrator.py:182:16
+    |
+180 |             rust_active_anomalies = len(security.anomalies)
+181 |             risk_score = security.risk_score
+182 |         except Exception:
+    |                ^^^^^^^^^
+183 |             risk_score = 0
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/ai/services/orchestrator.py:189:16
+    |
+187 |             recs = await recommendation_engine.get_recommendations()
+188 |             pending_recs = len([r for r in recs if r.status.value == "new"])
+189 |         except Exception:
+    |                ^^^^^^^^^
+190 |             pending_recs = 0
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/ai/services/orchestrator.py:348:16
+    |
+346 |                 corr_events = await correlation_service.get_correlated_events()
+347 |                 return health.score, [e.to_dict() for e in corr_events]
+348 |         except Exception as e:
+    |                ^^^^^^^^^
+349 |             logger.warning("ai.correlation.failed", error=str(e))
+350 |             return 100.0, []
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/ai/services/orchestrator.py:535:16
+    |
+534 |             ml_status = ml_inference_service.get_status()
+535 |         except Exception:
+    |                ^^^^^^^^^
+536 |             ml_status = {"models_loaded": False}
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/ai/services/orchestrator.py:620:16
+    |
+618 |             return ml_inference_service.forecast_traffic(recent_data)
+619 |
+620 |         except Exception as e:
+    |                ^^^^^^^^^
+621 |             logger.warning("ai.orchestrator.lstm_forecast_failed", error=str(e))
+622 |             return None
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/ai/services/recommendation_engine.py:170:24
+    |
+168 |                 try:
+169 |                     result[rec_id] = self._from_dict(rec_data)
+170 |                 except Exception:
+    |                        ^^^^^^^^^
+171 |                     continue  # Skip corrupted entries
+172 |             return result
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/ai/services/recommendation_engine.py:173:16
+    |
+171 |                     continue  # Skip corrupted entries
+172 |             return result
+173 |         except Exception as e:
+    |                ^^^^^^^^^
+174 |             logger.warning("recommendations.redis_load_failed", error=str(e))
+175 |             return self._recommendations
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/ai/services/recommendation_engine.py:186:16
+    |
+184 |             # Also update local cache
+185 |             self._recommendations = recommendations
+186 |         except Exception as e:
+    |                ^^^^^^^^^
+187 |             logger.warning("recommendations.redis_save_failed", error=str(e))
+188 |             # Fall back to in-memory
+    |
+
+B904 Within an `except` clause, raise exceptions with `raise ... from err` or `raise ... from None` to distinguish them from errors in exception handling
+  --> app/domains/analytics/api/aggregation_api.py:76:13
+   |
+74 |               )
+75 |           except ValueError:
+76 | /             raise HTTPException(
+77 | |                 status_code=422,
+78 | |                 detail="Invalid date format. Use YYYY-MM-DD (e.g. 2026-03-04)",
+79 | |             )
+   | |_____________^
+80 |       else:
+81 |           parsed_date = datetime.now(tz=datetime.timezone.utc)
+   |
+
+B904 Within an `except` clause, raise exceptions with `raise ... from err` or `raise ... from None` to distinguish them from errors in exception handling
+   --> app/domains/analytics/api/aggregation_api.py:119:9
+    |
+117 |           end_dt = datetime.fromisoformat(end_time)
+118 |       except ValueError:
+119 | /         raise HTTPException(
+120 | |             status_code=422,
+121 | |             detail="Invalid timestamp format. Use ISO 8601 (e.g. 2026-03-04T00:00:00)",
+122 | |         )
+    | |_________^
+123 |
+124 |       return await aggregation_service._get_top_talkers(
+    |
+
+B904 Within an `except` clause, raise exceptions with `raise ... from err` or `raise ... from None` to distinguish them from errors in exception handling
+   --> app/domains/analytics/api/aggregation_api.py:157:9
+    |
+155 |           end_dt = datetime.fromisoformat(end_time)
+156 |       except ValueError:
+157 | /         raise HTTPException(
+158 | |             status_code=422,
+159 | |             detail="Invalid timestamp format. Use ISO 8601 (e.g. 2026-03-04T00:00:00)",
+160 | |         )
+    | |_________^
+161 |
+162 |       # Query bandwidth by user
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+  --> app/domains/analytics/ml/fingerprinting.py:81:20
+   |
+79 |             try:
+80 |                 self._mac_lookup.update_vendors()
+81 |             except Exception as e:
+   |                    ^^^^^^^^^
+82 |                 logger.debug("mac-vendor-lookup update skipped", reason=str(e))
+83 |             logger.info("mac-vendor-lookup initialized (50,000+ manufacturers)")
+   |
+
+BLE001 Do not catch blind exception: `Exception`
+  --> app/domains/analytics/ml/fingerprinting.py:86:16
+   |
+84 |         except ImportError:
+85 |             logger.warning("mac-vendor-lookup not found. Using static OUI fallback.")
+86 |         except Exception as e:
+   |                ^^^^^^^^^
+87 |             logger.warning("mac-vendor-lookup init failed", error=str(e))
+   |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/analytics/ml/fingerprinting.py:103:20
+    |
+101 |                 if vendor:
+102 |                     return (vendor, 0.9)  # High confidence from official database
+103 |             except Exception as e:
+    |                    ^^^^^^^^^
+104 |                 logger.debug("mac-vendor-lookup failed", mac=mac_address, error=str(e))
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/analytics/services/dashboard_service.py:511:16
+    |
+509 |         try:
+510 |             return await analytics_service.get_dashboard_summary(session)
+511 |         except Exception:
+    |                ^^^^^^^^^
+512 |             return {}
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/analytics/services/dashboard_service.py:518:16
+    |
+516 |         try:
+517 |             return await ai_anomaly_service.analyze_security_posture()
+518 |         except Exception:
+    |                ^^^^^^^^^
+519 |             return None
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+  --> app/domains/analytics/services/enrichment_service.py:72:16
+   |
+70 |             # Cache negative result to avoid retry storm
+71 |             await cache.set(cache_key, "__NX__", ttl=600)  # 10 min negative cache
+72 |         except Exception as e:
+   |                ^^^^^^^^^
+73 |             logger.debug("dns.resolve_failed", ip=ip, error=str(e))
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/analytics/services/export_service.py:13:1
+   |
+13 | import csv
+   | ^^^^^^^^^^
+14 | import io
+15 | from typing import TYPE_CHECKING, Any, Literal
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/analytics/services/export_service.py:14:1
+   |
+13 | import csv
+14 | import io
+   | ^^^^^^^^^
+15 | from typing import TYPE_CHECKING, Any, Literal
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/analytics/services/export_service.py:15:1
+   |
+13 | import csv
+14 | import io
+15 | from typing import TYPE_CHECKING, Any, Literal
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+16 |
+17 | from sqlalchemy import select
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/analytics/services/export_service.py:17:1
+   |
+15 | from typing import TYPE_CHECKING, Any, Literal
+16 |
+17 | from sqlalchemy import select
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+18 | from structlog import get_logger
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/analytics/services/export_service.py:18:1
+   |
+17 | from sqlalchemy import select
+18 | from structlog import get_logger
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+19 |
+20 | from app.domains.billing.models.billing import Voucher, VoucherStatus
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/analytics/services/export_service.py:20:1
+   |
+18 | from structlog import get_logger
+19 |
+20 | from app.domains.billing.models.billing import Voucher, VoucherStatus
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+21 | from app.domains.radius.models import Nas, RadAcct, RadCheck
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/analytics/services/export_service.py:21:1
+   |
+20 | from app.domains.billing.models.billing import Voucher, VoucherStatus
+21 | from app.domains.radius.models import Nas, RadAcct, RadCheck
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+22 |
+23 | if TYPE_CHECKING:
+   |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/analytics/services/flow_service.py:199:20
+    |
+197 |                     data["hostname"] = hostname_map.get(t.ip)
+198 |                     enriched_talkers.append(data)
+199 |             except Exception as e:
+    |                    ^^^^^^^^^
+200 |                 # Fallback on enrichment failure
+201 |                 logger.warning("flow.enrichment.failed", error=str(e))
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/analytics/services/forensic_engine.py:631:20
+    |
+629 |                         primary_reason = reason
+630 |
+631 |             except Exception as e:
+    |                    ^^^^^^^^^
+632 |                 logger.warning(
+633 |                     "severity_rule.evaluation_failed",
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/analytics/services/report_service.py:216:16
+    |
+214 |             )
+215 |
+216 |         except Exception as e:
+    |                ^^^^^^^^^
+217 |             logger.warning("Failed to fetch Zabbix SLA data: %s", e)
+218 |             # Continue with defaults
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+  --> app/domains/analytics/services/widget_data_resolver.py:94:16
+   |
+92 |             if cached_data:
+93 |                 return cached_data
+94 |         except Exception as e:
+   |                ^^^^^^^^^
+95 |             logger.warning("widget.resolve.cache_error", error=str(e))
+96 |             # Proceed to fetch fresh data
+   |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/analytics/services/widget_data_resolver.py:156:20
+    |
+154 |                 res = eval(rule.expression, {"__builtins__": {}}, context)  # nosec B307
+155 |                 transformed[rule.output_key] = res
+156 |             except Exception as e:
+    |                    ^^^^^^^^^
+157 |                 logger.warning("transform.failed", rule=rule.output_key, error=str(e))
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/analytics/services/widget_data_resolver.py:187:20
+    |
+185 |                 await session.execute(text("SELECT 1"))
+186 |                 return {"value": "Healthy", "status": "success", "trend": 100}
+187 |             except Exception:
+    |                    ^^^^^^^^^
+188 |                 return {"value": "Degraded", "status": "warning", "trend": -50}
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/analytics/services/widget_data_service.py:448:16
+    |
+446 |                 ),
+447 |             )
+448 |         except Exception as e:
+    |                ^^^^^^^^^
+449 |             dependencies.append(
+450 |                 DependencyHealth(
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/analytics/services/widget_data_service.py:773:16
+    |
+771 |                     },
+772 |                 )
+773 |         except Exception as e:
+    |                ^^^^^^^^^
+774 |             logger.debug(
+775 |                 "Failed fetching alerts: %s",
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/analytics/services/widget_data_service.py:834:16
+    |
+832 |                 },
+833 |             )
+834 |         except Exception:
+    |                ^^^^^^^^^
+835 |             systems.append(
+836 |                 {
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/analytics/services/widget_data_service.py:864:16
+    |
+862 |                 },
+863 |             )
+864 |         except Exception:
+    |                ^^^^^^^^^
+865 |             systems.append(
+866 |                 {
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/analytics/services/widget_data_service.py:892:16
+    |
+890 |                 },
+891 |             )
+892 |         except Exception:
+    |                ^^^^^^^^^
+893 |             systems.append(
+894 |                 {
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/analytics/services/widget_data_service.py:921:16
+    |
+919 |                 },
+920 |             )
+921 |         except Exception:
+    |                ^^^^^^^^^
+922 |             systems.append(
+923 |                 {
+    |
+
+E402 Module level import not at top of file
+  --> app/domains/automation/models/config_snapshot.py:9:1
+   |
+ 7 | """
+ 8 |
+ 9 | from datetime import datetime
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+10 | from enum import StrEnum
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/automation/models/config_snapshot.py:10:1
+   |
+ 9 | from datetime import datetime
+10 | from enum import StrEnum
+   | ^^^^^^^^^^^^^^^^^^^^^^^^
+11 |
+12 | from sqlalchemy import DateTime, ForeignKey, Integer, String, Text
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/automation/models/config_snapshot.py:12:1
+   |
+10 | from enum import StrEnum
+11 |
+12 | from sqlalchemy import DateTime, ForeignKey, Integer, String, Text
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+13 | from sqlalchemy import Enum as SQLEnum
+14 | from sqlalchemy.dialects.postgresql import UUID as PGUUID
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/automation/models/config_snapshot.py:13:1
+   |
+12 | from sqlalchemy import DateTime, ForeignKey, Integer, String, Text
+13 | from sqlalchemy import Enum as SQLEnum
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+14 | from sqlalchemy.dialects.postgresql import UUID as PGUUID
+15 | from sqlalchemy.orm import Mapped, mapped_column, relationship
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/automation/models/config_snapshot.py:14:1
+   |
+12 | from sqlalchemy import DateTime, ForeignKey, Integer, String, Text
+13 | from sqlalchemy import Enum as SQLEnum
+14 | from sqlalchemy.dialects.postgresql import UUID as PGUUID
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+15 | from sqlalchemy.orm import Mapped, mapped_column, relationship
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/automation/models/config_snapshot.py:15:1
+   |
+13 | from sqlalchemy import Enum as SQLEnum
+14 | from sqlalchemy.dialects.postgresql import UUID as PGUUID
+15 | from sqlalchemy.orm import Mapped, mapped_column, relationship
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+16 |
+17 | from app.core.models.base import Base
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/automation/models/config_snapshot.py:17:1
+   |
+15 | from sqlalchemy.orm import Mapped, mapped_column, relationship
+16 |
+17 | from app.core.models.base import Base
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/automation/routers/awx_callback_router.py:114:12
+    |
+112 |             "templates_available": len(templates) > 0,
+113 |         }
+114 |     except Exception as e:
+    |            ^^^^^^^^^
+115 |         return {
+116 |             "status": "unhealthy",
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/automation/routers/device_ops_router.py:302:12
+    |
+300 |         ]
+301 |         return {"tasks": tasks}
+302 |     except Exception:
+    |            ^^^^^^^^^
+303 |         return {"tasks": []}
+    |
+
+E402 Module level import not at top of file
+  --> app/domains/automation/routers/rollback_router.py:9:1
+   |
+ 7 | """
+ 8 |
+ 9 | from typing import Annotated
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+10 |
+11 | from fastapi import APIRouter, Depends, HTTPException, status
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/automation/routers/rollback_router.py:11:1
+   |
+ 9 | from typing import Annotated
+10 |
+11 | from fastapi import APIRouter, Depends, HTTPException, status
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+12 | from pydantic import BaseModel
+13 | from sqlalchemy.ext.asyncio import AsyncSession
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/automation/routers/rollback_router.py:12:1
+   |
+11 | from fastapi import APIRouter, Depends, HTTPException, status
+12 | from pydantic import BaseModel
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+13 | from sqlalchemy.ext.asyncio import AsyncSession
+14 | from structlog import get_logger
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/automation/routers/rollback_router.py:13:1
+   |
+11 | from fastapi import APIRouter, Depends, HTTPException, status
+12 | from pydantic import BaseModel
+13 | from sqlalchemy.ext.asyncio import AsyncSession
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+14 | from structlog import get_logger
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/automation/routers/rollback_router.py:14:1
+   |
+12 | from pydantic import BaseModel
+13 | from sqlalchemy.ext.asyncio import AsyncSession
+14 | from structlog import get_logger
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+15 |
+16 | from app.api.deps import get_current_user
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/automation/routers/rollback_router.py:16:1
+   |
+14 | from structlog import get_logger
+15 |
+16 | from app.api.deps import get_current_user
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+17 | from app.core.db import get_db
+18 | from app.domains.automation.services.rollback_service import (
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/automation/routers/rollback_router.py:17:1
+   |
+16 | from app.api.deps import get_current_user
+17 | from app.core.db import get_db
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+18 | from app.domains.automation.services.rollback_service import (
+19 |     CreateSnapshotRequest,
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/automation/routers/rollback_router.py:18:1
+   |
+16 |   from app.api.deps import get_current_user
+17 |   from app.core.db import get_db
+18 | / from app.domains.automation.services.rollback_service import (
+19 | |     CreateSnapshotRequest,
+20 | |     RollbackRequest,
+21 | |     rollback_service,
+22 | | )
+   | |_^
+23 |   from app.domains.identity.models.user_model import AdminUser as User
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/automation/routers/rollback_router.py:23:1
+   |
+21 |     rollback_service,
+22 | )
+23 | from app.domains.identity.models.user_model import AdminUser as User
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+24 |
+25 | logger = get_logger("router.rollback")
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/automation/schemas/awx.py:10:1
+   |
+10 | from typing import Any
+   | ^^^^^^^^^^^^^^^^^^^^^^
+11 |
+12 | from pydantic import BaseModel, ConfigDict, Field
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/automation/schemas/awx.py:12:1
+   |
+10 | from typing import Any
+11 |
+12 | from pydantic import BaseModel, ConfigDict, Field
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+13 |
+14 | from app.domains.automation.services.awx_service import AWXJobStatus
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/automation/schemas/awx.py:14:1
+   |
+12 | from pydantic import BaseModel, ConfigDict, Field
+13 |
+14 | from app.domains.automation.services.awx_service import AWXJobStatus
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+15 |
+16 | # ==============================================================================
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/automation/services/backup_service.py:21:1
+   |
+21 | from typing import Any
+   | ^^^^^^^^^^^^^^^^^^^^^^
+22 |
+23 | from pydantic import BaseModel
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/automation/services/backup_service.py:23:1
+   |
+21 | from typing import Any
+22 |
+23 | from pydantic import BaseModel
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+24 | from sqlalchemy.ext.asyncio import AsyncSession
+25 | from structlog import get_logger
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/automation/services/backup_service.py:24:1
+   |
+23 | from pydantic import BaseModel
+24 | from sqlalchemy.ext.asyncio import AsyncSession
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+25 | from structlog import get_logger
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/automation/services/backup_service.py:25:1
+   |
+23 | from pydantic import BaseModel
+24 | from sqlalchemy.ext.asyncio import AsyncSession
+25 | from structlog import get_logger
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+26 |
+27 | from app.domains.automation.services.rollback_service import (
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/automation/services/backup_service.py:27:1
+   |
+25 |   from structlog import get_logger
+26 |
+27 | / from app.domains.automation.services.rollback_service import (
+28 | |     CreateSnapshotRequest,
+29 | |     rollback_service,
+30 | | )
+   | |_^
+31 |
+32 |   logger = get_logger("service.backup")
+   |
+
+BLE001 Do not catch blind exception: `Exception`
+  --> app/domains/automation/services/connection_pool.py:95:16
+   |
+93 |                 return self.connection.remote_conn is not None
+94 |             return True
+95 |         except Exception:
+   |                ^^^^^^^^^
+96 |             return False
+   |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/automation/services/connection_pool.py:235:20
+    |
+233 |                 elif hasattr(pooled.connection, "close"):
+234 |                     pooled.connection.close()
+235 |             except Exception as e:
+    |                    ^^^^^^^^^
+236 |                 logger.debug("pool.close_error", host=pooled.host, error=str(e))
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/automation/services/connection_pool.py:290:28
+    |
+288 |                         if hasattr(pooled.connection, "disconnect"):
+289 |                             pooled.connection.disconnect()
+290 |                     except Exception as e:
+    |                            ^^^^^^^^^
+291 |                         logger.debug(
+292 |                             "pool.close_all_error",
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/automation/services/nornir_service.py:386:16
+    |
+384 |             }
+385 |
+386 |         except Exception as e:
+    |                ^^^^^^^^^
+387 |             return {
+388 |                 "success": False,
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/automation/services/nornir_service.py:491:16
+    |
+489 |             }
+490 |
+491 |         except Exception as e:
+    |                ^^^^^^^^^
+492 |             return {
+493 |                 "success": False,
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/automation/services/scheduler_service.py:293:16
+    |
+291 |             return returncode == 0
+292 |
+293 |         except Exception:
+    |                ^^^^^^^^^
+294 |             return False
+    |
+
+E402 Module level import not at top of file
+  --> app/domains/billing/routers/payment.py:16:1
+   |
+14 | """
+15 |
+16 | from decimal import Decimal
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+17 | from typing import Annotated, Any
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/billing/routers/payment.py:17:1
+   |
+16 | from decimal import Decimal
+17 | from typing import Annotated, Any
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+18 |
+19 | import structlog
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/billing/routers/payment.py:19:1
+   |
+17 | from typing import Annotated, Any
+18 |
+19 | import structlog
+   | ^^^^^^^^^^^^^^^^
+20 | from fastapi import APIRouter, HTTPException, Query, status
+21 | from pydantic import BaseModel
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/billing/routers/payment.py:20:1
+   |
+19 | import structlog
+20 | from fastapi import APIRouter, HTTPException, Query, status
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+21 | from pydantic import BaseModel
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/billing/routers/payment.py:21:1
+   |
+19 | import structlog
+20 | from fastapi import APIRouter, HTTPException, Query, status
+21 | from pydantic import BaseModel
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+22 |
+23 | from app.domains.billing.models.payment import PaymentProvider, PaymentStatus
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/billing/routers/payment.py:23:1
+   |
+21 | from pydantic import BaseModel
+22 |
+23 | from app.domains.billing.models.payment import PaymentProvider, PaymentStatus
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+24 | from app.domains.billing.services.payment_service import payment_service
+25 | from app.domains.identity.models.user_model import AdminRole
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/billing/routers/payment.py:24:1
+   |
+23 | from app.domains.billing.models.payment import PaymentProvider, PaymentStatus
+24 | from app.domains.billing.services.payment_service import payment_service
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+25 | from app.domains.identity.models.user_model import AdminRole
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/billing/routers/payment.py:25:1
+   |
+23 | from app.domains.billing.models.payment import PaymentProvider, PaymentStatus
+24 | from app.domains.billing.services.payment_service import payment_service
+25 | from app.domains.identity.models.user_model import AdminRole
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+26 |
+27 | logger = structlog.get_logger("app.billing.payment")
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/billing/services/gateway/base.py:11:1
+   |
+11 | import hashlib
+   | ^^^^^^^^^^^^^^
+12 | import hmac
+13 | from abc import ABC, abstractmethod
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/billing/services/gateway/base.py:12:1
+   |
+11 | import hashlib
+12 | import hmac
+   | ^^^^^^^^^^^
+13 | from abc import ABC, abstractmethod
+14 | from dataclasses import dataclass, field
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/billing/services/gateway/base.py:13:1
+   |
+11 | import hashlib
+12 | import hmac
+13 | from abc import ABC, abstractmethod
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+14 | from dataclasses import dataclass, field
+15 | from enum import StrEnum
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/billing/services/gateway/base.py:14:1
+   |
+12 | import hmac
+13 | from abc import ABC, abstractmethod
+14 | from dataclasses import dataclass, field
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+15 | from enum import StrEnum
+16 | from typing import Any
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/billing/services/gateway/base.py:15:1
+   |
+13 | from abc import ABC, abstractmethod
+14 | from dataclasses import dataclass, field
+15 | from enum import StrEnum
+   | ^^^^^^^^^^^^^^^^^^^^^^^^
+16 | from typing import Any
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/billing/services/gateway/base.py:16:1
+   |
+14 | from dataclasses import dataclass, field
+15 | from enum import StrEnum
+16 | from typing import Any
+   | ^^^^^^^^^^^^^^^^^^^^^^
+17 |
+18 | from structlog import get_logger
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/billing/services/gateway/base.py:18:1
+   |
+16 | from typing import Any
+17 |
+18 | from structlog import get_logger
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+19 |
+20 | logger = get_logger("gateway.base")
+   |
+
+BLE001 Do not catch blind exception: `Exception`
+  --> app/domains/billing/services/gateway/service.py:57:20
+   |
+55 |                     production=getattr(settings, "MIDTRANS_IS_PRODUCTION", False),
+56 |                 )
+57 |             except Exception as e:
+   |                    ^^^^^^^^^
+58 |                 logger.warning("gateway.midtrans_init_failed", error=str(e))
+   |
+
+BLE001 Do not catch blind exception: `Exception`
+  --> app/domains/billing/services/gateway/service.py:72:20
+   |
+70 |                     production=getattr(settings, "XENDIT_IS_PRODUCTION", False),
+71 |                 )
+72 |             except Exception as e:
+   |                    ^^^^^^^^^
+73 |                 logger.warning("gateway.xendit_init_failed", error=str(e))
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/hotspot/router.py:12:1
+   |
+10 | """
+11 |
+12 | from datetime import UTC, datetime, timedelta
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+13 | from typing import Annotated, Any
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/hotspot/router.py:13:1
+   |
+12 | from datetime import UTC, datetime, timedelta
+13 | from typing import Annotated, Any
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+14 |
+15 | from fastapi import (
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/hotspot/router.py:15:1
+   |
+13 |   from typing import Annotated, Any
+14 |
+15 | / from fastapi import (
+16 | |     APIRouter,
+17 | |     Depends,
+18 | |     File,
+19 | |     HTTPException,
+20 | |     Query,
+21 | |     Response,
+22 | |     UploadFile,
+23 | |     status,
+24 | | )
+   | |_^
+25 |   from pydantic import BaseModel, EmailStr
+26 |   from sqlmodel import distinct, func, select
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/hotspot/router.py:25:1
+   |
+23 |     status,
+24 | )
+25 | from pydantic import BaseModel, EmailStr
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+26 | from sqlmodel import distinct, func, select
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/hotspot/router.py:26:1
+   |
+24 | )
+25 | from pydantic import BaseModel, EmailStr
+26 | from sqlmodel import distinct, func, select
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+27 |
+28 | from app.core.middleware.feature_guard import FeatureGuard
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/hotspot/router.py:28:1
+   |
+26 | from sqlmodel import distinct, func, select
+27 |
+28 | from app.core.middleware.feature_guard import FeatureGuard
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+29 | from app.core.responses import StandardJSONResponse
+30 | from app.domains.hotspot.models.hotspot_models import (
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/hotspot/router.py:29:1
+   |
+28 | from app.core.middleware.feature_guard import FeatureGuard
+29 | from app.core.responses import StandardJSONResponse
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+30 | from app.domains.hotspot.models.hotspot_models import (
+31 |     AccessDevice,
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/hotspot/router.py:30:1
+   |
+28 |   from app.core.middleware.feature_guard import FeatureGuard
+29 |   from app.core.responses import StandardJSONResponse
+30 | / from app.domains.hotspot.models.hotspot_models import (
+31 | |     AccessDevice,
+32 | |     DeviceStatus,
+33 | |     HotspotVoucher,
+34 | |     OAuthProvider,
+35 | |     VoucherStatus,
+36 | |     VoucherTemplate,
+37 | |     WifiEvent,
+38 | | )
+   | |_^
+39 |   from app.domains.hotspot.schemas.hotspot import (
+40 |       VoucherGenerateRequest,
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/hotspot/router.py:39:1
+   |
+37 |       WifiEvent,
+38 |   )
+39 | / from app.domains.hotspot.schemas.hotspot import (
+40 | |     VoucherGenerateRequest,
+41 | |     VoucherTemplateCreate,
+42 | |     VoucherUpdate,
+43 | |     WifiEventCreate,
+44 | | )
+   | |_^
+45 |   from app.domains.hotspot.services.event_service import event_service
+46 |   from app.domains.hotspot.services.hotspot_service import hotspot_service
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/hotspot/router.py:45:1
+   |
+43 |     WifiEventCreate,
+44 | )
+45 | from app.domains.hotspot.services.event_service import event_service
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+46 | from app.domains.hotspot.services.hotspot_service import hotspot_service
+47 | from app.domains.hotspot.services.routeros_service import routeros_service
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/hotspot/router.py:46:1
+   |
+44 | )
+45 | from app.domains.hotspot.services.event_service import event_service
+46 | from app.domains.hotspot.services.hotspot_service import hotspot_service
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+47 | from app.domains.hotspot.services.routeros_service import routeros_service
+48 | from app.domains.hotspot.services.voucher_service import voucher_service
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/hotspot/router.py:47:1
+   |
+45 | from app.domains.hotspot.services.event_service import event_service
+46 | from app.domains.hotspot.services.hotspot_service import hotspot_service
+47 | from app.domains.hotspot.services.routeros_service import routeros_service
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+48 | from app.domains.hotspot.services.voucher_service import voucher_service
+49 | from app.domains.identity.models.user_model import AdminRole
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/hotspot/router.py:48:1
+   |
+46 | from app.domains.hotspot.services.hotspot_service import hotspot_service
+47 | from app.domains.hotspot.services.routeros_service import routeros_service
+48 | from app.domains.hotspot.services.voucher_service import voucher_service
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+49 | from app.domains.identity.models.user_model import AdminRole
+50 | from app.domains.observability.services.audit_service import audit_service
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/hotspot/router.py:49:1
+   |
+47 | from app.domains.hotspot.services.routeros_service import routeros_service
+48 | from app.domains.hotspot.services.voucher_service import voucher_service
+49 | from app.domains.identity.models.user_model import AdminRole
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+50 | from app.domains.observability.services.audit_service import audit_service
+51 | from app.domains.radius.models import RadAcct
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/hotspot/router.py:50:1
+   |
+48 | from app.domains.hotspot.services.voucher_service import voucher_service
+49 | from app.domains.identity.models.user_model import AdminRole
+50 | from app.domains.observability.services.audit_service import audit_service
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+51 | from app.domains.radius.models import RadAcct
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/hotspot/router.py:51:1
+   |
+49 | from app.domains.identity.models.user_model import AdminRole
+50 | from app.domains.observability.services.audit_service import audit_service
+51 | from app.domains.radius.models import RadAcct
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+52 |
+53 | router = APIRouter()
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/hotspot/schemas/hotspot.py:10:1
+   |
+10 | from enum import StrEnum
+   | ^^^^^^^^^^^^^^^^^^^^^^^^
+11 | from typing import Any
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/hotspot/schemas/hotspot.py:11:1
+   |
+10 | from enum import StrEnum
+11 | from typing import Any
+   | ^^^^^^^^^^^^^^^^^^^^^^
+12 |
+13 | from pydantic import BaseModel, ConfigDict, Field, field_validator
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/hotspot/schemas/hotspot.py:13:1
+   |
+11 | from typing import Any
+12 |
+13 | from pydantic import BaseModel, ConfigDict, Field, field_validator
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+14 |
+15 | from app.domains.identity.models.auth_event import AuthEventType
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/hotspot/schemas/hotspot.py:15:1
+   |
+13 | from pydantic import BaseModel, ConfigDict, Field, field_validator
+14 |
+15 | from app.domains.identity.models.auth_event import AuthEventType
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+16 |
+17 | # ==============================================================================
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/identity/schemas/auth_flow_schema.py:10:1
+   |
+10 | import re
+   | ^^^^^^^^^
+11 |
+12 | from pydantic import (
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/identity/schemas/auth_flow_schema.py:12:1
+   |
+10 |   import re
+11 |
+12 | / from pydantic import (
+13 | |     BaseModel,
+14 | |     ConfigDict,
+15 | |     Field,
+16 | |     SecretStr,
+17 | |     field_validator,
+18 | | )
+   | |_^
+19 |
+20 |   from app.domains.identity.schemas.user_schema import UserWithPermissions
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/identity/schemas/auth_flow_schema.py:20:1
+   |
+18 | )
+19 |
+20 | from app.domains.identity.schemas.user_schema import UserWithPermissions
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+21 |
+22 | # ==============================================================================
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/identity/schemas/password_schema.py:10:1
+   |
+10 | import re
+   | ^^^^^^^^^
+11 |
+12 | from pydantic import (
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/identity/schemas/password_schema.py:12:1
+   |
+10 |   import re
+11 |
+12 | / from pydantic import (
+13 | |     BaseModel,
+14 | |     ConfigDict,
+15 | |     Field,
+16 | |     SecretStr,
+17 | |     field_validator,
+18 | |     model_validator,
+19 | | )
+   | |_^
+20 |
+21 |   # ==============================================================================
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/identity/schemas/session_schema.py:11:1
+   |
+11 | / from pydantic import (
+12 | |     BaseModel,
+13 | |     ConfigDict,
+14 | |     Field,
+15 | |     model_validator,
+16 | | )
+   | |_^
+17 |
+18 |   # ==============================================================================
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/identity/schemas/token_schema.py:10:1
+   |
+10 | from pydantic import BaseModel, ConfigDict, Field
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/identity/services/import_service.py:118:20
+    |
+116 |                 existing_emails.add(validated_row.email)
+117 |
+118 |             except Exception as e:
+    |                    ^^^^^^^^^
+119 |                 errors.append({"row": str(row_index), "error": str(e)})
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+  --> app/domains/identity/tasks.py:56:30
+   |
+54 |             logger.info("identity.alert_sent.smtp", email=email, event_type=event_type)
+55 |             return
+56 |         except (ImportError, Exception) as e:
+   |                              ^^^^^^^^^
+57 |             logger.warning("identity.alert_smtp_failed", error=str(e))
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/observability/models/audit_model.py:14:1
+   |
+12 | # Therefore, we suppress Ruff warnings about "modern" type hinting style.
+13 |
+14 | from datetime import UTC, datetime
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+15 | from enum import StrEnum
+16 | from typing import Any
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/observability/models/audit_model.py:15:1
+   |
+14 | from datetime import UTC, datetime
+15 | from enum import StrEnum
+   | ^^^^^^^^^^^^^^^^^^^^^^^^
+16 | from typing import Any
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/observability/models/audit_model.py:16:1
+   |
+14 | from datetime import UTC, datetime
+15 | from enum import StrEnum
+16 | from typing import Any
+   | ^^^^^^^^^^^^^^^^^^^^^^
+17 |
+18 | from sqlalchemy import Column, DateTime, ForeignKey, Index, Integer, text
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/observability/models/audit_model.py:18:1
+   |
+16 | from typing import Any
+17 |
+18 | from sqlalchemy import Column, DateTime, ForeignKey, Index, Integer, text
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+19 | from sqlalchemy.dialects.postgresql import JSONB
+20 | from sqlmodel import Field, SQLModel
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/observability/models/audit_model.py:19:1
+   |
+18 | from sqlalchemy import Column, DateTime, ForeignKey, Index, Integer, text
+19 | from sqlalchemy.dialects.postgresql import JSONB
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+20 | from sqlmodel import Field, SQLModel
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/observability/models/audit_model.py:20:1
+   |
+18 | from sqlalchemy import Column, DateTime, ForeignKey, Index, Integer, text
+19 | from sqlalchemy.dialects.postgresql import JSONB
+20 | from sqlmodel import Field, SQLModel
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+21 |
+22 | from app.utils.identifiers import uuid7
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/observability/models/audit_model.py:22:1
+   |
+20 | from sqlmodel import Field, SQLModel
+21 |
+22 | from app.utils.identifiers import uuid7
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+
+E402 Module level import not at top of file
+ --> app/domains/observability/models/notification.py:7:1
+  |
+5 | """
+6 |
+7 | from datetime import UTC, datetime
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+8 | from enum import StrEnum
+  |
+
+E402 Module level import not at top of file
+  --> app/domains/observability/models/notification.py:8:1
+   |
+ 7 | from datetime import UTC, datetime
+ 8 | from enum import StrEnum
+   | ^^^^^^^^^^^^^^^^^^^^^^^^
+ 9 |
+10 | from sqlalchemy import Column, DateTime, Index, text
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/observability/models/notification.py:10:1
+   |
+ 8 | from enum import StrEnum
+ 9 |
+10 | from sqlalchemy import Column, DateTime, Index, text
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+11 | from sqlmodel import Field, SQLModel
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/observability/models/notification.py:11:1
+   |
+10 | from sqlalchemy import Column, DateTime, Index, text
+11 | from sqlmodel import Field, SQLModel
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+12 |
+13 | from app.utils.identifiers import uuid7
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/observability/models/notification.py:13:1
+   |
+11 | from sqlmodel import Field, SQLModel
+12 |
+13 | from app.utils.identifiers import uuid7
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/observability/schemas/audit_schema.py:10:1
+   |
+10 | from enum import StrEnum
+   | ^^^^^^^^^^^^^^^^^^^^^^^^
+11 | from typing import Any
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/observability/schemas/audit_schema.py:11:1
+   |
+10 | from enum import StrEnum
+11 | from typing import Any
+   | ^^^^^^^^^^^^^^^^^^^^^^
+12 |
+13 | from pydantic import (
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/observability/schemas/audit_schema.py:13:1
+   |
+11 |   from typing import Any
+12 |
+13 | / from pydantic import (
+14 | |     BaseModel,
+15 | |     ConfigDict,
+16 | |     Field,
+17 | |     field_validator,
+18 | | )
+   | |_^
+19 |
+20 |   # ==============================================================================
+   |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/observability/services/correlation_service.py:264:16
+    |
+262 |         try:
+263 |             problems = await zabbix_service.get_problems(severity_min=2, limit=100)
+264 |         except Exception as e:
+    |                ^^^^^^^^^
+265 |             logger.warning("zabbix.problems.fetch_failed", error=str(e))
+266 |             problems = []
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/observability/services/monitoring_service.py:485:20
+    |
+483 |                 else:
+484 |                     result["error"] = api_health.get("error")
+485 |             except Exception as e:
+    |                    ^^^^^^^^^
+486 |                 result["api_status"] = "error"
+487 |                 result["error"] = str(e)
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/observability/services/monitoring_service.py:501:16
+    |
+499 |             result["snmp_request_id"] = scan_id
+500 |             result["snmp_status"] = "requested"
+501 |         except Exception as e:
+    |                ^^^^^^^^^
+502 |             result["snmp_status"] = "failed"
+503 |             logger.warning("monitoring.nas_health.snmp_failed", ip=ip, error=str(e))
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/observability/services/zabbix_alert_consumer.py:252:28
+    |
+250 |                              await correlation_service.correlate_events()
+251 |
+252 |                     except Exception as corr_err:
+    |                            ^^^^^^^^^
+253 |                         logger.warning("zabbix_alert_consumer.correlation_failed", error=str(corr_err))
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/observability/services/zabbix_service.py:106:16
+    |
+104 |                 "url": self.url,
+105 |             }
+106 |         except Exception as e:
+    |                ^^^^^^^^^
+107 |             return {
+108 |                 "connected": False,
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+    --> app/domains/observability/services/zabbix_service.py:1047:16
+     |
+1045 |             }
+1046 |
+1047 |         except Exception as e:
+     |                ^^^^^^^^^
+1048 |             logger.warning("zabbix.sla_report.failed", error=str(e))
+1049 |             return {"availability": 99.99, "error": str(e)}
+     |
+
+BLE001 Do not catch blind exception: `Exception`
+    --> app/domains/observability/services/zabbix_service.py:1103:16
+     |
+1101 |             return sum(latency_values) / len(latency_values)
+1102 |
+1103 |         except Exception as e:
+     |                ^^^^^^^^^
+1104 |             logger.warning("zabbix.avg_latency.failed", error=str(e))
+1105 |             return None
+     |
+
+BLE001 Do not catch blind exception: `Exception`
+    --> app/domains/observability/services/zabbix_service.py:1132:16
+     |
+1130 |             logger.info("zabbix.host.status_updated", host_id=host_id, status=status)
+1131 |             return True
+1132 |         except Exception as e:
+     |                ^^^^^^^^^
+1133 |             logger.warning("zabbix.host.status_update_failed", error=str(e))
+1134 |             return False
+     |
+
+BLE001 Do not catch blind exception: `Exception`
+    --> app/domains/observability/services/zabbix_service.py:1525:24
+     |
+1523 |                     )
+1524 |
+1525 |                 except Exception as e:
+     |                        ^^^^^^^^^
+1526 |                     await db.rollback()
+1527 |                     results["errors"].append(
+     |
+
+BLE001 Do not catch blind exception: `Exception`
+    --> app/domains/observability/services/zabbix_service.py:1613:24
+     |
+1611 |                     )
+1612 |
+1613 |                 except Exception as e:
+     |                        ^^^^^^^^^
+1614 |                     results["errors"].append(
+1615 |                         {
+     |
+
+BLE001 Do not catch blind exception: `Exception`
+    --> app/domains/observability/services/zabbix_service.py:1774:16
+     |
+1772 |             )
+1773 |             return bool(result)
+1774 |         except Exception as e:
+     |                ^^^^^^^^^
+1775 |             logger.warning("zabbix.sync.failed", error=str(e), nas=nas.nasname)
+1776 |             return False
+     |
+
+BLE001 Do not catch blind exception: `Exception`
+    --> app/domains/observability/services/zabbix_service.py:1804:16
+     |
+1802 |             )
+1803 |             return True  # Not an error if host doesn't exist
+1804 |         except Exception as e:
+     |                ^^^^^^^^^
+1805 |             logger.warning("zabbix.delete.failed", error=str(e), nas=nas.nasname)
+1806 |             return False
+     |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/policy/services/automation_bridge.py:274:20
+    |
+272 |                     },
+273 |                 )
+274 |             except Exception as e:
+    |                    ^^^^^^^^^
+275 |                 results.append(
+276 |                     {
+    |
+
+E402 Module level import not at top of file
+  --> app/domains/policy/services/deployment_service.py:15:1
+   |
+13 | """
+14 |
+15 | from datetime import UTC
+   | ^^^^^^^^^^^^^^^^^^^^^^^^
+16 | from typing import TYPE_CHECKING, Any
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/policy/services/deployment_service.py:16:1
+   |
+15 | from datetime import UTC
+16 | from typing import TYPE_CHECKING, Any
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+17 |
+18 | from pydantic import BaseModel
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/policy/services/deployment_service.py:18:1
+   |
+16 | from typing import TYPE_CHECKING, Any
+17 |
+18 | from pydantic import BaseModel
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+19 | from sqlalchemy import select
+20 | from structlog import get_logger
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/policy/services/deployment_service.py:19:1
+   |
+18 | from pydantic import BaseModel
+19 | from sqlalchemy import select
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+20 | from structlog import get_logger
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/policy/services/deployment_service.py:20:1
+   |
+18 | from pydantic import BaseModel
+19 | from sqlalchemy import select
+20 | from structlog import get_logger
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+21 |
+22 | from app.core.messaging import send_to_go_engine, send_to_rust_engine
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/policy/services/deployment_service.py:22:1
+   |
+20 | from structlog import get_logger
+21 |
+22 | from app.core.messaging import send_to_go_engine, send_to_rust_engine
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+23 | from app.domains.policy.models.policy import PolicyEffect, PolicyMode, PolicyRule
+   |
+
+E402 Module level import not at top of file
+  --> app/domains/policy/services/deployment_service.py:23:1
+   |
+22 | from app.core.messaging import send_to_go_engine, send_to_rust_engine
+23 | from app.domains.policy.models.policy import PolicyEffect, PolicyMode, PolicyRule
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+24 |
+25 | if TYPE_CHECKING:
+   |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/policy/services/domain_integrations.py:139:16
+    |
+137 |         except ImportError:
+138 |             logger.warning("policy.analytics.ml_not_available")
+139 |         except Exception as e:
+    |                ^^^^^^^^^
+140 |             logger.warning(
+141 |                 "policy.analytics.ml_error",
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/policy/services/domain_integrations.py:309:16
+    |
+307 |         except ImportError:
+308 |             logger.debug("policy.ipam.service_not_available")
+309 |         except Exception as e:
+    |                ^^^^^^^^^
+310 |             logger.warning("policy.ipam.lookup_error", error=str(e))
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/policy/services/geoip_service.py:138:16
+    |
+136 |         except ImportError:
+137 |             logger.warning("geoip.geoip2_not_installed", hint="pip install geoip2")
+138 |         except Exception as e:
+    |                ^^^^^^^^^
+139 |             logger.warning("geoip.init_failed", error=str(e))
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/policy/services/geoip_service.py:222:16
+    |
+220 |                     hosting = True
+221 |
+222 |         except Exception as e:
+    |                ^^^^^^^^^
+223 |             logger.debug("geoip.maxmind_lookup_failed", ip=ip_address, error=str(e))
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/policy/services/geoip_service.py:258:16
+    |
+256 |                 c_name = "Indonesia"
+257 |                 conf = 0.5
+258 |         except Exception as e:
+    |                ^^^^^^^^^
+259 |             logger.debug("geoip.fallback_lookup_error", ip=ip_address, error=str(e))
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/policy/services/policy_service.py:110:16
+    |
+108 |         try:
+109 |             await self.sync_all_active_policies(session)
+110 |         except Exception as e:
+    |                ^^^^^^^^^
+111 |             # Don't fail the transaction if sync fails, but log critical error
+112 |             # Background reconciliation task will fix this eventually.
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/policy/services/policy_service.py:458:16
+    |
+456 |         try:
+457 |             return self._compare(op, actual, expected)
+458 |         except Exception as e:
+    |                ^^^^^^^^^
+459 |             logger.warning(
+460 |                 "policy.condition.error",
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/policy/services/radius_context_service.py:183:16
+    |
+181 |             return count
+182 |
+183 |         except Exception as e:
+    |                ^^^^^^^^^
+184 |             logger.warning("radius.session_count.error", error=str(e))
+185 |             return 0
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/policy/services/radius_context_service.py:244:16
+    |
+242 |             return "active"
+243 |
+244 |         except Exception as e:
+    |                ^^^^^^^^^
+245 |             logger.warning("radius.user_status.error", error=str(e))
+246 |             return "unknown"
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/policy/services/radius_context_service.py:284:16
+    |
+282 |             return "default"
+283 |
+284 |         except Exception as e:
+    |                ^^^^^^^^^
+285 |             logger.warning("radius.user_group.error", error=str(e))
+286 |             return "default"
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/policy/services/rate_limiter.py:206:16
+    |
+204 |             }
+205 |
+206 |         except Exception as e:
+    |                ^^^^^^^^^
+207 |             # On Redis error, allow the request (fail open)
+208 |             logger.warning(
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/policy/services/rate_limiter.py:257:20
+    |
+255 |             try:
+256 |                 return await self._redis_limiter.is_allowed(client_id)
+257 |             except Exception:
+    |                    ^^^^^^^^^
+258 |                 # Fallback to memory
+259 |                 return await self._memory_limiter.is_allowed(client_id)
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+  --> app/domains/policy/services/rust_policy_service.py:86:20
+   |
+84 |                     "code": resp.status_code,
+85 |                 }
+86 |             except Exception as e:
+   |                    ^^^^^^^^^
+87 |                 logger.warning("Rust Engine health check failed", error=str(e))
+88 |                 return {"status": "unavailable", "engine": "rust", "error": str(e)}
+   |
+
+E402 Module level import not at top of file
+   --> app/domains/radius/router.py:390:1
+    |
+388 |   # =============================================================================
+389 |
+390 | / from app.domains.radius.schemas.radius_profile import (
+391 | |     RadiusProfileCreate,
+392 | |     RadiusProfileRead,
+393 | |     RadiusProfileUpdate,
+394 | | )
+    | |_^
+395 |   from app.domains.radius.services.radius_profile_service import profile_service
+    |
+
+E402 Module level import not at top of file
+   --> app/domains/radius/router.py:395:1
+    |
+393 |     RadiusProfileUpdate,
+394 | )
+395 | from app.domains.radius.services.radius_profile_service import profile_service
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+    --> app/domains/radius/router.py:1316:16
+     |
+1314 |             if cached:
+1315 |                 return dict(json.loads(cached))
+1316 |         except Exception as e:
+     |                ^^^^^^^^^
+1317 |             logger.debug("Redis cache read failed", error=str(e))  # Non-critical
+     |
+
+BLE001 Do not catch blind exception: `Exception`
+    --> app/domains/radius/router.py:1326:16
+     |
+1324 |         try:
+1325 |             await cache.redis.setex(cache_key, 60, json.dumps(stats))  # 60s TTL
+1326 |         except Exception as e:
+     |                ^^^^^^^^^
+1327 |             logger.debug("Redis cache write failed", error=str(e))  # Non-critical
+     |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/radius/services/nas_health_service.py:114:31
+    |
+112 |             return False, None
+113 |
+114 |         except (TimeoutError, Exception) as e:
+    |                               ^^^^^^^^^
+115 |             logger.debug("nas_health.ping.failed", host=host, error=str(e))
+116 |             return False, None
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+  --> app/domains/radius/services/radius_coa_service.py:67:20
+   |
+65 |             try:
+66 |                 await session.flush()
+67 |             except Exception:
+   |                    ^^^^^^^^^
+68 |                 logger.warning("radius.coa.audit_flush_failed")
+   |
+
+BLE001 Do not catch blind exception: `Exception`
+  --> app/domains/radius/services/session_cache.py:92:16
+   |
+90 |             return None
+91 |
+92 |         except Exception as e:
+   |                ^^^^^^^^^
+93 |             logger.warning(
+94 |                 "session_cache.get_error",
+   |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/radius/services/session_cache.py:130:16
+    |
+128 |             return True
+129 |
+130 |         except Exception as e:
+    |                ^^^^^^^^^
+131 |             logger.warning(
+132 |                 "session_cache.set_error",
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/radius/services/session_cache.py:171:16
+    |
+169 |             return True
+170 |
+171 |         except Exception as e:
+    |                ^^^^^^^^^
+172 |             logger.warning(
+173 |                 "session_cache.invalidate_error",
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/radius/services/session_cache.py:199:16
+    |
+197 |             key = f"{self.PREFIX_DATA}:{acctuniqueid}"
+198 |             return await cache.get(key)
+199 |         except Exception as e:
+    |                ^^^^^^^^^
+200 |             logger.warning(
+201 |                 "session_cache.get_data_error",
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/radius/services/session_cache.py:229:16
+    |
+227 |             await cache.set(key, session_data, ttl=self.TTL_SESSION_DATA)
+228 |             return True
+229 |         except Exception as e:
+    |                ^^^^^^^^^
+230 |             logger.warning(
+231 |                 "session_cache.set_data_error",
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/radius/services/session_cache.py:261:16
+    |
+259 |             )
+260 |             return True
+261 |         except Exception as e:
+    |                ^^^^^^^^^
+262 |             logger.warning(
+263 |                 "session_cache.invalidate_session_error",
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/radius/services/session_cache.py:289:16
+    |
+287 |             key = f"{self.PREFIX_PROFILE}:{username}"
+288 |             return await cache.get(key)
+289 |         except Exception as e:
+    |                ^^^^^^^^^
+290 |             logger.warning(
+291 |                 "session_cache.get_profile_error",
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/radius/services/session_cache.py:319:16
+    |
+317 |             await cache.set(key, profile, ttl=self.TTL_USER_PROFILE)
+318 |             return True
+319 |         except Exception as e:
+    |                ^^^^^^^^^
+320 |             logger.warning(
+321 |                 "session_cache.set_profile_error",
+    |
+
+E402 Module level import not at top of file
+  --> app/domains/topology/schemas/location_schema.py:10:1
+   |
+10 | from pydantic import BaseModel, ConfigDict, Field
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/topology/services/visual_service.py:208:16
+    |
+206 |         try:
+207 |             zabbix_hosts = await zabbix_client.get_hosts_extended()
+208 |         except Exception:
+    |                ^^^^^^^^^
+209 |             # Fallback if Zabbix is down
+210 |             zabbix_hosts = []
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/domains/traffic/router.py:217:12
+    |
+215 |             for e in events
+216 |         ]
+217 |     except Exception as exc:
+    |            ^^^^^^^^^
+218 |         # AI anomaly_events table may be empty or not yet populated — degrade gracefully.
+219 |         # Log at debug level to avoid noise in fresh deployments.
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+  --> app/integrations/mikrotik/mikrotik_api.py:74:16
+   |
+72 |                 "cpu_load": info.get("cpu-load"),
+73 |             }
+74 |         except Exception as e:
+   |                ^^^^^^^^^
+75 |             logger.warning("mikrotik.health_check.failed", error=str(e))
+76 |             return {"connected": False, "error": str(e)}
+   |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/integrations/mikrotik/mikrotik_api.py:172:16
+    |
+170 |                 return data[0].get(".id")
+171 |             return None
+172 |         except Exception:
+    |                ^^^^^^^^^
+173 |             return None
+    |
+
+E402 Module level import not at top of file
+  --> app/main.py:79:1
+   |
+77 | # [PERF] Suppress high-frequency healthcheck & metrics access log spam from
+78 | # Traefik/orchestrator probes. Uvicorn.access args tuple: (addr, method, path, ver, status).
+79 | import logging as _logging
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^
+80 |
+81 | from app.core.responses import StandardJSONResponse
+   |
+
+E402 Module level import not at top of file
+  --> app/main.py:81:1
+   |
+79 | import logging as _logging
+80 |
+81 | from app.core.responses import StandardJSONResponse
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+82 |
+83 | if TYPE_CHECKING:
+   |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/main.py:421:20
+    |
+419 |                 engine_info["status"] = "timeout"
+420 |                 engine_info["error"] = "Request timeout"
+421 |             except Exception as e:
+    |                    ^^^^^^^^^
+422 |                 engine_info["status"] = "error"
+423 |                 engine_info["error"] = str(e)
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/main.py:473:12
+    |
+471 |             "latency_ms": round(latency, 2),
+472 |         }
+473 |     except Exception as e:
+    |            ^^^^^^^^^
+474 |         health["database"] = {"status": "error", "error": str(e)}
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/main.py:487:12
+    |
+485 |         else:
+486 |             health["redis"] = {"status": "not_configured"}
+487 |     except Exception as e:
+    |            ^^^^^^^^^
+488 |         health["redis"] = {"status": "error", "error": str(e)}
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/main.py:515:12
+    |
+513 |             "mode": "unknown",  # Simplified for check
+514 |         }
+515 |     except Exception as e:
+    |            ^^^^^^^^^
+516 |         health["rabbitmq"] = {"status": "error", "error": str(e)}
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/main.py:545:20
+    |
+543 |             except httpx.TimeoutException:
+544 |                 health[engine_name] = {"status": "timeout"}
+545 |             except Exception as e:
+    |                    ^^^^^^^^^
+546 |                 health[engine_name] = {"status": "error", "error": str(e)}
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+  --> app/scratch/verify_stats.py:27:12
+   |
+25 |         # For now, let's just check the code structure via static analysis or a dry run
+26 |         
+27 |     except Exception as e:
+   |            ^^^^^^^^^
+28 |         print(f"❌ Error during verification: {e}")
+29 |         sys.exit(1)
+   |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/security/jwt_enhanced.py:193:16
+    |
+191 |             revoked_at = datetime.fromisoformat(revoked_at_str.decode())
+192 |             return issued_at < revoked_at
+193 |         except Exception:
+    |                ^^^^^^^^^
+194 |             return False
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/tasks/maintenance_tasks.py:111:28
+    |
+109 |                         await conn.exec_driver_sql(f"VACUUM ANALYZE {table}")
+110 |                         vacuumed.append(table)
+111 |                     except Exception as te:
+    |                            ^^^^^^^^^
+112 |                         logger.warning(
+113 |                             "maintenance.optimize_db.table_failed",
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/tasks/maintenance_tasks.py:365:28
+    |
+363 |                             nas.status = "offline"
+364 |                             offline += 1
+365 |                     except Exception:
+    |                            ^^^^^^^^^
+366 |                         nas.status = "offline"
+367 |                         offline += 1
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> app/tasks/zabbix_sync.py:337:24
+    |
+335 |                     stats["persisted"] += 1
+336 |
+337 |                 except Exception as e:
+    |                        ^^^^^^^^^
+338 |                     stats["errors"] += 1
+339 |                     logger.warning(
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+  --> app/utils/mac_vendor.py:38:20
+   |
+36 |             try:
+37 |                 self._mac_lookup.update_vendors()
+38 |             except Exception as e:
+   |                    ^^^^^^^^^
+39 |                 logger.debug("mac-vendor-lookup update skipped", reason=str(e))
+40 |             logger.info("mac-vendor-lookup initialized")
+   |
+
+BLE001 Do not catch blind exception: `Exception`
+  --> app/utils/mac_vendor.py:61:16
+   |
+59 |             logger.warning("unexpected mac lookup error", mac=mac_address, error=str(e))
+60 |             return "Unknown"
+61 |         except Exception as e:
+   |                ^^^^^^^^^
+62 |             # Catch mac_vendor_lookup.InvalidMacError and other library-specific exceptions
+63 |             logger.debug("mac lookup invalid address", mac=mac_address, error=str(e))
+   |
+
+BLE001 Do not catch blind exception: `Exception`
+  --> app/utils/mac_vendor.py:74:16
+   |
+72 |         try:
+73 |             vendor = self.lookup(mac_address)
+74 |         except Exception:
+   |                ^^^^^^^^^
+75 |             return ("Unknown", 0.0)
+76 |         else:
+   |
+
+BLE001 Do not catch blind exception: `Exception`
+  --> scratch/test_annotationlib.py:10:8
+   |
+ 8 | except TypeError:
+ 9 |     pass
+10 | except Exception:
+   |        ^^^^^^^^^
+11 |     pass
+   |
+
+BLE001 Do not catch blind exception: `Exception`
+ --> scratch/test_hash.py:8:8
+  |
+6 | except TypeError:
+7 |     pass
+8 | except Exception:
+  |        ^^^^^^^^^
+9 |     pass
+  |
+
+BLE001 Do not catch blind exception: `Exception`
+  --> scratch/test_owner_hash.py:18:8
+   |
+16 | except TypeError:
+17 |     pass
+18 | except Exception:
+   |        ^^^^^^^^^
+19 |     pass
+   |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> tests/conftest.py:278:12
+    |
+276 |         await cache.close()
+277 |         cache.redis = None
+278 |     except Exception:  # noqa: S110
+    |            ^^^^^^^^^
+279 |         pass
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> tests/conftest.py:325:28
+    |
+323 |                     try:
+324 |                         importlib.import_module(module_name)
+325 |                     except Exception as e:
+    |                            ^^^^^^^^^
+326 |                         # Log warning but don't fail, maybe some models are broken or strict deps
+327 |                         import logging
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> tests/conftest.py:361:28
+    |
+359 |                             ),
+360 |                         )
+361 |                     except Exception:  # noqa: S110
+    |                            ^^^^^^^^^
+362 |                         pass  # Value already exists or type doesn't exist
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> tests/conftest.py:549:28
+    |
+547 |                             )
+548 |                             await conn.commit()
+549 |                     except Exception as _flow_stats_err:
+    |                            ^^^^^^^^^
+550 |                         import logging
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> tests/conftest.py:582:28
+    |
+580 |                             )
+581 |                             await conn.commit()
+582 |                     except Exception as _alembic_err:
+    |                            ^^^^^^^^^
+583 |                         import logging
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> tests/conftest.py:595:12
+    |
+593 |         yield engine
+594 |
+595 |     except Exception as e:
+    |            ^^^^^^^^^
+596 |         import logging
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> tests/conftest.py:605:20
+    |
+603 |             try:
+604 |                 await engine.dispose()
+605 |             except Exception:  # noqa: S110
+    |                    ^^^^^^^^^
+606 |                 pass
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> tests/core/test_background_services_comprehensive.py:177:20
+    |
+175 |             try:
+176 |                 await manager.stop_all()
+177 |             except Exception:  # noqa: S110
+    |                    ^^^^^^^^^
+178 |                 pass
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+  --> tests/core/test_coverage_boost.py:18:20
+   |
+16 |             try:
+17 |                 importlib.import_module(module_name)
+18 |             except Exception as e:
+   |                    ^^^^^^^^^
+19 |                 import logging
+   |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> tests/domains/ai/services/test_action_executor_comprehensive.py:187:24
+    |
+185 |                     result = await executor._execute_single_action(action, mock_session)
+186 |                     assert result in (True, False)  # Either outcome is fine
+187 |                 except Exception:  # noqa: S110
+    |                        ^^^^^^^^^
+188 |                     pass  # Local import patching has limitations
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> tests/domains/ai/services/test_anomaly_consumer_comprehensive.py:110:20
+    |
+108 |             try:
+109 |                 await consumer._process_message(body)
+110 |             except Exception:  # noqa: S110
+    |                    ^^^^^^^^^
+111 |                 pass  # Forensic engine/DB dependencies may not be fully mocked
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> tests/domains/ai/services/test_anomaly_consumer_comprehensive.py:119:16
+    |
+117 |         try:
+118 |             await consumer._process_message(body)
+119 |         except Exception:  # noqa: S110
+    |                ^^^^^^^^^
+120 |             pass  # Logging errors are acceptable
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> tests/domains/ai/services/test_anomaly_consumer_comprehensive.py:135:20
+    |
+133 |             try:
+134 |                 await consumer._process_message(body)
+135 |             except Exception:  # noqa: S110
+    |                    ^^^^^^^^^
+136 |                 pass
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> tests/e2e/test_enterprise_flow.py:154:20
+    |
+152 |             try:
+153 |                 await client.get(RUST_ENGINE_API, timeout=0.5)
+154 |             except Exception:
+    |                    ^^^^^^^^^
+155 |                 is_mock = True
+156 |                 logger.warning(
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+  --> tests/production/api_tests.py:65:12
+   |
+63 |             return TOKEN
+64 |         return None
+65 |     except Exception:
+   |            ^^^^^^^^^
+66 |         return None
+   |
+
+BLE001 Do not catch blind exception: `Exception`
+  --> tests/production/api_tests.py:84:16
+   |
+82 |         try:
+83 |             data = response.json()
+84 |         except Exception:
+   |                ^^^^^^^^^
+85 |             data = response.text
+86 |         return response.status_code, data
+   |
+
+BLE001 Do not catch blind exception: `Exception`
+  --> tests/production/api_tests.py:87:12
+   |
+85 |             data = response.text
+86 |         return response.status_code, data
+87 |     except Exception as e:
+   |            ^^^^^^^^^
+88 |         return 0, str(e)
+   |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> tests/production/api_tests.py:103:16
+    |
+101 |         try:
+102 |             data = response.json()
+103 |         except Exception:
+    |                ^^^^^^^^^
+104 |             data = response.text
+105 |         return response.status_code, data
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> tests/production/api_tests.py:106:12
+    |
+104 |             data = response.text
+105 |         return response.status_code, data
+106 |     except Exception as e:
+    |            ^^^^^^^^^
+107 |         return 0, str(e)
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> tests/production/api_tests.py:387:12
+    |
+385 |         add_result("B7.5 Health Check", "FAIL", f"HTTP {response.status_code}")
+386 |         return False
+387 |     except Exception as e:
+    |            ^^^^^^^^^
+388 |         add_result("B7.5 Health Check", "FAIL", str(e))
+389 |         return False
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+  --> tests/production/debug_users.py:18:12
+   |
+16 |             return response.json().get("access_token")
+17 |         return None
+18 |     except Exception:
+   |            ^^^^^^^^^
+19 |         return None
+   |
+
+BLE001 Do not catch blind exception: `Exception`
+  --> tests/production/debug_users.py:27:8
+   |
+25 | try:
+26 |     r = requests.get(f"{BASE_URL}/radius/users", headers=headers, timeout=10)
+27 | except Exception as e:
+   |        ^^^^^^^^^
+28 |     print(f"Request failed: {e}")  # noqa: T201
+   |
+
+BLE001 Do not catch blind exception: `Exception`
+  --> tests/production/debug_users.py:36:8
+   |
+34 |         timeout=10,
+35 |     )
+36 | except Exception as e:
+   |        ^^^^^^^^^
+37 |     print(f"Request failed: {e}")  # noqa: T201
+   |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> tests/production/infrastructure_tests.py:109:12
+    |
+107 |         add_result("Docker Containers", "FAIL", "Command timeout")
+108 |         return False
+109 |     except Exception as e:
+    |            ^^^^^^^^^
+110 |         add_result("Docker Containers", "FAIL", str(e))
+111 |         return False
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> tests/production/infrastructure_tests.py:140:20
+    |
+138 |                 add_result(f"Port {port} ({name})", "FAIL", f"{host}:{port}/udp closed")
+139 |                 return False
+140 |             except Exception:  # noqa: S110
+    |                    ^^^^^^^^^
+141 |                 pass
+142 |             sock.close()
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> tests/production/infrastructure_tests.py:164:12
+    |
+162 |                 add_result(f"Port {port} ({name})", "FAIL", f"{host}:{port} closed")
+163 |                 return False
+164 |     except Exception as e:
+    |            ^^^^^^^^^
+165 |         add_result(f"Port {port} ({name})", "FAIL", str(e))
+166 |         return False
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> tests/production/infrastructure_tests.py:204:12
+    |
+202 |         add_result("Database Connection", "SKIP", "psycopg2 not installed")
+203 |         return False
+204 |     except Exception as e:
+    |            ^^^^^^^^^
+205 |         add_result("Database Connection", "FAIL", str(e))
+206 |         return False
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> tests/production/infrastructure_tests.py:237:12
+    |
+235 |         add_result("Redis Connection", "SKIP", "redis not installed")
+236 |         return False
+237 |     except Exception as e:
+    |            ^^^^^^^^^
+238 |         add_result("Redis Connection", "FAIL", str(e))
+239 |         return False
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> tests/production/infrastructure_tests.py:274:12
+    |
+272 |         add_result("RabbitMQ Connection", "SKIP", "pika not installed")
+273 |         return False
+274 |     except Exception as e:
+    |            ^^^^^^^^^
+275 |         add_result("RabbitMQ Connection", "FAIL", str(e))
+276 |         return False
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> tests/production/infrastructure_tests.py:299:12
+    |
+297 |         add_result("FastAPI Health", "SKIP", "requests not installed")
+298 |         return False
+299 |     except Exception as e:
+    |            ^^^^^^^^^
+300 |         add_result("FastAPI Health", "FAIL", str(e))
+301 |         return False
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> tests/production/infrastructure_tests.py:323:12
+    |
+321 |         add_result("Rust Engine Health", "SKIP", "requests not installed")
+322 |         return False
+323 |     except Exception as e:
+    |            ^^^^^^^^^
+324 |         add_result("Rust Engine Health", "FAIL", str(e))
+325 |         return False
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> tests/production/infrastructure_tests.py:347:12
+    |
+345 |         add_result("Go Engine Health", "SKIP", "requests not installed")
+346 |         return False
+347 |     except Exception as e:
+    |            ^^^^^^^^^
+348 |         add_result("Go Engine Health", "FAIL", str(e))
+349 |         return False
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> tests/production/infrastructure_tests.py:369:12
+    |
+367 |         add_result("Frontend Health", "SKIP", "requests not installed")
+368 |         return False
+369 |     except Exception as e:
+    |            ^^^^^^^^^
+370 |         add_result("Frontend Health", "FAIL", str(e))
+371 |         return False
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+  --> tests/production/radius_tests.py:69:12
+   |
+67 |             return TOKEN
+68 |         return None
+69 |     except Exception:
+   |            ^^^^^^^^^
+70 |         return None
+   |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> tests/production/radius_tests.py:101:12
+    |
+ 99 |         else:
+100 |             return False
+101 |     except Exception:
+    |            ^^^^^^^^^
+102 |         return False
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> tests/production/radius_tests.py:155:12
+    |
+153 |                 pass
+154 |
+155 |     except Exception:
+    |            ^^^^^^^^^
+156 |         if not silent:
+157 |             pass
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> tests/production/radius_tests.py:192:12
+    |
+190 |                 return True, output
+191 |             return False, output
+192 |     except Exception as e:
+    |            ^^^^^^^^^
+193 |         return False, str(e)
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+  --> tests/production/run_all_tests.py:49:12
+   |
+47 |     except subprocess.TimeoutExpired:
+48 |         return {"script": script_name, "status": "FAIL", "message": "Timeout expired"}
+49 |     except Exception as e:
+   |            ^^^^^^^^^
+50 |         return {"script": script_name, "status": "FAIL", "message": str(e)}
+   |
+
+BLE001 Do not catch blind exception: `Exception`
+  --> tests/production/security_tests.py:93:16
+   |
+91 |                 return False
+92 |
+93 |         except Exception as e:
+   |                ^^^^^^^^^
+94 |             add_result("E1 SQL Injection", "FAIL", str(e), "A03:2021")
+95 |             return False
+   |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> tests/production/security_tests.py:149:12
+    |
+147 |             return True
+148 |
+149 |     except Exception as e:
+    |            ^^^^^^^^^
+150 |         add_result("E2 XSS Prevention", "FAIL", str(e), "A03:2021")
+151 |         return False
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> tests/production/security_tests.py:190:12
+    |
+188 |             return True
+189 |
+190 |     except Exception as e:
+    |            ^^^^^^^^^
+191 |         add_result("E5 IDOR Prevention", "FAIL", str(e), "A01:2021")
+192 |         return False
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> tests/production/security_tests.py:251:12
+    |
+249 |             return True
+250 |
+251 |     except Exception as e:
+    |            ^^^^^^^^^
+252 |         add_result("E6 Security Headers", "FAIL", str(e), "Best Practice")
+253 |         return False
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> tests/production/security_tests.py:284:12
+    |
+282 |         return True
+283 |
+284 |     except Exception as e:
+    |            ^^^^^^^^^
+285 |         add_result("E7 Rate Limiting", "FAIL", str(e), "A04:2021")
+286 |         return False
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> tests/production/security_tests.py:334:12
+    |
+332 |             return True
+333 |
+334 |     except Exception as e:
+    |            ^^^^^^^^^
+335 |         add_result("E10 Secrets Exposure", "FAIL", str(e), "A02:2021")
+336 |         return False
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> tests/production/security_tests.py:382:12
+    |
+380 |             return True
+381 |
+382 |     except Exception:
+    |            ^^^^^^^^^
+383 |         add_result("E11 CORS Configuration", "PASS", "CORS check N/A", "Best Practice")
+384 |         return True
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> tests/production/security_tests.py:428:12
+    |
+426 |         return True
+427 |
+428 |     except Exception as e:
+    |            ^^^^^^^^^
+429 |         add_result("E8 Password Policy", "FAIL", str(e), "A07:2021")
+430 |         return False
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> tests/services/test_user_service.py:107:16
+    |
+105 |             await db_session.commit()
+106 |             pytest.fail("Should have raised IntegrityError")
+107 |         except Exception:
+    |                ^^^^^^^^^
+108 |             await db_session.rollback()
+    |
+
+Found 347 errors.

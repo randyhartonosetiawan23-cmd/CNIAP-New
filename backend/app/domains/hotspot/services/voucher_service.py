@@ -19,7 +19,7 @@ from app.domains.hotspot.models.hotspot_models import (
     VoucherTemplate,
     utcnow,
 )
-from app.domains.radius.models import RadCheck, RadReply, RadUserGroup, RadAcct
+from app.domains.radius.models import RadAcct, RadCheck, RadReply, RadUserGroup
 from app.domains.radius.services.radius_coa_service import radius_coa_service
 
 logger = get_logger("service.voucher")
@@ -142,10 +142,10 @@ class VoucherService:
 
         # 1. Fetch template with its linked profile for QoS inheritance
         stmt_template = select(VoucherTemplate).where(VoucherTemplate.id == template_id).options(
-            selectinload(VoucherTemplate.radius_profile)
+            selectinload(VoucherTemplate.radius_profile),
         )
         template = (await session.execute(stmt_template)).scalar_one_or_none()
-        
+
         if not template:
             msg = f"Template {template_id} not found"
             raise ValueError(msg)
@@ -274,7 +274,7 @@ class VoucherService:
                         priority=1,
                         created_by=created_by,
                         comment=f"Auto-assigned via Voucher Template #{template.id}",
-                    )
+                    ),
                 )
 
         session.add_all(radchecks)
@@ -474,14 +474,14 @@ class VoucherService:
             .join(HotspotVoucher, RadAcct.username == HotspotVoucher.code)
             .where(HotspotVoucher.batch_id == batch_id)
         )
-        
+
         # 2. Get unique usernames in this batch
         stmt_users = select(HotspotVoucher.code).where(HotspotVoucher.batch_id == batch_id)
         usernames = (await session.execute(stmt_users)).scalars().all()
-        
+
         count = 0
         errors = 0
-        
+
         for username in usernames:
             try:
                 # Disconnect all sessions for this user
@@ -490,14 +490,14 @@ class VoucherService:
             except Exception:
                 logger.exception("voucher.force_disconnect.error", username=username)
                 errors += 1
-        
-        logger.info("voucher.force_disconnect_batch.complete", 
+
+        logger.info("voucher.force_disconnect_batch.complete",
                     batch_id=batch_id, disconnected=count, errors=errors)
-        
+
         return {
             "batch_id": batch_id,
             "disconnected_count": count,
-            "error_count": errors
+            "error_count": errors,
         }
 
     async def get_batch_pdf(self, session: AsyncSession, batch_id: str) -> bytes:
