@@ -1,16 +1,15 @@
-# [CRITICAL] Do NOT use '' here.
-import uuid
-
 """
 Audit Models - CNIAP Enterprise v0.9.
 
 Standard: OWASP ASVS V7 (Security Logging) + Zero Trust.
 """
 
+# [CRITICAL] Do NOT use '' here.
+import uuid
+
 # We explicitly use typing.Optional, typing.List, typing.Dict to ensure
 # compatibility with SQLModel/Pydantic runtime evaluation without future annotations.
 # Therefore, we suppress Ruff warnings about "modern" type hinting style.
-
 from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Any

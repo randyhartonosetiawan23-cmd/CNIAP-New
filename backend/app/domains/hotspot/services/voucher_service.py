@@ -130,19 +130,29 @@ class VoucherService:
         Generate bulk vouchers based on template.
         Returns: batch_id
         """
-        logger.info("voucher.generate", template_id=template_id, count=count, batch_id=batch_id)
+        logger.info(
+            "voucher.generate", template_id=template_id, count=count, batch_id=batch_id,
+        )
 
         # [IDEMPOTENCY] Check if batch already exists
         if batch_id:
-            stmt = select(HotspotVoucher).where(HotspotVoucher.batch_id == batch_id).limit(1)
+            stmt = (
+                select(HotspotVoucher)
+                .where(HotspotVoucher.batch_id == batch_id)
+                .limit(1)
+            )
             existing = (await session.execute(stmt)).scalar_one_or_none()
             if existing:
                 logger.info("voucher.generate.idempotency_hit", batch_id=batch_id)
                 return batch_id
 
         # 1. Fetch template with its linked profile for QoS inheritance
-        stmt_template = select(VoucherTemplate).where(VoucherTemplate.id == template_id).options(
-            selectinload(VoucherTemplate.radius_profile),
+        stmt_template = (
+            select(VoucherTemplate)
+            .where(VoucherTemplate.id == template_id)
+            .options(
+                selectinload(VoucherTemplate.radius_profile),
+            )
         )
         template = (await session.execute(stmt_template)).scalar_one_or_none()
 
@@ -468,7 +478,7 @@ class VoucherService:
         logger.info("voucher.force_disconnect_batch.start", batch_id=batch_id)
 
         # 1. Find all active accounting sessions for users in this batch
-        stmt = (
+        (
             select(RadAcct)
             .where(RadAcct.acctstoptime.is_(None))
             .join(HotspotVoucher, RadAcct.username == HotspotVoucher.code)
@@ -476,7 +486,9 @@ class VoucherService:
         )
 
         # 2. Get unique usernames in this batch
-        stmt_users = select(HotspotVoucher.code).where(HotspotVoucher.batch_id == batch_id)
+        stmt_users = select(HotspotVoucher.code).where(
+            HotspotVoucher.batch_id == batch_id,
+        )
         usernames = (await session.execute(stmt_users)).scalars().all()
 
         count = 0
@@ -485,14 +497,20 @@ class VoucherService:
         for username in usernames:
             try:
                 # Disconnect all sessions for this user
-                disconnected = await radius_coa_service.disconnect_user(session, username)
+                disconnected = await radius_coa_service.disconnect_user(
+                    session, username,
+                )
                 count += disconnected
             except Exception:
                 logger.exception("voucher.force_disconnect.error", username=username)
                 errors += 1
 
-        logger.info("voucher.force_disconnect_batch.complete",
-                    batch_id=batch_id, disconnected=count, errors=errors)
+        logger.info(
+            "voucher.force_disconnect_batch.complete",
+            batch_id=batch_id,
+            disconnected=count,
+            errors=errors,
+        )
 
         return {
             "batch_id": batch_id,

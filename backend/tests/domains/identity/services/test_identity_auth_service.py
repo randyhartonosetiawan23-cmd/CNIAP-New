@@ -37,22 +37,30 @@ class TestIdentityAuthCore:
         mock_result.scalar_one_or_none.return_value = mock_user
         mock_session.execute.return_value = mock_result
 
-        with patch("app.domains.identity.services.auth_service.security") as mock_sec, \
-             patch("app.domains.identity.services.auth_service.cache", new_callable=AsyncMock) as mock_cache:
-
+        with (
+            patch("app.domains.identity.services.auth_service.security") as mock_sec,
+            patch(
+                "app.domains.identity.services.auth_service.cache",
+                new_callable=AsyncMock,
+            ) as mock_cache,
+        ):
             auth_service.check_rate_limit_fast = AsyncMock()
             auth_service.check_ip_access = AsyncMock()
             auth_service.calculate_risk_score = AsyncMock(return_value=(0, {}))
             mock_sec.verify_password.return_value = True
             mock_cache.get.return_value = None
 
-            user = await auth_service.authenticate_user(mock_session, "admin", "password", "1.2.3.4")
+            user = await auth_service.authenticate_user(
+                mock_session, "admin", "password", "1.2.3.4",
+            )
             assert user == mock_user
             mock_user.register_login_success.assert_called()
 
     @pytest.mark.asyncio
     async def test_rate_limit_blocking(self, auth_service):
-        with patch("app.domains.identity.services.auth_service.cache", new_callable=AsyncMock) as mock_cache:
+        with patch(
+            "app.domains.identity.services.auth_service.cache", new_callable=AsyncMock,
+        ) as mock_cache:
             mock_cache.get.return_value = "5"  # Max attempts
             with pytest.raises(RateLimitError) as exc:
                 await auth_service.check_rate_limit_fast("user", "1.2.3.4")
@@ -86,7 +94,10 @@ class TestIdentityMFA:
     async def test_recovery_code_generation(self, mfa_service):
         mock_session = AsyncMock()
         user = MagicMock(spec=AdminUser)
-        with patch("app.domains.identity.services.mfa_service.security.get_password_hash", side_effect=lambda x: f"h_{x}"):
+        with patch(
+            "app.domains.identity.services.mfa_service.security.get_password_hash",
+            side_effect=lambda x: f"h_{x}",
+        ):
             codes = await mfa_service.generate_recovery_codes(mock_session, user)
             assert len(codes) == 10
             assert "-" in codes[0]

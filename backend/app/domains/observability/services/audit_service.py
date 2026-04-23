@@ -15,7 +15,6 @@ Features:
 - Login event forensics with geo data
 """
 
-
 import ipaddress
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any

@@ -28,7 +28,9 @@ class TestAccountLockout:
         assert svc.is_locked("testuser") is False
 
     @pytest.mark.asyncio
-    async def test_record_failed_attempts_triggers_lockout(self, db_session: AsyncSession):
+    async def test_record_failed_attempts_triggers_lockout(
+        self, db_session: AsyncSession,
+    ):
         svc = AccountSecurityService()
         # Assume threshold is 5 (default in settings)
         threshold = svc.max_attempts
@@ -66,8 +68,11 @@ class TestAccountLockout:
         svc = AccountSecurityService()
         # Mock a locked attempt
         from app.domains.identity.services.account_security_service import LoginAttempt
+
         future = datetime.now(UTC) + timedelta(minutes=10)
-        svc._attempts["testuser"] = LoginAttempt("testuser", attempts=5, locked_until=future)
+        svc._attempts["testuser"] = LoginAttempt(
+            "testuser", attempts=5, locked_until=future,
+        )
 
         remaining = svc.get_lockout_remaining("testuser")
         assert 500 < remaining <= 600
@@ -96,13 +101,18 @@ class TestAccountSecuritySuccess:
 
 class TestAccountUnlock:
     @pytest.mark.asyncio
-    async def test_unlock_account_clears_memory_and_db(self, db_session: AsyncSession, superuser: AdminUser):
+    async def test_unlock_account_clears_memory_and_db(
+        self, db_session: AsyncSession, superuser: AdminUser,
+    ):
         svc = AccountSecurityService()
         username = superuser.email  # unlock_account uses email for lookup in its logic
 
         # 1. Set bad state in memory
         from app.domains.identity.services.account_security_service import LoginAttempt
-        svc._attempts[username] = LoginAttempt(username, attempts=10, locked_until=datetime.now(UTC))
+
+        svc._attempts[username] = LoginAttempt(
+            username, attempts=10, locked_until=datetime.now(UTC),
+        )
 
         # 2. Set bad state in DB
         superuser.failed_login_count = 10
@@ -111,7 +121,9 @@ class TestAccountUnlock:
         await db_session.commit()
 
         # 3. Unlock
-        result = await svc.unlock_account(db_session, username, unlocked_by="admin_user")
+        result = await svc.unlock_account(
+            db_session, username, unlocked_by="admin_user",
+        )
 
         assert result is True
         assert username not in svc._attempts
@@ -122,10 +134,14 @@ class TestAccountUnlock:
         assert superuser.locked_until is None
 
     @pytest.mark.asyncio
-    async def test_unlock_nonexistent_user_completes_silently(self, db_session: AsyncSession):
+    async def test_unlock_nonexistent_user_completes_silently(
+        self, db_session: AsyncSession,
+    ):
         svc = AccountSecurityService()
         # Should not raise even if user doesn't exist
-        result = await svc.unlock_account(db_session, "missing@test.local", unlocked_by="admin")
+        result = await svc.unlock_account(
+            db_session, "missing@test.local", unlocked_by="admin",
+        )
         assert result is True
 
 
@@ -143,7 +159,9 @@ class TestAccountSecurityAudit:
         await svc.record_failed_attempt(db_session, "audit_test", "1.2.3.4")
 
         # Verify audit log exists
-        stmt = select(AuditLog).where(AuditLog.username == "audit_test", AuditLog.action == "account_locked")
+        stmt = select(AuditLog).where(
+            AuditLog.username == "audit_test", AuditLog.action == "account_locked",
+        )
         res = await db_session.execute(stmt)
         log = res.scalars().first()
 

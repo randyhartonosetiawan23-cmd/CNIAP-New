@@ -315,7 +315,9 @@ class TestIPAddressCRUD:
         return vlan
 
     @pytest_asyncio.fixture
-    async def parent_subnet(self, db_session: AsyncSession, parent_vlan_for_ip: Vlan) -> Subnet:
+    async def parent_subnet(
+        self, db_session: AsyncSession, parent_vlan_for_ip: Vlan,
+    ) -> Subnet:
         subnet = Subnet(
             cidr="10.60.0.0/24",
             name="IP-Test-Subnet",
@@ -341,15 +343,23 @@ class TestIPAddressCRUD:
         assert ip.id is not None
 
     @pytest.mark.asyncio
-    async def test_query_available_ips(self, db_session: AsyncSession, parent_subnet: Subnet):
-        db_session.add(IPAddress(
-            subnet_id=parent_subnet.id, address="10.60.0.10",
-            status=IPAddressStatus.ACTIVE,
-        ))
-        db_session.add(IPAddress(
-            subnet_id=parent_subnet.id, address="10.60.0.11",
-            status=IPAddressStatus.AVAILABLE,
-        ))
+    async def test_query_available_ips(
+        self, db_session: AsyncSession, parent_subnet: Subnet,
+    ):
+        db_session.add(
+            IPAddress(
+                subnet_id=parent_subnet.id,
+                address="10.60.0.10",
+                status=IPAddressStatus.ACTIVE,
+            ),
+        )
+        db_session.add(
+            IPAddress(
+                subnet_id=parent_subnet.id,
+                address="10.60.0.11",
+                status=IPAddressStatus.AVAILABLE,
+            ),
+        )
         await db_session.commit()
 
         stmt = select(IPAddress).where(

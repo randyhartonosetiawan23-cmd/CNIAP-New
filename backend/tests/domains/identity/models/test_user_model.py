@@ -59,7 +59,9 @@ class TestAdminUserConstraints:
         assert new_user.version == 1
 
     @pytest.mark.asyncio
-    async def test_unique_username_constraint(self, db_session: AsyncSession, base_user: AdminUser) -> None:
+    async def test_unique_username_constraint(
+        self, db_session: AsyncSession, base_user: AdminUser,
+    ) -> None:
         """Test: Database enforces unique username."""
         duplicate_user = AdminUser(
             public_id=uuid.uuid4(),
@@ -75,7 +77,9 @@ class TestAdminUserConstraints:
         await db_session.rollback()
 
     @pytest.mark.asyncio
-    async def test_unique_email_constraint(self, db_session: AsyncSession, base_user: AdminUser) -> None:
+    async def test_unique_email_constraint(
+        self, db_session: AsyncSession, base_user: AdminUser,
+    ) -> None:
         """Test: Database enforces unique email."""
         duplicate_user = AdminUser(
             public_id=uuid.uuid4(),
@@ -91,7 +95,9 @@ class TestAdminUserConstraints:
         await db_session.rollback()
 
     @pytest.mark.asyncio
-    async def test_soft_delete(self, db_session: AsyncSession, base_user: AdminUser) -> None:
+    async def test_soft_delete(
+        self, db_session: AsyncSession, base_user: AdminUser,
+    ) -> None:
         """Test: Soft delete does not remove the record but sets is_deleted=True."""
         base_user.is_deleted = True
         db_session.add(base_user)
@@ -111,7 +117,9 @@ class TestAdminUserProperties:
 
     def test_is_superuser_property(self) -> None:
         """Test: is_superuser property logic."""
-        super_admin = AdminUser(username="super", email="s@a.c", admin_role=AdminRole.SUPER_ADMIN)
+        super_admin = AdminUser(
+            username="super", email="s@a.c", admin_role=AdminRole.SUPER_ADMIN,
+        )
         admin = AdminUser(username="admin", email="a@a.c", admin_role=AdminRole.NET_OPS)
 
         assert super_admin.is_superuser is True
@@ -134,7 +142,9 @@ class TestAdminUserProperties:
 
     def test_can_login_property(self) -> None:
         """Test: can_login requires active and not locked and not deleted."""
-        user = AdminUser(username="user", email="u@a.c", is_active=True, is_deleted=False)
+        user = AdminUser(
+            username="user", email="u@a.c", is_active=True, is_deleted=False,
+        )
         assert user.can_login() is True
 
         user.is_active = False
@@ -150,7 +160,9 @@ class TestAdminUserProperties:
         assert user.can_login() is False
 
     @pytest.mark.asyncio
-    async def test_register_login_failure(self, db_session: AsyncSession, base_user: AdminUser) -> None:
+    async def test_register_login_failure(
+        self, db_session: AsyncSession, base_user: AdminUser,
+    ) -> None:
         """Test: Domain logic for registering login failure and locking."""
         initial_count = base_user.failed_login_count
 
@@ -169,7 +181,9 @@ class TestAdminUserProperties:
         assert base_user.is_locked is True
 
     @pytest.mark.asyncio
-    async def test_register_login_success(self, db_session: AsyncSession, base_user: AdminUser) -> None:
+    async def test_register_login_success(
+        self, db_session: AsyncSession, base_user: AdminUser,
+    ) -> None:
         """Test: Domain logic for successful login resets counters."""
         base_user.failed_login_count = 5
         base_user.locked_until = datetime.now(UTC) + timedelta(minutes=10)
@@ -189,7 +203,8 @@ class TestAdminUserProperties:
     def test_has_perm_superuser_bypasses_role(self) -> None:
         """Test: Superuser always returns True for any permission."""
         user = AdminUser(
-            username="su", email="su@a.c",
+            username="su",
+            email="su@a.c",
             admin_role=AdminRole.SUPER_ADMIN,
         )
         # No role_obj set, but superuser bypasses check
@@ -199,7 +214,8 @@ class TestAdminUserProperties:
     def test_has_perm_no_role_returns_false(self) -> None:
         """Test: Non-superuser with no role_obj returns False."""
         user = AdminUser(
-            username="viewer", email="v@a.c",
+            username="viewer",
+            email="v@a.c",
             admin_role=AdminRole.VIEWER,
         )
         # role_obj is None
@@ -208,7 +224,8 @@ class TestAdminUserProperties:
     def test_mark_password_changed_clears_flags(self) -> None:
         """Test: mark_password_changed resets both require_password_change and must_rotate_password."""
         user = AdminUser(
-            username="pw_user", email="pw@a.c",
+            username="pw_user",
+            email="pw@a.c",
             require_password_change=True,
             must_rotate_password=True,
         )

@@ -42,7 +42,9 @@ class UniFiControllerClient:
             verify.check_hostname = False
             verify.verify_mode = ssl.CERT_NONE
 
-        self.client = httpx.AsyncClient(base_url=self.base_url, verify=verify, timeout=10.0)
+        self.client = httpx.AsyncClient(
+            base_url=self.base_url, verify=verify, timeout=10.0,
+        )
 
     async def connect(self) -> bool:
         """Authenticate and establish a cookie session."""
@@ -72,7 +74,9 @@ class UniFiControllerClient:
                 "controller_version": data.get("version", "Unknown"),
             }
         except httpx.HTTPError as e:
-            logger.exception("unifi.get_system_info.error", host=self.host, error=str(e))
+            logger.exception(
+                "unifi.get_system_info.error", host=self.host, error=str(e),
+            )
             return {"vendor": "Ubiquiti", "controller_version": "Unknown"}
 
     async def apply_radius_profile(
@@ -88,22 +92,32 @@ class UniFiControllerClient:
             resp = await self.client.get(f"/api/s/{self.site}/rest/radiusprofile")
             resp.raise_for_status()
             profiles = resp.json().get("data", [])
-            existing = next((p for p in profiles if p.get("name") == profile_name), None)
+            existing = next(
+                (p for p in profiles if p.get("name") == profile_name), None,
+            )
 
             payload = {
                 "name": profile_name,
-                "auth_servers": [{"ip": radius_server, "port": 1812, "xsecret": secret}],
-                "acct_servers": [{"ip": radius_server, "port": 1813, "xsecret": secret}],
+                "auth_servers": [
+                    {"ip": radius_server, "port": 1812, "xsecret": secret},
+                ],
+                "acct_servers": [
+                    {"ip": radius_server, "port": 1813, "xsecret": secret},
+                ],
                 "vlan_enabled": True,
             }
 
             if existing:
                 # Update
-                profile_id = existing['_id']
-                await self.client.put(f"/api/s/{self.site}/rest/radiusprofile/{profile_id}", json=payload)
+                profile_id = existing["_id"]
+                await self.client.put(
+                    f"/api/s/{self.site}/rest/radiusprofile/{profile_id}", json=payload,
+                )
             else:
                 # Create
-                await self.client.post(f"/api/s/{self.site}/rest/radiusprofile", json=payload)
+                await self.client.post(
+                    f"/api/s/{self.site}/rest/radiusprofile", json=payload,
+                )
             return True
         except httpx.HTTPError as e:
             logger.exception("unifi.apply_radius_profile.error", error=str(e))

@@ -53,7 +53,9 @@ class TestRoleConstraints:
         assert role.is_system is False
 
     @pytest.mark.asyncio
-    async def test_unique_name_constraint(self, db_session: AsyncSession, base_role: Role) -> None:
+    async def test_unique_name_constraint(
+        self, db_session: AsyncSession, base_role: Role,
+    ) -> None:
         """Test: Database enforces unique role name."""
         duplicate_role = Role(
             name=base_role.name,  # Duplicate name
@@ -66,7 +68,9 @@ class TestRoleConstraints:
         await db_session.rollback()
 
     @pytest.mark.asyncio
-    async def test_unique_slug_constraint(self, db_session: AsyncSession, base_role: Role) -> None:
+    async def test_unique_slug_constraint(
+        self, db_session: AsyncSession, base_role: Role,
+    ) -> None:
         """Test: Database enforces unique role slug."""
         duplicate_role = Role(
             name="Different Name",
@@ -79,7 +83,9 @@ class TestRoleConstraints:
         await db_session.rollback()
 
     @pytest.mark.asyncio
-    async def test_user_relationship(self, db_session: AsyncSession, base_role: Role) -> None:
+    async def test_user_relationship(
+        self, db_session: AsyncSession, base_role: Role,
+    ) -> None:
         """Test: Role can be attached to multiple AdminUsers (One-to-Many)."""
         user1 = AdminUser(
             public_id=uuid.uuid4(),
@@ -87,7 +93,7 @@ class TestRoleConstraints:
             email="u1@campus.nms",
             hashed_password="hash",
             full_name="User 1",
-            role_id=base_role.id,       # Link via FK
+            role_id=base_role.id,  # Link via FK
             admin_role=AdminRole.VIEWER,
         )
         user2 = AdminUser(
@@ -96,7 +102,7 @@ class TestRoleConstraints:
             email="u2@campus.nms",
             hashed_password="hash",
             full_name="User 2",
-            role_id=base_role.id,       # Link via FK
+            role_id=base_role.id,  # Link via FK
             admin_role=AdminRole.VIEWER,
         )
         role_id = base_role.id
@@ -119,7 +125,11 @@ class TestRoleProperties:
 
     def test_has_permission(self) -> None:
         """Test: has_permission checks single permissions."""
-        role = Role(name="Ops", slug="ops", permissions=[Permission.IAM_READ.value, Permission.DEVICE_WRITE.value])
+        role = Role(
+            name="Ops",
+            slug="ops",
+            permissions=[Permission.IAM_READ.value, Permission.DEVICE_WRITE.value],
+        )
 
         assert role.has_permission(Permission.IAM_READ.value) is True
         assert role.has_permission(Permission.DEVICE_WRITE.value) is True
@@ -127,14 +137,28 @@ class TestRoleProperties:
 
     def test_has_all_permissions(self) -> None:
         """Test: has_all_permissions checks a subset of permissions."""
-        role = Role(name="Ops", slug="ops", permissions=[
-            Permission.IAM_READ.value,
-            Permission.TOPOLOGY_READ.value,
-            Permission.TOPOLOGY_WRITE.value,
-        ])
+        role = Role(
+            name="Ops",
+            slug="ops",
+            permissions=[
+                Permission.IAM_READ.value,
+                Permission.TOPOLOGY_READ.value,
+                Permission.TOPOLOGY_WRITE.value,
+            ],
+        )
 
-        assert role.has_all_permissions([Permission.IAM_READ.value, Permission.TOPOLOGY_READ.value]) is True
-        assert role.has_all_permissions([Permission.TOPOLOGY_WRITE.value, Permission.SYSTEM_MAINTENANCE.value]) is False
+        assert (
+            role.has_all_permissions(
+                [Permission.IAM_READ.value, Permission.TOPOLOGY_READ.value],
+            )
+            is True
+        )
+        assert (
+            role.has_all_permissions(
+                [Permission.TOPOLOGY_WRITE.value, Permission.SYSTEM_MAINTENANCE.value],
+            )
+            is False
+        )
 
     def test_permission_wildcard_all(self) -> None:
         """Test: Permission wildcard checks."""
@@ -144,12 +168,18 @@ class TestRoleProperties:
         # Actually Role.has_permission does an exact match `in self.permissions`.
         # If wildcard is handled elsewhere, the basic has_permission shouldn't artificially pass.
         assert super_role.has_permission("*") is True
-        assert super_role.has_permission(Permission.IAM_WRITE.value) is False  # Logic handled at Service layer normally
+        assert (
+            super_role.has_permission(Permission.IAM_WRITE.value) is False
+        )  # Logic handled at Service layer normally
 
     def test_can_be_deleted(self) -> None:
         """Test: System roles cannot be deleted."""
-        custom_role = Role(name="Custom", slug="custom", permissions=["iam:read"], is_system=False)
-        system_role = Role(name="System", slug="system", permissions=["iam:read"], is_system=True)
+        custom_role = Role(
+            name="Custom", slug="custom", permissions=["iam:read"], is_system=False,
+        )
+        system_role = Role(
+            name="System", slug="system", permissions=["iam:read"], is_system=True,
+        )
 
         assert custom_role.can_be_deleted() is True
         assert system_role.can_be_deleted() is False
@@ -157,14 +187,20 @@ class TestRoleProperties:
     def test_validate_permissions(self) -> None:
         """Test: validate_permissions normalizes valid permissions and strips invalid ones."""
         # This function might need testing depending on implementation.
-        role = Role(name="Test", slug="test", permissions=[
-            Permission.IAM_READ.value, "invalid_permission_format",
-        ])
+        role = Role(
+            name="Test",
+            slug="test",
+            permissions=[
+                Permission.IAM_READ.value,
+                "invalid_permission_format",
+            ],
+        )
 
         is_valid, errors = role.validate_permissions()
         assert is_valid is False
         assert len(errors) > 0
         assert any("Unknown permission" in err for err in errors)
+
 
 class TestRoleDefaults:
     """Test suite for DEFAULT_ROLES structure correctness."""
@@ -190,7 +226,12 @@ class TestRoleHelpers:
             slug="limited",
             permissions=[Permission.IAM_READ.value],
         )
-        assert role.has_any_permission([Permission.IAM_READ.value, Permission.DEVICE_WRITE.value]) is True
+        assert (
+            role.has_any_permission(
+                [Permission.IAM_READ.value, Permission.DEVICE_WRITE.value],
+            )
+            is True
+        )
         assert role.has_any_permission([Permission.DEVICE_WRITE.value]) is False
 
     def test_is_higher_priority_than(self) -> None:
@@ -224,7 +265,7 @@ class TestRoleHelpers:
             slug="mixed",
             # Mix critical and non-critical
             permissions=[
-                Permission.IAM_READ.value,        # non-critical
+                Permission.IAM_READ.value,  # non-critical
                 Permission.IAM_ROLE_MANAGE.value,  # critical [CRITICAL]
             ],
         )

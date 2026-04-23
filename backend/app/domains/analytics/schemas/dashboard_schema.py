@@ -3,7 +3,6 @@ Dashboard Response Schemas - CNIAP Enterprise v0.9
 Purpose: Real-time dashboard widgets and system health monitoring
 """
 
-
 from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field, computed_field

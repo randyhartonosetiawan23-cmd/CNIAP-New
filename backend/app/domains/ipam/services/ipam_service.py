@@ -1,4 +1,3 @@
-
 import ipaddress
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any

@@ -134,15 +134,6 @@ export async function apiFetch<T>(
 
     clearTimeout(timeoutId);
 
-    // Handle 401
-    if (response.status === 401) {
-      removeToken();
-      if (typeof window !== "undefined") {
-        window.location.href = "/cniap/login?unauthorized=true";
-      }
-      throw new ApiError(401, "Unauthorized. Please login again.");
-    }
-
     // Handle errors
     if (!response.ok) {
       let errorDetail = "An error occurred";
@@ -159,6 +150,17 @@ export async function apiFetch<T>(
       } catch {
         errorDetail = response.statusText || errorDetail;
       }
+
+      // Special handling for 401 Unauthorized
+      if (response.status === 401) {
+        removeToken();
+        // [SECURITY] Redirect to login on unauthorized API calls,
+        // EXCEPT when we are already on the login page (prevents wiping error state on failed login).
+        if (typeof window !== "undefined" && !window.location.pathname.includes("/login")) {
+          window.location.href = "/cniap/login?unauthorized=true";
+        }
+      }
+
       throw new ApiError(response.status, errorDetail, requestId);
     }
 

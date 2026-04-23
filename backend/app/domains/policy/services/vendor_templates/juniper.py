@@ -11,7 +11,6 @@ Syntax Reference:
     set firewall family inet filter <name> term <term> then <action>
 """
 
-
 from typing import TYPE_CHECKING
 
 from app.domains.policy.services.vendor_templates.base import ACLTemplateBase

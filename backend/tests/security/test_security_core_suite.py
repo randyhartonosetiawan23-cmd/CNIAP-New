@@ -30,11 +30,14 @@ class TestSecurityCrypto:
         # We mock the external API call for pwned check
         with patch("app.security.pwned_check.httpx.AsyncClient.get") as mock_get:
             # HIBP returns suffix:count
-            mock_get.return_value = MagicMock(status_code=200, text="605701977F0025A511874DF6F4DD81B09D1:10")
+            mock_get.return_value = MagicMock(
+                status_code=200, text="605701977F0025A511874DF6F4DD81B09D1:10",
+            )
             # SHA1 of "password123" is 7C4A8D09CA3762AF61E59520943DC26494F8941B
             # Prefix: 7C4A8, Suffix: D09CA3762AF61E59520943DC26494F8941B
             # Let's mock a payload that matches our input
             import hashlib
+
             sha1 = hashlib.sha1(b"password123").hexdigest().upper()
             suffix = sha1[5:]
             mock_get.return_value.text = f"{suffix}:10"
@@ -58,14 +61,16 @@ class TestEncryptionMigration:
         ]
         mock_session.execute.return_value = mock_result
 
-        with patch("app.core.db.get_async_session", return_value=MagicMock(__aenter__=AsyncMock(return_value=mock_session))):
+        with patch(
+            "app.core.db.get_async_session",
+            return_value=MagicMock(__aenter__=AsyncMock(return_value=mock_session)),
+        ):
             stats = await migrate_nas_secrets_to_encrypted()
             assert stats["total"] == 2
             assert stats["encrypted"] == 1
             assert stats["already_encrypted"] == 1
             # Verify update was called for plain secret
             assert mock_session.execute.call_count >= 2
-
 
 
 # =============================================================================
@@ -79,7 +84,9 @@ class TestSecurityZeroTrust:
     def test_detect_sql_injection(self, payload):
         assert detect_sql_injection(payload) is True
 
-    @pytest.mark.parametrize("payload", ["<script>alert(1)</script>", "javascript:alert(1)"])
+    @pytest.mark.parametrize(
+        "payload", ["<script>alert(1)</script>", "javascript:alert(1)"],
+    )
     def test_detect_xss(self, payload):
         assert detect_xss(payload) is True
 
@@ -87,7 +94,9 @@ class TestSecurityZeroTrust:
     def test_detect_path_traversal(self, payload):
         assert detect_path_traversal(payload) is True
 
-    @pytest.mark.parametrize("payload", ["; rm -rf /", "`id`", "&& ls", "$(whoami)", "${USER}"])
+    @pytest.mark.parametrize(
+        "payload", ["; rm -rf /", "`id`", "&& ls", "$(whoami)", "${USER}"],
+    )
     def test_detect_command_injection(self, payload):
         assert detect_command_injection(payload) is True
 
@@ -99,7 +108,7 @@ class TestSecurityZeroTrust:
     def test_validate_username(self):
         valid, _ = validate_username("admin.user")
         assert valid is True
-        valid, err = validate_username("a") # too short
+        valid, err = validate_username("a")  # too short
         assert valid is False
         assert "at least 3 characters" in err
 
@@ -111,15 +120,15 @@ class TestSecurityZeroTrust:
 
     def test_secure_input_mixin(self):
         from app.security.zero_trust import SecureInputMixin
+
         class TestModel(SecureInputMixin):
             name: str
 
         m = TestModel(name="  clean  ")
-        assert m.name == "clean" # check str_strip_whitespace
+        assert m.name == "clean"  # check str_strip_whitespace
 
     def test_detect_injection_empty(self):
         assert detect_sql_injection("") is False
         assert detect_xss("") is False
         assert detect_path_traversal("") is False
         assert detect_command_injection("") is False
-

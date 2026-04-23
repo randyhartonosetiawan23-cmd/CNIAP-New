@@ -23,7 +23,8 @@ class CalendarService:
         self.session = session
 
     async def create_event(
-        self, event: AcademicCalendarEventCreate,
+        self,
+        event: AcademicCalendarEventCreate,
     ) -> AcademicCalendarEvent:
         db_event = AcademicCalendarEvent.model_validate(event)
         self.session.add(db_event)

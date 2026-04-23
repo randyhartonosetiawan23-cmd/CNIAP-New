@@ -19,7 +19,6 @@ Supported LDAP Servers:
 - Oracle Directory Server
 """
 
-
 import asyncio
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
@@ -296,7 +295,7 @@ class LDAPSyncService:
         ad_epoch = datetime(1601, 1, 1, tzinfo=UTC)
         try:
             return ad_epoch + timedelta(microseconds=value // 10)
-        except (ValueError, OverflowError):
+        except ValueError, OverflowError:
             return None
 
     def _parse_user_status(self, account_control: int | None) -> LDAPUserStatus:

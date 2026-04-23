@@ -1,5 +1,3 @@
-from uuid import UUID
-
 """
 Device Configuration Backup Service
 ====================================
@@ -17,8 +15,8 @@ Standards:
 - Multi-vendor support
 """
 
-
 from typing import Any
+from uuid import UUID
 
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession

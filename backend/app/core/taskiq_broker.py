@@ -30,14 +30,20 @@
 
 from __future__ import annotations
 
+import ssl
 from typing import TYPE_CHECKING, Any
 
+import taskiq_fastapi
+from redis.asyncio.sentinel import SentinelConnectionPool
 from structlog import get_logger
-from taskiq import InMemoryBroker
+from taskiq import InMemoryBroker, TaskiqScheduler
+from taskiq.schedule_sources import LabelScheduleSource
 from taskiq_aio_pika import AioPikaBroker
 from taskiq_redis import RedisAsyncResultBackend
 
 from app.core.config import settings
+from app.core.rabbitmq import get_rabbitmq_ssl_context
+from app.core.taskiq_middleware import PersistentDLQMiddleware
 from app.db import base  # noqa: F401
 
 if TYPE_CHECKING:
@@ -55,7 +61,6 @@ try:
     result_backend: RedisAsyncResultBackend[Any] | None = None
 
     if settings.REDIS_TYPE == "sentinel":
-        from redis.asyncio.sentinel import SentinelConnectionPool
 
         sentinel_nodes = []
         for node in settings.REDIS_SENTINELS:
@@ -92,7 +97,6 @@ try:
         # [SECURITY] mTLS Configuration for Redis Result Backend
         ssl_params = {}
         if settings.REDIS_SSL:
-            import ssl
 
             cert_dir = settings.REDIS_CERT_DIR
             ssl_params = {
@@ -141,7 +145,6 @@ try:
         "durable": True,  # [RABBITMQ 4.x] Use durable queues (recommended)
     }
 
-    from app.core.rabbitmq import get_rabbitmq_ssl_context
 
     ssl_context = get_rabbitmq_ssl_context()
 
@@ -163,7 +166,6 @@ try:
         )
 
     # [STABILITY] Attach Persistent DLQ Middleware (PostgreSQL-backed)
-    from app.core.taskiq_middleware import PersistentDLQMiddleware
 
     # taskiq>=0.12 exposes add_middlewares(*middlewares)
     broker.add_middlewares(PersistentDLQMiddleware())
@@ -198,7 +200,6 @@ except (ValueError, Exception) as e:
 # [ZERO-TRUST] Middleware for dependency injection in worker
 # * Allows FastAPI dependencies (DB session, auth, etc.) in task functions
 try:
-    import taskiq_fastapi
 
     taskiq_fastapi.init(
         broker,
@@ -220,8 +221,6 @@ scheduler: TaskiqScheduler | None = None
 if settings.ENABLE_SCHEDULER:
     try:
         # [PERF] Periodic task scheduler
-        from taskiq import TaskiqScheduler
-        from taskiq.schedule_sources import LabelScheduleSource
 
         scheduler = TaskiqScheduler(
             broker=broker,

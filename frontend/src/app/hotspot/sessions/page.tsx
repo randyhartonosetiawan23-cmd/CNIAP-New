@@ -18,10 +18,10 @@
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import { PageContainer } from '@/components/ui/PageContainer';
 import { PageHeader } from '@/components/layout/PageHeader';
-import { DataTable, Column } from '@/components/ui/DataTable';
+import type { Column } from '@/components/ui/DataTable';
+import { DataTable } from '@/components/ui/DataTable';
 import { MetricCard } from '@/components/ui/MetricCard';
 import { Button } from '@/components/ui/Button';
-import { StatusBadge } from '@/components/ui/StatusBadge';
 import { useToast } from '@/context/ToastContext';
 import { 
     getActiveSessions, 
@@ -71,8 +71,8 @@ export default function HotspotSessionsPage() {
                 id: s.acct_session_id || `${s.username}-${Date.now()}`
             }));
 
-            setSessions(sessionsWithId as any);
-            setCounts(cData as any || { active_sessions: 0 });
+            setSessions(sessionsWithId as ActiveSessionWithId[]);
+            setCounts(cData as { active_sessions: number } || { active_sessions: 0 });
         } catch (error) {
             console.error(error);
             showError("Sync Failed", "Could not synchronize with RADIUS accounting engine.");
@@ -82,9 +82,14 @@ export default function HotspotSessionsPage() {
     }, [showError]);
 
     useEffect(() => {
-        void fetchData();
+        const timer = setTimeout(() => {
+            void fetchData();
+        }, 0);
         const interval = setInterval(() => void fetchData(), 15000); // Auto-refresh every 15s
-        return () => clearInterval(interval);
+        return () => {
+            clearTimeout(timer);
+            clearInterval(interval);
+        };
     }, [fetchData]);
 
     const handleDisconnect = async (session: ActiveSession) => {

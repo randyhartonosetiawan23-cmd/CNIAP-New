@@ -41,6 +41,7 @@ class BandwidthProfileBase(BaseModel):
 class BandwidthProfileCreate(BandwidthProfileBase):
     pass
 
+
 class BandwidthProfileUpdate(BaseModel):
     name: str | None = Field(
         default=None,
@@ -105,6 +106,7 @@ class InternetPlanBase(BaseModel):
 
 class InternetPlanCreate(InternetPlanBase):
     pass
+
 
 class InternetPlanUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=3, max_length=100)

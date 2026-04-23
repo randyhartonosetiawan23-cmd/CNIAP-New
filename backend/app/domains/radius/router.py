@@ -30,6 +30,11 @@ from app.domains.radius.models import (
     RadUserGroup,
 )
 from app.domains.radius.schemas.nas import NasCreate, NasRead, NasUpdate
+from app.domains.radius.schemas.radius_profile import (
+    RadiusProfileCreate,
+    RadiusProfileRead,
+    RadiusProfileUpdate,
+)
 from app.domains.radius.schemas.radius_user import (
     RadiusUserCreate,
     RadiusUserRead,
@@ -39,6 +44,7 @@ from app.domains.radius.services.import_service import ImportResult
 from app.domains.radius.services.nas_import_service import NasImportResult
 from app.domains.radius.services.nas_service import nas_service
 from app.domains.radius.services.radius_coa_service import radius_coa_service
+from app.domains.radius.services.radius_profile_service import profile_service
 from app.domains.radius.services.radius_service import radius_service
 
 if TYPE_CHECKING:
@@ -387,12 +393,6 @@ async def get_nas_import_template() -> Any:
 # RADIUS PROFILES (Groups) - Full CRUD
 # =============================================================================
 
-from app.domains.radius.schemas.radius_profile import (
-    RadiusProfileCreate,
-    RadiusProfileRead,
-    RadiusProfileUpdate,
-)
-from app.domains.radius.services.radius_profile_service import profile_service
 
 
 @router.get(
@@ -427,7 +427,9 @@ async def create_radius_profile(
 ) -> RadiusProfileRead:
     """Create new RADIUS Profile and sync to FreeRADIUS tables."""
     profile = await profile_service.create_profile(
-        session, payload=profile_in, created_by=current_user.username,
+        session,
+        payload=profile_in,
+        created_by=current_user.username,
     )
 
     # Audit
@@ -1352,4 +1354,6 @@ async def reconcile_stale_sessions(
     from app.domains.radius.services.quota_service import quota_service
 
     count = await quota_service.reconcile_stale_sessions(session, threshold_minutes)
-    return StandardJSONResponse(message=f"Cleaned up {count} stale sessions", data={"count": count})
+    return StandardJSONResponse(
+        message=f"Cleaned up {count} stale sessions", data={"count": count},
+    )

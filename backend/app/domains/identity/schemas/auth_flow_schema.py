@@ -1,13 +1,11 @@
-from datetime import datetime
-
 """
 [SECURITY] Authentication Flow Schemas - CNIAP Enterprise v0.9
 [OWASP ASVS V2] Authentication Verification Requirements
 [ZERO-TRUST] Device fingerprinting and session binding
 """
 
-
 import re
+from datetime import datetime
 
 from pydantic import (
     BaseModel,

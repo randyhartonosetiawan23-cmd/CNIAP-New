@@ -8,7 +8,6 @@ Responsibilities:
 - Generate time-series data for charts
 """
 
-
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING
 

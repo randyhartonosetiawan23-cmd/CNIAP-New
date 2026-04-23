@@ -38,7 +38,9 @@ class RuijieClient:
             verify.check_hostname = False
             verify.verify_mode = ssl.CERT_NONE
 
-        self.client = httpx.AsyncClient(base_url=self.base_url, verify=verify, timeout=10.0)
+        self.client = httpx.AsyncClient(
+            base_url=self.base_url, verify=verify, timeout=10.0,
+        )
         self.token = ""
 
     async def connect(self) -> bool:
@@ -74,7 +76,9 @@ class RuijieClient:
                 "version": data.get("version", "Unknown"),
             }
         except httpx.HTTPError as e:
-            logger.exception("ruijie.get_system_info.error", host=self.host, error=str(e))
+            logger.exception(
+                "ruijie.get_system_info.error", host=self.host, error=str(e),
+            )
             return {"vendor": "Ruijie", "model": "Unknown"}
 
     async def apply_radius_config(self, radius_server: str, secret: str) -> bool:
@@ -92,7 +96,9 @@ class RuijieClient:
             res.raise_for_status()
             return res.json().get("code") == 0
         except httpx.HTTPError as e:
-            logger.exception("ruijie.apply_radius_config.error", host=self.host, error=str(e))
+            logger.exception(
+                "ruijie.apply_radius_config.error", host=self.host, error=str(e),
+            )
             return False
 
     async def close(self) -> None:

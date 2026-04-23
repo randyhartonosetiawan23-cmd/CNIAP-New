@@ -22,6 +22,7 @@ logger = structlog.get_logger(__name__)
 # 1. ROLES
 # =============================================================================
 
+
 async def seed_roles(session: AsyncSession) -> dict[str, int]:
     """Seed default roles from DEFAULT_ROLES registry. Idempotent."""
     from app.domains.identity.models.role_model import DEFAULT_ROLES, Role
@@ -63,6 +64,7 @@ async def seed_roles(session: AsyncSession) -> dict[str, int]:
 # 2. FEATURE FLAGS
 # =============================================================================
 
+
 async def seed_feature_flags(session: AsyncSession) -> dict[str, int]:
     """Seed feature flags from FEATURE_REGISTRY. Idempotent."""
     from app.domains.system.models.feature_flag import FEATURE_REGISTRY, FeatureFlag
@@ -101,53 +103,147 @@ async def seed_feature_flags(session: AsyncSession) -> dict[str, int]:
 # 3. SYSTEM SETTINGS
 # =============================================================================
 
+
 async def seed_system_settings(session: AsyncSession) -> dict[str, int]:
     """Seed default system settings. Idempotent."""
     from app.domains.system.models.system_setting import SystemSetting
 
     DEFAULTS = [
         # SMTP
-        {"key": "smtp_host", "value": "", "group": "smtp", "type": "string",
-         "description": "SMTP Server Host"},
-        {"key": "smtp_port", "value": "587", "group": "smtp", "type": "int",
-         "description": "SMTP Port"},
-        {"key": "smtp_user", "value": "", "group": "smtp", "type": "string",
-         "description": "SMTP Username"},
-        {"key": "smtp_pass", "value": "", "group": "smtp", "type": "string",
-         "is_secret": True, "description": "SMTP Password"},
-        {"key": "smtp_secure", "value": "true", "group": "smtp", "type": "bool",
-         "description": "Use TLS/SSL"},
+        {
+            "key": "smtp_host",
+            "value": "",
+            "group": "smtp",
+            "type": "string",
+            "description": "SMTP Server Host",
+        },
+        {
+            "key": "smtp_port",
+            "value": "587",
+            "group": "smtp",
+            "type": "int",
+            "description": "SMTP Port",
+        },
+        {
+            "key": "smtp_user",
+            "value": "",
+            "group": "smtp",
+            "type": "string",
+            "description": "SMTP Username",
+        },
+        {
+            "key": "smtp_pass",
+            "value": "",
+            "group": "smtp",
+            "type": "string",
+            "is_secret": True,
+            "description": "SMTP Password",
+        },
+        {
+            "key": "smtp_secure",
+            "value": "true",
+            "group": "smtp",
+            "type": "bool",
+            "description": "Use TLS/SSL",
+        },
         # Zabbix
-        {"key": "zabbix_url", "value": "", "group": "zabbix", "type": "string",
-         "description": "Zabbix API URL"},
-        {"key": "zabbix_token", "value": "", "group": "zabbix", "type": "string",
-         "is_secret": True, "description": "Zabbix API Token"},
+        {
+            "key": "zabbix_url",
+            "value": "",
+            "group": "zabbix",
+            "type": "string",
+            "description": "Zabbix API URL",
+        },
+        {
+            "key": "zabbix_token",
+            "value": "",
+            "group": "zabbix",
+            "type": "string",
+            "is_secret": True,
+            "description": "Zabbix API Token",
+        },
         # Notification
-        {"key": "telegram_bot_token", "value": "", "group": "notification",
-         "type": "string", "is_secret": True, "description": "Telegram Bot Token"},
-        {"key": "telegram_chat_id", "value": "", "group": "notification",
-         "type": "string", "description": "Telegram Chat ID"},
+        {
+            "key": "telegram_bot_token",
+            "value": "",
+            "group": "notification",
+            "type": "string",
+            "is_secret": True,
+            "description": "Telegram Bot Token",
+        },
+        {
+            "key": "telegram_chat_id",
+            "value": "",
+            "group": "notification",
+            "type": "string",
+            "description": "Telegram Chat ID",
+        },
         # Branding
-        {"key": "org_name", "value": "CNIAP Enterprise", "group": "branding",
-         "type": "string", "description": "Organization Name"},
-        {"key": "org_logo_url", "value": "", "group": "branding",
-         "type": "string", "description": "Organization Logo URL"},
+        {
+            "key": "org_name",
+            "value": "CNIAP Enterprise",
+            "group": "branding",
+            "type": "string",
+            "description": "Organization Name",
+        },
+        {
+            "key": "org_logo_url",
+            "value": "",
+            "group": "branding",
+            "type": "string",
+            "description": "Organization Logo URL",
+        },
         # Session
-        {"key": "session_timeout_minutes", "value": "480", "group": "security",
-         "type": "int", "description": "Default session timeout (minutes)"},
-        {"key": "max_login_attempts", "value": "5", "group": "security",
-         "type": "int", "description": "Max login attempts before lockout"},
-        {"key": "lockout_duration_minutes", "value": "15", "group": "security",
-         "type": "int", "description": "Account lockout duration (minutes)"},
+        {
+            "key": "session_timeout_minutes",
+            "value": "480",
+            "group": "security",
+            "type": "int",
+            "description": "Default session timeout (minutes)",
+        },
+        {
+            "key": "max_login_attempts",
+            "value": "5",
+            "group": "security",
+            "type": "int",
+            "description": "Max login attempts before lockout",
+        },
+        {
+            "key": "lockout_duration_minutes",
+            "value": "15",
+            "group": "security",
+            "type": "int",
+            "description": "Account lockout duration (minutes)",
+        },
         # Billing & Renewal
-        {"key": "auto_renewal_enabled", "value": "false", "group": "billing",
-         "type": "bool", "description": "Enable automated voucher renewal"},
-        {"key": "renewal_notification_days", "value": "3", "group": "billing",
-         "type": "int", "description": "Days before expiry to send notification"},
-        {"key": "postpaid_grace_period_days", "value": "7", "group": "billing",
-         "type": "int", "description": "Grace period for postpaid payments"},
-        {"key": "billing_currency", "value": "IDR", "group": "billing",
-         "type": "string", "description": "System default currency"},
+        {
+            "key": "auto_renewal_enabled",
+            "value": "false",
+            "group": "billing",
+            "type": "bool",
+            "description": "Enable automated voucher renewal",
+        },
+        {
+            "key": "renewal_notification_days",
+            "value": "3",
+            "group": "billing",
+            "type": "int",
+            "description": "Days before expiry to send notification",
+        },
+        {
+            "key": "postpaid_grace_period_days",
+            "value": "7",
+            "group": "billing",
+            "type": "int",
+            "description": "Grace period for postpaid payments",
+        },
+        {
+            "key": "billing_currency",
+            "value": "IDR",
+            "group": "billing",
+            "type": "string",
+            "description": "System default currency",
+        },
     ]
 
     created = 0
@@ -173,6 +269,7 @@ async def seed_system_settings(session: AsyncSession) -> dict[str, int]:
 # 4. RADIUS DICTIONARY (RFC 2865/2866 Standard Attributes)
 # =============================================================================
 
+
 async def seed_radius_dictionary(session: AsyncSession) -> dict[str, int]:
     """Seed RFC standard RADIUS dictionary attributes. Idempotent."""
     from app.domains.radius.models.radius_dictionary import (
@@ -183,40 +280,218 @@ async def seed_radius_dictionary(session: AsyncSession) -> dict[str, int]:
     # Core RFC 2865/2866 + vendor attributes
     RFC_ATTRIBUTES = [
         # Standard (RFC 2865)
-        {"name": "User-Name", "vendor": "Standard", "type": "string", "is_common": True, "description": "RFC 2865 §5.1 — User identifier"},
-        {"name": "User-Password", "vendor": "Standard", "type": "string", "description": "RFC 2865 §5.2 — User password (PAP)"},
-        {"name": "CHAP-Password", "vendor": "Standard", "type": "octets", "description": "RFC 2865 §5.3 — CHAP response"},
-        {"name": "NAS-IP-Address", "vendor": "Standard", "type": "ipaddr", "is_common": True, "description": "RFC 2865 §5.4"},
-        {"name": "NAS-Port", "vendor": "Standard", "type": "integer", "description": "RFC 2865 §5.5"},
-        {"name": "Service-Type", "vendor": "Standard", "type": "integer", "has_values": True, "is_common": True, "description": "RFC 2865 §5.6"},
-        {"name": "Framed-Protocol", "vendor": "Standard", "type": "integer", "has_values": True, "description": "RFC 2865 §5.7"},
-        {"name": "Framed-IP-Address", "vendor": "Standard", "type": "ipaddr", "is_common": True, "description": "RFC 2865 §5.8"},
-        {"name": "Framed-IP-Netmask", "vendor": "Standard", "type": "ipaddr", "description": "RFC 2865 §5.9"},
-        {"name": "Filter-Id", "vendor": "Standard", "type": "string", "description": "RFC 2865 §5.11"},
-        {"name": "Reply-Message", "vendor": "Standard", "type": "string", "is_common": True, "description": "RFC 2865 §5.18"},
-        {"name": "State", "vendor": "Standard", "type": "octets", "description": "RFC 2865 §5.24"},
-        {"name": "Class", "vendor": "Standard", "type": "octets", "description": "RFC 2865 §5.25"},
-        {"name": "Session-Timeout", "vendor": "Standard", "type": "integer", "is_common": True, "description": "RFC 2865 §5.27 — Max session seconds"},
-        {"name": "Idle-Timeout", "vendor": "Standard", "type": "integer", "is_common": True, "description": "RFC 2865 §5.28"},
-        {"name": "Called-Station-Id", "vendor": "Standard", "type": "string", "is_common": True, "description": "RFC 2865 §5.30 — AP MAC/SSID"},
-        {"name": "Calling-Station-Id", "vendor": "Standard", "type": "string", "is_common": True, "description": "RFC 2865 §5.31 — Client MAC"},
-        {"name": "NAS-Identifier", "vendor": "Standard", "type": "string", "is_common": True, "description": "RFC 2865 §5.32"},
+        {
+            "name": "User-Name",
+            "vendor": "Standard",
+            "type": "string",
+            "is_common": True,
+            "description": "RFC 2865 §5.1 — User identifier",
+        },
+        {
+            "name": "User-Password",
+            "vendor": "Standard",
+            "type": "string",
+            "description": "RFC 2865 §5.2 — User password (PAP)",
+        },
+        {
+            "name": "CHAP-Password",
+            "vendor": "Standard",
+            "type": "octets",
+            "description": "RFC 2865 §5.3 — CHAP response",
+        },
+        {
+            "name": "NAS-IP-Address",
+            "vendor": "Standard",
+            "type": "ipaddr",
+            "is_common": True,
+            "description": "RFC 2865 §5.4",
+        },
+        {
+            "name": "NAS-Port",
+            "vendor": "Standard",
+            "type": "integer",
+            "description": "RFC 2865 §5.5",
+        },
+        {
+            "name": "Service-Type",
+            "vendor": "Standard",
+            "type": "integer",
+            "has_values": True,
+            "is_common": True,
+            "description": "RFC 2865 §5.6",
+        },
+        {
+            "name": "Framed-Protocol",
+            "vendor": "Standard",
+            "type": "integer",
+            "has_values": True,
+            "description": "RFC 2865 §5.7",
+        },
+        {
+            "name": "Framed-IP-Address",
+            "vendor": "Standard",
+            "type": "ipaddr",
+            "is_common": True,
+            "description": "RFC 2865 §5.8",
+        },
+        {
+            "name": "Framed-IP-Netmask",
+            "vendor": "Standard",
+            "type": "ipaddr",
+            "description": "RFC 2865 §5.9",
+        },
+        {
+            "name": "Filter-Id",
+            "vendor": "Standard",
+            "type": "string",
+            "description": "RFC 2865 §5.11",
+        },
+        {
+            "name": "Reply-Message",
+            "vendor": "Standard",
+            "type": "string",
+            "is_common": True,
+            "description": "RFC 2865 §5.18",
+        },
+        {
+            "name": "State",
+            "vendor": "Standard",
+            "type": "octets",
+            "description": "RFC 2865 §5.24",
+        },
+        {
+            "name": "Class",
+            "vendor": "Standard",
+            "type": "octets",
+            "description": "RFC 2865 §5.25",
+        },
+        {
+            "name": "Session-Timeout",
+            "vendor": "Standard",
+            "type": "integer",
+            "is_common": True,
+            "description": "RFC 2865 §5.27 — Max session seconds",
+        },
+        {
+            "name": "Idle-Timeout",
+            "vendor": "Standard",
+            "type": "integer",
+            "is_common": True,
+            "description": "RFC 2865 §5.28",
+        },
+        {
+            "name": "Called-Station-Id",
+            "vendor": "Standard",
+            "type": "string",
+            "is_common": True,
+            "description": "RFC 2865 §5.30 — AP MAC/SSID",
+        },
+        {
+            "name": "Calling-Station-Id",
+            "vendor": "Standard",
+            "type": "string",
+            "is_common": True,
+            "description": "RFC 2865 §5.31 — Client MAC",
+        },
+        {
+            "name": "NAS-Identifier",
+            "vendor": "Standard",
+            "type": "string",
+            "is_common": True,
+            "description": "RFC 2865 §5.32",
+        },
         # RFC 2866 Accounting
-        {"name": "Acct-Status-Type", "vendor": "Standard", "type": "integer", "has_values": True, "is_common": True, "description": "RFC 2866 §5.1"},
-        {"name": "Acct-Session-Id", "vendor": "Standard", "type": "string", "is_common": True, "description": "RFC 2866 §5.5"},
-        {"name": "Acct-Session-Time", "vendor": "Standard", "type": "integer", "is_common": True, "description": "RFC 2866 §5.7"},
-        {"name": "Acct-Input-Octets", "vendor": "Standard", "type": "integer", "is_common": True, "description": "RFC 2866 §5.3"},
-        {"name": "Acct-Output-Octets", "vendor": "Standard", "type": "integer", "is_common": True, "description": "RFC 2866 §5.4"},
-        {"name": "Acct-Input-Packets", "vendor": "Standard", "type": "integer", "description": "RFC 2866 §5.8"},
-        {"name": "Acct-Output-Packets", "vendor": "Standard", "type": "integer", "description": "RFC 2866 §5.9"},
-        {"name": "Acct-Terminate-Cause", "vendor": "Standard", "type": "integer", "has_values": True, "is_common": True, "description": "RFC 2866 §5.10"},
+        {
+            "name": "Acct-Status-Type",
+            "vendor": "Standard",
+            "type": "integer",
+            "has_values": True,
+            "is_common": True,
+            "description": "RFC 2866 §5.1",
+        },
+        {
+            "name": "Acct-Session-Id",
+            "vendor": "Standard",
+            "type": "string",
+            "is_common": True,
+            "description": "RFC 2866 §5.5",
+        },
+        {
+            "name": "Acct-Session-Time",
+            "vendor": "Standard",
+            "type": "integer",
+            "is_common": True,
+            "description": "RFC 2866 §5.7",
+        },
+        {
+            "name": "Acct-Input-Octets",
+            "vendor": "Standard",
+            "type": "integer",
+            "is_common": True,
+            "description": "RFC 2866 §5.3",
+        },
+        {
+            "name": "Acct-Output-Octets",
+            "vendor": "Standard",
+            "type": "integer",
+            "is_common": True,
+            "description": "RFC 2866 §5.4",
+        },
+        {
+            "name": "Acct-Input-Packets",
+            "vendor": "Standard",
+            "type": "integer",
+            "description": "RFC 2866 §5.8",
+        },
+        {
+            "name": "Acct-Output-Packets",
+            "vendor": "Standard",
+            "type": "integer",
+            "description": "RFC 2866 §5.9",
+        },
+        {
+            "name": "Acct-Terminate-Cause",
+            "vendor": "Standard",
+            "type": "integer",
+            "has_values": True,
+            "is_common": True,
+            "description": "RFC 2866 §5.10",
+        },
         # WISPr (Vendor 14122)
-        {"name": "WISPr-Bandwidth-Max-Up", "vendor": "WISPr", "type": "integer", "is_common": True, "description": "WISPr §2.7 — Max upload bps"},
-        {"name": "WISPr-Bandwidth-Max-Down", "vendor": "WISPr", "type": "integer", "is_common": True, "description": "WISPr §2.8 — Max download bps"},
+        {
+            "name": "WISPr-Bandwidth-Max-Up",
+            "vendor": "WISPr",
+            "type": "integer",
+            "is_common": True,
+            "description": "WISPr §2.7 — Max upload bps",
+        },
+        {
+            "name": "WISPr-Bandwidth-Max-Down",
+            "vendor": "WISPr",
+            "type": "integer",
+            "is_common": True,
+            "description": "WISPr §2.8 — Max download bps",
+        },
         # MikroTik (Vendor 14988)
-        {"name": "Mikrotik-Rate-Limit", "vendor": "Mikrotik", "type": "string", "is_common": True, "description": "MikroTik rate limit string (rx/tx)"},
-        {"name": "Mikrotik-Recv-Limit", "vendor": "Mikrotik", "type": "integer", "description": "MikroTik total download bytes limit"},
-        {"name": "Mikrotik-Xmit-Limit", "vendor": "Mikrotik", "type": "integer", "description": "MikroTik total upload bytes limit"},
+        {
+            "name": "Mikrotik-Rate-Limit",
+            "vendor": "Mikrotik",
+            "type": "string",
+            "is_common": True,
+            "description": "MikroTik rate limit string (rx/tx)",
+        },
+        {
+            "name": "Mikrotik-Recv-Limit",
+            "vendor": "Mikrotik",
+            "type": "integer",
+            "description": "MikroTik total download bytes limit",
+        },
+        {
+            "name": "Mikrotik-Xmit-Limit",
+            "vendor": "Mikrotik",
+            "type": "integer",
+            "description": "MikroTik total upload bytes limit",
+        },
     ]
 
     attr_created = 0
@@ -293,7 +568,9 @@ async def seed_radius_dictionary(session: AsyncSession) -> dict[str, int]:
         result = await session.execute(stmt)
         parent = result.scalars().first()
         if not parent:
-            logger.warning("seed.dict_value.parent_missing", vendor=vendor, name=attr_name)
+            logger.warning(
+                "seed.dict_value.parent_missing", vendor=vendor, name=attr_name,
+            )
             continue
 
         for value_name, value_data in values:
@@ -306,11 +583,13 @@ async def seed_radius_dictionary(session: AsyncSession) -> dict[str, int]:
                 val_skipped += 1
                 continue
 
-            session.add(RadiusDictionaryValue(
-                attribute_id=parent.id,
-                value_name=value_name,
-                value_data=value_data,
-            ))
+            session.add(
+                RadiusDictionaryValue(
+                    attribute_id=parent.id,
+                    value_name=value_name,
+                    value_data=value_data,
+                ),
+            )
             val_created += 1
 
     if val_created:
@@ -328,6 +607,7 @@ async def seed_radius_dictionary(session: AsyncSession) -> dict[str, int]:
 # 5. DEFAULT INTERNET PLANS & BANDWIDTH PROFILES
 # =============================================================================
 
+
 async def seed_internet_plans(session: AsyncSession) -> dict[str, int]:
     """Seed default internet plans and bandwidth profiles. Idempotent."""
     from app.domains.billing.models.billing import (
@@ -339,11 +619,11 @@ async def seed_internet_plans(session: AsyncSession) -> dict[str, int]:
     BANDWIDTH_PROFILES = [
         {
             "name": "Student Basic",
-            "download_limit_kbps": 5120,      # 5 Mbps
-            "upload_limit_kbps": 2048,         # 2 Mbps
+            "download_limit_kbps": 5120,  # 5 Mbps
+            "upload_limit_kbps": 2048,  # 2 Mbps
             "allow_burst": True,
-            "burst_download_kbps": 10240,      # 10 Mbps burst
-            "burst_upload_kbps": 4096,         # 4 Mbps burst
+            "burst_download_kbps": 10240,  # 10 Mbps burst
+            "burst_upload_kbps": 4096,  # 4 Mbps burst
             "burst_threshold_download_kbps": 4096,
             "burst_threshold_upload_kbps": 1536,
             "burst_time_seconds": 30,
@@ -352,11 +632,11 @@ async def seed_internet_plans(session: AsyncSession) -> dict[str, int]:
         },
         {
             "name": "Staff Standard",
-            "download_limit_kbps": 20480,      # 20 Mbps
-            "upload_limit_kbps": 10240,        # 10 Mbps
+            "download_limit_kbps": 20480,  # 20 Mbps
+            "upload_limit_kbps": 10240,  # 10 Mbps
             "allow_burst": True,
-            "burst_download_kbps": 51200,      # 50 Mbps burst
-            "burst_upload_kbps": 25600,        # 25 Mbps burst
+            "burst_download_kbps": 51200,  # 50 Mbps burst
+            "burst_upload_kbps": 25600,  # 25 Mbps burst
             "burst_threshold_download_kbps": 15360,
             "burst_threshold_upload_kbps": 7680,
             "burst_time_seconds": 30,
@@ -365,19 +645,19 @@ async def seed_internet_plans(session: AsyncSession) -> dict[str, int]:
         },
         {
             "name": "VIP Unlimited",
-            "download_limit_kbps": 102400,     # 100 Mbps
-            "upload_limit_kbps": 51200,        # 50 Mbps
+            "download_limit_kbps": 102400,  # 100 Mbps
+            "upload_limit_kbps": 51200,  # 50 Mbps
             "allow_burst": False,
             "priority": 1,
             "description": "Premium bandwidth for VIPs",
         },
         {
             "name": "Guest Limited",
-            "download_limit_kbps": 2048,       # 2 Mbps
-            "upload_limit_kbps": 1024,         # 1 Mbps
+            "download_limit_kbps": 2048,  # 2 Mbps
+            "upload_limit_kbps": 1024,  # 1 Mbps
             "allow_burst": True,
-            "burst_download_kbps": 5120,       # 5 Mbps burst
-            "burst_upload_kbps": 2048,         # 2 Mbps burst
+            "burst_download_kbps": 5120,  # 5 Mbps burst
+            "burst_upload_kbps": 2048,  # 2 Mbps burst
             "burst_threshold_download_kbps": 1536,
             "burst_threshold_upload_kbps": 768,
             "burst_time_seconds": 15,
@@ -497,6 +777,7 @@ async def seed_internet_plans(session: AsyncSession) -> dict[str, int]:
 # MAIN SEED RUNNER
 # =============================================================================
 
+
 async def run_all_seeds() -> dict:
     """
     Execute all seed functions in order. Called from app startup.
@@ -530,9 +811,11 @@ async def run_all_seeds() -> dict:
             await session.commit()
 
             total_created = sum(
-                v.get("created", 0) + v.get("attributes_created", 0) +
-                v.get("values_created", 0) + v.get("bandwidth_created", 0) +
-                v.get("plans_created", 0)
+                v.get("created", 0)
+                + v.get("attributes_created", 0)
+                + v.get("values_created", 0)
+                + v.get("bandwidth_created", 0)
+                + v.get("plans_created", 0)
                 for v in results.values()
             )
             logger.info("seed.all.complete", total_created=total_created)

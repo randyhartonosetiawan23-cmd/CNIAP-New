@@ -425,7 +425,6 @@ class MonitoringService:
                 "availability": 0.0,
             }
 
-
     async def check_nas_health(
         self,
         session: AsyncSession,
@@ -468,14 +467,16 @@ class MonitoringService:
                 # (to be improved with individual NAS credentials in CredentialModel)
                 client = MikrotikClient(
                     host=ip,
-                    username="admin", # Default check, should be secured in prod
-                    password=nas.secret, # Fallback to radius secret if not otherwise defined
+                    username="admin",  # Default check, should be secured in prod
+                    password=nas.secret,  # Fallback to radius secret if not otherwise defined
                     verify_ssl=False,
                 )
                 api_health = await client.health_check()
                 await client.close()
 
-                result["api_status"] = "healthy" if api_health.get("connected") else "unhealthy"
+                result["api_status"] = (
+                    "healthy" if api_health.get("connected") else "unhealthy"
+                )
                 result["version"] = api_health.get("version")
                 result["uptime"] = api_health.get("uptime")
                 if api_health.get("connected"):

@@ -358,5 +358,8 @@ nas:
 
 ---
 
-*Document Version: 1.0*
-*Last Updated: 2026-12-09*
+---
+
+*Document Version: 0.9 (Hardened)*
+*Last Updated: 2026-04-23*
+*Audit Status: Pass (April 2026)*

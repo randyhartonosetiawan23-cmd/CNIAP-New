@@ -5,7 +5,6 @@ Growth Prediction Service.
 [MIGRATION] Uses Polars for high-performance data processing.
 """
 
-
 from dataclasses import dataclass
 from datetime import UTC, datetime
 

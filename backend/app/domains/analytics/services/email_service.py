@@ -7,7 +7,6 @@ Handles sending emails via SMTP for reports, alerts, and notifications.
 [SECURITY] SMTP credentials from environment only.
 """
 
-
 import mimetypes
 from email.message import EmailMessage
 from typing import Any

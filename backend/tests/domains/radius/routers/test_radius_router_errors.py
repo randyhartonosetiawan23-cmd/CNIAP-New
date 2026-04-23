@@ -1,5 +1,5 @@
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, patch
 
 import pytest
 
@@ -27,8 +27,8 @@ def mock_radius_deps_errors():
     m_rad.delete_user = AsyncMock(return_value=False)
     m_rad.create_user = AsyncMock()  # Default success, override in test
 
-    # Sync Method
-    m_coa.send_disconnect_request = MagicMock(return_value=False)
+    # Async Method
+    m_coa.send_disconnect_request = AsyncMock(return_value=False)
 
     yield {
         "nas": m_nas,

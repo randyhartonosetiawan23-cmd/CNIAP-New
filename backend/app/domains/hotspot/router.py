@@ -1,5 +1,3 @@
-from app.api.deps import CurrentUserDep, RequestContextDep, SessionDep
-
 """
 Hotspot Domain Router - CNIAP Enterprise v0.9
 [DOMAIN] Hotspot Platform
@@ -12,6 +10,7 @@ Purpose: Handle Hotspot/Voucher logic, device registration, and OAuth identity i
 from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any
 
+import structlog
 from fastapi import (
     APIRouter,
     Depends,
@@ -25,6 +24,7 @@ from fastapi import (
 from pydantic import BaseModel, EmailStr
 from sqlmodel import distinct, func, select
 
+from app.api.deps import CurrentUserDep, RequestContextDep, SessionDep
 from app.core.middleware.feature_guard import FeatureGuard
 from app.core.responses import StandardJSONResponse
 from app.domains.hotspot.models.hotspot_models import (
@@ -49,6 +49,8 @@ from app.domains.hotspot.services.voucher_service import voucher_service
 from app.domains.identity.models.user_model import AdminRole
 from app.domains.observability.services.audit_service import audit_service
 from app.domains.radius.models import RadAcct
+
+logger = structlog.get_logger(__name__)
 
 router = APIRouter()
 
@@ -491,7 +493,7 @@ async def delete_template(
 
     # Check if template has vouchers
     # [COMPAT] Late import to avoid circular dependency
-    from app.domains.hotspot.models.hotspot_models import HotspotVoucher  # noqa: E402
+    from app.domains.hotspot.models.hotspot_models import HotspotVoucher
 
     voucher_count_stmt = select(func.count(HotspotVoucher.id)).where(
         HotspotVoucher.template_id == template_id,

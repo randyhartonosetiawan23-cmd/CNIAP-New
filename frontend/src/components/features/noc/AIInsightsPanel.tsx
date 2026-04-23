@@ -15,7 +15,6 @@ import { AnimatePresence, motion } from 'framer-motion';
 import {
     AlertTriangle,
     ArrowRight,
-    Brain,
     CheckCircle2,
     Lightbulb,
     Sparkles,

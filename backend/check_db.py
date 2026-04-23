@@ -1,17 +1,20 @@
-
 import asyncio
-from sqlalchemy import inspect, text
-from app.db.session import engine
+from typing import Any
 
-async def check():
+from app.db.session import engine
+from sqlalchemy import inspect
+
+
+async def check() -> None:
     async with engine.connect() as conn:
-        def get_cols(sync_conn):
-            return inspect(sync_conn).get_columns('radius_profiles')
-        
+
+        def get_cols(sync_conn: Any) -> list[dict[str, Any]]:
+            return inspect(sync_conn).get_columns("radius_profiles")
+
         columns = await conn.run_sync(get_cols)
-        print("Columns in radius_profiles:")
-        for c in columns:
-            print(f"- {c['name']}")
+        for _c in columns:
+            pass
+
 
 if __name__ == "__main__":
     asyncio.run(check())

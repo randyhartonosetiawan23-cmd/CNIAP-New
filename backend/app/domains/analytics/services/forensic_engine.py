@@ -23,7 +23,6 @@ Performance Optimizations:
 - Performance metrics integration
 """
 
-
 import time
 from dataclasses import dataclass, field
 from datetime import UTC, datetime

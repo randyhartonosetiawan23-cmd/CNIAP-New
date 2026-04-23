@@ -12,7 +12,6 @@ Supports:
 Reference: https://docs.midtrans.com/
 """
 
-
 import base64
 from datetime import UTC, datetime
 from typing import Any, ClassVar

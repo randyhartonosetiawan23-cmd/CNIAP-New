@@ -10,7 +10,6 @@ Responsibilities:
 - Cache real-time stats in Redis for dashboard widgets
 """
 
-
 from datetime import UTC, datetime
 from typing import Any
 

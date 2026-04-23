@@ -93,7 +93,9 @@ class ResourceGuard:
             return 50.0
 
     @staticmethod
-    def check_resources(min_ram_mb: int = 1024, max_cpu: float = 70.0) -> tuple[bool, str]:
+    def check_resources(
+        min_ram_mb: int = 1024, max_cpu: float = 70.0,
+    ) -> tuple[bool, str]:
         """Check if we have enough resources to train.
 
         Returns:
@@ -103,7 +105,10 @@ class ResourceGuard:
         cpu = ResourceGuard.get_cpu_percent()
 
         if ram < min_ram_mb:
-            return False, f"Insufficient RAM: {ram:.0f}MB available, need {min_ram_mb}MB"
+            return (
+                False,
+                f"Insufficient RAM: {ram:.0f}MB available, need {min_ram_mb}MB",
+            )
         if cpu > max_cpu:
             return False, f"CPU too busy: {cpu:.1f}% load, max {max_cpu}%"
 
@@ -127,7 +132,7 @@ class ResourceGuard:
                 intra_op=n_threads,
                 inter_op=1,
             )
-        except (ImportError, RuntimeError):
+        except ImportError, RuntimeError:
             ResourceGuard._threads_set = True
 
 
@@ -190,7 +195,8 @@ class MLTrainingService:
                 auc_roc=training_metrics.get("auc_roc"),
                 # Tier 3 metrics (PyTorch)
                 loss_train=training_metrics.get("final_train_loss"),
-                loss_val=training_metrics.get("best_val_loss") or training_metrics.get("best_loss"),
+                loss_val=training_metrics.get("best_val_loss")
+                or training_metrics.get("best_loss"),
                 mae=training_metrics.get("mae"),
                 rmse=training_metrics.get("rmse"),
                 # Context
@@ -264,14 +270,16 @@ class MLTrainingService:
             data = []
             for row in rows:
                 day_of_week = float(row[4] if row[4] is not None else 0)
-                data.append([
-                    float(row[1] or 0),  # bytes_total
-                    float(row[2] or 0),  # session_count
-                    float(row[3] or 0),  # unique_users
-                    np.sin(2 * np.pi * day_of_week / 7),  # day cyclical sin
-                    np.cos(2 * np.pi * day_of_week / 7),  # day cyclical cos
-                    1.0 if day_of_week in (0, 6) else 0.0,  # weekend flag
-                ])
+                data.append(
+                    [
+                        float(row[1] or 0),  # bytes_total
+                        float(row[2] or 0),  # session_count
+                        float(row[3] or 0),  # unique_users
+                        np.sin(2 * np.pi * day_of_week / 7),  # day cyclical sin
+                        np.cos(2 * np.pi * day_of_week / 7),  # day cyclical cos
+                        1.0 if day_of_week in (0, 6) else 0.0,  # weekend flag
+                    ],
+                )
 
             logger.info("ai.ml.data.collected", rows=len(data), features=6)
             return np.array(data, dtype=np.float32)
@@ -327,14 +335,16 @@ class MLTrainingService:
             for row in rows:
                 hour = float(row[4] if row[4] is not None else 0)
                 dow = float(row[5] if row[5] is not None else 0)
-                data.append([
-                    float(row[1] or 0),  # bytes_total
-                    float(row[2] or 0),  # session_count
-                    float(row[3] or 0),  # unique_users
-                    np.sin(2 * np.pi * hour / 24),  # hour cyclical
-                    np.cos(2 * np.pi * hour / 24),
-                    np.sin(2 * np.pi * dow / 7),  # day cyclical
-                ])
+                data.append(
+                    [
+                        float(row[1] or 0),  # bytes_total
+                        float(row[2] or 0),  # session_count
+                        float(row[3] or 0),  # unique_users
+                        np.sin(2 * np.pi * hour / 24),  # hour cyclical
+                        np.cos(2 * np.pi * hour / 24),
+                        np.sin(2 * np.pi * dow / 7),  # day cyclical
+                    ],
+                )
 
             return np.array(data, dtype=np.float32)
 
@@ -392,16 +402,18 @@ class MLTrainingService:
             data = []
             for row in rows:
                 dow = float(row[7] if row[7] is not None else 0)
-                data.append([
-                    float(row[1] or 0),  # cpu_avg
-                    float(row[2] or 0),  # cpu_max
-                    float(row[3] or 0),  # mem_avg
-                    float(row[4] or 0),  # mem_max
-                    float(row[5] or 0),  # bytes_in_daily
-                    float(row[6] or 0),  # bytes_out_daily
-                    np.sin(2 * np.pi * dow / 7),  # day cyclical sin
-                    np.cos(2 * np.pi * dow / 7),  # day cyclical cos
-                ])
+                data.append(
+                    [
+                        float(row[1] or 0),  # cpu_avg
+                        float(row[2] or 0),  # cpu_max
+                        float(row[3] or 0),  # mem_avg
+                        float(row[4] or 0),  # mem_max
+                        float(row[5] or 0),  # bytes_in_daily
+                        float(row[6] or 0),  # bytes_out_daily
+                        np.sin(2 * np.pi * dow / 7),  # day cyclical sin
+                        np.cos(2 * np.pi * dow / 7),  # day cyclical cos
+                    ],
+                )
 
             logger.info(
                 "ai.ml.device_metrics.collected",
@@ -437,7 +449,8 @@ class MLTrainingService:
 
         if job_id:
             await self.persistence.update_training_job(
-                session, job_id,
+                session,
+                job_id,
                 status="running",
                 progress_percent=10.0,
                 started_at=datetime.now(UTC),
@@ -449,7 +462,8 @@ class MLTrainingService:
             msg = "Insufficient data for IsolationForest training"
             if job_id:
                 await self.persistence.update_training_job(
-                    session, job_id,
+                    session,
+                    job_id,
                     status="failed",
                     error_message=msg,
                 )
@@ -457,7 +471,9 @@ class MLTrainingService:
 
         if job_id:
             await self.persistence.update_training_job(
-                session, job_id, progress_percent=30.0,
+                session,
+                job_id,
+                progress_percent=30.0,
             )
 
         # Train IsolationForest (persistent)
@@ -483,7 +499,9 @@ class MLTrainingService:
 
         if job_id:
             await self.persistence.update_training_job(
-                session, job_id, progress_percent=60.0,
+                session,
+                job_id,
+                progress_percent=60.0,
             )
 
         # Version based on date
@@ -491,10 +509,16 @@ class MLTrainingService:
 
         # Save models
         if_path = self.persistence.save_sklearn_model(
-            if_model, "isolation_forest", version, subdirectory="anomaly",
+            if_model,
+            "isolation_forest",
+            version,
+            subdirectory="anomaly",
         )
         lof_path = self.persistence.save_sklearn_model(
-            lof_model, "local_outlier_factor", version, subdirectory="anomaly",
+            lof_model,
+            "local_outlier_factor",
+            version,
+            subdirectory="anomaly",
         )
 
         # Evaluate on training data
@@ -532,14 +556,18 @@ class MLTrainingService:
             version=version,
             algorithm="LocalOutlierFactor",
             file_path=lof_path,
-            parameters={"n_neighbors": min(20, len(data) - 1), "contamination": contamination},
+            parameters={
+                "n_neighbors": min(20, len(data) - 1),
+                "contamination": contamination,
+            },
             training_metadata=metrics,
             activate=True,
         )
 
         if job_id:
             await self.persistence.update_training_job(
-                session, job_id,
+                session,
+                job_id,
                 status="completed",
                 progress_percent=100.0,
                 metrics=metrics,
@@ -586,7 +614,10 @@ class MLTrainingService:
             logger.warning(msg)
             if job_id:
                 await self.persistence.update_training_job(
-                    session, job_id, status="skipped", error_message=msg,
+                    session,
+                    job_id,
+                    status="skipped",
+                    error_message=msg,
                 )
             return {"status": "skipped", "reason": msg}
 
@@ -605,7 +636,10 @@ class MLTrainingService:
         if not can_train:
             if job_id:
                 await self.persistence.update_training_job(
-                    session, job_id, status="deferred", error_message=reason,
+                    session,
+                    job_id,
+                    status="deferred",
+                    error_message=reason,
                 )
             return {"status": "deferred", "reason": reason}
 
@@ -614,7 +648,8 @@ class MLTrainingService:
 
         if job_id:
             await self.persistence.update_training_job(
-                session, job_id,
+                session,
+                job_id,
                 status="running",
                 progress_percent=5.0,
                 started_at=datetime.now(UTC),
@@ -626,13 +661,18 @@ class MLTrainingService:
             msg = f"Insufficient data: {len(data) if data is not None else 0} days"
             if job_id:
                 await self.persistence.update_training_job(
-                    session, job_id, status="failed", error_message=msg,
+                    session,
+                    job_id,
+                    status="failed",
+                    error_message=msg,
                 )
             return {"status": "skipped", "reason": msg}
 
         if job_id:
             await self.persistence.update_training_job(
-                session, job_id, progress_percent=15.0,
+                session,
+                job_id,
+                progress_percent=15.0,
             )
 
         # Feature scaling
@@ -651,17 +691,26 @@ class MLTrainingService:
         n_features = data.shape[1]
 
         train_dataset = TimeSeriesDataset(
-            train_data, sequence_length=seq_len, forecast_horizon=horizon, mode="forecast",
+            train_data,
+            sequence_length=seq_len,
+            forecast_horizon=horizon,
+            mode="forecast",
         )
         val_dataset = TimeSeriesDataset(
-            val_data, sequence_length=seq_len, forecast_horizon=horizon, mode="forecast",
+            val_data,
+            sequence_length=seq_len,
+            forecast_horizon=horizon,
+            mode="forecast",
         )
 
         if len(train_dataset) < 10:
             msg = f"Not enough training sequences: {len(train_dataset)}"
             if job_id:
                 await self.persistence.update_training_job(
-                    session, job_id, status="failed", error_message=msg,
+                    session,
+                    job_id,
+                    status="failed",
+                    error_message=msg,
                 )
             return {"status": "skipped", "reason": msg}
 
@@ -681,7 +730,10 @@ class MLTrainingService:
         )
         criterion = nn.MSELoss()
         scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(
-            optimizer, patience=5, factor=0.5, min_lr=1e-6,
+            optimizer,
+            patience=5,
+            factor=0.5,
+            min_lr=1e-6,
         )
 
         # Training loop with early stopping
@@ -707,13 +759,17 @@ class MLTrainingService:
                     max_cpu=90.0,
                 )
                 if not can_continue:
-                    logger.warning("ai.ml.lstm.resource_abort", epoch=epoch, reason=reason)
+                    logger.warning(
+                        "ai.ml.lstm.resource_abort", epoch=epoch, reason=reason,
+                    )
                     break
 
             # --- Training ---
             model.train()
             train_losses = []
-            for batch_x, batch_y in train_dataset.iter_batches(batch_size, shuffle=True):
+            for batch_x, batch_y in train_dataset.iter_batches(
+                batch_size, shuffle=True,
+            ):
                 x = torch.from_numpy(batch_x)
                 y = torch.from_numpy(batch_y)
 
@@ -734,7 +790,9 @@ class MLTrainingService:
             model.eval()
             val_losses = []
             with torch.no_grad():
-                for batch_x, batch_y in val_dataset.iter_batches(batch_size, shuffle=False):
+                for batch_x, batch_y in val_dataset.iter_batches(
+                    batch_size, shuffle=False,
+                ):
                     x = torch.from_numpy(batch_x)
                     y = torch.from_numpy(batch_y)
                     output = model(x)
@@ -772,13 +830,16 @@ class MLTrainingService:
             if job_id and epoch % 5 == 0:
                 progress = 15.0 + (epoch / max_epochs) * 70.0
                 await self.persistence.update_training_job(
-                    session, job_id,
+                    session,
+                    job_id,
                     progress_percent=min(progress, 85.0),
-                    metrics=_sanitize_metrics({
-                        "epoch": epoch,
-                        "train_loss": round(avg_train_loss, 6),
-                        "val_loss": round(avg_val_loss, 6),
-                    }),
+                    metrics=_sanitize_metrics(
+                        {
+                            "epoch": epoch,
+                            "train_loss": round(avg_train_loss, 6),
+                            "val_loss": round(avg_val_loss, 6),
+                        },
+                    ),
                 )
 
             if patience_counter >= patience:
@@ -804,7 +865,9 @@ class MLTrainingService:
         }
 
         model_path = self.persistence.save_pytorch_model(
-            model, "traffic_lstm", version,
+            model,
+            "traffic_lstm",
+            version,
             metadata=model_metadata,
             subdirectory="forecast",
         )
@@ -812,18 +875,26 @@ class MLTrainingService:
         # [NEW] Export to ONNX for optimized inference
         try:
             import torch
+
             dummy_input = torch.randn(1, seq_len, n_features)
             self.persistence.save_onnx_model(
-                model, "traffic_lstm", version,
+                model,
+                "traffic_lstm",
+                version,
                 dummy_input=dummy_input,
                 subdirectory="forecast",
             )
         except Exception as e:
-            logger.warning("ai.ml.onnx.export_failed", model="traffic_lstm", error=str(e))
+            logger.warning(
+                "ai.ml.onnx.export_failed", model="traffic_lstm", error=str(e),
+            )
 
         # Save scaler separately for easy loading
         self.persistence.save_scaler(
-            scaler.to_dict(), "traffic_lstm", version, subdirectory="forecast",
+            scaler.to_dict(),
+            "traffic_lstm",
+            version,
+            subdirectory="forecast",
         )
 
         training_time = time.time() - start_time
@@ -832,7 +903,9 @@ class MLTrainingService:
             "train_sequences": len(train_dataset),
             "val_sequences": len(val_dataset),
             "best_val_loss": round(float(best_val_loss), 6),
-            "final_train_loss": round(float(training_history["train_loss"][-1]), 6) if training_history["train_loss"] else None,
+            "final_train_loss": round(float(training_history["train_loss"][-1]), 6)
+            if training_history["train_loss"]
+            else None,
             "total_epochs": len(training_history["train_loss"]),
             "training_time_seconds": round(training_time, 2),
             "model_params": sum(p.numel() for p in model.parameters()),
@@ -853,7 +926,8 @@ class MLTrainingService:
 
         if job_id:
             await self.persistence.update_training_job(
-                session, job_id,
+                session,
+                job_id,
                 status="completed",
                 progress_percent=100.0,
                 metrics=metrics,
@@ -899,7 +973,10 @@ class MLTrainingService:
             msg = "PyTorch not available — autoencoder training skipped"
             if job_id:
                 await self.persistence.update_training_job(
-                    session, job_id, status="skipped", error_message=msg,
+                    session,
+                    job_id,
+                    status="skipped",
+                    error_message=msg,
                 )
             return {"status": "skipped", "reason": msg}
 
@@ -911,7 +988,8 @@ class MLTrainingService:
 
         if job_id:
             await self.persistence.update_training_job(
-                session, job_id,
+                session,
+                job_id,
                 status="running",
                 progress_percent=5.0,
                 started_at=datetime.now(UTC),
@@ -923,7 +1001,10 @@ class MLTrainingService:
             msg = f"Insufficient data for autoencoder: {len(data) if data is not None else 0}"
             if job_id:
                 await self.persistence.update_training_job(
-                    session, job_id, status="failed", error_message=msg,
+                    session,
+                    job_id,
+                    status="failed",
+                    error_message=msg,
                 )
             return {"status": "skipped", "reason": msg}
 
@@ -936,14 +1017,19 @@ class MLTrainingService:
         seq_len = min(14, len(data) // 3)  # Shorter sequences for autoencoder
 
         dataset = TimeSeriesDataset(
-            scaled_data, sequence_length=seq_len, mode="autoencoder",
+            scaled_data,
+            sequence_length=seq_len,
+            mode="autoencoder",
         )
 
         if len(dataset) < 5:
             msg = "Not enough autoencoder sequences"
             if job_id:
                 await self.persistence.update_training_job(
-                    session, job_id, status="failed", error_message=msg,
+                    session,
+                    job_id,
+                    status="failed",
+                    error_message=msg,
                 )
             return {"status": "skipped", "reason": msg}
 
@@ -1017,7 +1103,9 @@ class MLTrainingService:
         }
 
         model_path = self.persistence.save_pytorch_model(
-            model, "anomaly_autoencoder", version,
+            model,
+            "anomaly_autoencoder",
+            version,
             metadata=model_metadata,
             subdirectory="anomaly",
         )
@@ -1025,17 +1113,25 @@ class MLTrainingService:
         # [NEW] Export to ONNX for optimized inference
         try:
             import torch
+
             dummy_input = torch.randn(1, seq_len, n_features)
             self.persistence.save_onnx_model(
-                model, "anomaly_autoencoder", version,
+                model,
+                "anomaly_autoencoder",
+                version,
                 dummy_input=dummy_input,
                 subdirectory="anomaly",
             )
         except Exception as e:
-            logger.warning("ai.ml.onnx.export_failed", model="anomaly_autoencoder", error=str(e))
+            logger.warning(
+                "ai.ml.onnx.export_failed", model="anomaly_autoencoder", error=str(e),
+            )
 
         self.persistence.save_scaler(
-            scaler.to_dict(), "anomaly_autoencoder", version, subdirectory="anomaly",
+            scaler.to_dict(),
+            "anomaly_autoencoder",
+            version,
+            subdirectory="anomaly",
         )
 
         training_time = time.time() - start_time
@@ -1061,7 +1157,8 @@ class MLTrainingService:
 
         if job_id:
             await self.persistence.update_training_job(
-                session, job_id,
+                session,
+                job_id,
                 status="completed",
                 progress_percent=100.0,
                 metrics=metrics,
@@ -1140,7 +1237,9 @@ class MLTrainingService:
             async with session_scope() as session:
                 # Phase 2: Tier 2 — IsolationForest + LOF
                 if self._check_deadline():
-                    logger.info("ai.ml.pipeline.phase2.start", phase="IsolationForest+LOF")
+                    logger.info(
+                        "ai.ml.pipeline.phase2.start", phase="IsolationForest+LOF",
+                    )
                     tier2_job_id = await self.persistence.create_training_job(
                         session,
                         job_name="nightly_tier2_anomaly",
@@ -1153,7 +1252,9 @@ class MLTrainingService:
                     )
                     await session.commit()
 
-                    tier2_result = await self.train_isolation_forest(session, tier2_job_id)
+                    tier2_result = await self.train_isolation_forest(
+                        session, tier2_job_id,
+                    )
                     results["phases"]["tier2_anomaly"] = tier2_result
                     await session.commit()
 
@@ -1174,7 +1275,8 @@ class MLTrainingService:
                     await session.commit()
 
                     tier3_forecast_result = await self.train_traffic_lstm(
-                        session, tier3_forecast_job_id,
+                        session,
+                        tier3_forecast_job_id,
                     )
                     results["phases"]["tier3_forecast"] = tier3_forecast_result
                     await session.commit()
@@ -1191,9 +1293,12 @@ class MLTrainingService:
                     await session.commit()
 
                     tier3_anomaly_result = await self.train_anomaly_autoencoder(
-                        session, tier3_anomaly_job_id,
+                        session,
+                        tier3_anomaly_job_id,
                     )
-                    results["phases"]["tier3_anomaly_autoencoder"] = tier3_anomaly_result
+                    results["phases"]["tier3_anomaly_autoencoder"] = (
+                        tier3_anomaly_result
+                    )
                     await session.commit()
 
                 # Phase 5: Cleanup old models

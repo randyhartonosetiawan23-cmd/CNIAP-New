@@ -70,13 +70,19 @@ class TestRadiusUserManagement:
     async def test_create_user_duplicate_fail(self, db_session: AsyncSession):
         user_in = RadiusUserCreate(username="dup", password=SecretStr("StrongPass123!"))
         await radius_service.create_user(db_session, user_in, "admin")
-        user_in_2 = RadiusUserCreate(username="dup", password=SecretStr("StrongPass123!"), groups=["other_profile"])
+        user_in_2 = RadiusUserCreate(
+            username="dup",
+            password=SecretStr("StrongPass123!"),
+            groups=["other_profile"],
+        )
         with pytest.raises(ValueError, match="already registered"):
             await radius_service.create_user(db_session, user_in_2, "admin")
 
     @pytest.mark.asyncio
     async def test_get_user_details_db_flow(self, db_session: AsyncSession, mock_cache):
-        user_in = RadiusUserCreate(username="get.u", password=SecretStr("StrongPass123!"), groups=["g1"])
+        user_in = RadiusUserCreate(
+            username="get.u", password=SecretStr("StrongPass123!"), groups=["g1"],
+        )
         await radius_service.create_user(db_session, user_in, "admin")
 
         # Test Fetch
@@ -85,23 +91,38 @@ class TestRadiusUserManagement:
         assert "g1" in user.groups
 
     @pytest.mark.asyncio
-    async def test_update_user_password_and_groups(self, db_session: AsyncSession, mock_cache):
-        user_in = RadiusUserCreate(username="upd.u", password=SecretStr("StrongPass123!"), groups=["g1"])
+    async def test_update_user_password_and_groups(
+        self, db_session: AsyncSession, mock_cache,
+    ):
+        user_in = RadiusUserCreate(
+            username="upd.u", password=SecretStr("StrongPass123!"), groups=["g1"],
+        )
         await radius_service.create_user(db_session, user_in, "admin")
 
-        update_in = RadiusUserUpdate(password=SecretStr("NewStrongPass123!"), groups=["g2"])
+        update_in = RadiusUserUpdate(
+            password=SecretStr("NewStrongPass123!"), groups=["g2"],
+        )
         await radius_service.update_user(db_session, "upd.u", update_in, "admin")
 
-        res = await db_session.execute(select(RadCheck).where(RadCheck.username == "upd.u", RadCheck.attribute == RADCHECK_PASSWORD_ATTR))
+        res = await db_session.execute(
+            select(RadCheck).where(
+                RadCheck.username == "upd.u",
+                RadCheck.attribute == RADCHECK_PASSWORD_ATTR,
+            ),
+        )
         assert res.scalars().first().value == "NewStrongPass123!"
 
     @pytest.mark.asyncio
     async def test_delete_user_cascade(self, db_session: AsyncSession, mock_cache):
-        user_in = RadiusUserCreate(username="del.u", password=SecretStr("StrongPass123!"))
+        user_in = RadiusUserCreate(
+            username="del.u", password=SecretStr("StrongPass123!"),
+        )
         await radius_service.create_user(db_session, user_in, "admin")
         await radius_service.delete_user(db_session, "del.u")
 
-        res = await db_session.execute(select(RadCheck).where(RadCheck.username == "del.u"))
+        res = await db_session.execute(
+            select(RadCheck).where(RadCheck.username == "del.u"),
+        )
         assert len(res.scalars().all()) == 0
 
 
@@ -139,9 +160,11 @@ class TestRadiusLogs:
     @pytest.mark.asyncio
     async def test_list_auth_logs(self, db_session: AsyncSession):
         # Use NOW() for PostgreSQL compatibility
-        await db_session.execute(text(
-            "INSERT INTO radpostauth (username, pass, reply, authdate) VALUES ('u1', 'p', 'Accept', NOW())",
-        ))
+        await db_session.execute(
+            text(
+                "INSERT INTO radpostauth (username, pass, reply, authdate) VALUES ('u1', 'p', 'Accept', NOW())",
+            ),
+        )
         await db_session.commit()
 
         res = await radius_log_service.list_auth_logs(db_session, username="u1")
@@ -177,11 +200,14 @@ class TestRadiusProfileAndDict:
     @pytest.mark.asyncio
     async def test_profile_lifecycle(self, db_session: AsyncSession):
         from app.domains.radius.schemas.radius_profile import RadiusProfileCreate
+
         prof_in = RadiusProfileCreate(name="P1", simultaneous_use=2)
         await profile_service.create_profile(db_session, prof_in, "admin")
 
         # Use direct DB access for verification
-        res = await db_session.execute(select(RadiusProfile).where(RadiusProfile.name == "P1"))
+        res = await db_session.execute(
+            select(RadiusProfile).where(RadiusProfile.name == "P1"),
+        )
         prof = res.scalars().first()
         if prof:
             assert prof.name == "P1"
@@ -199,17 +225,19 @@ class TestRadiusAnalytics:
     @pytest.mark.asyncio
     async def test_usage_timeseries(self, db_session: AsyncSession):
         # Insert usage data using NOW() and intervals for PostgreSQL
-        await db_session.execute(text(
-            "INSERT INTO analytics_daily_usage (day_bucket, username, nas_ip, total_upload, total_download, total_sessions, avg_duration) "
-            "VALUES (NOW() - INTERVAL '1 day', 'u1', '1.1.1.1', 100, 200, 1, 3600)",
-        ))
+        await db_session.execute(
+            text(
+                "INSERT INTO analytics_daily_usage (day_bucket, username, nas_ip, total_upload, total_download, total_sessions, avg_duration) "
+                "VALUES (NOW() - INTERVAL '1 day', 'u1', '1.1.1.1', 100, 200, 1, 3600)",
+            ),
+        )
         await db_session.commit()
 
         # Use keyword arguments for get_user_usage_timeseries
         res = await radius_service.get_user_usage_timeseries(
             session=db_session,
             username="u1",
-            start=datetime.now(UTC)-timedelta(days=2),
+            start=datetime.now(UTC) - timedelta(days=2),
             end=datetime.now(UTC),
         )
         assert res.username == "u1"
@@ -218,7 +246,9 @@ class TestRadiusAnalytics:
     @pytest.mark.asyncio
     async def test_radius_stats(self, db_session: AsyncSession):
         # Ensure at least one user exists
-        user_in = RadiusUserCreate(username="u.stat", password=SecretStr("StrongPass123!"))
+        user_in = RadiusUserCreate(
+            username="u.stat", password=SecretStr("StrongPass123!"),
+        )
         await radius_service.create_user(db_session, user_in, "admin")
         stats = await radius_stats_service.get_session_stats(db_session)
         assert "active_sessions" in stats

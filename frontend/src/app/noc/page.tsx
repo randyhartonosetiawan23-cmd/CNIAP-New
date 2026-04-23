@@ -4,7 +4,6 @@ import { AlertTicker } from '@/components/features/noc/AlertTicker';
 import { DashboardGrid } from "@/components/features/engine/DashboardGrid";
 import { WidgetRegistryProvider, useWidgetRegistry } from "@/context/WidgetRegistryContext";
 import { useEffect } from "react";
-import { useLayout } from "@/context/LayoutContext";
 import { Clock } from 'lucide-react';
 
 /**
@@ -16,10 +15,13 @@ function NOCDashboardController() {
 
     useEffect(() => {
         // Auto-switch to NOC dashboard if not already there
-        const nocDash = dashboards.find(d => d.id === 'ops-noc');
-        if (nocDash) {
-            switchDashboard(nocDash.id);
-        }
+        const timer = setTimeout(() => {
+            const nocDash = dashboards.find(d => d.id === 'ops-noc');
+            if (nocDash) {
+                switchDashboard(nocDash.id);
+            }
+        }, 0);
+        return () => clearTimeout(timer);
     }, [dashboards, switchDashboard]);
 
     return (

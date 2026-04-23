@@ -4,7 +4,6 @@ Config Search Service.
 [CONFIG] Full-text search for device configurations.
 """
 
-
 import re
 from typing import TYPE_CHECKING, Any
 

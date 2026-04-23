@@ -1,8 +1,3 @@
-import uuid
-from datetime import datetime
-
-from app.api.deps import CurrentUserDep, SessionDep
-
 """
 Payment Endpoints - CNIAP Enterprise v0.9
 Purpose: Payment transactions, methods, and reporting
@@ -13,6 +8,8 @@ Use Cases:
 - Admin reporting
 """
 
+import uuid
+from datetime import datetime
 from decimal import Decimal
 from typing import Annotated, Any
 
@@ -20,6 +17,7 @@ import structlog
 from fastapi import APIRouter, HTTPException, Query, status
 from pydantic import BaseModel
 
+from app.api.deps import CurrentUserDep, SessionDep
 from app.domains.billing.models.payment import PaymentProvider, PaymentStatus
 from app.domains.billing.services.payment_service import payment_service
 from app.domains.identity.models.user_model import AdminRole

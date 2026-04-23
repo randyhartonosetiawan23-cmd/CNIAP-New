@@ -18,7 +18,7 @@ import ipaddress
 import re
 from datetime import datetime
 from enum import StrEnum
-from typing import TYPE_CHECKING, Any, Optional
+from typing import TYPE_CHECKING, Any, List, Optional
 
 from pydantic import field_validator
 from sqlalchemy import (
@@ -36,6 +36,7 @@ from sqlalchemy import (
     Enum as SaEnum,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
+from sqlalchemy.orm import Mapped
 from sqlmodel import Field, Relationship, SQLModel
 
 from app.domains.radius.models.radius_utils import utcnow
@@ -367,7 +368,8 @@ class RadiusProfile(SQLModel, table=True):
         return f"<RadiusProfile(name='{self.name}', mode={self.tracking_mode})>"
 
     # Relation: If Profile is deleted, child attributes are deleted (Cascade)
-    attributes: list["RadiusProfileAttribute"] = Relationship(
+    # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
+    attributes: Mapped[List["RadiusProfileAttribute"]] = Relationship(
         back_populates="profile",
         sa_relationship_kwargs={"cascade": "all, delete-orphan", "lazy": "selectin"},
     )
@@ -378,7 +380,8 @@ class RadiusProfile(SQLModel, table=True):
         foreign_key="radius_bandwidth_profiles.id",
         nullable=True,
     )
-    bandwidth_profile: Optional["RadiusBandwidthProfile"] = Relationship(
+    # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
+    bandwidth_profile: Mapped[Optional["RadiusBandwidthProfile"]] = Relationship(
         sa_relationship_kwargs={"lazy": "selectin"},
     )
 
@@ -783,19 +786,23 @@ class Nas(SQLModel, table=True):
     rack_position: int | None = Field(default=None, nullable=True)
 
     # Relasi
-    site: Optional["Site"] = Relationship(
+    # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
+    site: Mapped[Optional["Site"]] = Relationship(
         back_populates="devices",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
-    rack: Optional["Rack"] = Relationship(
+    # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
+    rack: Mapped[Optional["Rack"]] = Relationship(
         back_populates="devices",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
-    room: Optional["Room"] = Relationship(
+    # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
+    room: Mapped[Optional["Room"]] = Relationship(
         back_populates="nas_devices",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
-    endpoints: list["NetworkEndpoint"] = Relationship(
+    # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
+    endpoints: Mapped[List["NetworkEndpoint"]] = Relationship(
         back_populates="nas",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
@@ -888,11 +895,13 @@ class NetworkEndpoint(SQLModel, table=True):
     created_by: str | None = Field(default=None, max_length=64)
 
     # Relation
-    nas: Optional["Nas"] = Relationship(
+    # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
+    nas: Mapped[Optional["Nas"]] = Relationship(
         back_populates="endpoints",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
-    site: Optional["Site"] = Relationship(
+    # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
+    site: Mapped[Optional["Site"]] = Relationship(
         back_populates="endpoints",
         sa_relationship_kwargs={"lazy": "selectin"},
     )

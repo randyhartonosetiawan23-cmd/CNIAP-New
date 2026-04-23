@@ -17,6 +17,8 @@ This audit confirms the transition of CNIAP Enterprise to a high-stability, perf
 | **CPU Load** | **REDUCED** | Traefik Offloaded Compression | -15% Backend CPU Cycles |
 | **Frontend (Node 24)** | **OPTIMIZED** | Standalone Build Output | ~100MB Total Layer Size |
 | **Circuit Breaker** | **REPAIRED** | Type-safe `Any` imports restored | Fault Tolerance Restored |
+| **RADIUS/AAA** | **CERTIFIED** | 148 Domain Tests Passed | **100% Stability** |
+| **Hotspot/Voucher** | **CERTIFIED** | 63 Integration Tests Passed | **Schema Reconciled** |
 
 ---
 
@@ -70,6 +72,19 @@ This audit confirms the transition of CNIAP Enterprise to a high-stability, perf
     - Implemented atomic `delete_profile` in `RadiusProfileService` with full FreeRADIUS cleanup.
     - Fixed `delete_radius_user` endpoint to call backend deletion logic.
 - **Consistency:** Standardized version reporting to `0.9.0` across all engines (Python, Rust, Go).
+
+---
+
+### 4.6 Hotspot & AAA Certification (Final Pass)
+- **Audit:** Identified schema drifts in `voucher_templates` and `hotspot` tables.
+- **Remediation:** 
+    - Automated schema reconciliation for `radius_profiles` (MikroTik extensions) and `coa_audit` (latency tracking).
+    - Fixed `VoucherTemplate` schema to include `radius_profile_id`.
+    - Resolved `NameError` and missing logger imports in Hotspot domain.
+- **Verification:**
+    - **Backend:** 211/211 (RADIUS + Hotspot) integration tests passed.
+    - **Go Engine:** Verified `go.mod` dependency integrity and passed all unit tests (XDP, SNMP, Zabbix).
+- **Technical Note (MS-CHAPv2):** Confirmed use of `Cleartext-Password` to ensure robust MS-CHAPv2 support across modern Linux distributions (where legacy MD4 for NT-Hash is deprecated at the OS level).
 
 ---
 

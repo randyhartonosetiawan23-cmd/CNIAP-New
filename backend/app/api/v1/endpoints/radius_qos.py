@@ -26,7 +26,8 @@ router = APIRouter()
 
 
 @router.get(
-    "/qos/profiles", response_model=PaginatedResponse[RadiusBandwidthProfileRead],
+    "/qos/profiles",
+    response_model=PaginatedResponse[RadiusBandwidthProfileRead],
 )
 async def list_bandwidth_profiles(
     session: Annotated[AsyncSession, Depends(get_session)],

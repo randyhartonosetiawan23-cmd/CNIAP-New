@@ -21,6 +21,7 @@ from app.core.config import settings
 try:
     from fastapi_limiter.depends import RateLimiter
     from pyrate_limiter import Duration, Limiter, Rate
+
     _RATE_LIMIT_PACKAGES_AVAILABLE = True
 except ImportError:
     _RATE_LIMIT_PACKAGES_AVAILABLE = False
@@ -28,6 +29,7 @@ except ImportError:
 # ==============================================================================
 # FASTAPI DEPENDENCIES
 # ==============================================================================
+
 
 def _is_rate_limit_active() -> bool:
     """Rate limiting only active in staging/production AND when packages are present."""
@@ -91,4 +93,5 @@ def get_rate_limit_dependencies(tier: str = "global") -> list:
         return []
 
     from fastapi import Depends
+
     return [Depends(limiter)]

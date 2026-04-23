@@ -21,7 +21,6 @@ OWASP Considerations:
 - Graceful degradation when Redis unavailable
 """
 
-
 from typing import TYPE_CHECKING, Any
 
 from structlog import get_logger

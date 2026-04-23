@@ -74,11 +74,14 @@ class ModelPersistenceManager:
             for subdir in ["anomaly", "forecast", "metadata"]:
                 (self.model_dir / subdir).mkdir(parents=True, exist_ok=True)
         except PermissionError:
-            fallback_dir = Path(os.getenv("ML_MODEL_DIR_FALLBACK", "/tmp/cniap_models"))
+            import tempfile
+            fallback_dir = Path(os.getenv("ML_MODEL_DIR_FALLBACK", f"{tempfile.gettempdir()}/cniap_models"))
             self.model_dir = fallback_dir
             for subdir in ["anomaly", "forecast", "metadata"]:
                 (self.model_dir / subdir).mkdir(parents=True, exist_ok=True)
-            logger.info("ai.ml.persistence.model_dir_fallback", model_dir=str(self.model_dir))
+            logger.info(
+                "ai.ml.persistence.model_dir_fallback", model_dir=str(self.model_dir),
+            )
 
     # ==========================================================================
     # SKLEARN MODEL PERSISTENCE (IsolationForest, LOF)
@@ -354,7 +357,7 @@ class ModelPersistenceManager:
         filename = f"{model_name}_{version}_scaler.json"
         filepath = self.model_dir / subdirectory / filename
 
-        with open(filepath, "w") as f:
+        with filepath.open("w") as f:
             json.dump(scaler_dict, f, indent=2)
 
         logger.info("ai.ml.scaler.saved", path=str(filepath))
@@ -373,7 +376,7 @@ class ModelPersistenceManager:
         if not filepath.exists():
             return None
 
-        with open(filepath) as f:
+        with filepath.open() as f:
             return json.load(f)
 
     # ==========================================================================
@@ -424,7 +427,9 @@ class ModelPersistenceManager:
                 update(AnalyticsModelRegistry)
                 .where(
                     AnalyticsModelRegistry.model_type == model_type_enum,
-                    AnalyticsModelRegistry.model_name.startswith(model_name.split("_v", maxsplit=1)[0]),
+                    AnalyticsModelRegistry.model_name.startswith(
+                        model_name.split("_v", maxsplit=1)[0],
+                    ),
                     AnalyticsModelRegistry.is_active.is_(True),
                 )
                 .values(is_active=False)

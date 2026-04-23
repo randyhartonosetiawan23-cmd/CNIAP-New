@@ -50,8 +50,8 @@ export default function VouchersPage() {
             const batchesWithId = (batchRes || []).map(b => ({ ...b, id: b.batch_id }));
             setBatches(batchesWithId);
             setTemplates(tplRes);
-        } catch (err) {
-            console.error(err);
+        } catch (_err) {
+            console.error(_err);
             showError("Sync Failed", "Could not synchronize voucher metadata.");
         } finally {
             setIsLoading(false);
@@ -59,7 +59,10 @@ export default function VouchersPage() {
     }, [showError]);
 
     useEffect(() => {
-        void fetchData();
+        const timer = setTimeout(() => {
+            void fetchData();
+        }, 0);
+        return () => clearTimeout(timer);
     }, [fetchData]);
 
     const handleGenerate = async () => {

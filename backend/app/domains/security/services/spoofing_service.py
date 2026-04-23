@@ -12,7 +12,6 @@ Detection Methods:
 [ENRICHMENT] Includes MAC vendor info for better threat context.
 """
 
-
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from enum import StrEnum

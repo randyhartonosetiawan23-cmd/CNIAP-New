@@ -13,6 +13,7 @@ class AcademicYearBase(BaseModel):
 class AcademicYearCreate(AcademicYearBase):
     pass
 
+
 class AcademicYearRead(AcademicYearBase):
     id: UUID
     is_active: bool
@@ -76,6 +77,7 @@ class AcademicHolidayBase(BaseModel):
 
 class AcademicHolidayCreate(AcademicHolidayBase):
     pass
+
 
 class AcademicHolidayUpdate(BaseModel):
     name: str | None = None

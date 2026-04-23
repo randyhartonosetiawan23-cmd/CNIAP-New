@@ -9,7 +9,6 @@ Standards:
 - Automated remediation via AWX
 """
 
-
 import re
 from datetime import UTC, datetime
 from enum import StrEnum

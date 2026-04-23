@@ -24,7 +24,10 @@ from fastapi import HTTPException, Request  # noqa: E402
 # HELPERS
 # ==============================================================================
 
-def create_mock_request(method="GET", scheme="https", host="localhost", path="/saml/acs", form_data=None):
+
+def create_mock_request(
+    method="GET", scheme="https", host="localhost", path="/saml/acs", form_data=None,
+):
     request = MagicMock(spec=Request)
     request.method = method
     request.url.scheme = scheme
@@ -43,6 +46,7 @@ def create_mock_request(method="GET", scheme="https", host="localhost", path="/s
 # ==============================================================================
 # SAML SERVICE TESTS
 # ==============================================================================
+
 
 class TestSamlService:
     @pytest.mark.asyncio
@@ -67,7 +71,10 @@ class TestSamlService:
         mock_auth = MagicMock()
         mock_auth.get_errors.return_value = []
         mock_auth.is_authenticated.return_value = True
-        mock_auth.get_attributes.return_value = {"email": ["user@test.com"], "groups": ["Admin"]}
+        mock_auth.get_attributes.return_value = {
+            "email": ["user@test.com"],
+            "groups": ["Admin"],
+        }
         mock_auth.get_nameid.return_value = "user@test.com"
         mock_auth.get_settings.return_value.get_settings.return_value = {}
 
@@ -94,7 +101,9 @@ class TestSamlService:
 
     @pytest.mark.asyncio
     async def test_process_response_not_authenticated(self):
-        request = create_mock_request(method="POST", form_data={"SAMLResponse": "valid_but_not_auth"})
+        request = create_mock_request(
+            method="POST", form_data={"SAMLResponse": "valid_but_not_auth"},
+        )
 
         mock_auth = MagicMock()
         mock_auth.get_errors.return_value = []
@@ -109,10 +118,13 @@ class TestSamlService:
     @pytest.mark.asyncio
     async def test_saml_dependency_missing(self):
         # Temporarily remove onelogin modules to trigger ImportError in _get_saml_auth
-        with patch.dict(sys.modules, {"onelogin": None, "onelogin.saml2": None, "onelogin.saml2.auth": None}):
-             # Note: Python's 'import' will raise ImportError if sys.modules contains None for that key
-             request = create_mock_request()
-             with pytest.raises(HTTPException) as exc:
-                 await SamlService.prepare_login_request(request)
-             assert exc.value.status_code == 501
-             assert "is not installed" in exc.value.detail
+        with patch.dict(
+            sys.modules,
+            {"onelogin": None, "onelogin.saml2": None, "onelogin.saml2.auth": None},
+        ):
+            # Note: Python's 'import' will raise ImportError if sys.modules contains None for that key
+            request = create_mock_request()
+            with pytest.raises(HTTPException) as exc:
+                await SamlService.prepare_login_request(request)
+            assert exc.value.status_code == 501
+            assert "is not installed" in exc.value.detail

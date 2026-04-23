@@ -14,7 +14,6 @@ Security Best Practices (OWASP):
 [PERF] Lazy Loading: WeasyPrint imports are deferred to first use to reduce startup time.
 """
 
-
 import io
 from datetime import UTC, datetime
 from typing import Any

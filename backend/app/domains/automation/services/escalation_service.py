@@ -5,7 +5,6 @@ Manages alert escalation tiers and notifications.
 [OWASP A09] All escalations logged.
 """
 
-
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING
 

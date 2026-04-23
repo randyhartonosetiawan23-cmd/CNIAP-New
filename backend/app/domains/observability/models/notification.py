@@ -1,9 +1,8 @@
-import uuid
-
 """
 Notification Model - CNIAP Enterprise v0.9.
 """
 
+import uuid
 from datetime import UTC, datetime
 from enum import StrEnum
 

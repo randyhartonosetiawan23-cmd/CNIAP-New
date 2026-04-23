@@ -4,7 +4,6 @@ Dashboard Widget Data Service - Real-time Statistics.
 [PERF] Cached queries for dashboard performance.
 """
 
-
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any
 

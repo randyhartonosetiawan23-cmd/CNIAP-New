@@ -4,7 +4,6 @@ Standard: OWASP ASVS V2.1 (Password Security)
 Features: Password history, strength validation, secure reset tokens
 """
 
-
 import re
 import secrets
 from datetime import UTC, datetime, timedelta

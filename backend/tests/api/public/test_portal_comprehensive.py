@@ -9,6 +9,7 @@ PASSWORD = "comp_password"
 MAC = "AA:BB:CC:DD:EE:FF"
 IP = "10.10.10.10"
 
+
 def test_verify_radius_password_logic():
     """Test verify_radius_password with different ops."""
     # == op
@@ -20,6 +21,7 @@ def test_verify_radius_password_logic():
     rc_bad = RadCheck(username="u", attribute="Password", op="!=", value="p")
     assert verify_radius_password(rc_bad.value, "p", rc_bad.op) is True
 
+
 @pytest.mark.asyncio
 async def test_portal_login_failure_logging(async_client):
     """Test logging in failed login cases."""
@@ -28,25 +30,42 @@ async def test_portal_login_failure_logging(async_client):
 
     from app.api.deps import get_session
     from app.main import app
+
     app.dependency_overrides[get_session] = lambda: mock_session
 
     try:
         # User not found case
         mock_result.scalars.return_value.first.return_value = None
         mock_session.execute.return_value = mock_result
-        await async_client.post("/api/public/portal/login", json={
-            "username": "miss", "password": "p", "mac": MAC, "ip": IP,
-        })
+        await async_client.post(
+            "/api/public/portal/login",
+            json={
+                "username": "miss",
+                "password": "p",
+                "mac": MAC,
+                "ip": IP,
+            },
+        )
 
         # Wrong password case
         mock_result.scalars.return_value.first.return_value = RadCheck(
-            username=USERNAME, attribute="Cleartext-Password", op=":=", value="correct",
+            username=USERNAME,
+            attribute="Cleartext-Password",
+            op=":=",
+            value="correct",
         )
-        await async_client.post("/api/public/portal/login", json={
-            "username": USERNAME, "password": "wrong", "mac": MAC, "ip": IP,
-        })
+        await async_client.post(
+            "/api/public/portal/login",
+            json={
+                "username": USERNAME,
+                "password": "wrong",
+                "mac": MAC,
+                "ip": IP,
+            },
+        )
     finally:
         app.dependency_overrides = {}
+
 
 @pytest.mark.asyncio
 async def test_portal_logout_full(async_client):
@@ -54,11 +73,17 @@ async def test_portal_logout_full(async_client):
     mock_session = AsyncMock()
     from app.api.deps import get_session
     from app.main import app
+
     app.dependency_overrides[get_session] = lambda: mock_session
     try:
         payload = {
-            "username": USERNAME, "mac": MAC, "ip": IP,
-            "cause": "timeout", "bytes_in": 100, "bytes_out": 200, "session_time": 60,
+            "username": USERNAME,
+            "mac": MAC,
+            "ip": IP,
+            "cause": "timeout",
+            "bytes_in": 100,
+            "bytes_out": 200,
+            "session_time": 60,
         }
         resp = await async_client.post("/api/public/portal/logout", json=payload)
         assert resp.status_code == 200
@@ -67,6 +92,7 @@ async def test_portal_logout_full(async_client):
         mock_session.commit.assert_awaited()
     finally:
         app.dependency_overrides = {}
+
 
 @pytest.mark.asyncio
 async def test_guest_register_success_path_logging(async_client):
@@ -87,11 +113,14 @@ async def test_guest_register_success_path_logging(async_client):
                     "password": "Pass123!",
                     "accept_terms": True,
                 }
-                resp = await async_client.post("/api/public/portal/register", json=payload)
+                resp = await async_client.post(
+                    "/api/public/portal/register", json=payload,
+                )
                 assert resp.status_code == 200
                 assert resp.json()["status"] == "success"
             finally:
                 app.dependency_overrides = {}
+
 
 @pytest.mark.asyncio
 async def test_portal_login_exception_handling(async_client):
@@ -118,6 +147,7 @@ async def test_portal_login_exception_handling(async_client):
     finally:
         app.dependency_overrides = {}
 
+
 @pytest.mark.asyncio
 async def test_portal_login_different_redirects(async_client):
     """Test login with explicit link_orig redirect."""
@@ -133,6 +163,7 @@ async def test_portal_login_different_redirects(async_client):
 
     from app.api.deps import get_session
     from app.main import app
+
     app.dependency_overrides[get_session] = lambda: mock_session
 
     try:
@@ -149,6 +180,7 @@ async def test_portal_login_different_redirects(async_client):
     finally:
         app.dependency_overrides = {}
 
+
 @pytest.mark.asyncio
 async def test_portal_status_exception_handling(async_client):
     """Test exception handling in portal_status."""
@@ -157,6 +189,7 @@ async def test_portal_status_exception_handling(async_client):
 
     from app.api.deps import get_session
     from app.main import app
+
     app.dependency_overrides[get_session] = lambda: mock_session
 
     try:
@@ -166,6 +199,7 @@ async def test_portal_status_exception_handling(async_client):
         assert "Service temporarily unavailable" in resp.json()["message"]
     finally:
         app.dependency_overrides = {}
+
 
 @pytest.mark.asyncio
 async def test_portal_status_normalization(async_client):
@@ -177,6 +211,7 @@ async def test_portal_status_normalization(async_client):
 
     from app.api.deps import get_session
     from app.main import app
+
     app.dependency_overrides[get_session] = lambda: mock_session
 
     try:
@@ -191,6 +226,7 @@ async def test_portal_status_normalization(async_client):
     finally:
         app.dependency_overrides = {}
 
+
 @pytest.mark.asyncio
 async def test_guest_register_value_error(async_client):
     """Test guest registration with ValueError."""
@@ -202,7 +238,11 @@ async def test_guest_register_value_error(async_client):
     app.dependency_overrides[get_session] = lambda: mock_session
 
     with patch.object(RadiusService, "user_exists", AsyncMock(return_value=False)):
-        with patch.object(RadiusService, "create_user", AsyncMock(side_effect=ValueError("Invalid profile"))):
+        with patch.object(
+            RadiusService,
+            "create_user",
+            AsyncMock(side_effect=ValueError("Invalid profile")),
+        ):
             try:
                 payload = {
                     "full_name": "Guest",
@@ -210,11 +250,14 @@ async def test_guest_register_value_error(async_client):
                     "password": "Pass123!",
                     "accept_terms": True,
                 }
-                resp = await async_client.post("/api/public/portal/register", json=payload)
+                resp = await async_client.post(
+                    "/api/public/portal/register", json=payload,
+                )
                 assert resp.json()["status"] == "failed"
                 assert "Invalid profile" in resp.json()["message"]
             finally:
                 app.dependency_overrides = {}
+
 
 @pytest.mark.asyncio
 async def test_guest_register_generic_exception(async_client):
@@ -227,7 +270,11 @@ async def test_guest_register_generic_exception(async_client):
     app.dependency_overrides[get_session] = lambda: mock_session
 
     with patch.object(RadiusService, "user_exists", AsyncMock(return_value=False)):
-        with patch.object(RadiusService, "create_user", AsyncMock(side_effect=Exception("System crash"))):
+        with patch.object(
+            RadiusService,
+            "create_user",
+            AsyncMock(side_effect=Exception("System crash")),
+        ):
             try:
                 payload = {
                     "full_name": "Guest",
@@ -235,11 +282,14 @@ async def test_guest_register_generic_exception(async_client):
                     "password": "Pass123!",
                     "accept_terms": True,
                 }
-                resp = await async_client.post("/api/public/portal/register", json=payload)
+                resp = await async_client.post(
+                    "/api/public/portal/register", json=payload,
+                )
                 assert resp.json()["status"] == "failed"
                 assert "Registration failed" in resp.json()["message"]
             finally:
                 app.dependency_overrides = {}
+
 
 @pytest.mark.asyncio
 async def test_password_reset_request_not_found(async_client):
@@ -253,10 +303,14 @@ async def test_password_reset_request_not_found(async_client):
 
     with patch.object(RadiusService, "user_exists", AsyncMock(return_value=False)):
         try:
-            resp = await async_client.post("/api/public/portal/password-reset/request", json={"email": "none@e.com"})
+            resp = await async_client.post(
+                "/api/public/portal/password-reset/request",
+                json={"email": "none@e.com"},
+            )
             assert resp.json()["status"] == "success"
         finally:
             app.dependency_overrides = {}
+
 
 @pytest.mark.asyncio
 async def test_password_reset_request_exception(async_client):
@@ -268,12 +322,18 @@ async def test_password_reset_request_exception(async_client):
     mock_session = AsyncMock()
     app.dependency_overrides[get_session] = lambda: mock_session
 
-    with patch.object(RadiusService, "user_exists", AsyncMock(side_effect=Exception("Timeout"))):
+    with patch.object(
+        RadiusService, "user_exists", AsyncMock(side_effect=Exception("Timeout")),
+    ):
         try:
-            resp = await async_client.post("/api/public/portal/password-reset/request", json={"email": "crash@e.com"})
+            resp = await async_client.post(
+                "/api/public/portal/password-reset/request",
+                json={"email": "crash@e.com"},
+            )
             assert resp.json()["status"] == "success"
         finally:
             app.dependency_overrides = {}
+
 
 @pytest.mark.asyncio
 async def test_password_reset_confirm_invalid_token(async_client):
@@ -291,18 +351,23 @@ async def test_password_reset_confirm_invalid_token(async_client):
 
     from app.api.deps import get_session
     from app.main import app
+
     app.dependency_overrides[get_session] = lambda: mock_session
 
     try:
-        resp = await async_client.post("/api/public/portal/password-reset/confirm", json={
-            "token": "bad-token-long-enough",
-            "new_password": "Pass123!",
-            "confirm_password": "Pass123!",
-        })
+        resp = await async_client.post(
+            "/api/public/portal/password-reset/confirm",
+            json={
+                "token": "bad-token-long-enough",
+                "new_password": "Pass123!",
+                "confirm_password": "Pass123!",
+            },
+        )
         assert resp.json()["status"] == "failed"
         assert "Invalid or expired" in resp.json()["message"]
     finally:
         app.dependency_overrides = {}
+
 
 @pytest.mark.asyncio
 async def test_password_reset_confirm_exception(async_client):
@@ -323,15 +388,23 @@ async def test_password_reset_confirm_exception(async_client):
     from app.api.deps import get_session
     from app.domains.radius.services.radius_service import RadiusService
     from app.main import app
+
     app.dependency_overrides[get_session] = lambda: mock_session
 
-    with patch.object(RadiusService, "update_user_password", AsyncMock(side_effect=Exception("Update error"))):
+    with patch.object(
+        RadiusService,
+        "update_user_password",
+        AsyncMock(side_effect=Exception("Update error")),
+    ):
         try:
-            resp = await async_client.post("/api/public/portal/password-reset/confirm", json={
-                "token": v_token,
-                "new_password": "Pass123!",
-                "confirm_password": "Pass123!",
-            })
+            resp = await async_client.post(
+                "/api/public/portal/password-reset/confirm",
+                json={
+                    "token": v_token,
+                    "new_password": "Pass123!",
+                    "confirm_password": "Pass123!",
+                },
+            )
             assert resp.status_code == 200
             data = resp.json()
             assert "status" in data
@@ -339,6 +412,7 @@ async def test_password_reset_confirm_exception(async_client):
             assert "Failed to reset" in data["message"]
         finally:
             app.dependency_overrides = {}
+
 
 @pytest.mark.asyncio
 async def test_password_reset_confirm_success(async_client):
@@ -358,20 +432,25 @@ async def test_password_reset_confirm_success(async_client):
     from app.api.deps import get_session
     from app.domains.radius.services.radius_service import RadiusService
     from app.main import app
+
     app.dependency_overrides[get_session] = lambda: mock_session
 
     with patch.object(RadiusService, "update_user_password", AsyncMock()):
         try:
-            resp = await async_client.post("/api/public/portal/password-reset/confirm", json={
-                "token": v_token,
-                "new_password": "Pass123!",
-                "confirm_password": "Pass123!",
-            })
+            resp = await async_client.post(
+                "/api/public/portal/password-reset/confirm",
+                json={
+                    "token": v_token,
+                    "new_password": "Pass123!",
+                    "confirm_password": "Pass123!",
+                },
+            )
             assert resp.status_code == 200
             assert resp.json()["status"] == "success"
             mock_session.commit.assert_awaited()
         finally:
             app.dependency_overrides = {}
+
 
 @pytest.mark.asyncio
 async def test_password_reset_request_success(async_client):
@@ -385,7 +464,10 @@ async def test_password_reset_request_success(async_client):
 
     with patch.object(RadiusService, "user_exists", AsyncMock(return_value=True)):
         try:
-            resp = await async_client.post("/api/public/portal/password-reset/request", json={"email": "user@e.com"})
+            resp = await async_client.post(
+                "/api/public/portal/password-reset/request",
+                json={"email": "user@e.com"},
+            )
             assert resp.status_code == 200
             assert resp.json()["status"] == "success"
             mock_session.commit.assert_awaited()

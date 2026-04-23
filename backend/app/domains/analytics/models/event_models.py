@@ -6,7 +6,6 @@ Standard: OWASP ASVS V7 (Logging) + Zero Trust + GDPR Privacy.
 [TIMESCALEDB] Optimized for high-velocity write (Append-Only).
 """
 
-
 import hashlib
 import hmac
 import ipaddress

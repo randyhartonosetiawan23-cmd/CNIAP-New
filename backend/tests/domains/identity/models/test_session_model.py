@@ -50,7 +50,9 @@ class TestSessionConstraints:
     """Test suite for AdminSession database constraints and structure."""
 
     @pytest.mark.asyncio
-    async def test_create_session_success(self, db_session: AsyncSession, base_user: AdminUser) -> None:
+    async def test_create_session_success(
+        self, db_session: AsyncSession, base_user: AdminUser,
+    ) -> None:
         """Test: Successfully create a session with required fields."""
         token_id = str(uuid.uuid4())
         session = AdminSession(
@@ -73,7 +75,9 @@ class TestSessionConstraints:
         assert session.mfa_verified is False  # Default
 
     @pytest.mark.asyncio
-    async def test_unique_token_id_constraint(self, db_session: AsyncSession, base_user: AdminUser, base_session: AdminSession) -> None:
+    async def test_unique_token_id_constraint(
+        self, db_session: AsyncSession, base_user: AdminUser, base_session: AdminSession,
+    ) -> None:
         """Test: Database enforces unique token_id."""
         duplicate_session = AdminSession(
             token_id=base_session.token_id,  # Duplicate
@@ -94,14 +98,18 @@ class TestSessionProperties:
         """Test: is_expired correctly compares against UTC now."""
         # Future expiry
         future_session = AdminSession(
-            token_id="1", user_id=1, ip_address="1.1.1.1",
+            token_id="1",
+            user_id=1,
+            ip_address="1.1.1.1",
             expires_at=datetime.now(UTC) + timedelta(minutes=5),
         )
         assert future_session.is_expired() is False
 
         # Past expiry
         past_session = AdminSession(
-            token_id="2", user_id=1, ip_address="1.1.1.1",
+            token_id="2",
+            user_id=1,
+            ip_address="1.1.1.1",
             expires_at=datetime.now(UTC) - timedelta(minutes=5),
         )
         assert past_session.is_expired() is True
@@ -109,7 +117,9 @@ class TestSessionProperties:
     def test_is_idle_timeout(self) -> None:
         """Test: is_idle_timeout logic based on last_activity_at."""
         session = AdminSession(
-            token_id="1", user_id=1, ip_address="1.1.1.1",
+            token_id="1",
+            user_id=1,
+            ip_address="1.1.1.1",
             expires_at=datetime.now(UTC) + timedelta(hours=1),
             last_activity_at=datetime.now(UTC),
         )
@@ -124,7 +134,9 @@ class TestSessionProperties:
     def test_revoke_session_logic(self) -> None:
         """Test: revoke method updates status, reason, and timestamp."""
         session = AdminSession(
-            token_id="1", user_id=1, ip_address="1.1.1.1",
+            token_id="1",
+            user_id=1,
+            ip_address="1.1.1.1",
             expires_at=datetime.now(UTC) + timedelta(hours=1),
             is_active=True,
         )
@@ -140,7 +152,9 @@ class TestSessionProperties:
     def test_can_access(self) -> None:
         """Test: can_access valid session vs expired/invalid/MFA cases."""
         session = AdminSession(
-            token_id="1", user_id=1, ip_address="1.1.1.1",
+            token_id="1",
+            user_id=1,
+            ip_address="1.1.1.1",
             expires_at=datetime.now(UTC) + timedelta(hours=1),
             is_active=True,
             mfa_verified=False,

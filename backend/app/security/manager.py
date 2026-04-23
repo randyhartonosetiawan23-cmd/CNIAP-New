@@ -1,3 +1,9 @@
+"""
+Security Module - CNIAP Enterprise v0.9
+Standard: OWASP ASVS Level 2, NIST 800-63B
+Refactored for Ruff Compliance (ANN101, F821, S105) & Strict Typing
+"""
+
 from __future__ import annotations  # [FIX F821] Required at first line for forward refs
 
 import hashlib
@@ -12,12 +18,6 @@ from pwdlib.hashers.argon2 import Argon2Hasher
 from structlog import get_logger
 
 from app.core.config import settings
-
-"""
-Security Module - CNIAP Enterprise v0.9
-Standard: OWASP ASVS Level 2, NIST 800-63B
-Refactored for Ruff Compliance (ANN101, F821, S105) & Strict Typing
-"""
 
 logger = get_logger("app.security")
 
@@ -90,7 +90,7 @@ def get_radius_nt_hash(password: str) -> str:
         # Try to use hashlib's MD4 (faster, native implementation)
         md4_hash = hashlib.new("md4", password_utf16le, usedforsecurity=False)
         return md4_hash.hexdigest().upper()
-    except (ValueError, AttributeError):
+    except ValueError, AttributeError:
         # Fallback to pure Python MD4 for OpenSSL 3.x compatibility
         # MD4 is considered legacy but still required for RADIUS MSCHAPv2
         from app.security._md4_compat import md4

@@ -7,13 +7,16 @@ app.add_exception_handler(RateLimitExceeded, domain_error_handler)
 
 router = APIRouter()
 
+
 @router.get("/test-rate-limit")
 async def trigger_rate_limit():
     raise RateLimitExceeded(retry_after_seconds=60)
 
+
 app.include_router(router)
 
 client = TestClient(app)
+
 
 def test_rate_limit_exceeded_format():
     """Verify that RateLimitExceeded returns a 429 status code with the correct JSON structure."""

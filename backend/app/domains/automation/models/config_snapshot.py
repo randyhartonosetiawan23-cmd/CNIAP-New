@@ -1,5 +1,3 @@
-from uuid import UUID
-
 """
 Configuration Snapshot Models.
 
@@ -8,6 +6,7 @@ Database models for storing configuration snapshots and rollback history.
 
 from datetime import datetime
 from enum import StrEnum
+from uuid import UUID
 
 from sqlalchemy import DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy import Enum as SQLEnum

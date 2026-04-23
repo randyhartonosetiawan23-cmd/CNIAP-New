@@ -1,12 +1,10 @@
-from datetime import datetime
-
 """
 AWX/Ansible Tower Schemas.
 
 Pydantic models for AWX integration API.
 """
 
-
+from datetime import datetime
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field

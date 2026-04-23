@@ -7,7 +7,6 @@ Purpose: Define Blueprints for TimescaleDB Continuous Aggregates.
 These models map to the Materialized Views created by app/db/timescale.py.
 """
 
-
 from datetime import datetime
 
 from pydantic import ConfigDict

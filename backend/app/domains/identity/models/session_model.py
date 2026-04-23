@@ -8,6 +8,7 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Optional
 
 from sqlalchemy import Column, DateTime, Index, text
+from sqlalchemy.orm import Mapped
 from sqlmodel import Field, Relationship, SQLModel
 
 if TYPE_CHECKING:
@@ -153,8 +154,9 @@ class AdminSession(SQLModel, table=True):
     )
 
     # Relationship
-    # [FIX] Quoted forward reference required — AdminUser imported under TYPE_CHECKING only
-    user: Optional["AdminUser"] = Relationship(  # noqa: UP037 UP045
+    # [FIX] Mapped[...] required by SQLAlchemy 2.x — AdminUser imported under TYPE_CHECKING only
+    # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
+    user: Mapped[Optional["AdminUser"]] = Relationship(  # noqa: UP045
         back_populates="sessions",
         sa_relationship_kwargs={"lazy": "selectin"},
     )

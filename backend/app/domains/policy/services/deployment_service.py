@@ -1,5 +1,3 @@
-from datetime import datetime
-
 """
 Policy Deployment Service - CNIAP.
 
@@ -12,7 +10,7 @@ Standards:
 - OWASP ASVS V7.1: Audit logging
 """
 
-from datetime import UTC
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel
@@ -108,7 +106,6 @@ class PolicyDeploymentService:
         go_message_id = await self._publish_to_go(go_payload)
 
         # 3. Save Deployment History
-
 
         from app.domains.policy.services.history_service import (
             DeploymentSnapshot,

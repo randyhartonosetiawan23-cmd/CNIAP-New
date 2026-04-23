@@ -12,7 +12,6 @@ Standards:
 - OWASP ASVS V7.1: Error logging
 """
 
-
 from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Any

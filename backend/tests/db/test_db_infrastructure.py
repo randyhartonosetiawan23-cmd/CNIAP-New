@@ -112,7 +112,9 @@ class TestModelRegistry:
         ]
 
         for table in critical_tables:
-            assert table in table_names, f"Table '{table}' not found in SQLModel registry"
+            assert table in table_names, (
+                f"Table '{table}' not found in SQLModel registry"
+            )
 
 
 # ==============================================================================
@@ -225,8 +227,7 @@ class TestSchemaIntegrity:
         """Verify radacct table exists in the schema."""
         result = await db_session.execute(
             text(
-                "SELECT 1 FROM information_schema.tables "
-                "WHERE table_name = 'radacct'",
+                "SELECT 1 FROM information_schema.tables WHERE table_name = 'radacct'",
             ),
         )
         assert result.scalar() is not None, "radacct table should exist"

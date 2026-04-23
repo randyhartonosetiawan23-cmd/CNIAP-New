@@ -281,12 +281,14 @@ async def sync_zabbix_metrics_task() -> dict[str, Any]:
 
             host_ids = [str(nas.zabbix_host_id) for nas in linked_nas]
             logger.info(
-                "observability.sync_zabbix_metrics.fetching", host_count=len(host_ids),
+                "observability.sync_zabbix_metrics.fetching",
+                host_count=len(host_ids),
             )
 
             # 2. Bulk-fetch latest metric values from Zabbix for all known hosts
             metrics_map = await zabbix.get_latest_metrics_bulk(
-                host_ids, ZABBIX_METRIC_KEYS,
+                host_ids,
+                ZABBIX_METRIC_KEYS,
             )
 
             # 3. For each NAS, build a DeviceMetrics record from the snapshot

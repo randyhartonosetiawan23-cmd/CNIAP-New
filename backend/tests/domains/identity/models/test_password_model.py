@@ -37,7 +37,9 @@ class TestPasswordHistory:
     """Test suite for PasswordHistory model."""
 
     @pytest.mark.asyncio
-    async def test_create_password_history(self, db_session: AsyncSession, base_user_pw: AdminUser) -> None:
+    async def test_create_password_history(
+        self, db_session: AsyncSession, base_user_pw: AdminUser,
+    ) -> None:
         """Test: Successfully log a password change history."""
         history = PasswordHistory(
             user_id=base_user_pw.id,
@@ -71,7 +73,9 @@ class TestPasswordResetToken:
     """Test suite for PasswordResetToken model."""
 
     @pytest.mark.asyncio
-    async def test_create_reset_token(self, db_session: AsyncSession, base_user_pw: AdminUser) -> None:
+    async def test_create_reset_token(
+        self, db_session: AsyncSession, base_user_pw: AdminUser,
+    ) -> None:
         """Test: Successfully create a password reset token."""
         token = PasswordResetToken(
             user_id=base_user_pw.id,
@@ -90,7 +94,9 @@ class TestPasswordResetToken:
         assert token.created_at is not None
 
     @pytest.mark.asyncio
-    async def test_unique_token_constraint(self, db_session: AsyncSession, base_user_pw: AdminUser) -> None:
+    async def test_unique_token_constraint(
+        self, db_session: AsyncSession, base_user_pw: AdminUser,
+    ) -> None:
         """Test: Database enforces unique token string."""
         token1 = PasswordResetToken(
             user_id=base_user_pw.id,

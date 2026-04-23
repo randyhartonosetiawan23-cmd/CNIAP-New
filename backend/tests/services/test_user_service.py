@@ -32,7 +32,9 @@ async def ensure_super_role(db_session: AsyncSession) -> Role:
             is_system=True,
         )
         db_session.add(role)
-        await db_session.flush()  # Stay inside the test transaction; rollback will clean up
+        await (
+            db_session.flush()
+        )  # Stay inside the test transaction; rollback will clean up
         await db_session.refresh(role)
     return role
 
@@ -44,7 +46,9 @@ async def ensure_super_role(db_session: AsyncSession) -> Role:
 
 class TestUserLookup:
     @pytest.mark.asyncio
-    async def test_get_by_username(self, db_session: AsyncSession, superuser: AdminUser):
+    async def test_get_by_username(
+        self, db_session: AsyncSession, superuser: AdminUser,
+    ):
         user = await user_service.get_by_username(db_session, superuser.username)
         assert user is not None
         assert user.id == superuser.id
@@ -60,7 +64,9 @@ class TestUserLookup:
     @pytest.mark.asyncio
     async def test_lookup_nonexistent_returns_none(self, db_session: AsyncSession):
         assert await user_service.get_by_username(db_session, "missing_user") is None
-        assert await user_service.get_by_email(db_session, "missing@example.com") is None
+        assert (
+            await user_service.get_by_email(db_session, "missing@example.com") is None
+        )
 
 
 # ==============================================================================
@@ -80,7 +86,9 @@ class TestUserCreate:
             role_id=role.id,
         )
 
-        user = await user_service.create(db_session, obj_in=user_in, created_by="tester")
+        user = await user_service.create(
+            db_session, obj_in=user_in, created_by="tester",
+        )
 
         assert user.id is not None
         assert user.username == "new_admin"
@@ -92,7 +100,9 @@ class TestUserCreate:
         assert db_user.email == "new@example.com"
 
     @pytest.mark.asyncio
-    async def test_create_duplicate_username_fails(self, db_session: AsyncSession, superuser: AdminUser):
+    async def test_create_duplicate_username_fails(
+        self, db_session: AsyncSession, superuser: AdminUser,
+    ):
         user_in = UserCreate(
             username=superuser.username,
             email="another@example.com",
@@ -115,38 +125,55 @@ class TestUserCreate:
 
 class TestUserUpdate:
     @pytest.mark.asyncio
-    async def test_update_basic_info(self, db_session: AsyncSession, superuser: AdminUser):
+    async def test_update_basic_info(
+        self, db_session: AsyncSession, superuser: AdminUser,
+    ):
         update_in = UserUpdate(full_name="Updated Name", department="IT")
-        updated = await user_service.update(db_session, db_obj=superuser, obj_in=update_in)
+        updated = await user_service.update(
+            db_session, db_obj=superuser, obj_in=update_in,
+        )
 
         assert updated.full_name == "Updated Name"
         assert updated.department == "IT"
 
     @pytest.mark.asyncio
-    async def test_update_password_rotates_token(self, db_session: AsyncSession, superuser: AdminUser):
+    async def test_update_password_rotates_token(
+        self, db_session: AsyncSession, superuser: AdminUser,
+    ):
         old_version = superuser.token_version
         update_in = UserUpdate(password=SecretStr("NewStrongPass999!"))
 
-        updated = await user_service.update(db_session, db_obj=superuser, obj_in=update_in)
+        updated = await user_service.update(
+            db_session, db_obj=superuser, obj_in=update_in,
+        )
 
         assert updated.token_version == old_version + 1
         from app.security.manager import verify_password
+
         assert verify_password("NewStrongPass999!", updated.hashed_password) is True
 
     @pytest.mark.asyncio
-    async def test_update_mfa_toggled_rotates_token(self, db_session: AsyncSession, superuser: AdminUser):
+    async def test_update_mfa_toggled_rotates_token(
+        self, db_session: AsyncSession, superuser: AdminUser,
+    ):
         old_version = superuser.token_version
         # mfa_enabled is not in UserUpdate schema, use dict
         update_data = {"mfa_enabled": not superuser.mfa_enabled}
 
-        updated = await user_service.update(db_session, db_obj=superuser, obj_in=update_data)
+        updated = await user_service.update(
+            db_session, db_obj=superuser, obj_in=update_data,
+        )
         assert updated.token_version == old_version + 1
 
     @pytest.mark.asyncio
-    async def test_update_protected_fields_ignored(self, db_session: AsyncSession, superuser: AdminUser):
+    async def test_update_protected_fields_ignored(
+        self, db_session: AsyncSession, superuser: AdminUser,
+    ):
         # UserService explicitly pops protected fields from dict input
         update_data = {"id": 9999, "token_version": 500, "full_name": "Safe Name"}
-        updated = await user_service.update(db_session, db_obj=superuser, obj_in=update_data)
+        updated = await user_service.update(
+            db_session, db_obj=superuser, obj_in=update_data,
+        )
 
         assert updated.id != 9999
         assert updated.token_version != 500
@@ -160,21 +187,31 @@ class TestUserUpdate:
 
 class TestUserIntegrity:
     @pytest.mark.asyncio
-    async def test_cannot_deactivate_last_super_admin(self, db_session: AsyncSession, superuser: AdminUser):
+    async def test_cannot_deactivate_last_super_admin(
+        self, db_session: AsyncSession, superuser: AdminUser,
+    ):
         # superuser fixture ensures there's only 1 super admin unless we add more
         update_in = UserUpdate(is_active=False)
-        with pytest.raises(ValueError, match="Cannot deactivate the last active Super Administrator"):
+        with pytest.raises(
+            ValueError, match="Cannot deactivate the last active Super Administrator",
+        ):
             await user_service.update(db_session, db_obj=superuser, obj_in=update_in)
 
     @pytest.mark.asyncio
-    async def test_cannot_demote_last_super_admin(self, db_session: AsyncSession, superuser: AdminUser):
+    async def test_cannot_demote_last_super_admin(
+        self, db_session: AsyncSession, superuser: AdminUser,
+    ):
         # admin_role is not in UserUpdate schema, use dict
         update_data = {"admin_role": AdminRole.VIEWER}
-        with pytest.raises(ValueError, match="Cannot demote the last active Super Administrator"):
+        with pytest.raises(
+            ValueError, match="Cannot demote the last active Super Administrator",
+        ):
             await user_service.update(db_session, db_obj=superuser, obj_in=update_data)
 
     @pytest.mark.asyncio
-    async def test_can_deactivate_if_another_super_exists(self, db_session: AsyncSession, superuser: AdminUser):
+    async def test_can_deactivate_if_another_super_exists(
+        self, db_session: AsyncSession, superuser: AdminUser,
+    ):
         # Create a second super admin
         role = await ensure_super_role(db_session)
         user2 = AdminUser(
@@ -191,7 +228,9 @@ class TestUserIntegrity:
 
         # Now deactivating the first one should work
         update_in = UserUpdate(is_active=False)
-        updated = await user_service.update(db_session, db_obj=superuser, obj_in=update_in)
+        updated = await user_service.update(
+            db_session, db_obj=superuser, obj_in=update_in,
+        )
         assert updated.is_active is False
 
 
@@ -202,7 +241,9 @@ class TestUserIntegrity:
 
 class TestUserRemove:
     @pytest.mark.asyncio
-    async def test_soft_remove_user(self, db_session: AsyncSession, superuser: AdminUser):
+    async def test_soft_remove_user(
+        self, db_session: AsyncSession, superuser: AdminUser,
+    ):
         # Add another super admin first to allow removal of the first one
         role = await ensure_super_role(db_session)
         user2 = AdminUser(
@@ -222,8 +263,12 @@ class TestUserRemove:
         assert removed.deleted_at is not None
 
     @pytest.mark.asyncio
-    async def test_cannot_remove_last_super_admin(self, db_session: AsyncSession, superuser: AdminUser):
-        with pytest.raises(ValueError, match="Cannot delete the last active Super Administrator"):
+    async def test_cannot_remove_last_super_admin(
+        self, db_session: AsyncSession, superuser: AdminUser,
+    ):
+        with pytest.raises(
+            ValueError, match="Cannot delete the last active Super Administrator",
+        ):
             await user_service.remove(db_session, id=superuser.id)
 
 
@@ -261,7 +306,9 @@ class TestUserSSO:
 
 class TestUserUtils:
     @pytest.mark.asyncio
-    async def test_rotate_token_version(self, db_session: AsyncSession, superuser: AdminUser):
+    async def test_rotate_token_version(
+        self, db_session: AsyncSession, superuser: AdminUser,
+    ):
         old_v = superuser.token_version
         updated = await user_service.rotate_token_version(db_session, db_obj=superuser)
         assert updated.token_version == old_v + 1

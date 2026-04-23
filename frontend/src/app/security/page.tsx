@@ -1,13 +1,12 @@
 'use client';
 
-import React, { useState, useCallback } from 'react';
+import React, { useState } from 'react';
 import { 
     ShieldAlert, 
     ShieldCheck, 
     Search, 
     Lock, 
     Unlock, 
-    Network, 
     Activity,
     Shield,
     Zap,

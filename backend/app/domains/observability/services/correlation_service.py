@@ -15,7 +15,6 @@ Produces correlated insights that are:
 - Prioritized (severity-based ranking)
 """
 
-
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from enum import StrEnum
@@ -220,27 +219,40 @@ class NetworkCorrelationService:
         """
         [AUTOMATION] Trigger automatic remediation based on correlation type.
         """
-        if correlation.severity not in (CorrelationSeverity.HIGH, CorrelationSeverity.CRITICAL):
+        if correlation.severity not in (
+            CorrelationSeverity.HIGH,
+            CorrelationSeverity.CRITICAL,
+        ):
             return
 
-        logger.info("correlation.remediation.trigger", type=correlation.correlation_type, id=str(correlation.id))
+        logger.info(
+            "correlation.remediation.trigger",
+            type=correlation.correlation_type,
+            id=str(correlation.id),
+        )
 
         try:
             if correlation.correlation_type == CorrelationType.AUTH_STORM:
                 # Trigger XDP Block for the primary root cause IP
                 if correlation.root_cause and "Top source: " in correlation.root_cause:
-                    ip_to_block = correlation.root_cause.replace("Top source: ", "").split(" ")[0]
+                    ip_to_block = correlation.root_cause.replace(
+                        "Top source: ", "",
+                    ).split(" ")[0]
 
                     from app.domains.security.services.xdp_service import (
                         BlockReason,
                         xdp_service,
                     )
 
-                    logger.warning("correlation.remediation.xdp_block", ip=ip_to_block, reason="auth_storm")
+                    logger.warning(
+                        "correlation.remediation.xdp_block",
+                        ip=ip_to_block,
+                        reason="auth_storm",
+                    )
                     await xdp_service.block_ip(
                         ip_address=ip_to_block,
                         reason=BlockReason.BRUTE_FORCE,
-                        duration_seconds=3600, # Block for 1 hour
+                        duration_seconds=3600,  # Block for 1 hour
                         correlation_id=str(correlation.id),
                     )
 

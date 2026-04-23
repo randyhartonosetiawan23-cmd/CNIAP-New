@@ -81,7 +81,9 @@ class MLInferenceService:
         # Load IsolationForest
         try:
             info = await model_persistence.get_active_model_info(
-                session, "anomaly", name_prefix="isolation_forest",
+                session,
+                "anomaly",
+                name_prefix="isolation_forest",
             )
             if info and info.get("file_path"):
                 import joblib
@@ -97,13 +99,17 @@ class MLInferenceService:
             else:
                 result["isolation_forest"] = False
         except Exception as e:
-            logger.warning("ai.ml.inference.load_failed", model="isolation_forest", error=str(e))
+            logger.warning(
+                "ai.ml.inference.load_failed", model="isolation_forest", error=str(e),
+            )
             result["isolation_forest"] = False
 
         # Load LOF
         try:
             info = await model_persistence.get_active_model_info(
-                session, "anomaly", name_prefix="local_outlier_factor",
+                session,
+                "anomaly",
+                name_prefix="local_outlier_factor",
             )
             if info and info.get("file_path"):
                 import joblib
@@ -119,7 +125,9 @@ class MLInferenceService:
         # Load LSTM Forecast
         try:
             info = await model_persistence.get_active_model_info(
-                session, "forecast", name_prefix="traffic_lstm",
+                session,
+                "forecast",
+                name_prefix="traffic_lstm",
             )
             if info and info.get("file_path"):
                 from app.domains.ai.ml.networks import TrafficLSTM, is_torch_available
@@ -145,7 +153,9 @@ class MLInferenceService:
                         from app.domains.ai.ml.networks import FeatureScaler
 
                         scaler_dict = model_persistence.load_scaler(
-                            "traffic_lstm", info["version"], subdirectory="forecast",
+                            "traffic_lstm",
+                            info["version"],
+                            subdirectory="forecast",
                         )
                         if scaler_dict:
                             self._lstm_scaler = FeatureScaler.from_dict(scaler_dict)
@@ -156,7 +166,9 @@ class MLInferenceService:
 
                     # [NEW] Attempt loading ONNX Session for optimized inference
                     self._lstm_session = model_persistence.load_onnx_session(
-                        "traffic_lstm", info["version"], subdirectory="forecast",
+                        "traffic_lstm",
+                        info["version"],
+                        subdirectory="forecast",
                     )
                 else:
                     result["traffic_lstm"] = False
@@ -169,7 +181,9 @@ class MLInferenceService:
         # Load Anomaly Autoencoder
         try:
             info = await model_persistence.get_active_model_info(
-                session, "anomaly", name_prefix="anomaly_autoencoder",
+                session,
+                "anomaly",
+                name_prefix="anomaly_autoencoder",
             )
             if info and info.get("file_path"):
                 from app.domains.ai.ml.networks import (
@@ -196,7 +210,9 @@ class MLInferenceService:
                         from app.domains.ai.ml.networks import FeatureScaler
 
                         scaler_dict = model_persistence.load_scaler(
-                            "anomaly_autoencoder", info["version"], subdirectory="anomaly",
+                            "anomaly_autoencoder",
+                            info["version"],
+                            subdirectory="anomaly",
                         )
                         if scaler_dict:
                             self._ae_scaler = FeatureScaler.from_dict(scaler_dict)
@@ -207,14 +223,18 @@ class MLInferenceService:
 
                     # [NEW] Attempt loading ONNX Session for optimized inference
                     self._ae_session = model_persistence.load_onnx_session(
-                        "anomaly_autoencoder", info["version"], subdirectory="anomaly",
+                        "anomaly_autoencoder",
+                        info["version"],
+                        subdirectory="anomaly",
                     )
                 else:
                     result["anomaly_autoencoder"] = False
             else:
                 result["anomaly_autoencoder"] = False
         except Exception as e:
-            logger.warning("ai.ml.inference.load_failed", model="autoencoder", error=str(e))
+            logger.warning(
+                "ai.ml.inference.load_failed", model="autoencoder", error=str(e),
+            )
             result["anomaly_autoencoder"] = False
 
         self._models_loaded = True
@@ -274,8 +294,12 @@ class MLInferenceService:
 
         for i in range(len(data)):
             # Ensemble: anomaly if BOTH models agree, or if only one model available
-            if_anomaly = bool(if_predictions[i] == -1) if if_predictions is not None else False
-            lof_anomaly = bool(lof_predictions[i] == -1) if lof_predictions is not None else False
+            if_anomaly = (
+                bool(if_predictions[i] == -1) if if_predictions is not None else False
+            )
+            lof_anomaly = (
+                bool(lof_predictions[i] == -1) if lof_predictions is not None else False
+            )
 
             if if_predictions is not None and lof_predictions is not None:
                 # Both available: ensemble (majority vote)
@@ -295,14 +319,18 @@ class MLInferenceService:
                 is_anomaly = False
                 ensemble_score = 0.0
 
-            results.append({
-                "index": i,
-                "is_anomaly": is_anomaly,
-                "if_score": float(if_scores[i]) if if_scores is not None else None,
-                "lof_score": float(lof_scores[i]) if lof_scores is not None else None,
-                "ensemble_score": round(ensemble_score, 6),
-                "model_version": self._if_version,
-            })
+            results.append(
+                {
+                    "index": i,
+                    "is_anomaly": is_anomaly,
+                    "if_score": float(if_scores[i]) if if_scores is not None else None,
+                    "lof_score": float(lof_scores[i])
+                    if lof_scores is not None
+                    else None,
+                    "ensemble_score": round(ensemble_score, 6),
+                    "model_version": self._if_version,
+                },
+            )
 
         return results
 
@@ -354,7 +382,11 @@ class MLInferenceService:
                     pred_values = prediction.squeeze(0)
                     logger.debug("ai.ml.inference.onnx_executed", model="traffic_lstm")
                 except Exception as e:
-                    logger.warning("ai.ml.inference.onnx_failed", model="traffic_lstm", error=str(e))
+                    logger.warning(
+                        "ai.ml.inference.onnx_failed",
+                        model="traffic_lstm",
+                        error=str(e),
+                    )
                     # Fallback to PyTorch below
                     pred_values = None
             else:
@@ -363,6 +395,7 @@ class MLInferenceService:
             # [FALLBACK] PyTorch Inference
             if pred_values is None and self._traffic_lstm is not None:
                 import torch
+
                 x_torch = torch.from_numpy(x_np)
                 self._traffic_lstm.eval()
                 with torch.no_grad():
@@ -446,17 +479,26 @@ class MLInferenceService:
                     # Compute MSE manually from ONNX output
                     mse = np.mean((x_np - recontruction) ** 2, axis=(1, 2))
                     score = float(mse[0])
-                    logger.debug("ai.ml.inference.onnx_executed", model="anomaly_autoencoder")
+                    logger.debug(
+                        "ai.ml.inference.onnx_executed", model="anomaly_autoencoder",
+                    )
                 except Exception as e:
-                    logger.warning("ai.ml.inference.onnx_failed", model="anomaly_autoencoder", error=str(e))
+                    logger.warning(
+                        "ai.ml.inference.onnx_failed",
+                        model="anomaly_autoencoder",
+                        error=str(e),
+                    )
                     score = None
 
             # [FALLBACK] PyTorch Inference
             if score is None and self._anomaly_autoencoder is not None:
                 import torch
+
                 x_torch = torch.from_numpy(x_np)
                 score = float(self._anomaly_autoencoder.anomaly_score(x_torch).item())
-                logger.debug("ai.ml.inference.pytorch_executed", model="anomaly_autoencoder")
+                logger.debug(
+                    "ai.ml.inference.pytorch_executed", model="anomaly_autoencoder",
+                )
 
             if score is None:
                 return None
@@ -468,9 +510,12 @@ class MLInferenceService:
                 "threshold": round(threshold, 6),
                 "is_anomaly": score > threshold,
                 "severity": (
-                    "critical" if score > threshold * 3
-                    else "high" if score > threshold * 2
-                    else "medium" if score > threshold
+                    "critical"
+                    if score > threshold * 3
+                    else "high"
+                    if score > threshold * 2
+                    else "medium"
+                    if score > threshold
                     else "low"
                 ),
                 "model_version": self._ae_version,

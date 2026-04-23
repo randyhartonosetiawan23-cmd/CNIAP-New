@@ -11,7 +11,6 @@ Syntax Reference:
     user <role> <protocol> <dst> <port> <action>
 """
 
-
 from typing import TYPE_CHECKING
 
 from app.domains.policy.services.vendor_templates.base import ACLTemplateBase

@@ -14,7 +14,6 @@ Integration:
 - Updates: topology.devices, topology.interfaces tables
 """
 
-
 import json
 import uuid
 from datetime import UTC, datetime

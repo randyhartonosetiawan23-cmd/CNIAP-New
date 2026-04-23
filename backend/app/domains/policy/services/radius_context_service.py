@@ -10,7 +10,6 @@ Standards:
 - Zero Trust Architecture (NIST SP 800-207)
 """
 
-
 import re
 from typing import TYPE_CHECKING, Any
 

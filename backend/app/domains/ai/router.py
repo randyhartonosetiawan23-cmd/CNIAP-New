@@ -239,7 +239,9 @@ async def get_ai_insights(session: deps.SessionDep) -> list[AIInsight]:
             if rust_data and rust_data.get("predictions"):
                 rust_preds = rust_data["predictions"].get("predictions", [])
                 for rp in rust_preds:
-                    if rp.get("predicted_flows", 0) > 40000: # Threshold for "High Traffic" alert
+                    if (
+                        rp.get("predicted_flows", 0) > 40000
+                    ):  # Threshold for "High Traffic" alert
                         insights.append(
                             AIInsight(
                                 id=f"rust-pred-{rp.get('timestamp')}",
@@ -409,14 +411,16 @@ async def update_recommendation_status(
         if updated:
             return {"success": True, "id": recommendation_id, "status": status.value}
         raise HTTPException(
-            status_code=404, detail=f"Recommendation {recommendation_id} not found",
+            status_code=404,
+            detail=f"Recommendation {recommendation_id} not found",
         )
     except HTTPException:
         raise
     except Exception as e:
         logger.exception("ai.recommendations.update.failed", error=str(e))
         raise HTTPException(
-            status_code=500, detail="Failed to update recommendation status",
+            status_code=500,
+            detail="Failed to update recommendation status",
         ) from e
 
 
@@ -506,12 +510,14 @@ async def get_performance_stats() -> dict[str, Any]:
         }
     except ImportError:
         raise HTTPException(
-            status_code=503, detail="Performance monitoring module not available",
+            status_code=503,
+            detail="Performance monitoring module not available",
         ) from None
     except Exception as e:
         logger.exception("ai.performance.stats.failed", error=str(e))
         raise HTTPException(
-            status_code=500, detail="Failed to retrieve performance stats",
+            status_code=500,
+            detail="Failed to retrieve performance stats",
         ) from e
 
 
@@ -631,7 +637,8 @@ async def resolve_anomaly(
 
         if not event:
             raise HTTPException(
-                status_code=404, detail=f"Anomaly {anomaly_id} not found",
+                status_code=404,
+                detail=f"Anomaly {anomaly_id} not found",
             )
 
         event.is_resolved = True
@@ -650,7 +657,8 @@ async def resolve_anomaly(
         raise
     except ValueError:
         raise HTTPException(
-            status_code=422, detail="Invalid anomaly ID format — must be a valid UUID",
+            status_code=422,
+            detail="Invalid anomaly ID format — must be a valid UUID",
         ) from None
     except Exception as e:
         logger.exception("ai.anomaly_resolve.failed", error=str(e))
@@ -748,7 +756,8 @@ async def trigger_model_training() -> dict[str, Any]:
     except Exception as e:
         logger.exception("ai.model_train.failed", error=str(e))
         raise HTTPException(
-            status_code=500, detail="Failed to initiate model training",
+            status_code=500,
+            detail="Failed to initiate model training",
         ) from e
 
 

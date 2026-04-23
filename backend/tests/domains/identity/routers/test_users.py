@@ -48,7 +48,9 @@ def mock_user_services(monkeypatch):
     )
 
     monkeypatch.setattr(user_service, "get_multi", AsyncMock(return_value=[mock_user]))
-    monkeypatch.setattr(user_service, "get_multi_with_total", AsyncMock(return_value=([mock_user], 1)))
+    monkeypatch.setattr(
+        user_service, "get_multi_with_total", AsyncMock(return_value=([mock_user], 1)),
+    )
     monkeypatch.setattr(user_service, "get", AsyncMock(return_value=mock_user))
     monkeypatch.setattr(user_service, "get_by_email", AsyncMock(return_value=None))
     monkeypatch.setattr(user_service, "create", AsyncMock(return_value=mock_user))

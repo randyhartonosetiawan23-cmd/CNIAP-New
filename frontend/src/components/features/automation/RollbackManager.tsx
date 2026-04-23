@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { History, RotateCcw, FileCode, Clock } from 'lucide-react';
 import { rollbackApi, type SnapshotResponse } from '@/services/rollbackApi';
 import { motion } from 'framer-motion';
@@ -15,7 +15,7 @@ export default function RollbackManager() {
     const [isLoading, setIsLoading] = useState(false);
     const { showSuccess, showError } = useToast();
 
-    const loadData = async () => {
+    const loadData = useCallback(async () => {
         setIsLoading(true);
         try {
             const data = await rollbackApi.listSnapshots();
@@ -25,14 +25,14 @@ export default function RollbackManager() {
         } finally {
             setIsLoading(false);
         }
-    };
+    }, [showError]);
 
     useEffect(() => {
         const initialTimer = setTimeout(() => {
             void loadData();
         }, 0);
         return () => clearTimeout(initialTimer);
-    }, []);
+    }, [loadData]);
 
     const handleRollback = async (snapshot: SnapshotResponse) => {
         if (!confirm(`Confirm rollback for ${snapshot.device_name} to snapshot from ${new Date(snapshot.created_at).toLocaleString()}?`)) return;

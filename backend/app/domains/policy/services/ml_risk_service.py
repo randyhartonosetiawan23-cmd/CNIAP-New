@@ -9,7 +9,6 @@ Standards:
 - OWASP ASVS V4.1 (Access Control)
 """
 
-
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from enum import StrEnum

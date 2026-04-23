@@ -19,7 +19,9 @@ class TestTaskDNSAggregation:
         mock_result.all.return_value = ["id1", "id2"]
         mock_session.execute.return_value = mock_result
 
-        with mock.patch("app.tasks.dns_aggregation.async_session_factory") as mock_factory:
+        with mock.patch(
+            "app.tasks.dns_aggregation.async_session_factory",
+        ) as mock_factory:
             mock_factory.return_value.__aenter__.return_value = mock_session
             result = await aggregate_dns_logs_hourly()
             assert result["status"] == "success"
@@ -36,7 +38,9 @@ class TestTaskMetricsAggregation:
         mock_session = mock.AsyncMock()
         with (
             mock.patch("app.tasks.metrics_aggregation.session_scope") as mock_scope,
-            mock.patch("app.tasks.metrics_aggregation.metrics_aggregation_service.aggregate_hourly") as mock_service,
+            mock.patch(
+                "app.tasks.metrics_aggregation.metrics_aggregation_service.aggregate_hourly",
+            ) as mock_service,
         ):
             mock_scope.return_value.__aenter__.return_value = mock_session
             mock_service.return_value = 10
@@ -49,7 +53,9 @@ class TestTaskMetricsAggregation:
         mock_session = mock.AsyncMock()
         with (
             mock.patch("app.tasks.traffic_aggregation.session_scope") as mock_scope,
-            mock.patch("app.tasks.traffic_aggregation.traffic_aggregation_service.aggregate_daily") as mock_agg,
+            mock.patch(
+                "app.tasks.traffic_aggregation.traffic_aggregation_service.aggregate_daily",
+            ) as mock_agg,
         ):
             mock_scope.return_value.__aenter__.return_value = mock_session
             mock_agg.return_value = 500

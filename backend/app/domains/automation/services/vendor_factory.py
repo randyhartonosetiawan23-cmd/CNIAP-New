@@ -11,7 +11,6 @@ Standards:
 - Performance-first design
 """
 
-
 from enum import StrEnum
 from typing import Any
 

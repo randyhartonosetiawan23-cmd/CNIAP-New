@@ -15,6 +15,7 @@ try:
         NetmikoAuthenticationException,
         NetmikoTimeoutException,
     )
+
     HAS_NETMIKO = True
 except ImportError:
     HAS_NETMIKO = False
@@ -57,6 +58,7 @@ class CiscoIOSClient:
             return False
 
         try:
+
             def _connect() -> Any:
                 return ConnectHandler(**self.device)
 
@@ -76,6 +78,7 @@ class CiscoIOSClient:
             return {"vendor": "Cisco", "model": "Unknown", "os_version": "Unknown"}
 
         try:
+
             def _get_info() -> Any:
                 return self.net_connect.send_command("show version", use_textfsm=True)
 
@@ -99,8 +102,12 @@ class CiscoIOSClient:
             return []
 
         try:
+
             def _get_ints() -> Any:
-                return self.net_connect.send_command("show ip interface brief", use_textfsm=True)
+                return self.net_connect.send_command(
+                    "show ip interface brief", use_textfsm=True,
+                )
+
             output = await asyncio.to_thread(_get_ints)
             return output if isinstance(output, list) else []
         except Exception as e:
@@ -126,12 +133,15 @@ class CiscoIOSClient:
             " port 3799",
         ]
         try:
+
             def _config() -> Any:
                 return self.net_connect.send_config_set(commands)
+
             await asyncio.to_thread(_config)
 
             def _save() -> Any:
                 return self.net_connect.save_config()
+
             await asyncio.to_thread(_save)
 
             return True
@@ -141,7 +151,9 @@ class CiscoIOSClient:
 
     async def close(self) -> None:
         if self.net_connect:
+
             def _disconnect() -> Any:
                 self.net_connect.disconnect()
+
             await asyncio.to_thread(_disconnect)
             self.net_connect = None

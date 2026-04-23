@@ -14,7 +14,6 @@ Standards:
 - Secure token storage
 """
 
-
 import hashlib
 import hmac
 from datetime import UTC, datetime

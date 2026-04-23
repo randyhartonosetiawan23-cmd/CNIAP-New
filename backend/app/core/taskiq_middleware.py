@@ -8,6 +8,7 @@ from app.domains.system.models.taskiq_models import TaskDeadLetter
 
 logger = get_logger("app.taskiq.middleware")
 
+
 class PersistentDLQMiddleware(TaskiqMiddleware):
     """
     [STABILITY] TaskIQ Middleware for persistent Dead Letter Queue.
@@ -52,7 +53,7 @@ class PersistentDLQMiddleware(TaskiqMiddleware):
                     kwargs=message.kwargs,
                     exception=str(exception),
                     traceback=traceback.format_exc(),
-                    retries_exhausted=True, # Simplified for now
+                    retries_exhausted=True,  # Simplified for now
                 )
                 session.add(dlq_entry)
                 await session.commit()

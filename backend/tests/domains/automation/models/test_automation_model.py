@@ -189,11 +189,13 @@ class TestConfigDeploymentSanitization:
         assert deploy.input_vars == {}
 
     def test_redact_data_static(self):
-        result = ConfigDeployment._redact_data(data={
-            "user": "admin",
-            "password": "secret",
-            "items": [{"token": "abc"}],
-        })
+        result = ConfigDeployment._redact_data(
+            data={
+                "user": "admin",
+                "password": "secret",
+                "items": [{"token": "abc"}],
+            },
+        )
         assert result["user"] == "admin"
         assert result["password"] == "********"
         assert result["items"][0]["token"] == "********"
@@ -219,6 +221,7 @@ class TestConfigDeploymentSanitization:
 # ==============================================================================
 # CRUD Tests (DB Integration)
 # ==============================================================================
+
 
 @pytest_asyncio.fixture
 async def sample_nas(db_session: AsyncSession) -> Nas:
@@ -256,14 +259,17 @@ class TestConfigTemplateCRUD:
     @pytest.mark.asyncio
     async def test_query_by_vendor(self, db_session: AsyncSession):
         import uuid as _uuid
+
         for v in [NasVendor.MIKROTIK, NasVendor.CISCO_IOS, NasVendor.MIKROTIK]:
             uid = _uuid.uuid4().hex[:8]
-            db_session.add(ConfigTemplate(
-                name=f"tpl-{v}-{uid}",
-                slug=f"tpl-{v}-{uid}",
-                content="test",
-                vendor=v,
-            ))
+            db_session.add(
+                ConfigTemplate(
+                    name=f"tpl-{v}-{uid}",
+                    slug=f"tpl-{v}-{uid}",
+                    content="test",
+                    vendor=v,
+                ),
+            )
         await db_session.commit()
 
         stmt = select(ConfigTemplate).where(ConfigTemplate.vendor == NasVendor.MIKROTIK)
@@ -309,7 +315,9 @@ class TestConfigDeploymentCRUD:
         assert deploy.retry_count == 0
 
     @pytest.mark.asyncio
-    async def test_deployment_status_update(self, db_session: AsyncSession, sample_nas: Nas):
+    async def test_deployment_status_update(
+        self, db_session: AsyncSession, sample_nas: Nas,
+    ):
         deploy = ConfigDeployment(
             job_uid="job-002",
             target_nas_id=sample_nas.id,
@@ -348,9 +356,15 @@ class TestConfigBackupCRUD:
         assert "switch-01" in backup.content
 
     @pytest.mark.asyncio
-    async def test_query_latest_for_device(self, db_session: AsyncSession, sample_nas: Nas):
-        db_session.add(ConfigBackup(nas_id=sample_nas.id, content="old", is_latest=False))
-        db_session.add(ConfigBackup(nas_id=sample_nas.id, content="new", is_latest=True))
+    async def test_query_latest_for_device(
+        self, db_session: AsyncSession, sample_nas: Nas,
+    ):
+        db_session.add(
+            ConfigBackup(nas_id=sample_nas.id, content="old", is_latest=False),
+        )
+        db_session.add(
+            ConfigBackup(nas_id=sample_nas.id, content="new", is_latest=True),
+        )
         await db_session.commit()
 
         stmt = select(ConfigBackup).where(

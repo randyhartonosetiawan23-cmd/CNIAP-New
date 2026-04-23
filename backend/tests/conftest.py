@@ -85,6 +85,7 @@ def patch_sqlmodel_issubclass():
 
     sqlmodel.main.issubclass = _safe_issubclass
 
+
 patch_sqlmodel_issubclass()
 
 IN_DOCKER = Path("/.dockerenv").exists()

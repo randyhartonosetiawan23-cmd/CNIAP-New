@@ -1,0 +1,215 @@
+
+> cniap-frontend@0.9.0 lint /home/ict-sysadmin/cniap-project/frontend
+> eslint
+
+
+/home/ict-sysadmin/cniap-project/frontend/src/app/academic/page.tsx
+   5:10  error  'AlertTriangle' is defined but never used. Allowed unused vars must match /^_/u                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   @typescript-eslint/no-unused-vars
+  51:9   error  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/home/ict-sysadmin/cniap-project/frontend/src/app/academic/page.tsx:51:9
+  49 |
+  50 |     useEffect(() => {
+> 51 |         fetchData();
+     |         ^^^^^^^^^ Avoid calling setState() directly within an effect
+  52 |     }, [activeTab]);
+  53 |
+  54 |     // Actions  react-hooks/set-state-in-effect
+  52:8   error  React Hook useEffect has a missing dependency: 'fetchData'. Either include it or remove the dependency array                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      react-hooks/exhaustive-deps
+
+/home/ict-sysadmin/cniap-project/frontend/src/app/automation/rollback/page.tsx
+   21:5   error  'CheckCircle2' is defined but never used. Allowed unused vars must match /^_/u                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   @typescript-eslint/no-unused-vars
+   45:18  error  'err' is defined but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  @typescript-eslint/no-unused-vars
+   53:9   error  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/home/ict-sysadmin/cniap-project/frontend/src/app/automation/rollback/page.tsx:53:9
+  51 |
+  52 |     useEffect(() => {
+> 53 |         fetchData();
+     |         ^^^^^^^^^ Avoid calling setState() directly within an effect
+  54 |     }, [fetchData]);
+  55 |
+  56 |     const handleRollback = async (snapshot: SnapshotResponse) => {  react-hooks/set-state-in-effect
+   66:18  error  'err' is defined but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  @typescript-eslint/no-unused-vars
+  223:70  error  `'` can be escaped with `&apos;`, `&lsquo;`, `&#39;`, `&rsquo;`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  react/no-unescaped-entities
+  223:81  error  `'` can be escaped with `&apos;`, `&lsquo;`, `&#39;`, `&rsquo;`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  react/no-unescaped-entities
+
+/home/ict-sysadmin/cniap-project/frontend/src/app/automation/templates/page.tsx
+  37:5  error  'ChevronRight' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/ict-sysadmin/cniap-project/frontend/src/app/hotspot/page.tsx
+  31:5   error  'Zap' is defined but never used. Allowed unused vars must match /^_/u                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           @typescript-eslint/no-unused-vars
+  35:5   error  'LayoutDashboard' is defined but never used. Allowed unused vars must match /^_/u                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               @typescript-eslint/no-unused-vars
+  41:10  error  'getSessionCounts' is defined but never used. Allowed unused vars must match /^_/u                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              @typescript-eslint/no-unused-vars
+  81:14  error  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/home/ict-sysadmin/cniap-project/frontend/src/app/hotspot/page.tsx:81:14
+  79 |
+  80 |     useEffect(() => {
+> 81 |         void fetchData();
+     |              ^^^^^^^^^ Avoid calling setState() directly within an effect
+  82 |         const interval = setInterval(() => void fetchData(), 30000);
+  83 |         return () => clearInterval(interval);
+  84 |     }, [fetchData]);  react-hooks/set-state-in-effect
+
+/home/ict-sysadmin/cniap-project/frontend/src/app/hotspot/plans/page.tsx
+  67:14  error  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/home/ict-sysadmin/cniap-project/frontend/src/app/hotspot/plans/page.tsx:67:14
+  65 |
+  66 |     useEffect(() => {
+> 67 |         void fetchData();
+     |              ^^^^^^^^^ Avoid calling setState() directly within an effect
+  68 |     }, [fetchData]);
+  69 |
+  70 |     const handleCreatePlan = async (e: React.FormEvent) => {  react-hooks/set-state-in-effect
+
+/home/ict-sysadmin/cniap-project/frontend/src/app/hotspot/sessions/page.tsx
+  25:10  error  'StatusBadge' is defined but never used. Allowed unused vars must match /^_/u                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      @typescript-eslint/no-unused-vars
+  75:43  error  Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           @typescript-eslint/no-explicit-any
+  76:32  error  Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           @typescript-eslint/no-explicit-any
+  86:14  error  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/home/ict-sysadmin/cniap-project/frontend/src/app/hotspot/sessions/page.tsx:86:14
+  84 |
+  85 |     useEffect(() => {
+> 86 |         void fetchData();
+     |              ^^^^^^^^^ Avoid calling setState() directly within an effect
+  87 |         const interval = setInterval(() => void fetchData(), 15000); // Auto-refresh every 15s
+  88 |         return () => clearInterval(interval);
+  89 |     }, [fetchData]);  react-hooks/set-state-in-effect
+
+/home/ict-sysadmin/cniap-project/frontend/src/app/hotspot/vouchers/page.tsx
+  62:14  error  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/home/ict-sysadmin/cniap-project/frontend/src/app/hotspot/vouchers/page.tsx:62:14
+  60 |
+  61 |     useEffect(() => {
+> 62 |         void fetchData();
+     |              ^^^^^^^^^ Avoid calling setState() directly within an effect
+  63 |     }, [fetchData]);
+  64 |
+  65 |     const handleGenerate = async () => {  react-hooks/set-state-in-effect
+
+/home/ict-sysadmin/cniap-project/frontend/src/app/infrastructure/device-access/page.tsx
+  658:123  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  674:126  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  700:126  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/ict-sysadmin/cniap-project/frontend/src/app/noc/page.tsx
+  7:10  error  'useLayout' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/ict-sysadmin/cniap-project/frontend/src/app/radius-profiles/page.tsx
+  96:14  error  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/home/ict-sysadmin/cniap-project/frontend/src/app/radius-profiles/page.tsx:96:14
+  94 |
+  95 |     useEffect(() => {
+> 96 |         void fetchData();
+     |              ^^^^^^^^^ Avoid calling setState() directly within an effect
+  97 |     }, [fetchData]);
+  98 |
+  99 |     const handleSubmit = async (e: React.FormEvent) => {  react-hooks/set-state-in-effect
+
+/home/ict-sysadmin/cniap-project/frontend/src/app/security/page.tsx
+   3:27  error  'useCallback' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  10:5   error  'Network' is defined but never used. Allowed unused vars must match /^_/u      @typescript-eslint/no-unused-vars
+
+/home/ict-sysadmin/cniap-project/frontend/src/app/traffic/page.tsx
+  12:5   error  'ArrowDownUp' is defined but never used. Allowed unused vars must match /^_/u                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               @typescript-eslint/no-unused-vars
+  15:5   error  'Server' is defined but never used. Allowed unused vars must match /^_/u                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    @typescript-eslint/no-unused-vars
+  16:5   error  'AlertTriangle' is defined but never used. Allowed unused vars must match /^_/u                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             @typescript-eslint/no-unused-vars
+  18:5   error  'TrendingUp' is defined but never used. Allowed unused vars must match /^_/u                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                @typescript-eslint/no-unused-vars
+  19:5   error  'TrendingDown' is defined but never used. Allowed unused vars must match /^_/u                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              @typescript-eslint/no-unused-vars
+  22:5   error  'Monitor' is defined but never used. Allowed unused vars must match /^_/u                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   @typescript-eslint/no-unused-vars
+  26:5   error  'ShieldAlert' is defined but never used. Allowed unused vars must match /^_/u                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               @typescript-eslint/no-unused-vars
+  42:12  error  'lastRefresh' is assigned a value but never used. Allowed unused vars must match /^_/u                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      @typescript-eslint/no-unused-vars
+  70:14  error  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/home/ict-sysadmin/cniap-project/frontend/src/app/traffic/page.tsx:70:14
+  68 |
+  69 |     useEffect(() => {
+> 70 |         void loadData();
+     |              ^^^^^^^^ Avoid calling setState() directly within an effect
+  71 |         const interval = setInterval(() => void loadData(), 30000);
+  72 |         return () => clearInterval(interval);
+  73 |     }, [loadData]);  react-hooks/set-state-in-effect
+
+/home/ict-sysadmin/cniap-project/frontend/src/app/zabbix/page.tsx
+  38:10  error  'AnimatePresence' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  38:27  error  'motion' is defined but never used. Allowed unused vars must match /^_/u           @typescript-eslint/no-unused-vars
+
+/home/ict-sysadmin/cniap-project/frontend/src/components/features/automation/RollbackManager.tsx
+  35:8  error  React Hook useEffect has a missing dependency: 'loadData'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+/home/ict-sysadmin/cniap-project/frontend/src/components/features/charts/DonutChart.tsx
+   5:15  error  'TooltipProps' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  28:51  error  Unexpected any. Specify a different type                                        @typescript-eslint/no-explicit-any
+
+/home/ict-sysadmin/cniap-project/frontend/src/components/features/noc/AIInsightsPanel.tsx
+  18:5  error  'Brain' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/ict-sysadmin/cniap-project/frontend/src/components/features/noc/ExternalSystemsStatus.tsx
+  21:5  error  'Server' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/ict-sysadmin/cniap-project/frontend/src/components/features/noc/NOCWidgets.tsx
+  17:31  error  Unexpected any. Specify a different type                                  @typescript-eslint/no-explicit-any
+  22:43  error  Unexpected any. Specify a different type                                  @typescript-eslint/no-explicit-any
+  26:44  error  Unexpected any. Specify a different type                                  @typescript-eslint/no-explicit-any
+  54:37  error  Unexpected any. Specify a different type                                  @typescript-eslint/no-explicit-any
+  63:49  error  'config' is defined but never used. Allowed unused args must match /^_/u  @typescript-eslint/no-unused-vars
+  63:60  error  'props' is defined but never used. Allowed unused args must match /^_/u   @typescript-eslint/no-unused-vars
+  70:46  error  'config' is defined but never used. Allowed unused args must match /^_/u  @typescript-eslint/no-unused-vars
+  70:57  error  'props' is defined but never used. Allowed unused args must match /^_/u   @typescript-eslint/no-unused-vars
+
+✖ 51 problems (51 errors, 0 warnings)
+
+ ELIFECYCLE  Command failed with exit code 1.

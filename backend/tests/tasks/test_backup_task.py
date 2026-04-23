@@ -1,8 +1,8 @@
-
 """
 Unit tests for backup_task.py
 Patches asyncio.create_subprocess_exec to avoid running the real backup script.
 """
+
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -16,6 +16,7 @@ def passthrough_task(*args, **kwargs):
     def decorator(func):
         func.original_func = func
         return func
+
     return decorator
 
 
@@ -44,6 +45,7 @@ class TestBackupTaskPaths:
         Path(__file__).parent.parent.parent / "app" / "tasks" / "backup_task.py"
         # parents[3] from backup_task.py should equal cniap-project root
         from app.tasks import backup_task
+
         module_file = Path(backup_task.__file__).resolve()
         assert module_file.parents[3] == _REPO_ROOT
 
@@ -117,7 +119,9 @@ class TestRunDailyBackupFailure:
         mock_script.__str__ = lambda self: "/fake/backup.sh"
         proc = AsyncMock()
         proc.returncode = 1
-        proc.communicate = AsyncMock(return_value=(b"", b"pg_dump: connection refused\n"))
+        proc.communicate = AsyncMock(
+            return_value=(b"", b"pg_dump: connection refused\n"),
+        )
         mock_exec.return_value = proc
 
         result = await run_daily_backup()

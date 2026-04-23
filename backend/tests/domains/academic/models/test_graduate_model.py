@@ -66,8 +66,12 @@ class TestGraduateRuleInstantiation:
         assert isinstance(rule.id, uuid.UUID)
 
     def test_uuid_unique_per_instance(self):
-        r1 = GraduateRule(name="R1", target_batch_year=2021, scheduled_date=datetime.now())
-        r2 = GraduateRule(name="R2", target_batch_year=2022, scheduled_date=datetime.now())
+        r1 = GraduateRule(
+            name="R1", target_batch_year=2021, scheduled_date=datetime.now(),
+        )
+        r2 = GraduateRule(
+            name="R2", target_batch_year=2022, scheduled_date=datetime.now(),
+        )
         assert r1.id != r2.id
 
     def test_all_fields(self):

@@ -13,7 +13,6 @@ GDPR Compliance:
 - Data anonymization
 """
 
-
 import hashlib
 import re
 from datetime import UTC, datetime, timedelta

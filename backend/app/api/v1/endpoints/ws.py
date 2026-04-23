@@ -12,7 +12,6 @@ WebSocket endpoints for real-time communication:
 @author CNIAP Team
 """
 
-
 import asyncio
 from typing import Any
 

@@ -11,6 +11,7 @@ class TaskDeadLetter(SQLModel, table=True):
 
     Stores tasks that have failed all retry attempts.
     """
+
     __tablename__ = "task_dead_letter"
 
     id: int | None = Field(default=None, primary_key=True)

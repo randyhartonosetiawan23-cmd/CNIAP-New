@@ -1,4 +1,3 @@
-
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any, Literal
 
@@ -608,6 +607,7 @@ class RadiusService:
 
             # Invalidate Cache
             from app.core.cache import cache
+
             await cache.delete(f"radius:user:{username}")
 
             logger.info(

@@ -56,7 +56,11 @@ try:
     import onnxruntime as ort
 
     _onnx_available = True
-    logger.info("ai.ml.onnx.available", ort_version=ort.__version__, onnx_version=onnx.__version__)
+    logger.info(
+        "ai.ml.onnx.available",
+        ort_version=ort.__version__,
+        onnx_version=onnx.__version__,
+    )
 except ImportError:
     logger.warning(
         "ai.ml.onnx.unavailable",
@@ -296,7 +300,8 @@ class TimeSeriesDataset:
             logger.warning(
                 "ai.ml.dataset.insufficient_data",
                 data_len=len(data),
-                required=sequence_length + (forecast_horizon if mode == "forecast" else 0),
+                required=sequence_length
+                + (forecast_horizon if mode == "forecast" else 0),
             )
             self.n_samples = 0
 
@@ -323,7 +328,9 @@ class TimeSeriesDataset:
             if self.mode == "forecast":
                 # Target: next `forecast_horizon` days of a specific feature (e.g., bytes_total)
                 start = idx + self.sequence_length
-                t = self.data[start : start + self.forecast_horizon, 0]  # Feature 0 = primary metric
+                t = self.data[
+                    start : start + self.forecast_horizon, 0,
+                ]  # Feature 0 = primary metric
                 targets.append(t)
             else:
                 # Autoencoder: target is the input itself

@@ -16,7 +16,6 @@ Performance targets:
 - Memory per cached result: < 1KB
 """
 
-
 import asyncio
 import time
 from collections import OrderedDict

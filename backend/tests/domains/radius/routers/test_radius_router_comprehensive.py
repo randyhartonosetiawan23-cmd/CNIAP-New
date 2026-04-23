@@ -41,13 +41,18 @@ async def test_check_all_nas_health(mock_session):
         mock_summary.model_dump.return_value = {"online": 1}
         mock_health.return_value = mock_summary
         result = await check_all_nas_health(session=mock_session)
-        assert result["status"] == "success"
+        # result is StandardJSONResponse
+        import json
+
+        data = json.loads(result.body)
+        assert data["status"] == "success"
 
 
 async def test_disconnect_session_success(mock_session):
     with (
         patch(
             "app.domains.radius.router.radius_coa_service.send_disconnect_request",
+            new_callable=AsyncMock,
             return_value=True,
         ),
         patch(
@@ -69,7 +74,10 @@ async def test_disconnect_session_success(mock_session):
             current_user=user,
             request_context=ctx,
         )
-        assert result["status"] == "success"
+        import json
+
+        data = json.loads(result.body)
+        assert data["status"] == "success"
 
 
 async def test_change_bandwidth_success(mock_session):
@@ -103,7 +111,10 @@ async def test_change_bandwidth_success(mock_session):
             current_user=user,
             request_context=ctx,
         )
-        assert result["status"] == "success"
+        import json
+
+        data = json.loads(result.body)
+        assert data["status"] == "success"
 
 
 async def test_get_user_distribution(mock_session):
@@ -113,8 +124,11 @@ async def test_get_user_distribution(mock_session):
     mock_session.execute.return_value = mock_result
 
     result = await get_user_distribution(session=mock_session)
-    assert len(result) == 1
-    assert result[0]["name"] == "staff"
+    import json
+
+    data = json.loads(result.body)
+    assert len(data["data"]) == 1
+    assert data["data"][0]["name"] == "staff"
 
 
 async def test_create_radius_user_success(mock_session):

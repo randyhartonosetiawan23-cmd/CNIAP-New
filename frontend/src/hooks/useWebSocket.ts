@@ -86,9 +86,24 @@ export function useWebSocket(options: UseWebSocketOptions = {}): UseWebSocketRet
     const getWsUrl = useCallback(() => {
         const token = getToken();
         const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
-        const host = process.env.NEXT_PUBLIC_API_URL
-            ? new URL(process.env.NEXT_PUBLIC_API_URL).host
-            : window.location.host;
+
+        // [FLEXIBILITY] Derive host:
+        // 1. If NEXT_PUBLIC_API_URL is set to a different domain, use that host.
+        // 2. Otherwise, use the current window host (supports single-domain Traefik routing).
+        let host = window.location.host;
+        const apiUrl = process.env.NEXT_PUBLIC_API_URL;
+        if (apiUrl) {
+            try {
+                const urlObj = new URL(apiUrl);
+                // Only use the API host if it's explicitly a different subdomain/domain
+                if (urlObj.host !== window.location.host && !apiUrl.startsWith("/")) {
+                    host = urlObj.host;
+                }
+            } catch {
+                // Ignore invalid URL, fallback to window.location.host
+            }
+        }
+
         const r = roomsRef.current;
         const roomsParam = r.length > 0 ? `&rooms=${encodeURIComponent(r.join(","))}` : "";
         return `${proto}//${host}/api/v1/ws?token=${token ?? ""}${roomsParam}`;
@@ -110,6 +125,9 @@ export function useWebSocket(options: UseWebSocketOptions = {}): UseWebSocketRet
         // Don't connect on server or if already connected
         if (typeof window === "undefined") return;
         if (wsRef.current !== null && wsRef.current.readyState === WebSocket.OPEN) return;
+
+        // [SECURITY] Only connect if token exists to avoid refused connections for guests
+        if (!getToken()) return;
 
         const url = getWsUrl();
         const ws = new WebSocket(url);

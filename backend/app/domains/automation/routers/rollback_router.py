@@ -1,5 +1,3 @@
-from uuid import UUID
-
 """
 Rollback API Router.
 
@@ -7,6 +5,7 @@ REST endpoints for configuration rollback and snapshots.
 """
 
 from typing import Annotated
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel

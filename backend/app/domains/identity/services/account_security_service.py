@@ -5,7 +5,6 @@ Account Security Service - Login Protection & Lockout.
 [SECURITY] Brute-force prevention with progressive delays.
 """
 
-
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any
 

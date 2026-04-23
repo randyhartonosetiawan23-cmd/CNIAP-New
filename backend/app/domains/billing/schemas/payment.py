@@ -31,6 +31,7 @@ class PaymentMethodBase(BaseModel):
 class PaymentMethodCreate(PaymentMethodBase):
     pass
 
+
 class PaymentMethodUpdate(BaseModel):
     """[SECURITY] Partial update with mass assignment protection."""
 

@@ -4,7 +4,6 @@ Standard: OWASP ASVS V2.2 (Authentication), V7 (Logging)
 Features: Rate limiting, brute force detection, audit logging, centralized login logic
 """
 
-
 import ipaddress
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any

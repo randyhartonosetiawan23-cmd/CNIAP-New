@@ -9,7 +9,7 @@ Standard: OWASP ASVS V2 (Authentication) + V4 (Access Control).
 
 import uuid
 from datetime import UTC, datetime, timedelta
-from typing import TYPE_CHECKING, Any, Optional
+from typing import TYPE_CHECKING, Any, List, Optional
 
 from sqlalchemy import (
     Column,
@@ -23,6 +23,7 @@ from sqlalchemy import (
     Enum as SaEnum,
 )
 from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.orm import Mapped
 from sqlmodel import Field, Relationship, SQLModel
 
 from app.utils.identifiers import uuid7
@@ -152,7 +153,9 @@ class AdminUser(SQLModel, table=True):
     admin_role: AdminRole = Field(
         default=AdminRole.VIEWER,
         sa_column=Column(
-            SaEnum(AdminRole, native_enum=False), nullable=False, index=True,
+            SaEnum(AdminRole, native_enum=False),
+            nullable=False,
+            index=True,
         ),
         description="High-level admin classification (legacy label).",
     )
@@ -164,15 +167,17 @@ class AdminUser(SQLModel, table=True):
         index=True,
         description="Relation to dynamic Role.",
     )
-    # String forward ref to Role
-    role_obj: Optional["Role"] = Relationship(
+    # String forward ref to Role (Mapped[...] required by SQLAlchemy 2.x)
+    # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
+    role_obj: Mapped[Optional["Role"]] = Relationship(
         back_populates="users",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
 
     # Session tracking (bi-directional relationship)
     # String forward ref to AdminSession
-    sessions: list["AdminSession"] = Relationship(
+    # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
+    sessions: Mapped[List["AdminSession"]] = Relationship(
         back_populates="user",
         sa_relationship_kwargs={"lazy": "selectin"},
     )

@@ -9,21 +9,14 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { MetricCard } from "@/components/ui/MetricCard";
 import { 
     Activity, 
-    ArrowDownUp, 
     Radio, 
     Wifi, 
-    Server, 
-    AlertTriangle, 
     RefreshCw, 
-    TrendingUp, 
-    TrendingDown, 
     Zap, 
     Network,
-    Monitor,
     Globe,
     Cpu,
     Database,
-    ShieldAlert,
     ArrowUpRight,
     ArrowDownRight
 } from "lucide-react";
@@ -39,7 +32,6 @@ export default function TrafficPage() {
     const [flowData, setFlowData] = useState<FlowData | null>(null);
     const [topTalkers, setTopTalkers] = useState<TopTalker[]>([]);
     const [isLoading, setIsLoading] = useState(true);
-    const [lastRefresh, setLastRefresh] = useState<Date>(new Date());
     const [period, setPeriod] = useState<'1h' | '6h' | '24h' | '7d'>('24h');
 
     // Load data
@@ -57,7 +49,6 @@ export default function TrafficPage() {
             setCacheStats(cache);
             setFlowData(flows);
             setTopTalkers(talkers || []);
-            setLastRefresh(new Date());
         } catch (err) {
             console.error("Failed to load traffic data:", err);
             showError("Network Error", "Failed to reach the Rust Stream Processor engine.");
@@ -67,9 +58,14 @@ export default function TrafficPage() {
     }, [period, showError]);
 
     useEffect(() => {
-        void loadData();
+        const timer = setTimeout(() => {
+            void loadData();
+        }, 0);
         const interval = setInterval(() => void loadData(), 30000);
-        return () => clearInterval(interval);
+        return () => {
+            clearTimeout(timer);
+            clearInterval(interval);
+        };
     }, [loadData]);
 
     const stats = useMemo(() => {

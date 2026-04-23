@@ -7,7 +7,6 @@ Centralized Scoring Service.
 - UX Score (Success Rate, Latency, Bandwidth)
 """
 
-
 from dataclasses import dataclass
 
 from structlog import get_logger

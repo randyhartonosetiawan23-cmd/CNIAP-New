@@ -1,4 +1,6 @@
+from datetime import UTC, datetime, timedelta
 from typing import Any
+from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel, Field
@@ -428,7 +430,6 @@ async def acknowledge_correlation(
 ) -> dict[str, Any]:
     """Acknowledge a correlated event group."""
 
-
     from app.domains.observability.services.correlation_service import (
         correlation_service,
     )
@@ -476,8 +477,6 @@ async def get_system_metrics(
     Note: Actual server CPU/RAM metrics sourced via Zabbix (see /zabbix/hosts).
     This endpoint provides NMS-level network metrics derived from RADIUS data.
     """
-    from datetime import UTC, datetime, timedelta
-
     from sqlalchemy import text
     from sqlalchemy.exc import SQLAlchemyError as SAError
 
@@ -549,6 +548,8 @@ async def get_active_problems(
             status_code=502,
             detail=f"Zabbix API error: {e.message}",
         ) from e
+
+
 @router.get(
     "/health/nas",
     summary="Check Real-Time NAS Health",

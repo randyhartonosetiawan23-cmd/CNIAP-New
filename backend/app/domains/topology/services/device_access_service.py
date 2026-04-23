@@ -5,7 +5,6 @@ Device Access Control Service - IP/MAC Blacklist Management.
 [AUDIT] All changes logged.
 """
 
-
 import ipaddress
 import re
 from datetime import UTC, datetime

@@ -6,10 +6,11 @@ sys.path.append("backend")
 from app.main import app
 
 
-def inspect_models():
+def inspect_models() -> None:
     # Trigger OpenAPI generation
     try:
         from fastapi.openapi.utils import get_openapi
+
         get_openapi(
             title=app.title,
             version=app.version,
@@ -18,7 +19,6 @@ def inspect_models():
             routes=app.routes,
         )
     except TypeError:
-
         # Now let's find WHICH route or model causes it
         for route in app.routes:
             try:
@@ -29,7 +29,8 @@ def inspect_models():
                     routes=[route],
                 )
             except TypeError:
-                if hasattr(route, 'endpoint'):
+                if hasattr(route, "endpoint"):
                     pass
+
 
 inspect_models()

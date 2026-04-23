@@ -30,8 +30,13 @@ class TestIdentityUserLifecycle:
             password="StrongPassword123!",
             full_name="New User",
         )
-        with patch("app.domains.identity.services.user_service.get_password_hash", return_value="hashed"):
-            user = await user_service.create(mock_session, obj_in=obj_in, created_by="admin")
+        with patch(
+            "app.domains.identity.services.user_service.get_password_hash",
+            return_value="hashed",
+        ):
+            user = await user_service.create(
+                mock_session, obj_in=obj_in, created_by="admin",
+            )
             assert user.username == "new.user"
             assert user.hashed_password == "hashed"
             mock_session.add.assert_called()
@@ -40,7 +45,9 @@ class TestIdentityUserLifecycle:
     async def test_update_user_profile(self, mock_session):
         user = AdminUser(username="test", full_name="Old")
         obj_update = UserUpdate(full_name="New Name")
-        updated = await user_service.update(mock_session, db_obj=user, obj_in=obj_update)
+        updated = await user_service.update(
+            mock_session, db_obj=user, obj_in=obj_update,
+        )
         assert updated.full_name == "New Name"
 
 
@@ -64,9 +71,14 @@ class TestIdentityImport:
     @pytest.mark.asyncio
     async def test_import_users_from_csv(self, mock_session):
         mock_file = MagicMock()
-        mock_file.read = AsyncMock(return_value=b"username,email,full_name\nuser1,user1@ex.com,User One")
+        mock_file.read = AsyncMock(
+            return_value=b"username,email,full_name\nuser1,user1@ex.com,User One",
+        )
 
-        with patch("app.domains.identity.services.import_service.get_password_hash", return_value="hashed"):
+        with patch(
+            "app.domains.identity.services.import_service.get_password_hash",
+            return_value="hashed",
+        ):
             res = await import_service.process_csv_import(mock_session, mock_file)
             assert res.total_rows == 1
             assert res.success_count == 1

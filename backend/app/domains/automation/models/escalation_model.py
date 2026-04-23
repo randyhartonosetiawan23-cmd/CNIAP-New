@@ -6,7 +6,6 @@ Defines escalation tiers for monitoring alerts.
 When alert remains unacknowledged, escalate to next tier.
 """
 
-
 from datetime import UTC, datetime
 from enum import StrEnum
 

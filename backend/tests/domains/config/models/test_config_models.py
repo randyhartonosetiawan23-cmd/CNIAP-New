@@ -112,13 +112,15 @@ class TestConfigSnapshotCRUD:
     @pytest.mark.asyncio
     async def test_query_by_device(self, db_session: AsyncSession):
         for i in range(3):
-            db_session.add(ConfigSnapshot(
-                device_id=42,
-                device_name="switch-42",
-                content=f"config v{i}",
-                hash=f"hash-{i}",
-                version=i + 1,
-            ))
+            db_session.add(
+                ConfigSnapshot(
+                    device_id=42,
+                    device_name="switch-42",
+                    content=f"config v{i}",
+                    hash=f"hash-{i}",
+                    version=i + 1,
+                ),
+            )
         await db_session.commit()
 
         stmt = select(ConfigSnapshot).where(ConfigSnapshot.device_id == 42)
@@ -128,19 +130,29 @@ class TestConfigSnapshotCRUD:
 
     @pytest.mark.asyncio
     async def test_query_by_config_type(self, db_session: AsyncSession):
-        db_session.add(ConfigSnapshot(
-            device_id=1, device_name="d1",
-            content="running", hash="h1",
-            config_type=ConfigType.RUNNING,
-        ))
-        db_session.add(ConfigSnapshot(
-            device_id=1, device_name="d1",
-            content="startup", hash="h2",
-            config_type=ConfigType.STARTUP,
-        ))
+        db_session.add(
+            ConfigSnapshot(
+                device_id=1,
+                device_name="d1",
+                content="running",
+                hash="h1",
+                config_type=ConfigType.RUNNING,
+            ),
+        )
+        db_session.add(
+            ConfigSnapshot(
+                device_id=1,
+                device_name="d1",
+                content="startup",
+                hash="h2",
+                config_type=ConfigType.STARTUP,
+            ),
+        )
         await db_session.commit()
 
-        stmt = select(ConfigSnapshot).where(ConfigSnapshot.config_type == ConfigType.STARTUP)
+        stmt = select(ConfigSnapshot).where(
+            ConfigSnapshot.config_type == ConfigType.STARTUP,
+        )
         result = await db_session.execute(stmt)
         found = result.scalars().all()
         assert all(s.config_type == ConfigType.STARTUP for s in found)

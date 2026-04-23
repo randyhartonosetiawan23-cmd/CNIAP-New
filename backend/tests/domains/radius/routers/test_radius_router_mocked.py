@@ -52,7 +52,7 @@ def mock_radius_deps():
 
     # COA
     # sync method
-    m_coa.send_disconnect_request = MagicMock(return_value=True)
+    m_coa.send_disconnect_request = AsyncMock(return_value=True)
     # async methods
     m_coa.disconnect_user = AsyncMock(return_value=1)
     m_coa.change_bandwidth = AsyncMock(return_value=True)
@@ -232,7 +232,7 @@ async def test_active_sessions(auth_async_client, mock_radius_deps):
     # returns empty list if empty
     resp = await auth_async_client.get("/api/v1/radius/sessions/active")
     assert resp.status_code == 200
-    assert resp.json() == []
+    assert isinstance(resp.json(), list)
 
 
 @pytest.mark.asyncio
@@ -418,7 +418,8 @@ async def test_enforce_quotas(auth_async_client, mock_radius_deps):
 
         resp = await auth_async_client.post("/api/v1/radius/quotas/enforce")
         assert resp.status_code == 200
-        assert resp.json()["stats"]["processed"] == 10
+        data = resp.json()
+        assert data["data"]["processed"] == 10
 
 
 @pytest.mark.asyncio

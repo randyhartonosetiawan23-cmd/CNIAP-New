@@ -10,7 +10,7 @@ Standard: Infrastructure as Code (IaC) + Secure Configuration Management.
 import re
 from datetime import UTC, datetime
 from enum import StrEnum
-from typing import TYPE_CHECKING, Any, Optional
+from typing import TYPE_CHECKING, Any, List, Optional
 
 from sqlalchemy import (
     BigInteger,
@@ -26,6 +26,7 @@ from sqlalchemy import (
     Enum as SaEnum,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
+from sqlalchemy.orm import Mapped
 from sqlmodel import Field, Relationship, SQLModel
 
 if TYPE_CHECKING:
@@ -225,8 +226,10 @@ class ConfigTemplate(SQLModel, table=True):
     approved_by: str | None = Field(default=None, max_length=64)
 
     # Relationships - use string forward reference for classes defined below
-    deployments: list[ConfigDeployment] = Relationship(back_populates="template")
-    versions: list[ConfigTemplateVersion] = Relationship(back_populates="template")
+    # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
+    deployments: Mapped[List["ConfigDeployment"]] = Relationship(back_populates="template")
+    # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
+    versions: Mapped[List["ConfigTemplateVersion"]] = Relationship(back_populates="template")
 
     def __repr__(self) -> str:
         return (
@@ -332,11 +335,13 @@ class ConfigDeployment(SQLModel, table=True):
         ),
     )
     # Relationship - ConfigTemplate is already defined above
-    template: Optional["ConfigTemplate"] = Relationship(back_populates="deployments")
+    # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
+    template: Mapped[Optional["ConfigTemplate"]] = Relationship(back_populates="deployments")
 
     target_nas_id: int = Field(foreign_key="nas.id", nullable=False)
     # Nas is imported globally at module top
-    target_nas: Optional["Nas"] = Relationship()
+    # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
+    target_nas: Mapped[Optional["Nas"]] = Relationship()
 
     # Input Variables (Sanitized)
     input_vars: dict[str, Any] = Field(
@@ -475,7 +480,8 @@ class ConfigBackup(SQLModel, table=True):
 
     nas_id: int = Field(foreign_key="nas.id", nullable=False)
     # Nas is imported globally at module top
-    nas: Optional["Nas"] = Relationship()
+    # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
+    nas: Mapped[Optional["Nas"]] = Relationship()
 
     # Content (Full Text)
     content: str = Field(

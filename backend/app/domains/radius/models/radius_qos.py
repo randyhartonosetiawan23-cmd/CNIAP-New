@@ -1,7 +1,8 @@
 from datetime import datetime
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, List, Optional
 
 from sqlalchemy import Column, DateTime, text
+from sqlalchemy.orm import Mapped
 from sqlmodel import Field, Relationship, SQLModel
 
 from app.domains.radius.models.radius_utils import utcnow
@@ -129,7 +130,8 @@ class RadiusBandwidthProfile(RadiusBandwidthProfileBase, table=True):
     created_by: str | None = Field(default=None, max_length=64)
 
     # Relations
-    radius_profiles: list["RadiusProfile"] = Relationship(
+    # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
+    radius_profiles: Mapped[List["RadiusProfile"]] = Relationship(
         back_populates="bandwidth_profile",
     )
 

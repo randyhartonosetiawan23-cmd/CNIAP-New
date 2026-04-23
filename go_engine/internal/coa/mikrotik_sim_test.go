@@ -33,7 +33,7 @@ func NewMikroTikSimulator(secret string) (*MikroTikSimulator, error) {
 }
 
 func (m *MikroTikSimulator) Serve(ctx context.Context) {
-	defer m.conn.Close()
+	defer func() { _ = m.conn.Close() }()
 	buf := make([]byte, 1024)
 	for {
 		select {

@@ -11,7 +11,7 @@ import {
     Shield,
     XCircle
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 interface ZabbixDashboardData {
     hosts: {
@@ -72,7 +72,7 @@ export function ZabbixDashboard() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
 
-    const fetchData = async () => {
+    const fetchData = useCallback(async () => {
         setLoading(true);
         try {
             const [dashboardRes, problemsRes] = await Promise.all([
@@ -90,7 +90,7 @@ export function ZabbixDashboard() {
         } finally {
             setLoading(false);
         }
-    };
+    }, []);
 
     useEffect(() => {
         const initialTimer = setTimeout(() => {
@@ -103,7 +103,7 @@ export function ZabbixDashboard() {
             clearTimeout(initialTimer);
             clearInterval(interval);
         };
-    }, []);
+    }, [fetchData]);
 
     if (loading && !data) {
         return (

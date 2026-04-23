@@ -10,7 +10,6 @@ Standards:
 - OWASP ASVS V4.1 (Access Control)
 """
 
-
 from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Any

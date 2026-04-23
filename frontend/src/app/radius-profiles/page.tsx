@@ -93,7 +93,10 @@ export default function RadiusProfilesPage() {
     }, [showError]);
 
     useEffect(() => {
-        void fetchData();
+        const timer = setTimeout(() => {
+            void fetchData();
+        }, 0);
+        return () => clearTimeout(timer);
     }, [fetchData]);
 
     const handleSubmit = async (e: React.FormEvent) => {

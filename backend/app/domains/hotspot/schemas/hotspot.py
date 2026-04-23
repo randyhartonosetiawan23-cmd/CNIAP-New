@@ -1,12 +1,10 @@
-from datetime import datetime
-
 """
 Hotspot Platform Schemas - CNIAP Enterprise v0.9
 Standard: OWASP ASVS + GDPR Compliance + Zero Trust
 Matches: models/hotspot.py
 """
 
-
+from datetime import datetime
 from enum import StrEnum
 from typing import Any
 
@@ -227,11 +225,14 @@ class VoucherTemplateBase(BaseModel):
     max_up_kbps: int = Field(default=1024, ge=0)
     max_data_mb: int = Field(default=0, ge=0)
     price: float = Field(default=0.0, ge=0)
-    radius_profile_id: int | None = Field(default=None, description="Linked technical profile")
+    radius_profile_id: int | None = Field(
+        default=None, description="Linked technical profile",
+    )
 
 
 class VoucherTemplateCreate(VoucherTemplateBase):
     pass
+
 
 class VoucherTemplateRead(VoucherTemplateBase):
     model_config = ConfigDict(from_attributes=True)
@@ -280,6 +281,7 @@ class WifiEventBase(BaseModel):
 
 class WifiEventCreate(WifiEventBase):
     pass
+
 
 class WifiEventRead(WifiEventBase):
     model_config = ConfigDict(from_attributes=True)

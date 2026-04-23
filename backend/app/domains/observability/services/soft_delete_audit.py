@@ -5,7 +5,6 @@ Soft Delete Audit Service - Enterprise-grade deletion tracking.
 [GDPR] Data deletion audit trail for compliance.
 """
 
-
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 

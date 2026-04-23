@@ -7,7 +7,6 @@ Responsibilities:
 - Cache results to minimize DNS latency
 """
 
-
 import asyncio
 
 import dns.asyncresolver
@@ -66,7 +65,7 @@ class EnrichmentService:
                 await cache.set(cache_key, hostname, ttl=DNS_CACHE_TTL)
                 return hostname
 
-        except (dns.resolver.NXDOMAIN, dns.resolver.NoAnswer):
+        except dns.resolver.NXDOMAIN, dns.resolver.NoAnswer:
             # Cache negative result to avoid retry storm
             await cache.set(cache_key, "__NX__", ttl=600)  # 10 min negative cache
         except Exception as e:

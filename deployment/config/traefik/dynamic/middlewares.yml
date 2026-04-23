@@ -36,7 +36,7 @@ http:
           style-src 'self' 'unsafe-inline';
           img-src 'self' data: blob: https:;
           font-src 'self' data:;
-          connect-src 'self' https://api.campus-nms.politala.ac.id wss://api.campus-nms.politala.ac.id;
+          connect-src 'self' https://campus-nms.politala.ac.id https://api.campus-nms.politala.ac.id https://acc.politala.ac.id wss://api.campus-nms.politala.ac.id wss://acc.politala.ac.id;
           frame-ancestors 'none';
         # Remove server fingerprinting
         customResponseHeaders:

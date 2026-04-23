@@ -84,7 +84,8 @@ class CircuitBreaker:
         name: str,
         failure_threshold: int = 5,
         reset_timeout: float = 30.0,
-        expected_exception: type[BaseException] | tuple[type[BaseException], ...] = Exception,
+        expected_exception: type[BaseException]
+        | tuple[type[BaseException], ...] = Exception,
         success_threshold: int = 1,
     ) -> None:
         self.name = name

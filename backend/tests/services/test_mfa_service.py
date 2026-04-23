@@ -39,6 +39,7 @@ class TestMfaServiceBasic:
         assert len(secret) >= 16  # Base32 encoded, ≥16 chars
         # Must be valid Base32
         import base64
+
         base64.b32decode(secret)  # Should not raise
 
     def test_get_provisioning_uri(self):
@@ -62,6 +63,7 @@ class TestMfaServiceBasic:
 
     def test_verify_recovery_code_found(self):
         from app.security.manager import get_password_hash
+
         plain_code = "abcd-1234"
         hashed_code = get_password_hash(plain_code)
         codes = [hashed_code]
@@ -71,6 +73,7 @@ class TestMfaServiceBasic:
 
     def test_verify_recovery_code_not_found(self):
         from app.security.manager import get_password_hash
+
         hashed_code = get_password_hash("abcd-1234")
         valid, idx = mfa_service.verify_recovery_code([hashed_code], "wrong-code")
         assert valid is False

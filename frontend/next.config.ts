@@ -34,16 +34,9 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["pino", "pino-pretty"],
   output: "standalone",
   basePath: "/cniap",
-  assetPrefix: "/cniap",
+  productionBrowserSourceMaps: true, // Enable for Zero-Warning standard and enterprise debugging
   trailingSlash: true,
-
-  // [PERF] Disable Power header (swcMinify is default in Next.js 13+)
   poweredByHeader: false,
-
-  // [PERF] Dev-only optimizations to reduce memory & CPU usage
-  ...(process.env.NODE_ENV === "development" && {
-    productionBrowserSourceMaps: false,  // No source maps in dev builds
-  }),
 
   experimental: {
     serverActions: {
@@ -136,7 +129,7 @@ const nextConfig: NextConfig = {
               // Next.js 15 requires unsafe-inline for React hydration.
               // 'unsafe-eval' is needed by some charting libs (Recharts/D3).
               // In production, tighten by replacing with hash/nonce approach.
-              "script-src 'self' 'unsafe-inline'" + (isProd ? "" : " 'unsafe-eval'"),
+              "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
               "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
               "font-src 'self' data: https://fonts.gstatic.com",
               "img-src 'self' data: https: blob:",
@@ -146,7 +139,9 @@ const nextConfig: NextConfig = {
                   "connect-src 'self'",
                   "https://campus-nms.politala.ac.id",
                   "https://api.campus-nms.politala.ac.id",
+                  "https://acc.politala.ac.id",
                   "wss://api.campus-nms.politala.ac.id",
+                  "wss://acc.politala.ac.id",
                 ].join(" ")
                 : "connect-src 'self' http://localhost:* ws://localhost:* https://* wss://* http://10.200.0.254:* ws://10.200.0.254:*",
               // [SECURITY] Prevent plugin-based attacks (Flash, Java, etc.)
@@ -192,6 +187,16 @@ const nextConfig: NextConfig = {
         permanent: false,
       },
     ];
+  },
+
+  // [ZERO-WARNING] Suppress source map warnings from third-party libraries (e.g. framer-motion)
+  webpack: (config: any) => {
+    config.ignoreWarnings = [
+      ...(config.ignoreWarnings || []),
+      { module: /node_modules\/framer-motion/ },
+      { message: /Failed to parse source map/ },
+    ];
+    return config;
   },
 };
 

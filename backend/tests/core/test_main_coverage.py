@@ -45,17 +45,21 @@ async def test_engine_health_check_success(mock_verify):
         base_url="http://localhost",
     ) as ac:
         original_get = httpx.AsyncClient.get
+
         async def mock_get_fn(self, url, *args, **kwargs):
             if "/health/engines" in str(url):
                 return await original_get(self, url, *args, **kwargs)
             mock_resp = MagicMock()
             mock_resp.status_code = 200
-            mock_resp.json.return_value = {"status": "success", "data": {"overall": "healthy", "components": {}}}
+            mock_resp.json.return_value = {
+                "status": "success",
+                "data": {"overall": "healthy", "components": {}},
+            }
             return mock_resp
 
         with patch("httpx.AsyncClient.get", new=mock_get_fn):
-
             from app.core.config import settings
+
             response = await ac.get(
                 "/health/engines",
                 headers={"X-API-Key": settings.INTERNAL_API_KEY.get_secret_value()},
@@ -76,23 +80,28 @@ async def test_engine_health_check_degraded(mock_verify):
         base_url="http://localhost",
     ) as ac:
         original_get = httpx.AsyncClient.get
+
         async def mock_get_fn(self, url, *args, **kwargs):
             if "/health/engines" in str(url):
                 return await original_get(self, url, *args, **kwargs)
 
             mock_resp = MagicMock()
             from app.core.config import settings
-            if str(settings.RUST_ENGINE_URL).strip('/') in str(url):
+
+            if str(settings.RUST_ENGINE_URL).strip("/") in str(url):
                 mock_resp.status_code = 500
                 mock_resp.json.return_value = {"error": "internal error"}
             else:
                 mock_resp.status_code = 200
-                mock_resp.json.return_value = {"status": "success", "data": {"overall": "healthy", "components": {}}}
+                mock_resp.json.return_value = {
+                    "status": "success",
+                    "data": {"overall": "healthy", "components": {}},
+                }
             return mock_resp
 
         with patch("httpx.AsyncClient.get", new=mock_get_fn):
-
             from app.core.config import settings
+
             response = await ac.get(
                 "/health/engines",
                 headers={"X-API-Key": settings.INTERNAL_API_KEY.get_secret_value()},

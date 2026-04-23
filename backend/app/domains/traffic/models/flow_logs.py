@@ -2,7 +2,6 @@
 NetFlow/IPFIX Logging Models.
 """
 
-
 from datetime import datetime
 
 from sqlalchemy import (

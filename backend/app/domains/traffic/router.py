@@ -169,7 +169,8 @@ async def get_traffic_anomalies(
     session: Annotated[AsyncSession, Depends(get_session)],
     severity: Annotated[str | None, Query(description="Filter by severity")] = None,
     resolved: Annotated[
-        bool | None, Query(description="Filter resolved status"),
+        bool | None,
+        Query(description="Filter resolved status"),
     ] = None,
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
 ) -> list[dict]:

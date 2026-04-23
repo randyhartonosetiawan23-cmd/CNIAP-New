@@ -7,23 +7,27 @@ import { apiFetch } from '@/lib/api-client';
 import { AIInsightsPanel } from './AIInsightsPanel';
 import { ExternalSystemsStatus } from './ExternalSystemsStatus';
 import { QuickActionsPanel } from './QuickActionsPanel';
-import { BaseWidgetProps } from '@/types/widget-base';
+import type { BaseWidgetProps } from '@/types/widget-base';
 
 /**
  * Adapter for SLAWidget to be used in WidgetRegistry
  */
 export function SLARegistryWidget({ config, ...props }: BaseWidgetProps) {
     const title = config?.title || props.title || "Network Availability";
-    const target = (config as any)?.target || 99.9;
+    const target = (config as Record<string, unknown>)?.target as number || 99.9;
     
     // Destructure title to avoid passing it twice
     const { title: _ignored, ...otherProps } = props;
 
-    const { data, state } = useWidgetData<any>({
+    const { data, state } = useWidgetData<{ current: number; history: number[]; trend: number }>({
         queryKey: ['sla-data', title],
         refreshInterval: config?.refreshInterval || 60,
         fetchFn: async () => {
-            const summary = await apiFetch<any>('/analytics/executive-summary');
+            interface SummaryData {
+                health_score?: number;
+                [key: string]: unknown;
+            }
+            const summary = await apiFetch<SummaryData>('/analytics/executive-summary');
             return {
                 current: summary?.health_score || 99.9,
                 history: [99.8, 99.85, 99.9, 99.88, 99.92, summary?.health_score || 99.9],
@@ -51,7 +55,7 @@ export function SLARegistryWidget({ config, ...props }: BaseWidgetProps) {
 export function AIInsightsRegistryWidget({ config, ...props }: BaseWidgetProps) {
     return (
         <AIInsightsPanel 
-            maxInsights={(config as any)?.limit || 5} 
+            maxInsights={(config as Record<string, unknown>)?.limit as number || 5} 
             {...props} 
         />
     );
@@ -60,13 +64,13 @@ export function AIInsightsRegistryWidget({ config, ...props }: BaseWidgetProps) 
 /**
  * Adapter for ExternalSystemsStatus
  */
-export function ExternalSystemsRegistryWidget({ config, ...props }: BaseWidgetProps) {
+export function ExternalSystemsRegistryWidget({ config: _config, ..._props }: BaseWidgetProps) {
     return <ExternalSystemsStatus />;
 }
 
 /**
  * Adapter for QuickActionsPanel
  */
-export function QuickActionsRegistryWidget({ config, ...props }: BaseWidgetProps) {
+export function QuickActionsRegistryWidget({ config: _config, ..._props }: BaseWidgetProps) {
     return <QuickActionsPanel />;
 }

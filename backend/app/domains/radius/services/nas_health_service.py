@@ -5,7 +5,6 @@ NAS Health Check Service - Network Device Status Monitoring.
 [AUDIT] Status changes logged.
 """
 
-
 import asyncio
 import subprocess  # nosec B404
 from datetime import UTC, datetime

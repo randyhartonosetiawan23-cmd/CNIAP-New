@@ -64,7 +64,10 @@ export default function PlansPage() {
     }, [showError]);
 
     useEffect(() => {
-        void fetchData();
+        const timer = setTimeout(() => {
+            void fetchData();
+        }, 0);
+        return () => clearTimeout(timer);
     }, [fetchData]);
 
     const handleCreatePlan = async (e: React.FormEvent) => {

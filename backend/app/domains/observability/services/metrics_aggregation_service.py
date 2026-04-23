@@ -5,7 +5,6 @@ Aggregates device metrics for hour/day/week/month/year periods.
 Calculates min/max/avg statistics and peak times.
 """
 
-
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any, ClassVar
 

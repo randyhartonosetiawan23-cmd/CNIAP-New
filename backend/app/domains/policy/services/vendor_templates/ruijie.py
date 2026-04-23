@@ -8,7 +8,6 @@ Generates Extended ACL commands compatible with:
 Syntax is largely compatible with Cisco IOS.
 """
 
-
 from typing import TYPE_CHECKING
 
 from app.domains.policy.services.vendor_templates.cisco_ios import CiscoIOSTemplate

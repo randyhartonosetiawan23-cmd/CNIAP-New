@@ -14,35 +14,13 @@ DATA FLOW:
 4. ACT: Triggers automation or alerts via `ForensicIntelligenceEngine`.
 """
 
+import logging as _logging
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 import structlog
-
-# [PATCH] Python 3.14 / FastAPI Compatibility Fix
-try:
-    import annotationlib
-    # Make ForwardRef hashable by using its forward argument.
-    # Python 3.14 ForwardRefs can capture closures (cells) which are unhashable,
-    # breaking FastAPI's internal type caching during OpenAPI generation.
-    def _safe_fr_hash(self: Any) -> int:
-        return hash((getattr(self, "__forward_arg__", str(self)), getattr(self, "__forward_module__", None)))
-
-    annotationlib.ForwardRef.__hash__ = _safe_fr_hash
-except (ImportError, AttributeError):
-    pass
-
-try:
-    # For Python 3.12+, use new_event_loop_policy() instead of install()
-    import asyncio
-
-    import uvloop
-
-    asyncio.set_event_loop_policy(uvloop.EventLoopPolicy())
-except ImportError:
-    pass  # Fallback to standard asyncio loop (should not happen in prod)
-
 from fastapi import Depends, FastAPI, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -64,24 +42,43 @@ from app.core.exceptions import (
 )
 from app.core.logging_utils import setup_logging
 from app.core.middleware import SecurityHeadersMiddleware
+from app.core.responses import StandardJSONResponse
 from app.core.security_internal import verify_internal_api_key
 from app.core.security_middleware import RequestIDMiddleware
 from app.core.taskiq_broker import broker
-
-# [SQLAlchemy] Enforce model registration EARLY (before domain routers)
 from app.db import base  # noqa: F401
+
+# [PATCH] Python 3.14 / FastAPI Compatibility Fix
+try:
+    import annotationlib
+
+    # Make ForwardRef hashable by using its forward argument.
+    # Python 3.14 ForwardRefs can capture closures (cells) which are unhashable,
+    # breaking FastAPI's internal type caching during OpenAPI generation.
+    def _safe_fr_hash(self: Any) -> int:
+        return hash(
+            (
+                getattr(self, "__forward_arg__", str(self)),
+                getattr(self, "__forward_module__", None),
+            ),
+        )
+
+    annotationlib.ForwardRef.__hash__ = _safe_fr_hash
+except (ImportError, AttributeError):
+    pass
+
+try:
+    # For Python 3.12+, use new_event_loop_policy() instead of install()
+    import asyncio
+
+    import uvloop
+
+    asyncio.set_event_loop_policy(uvloop.EventLoopPolicy())
+except ImportError:
+    pass  # Fallback to standard asyncio loop (should not happen in prod)
 
 # [PRIVACY] Initialize Logging - IPs visible, cleanup via scheduled task
 setup_logging()
-
-# [PERF] Suppress high-frequency healthcheck & metrics access log spam from
-# Traefik/orchestrator probes. Uvicorn.access args tuple: (addr, method, path, ver, status).
-import logging as _logging
-
-from app.core.responses import StandardJSONResponse
-
-if TYPE_CHECKING:
-    from collections.abc import AsyncGenerator
 
 
 class _HealthCheckFilter(_logging.Filter):

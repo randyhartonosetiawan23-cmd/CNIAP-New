@@ -21,6 +21,7 @@ from fastapi import Request
 # IP EXTRACTION
 # ==============================================================================
 
+
 class TestIpExtraction:
     def test_get_client_ip_x_forwarded_for(self):
         # 1. First IP in list
@@ -59,6 +60,7 @@ class TestIpExtraction:
 # PRIVATE IP DETECTION
 # ==============================================================================
 
+
 class TestPrivateIpDetection:
     def test_is_private_ip_rfc1918(self):
         assert is_private_ip("10.0.0.1") is True
@@ -81,6 +83,7 @@ class TestPrivateIpDetection:
 # ==============================================================================
 # GEOIP PROVIDER FACTORY
 # ==============================================================================
+
 
 class TestGeoIpFactory:
     @patch("app.core.config.settings.GEOIP_PROVIDER", "stub")
@@ -111,14 +114,18 @@ class TestGeoIpFactory:
 # GEOIP LOOKUP
 # ==============================================================================
 
+
 @pytest.mark.asyncio
 async def test_get_geo_data_for_ip_stub():
     _GeoIPProviderHolder.reset()
-    with patch("app.core.config.settings.GEOIP_PROVIDER", "stub"), \
-         patch("app.core.config.settings.ENVIRONMENT", "development"):
+    with (
+        patch("app.core.config.settings.GEOIP_PROVIDER", "stub"),
+        patch("app.core.config.settings.ENVIRONMENT", "development"),
+    ):
         data = await get_geo_data_for_ip("8.8.8.8")
         assert data.country_code == "ID"
         assert "Indonesia" in data.country_name
+
 
 @pytest.mark.asyncio
 async def test_maxmind_provider_delegation():
@@ -139,7 +146,9 @@ async def test_maxmind_provider_delegation():
 
     mock_geoip_svc.lookup.return_value = mock_result
 
-    with patch("app.domains.policy.services.geoip_service.geoip_service", mock_geoip_svc):
+    with patch(
+        "app.domains.policy.services.geoip_service.geoip_service", mock_geoip_svc,
+    ):
         data = await provider.lookup("8.8.8.8")
         assert data.country_code == "US"
         assert data.city_name == "Mountain View"

@@ -79,7 +79,6 @@ class _MacVendorLookup:
             return ("Unknown", 0.0)
 
 
-
 # Singleton instance
 _lookup = _MacVendorLookup()
 

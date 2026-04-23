@@ -1,6 +1,5 @@
 """Network Discovery Schemas."""
 
-
 from pydantic import BaseModel, Field
 
 

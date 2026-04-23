@@ -66,8 +66,9 @@ async def start_collectors(
     except Exception:
         logger.exception("flow.control.start.error", collector=collector)
         raise HTTPException(
-            status_code=503, detail="Flow collector service unavailable",
-        )
+            status_code=503,
+            detail="Flow collector service unavailable",
+        ) from None
 
 
 @router.post(
@@ -88,5 +89,6 @@ async def stop_collectors(
     except Exception:
         logger.exception("flow.control.stop.error", collector=collector)
         raise HTTPException(
-            status_code=503, detail="Flow collector service unavailable",
-        )
+            status_code=503,
+            detail="Flow collector service unavailable",
+        ) from None

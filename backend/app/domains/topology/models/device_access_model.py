@@ -4,7 +4,6 @@ Device Access Control Models - MAC Address Blacklist.
 [SECURITY] OWASP ASVS V2.8 - Zero Trust Device Control
 """
 
-
 from datetime import UTC, datetime
 
 from sqlalchemy import Column, DateTime, Index, text

@@ -21,7 +21,9 @@ from app.core.taskiq_broker import broker
 logger = get_logger("task.backup")
 
 # Absolute path to the backup script (relative to project root, resolved at import time)
-_REPO_ROOT = Path(__file__).resolve().parents[3]  # backup_task.py → tasks → app → backend → cniap-project
+_REPO_ROOT = (
+    Path(__file__).resolve().parents[3]
+)  # backup_task.py → tasks → app → backend → cniap-project
 _BACKUP_SCRIPT = _REPO_ROOT / "deployment" / "scripts" / "backup.sh"
 
 
@@ -40,7 +42,11 @@ async def run_daily_backup() -> dict:
 
     if not _BACKUP_SCRIPT.exists():
         logger.error("backup.script_not_found", path=script)
-        return {"success": False, "exit_code": -1, "error": f"Script not found: {script}"}
+        return {
+            "success": False,
+            "exit_code": -1,
+            "error": f"Script not found: {script}",
+        }
 
     # Build environment for subprocess  - pass current env + ENVIRONMENT override
     proc_env = {**os.environ, "ENVIRONMENT": env}
@@ -92,8 +98,16 @@ async def run_daily_backup() -> dict:
         logger.exception("backup.timeout", env=env, timeout_seconds=1800)
         if proc.returncode is None:
             proc.kill()
-        return {"success": False, "exit_code": -1, "error": "Backup timed out after 30 minutes"}
+        return {
+            "success": False,
+            "exit_code": -1,
+            "error": "Backup timed out after 30 minutes",
+        }
 
     except Exception:
         logger.exception("backup.error", env=env)
-        return {"success": False, "exit_code": -1, "error": "Unexpected error running backup"}
+        return {
+            "success": False,
+            "exit_code": -1,
+            "error": "Unexpected error running backup",
+        }

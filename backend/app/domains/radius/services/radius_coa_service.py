@@ -2,8 +2,8 @@ import uuid
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import select
 from pydantic import SecretStr
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from structlog import get_logger
 
@@ -61,7 +61,9 @@ class RadiusCoAService:
                 username=username,
                 nas_ip=nas_ip,
                 request_type=request_type,
-                attributes=attributes if isinstance(attributes, dict) else {"list": attributes},
+                attributes=attributes
+                if isinstance(attributes, dict)
+                else {"list": attributes},
                 status=CoAStatus.SENT,
                 request_id=task_id,
             )
@@ -120,7 +122,9 @@ class RadiusCoAService:
         stmt = select(CoAAudit).where(CoAAudit.request_id == request_id)
         audit = (await session.execute(stmt)).scalars().first()
         if audit is None:
-            logger.warning("radius.coa.audit_not_found", request_id=request_id, outcome=outcome)
+            logger.warning(
+                "radius.coa.audit_not_found", request_id=request_id, outcome=outcome,
+            )
             return False
 
         audit.status = status
@@ -215,7 +219,7 @@ class RadiusCoAService:
         if session_id:
             raw_attrs.append({"id": 44, "value": session_id, "data_type": "string"})
 
-        payload = {
+        {
             "task_id": task_id,
             "nas_ip": nas_ip,
             "secret": secret.get_secret_value(),

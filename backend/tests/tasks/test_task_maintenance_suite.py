@@ -8,7 +8,9 @@ def passthrough_task(*args, **kwargs):
     def decorator(func):
         func.original_func = func
         return func
+
     return decorator
+
 
 # Patch the broker task decorator BEFORE importing the tasks
 with patch("app.core.taskiq_broker.broker.task", side_effect=passthrough_task):
@@ -18,11 +20,17 @@ with patch("app.core.taskiq_broker.broker.task", side_effect=passthrough_task):
     )
     from app.tasks.zabbix_sync import sync_zabbix_status_task
 
+
 class AsyncContextManagerMock:
     def __init__(self, value):
         self.value = value
-    async def __aenter__(self): return self.value
-    async def __aexit__(self, *args): pass
+
+    async def __aenter__(self):
+        return self.value
+
+    async def __aexit__(self, *args):
+        pass
+
 
 # =============================================================================
 # SYSTEM MAINTENANCE (TOKENS & LOGS)
@@ -71,7 +79,9 @@ class TestTaskDomainSync:
     @patch("app.tasks.maintenance_tasks.get_async_session")
     async def test_enforce_quotas_success(self, mock_get_session, mock_cache):
         mock_cache.distributed_lock.return_value = AsyncContextManagerMock(True)
-        with patch("app.domains.radius.services.quota_service.quota_service") as mock_quota:
+        with patch(
+            "app.domains.radius.services.quota_service.quota_service",
+        ) as mock_quota:
             mock_quota.enforce_quotas = AsyncMock(return_value={"disconnected": 2})
             result = await enforce_quotas_task()
             assert result["status"] == "success"

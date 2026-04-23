@@ -73,11 +73,11 @@ class TestRadiusBandwidthProfileAdvanced:
         # Should be space-separated format
         parts = result.split(" ")
         assert len(parts) == 6
-        assert parts[0] == "2M/10M"   # base
-        assert parts[1] == "4M/20M"   # burst
-        assert parts[2] == "1M/5M"    # threshold
-        assert parts[3] == "10/10"    # time
-        assert parts[4] == "4"        # priority
+        assert parts[0] == "2M/10M"  # base
+        assert parts[1] == "4M/20M"  # burst
+        assert parts[2] == "1M/5M"  # threshold
+        assert parts[3] == "10/10"  # time
+        assert parts[4] == "4"  # priority
         assert parts[5] == "500k/2M"  # min limit
 
     def test_priority_triggers_advanced_mode(self):

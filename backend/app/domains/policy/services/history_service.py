@@ -11,7 +11,6 @@ Standards:
 - Change management best practices
 """
 
-
 import json
 from datetime import UTC, datetime
 from enum import StrEnum

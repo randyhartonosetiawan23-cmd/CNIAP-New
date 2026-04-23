@@ -1,11 +1,9 @@
-from datetime import datetime
-
 """
 [SECURITY] User Location Schemas
 [PII] Contains sensitive location data - handle with care per GDPR/CCPA.
 """
 
-
+from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field
 

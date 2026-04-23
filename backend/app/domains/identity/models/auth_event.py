@@ -105,7 +105,9 @@ class AuthEvent(SQLModel, table=True):
     created_at: datetime = Field(
         default_factory=utcnow,
         sa_column=Column(
-            DateTime(timezone=True), server_default=text("now()"), nullable=False,
+            DateTime(timezone=True),
+            server_default=text("now()"),
+            nullable=False,
         ),
     )
 

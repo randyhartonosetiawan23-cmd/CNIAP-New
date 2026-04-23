@@ -376,14 +376,20 @@ api_router.include_router(traffic_router.router, dependencies=_scope_guard)
 api_router.include_router(ai_router.router, dependencies=_scope_guard)
 
 # --- Settings & Security ---
-api_router.include_router(settings_privacy.router, dependencies=_scope_guard + get_rate_limit_dependencies("write"))
+api_router.include_router(
+    settings_privacy.router,
+    dependencies=_scope_guard + get_rate_limit_dependencies("write"),
+)
 api_router.include_router(
     settings_api.router,
     prefix="/system",
     tags=["System Configuration"],
     dependencies=_scope_guard + get_rate_limit_dependencies("strict"),
 )
-api_router.include_router(security_router.router, dependencies=_scope_guard + get_rate_limit_dependencies("strict"))
+api_router.include_router(
+    security_router.router,
+    dependencies=_scope_guard + get_rate_limit_dependencies("strict"),
+)
 api_router.include_router(
     rust_proxy.router,
     prefix="/rust-proxy",

@@ -4,7 +4,6 @@ Standard: OWASP ASVS V3 (Session Management)
 Features: JWT tracking, device fingerprinting, session revocation
 """
 
-
 import secrets
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING

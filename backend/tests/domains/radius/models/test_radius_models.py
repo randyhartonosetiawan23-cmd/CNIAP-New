@@ -18,7 +18,9 @@ class TestRadiusCoreModels:
     """Test suite for core FreeRADIUS Auth tables."""
 
     @pytest.mark.asyncio
-    async def test_radcheck_create_and_unique_constraint(self, db_session: AsyncSession) -> None:
+    async def test_radcheck_create_and_unique_constraint(
+        self, db_session: AsyncSession,
+    ) -> None:
         """Test: RadCheck creation and (username, attribute, op) uniqueness."""
         rc1 = RadCheck(
             username="user_test",
@@ -47,7 +49,9 @@ class TestRadiusCoreModels:
         await db_session.rollback()
 
     @pytest.mark.asyncio
-    async def test_radreply_create_and_unique_constraint(self, db_session: AsyncSession) -> None:
+    async def test_radreply_create_and_unique_constraint(
+        self, db_session: AsyncSession,
+    ) -> None:
         """Test: RadReply creation and uniqueness."""
         rr1 = RadReply(
             username="user_test",

@@ -1,10 +1,12 @@
 import uuid
 from datetime import datetime
-
-from typing import Optional
+# [SQLALCHEMY 2.x] List dan Optional wajib diimport eksplisit
+# karena digunakan dalam Mapped[List[...]] dan Mapped[Optional[...]] relationship annotations.
+from typing import List, Optional
 
 from sqlalchemy import Column, DateTime, text
 from sqlalchemy.dialects.postgresql import ARRAY, UUID
+from sqlalchemy.orm import Mapped
 from sqlmodel import Field, Relationship, SQLModel
 
 # ==============================================================================
@@ -22,7 +24,8 @@ class AcademicYear(SQLModel, table=True):
     is_active: bool = Field(default=False)
 
     # Relationships
-    semesters: list["Semester"] = Relationship(
+    # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
+    semesters: Mapped[List["Semester"]] = Relationship(
         back_populates="academic_year",
         sa_relationship_kwargs={"cascade": "all, delete-orphan"},
     )
@@ -46,8 +49,10 @@ class Semester(SQLModel, table=True):
     is_active: bool = Field(default=False)
 
     # Relationships
-    academic_year: Optional["AcademicYear"] = Relationship(back_populates="semesters")
-    exams: list["ExamSchedule"] = Relationship(back_populates="semester")
+    # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
+    academic_year: Mapped[Optional["AcademicYear"]] = Relationship(back_populates="semesters")
+    # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
+    exams: Mapped[List["ExamSchedule"]] = Relationship(back_populates="semester")
 
     created_at: datetime = Field(
         default_factory=datetime.now,
@@ -89,7 +94,8 @@ class ExamSchedule(SQLModel, table=True):
     is_active: bool = Field(default=False)
 
     # Relationships
-    semester: Optional["Semester"] = Relationship(back_populates="exams")
+    # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
+    semester: Mapped[Optional["Semester"]] = Relationship(back_populates="exams")
 
     created_at: datetime = Field(
         default_factory=datetime.now,

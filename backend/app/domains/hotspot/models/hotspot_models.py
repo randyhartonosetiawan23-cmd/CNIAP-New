@@ -9,7 +9,7 @@ Features: OAuth Identity, Device Management, Auth Events
 
 from datetime import datetime
 from enum import StrEnum
-from typing import Any, Optional
+from typing import Any, List, Optional
 
 from sqlalchemy import (
     Column,
@@ -20,6 +20,7 @@ from sqlalchemy import (
     text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.orm import Mapped
 from sqlmodel import Field, Relationship, SQLModel
 
 from app.core.datetime_utils import utcnow
@@ -189,7 +190,8 @@ class UserOAuthIdentity(SQLModel, table=True):
     )
 
     # Relationships (to be added when User model is ready)
-    devices: list[AccessDevice] = Relationship(
+    # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
+    devices: Mapped[List["AccessDevice"]] = Relationship(
         back_populates="oauth_identity",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
@@ -440,12 +442,14 @@ class VoucherTemplate(SQLModel, table=True):
         foreign_key="radius_profiles.id",
         description="Optional link to a RADIUS profile for QoS and policy enforcement",
     )
-    radius_profile: Optional[RadiusProfile] = Relationship(
+    # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
+    radius_profile: Mapped[Optional["RadiusProfile"]] = Relationship(
         sa_relationship_kwargs={"lazy": "selectin"},
     )
 
     # Relationships
-    vouchers: list["HotspotVoucher"] = Relationship(
+    # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
+    vouchers: Mapped[List["HotspotVoucher"]] = Relationship(
         back_populates="template",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
@@ -494,11 +498,13 @@ class HotspotVoucher(SQLModel, table=True):
     used_by_mac: str | None = Field(default=None, max_length=17)
 
     # Relationships
-    template: Optional["VoucherTemplate"] = Relationship(back_populates="vouchers")
+    # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
+    template: Mapped[Optional["VoucherTemplate"]] = Relationship(back_populates="vouchers")
 
     # Link to Event Guest (Optional)
     guest_id: int | None = Field(default=None, foreign_key="event_guests.id")
-    guest: Optional["EventGuest"] = Relationship(
+    # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
+    guest: Mapped[Optional["EventGuest"]] = Relationship(
         back_populates="voucher",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
@@ -541,7 +547,8 @@ class WifiEvent(SQLModel, table=True):
     )
 
     # Relationships
-    guests: list["EventGuest"] = Relationship(
+    # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
+    guests: Mapped[List["EventGuest"]] = Relationship(
         back_populates="event",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
@@ -572,8 +579,10 @@ class EventGuest(SQLModel, table=True):
     )
 
     # Relationships
-    event: Optional["WifiEvent"] = Relationship(back_populates="guests")
-    voucher: Optional["HotspotVoucher"] = Relationship(
+    # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
+    event: Mapped[Optional["WifiEvent"]] = Relationship(back_populates="guests")
+    # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
+    voucher: Mapped[Optional["HotspotVoucher"]] = Relationship(
         back_populates="guest",
         sa_relationship_kwargs={"lazy": "selectin"},
     )

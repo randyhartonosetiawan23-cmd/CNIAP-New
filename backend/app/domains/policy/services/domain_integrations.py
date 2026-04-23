@@ -10,7 +10,6 @@ Connects Policy Engine with other CNIAP domains:
 Zero Trust Principle: Continuous context evaluation.
 """
 
-
 from typing import TYPE_CHECKING, Any
 
 from sqlmodel import select

@@ -7,7 +7,6 @@ Enhanced Zabbix Integration Service.
 This service provides a secure proxy to Zabbix API.
 """
 
-
 from datetime import UTC, datetime
 from typing import Any
 
@@ -148,7 +147,9 @@ class ZabbixClient:
                 # [RESILIENCE] Circuit breaker — fail fast when Zabbix is unreachable
                 async with zabbix_breaker:
                     response = await client.post(
-                        self.url, json=payload, headers=headers,
+                        self.url,
+                        json=payload,
+                        headers=headers,
                     )
                     response.raise_for_status()
                     data = response.json()
@@ -162,7 +163,10 @@ class ZabbixClient:
                         message = f"{message}: {data_msg}"
 
                     # [RECOVERY] Handle session expiration (-32602)
-                    if code == -32602 and method not in {"user.login", "apiinfo.version"}:
+                    if code == -32602 and method not in {
+                        "user.login",
+                        "apiinfo.version",
+                    }:
                         logger.warning("zabbix.api.session_invalid", method=method)
                         self._auth_token = None
                         await self.authenticate()
@@ -373,7 +377,7 @@ class ZabbixClient:
             key = item["key_"]
             try:
                 val = float(item["lastvalue"])
-            except (ValueError, TypeError):
+            except ValueError, TypeError:
                 val = 0.0
 
             if hid not in result:
@@ -1103,7 +1107,7 @@ class ZabbixClient:
                     value = float(item.get("lastvalue", 0))
                     if value > 0:  # Filter out zero/error values
                         latency_values.append(value)
-                except (ValueError, TypeError):
+                except ValueError, TypeError:
                     continue
 
             if not latency_values:
@@ -1325,7 +1329,9 @@ class ZabbixIntegrationService:
                     "useip": 0,  # Use DNS
                     "ip": "",
                     "dns": item["dns"],
-                    "port": "10050" if item["agent"] else str(item.get("http_port", 80)),
+                    "port": "10050"
+                    if item["agent"]
+                    else str(item.get("http_port", 80)),
                 }
 
                 host_params = {
@@ -1342,7 +1348,9 @@ class ZabbixIntegrationService:
 
             except Exception as e:
                 results["errors"] += 1
-                logger.exception("zabbix.infra.registration_failed", host=item["host"], error=str(e))
+                logger.exception(
+                    "zabbix.infra.registration_failed", host=item["host"], error=str(e),
+                )
 
         return results
 

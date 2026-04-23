@@ -5,7 +5,6 @@ Manages time-based access restrictions.
 [SECURITY] Used by RADIUS to determine access.
 """
 
-
 from datetime import time
 from typing import TYPE_CHECKING, Any
 

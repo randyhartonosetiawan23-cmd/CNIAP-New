@@ -159,15 +159,19 @@ class TestMetricsAggregateCRUD:
         assert agg.created_at is not None
 
     @pytest.mark.asyncio
-    async def test_query_by_period_type(self, db_session: AsyncSession, metrics_nas: Nas):
+    async def test_query_by_period_type(
+        self, db_session: AsyncSession, metrics_nas: Nas,
+    ):
         now = datetime.now(UTC)
         for pt in [PeriodType.HOUR, PeriodType.DAY, PeriodType.HOUR]:
-            db_session.add(MetricsAggregate(
-                device_id=metrics_nas.id,
-                period_type=pt,
-                period_start=now,
-                period_end=now + timedelta(hours=1),
-            ))
+            db_session.add(
+                MetricsAggregate(
+                    device_id=metrics_nas.id,
+                    period_type=pt,
+                    period_start=now,
+                    period_end=now + timedelta(hours=1),
+                ),
+            )
         await db_session.commit()
 
         stmt = select(MetricsAggregate).where(

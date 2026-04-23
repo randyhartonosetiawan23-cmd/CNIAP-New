@@ -2,7 +2,6 @@
 Notification Service - CNIAP Enterprise v0.9.
 """
 
-
 import uuid
 from typing import TYPE_CHECKING
 

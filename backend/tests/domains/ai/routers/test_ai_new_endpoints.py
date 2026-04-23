@@ -23,6 +23,7 @@ from httpx import ASGITransport, AsyncClient
 # Shared helpers
 # ---------------------------------------------------------------------------
 
+
 def _make_superuser() -> AdminUser:
     mock_role = MagicMock(spec=Role)
     mock_role.permissions = ["*"]
@@ -48,6 +49,7 @@ async def _mock_session_gen():
 # Fixtures
 # ---------------------------------------------------------------------------
 
+
 @pytest.fixture
 async def client():
     """Plain authenticated client — no AI service mocking."""
@@ -64,6 +66,7 @@ async def client():
 # ---------------------------------------------------------------------------
 # GET /ai/anomalies/history
 # ---------------------------------------------------------------------------
+
 
 @pytest.mark.asyncio
 async def test_anomaly_history_returns_empty_on_db_error(client):
@@ -138,6 +141,7 @@ async def test_anomaly_history_with_db_events(monkeypatch):
 # PATCH /ai/anomalies/{anomaly_id}/resolve
 # ---------------------------------------------------------------------------
 
+
 @pytest.mark.asyncio
 async def test_resolve_anomaly_not_found():
     """Returns 404 when anomaly ID not found in DB."""
@@ -211,6 +215,7 @@ async def test_resolve_anomaly_invalid_uuid(client):
 # GET /ai/models/status
 # ---------------------------------------------------------------------------
 
+
 @pytest.mark.asyncio
 async def test_model_status_returns_tier_info(client):
     """GET /ai/models/status should return tier1_active and tier2_active flags."""
@@ -249,6 +254,7 @@ async def test_model_status_graceful_on_error(client):
 # ---------------------------------------------------------------------------
 # POST /ai/models/train
 # ---------------------------------------------------------------------------
+
 
 @pytest.mark.asyncio
 async def test_trigger_training_already_running(client):
@@ -318,10 +324,17 @@ async def test_reasoning_analyze_returns_hypotheses(client):
     )
 
     mock_engine_instance = MagicMock()
-    mock_engine_instance.analyze = MagicMock(return_value=[mock_hypothesis])  # sync method
+    mock_engine_instance.analyze = MagicMock(
+        return_value=[mock_hypothesis],
+    )  # sync method
 
-    with patch("app.domains.ai.reasoning_engine.ReasoningEngine", return_value=mock_engine_instance):
-        response = await client.post("/api/v1/ai/reasoning/analyze", json=SAMPLE_SIGNALS)
+    with patch(
+        "app.domains.ai.reasoning_engine.ReasoningEngine",
+        return_value=mock_engine_instance,
+    ):
+        response = await client.post(
+            "/api/v1/ai/reasoning/analyze", json=SAMPLE_SIGNALS,
+        )
 
     assert response.status_code == status.HTTP_200_OK
     body = response.json()

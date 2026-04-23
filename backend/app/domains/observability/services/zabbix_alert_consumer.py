@@ -32,12 +32,12 @@ logger = get_logger("observability.zabbix_consumer")
 
 # Zabbix severity mapping (numeric string → AlertSeverity)
 ZABBIX_SEVERITY_MAP: dict[str, AlertSeverity] = {
-    "0": AlertSeverity.INFO,        # Not classified
-    "1": AlertSeverity.INFO,        # Information
-    "2": AlertSeverity.WARNING,     # Warning
-    "3": AlertSeverity.MEDIUM,      # Average
-    "4": AlertSeverity.HIGH,        # High
-    "5": AlertSeverity.CRITICAL,    # Disaster
+    "0": AlertSeverity.INFO,  # Not classified
+    "1": AlertSeverity.INFO,  # Information
+    "2": AlertSeverity.WARNING,  # Warning
+    "3": AlertSeverity.MEDIUM,  # Average
+    "4": AlertSeverity.HIGH,  # High
+    "5": AlertSeverity.CRITICAL,  # Disaster
     # String-based (from Go Engine normalization)
     "info": AlertSeverity.INFO,
     "warning": AlertSeverity.WARNING,
@@ -170,13 +170,17 @@ class ZabbixAlertConsumer:
                     from sqlmodel import select
 
                     existing = (
-                        await session.execute(
-                            select(MonitoringAlert).where(
-                                MonitoringAlert.source == AlertSource.ZABBIX,
-                                MonitoringAlert.external_id == event_id,
-                            ),
+                        (
+                            await session.execute(
+                                select(MonitoringAlert).where(
+                                    MonitoringAlert.source == AlertSource.ZABBIX,
+                                    MonitoringAlert.external_id == event_id,
+                                ),
+                            )
                         )
-                    ).scalars().first()
+                        .scalars()
+                        .first()
+                    )
 
                     if existing:
                         # Update existing alert (severity/status may change)
@@ -188,14 +192,19 @@ class ZabbixAlertConsumer:
                     # Map severity
                     raw_severity = str(alert.get("severity", "0"))
                     severity = ZABBIX_SEVERITY_MAP.get(
-                        raw_severity, AlertSeverity.INFO,
+                        raw_severity,
+                        AlertSeverity.INFO,
                     )
 
                     # Parse timestamp
                     clock = alert.get("clock", "")
                     try:
-                        ts = datetime.fromtimestamp(int(clock), tz=UTC) if clock else datetime.now(UTC)
-                    except (ValueError, TypeError):
+                        ts = (
+                            datetime.fromtimestamp(int(clock), tz=UTC)
+                            if clock
+                            else datetime.now(UTC)
+                        )
+                    except ValueError, TypeError:
                         ts = datetime.now(UTC)
 
                     hostname = alert.get("hostname", alert.get("host", "unknown"))
@@ -247,10 +256,13 @@ class ZabbixAlertConsumer:
                         await correlation_service.ingest_event(raw_event)
                         # Optionally trigger correlation immediately for high severity
                         if (int(raw_severity) if raw_severity.isdigit() else 0) >= 4:
-                             await correlation_service.correlate_events()
+                            await correlation_service.correlate_events()
 
                     except Exception as corr_err:
-                        logger.warning("zabbix_alert_consumer.correlation_failed", error=str(corr_err))
+                        logger.warning(
+                            "zabbix_alert_consumer.correlation_failed",
+                            error=str(corr_err),
+                        )
 
                 if persisted > 0:
                     await session.commit()

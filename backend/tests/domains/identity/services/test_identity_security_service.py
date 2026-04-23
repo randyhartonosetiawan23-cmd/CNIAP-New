@@ -26,6 +26,7 @@ class TestIdentityPasswordSecurity:
 
         # Invalid (too short)
         from app.domains.identity.services.password_service import PasswordStrengthError
+
         with pytest.raises(PasswordStrengthError):
             password_service.validate_password_strength("short")
 
@@ -46,11 +47,15 @@ class TestIdentityPasswordSecurity:
 class TestIdentityAccountProtection:
     @pytest.mark.asyncio
     async def test_lockout_on_failed_attempts(self, mock_session):
-        with patch("app.domains.identity.services.account_security_service.settings") as mock_settings:
+        with patch(
+            "app.domains.identity.services.account_security_service.settings",
+        ) as mock_settings:
             mock_settings.ACCOUNT_LOCKOUT_THRESHOLD = 5
             # Record 5 failures
             for _ in range(5):
-                res = await account_security.record_failed_attempt(mock_session, "target", "1.2.3.4")
+                res = await account_security.record_failed_attempt(
+                    mock_session, "target", "1.2.3.4",
+                )
 
             assert res["locked"] is True
             assert account_security.is_locked("target") is True
@@ -61,12 +66,15 @@ class TestIdentityAccountProtection:
         account_security._attempts = {}
         # Setup locked state in memory
         from app.domains.identity.services.account_security_service import LoginAttempt
+
         account_security._attempts["locked_user"] = LoginAttempt(
             username="locked_user",
             locked_until=datetime.now(UTC) + timedelta(minutes=15),
         )
 
-        await account_security.unlock_account(mock_session, username="locked_user", unlocked_by="admin")
+        await account_security.unlock_account(
+            mock_session, username="locked_user", unlocked_by="admin",
+        )
         assert "locked_user" not in account_security._attempts
 
 
@@ -77,7 +85,14 @@ class TestIdentitySafeguards:
     @pytest.mark.asyncio
     async def test_superuser_protection_logic(self, mock_session):
         from app.domains.identity.services.user_service import user_service
+
         # Simulate last superuser check
-        with patch.object(user_service, "_check_last_superuser_integrity", side_effect=ValueError("Cannot delete last superuser")):
+        with patch.object(
+            user_service,
+            "_check_last_superuser_integrity",
+            side_effect=ValueError("Cannot delete last superuser"),
+        ):
             with pytest.raises(ValueError, match="last superuser"):
-                await user_service._check_last_superuser_integrity(mock_session, target_user_id=1, is_removal=True)
+                await user_service._check_last_superuser_integrity(
+                    mock_session, target_user_id=1, is_removal=True,
+                )

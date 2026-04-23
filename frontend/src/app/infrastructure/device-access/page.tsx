@@ -655,7 +655,7 @@ export default function DeviceAccessPage() {
                                         <Label>Protection Level</Label>
                                         <select
                                             value={formData.security_level}
-                                            onChange={(e) => setFormData({ ...formData, security_level: e.target.value as any })}
+                                            onChange={(e) => setFormData({ ...formData, security_level: e.target.value as DeviceCredential["security_level"] })}
                                             className="w-full h-10 px-3 bg-background border border-white/10 rounded-xl text-sm focus:ring-2 focus:ring-primary/20 outline-hidden"
                                         >
                                             <option value="noAuthNoPriv">noAuthNoPriv</option>
@@ -671,7 +671,7 @@ export default function DeviceAccessPage() {
                                             <Label>Authentication Logic</Label>
                                             <select
                                                 value={formData.auth_protocol}
-                                                onChange={(e) => setFormData({ ...formData, auth_protocol: e.target.value as any })}
+                                                onChange={(e) => setFormData({ ...formData, auth_protocol: e.target.value as DeviceCredential["auth_protocol"] })}
                                                 className="w-full h-10 px-3 bg-background border border-white/10 rounded-xl text-sm focus:ring-2 focus:ring-primary/20 outline-hidden"
                                             >
                                                 <option value="MD5">MD5</option>
@@ -697,7 +697,7 @@ export default function DeviceAccessPage() {
                                             <Label>Privacy Cipher</Label>
                                             <select
                                                 value={formData.priv_protocol}
-                                                onChange={(e) => setFormData({ ...formData, priv_protocol: e.target.value as any })}
+                                                onChange={(e) => setFormData({ ...formData, priv_protocol: e.target.value as DeviceCredential["priv_protocol"] })}
                                                 className="w-full h-10 px-3 bg-background border border-white/10 rounded-xl text-sm focus:ring-2 focus:ring-primary/20 outline-hidden"
                                             >
                                                 <option value="DES">DES</option>

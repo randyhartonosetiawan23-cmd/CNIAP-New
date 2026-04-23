@@ -11,10 +11,9 @@ import uuid
 from unittest.mock import AsyncMock, patch
 
 import pytest
+from app.domains.radius.models.coa_audit import CoAAudit, CoAStatus
 from pydantic import SecretStr
 from sqlmodel import select
-
-from app.domains.radius.models.coa_audit import CoAAudit, CoAStatus
 
 
 @pytest.mark.integration

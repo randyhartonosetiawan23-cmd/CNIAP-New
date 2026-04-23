@@ -18,7 +18,6 @@ Performance Optimizations:
 This is the main entry point for AI-powered features.
 """
 
-
 import asyncio
 import time
 from dataclasses import dataclass
@@ -176,7 +175,10 @@ class AIOrchestrator:
         rust_active_anomalies = 0
         try:
             from app.domains.ai.services.anomaly_service import ai_anomaly_service
-            security = await ai_anomaly_service.analyze_security_posture(session=None) # Quick check, no DB session needed for Rust sensors
+
+            security = await ai_anomaly_service.analyze_security_posture(
+                session=None,
+            )  # Quick check, no DB session needed for Rust sensors
             rust_active_anomalies = len(security.anomalies)
             risk_score = security.risk_score
         except Exception:

@@ -71,7 +71,11 @@ async def task_daily_anomaly_digest() -> dict[str, Any]:
             )
             result = await session.execute(stmt_counts)
             for row in result.all():
-                sev_key = row.severity.value if hasattr(row.severity, "value") else str(row.severity)
+                sev_key = (
+                    row.severity.value
+                    if hasattr(row.severity, "value")
+                    else str(row.severity)
+                )
                 severity_counts[sev_key] = row.cnt
 
             # Top 3 impacted entities
@@ -122,21 +126,27 @@ async def task_daily_anomaly_digest() -> dict[str, Any]:
 
     # --- 2. Format digest message ---
     digest_date = datetime.now(UTC).strftime("%d %b %Y")
-    severity_lines = "\n".join(
-        f"  • {sev.upper()}: {count}"
-        for sev, count in severity_counts.items()
-        if count > 0
-    ) or "  • No anomalies detected"
+    severity_lines = (
+        "\n".join(
+            f"  • {sev.upper()}: {count}"
+            for sev, count in severity_counts.items()
+            if count > 0
+        )
+        or "  • No anomalies detected"
+    )
 
-    entity_lines = "\n".join(
-        f"  • {e['entity']} ({e['hits']} events)"
-        for e in top_entities
-    ) or "  • No significant entities"
+    entity_lines = (
+        "\n".join(f"  • {e['entity']} ({e['hits']} events)" for e in top_entities)
+        or "  • No significant entities"
+    )
 
-    critical_lines = "\n".join(
-        f"  ⚠️  [{e['type']}] {e['entity']} — {e['description'][:80]}"
-        for e in unresolved_critical
-    ) or "  ✅ No unresolved critical incidents"
+    critical_lines = (
+        "\n".join(
+            f"  ⚠️  [{e['type']}] {e['entity']} — {e['description'][:80]}"
+            for e in unresolved_critical
+        )
+        or "  ✅ No unresolved critical incidents"
+    )
 
     telegram_message = (
         f"📊 *Daily Security Digest — {digest_date}*\n\n"
@@ -174,8 +184,10 @@ async def task_daily_anomaly_digest() -> dict[str, Any]:
     admin_email = settings.FIRST_SUPERUSER_EMAIL
     if admin_email:
         try:
-            severity_label = "critical" if severity_counts["critical"] > 0 else (
-                "high" if severity_counts["high"] > 0 else "info"
+            severity_label = (
+                "critical"
+                if severity_counts["critical"] > 0
+                else ("high" if severity_counts["high"] > 0 else "info")
             )
             await send_alert_email_task.kiq(
                 to=[admin_email],

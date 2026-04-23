@@ -18,7 +18,6 @@ import {
     CheckCircle,
     Clock,
     ExternalLink,
-    Server,
     XCircle,
 } from 'lucide-react';
 import { useCallback } from 'react';

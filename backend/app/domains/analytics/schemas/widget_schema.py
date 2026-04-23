@@ -3,7 +3,6 @@ Widget Engine Schemas - CNIAP Enterprise Enterprise
 Purpose: Defines the structure for dynamic widgets, data contracts, and dashboard layouts.
 """
 
-
 from enum import StrEnum
 from typing import Any
 

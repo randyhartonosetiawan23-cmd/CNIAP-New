@@ -94,7 +94,8 @@ class FlowStatsConsumer:
                 break
             except Exception as e:
                 logger.exception(
-                    "flow_stats_consumer.connection_error", error=str(e),
+                    "flow_stats_consumer.connection_error",
+                    error=str(e),
                 )
                 await asyncio.sleep(5)  # Backoff before reconnect
 
@@ -117,11 +118,7 @@ class FlowStatsConsumer:
             from app.domains.analytics.services.flow_service import flow_service
 
             # Wrap payload as envelope if needed
-            envelope = (
-                payload
-                if "payload" in payload
-                else {"payload": payload}
-            )
+            envelope = payload if "payload" in payload else {"payload": payload}
 
             await flow_service.process_flow_stats(envelope)
 

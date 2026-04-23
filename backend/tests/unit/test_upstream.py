@@ -11,6 +11,7 @@ from fastapi import HTTPException
 # Helpers
 # ---------------------------------------------------------------------------
 
+
 def _make_response(status_code: int) -> MagicMock:
     resp = MagicMock()
     resp.status_code = status_code
@@ -165,7 +166,9 @@ async def test_check_zabbix_returns_true_when_alive():
     from app.core.upstream import check_zabbix
 
     mock_client = AsyncMock()
-    mock_client.health_check = AsyncMock(return_value={"connected": True, "version": "7.0.0"})
+    mock_client.health_check = AsyncMock(
+        return_value={"connected": True, "version": "7.0.0"},
+    )
 
     with patch(
         "app.domains.observability.services.zabbix_service.zabbix_client",
@@ -181,7 +184,9 @@ async def test_check_zabbix_returns_false_when_not_alive():
     from app.core.upstream import check_zabbix
 
     mock_client = AsyncMock()
-    mock_client.health_check = AsyncMock(return_value={"connected": False, "error": "timeout"})
+    mock_client.health_check = AsyncMock(
+        return_value={"connected": False, "error": "timeout"},
+    )
 
     with patch(
         "app.domains.observability.services.zabbix_service.zabbix_client",
@@ -286,7 +291,9 @@ async def test_check_rabbitmq_returns_false_when_broker_none():
 async def test_require_service_raises_503_when_unavailable():
     from app.core.upstream import require_service
 
-    with patch("app.core.upstream._CHECKERS", {"zabbix": AsyncMock(return_value=False)}):
+    with patch(
+        "app.core.upstream._CHECKERS", {"zabbix": AsyncMock(return_value=False)},
+    ):
         with pytest.raises(HTTPException) as exc_info:
             await require_service("zabbix")
 
@@ -330,7 +337,13 @@ async def test_get_services_status_returns_all_expected_keys():
     with patch("app.core.upstream._CHECKERS", checkers):
         status = await get_services_status()
 
-    assert set(status.keys()) == {"zabbix", "redis", "rabbitmq", "rust_engine", "go_engine"}
+    assert set(status.keys()) == {
+        "zabbix",
+        "redis",
+        "rabbitmq",
+        "rust_engine",
+        "go_engine",
+    }
     assert status["zabbix"] is True
     assert status["rabbitmq"] is False
 

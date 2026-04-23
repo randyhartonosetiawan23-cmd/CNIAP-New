@@ -327,7 +327,9 @@ class TestXDPIntegration:
         """Test XDPBlockIPRequest schema validates IPv4 correctly."""
         from app.common.schemas.messages_schema import XDPBlockIPRequest
 
-        req = XDPBlockIPRequest(ip="192.168.1.100", reason="test_block", duration_seconds=3600)
+        req = XDPBlockIPRequest(
+            ip="192.168.1.100", reason="test_block", duration_seconds=3600,
+        )
         assert req.ip == "192.168.1.100"
         assert req.duration_seconds == 3600
 
@@ -372,12 +374,14 @@ class TestUpstreamChecks:
 
         with patch("app.core.taskiq_broker.broker", new=AsyncMock()):
             from app.core.upstream import check_rabbitmq
+
             result = await check_rabbitmq()
             assert isinstance(result, bool)
 
     async def test_check_redis_returns_bool_when_uninitialized(self):
         """check_redis() should return False (not raise) when cache not initialized."""
         from app.core.upstream import check_redis
+
         # In test context, cache.redis is None → should return False gracefully
         result = await check_redis()
         assert isinstance(result, bool)
@@ -396,6 +400,7 @@ class TestUpstreamChecks:
 
         with patch("httpx.AsyncClient", return_value=mock_client):
             from app.core.upstream import check_go_engine
+
             result = await check_go_engine()
 
         assert result is True
@@ -416,6 +421,7 @@ class TestUpstreamChecks:
 
         with patch("httpx.AsyncClient", return_value=mock_client):
             from app.core.upstream import check_rust_engine
+
             result = await check_rust_engine()
 
         assert result is True
@@ -423,7 +429,9 @@ class TestUpstreamChecks:
         headers = call_kwargs.get("headers", {})
         assert "X-API-Key" in headers, "check_rust_engine() must send X-API-Key header"
         call_url = mock_client.get.call_args[0][0]
-        assert call_url.endswith("/health"), f"Expected /health endpoint, got: {call_url}"
+        assert call_url.endswith("/health"), (
+            f"Expected /health endpoint, got: {call_url}"
+        )
 
     async def test_check_go_engine_returns_false_on_timeout(self):
         """check_go_engine() should return False (not raise) on connection timeout."""
@@ -438,6 +446,7 @@ class TestUpstreamChecks:
 
         with patch("httpx.AsyncClient", return_value=mock_client):
             from app.core.upstream import check_go_engine
+
             result = await check_go_engine()
 
         assert result is False
@@ -456,6 +465,7 @@ class TestUpstreamChecks:
 
         with patch("httpx.AsyncClient", return_value=mock_client):
             from app.core.upstream import check_rust_engine
+
             result = await check_rust_engine()
 
         assert result is False
@@ -467,6 +477,7 @@ class TestGatewayImplementation:
     async def test_midtrans_supports_cancel_and_refund(self):
         """MidtransGateway must declare supports_cancel=True and supports_refund=True."""
         from app.domains.billing.services.gateway.midtrans import MidtransGateway
+
         gw = MidtransGateway(server_key="sb-test-key", is_production=False)
         assert gw.supports_cancel is True
         assert gw.supports_refund is True
@@ -474,6 +485,7 @@ class TestGatewayImplementation:
     async def test_xendit_supports_cancel_and_refund(self):
         """XenditGateway must declare supports_cancel=True and supports_refund=True."""
         from app.domains.billing.services.gateway.xendit import XenditGateway
+
         gw = XenditGateway(server_key="xnd_test-key", is_production=False)
         assert gw.supports_cancel is True
         assert gw.supports_refund is True
@@ -487,8 +499,14 @@ class TestGatewayImplementation:
         gw = XenditGateway(server_key="xnd_test-key", is_production=False)
 
         # Simulate VA found and patched successfully
-        va_get_response = [{"id": "va-123", "account_number": "1234567890", "external_id": "ORDER-001"}]
-        va_patch_response = {"id": "va-123", "external_id": "ORDER-001", "status": "INACTIVE"}
+        va_get_response = [
+            {"id": "va-123", "account_number": "1234567890", "external_id": "ORDER-001"},
+        ]
+        va_patch_response = {
+            "id": "va-123",
+            "external_id": "ORDER-001",
+            "status": "INACTIVE",
+        }
 
         call_count = {"n": 0}
 
@@ -525,7 +543,9 @@ class TestGatewayImplementation:
 
         requested_endpoints = []
 
-        async def mock_request(method, endpoint, json_data=None, idempotency_key=None, **kwargs):
+        async def mock_request(
+            method, endpoint, json_data=None, idempotency_key=None, **kwargs,
+        ):
             requested_endpoints.append((method, endpoint))
             if method == "GET" and "ewallets" in endpoint:
                 # Simulate ewallet charge found for charge_id lookup
@@ -535,7 +555,9 @@ class TestGatewayImplementation:
             return {}
 
         with patch.object(gw, "_request", side_effect=mock_request):
-            result = await gw.refund_payment("ORDER-99", amount=50000, reason="customer request")
+            result = await gw.refund_payment(
+                "ORDER-99", amount=50000, reason="customer request",
+            )
 
         assert result.success is True
         assert result.status == "refunded"

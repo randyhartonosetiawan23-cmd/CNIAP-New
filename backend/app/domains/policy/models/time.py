@@ -6,7 +6,6 @@ Defines policies for time-restricted network access.
 E.g., Working hours only, Weekend blocks, etc.
 """
 
-
 from datetime import UTC, datetime, time
 from enum import StrEnum
 

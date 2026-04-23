@@ -179,7 +179,9 @@ class AnomalyDetectionService:
         if rust_data:
             # 3a. Process Rust's recent_anomalies via ForensicEngine (primary signal)
             rust_anomalies = await self._analyze_real_data(
-                rust_data, time_context, session,
+                rust_data,
+                time_context,
+                session,
             )
             anomalies.extend(rust_anomalies)
 

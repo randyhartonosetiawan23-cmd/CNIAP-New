@@ -49,7 +49,8 @@ class UpstreamUnavailable(HTTPException):
             detail={
                 "error": "upstream_unavailable",
                 "service": service,
-                "message": detail or f"{label} is currently unavailable. Please try again shortly.",
+                "message": detail
+                or f"{label} is currently unavailable. Please try again shortly.",
             },
             headers={"Retry-After": "30"},
         )
@@ -79,6 +80,7 @@ async def check_redis() -> bool:
     """Return True if Redis cache is reachable."""
     try:
         from app.core.cache import cache
+
         if not cache.redis:
             return False
         await cache.redis.ping()
@@ -91,6 +93,7 @@ async def check_rabbitmq() -> bool:
     """Return True if RabbitMQ broker is connectable."""
     try:
         from app.core.taskiq_broker import broker
+
         return broker is not None
     except Exception:
         return False
@@ -102,9 +105,14 @@ async def check_rust_engine() -> bool:
         import httpx
 
         from app.core.config import settings
+
         url = getattr(settings, "RUST_ENGINE_URL", "http://rust_engine:8090")
         # Rust engine requires X-API-Key on all routes (middleware-level auth).
-        api_key = settings.INTERNAL_API_KEY.get_secret_value() if settings.INTERNAL_API_KEY else ""
+        api_key = (
+            settings.INTERNAL_API_KEY.get_secret_value()
+            if settings.INTERNAL_API_KEY
+            else ""
+        )
         headers = {"X-API-Key": api_key} if api_key else {}
         async with httpx.AsyncClient(timeout=2) as client:
             r = await client.get(f"{url}/health", headers=headers)
@@ -119,6 +127,7 @@ async def check_go_engine() -> bool:
         import httpx
 
         from app.core.config import settings
+
         url = getattr(settings, "GO_ENGINE_URL", "http://go_engine:8091")
         async with httpx.AsyncClient(timeout=2) as client:
             # Use /ping — unauthenticated liveness probe (no API key needed).
@@ -161,6 +170,7 @@ async def get_services_status() -> dict[str, bool]:
     Returns dict of service_name -> is_available.
     """
     import asyncio
+
     results = await asyncio.gather(
         *[checker() for checker in _CHECKERS.values()],
         return_exceptions=True,

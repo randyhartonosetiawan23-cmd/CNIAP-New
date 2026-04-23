@@ -61,7 +61,7 @@ func TestHandleCoAGeneric_Success(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 
 	go func() {
 		buf := make([]byte, 1024)
@@ -71,7 +71,7 @@ func TestHandleCoAGeneric_Success(t *testing.T) {
 			// Generic CoA expects CoA-ACK
 			response := packet.Response(radius.CodeCoAACK)
 			b, _ := response.Encode()
-			conn.WriteToUDP(b, remoteAddr)
+			_, _ = conn.WriteToUDP(b, remoteAddr)
 		}
 	}()
 
@@ -130,7 +130,7 @@ func TestHandleMassDisconnect_Success(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 
 	go func() {
 		for i := 0; i < 2; i++ {
@@ -140,7 +140,7 @@ func TestHandleMassDisconnect_Success(t *testing.T) {
 			if packet != nil {
 				response := packet.Response(radius.CodeDisconnectACK)
 				b, _ := response.Encode()
-				conn.WriteToUDP(b, remoteAddr)
+				_, _ = conn.WriteToUDP(b, remoteAddr)
 			}
 		}
 	}()
@@ -197,7 +197,7 @@ func TestHandleDisconnect_Success(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 
 	go func() {
 		buf := make([]byte, 1024)
@@ -206,7 +206,7 @@ func TestHandleDisconnect_Success(t *testing.T) {
 		if packet != nil {
 			response := packet.Response(radius.CodeDisconnectACK)
 			b, _ := response.Encode()
-			conn.WriteToUDP(b, remoteAddr)
+			_, _ = conn.WriteToUDP(b, remoteAddr)
 		}
 	}()
 
@@ -332,21 +332,21 @@ func TestClient_SendGenericCoA_Attributes_Detailed(t *testing.T) {
 	// Mock NAS for NAK
 	addr, _ := net.ResolveUDPAddr("udp", "127.0.0.1:0")
 	conn, _ := net.ListenUDP("udp", addr)
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 	go func() {
 		buf := make([]byte, 1024)
 		n, r, _ := conn.ReadFromUDP(buf)
 		p, _ := radius.Parse(buf[:n], []byte("secret"))
 		if p != nil {
 			resp, _ := p.Response(radius.CodeCoANAK).Encode()
-			conn.WriteToUDP(resp, r)
+			_, _ = conn.WriteToUDP(resp, r)
 		}
 	}()
 	nasPort := conn.LocalAddr().(*net.UDPAddr).Port
 	req.NASPort = nasPort
 	
-	res, err := c.SendGenericCoA(context.Background(), req)
-	if err == nil && !res.Success && res.Error == "CoA rejected by NAS" {
+	res, _ := c.SendGenericCoA(context.Background(), req)
+	if !res.Success && res.Error == "CoA rejected by NAS" {
 		// Pass
 	}
 }
@@ -355,14 +355,14 @@ func TestClient_Disconnect_NAK(t *testing.T) {
 	c := NewClient().WithRetries(1)
 	addr, _ := net.ResolveUDPAddr("udp", "127.0.0.1:0")
 	conn, _ := net.ListenUDP("udp", addr)
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 	go func() {
 		buf := make([]byte, 1024)
 		n, r, _ := conn.ReadFromUDP(buf)
 		p, _ := radius.Parse(buf[:n], []byte("secret"))
 		if p != nil {
 			resp, _ := p.Response(radius.CodeDisconnectNAK).Encode()
-			conn.WriteToUDP(resp, r)
+			_, _ = conn.WriteToUDP(resp, r)
 		}
 	}()
 	nasPort := conn.LocalAddr().(*net.UDPAddr).Port
@@ -405,7 +405,7 @@ func TestExecuteMassDisconnect_PartialFailure(t *testing.T) {
 	// One success, one failure
 	addr, _ := net.ResolveUDPAddr("udp", "127.0.0.1:0")
 	conn, _ := net.ListenUDP("udp", addr)
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 	
 	go func() {
 		for i := 0; i < 5; i++ { // Listen for a few attempts
@@ -418,7 +418,7 @@ func TestExecuteMassDisconnect_PartialFailure(t *testing.T) {
 				user := rfc2865.UserName_GetString(p)
 				if user == "user-ok" {
 					resp, _ := p.Response(radius.CodeDisconnectACK).Encode()
-					conn.WriteToUDP(resp, r)
+					_, _ = conn.WriteToUDP(resp, r)
 					return // Success for user-ok, stop responding to trigger failure for others
 				}
 			}
@@ -589,7 +589,7 @@ func TestExecuteMassDisconnect_InvalidSession(t *testing.T) {
 func TestClient_SendPacket_GarbageResponse(t *testing.T) {
 	addr, _ := net.ResolveUDPAddr("udp", "127.0.0.1:0")
 	conn, _ := net.ListenUDP("udp", addr)
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 	
 	port := conn.LocalAddr().(*net.UDPAddr).Port
 	

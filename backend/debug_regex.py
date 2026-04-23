@@ -23,8 +23,10 @@ COMMAND_INJECTION_PATTERNS = [
 ]
 _CMD_REGEX = re.compile("|".join(COMMAND_INJECTION_PATTERNS))
 
+
 def test(name, regex, value):
     regex.search(value)
+
 
 test("SQL", _SQL_REGEX, "DROP TABLE users")
 test("SQL", _SQL_REGEX, "admin' --")

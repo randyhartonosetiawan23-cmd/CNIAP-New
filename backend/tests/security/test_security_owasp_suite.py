@@ -12,6 +12,7 @@ from httpx import AsyncClient
 def audit():
     return OWASPComplianceAudit()
 
+
 # =============================================================================
 # OWASP COMPLIANCE AUDITOR (AUTOMATED)
 # =============================================================================
@@ -47,15 +48,28 @@ class TestSecurityAuthJWT:
             "exp": datetime.now(UTC) - timedelta(hours=1),
             "jti": "expired-jti",
         }
-        expired_token = jwt.encode(expired_token_data, settings.SECRET_KEY.get_secret_value(), algorithm="HS256")
-        response = await async_client.get(f"{settings.API_V1_STR}/login/me", headers={"Authorization": f"Bearer {expired_token}"})
+        expired_token = jwt.encode(
+            expired_token_data,
+            settings.SECRET_KEY.get_secret_value(),
+            algorithm="HS256",
+        )
+        response = await async_client.get(
+            f"{settings.API_V1_STR}/login/me",
+            headers={"Authorization": f"Bearer {expired_token}"},
+        )
         assert response.status_code == 401
 
     @pytest.mark.asyncio
     async def test_invalid_signature_rejected(self, async_client: AsyncClient):
-        token_data = {"sub": "test@example.com", "exp": datetime.now(UTC) + timedelta(hours=1)}
+        token_data = {
+            "sub": "test@example.com",
+            "exp": datetime.now(UTC) + timedelta(hours=1),
+        }
         invalid_token = jwt.encode(token_data, "wrong_secret", algorithm="HS256")
-        response = await async_client.get(f"{settings.API_V1_STR}/login/me", headers={"Authorization": f"Bearer {invalid_token}"})
+        response = await async_client.get(
+            f"{settings.API_V1_STR}/login/me",
+            headers={"Authorization": f"Bearer {invalid_token}"},
+        )
         assert response.status_code == 401
 
 

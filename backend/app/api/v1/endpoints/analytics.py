@@ -390,7 +390,6 @@ async def get_dashboard_stats(
     Shape: { active_users, total_aps, total_servers, uptime_percent }
     """
 
-
     try:
         # Active RADIUS sessions
         active_sessions = (
@@ -401,8 +400,6 @@ async def get_dashboard_stats(
 
         # Topology device counts from NAS table (access points / servers)
         try:
-
-
             nas_result = await session.execute(
                 sa_text("""
                     SELECT
@@ -474,7 +471,6 @@ async def get_analytics_daily_history(
     Shape: { data: [{ period_start: ISO, total_bytes: int }] }
     """
 
-
     try:
         result = await session.execute(
             sa_text("""
@@ -508,7 +504,6 @@ async def get_protocol_distribution(
     Return protocol usage breakdown from RADIUS accounting.
     Shape: { protocols: [{ name: str, percent: float, count: int }] }
     """
-
 
     try:
         result = await session.execute(
@@ -545,7 +540,6 @@ async def get_top_destinations(
     Return top destination NAS IPs from RADIUS accounting.
     Shape: { destinations: [{ ip: str, count: int, bytes: int }] }
     """
-
 
     try:
         result = await session.execute(
@@ -589,7 +583,6 @@ async def get_analytics_insights(
     Shape: { insights: [{ id, type, title, description, severity, timestamp }] }
     """
     try:
-
         rows = await session.execute(
             sa_text("""
                 SELECT
@@ -634,7 +627,6 @@ async def get_top_websites(
     Shape: { top_websites: [{ domain, requests, bytes, percent }] }
     """
     try:
-
         # Try traffic_flows (netflow) first
         result = await session.execute(
             sa_text("""
@@ -683,7 +675,6 @@ async def get_traffic_widget(
     Shape: { data: [{ timestamp, inbound_bytes, outbound_bytes }], total_in, total_out }
     """
     try:
-
         result = await session.execute(
             sa_text(
                 """
@@ -877,7 +868,6 @@ async def get_academic_context(
     # 4. Current bandwidth vs historical average for this period type
     bandwidth_context: dict[str, Any] = {}
     try:
-
         # Current hour bandwidth
         bw_result = await session.execute(
             sa_text("""
@@ -942,7 +932,8 @@ async def get_academic_context(
         and upcoming_exams[0]["days_until"] <= 3,
         "bandwidth_context": bandwidth_context,
         "policy_details": policy_details.get(
-            policy_recommendation, policy_details["standard"],
+            policy_recommendation,
+            policy_details["standard"],
         ),
     }
 
@@ -959,7 +950,8 @@ async def get_exam_bandwidth_comparison(
     session: SessionDep,
     current_user: CurrentUserDep,
     days_back: Annotated[
-        int, Query(ge=7, le=365, description="Look-back window in days"),
+        int,
+        Query(ge=7, le=365, description="Look-back window in days"),
     ] = 90,
 ) -> dict[str, Any]:
     """

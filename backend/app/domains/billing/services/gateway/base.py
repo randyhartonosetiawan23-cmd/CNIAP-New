@@ -1,5 +1,3 @@
-from datetime import datetime
-
 """
 Payment Gateway Base - CNIAP Enterprise v0.9
 
@@ -7,11 +5,11 @@ Abstract base class for payment gateway integrations.
 All gateway implementations must inherit from this.
 """
 
-
 import hashlib
 import hmac
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
+from datetime import datetime
 from enum import StrEnum
 from typing import Any
 

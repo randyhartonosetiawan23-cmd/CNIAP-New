@@ -14,7 +14,6 @@ Standards:
 - CNIAP Zero Trust Architecture
 """
 
-
 import re
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any

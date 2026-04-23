@@ -9,7 +9,6 @@ Standards:
 - NIST SP 800-207 (Zero Trust)
 """
 
-
 import ipaddress
 from dataclasses import dataclass
 from typing import TYPE_CHECKING

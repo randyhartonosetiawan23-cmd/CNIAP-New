@@ -57,7 +57,8 @@ async def receive_webhook(
     payload: dict[str, Any],
     x_webhook_secret: Annotated[str | None, Header(alias="X-Webhook-Secret")] = None,
     x_hub_signature_256: Annotated[
-        str | None, Header(alias="X-Hub-Signature-256"),
+        str | None,
+        Header(alias="X-Hub-Signature-256"),
     ] = None,
 ) -> dict[str, str]:
     """
@@ -108,7 +109,9 @@ async def receive_webhook(
         logger.info("webhook.slack.acknowledged", event=payload.get("type"))
     else:
         logger.warning(
-            "webhook.unknown_source", source=source, event=payload.get("event"),
+            "webhook.unknown_source",
+            source=source,
+            event=payload.get("event"),
         )
 
     return {"status": "received", "source": source}
@@ -191,7 +194,8 @@ async def _dispatch_radius_script(payload: dict[str, Any]) -> None:
             )
         except Exception:
             logger.exception(
-                "webhook.radius_script.quota_dispatch_failed", username=username,
+                "webhook.radius_script.quota_dispatch_failed",
+                username=username,
             )
 
     # Authentication failure event (potential brute-force)

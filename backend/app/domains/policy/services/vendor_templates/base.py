@@ -8,7 +8,6 @@ Security:
 - OWASP ASVS V5.3: Command injection prevention
 """
 
-
 import ipaddress
 import re
 from abc import ABC, abstractmethod
@@ -143,7 +142,7 @@ class ACLTemplateBase(ABC):
         try:
             port_int = int(port)
             return 1 <= port_int <= 65535
-        except (ValueError, TypeError):
+        except ValueError, TypeError:
             return False
 
     def validate_protocol(self, protocol: str) -> str | None:

@@ -514,7 +514,7 @@ services:
     # [TRAEFIK] Routing: campus-nms.politala.ac.id → frontend:3000
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.frontend.rule=Host(`campus-nms.politala.ac.id`)"
+      - "traefik.http.routers.frontend.rule=Host(`campus-nms.politala.ac.id`) || Host(`acc.politala.ac.id`)"
       - "traefik.http.routers.frontend.entrypoints=websecure"
       - "traefik.http.routers.frontend.tls=true"
       - "traefik.http.routers.frontend.tls.certresolver=letsencrypt"
@@ -561,7 +561,7 @@ services:
     labels:
       - "traefik.enable=true"
       # General API router
-      - "traefik.http.routers.backend.rule=Host(`api.campus-nms.politala.ac.id`)"
+      - "traefik.http.routers.backend.rule=Host(`api.campus-nms.politala.ac.id`) || (Host(`acc.politala.ac.id`) && PathPrefix(`/api/v1`))"
       - "traefik.http.routers.backend.entrypoints=websecure"
       - "traefik.http.routers.backend.tls=true"
       - "traefik.http.routers.backend.tls.certresolver=letsencrypt"

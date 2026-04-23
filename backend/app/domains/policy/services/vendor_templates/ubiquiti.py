@@ -10,7 +10,6 @@ Syntax Reference:
     iptables -A <chain> -s <src> -d <dst> -p <proto> --dport <port> -j <action>
 """
 
-
 from typing import TYPE_CHECKING
 
 from app.domains.policy.services.vendor_templates.base import ACLTemplateBase

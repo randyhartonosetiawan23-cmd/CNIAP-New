@@ -5,7 +5,6 @@ Unified service for managing payment gateways.
 Provides factory pattern for gateway selection and configuration management.
 """
 
-
 from functools import lru_cache
 from typing import ClassVar
 

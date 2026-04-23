@@ -11,7 +11,6 @@ Syntax Reference:
     permit|deny <protocol> <src> <dst> [eq <port>]
 """
 
-
 from typing import TYPE_CHECKING
 
 from app.domains.policy.services.vendor_templates.base import ACLTemplateBase

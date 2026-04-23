@@ -1,4 +1,3 @@
-
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
@@ -194,7 +193,7 @@ class QuotaService:
         """
         from sqlalchemy import update
 
-        now = utcnow()
+        utcnow()
         # threshold = now - stale_threshold_minutes
         # Using simple timedelta logic (conceptual for now as utcnow returns db 'now()')
         # We'll use a raw SQL expression for the time comparison if needed,
@@ -204,7 +203,8 @@ class QuotaService:
             update(RadAcct)
             .where(
                 RadAcct.acctstoptime.is_(None),
-                RadAcct.acctupdatetime < text(f"now() - interval '{stale_threshold_minutes} minutes'"),
+                RadAcct.acctupdatetime
+                < text(f"now() - interval '{stale_threshold_minutes} minutes'"),
             )
             .values(
                 acctstoptime=text("now()"),

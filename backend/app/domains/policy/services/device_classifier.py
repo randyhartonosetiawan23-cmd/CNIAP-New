@@ -9,7 +9,6 @@ Standards:
 - OWASP ASVS V4.1 (Access Control)
 """
 
-
 from dataclasses import dataclass
 from enum import StrEnum
 from functools import lru_cache

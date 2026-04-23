@@ -279,7 +279,7 @@ class TestAutoThrottle:
                 # If we get here without import errors
                 if result is not None:
                     assert result in (True, False)
-            except (ImportError, AttributeError):
+            except ImportError, AttributeError:
                 pass  # Runtime import patching limitations
 
     @pytest.mark.asyncio
@@ -306,7 +306,7 @@ class TestAutoThrottle:
                 result = await executor._execute_single_action(action, mock_session)
                 if result is not None:
                     assert result in (True, False)
-            except (ImportError, AttributeError):
+            except ImportError, AttributeError:
                 pass
 
 

@@ -12,7 +12,6 @@ This engine combines insights from:
 To produce context-aware, prioritized recommendations for operators.
 """
 
-
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from enum import StrEnum
@@ -168,6 +167,7 @@ class RecommendationEngine:
                 try:
                     result[rec_id] = self._from_dict(rec_data)
                 except Exception:
+                    logger.warning("recommendation.entry_corrupted", rec_id=rec_id)
                     continue  # Skip corrupted entries
             return result
         except Exception as e:

@@ -10,7 +10,7 @@ Standard: OWASP ASVS V8 (Data Protection) + Double-Entry Accounting Principles.
 from datetime import UTC, datetime
 from decimal import Decimal
 from enum import StrEnum
-from typing import Any, Optional
+from typing import Any, List, Optional
 
 from sqlalchemy import (
     BigInteger,
@@ -26,6 +26,7 @@ from sqlalchemy import (
     Enum as SaEnum,
 )
 from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.orm import Mapped
 from sqlmodel import Field, Relationship, SQLModel
 
 
@@ -123,7 +124,8 @@ class BandwidthProfile(SQLModel, table=True):
     )
 
     # Relasi
-    plans: list[InternetPlan] = Relationship(
+    # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
+    plans: Mapped[List["InternetPlan"]] = Relationship(
         back_populates="bandwidth_profile",
         sa_relationship_kwargs={"passive_deletes": False, "lazy": "selectin"},
     )
@@ -212,12 +214,14 @@ class InternetPlan(SQLModel, table=True):
         ),
     )
     # String forward ref
-    bandwidth_profile: Optional["BandwidthProfile"] = Relationship(
+    # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
+    bandwidth_profile: Mapped[Optional["BandwidthProfile"]] = Relationship(
         back_populates="plans",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
 
-    vouchers: list["Voucher"] = Relationship(
+    # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
+    vouchers: Mapped[List["Voucher"]] = Relationship(
         back_populates="plan",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
@@ -287,7 +291,8 @@ class VoucherBatch(SQLModel, table=True):
         ),
     )
 
-    vouchers: list["Voucher"] = Relationship(
+    # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
+    vouchers: Mapped[List["Voucher"]] = Relationship(
         back_populates="batch",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
@@ -349,7 +354,8 @@ class Voucher(SQLModel, table=True):
             nullable=False,
         ),
     )
-    plan: Optional["InternetPlan"] = Relationship(
+    # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
+    plan: Mapped[Optional["InternetPlan"]] = Relationship(
         back_populates="vouchers",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
@@ -361,7 +367,8 @@ class Voucher(SQLModel, table=True):
             ForeignKey("voucher_batches.id", ondelete="SET NULL"),
         ),
     )
-    batch: Optional["VoucherBatch"] = Relationship(
+    # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
+    batch: Mapped[Optional["VoucherBatch"]] = Relationship(
         back_populates="vouchers",
         sa_relationship_kwargs={"lazy": "selectin"},
     )

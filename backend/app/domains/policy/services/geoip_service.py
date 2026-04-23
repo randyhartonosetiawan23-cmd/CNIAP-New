@@ -9,7 +9,6 @@ Standards:
 - OWASP ASVS V4.1 (Access Control)
 """
 
-
 import ipaddress
 from dataclasses import dataclass
 from functools import lru_cache

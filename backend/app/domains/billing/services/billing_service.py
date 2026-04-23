@@ -1,4 +1,3 @@
-
 import secrets
 import string
 from datetime import UTC, datetime

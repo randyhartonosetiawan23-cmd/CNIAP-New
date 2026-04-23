@@ -73,6 +73,7 @@ class VlanBase(BaseModel):
 class VlanCreate(VlanBase):
     pass
 
+
 class VlanUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
@@ -209,6 +210,7 @@ class SubnetBase(BaseModel):
 class SubnetCreate(SubnetBase):
     pass
 
+
 class SubnetUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
@@ -295,6 +297,7 @@ class IPAddressBase(BaseModel):
 
 class IPAddressCreate(IPAddressBase):
     pass
+
 
 class IPAddressUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)

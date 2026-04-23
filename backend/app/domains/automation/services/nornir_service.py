@@ -16,7 +16,6 @@ Standards:
 - OWASP ASVS (credential handling)
 """
 
-
 import asyncio
 import os
 from datetime import UTC, datetime

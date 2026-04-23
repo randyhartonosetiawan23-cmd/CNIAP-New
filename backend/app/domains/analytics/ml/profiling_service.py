@@ -10,7 +10,6 @@ use app.domains.ai.services.anomaly_service.AnomalyDetectionService instead.
 [MIGRATION] Uses Polars for high-performance data processing.
 """
 
-
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path

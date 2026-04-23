@@ -76,7 +76,7 @@ async def get_daily_summary(
             raise HTTPException(
                 status_code=422,
                 detail="Invalid date format. Use YYYY-MM-DD (e.g. 2026-03-04)",
-            )
+            ) from None
     else:
         parsed_date = datetime.now(tz=datetime.timezone.utc)
 
@@ -119,7 +119,7 @@ async def get_top_talkers(
         raise HTTPException(
             status_code=422,
             detail="Invalid timestamp format. Use ISO 8601 (e.g. 2026-03-04T00:00:00)",
-        )
+        ) from None
 
     return await aggregation_service._get_top_talkers(
         session,
@@ -157,7 +157,7 @@ async def get_bandwidth_by_user(
         raise HTTPException(
             status_code=422,
             detail="Invalid timestamp format. Use ISO 8601 (e.g. 2026-03-04T00:00:00)",
-        )
+        ) from None
 
     # Query bandwidth by user
     statement = (

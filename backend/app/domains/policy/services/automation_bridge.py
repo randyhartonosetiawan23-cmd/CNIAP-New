@@ -13,7 +13,6 @@ Standards:
 - NIST SP 800-207: Zero Trust enforcement
 """
 
-
 from typing import TYPE_CHECKING, Any
 
 from sqlmodel import select

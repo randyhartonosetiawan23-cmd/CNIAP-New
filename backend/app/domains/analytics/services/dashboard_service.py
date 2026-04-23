@@ -4,7 +4,6 @@ Dashboard Service.
 Manages user dashboard configurations and provides aggregated executive summaries.
 """
 
-
 import asyncio
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any

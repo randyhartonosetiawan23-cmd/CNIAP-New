@@ -18,6 +18,7 @@ class AcademicCalendarEventBase(BaseModel):
 class AcademicCalendarEventCreate(AcademicCalendarEventBase):
     pass
 
+
 class AcademicCalendarEventRead(AcademicCalendarEventBase):
     id: uuid.UUID
     model_config = ConfigDict(from_attributes=True)

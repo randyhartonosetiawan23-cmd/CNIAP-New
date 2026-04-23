@@ -52,7 +52,9 @@ def mock_role_service(monkeypatch):
     )
 
     monkeypatch.setattr(role_service, "get_multi", AsyncMock(return_value=[mock_role]))
-    monkeypatch.setattr(role_service, "get_multi_with_total", AsyncMock(return_value=([mock_role], 1)))
+    monkeypatch.setattr(
+        role_service, "get_multi_with_total", AsyncMock(return_value=([mock_role], 1)),
+    )
     monkeypatch.setattr(role_service, "get", AsyncMock(return_value=mock_role))
     monkeypatch.setattr(role_service, "get_by_name", AsyncMock(return_value=None))
     monkeypatch.setattr(role_service, "create", AsyncMock(return_value=mock_role))

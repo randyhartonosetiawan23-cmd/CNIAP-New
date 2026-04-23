@@ -76,8 +76,12 @@ class TestAnomalyEventInstantiation:
         assert event.action_taken == "auto_blocked"
 
     def test_uuid_unique(self):
-        e1 = AnomalyEvent(type="a", severity=AnomalySeverity.LOW, description="d", affected_entity="x")
-        e2 = AnomalyEvent(type="b", severity=AnomalySeverity.LOW, description="d", affected_entity="y")
+        e1 = AnomalyEvent(
+            type="a", severity=AnomalySeverity.LOW, description="d", affected_entity="x",
+        )
+        e2 = AnomalyEvent(
+            type="b", severity=AnomalySeverity.LOW, description="d", affected_entity="y",
+        )
         assert e1.id != e2.id
 
 
@@ -107,13 +111,24 @@ class TestAnomalyEventCRUD:
 
     @pytest.mark.asyncio
     async def test_query_by_severity(self, db_session: AsyncSession):
-        for sev in [AnomalySeverity.LOW, AnomalySeverity.HIGH, AnomalySeverity.CRITICAL]:
-            db_session.add(AnomalyEvent(
-                type="test", severity=sev, description="test", affected_entity="x",
-            ))
+        for sev in [
+            AnomalySeverity.LOW,
+            AnomalySeverity.HIGH,
+            AnomalySeverity.CRITICAL,
+        ]:
+            db_session.add(
+                AnomalyEvent(
+                    type="test",
+                    severity=sev,
+                    description="test",
+                    affected_entity="x",
+                ),
+            )
         await db_session.commit()
 
-        stmt = select(AnomalyEvent).where(AnomalyEvent.severity == AnomalySeverity.CRITICAL)
+        stmt = select(AnomalyEvent).where(
+            AnomalyEvent.severity == AnomalySeverity.CRITICAL,
+        )
         result = await db_session.execute(stmt)
         found = result.scalars().all()
         assert len(found) == 1
@@ -139,14 +154,24 @@ class TestAnomalyEventCRUD:
 
     @pytest.mark.asyncio
     async def test_query_unresolved(self, db_session: AsyncSession):
-        db_session.add(AnomalyEvent(
-            type="a", severity=AnomalySeverity.LOW, description="d",
-            affected_entity="x", is_resolved=False,
-        ))
-        db_session.add(AnomalyEvent(
-            type="b", severity=AnomalySeverity.LOW, description="d",
-            affected_entity="y", is_resolved=True,
-        ))
+        db_session.add(
+            AnomalyEvent(
+                type="a",
+                severity=AnomalySeverity.LOW,
+                description="d",
+                affected_entity="x",
+                is_resolved=False,
+            ),
+        )
+        db_session.add(
+            AnomalyEvent(
+                type="b",
+                severity=AnomalySeverity.LOW,
+                description="d",
+                affected_entity="y",
+                is_resolved=True,
+            ),
+        )
         await db_session.commit()
 
         stmt = select(AnomalyEvent).where(AnomalyEvent.is_resolved.is_(False))

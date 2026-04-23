@@ -32,8 +32,8 @@ export const metadata: Metadata = {
   title: "CNIAP - Campus Network Intelligence & Automation Platform",
   description: "CNIAP — Intelligent Campus Network Orchestrator",
   icons: {
-    icon: "/logo-cniap-icon.svg",
-    apple: "/cniap_icon.png"
+    icon: "/cniap/logo-cniap-icon.svg",
+    apple: "/cniap/cniap_icon.png"
   },
   manifest: "/cniap/manifest.json",
 };

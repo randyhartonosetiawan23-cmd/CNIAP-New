@@ -9,9 +9,11 @@ from app.domains.observability.services.zabbix_service import ZabbixClient
 def analytics_service():
     return AnalyticsService()
 
+
 @pytest.fixture
 def zabbix_service():
     return ZabbixClient(url="http://mock", user="Admin", password="zabbix")
+
 
 @pytest.fixture
 def mock_session():
@@ -21,15 +23,20 @@ def mock_session():
     session.execute.return_value = mock_res
     return session
 
+
 # =============================================================================
 # ANALYTICS CORE (EVENTS & TRENDS)
 # =============================================================================
 class TestAnalyticsCoreEvents:
     @pytest.mark.asyncio
     async def test_log_event_lifecycle(self, analytics_service, mock_session):
-        with patch("app.domains.analytics.services.analytics_service.UserSessionEvent") as MockEvent:
+        with patch(
+            "app.domains.analytics.services.analytics_service.UserSessionEvent",
+        ) as MockEvent:
             MockEvent.return_value.username = "test.user"
-            event = await analytics_service.log_event(mock_session, username="test.user", event_type="LOGIN", message="OK")
+            event = await analytics_service.log_event(
+                mock_session, username="test.user", event_type="LOGIN", message="OK",
+            )
             assert event.username == "test.user"
             mock_session.commit.assert_called_once()
 
@@ -38,6 +45,7 @@ class TestAnalyticsCoreEvents:
         mock_row = MagicMock(sessions=10, upload_bytes=1000, download_bytes=2000)
         # Fix: add period_date for some logic that might need it
         from datetime import datetime
+
         mock_row.period_date = datetime.now()
         mock_res = MagicMock()
         mock_res.all.return_value = [mock_row]
@@ -55,16 +63,21 @@ class TestAnalyticsDashboard:
     @pytest.mark.asyncio
     async def test_create_dashboard_success(self, mock_session):
         from app.domains.analytics.services.dashboard_service import dashboard_service
+
         # Fix: Patch select AND DashboardConfig to avoid ArgumentError
         with (
             patch("app.domains.analytics.services.dashboard_service.select"),
-            patch("app.domains.analytics.services.dashboard_service.DashboardConfig") as MockConfig,
+            patch(
+                "app.domains.analytics.services.dashboard_service.DashboardConfig",
+            ) as MockConfig,
         ):
             MockConfig.return_value.name = "My Dash"
             mock_res = MagicMock()
             mock_res.scalar_one_or_none.return_value = None
             mock_session.execute.return_value = mock_res
-            dash = await dashboard_service.create_dashboard(mock_session, user_id=1, name="My Dash")
+            dash = await dashboard_service.create_dashboard(
+                mock_session, user_id=1, name="My Dash",
+            )
             assert dash.name == "My Dash"
 
 

@@ -100,7 +100,10 @@ async def task_ml_train_single(model_type: str = "isolation_forest") -> dict:
             elif model_type == "anomaly_autoencoder":
                 result = await ml_training_service.train_anomaly_autoencoder(session)
             else:
-                return {"status": "error", "reason": f"Unknown model_type: {model_type}"}
+                return {
+                    "status": "error",
+                    "reason": f"Unknown model_type: {model_type}",
+                }
 
             await session.commit()
 

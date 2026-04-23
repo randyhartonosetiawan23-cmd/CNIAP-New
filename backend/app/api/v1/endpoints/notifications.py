@@ -1,3 +1,7 @@
+"""
+Notifications API Endpoint
+"""
+
 import uuid
 from typing import Annotated, Any
 
@@ -6,10 +10,6 @@ from pydantic import BaseModel
 
 from app.api.deps import CurrentUserDep, SessionDep
 from app.domains.observability.services.notification_service import notification_service
-
-"""
-Notifications API Endpoint
-"""
 
 router = APIRouter()
 

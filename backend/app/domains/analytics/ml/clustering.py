@@ -5,7 +5,6 @@ User Segmentation Service.
 [MIGRATION] Uses Polars for high-performance data processing.
 """
 
-
 from dataclasses import dataclass
 
 import polars as pl

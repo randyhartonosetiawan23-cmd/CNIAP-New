@@ -4,7 +4,6 @@ DHCP Integration Service.
 [IPAM] Integrates with external DHCP servers (e.g., Kea, ISC) or parses lease files.
 """
 
-
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path

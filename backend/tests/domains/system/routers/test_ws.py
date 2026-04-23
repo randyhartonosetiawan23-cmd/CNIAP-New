@@ -59,6 +59,7 @@ def client(monkeypatch):
 
 def test_websocket_anonymous(client):
     from starlette.websockets import WebSocketDisconnect
+
     # API now strictly rejects connections without a valid token
     with pytest.raises(WebSocketDisconnect) as exc:
         with client.websocket_connect("/api/v1/ws"):
@@ -87,6 +88,7 @@ def test_websocket_auth_success(client):
 
 def test_websocket_auth_invalid(client):
     from starlette.websockets import WebSocketDisconnect
+
     # Invalid Token -> Rejected
     with pytest.raises(WebSocketDisconnect) as exc:
         with client.websocket_connect("/api/v1/ws?token=invalid"):

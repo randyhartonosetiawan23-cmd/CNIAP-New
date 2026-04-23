@@ -305,6 +305,8 @@ class RadiusProfileService:
         await self._sync_profile_to_radius(session, db_obj, old_name=old_name)
         await session.commit()
 
+        return db_obj
+
     async def delete_profile(
         self,
         session: AsyncSession,

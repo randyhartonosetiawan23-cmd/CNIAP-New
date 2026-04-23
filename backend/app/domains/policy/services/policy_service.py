@@ -8,7 +8,6 @@ Standards:
 - OWASP ASVS V4.1 (Access Control)
 """
 
-
 import ipaddress
 import re
 from typing import TYPE_CHECKING, Any

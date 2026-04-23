@@ -38,7 +38,9 @@ logger = get_logger("tasks.academic_policy")
     schedule=[
         {
             "cron": "0 * * * *",  # Every hour at :00
-            "labels": {"description": "Auto-activate/deactivate exam bandwidth policies"},
+            "labels": {
+                "description": "Auto-activate/deactivate exam bandwidth policies",
+            },
         },
     ],
 )

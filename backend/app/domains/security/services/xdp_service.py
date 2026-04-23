@@ -14,7 +14,6 @@ Flow:
     Python (this service) → RabbitMQ (go.xdp.*) → Go Engine → eBPF kernel filter
 """
 
-
 import uuid
 from datetime import UTC, datetime
 from enum import StrEnum

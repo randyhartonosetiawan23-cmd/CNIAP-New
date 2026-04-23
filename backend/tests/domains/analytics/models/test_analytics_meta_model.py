@@ -18,7 +18,9 @@ class TestAnalyticsModelRegistry:
     """Test suite for Analytics Model metadata and configuration."""
 
     @pytest.mark.asyncio
-    async def test_create_model_registry_success(self, db_session: AsyncSession) -> None:
+    async def test_create_model_registry_success(
+        self, db_session: AsyncSession,
+    ) -> None:
         """Test: Successfully register an ML model in the registry."""
         registry = AnalyticsModelRegistry(
             model_name="user_anomaly_v1.0",

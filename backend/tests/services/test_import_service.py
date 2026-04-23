@@ -16,11 +16,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 # HELPERS
 # ==============================================================================
 
+
 def create_mock_upload_file(content: str, filename: str = "users.csv") -> UploadFile:
     file = MagicMock(spec=UploadFile)
     file.filename = filename
     file.read = AsyncMock(return_value=content.encode("utf-8"))
     return file
+
 
 def unique_str(prefix: str) -> str:
     return f"{prefix}_{secrets.token_hex(4)}"
@@ -29,6 +31,7 @@ def unique_str(prefix: str) -> str:
 # ==============================================================================
 # CSV IMPORT TESTS
 # ==============================================================================
+
 
 class TestImportService:
     @pytest.mark.asyncio
@@ -57,7 +60,9 @@ class TestImportService:
 
         # Test with password pattern for u2
         summary = await svc.process_csv_import(
-            db_session, file, password_pattern="{username}2026!",
+            db_session,
+            file,
+            password_pattern="{username}2026!",
         )
 
         assert summary.total_rows == 2
@@ -147,14 +152,18 @@ class TestImportService:
         # 1. Provided password
         u1 = unique_str("user11")
         csv1 = f"username,email,full_name,password\n{u1},{u1}@ex.com,U1,ManualPass!\n"
-        summary1 = await svc.process_csv_import(db_session, create_mock_upload_file(csv1))
+        summary1 = await svc.process_csv_import(
+            db_session, create_mock_upload_file(csv1),
+        )
         assert summary1.success_count == 1
 
         # 2. Pattern based
         u2 = unique_str("user22")
         csv2 = f"username,email,full_name\n{u2},{u2}@ex.com,U2\n"
         summary2 = await svc.process_csv_import(
-            db_session, create_mock_upload_file(csv2), password_pattern="{username}_{email}_2026",
+            db_session,
+            create_mock_upload_file(csv2),
+            password_pattern="{username}_{email}_2026",
         )
         assert summary2.success_count == 1
 
@@ -162,5 +171,7 @@ class TestImportService:
         u3 = unique_str("user33")
         csv3 = f"username,email,full_name\n{u3},{u3}@ex.com,U3\n"
         with patch("secrets.token_urlsafe", return_value="random_safe_pw"):
-            summary3 = await svc.process_csv_import(db_session, create_mock_upload_file(csv3))
+            summary3 = await svc.process_csv_import(
+                db_session, create_mock_upload_file(csv3),
+            )
             assert summary3.success_count == 1

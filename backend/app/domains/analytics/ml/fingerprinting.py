@@ -5,7 +5,6 @@ Device Fingerprinting Service.
 [UPGRADE] Uses mac-vendor-lookup for comprehensive OUI database.
 """
 
-
 import re
 from dataclasses import dataclass
 from typing import Any, ClassVar

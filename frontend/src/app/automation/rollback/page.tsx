@@ -18,7 +18,6 @@ import {
     ArrowRight,
     Search,
     AlertCircle,
-    CheckCircle2,
     Activity,
     Server
 } from 'lucide-react';
@@ -42,7 +41,7 @@ export default function RollbackPage() {
             ]);
             setSnapshots(snapData.items || []);
             setHistory(histData.items || []);
-        } catch (err) {
+        } catch {
             showError('Sync Error', 'Failed to synchronize rollback data from engine');
         } finally {
             setLoading(false);
@@ -50,7 +49,10 @@ export default function RollbackPage() {
     }, [showError]);
 
     useEffect(() => {
-        fetchData();
+        const timer = setTimeout(() => {
+            void fetchData();
+        }, 0);
+        return () => clearTimeout(timer);
     }, [fetchData]);
 
     const handleRollback = async (snapshot: SnapshotResponse) => {
@@ -63,7 +65,7 @@ export default function RollbackPage() {
             await rollbackApi.executeRollback(snapshot.id, snapshot.device_name);
             showSuccess('Rollback Initiated', `Configuration restoration sequence started for ${snapshot.device_name}`);
             void fetchData();
-        } catch (err) {
+        } catch {
             showError('Execution Failed', 'The rollback sequence was rejected by the network engine');
         } finally {
             setExecuting(null);
@@ -220,7 +222,7 @@ export default function RollbackPage() {
                             <div>
                                 <h4 className="text-sm font-semibold text-indigo-300">Resilience Tip</h4>
                                 <p className="text-xs text-indigo-200/70 mt-1 leading-relaxed">
-                                    The system automatically takes a 'Pre-Flight' snapshot before any automated configuration change. 
+                                    The system automatically takes a &apos;Pre-Flight&apos; snapshot before any automated configuration change. 
                                     Manual snapshots are recommended before hardware maintenance.
                                 </p>
                             </div>

@@ -914,7 +914,8 @@ async def get_host_items(
         return await zabbix_service.client.get_items(host_id=host_id, key_pattern=key_)
     except ZabbixAPIError as e:
         raise HTTPException(
-            status_code=502, detail=f"Zabbix API error: {e.message}",
+            status_code=502,
+            detail=f"Zabbix API error: {e.message}",
         ) from e
 
 
@@ -923,7 +924,8 @@ async def get_graph_image(
     current_user: CurrentUserDep,
     graph_id: str,
     period: Annotated[
-        int, Query(ge=1800, le=604800, description="Period in seconds"),
+        int,
+        Query(ge=1800, le=604800, description="Period in seconds"),
     ] = 86400,
     _: None = require_permission(Permission.MONITORING_READ.value),
 ) -> dict[str, Any]:
@@ -957,19 +959,22 @@ async def update_host_monitoring_status(
     new_status = int(payload.get("status", 0))
     if new_status not in (0, 1):
         raise HTTPException(
-            status_code=400, detail="status must be 0 (enable) or 1 (disable)",
+            status_code=400,
+            detail="status must be 0 (enable) or 1 (disable)",
         )
 
     try:
         success = await zabbix_service.client.update_host_status(
-            host_id=host_id, status=new_status,
+            host_id=host_id,
+            status=new_status,
         )
         if not success:
             raise HTTPException(status_code=502, detail="Zabbix host update failed")
         return {"success": True, "host_id": host_id, "status": new_status}
     except ZabbixAPIError as e:
         raise HTTPException(
-            status_code=502, detail=f"Zabbix API error: {e.message}",
+            status_code=502,
+            detail=f"Zabbix API error: {e.message}",
         ) from e
 
 
@@ -978,10 +983,12 @@ class ZabbixAcknowledgeRequest(BaseModel):
 
     eventids: list[str] = Field(description="List of Zabbix event IDs to acknowledge")
     message: str = Field(
-        default="Acknowledged from CNIAP", description="Acknowledgment message",
+        default="Acknowledged from CNIAP",
+        description="Acknowledgment message",
     )
     action: int = Field(
-        default=6, description="Action flags: 2=ack, 4=close, 6=ack+close",
+        default=6,
+        description="Action flags: 2=ack, 4=close, 6=ack+close",
     )
 
 
@@ -1020,7 +1027,8 @@ async def acknowledge_alerts(
         }
     except ZabbixAPIError as e:
         raise HTTPException(
-            status_code=502, detail=f"Zabbix API error: {e.message}",
+            status_code=502,
+            detail=f"Zabbix API error: {e.message}",
         ) from e
 
 
@@ -1194,5 +1202,6 @@ async def export_ml_dataset(
     except Exception as e:
         logger.exception("zabbix.ml_dataset.export_failed")
         raise HTTPException(
-            status_code=500, detail=f"Dataset export failed: {e}",
+            status_code=500,
+            detail=f"Dataset export failed: {e}",
         ) from e

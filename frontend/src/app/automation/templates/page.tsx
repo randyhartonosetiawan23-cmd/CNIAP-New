@@ -34,7 +34,6 @@ import {
     Copy,
     Search,
     Workflow,
-    ChevronRight,
     Settings2
 } from 'lucide-react';
 import { useToast } from '@/context/ToastContext';

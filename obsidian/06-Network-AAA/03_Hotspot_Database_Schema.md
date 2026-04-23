@@ -26,8 +26,12 @@ radpostauth       # Auth attempts (success/reject)
 nas               # Network Access Servers (APs, Controllers)
 
 # PROFILING (NMS Abstraction)
-radius_profiles           # High-level profile definitions
+radius_profiles           # High-level profile definitions (Added: mikrotik_address_list, mikrotik_group, session_timeout)
 radius_profile_attributes # Profile attributes
+radius_bandwidth_profiles # Bandwidth limits (Added: max_data_mb)
+
+# AUDIT & CONTROL
+coa_audit                 # Track CoA (Change of Authorization) requests (Added: latency_ms)
 ```
 
 ### 1.2. New Tables for Hotspot (to be created)

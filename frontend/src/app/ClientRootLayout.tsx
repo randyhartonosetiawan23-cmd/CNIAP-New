@@ -21,11 +21,9 @@ import { ConfirmationProvider } from "@/context/ConfirmationContext";
 import { FeatureProvider } from "@/context/FeatureContext";
 import { QueryProvider } from "@/context/QueryProvider";
 import { RealtimeProvider } from "@/context/RealtimeContext";
-import { Inter } from "next/font/google";
+// [CLEANUP] Font is already handled in RootLayout
 import { usePathname } from "next/navigation";
 import React from "react";
-
-const inter = Inter({ subsets: ["latin"] });
 
 // Layout Content Wrapper
 function AppContent({ children }: { children: React.ReactNode }) {
@@ -34,7 +32,7 @@ function AppContent({ children }: { children: React.ReactNode }) {
     const isPublicRoute = ["/login", "/register", "/forgot-password", "/auth/login", "/auth/force-password-change"].some(r => pathname.startsWith(r));
 
     if (isPublicRoute) {
-        return <main className={inter.className}>{children}</main>;
+        return <main className="font-sans">{children}</main>;
     }
 
     const sidebarOffset = isTheaterMode
@@ -42,7 +40,7 @@ function AppContent({ children }: { children: React.ReactNode }) {
         : (isSidebarCollapsed ? "lg:ml-[80px]" : "lg:ml-[280px]");
 
     return (
-        <div className={`flex min-h-screen bg-background text-foreground ${inter.className} relative overflow-hidden antialiased`}>
+        <div className="flex min-h-screen bg-background text-foreground font-sans relative overflow-hidden antialiased">
             {!isTheaterMode && <Sidebar />}
 
             <div

@@ -10,6 +10,7 @@ from datetime import UTC, datetime, timedelta
 from unittest.mock import MagicMock, patch
 
 import pytest
+from app.domains.identity.models.user_model import AdminUser
 from app.domains.identity.services.password_service import (
     PasswordReuseError,
     PasswordService,
@@ -28,6 +29,7 @@ def make_mock_user(
     hashed_password: str | None = None,
 ) -> MagicMock:
     from app.security.manager import get_password_hash
+
     user = MagicMock()
     user.id = user_id
     user.username = username
@@ -95,7 +97,9 @@ class TestPasswordStrength:
 
 class TestPasswordHistory:
     @pytest.mark.asyncio
-    async def test_password_not_in_history_returns_false(self, db_session: AsyncSession):
+    async def test_password_not_in_history_returns_false(
+        self, db_session: AsyncSession,
+    ):
         svc = PasswordService()
         user = make_mock_user(user_id=9001)
 
@@ -104,7 +108,9 @@ class TestPasswordHistory:
         assert reused is False
 
     @pytest.mark.asyncio
-    async def test_previously_used_password_detected(self, db_session: AsyncSession, superuser: AdminUser):
+    async def test_previously_used_password_detected(
+        self, db_session: AsyncSession, superuser: AdminUser,
+    ):
         """Create a user and password history, then check for reuse."""
         from app.domains.identity.models.password_model import PasswordHistory
         from app.security.manager import get_password_hash
@@ -118,7 +124,9 @@ class TestPasswordHistory:
         await db_session.commit()
 
         svc = PasswordService()
-        reused = await svc.check_password_history(db_session, superuser.id, old_password)
+        reused = await svc.check_password_history(
+            db_session, superuser.id, old_password,
+        )
         assert reused is True
 
 
@@ -133,6 +141,7 @@ class TestChangePassword:
         """Test full password change flow with history tracking."""
         from app.domains.identity.models.user_model import AdminUser
         from app.security.manager import get_password_hash
+
         user = AdminUser(
             username="pw_change_test",
             email="pw_change@test.local",
@@ -154,11 +163,14 @@ class TestChangePassword:
 
         await db_session.refresh(user)
         from app.security.manager import verify_password
+
         assert verify_password("NewStrongPass456@", user.hashed_password) is True
         assert user.password_changed_at is not None
 
     @pytest.mark.asyncio
-    async def test_change_password_reuse_fails(self, db_session: AsyncSession, superuser: AdminUser):
+    async def test_change_password_reuse_fails(
+        self, db_session: AsyncSession, superuser: AdminUser,
+    ):
         """Reusing a previously changed password should raise PasswordReuseError."""
         svc = PasswordService()
         # First change: A → B (saves A's hash to history)
@@ -195,11 +207,12 @@ class TestChangePassword:
     async def test_change_password_first_time(self, db_session: AsyncSession):
         """Branch coverage: setting password for user with no previous password."""
         from app.domains.identity.models.user_model import AdminUser
+
         user = AdminUser(
             username="first_pw_test",
             email="first@test.local",
             full_name="First PW Test",
-            hashed_password="", # Simulate empty
+            hashed_password="",  # Simulate empty
         )
         db_session.add(user)
         await db_session.commit()
@@ -209,7 +222,9 @@ class TestChangePassword:
         assert user.hashed_password != ""
 
     @pytest.mark.asyncio
-    async def test_change_password_db_error_rollback(self, db_session: AsyncSession, superuser: AdminUser):
+    async def test_change_password_db_error_rollback(
+        self, db_session: AsyncSession, superuser: AdminUser,
+    ):
         svc = PasswordService()
         with patch.object(db_session, "commit", side_effect=Exception("DB FAIL")):
             with pytest.raises(Exception, match="DB FAIL"):
@@ -220,10 +235,14 @@ class TestChangePassword:
 # CLEANUP HISTORY
 # ==============================================================================
 
+
 class TestCleanupHistory:
     @pytest.mark.asyncio
-    async def test_cleanup_old_history(self, db_session: AsyncSession, superuser: AdminUser):
+    async def test_cleanup_old_history(
+        self, db_session: AsyncSession, superuser: AdminUser,
+    ):
         from app.domains.identity.models.password_model import PasswordHistory
+
         svc = PasswordService()
         # Add 30 history entries (limit is 24)
         for i in range(30):
@@ -236,7 +255,7 @@ class TestCleanupHistory:
         await db_session.commit()
 
         deleted = await svc.cleanup_old_history(db_session)
-        assert deleted == 6 # 30 - 24
+        assert deleted == 6  # 30 - 24
 
     @pytest.mark.asyncio
     async def test_cleanup_db_error_rollback(self, db_session: AsyncSession):
@@ -244,6 +263,7 @@ class TestCleanupHistory:
         with patch.object(db_session, "commit", side_effect=Exception("DB FAIL")):
             with pytest.raises(Exception, match="DB FAIL"):
                 await svc.cleanup_old_history(db_session)
+
 
 # ==============================================================================
 # RESET TOKEN
@@ -268,7 +288,9 @@ class TestResetToken:
 
         svc = PasswordService()
         token = await svc.generate_reset_token(
-            db_session, user, requested_from_ip="10.0.0.1",
+            db_session,
+            user,
+            requested_from_ip="10.0.0.1",
         )
 
         assert token is not None
@@ -332,26 +354,34 @@ class TestResetToken:
         assert verify_password("BrandNewPass789@", user.hashed_password) is True
 
     @pytest.mark.asyncio
-    async def test_reset_password_with_invalid_token_returns_none(self, db_session: AsyncSession):
+    async def test_reset_password_with_invalid_token_returns_none(
+        self, db_session: AsyncSession,
+    ):
         svc = PasswordService()
         # Invalid token raises ValueError (expected) or returns None depending on implementation
         try:
             result = await svc.reset_password_with_token(
-                db_session, "nonexistent_token", "NewPass123!",
+                db_session,
+                "nonexistent_token",
+                "NewPass123!",
             )
             assert result is None
         except ValueError:
             pass
 
     @pytest.mark.asyncio
-    async def test_generate_reset_token_db_error(self, db_session: AsyncSession, superuser: AdminUser):
+    async def test_generate_reset_token_db_error(
+        self, db_session: AsyncSession, superuser: AdminUser,
+    ):
         svc = PasswordService()
         with patch.object(db_session, "commit", side_effect=Exception("DB FAIL")):
             with pytest.raises(Exception, match="DB FAIL"):
                 await svc.generate_reset_token(db_session, superuser)
 
     @pytest.mark.asyncio
-    async def test_reset_password_token_invalid_logged(self, db_session: AsyncSession, superuser: AdminUser):
+    async def test_reset_password_token_invalid_logged(
+        self, db_session: AsyncSession, superuser: AdminUser,
+    ):
         svc = PasswordService()
         # Create expired/used token
         token = await svc.generate_reset_token(db_session, superuser)
@@ -363,7 +393,9 @@ class TestResetToken:
         assert result is None
 
     @pytest.mark.asyncio
-    async def test_reset_password_with_token_user_not_found(self, db_session: AsyncSession, superuser: AdminUser):
+    async def test_reset_password_with_token_user_not_found(
+        self, db_session: AsyncSession, superuser: AdminUser,
+    ):
         svc = PasswordService()
         token = await svc.generate_reset_token(db_session, superuser)
 
@@ -376,21 +408,28 @@ class TestResetToken:
         # but here we can just use a sid_effect that returns different things based on the query.
 
         orig_execute = db_session.execute
+
         async def side_effect(stmt, *args, **kwargs):
             # If it's the AdminUser query (simple check on table/model in stmt)
             if "admin_users" in str(stmt).lower() and "where" in str(stmt).lower():
-                 return mock_result
+                return mock_result
             return await orig_execute(stmt, *args, **kwargs)
 
         with patch.object(db_session, "execute", side_effect=side_effect):
             with pytest.raises(ValueError, match="User not found"):
-                await svc.reset_password_with_token(db_session, token.token, "NewStrongPass123!")
+                await svc.reset_password_with_token(
+                    db_session, token.token, "NewStrongPass123!",
+                )
 
     @pytest.mark.asyncio
-    async def test_reset_password_with_token_db_error(self, db_session: AsyncSession, superuser: AdminUser):
+    async def test_reset_password_with_token_db_error(
+        self, db_session: AsyncSession, superuser: AdminUser,
+    ):
         svc = PasswordService()
         token = await svc.generate_reset_token(db_session, superuser)
 
         with patch.object(db_session, "commit", side_effect=Exception("DB FAIL")):
             with pytest.raises(Exception, match="DB FAIL"):
-                await svc.reset_password_with_token(db_session, token.token, "NewStrongPass123!")
+                await svc.reset_password_with_token(
+                    db_session, token.token, "NewStrongPass123!",
+                )

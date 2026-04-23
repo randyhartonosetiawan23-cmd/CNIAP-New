@@ -135,7 +135,9 @@ class TestDashboardConfigCRUD:
     """Database integration tests for DashboardConfig."""
 
     @pytest.mark.asyncio
-    async def test_create_and_read(self, db_session: AsyncSession, dashboard_owner: AdminUser):
+    async def test_create_and_read(
+        self, db_session: AsyncSession, dashboard_owner: AdminUser,
+    ):
         config = DashboardConfig(
             user_id=dashboard_owner.id,
             name="Test Dashboard",
@@ -150,18 +152,26 @@ class TestDashboardConfigCRUD:
         assert config.created_at is not None
 
     @pytest.mark.asyncio
-    async def test_query_by_user(self, db_session: AsyncSession, dashboard_owner: AdminUser):
+    async def test_query_by_user(
+        self, db_session: AsyncSession, dashboard_owner: AdminUser,
+    ):
         for i in range(3):
-            db_session.add(DashboardConfig(user_id=dashboard_owner.id, name=f"Dash {i}"))
+            db_session.add(
+                DashboardConfig(user_id=dashboard_owner.id, name=f"Dash {i}"),
+            )
         await db_session.commit()
 
-        stmt = select(DashboardConfig).where(DashboardConfig.user_id == dashboard_owner.id)
+        stmt = select(DashboardConfig).where(
+            DashboardConfig.user_id == dashboard_owner.id,
+        )
         result = await db_session.execute(stmt)
         dashboards = result.scalars().all()
         assert len(dashboards) == 3
 
     @pytest.mark.asyncio
-    async def test_soft_delete(self, db_session: AsyncSession, dashboard_owner: AdminUser):
+    async def test_soft_delete(
+        self, db_session: AsyncSession, dashboard_owner: AdminUser,
+    ):
         config = DashboardConfig(user_id=dashboard_owner.id, name="To Soft Delete")
         db_session.add(config)
         await db_session.commit()
@@ -173,14 +183,24 @@ class TestDashboardConfigCRUD:
         assert config.is_deleted is True
 
     @pytest.mark.asyncio
-    async def test_update_layout(self, db_session: AsyncSession, dashboard_owner: AdminUser):
+    async def test_update_layout(
+        self, db_session: AsyncSession, dashboard_owner: AdminUser,
+    ):
         config = DashboardConfig(user_id=dashboard_owner.id, name="Layout Test")
         db_session.add(config)
         await db_session.commit()
 
         config.layout = {"columns": 12, "rowHeight": 50}
         config.widgets = [
-            {"id": "w1", "type": "top_users", "title": "Top Users", "x": 0, "y": 0, "w": 6, "h": 4},
+            {
+                "id": "w1",
+                "type": "top_users",
+                "title": "Top Users",
+                "x": 0,
+                "y": 0,
+                "w": 6,
+                "h": 4,
+            },
         ]
         await db_session.commit()
         await db_session.refresh(config)

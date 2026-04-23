@@ -8,5 +8,6 @@ async def main():
     async with get_async_session() as session:
         await ml_inference_service.load_models(session)
 
+
 if __name__ == "__main__":
     asyncio.run(main())

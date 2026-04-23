@@ -10,7 +10,6 @@ Syntax Reference:
         action=drop src-address=<ip> dst-address=<ip> protocol=<proto>
 """
 
-
 from typing import TYPE_CHECKING
 
 from app.domains.policy.services.vendor_templates.base import ACLTemplateBase

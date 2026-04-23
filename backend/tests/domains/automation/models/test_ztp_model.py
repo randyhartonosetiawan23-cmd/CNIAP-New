@@ -142,6 +142,7 @@ class TestZtpProfileCRUD:
     async def ztp_template(self, db_session: AsyncSession):
         """Create a ConfigTemplate for FK reference."""
         from app.domains.automation.models.automation_model import ConfigTemplate
+
         tpl = ConfigTemplate(name="ZTP-TPL", slug="ztp-tpl", content="test config")
         db_session.add(tpl)
         await db_session.commit()
@@ -164,8 +165,22 @@ class TestZtpProfileCRUD:
 
     @pytest.mark.asyncio
     async def test_query_by_status(self, db_session: AsyncSession, ztp_template):
-        db_session.add(ZtpProfile(name="P1", mac_address="AA0000000001", template_id=ztp_template.id, status=ZtpStatus.PENDING))
-        db_session.add(ZtpProfile(name="P2", mac_address="AA0000000002", template_id=ztp_template.id, status=ZtpStatus.COMPLETED))
+        db_session.add(
+            ZtpProfile(
+                name="P1",
+                mac_address="AA0000000001",
+                template_id=ztp_template.id,
+                status=ZtpStatus.PENDING,
+            ),
+        )
+        db_session.add(
+            ZtpProfile(
+                name="P2",
+                mac_address="AA0000000002",
+                template_id=ztp_template.id,
+                status=ZtpStatus.COMPLETED,
+            ),
+        )
         await db_session.commit()
 
         stmt = select(ZtpProfile).where(ZtpProfile.status == ZtpStatus.PENDING)
@@ -175,7 +190,9 @@ class TestZtpProfileCRUD:
 
     @pytest.mark.asyncio
     async def test_update_status_and_log(self, db_session: AsyncSession, ztp_template):
-        profile = ZtpProfile(name="Prov", mac_address="BB0000000001", template_id=ztp_template.id)
+        profile = ZtpProfile(
+            name="Prov", mac_address="BB0000000001", template_id=ztp_template.id,
+        )
         db_session.add(profile)
         await db_session.commit()
 

@@ -181,6 +181,7 @@ class PolicyRuleBase(BaseModel):
 class PolicyRuleCreate(PolicyRuleBase):
     pass
 
+
 class PolicyRuleUpdate(BaseModel):
     """
     Payload update (PATCH). Semua field opsional.
@@ -255,6 +256,7 @@ class PolicyObjectBase(BaseModel):
 
 class PolicyObjectCreate(PolicyObjectBase):
     pass
+
 
 class PolicyObjectUpdate(BaseModel):
     name: str | None = None

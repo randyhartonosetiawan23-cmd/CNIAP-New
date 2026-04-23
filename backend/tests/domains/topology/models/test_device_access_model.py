@@ -86,15 +86,24 @@ class TestMACAccessControlCRUD:
 
     @pytest.mark.asyncio
     async def test_query_blacklisted(self, db_session: AsyncSession):
-        db_session.add(MACAccessControl(
-            mac_address="AA:BB:CC:00:00:01", rule_type="blacklist",
-        ))
-        db_session.add(MACAccessControl(
-            mac_address="AA:BB:CC:00:00:02", rule_type="whitelist",
-        ))
-        db_session.add(MACAccessControl(
-            mac_address="AA:BB:CC:00:00:03", rule_type="blacklist",
-        ))
+        db_session.add(
+            MACAccessControl(
+                mac_address="AA:BB:CC:00:00:01",
+                rule_type="blacklist",
+            ),
+        )
+        db_session.add(
+            MACAccessControl(
+                mac_address="AA:BB:CC:00:00:02",
+                rule_type="whitelist",
+            ),
+        )
+        db_session.add(
+            MACAccessControl(
+                mac_address="AA:BB:CC:00:00:03",
+                rule_type="blacklist",
+            ),
+        )
         await db_session.commit()
 
         stmt = select(MACAccessControl).where(
@@ -134,16 +143,20 @@ class TestMACAccessControlCRUD:
 
     @pytest.mark.asyncio
     async def test_query_by_username(self, db_session: AsyncSession):
-        db_session.add(MACAccessControl(
-            mac_address="US:ER:00:00:00:01",
-            rule_type="blacklist",
-            username="student01",
-        ))
-        db_session.add(MACAccessControl(
-            mac_address="US:ER:00:00:00:02",
-            rule_type="blacklist",
-            username="student02",
-        ))
+        db_session.add(
+            MACAccessControl(
+                mac_address="US:ER:00:00:00:01",
+                rule_type="blacklist",
+                username="student01",
+            ),
+        )
+        db_session.add(
+            MACAccessControl(
+                mac_address="US:ER:00:00:00:02",
+                rule_type="blacklist",
+                username="student02",
+            ),
+        )
         await db_session.commit()
 
         stmt = select(MACAccessControl).where(

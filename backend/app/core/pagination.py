@@ -45,12 +45,12 @@ class PageParams:
     """FastAPI injectable dependency for standard pagination query parameters.
 
     Query params exposed to callers:
-      - ``page``  – 1-based page number  (default 1)
-      - ``size``  – items per page        (default 50, max 500)
+      - ``page``  - 1-based page number  (default 1)
+      - ``size``  - items per page        (default 50, max 500)
 
     Internal helpers:
-      - ``skip``  – computed offset  (page-1) * size
-      - ``limit`` – alias for size (matches SQLAlchemy convention)
+      - ``skip``  - computed offset  (page-1) * size
+      - ``limit`` - alias for size (matches SQLAlchemy convention)
     """
 
     page: int = Query(default=1, ge=1, description="Page number (1-based)")

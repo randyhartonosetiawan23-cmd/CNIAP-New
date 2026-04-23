@@ -28,17 +28,14 @@ import {
     Activity, 
     ArrowUpRight, 
     ArrowDownRight, 
-    Zap,
     ShieldCheck,
     History,
     ChevronRight,
-    LayoutDashboard,
     RefreshCw,
     Plus
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useRouter } from 'next/navigation';
-import { getSessionCounts } from '@/services/radiusApi';
 import { getHotspotStats } from '@/services/hotspotApi';
 import { useToast } from '@/context/ToastContext';
 import { Badge } from '@/components/ui/Badge';
@@ -78,9 +75,14 @@ export default function HotspotDashboard() {
     }, [showError]);
 
     useEffect(() => {
-        void fetchData();
+        const timer = setTimeout(() => {
+            void fetchData();
+        }, 0);
         const interval = setInterval(() => void fetchData(), 30000);
-        return () => clearInterval(interval);
+        return () => {
+            clearTimeout(timer);
+            clearInterval(interval);
+        };
     }, [fetchData]);
 
     return (

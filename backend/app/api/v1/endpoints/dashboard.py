@@ -767,11 +767,12 @@ async def get_default_dashboard_layout(
     )
     # Prefer is_default=True; otherwise use the first available dashboard
     default = next(
-        (d for d in dashboards if d.is_default), dashboards[0] if dashboards else None,
+        (d for d in dashboards if d.is_default),
+        dashboards[0] if dashboards else None,
     )
     if default:
         return _config_to_layout(default)
-    # No dashboard saved yet – return empty scaffold
+    # No dashboard saved yet - return empty scaffold
     now = datetime.now(UTC).isoformat()
     return {
         "id": "default",
@@ -799,8 +800,8 @@ async def get_dashboard_layout_by_id(
     except ValueError:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="Invalid dashboard ID — must be a numeric integer",
-        )
+            detail="Invalid dashboard ID - must be a numeric integer",
+        ) from None
 
     dashboard = await dashboard_service.get_dashboard(
         session,

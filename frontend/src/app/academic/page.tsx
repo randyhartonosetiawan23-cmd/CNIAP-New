@@ -2,8 +2,8 @@
 
 import { format } from "date-fns";
 import { motion, AnimatePresence } from "framer-motion";
-import { AlertTriangle, Calendar, Monitor, Play, Plus, Shield, Square, Zap, RefreshCw, GraduationCap } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Calendar, Monitor, Play, Plus, Shield, Square, Zap, RefreshCw, GraduationCap } from "lucide-react";
+import React, { useEffect, useState, useCallback } from "react";
 import academicApi, { type AcademicYear, type Semester, type ExamSchedule } from "@/services/academicApi";
 import { PageContainer } from "@/components/ui/PageContainer";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -26,7 +26,7 @@ export default function AcademicPage() {
     // Toggle processing state
     const [processingId, setProcessingId] = useState<string | null>(null);
 
-    const fetchData = async () => {
+    const fetchData = useCallback(async () => {
         setIsLoading(true);
         try {
             if (activeTab === "years") {
@@ -45,11 +45,14 @@ export default function AcademicPage() {
         } finally {
             setIsLoading(false);
         }
-    };
+    }, [activeTab, showError]);
 
     useEffect(() => {
-        fetchData();
-    }, [activeTab]);
+        const timer = setTimeout(() => {
+            void fetchData();
+        }, 0);
+        return () => clearTimeout(timer);
+    }, [fetchData]);
 
     // Actions
     const handleToggleExam = async (exam: ExamSchedule) => {

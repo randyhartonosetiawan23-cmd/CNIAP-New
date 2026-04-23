@@ -39,7 +39,9 @@ class TestAccessDeviceConstraints:
     """Test suite for AccessDevice model."""
 
     @pytest.mark.asyncio
-    async def test_create_device_success(self, db_session: AsyncSession, base_oauth_user: UserOAuthIdentity) -> None:
+    async def test_create_device_success(
+        self, db_session: AsyncSession, base_oauth_user: UserOAuthIdentity,
+    ) -> None:
         """Test: Successfully register an access device."""
         device = AccessDevice(
             oauth_identity_id=base_oauth_user.id,
@@ -57,7 +59,9 @@ class TestAccessDeviceConstraints:
         assert device.status == DeviceStatus.ACTIVE
 
     @pytest.mark.asyncio
-    async def test_unique_mac_address(self, db_session: AsyncSession, base_oauth_user: UserOAuthIdentity) -> None:
+    async def test_unique_mac_address(
+        self, db_session: AsyncSession, base_oauth_user: UserOAuthIdentity,
+    ) -> None:
         """Test: Enforce unique MAC address constraint."""
         device1 = AccessDevice(
             oauth_identity_id=base_oauth_user.id,

@@ -10,7 +10,6 @@ Responsibilities:
 Uses APScheduler for job scheduling.
 """
 
-
 from datetime import UTC, datetime, timedelta
 
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
