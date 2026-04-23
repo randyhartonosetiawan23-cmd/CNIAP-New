@@ -964,10 +964,10 @@ flowchart LR
 
 ---
 
-## G. Technical Proof-of-State (v2.3.0 - Feb 2026)
+## G. Technical Proof-of-State (v0.9 - Feb 2026)
 
 ### G.1 System Overview
-CNIAP v2.3.0 is a Zero Trust-native system. It decouples the Control Plane (Auth/Policy) from the Intelligence Plane (ML/Analytics).
+CNIAP v0.9 is a Zero Trust-native system. It decouples the Control Plane (Auth/Policy) from the Intelligence Plane (ML/Analytics).
 
 ### G.2 Component Status
 - **Backend (FastAPI)**: JWT (Refresh segregation), Argon2id, Structlog JSON.
@@ -990,7 +990,7 @@ CNIAP v2.3.0 is a Zero Trust-native system. It decouples the Control Plane (Auth
 
 ---
 
-*Document Version: 2.2.0*
-*Last Updated: 2026-02-26*
-*Status: ENTERPRISE GOLD*
+*Document Version: 0.9.0*
+*Last Updated: 2026-04-23*
+*Status: SOFT LAUNCH READY*
 *Owner: CNIAP Development Team*

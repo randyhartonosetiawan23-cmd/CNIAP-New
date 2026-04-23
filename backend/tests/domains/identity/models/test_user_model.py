@@ -1,5 +1,5 @@
 # ==============================================================================
-# Tests: Identity Domain - AdminUser Model - CNIAP Enterprise v2.3.0
+# Tests: Identity Domain - AdminUser Model - CNIAP Enterprise v0.9
 # ==============================================================================
 
 import uuid

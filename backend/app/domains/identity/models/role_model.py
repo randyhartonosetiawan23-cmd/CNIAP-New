@@ -1,5 +1,5 @@
 """
-RBAC Role Management - CNIAP Enterprise v2.3.0.
+RBAC Role Management - CNIAP Enterprise v0.9.
 
 Enhanced: OWASP ASVS V4 + Audit Trail + Zero Trust.
 """

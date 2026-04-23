@@ -1,6 +1,6 @@
 # [CRITICAL] Do NOT use '' here.
 """
-IPAM Models - CNIAP Enterprise v2.3.0.
+IPAM Models - CNIAP Enterprise v0.9.
 
 Standard: RFC 1918 (Private IP) + Zero Trust Network Segmentation.
 """

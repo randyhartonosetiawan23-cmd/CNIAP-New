@@ -1,6 +1,6 @@
 """
 Policy Engine Tests
-CNIAP Enterprise v2.3.0
+CNIAP Enterprise v0.9
 
 Tests policy evaluation and enforcement:
 - Policy condition matching

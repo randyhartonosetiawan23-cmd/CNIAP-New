@@ -1,5 +1,5 @@
 # ==============================================================================
-# Tests: Config Snapshot Models - CNIAP Enterprise v2.3.0
+# Tests: Config Snapshot Models - CNIAP Enterprise v0.9
 # ==============================================================================
 # Purpose: Test ConfigSnapshot, ConfigDiff, ConfigType enum
 # ==============================================================================

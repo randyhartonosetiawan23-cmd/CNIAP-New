@@ -1,5 +1,5 @@
 """
-IPAM Endpoints - CNIAP Enterprise v2.3.0
+IPAM Endpoints - CNIAP Enterprise v0.9
 Purpose: VLAN management, subnet allocation, IP address tracking
 
 Features:

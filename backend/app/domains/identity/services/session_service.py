@@ -1,5 +1,5 @@
 """
-Session Management Service - CNIAP Enterprise v2.3.0
+Session Management Service - CNIAP Enterprise v0.9
 Standard: OWASP ASVS V3 (Session Management)
 Features: JWT tracking, device fingerprinting, session revocation
 """

@@ -1,6 +1,6 @@
 # 📚 Master Glossary A-Z
 
-> **CNIAP Enterprise v2.3.0** - Technical Terminology Reference
+> **CNIAP Enterprise v0.9** - Technical Terminology Reference
 > Gold Standard Documentation • Complete Enterprise Coverage
 
 ---
@@ -589,7 +589,7 @@ Network transmission to group of receivers. Di CNIAP: Monitoring multicast traff
 Mutual exclusion lock. Di CNIAP: Go mutexes untuk concurrent access control.
 
 ### MVP (Minimum Viable Product)
-Product dengan minimal features for launch. Di CNIAP: v2.3.0 adalah production-ready MVP.
+Product dengan minimal features for launch. Di CNIAP: v0.9 adalah production-ready MVP.
 
 ---
 

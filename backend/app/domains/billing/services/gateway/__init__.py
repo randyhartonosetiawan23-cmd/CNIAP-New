@@ -1,5 +1,5 @@
 """
-Payment Gateway Clients - CNIAP Enterprise v2.3.0
+Payment Gateway Clients - CNIAP Enterprise v0.9
 
 Provides unified interface for payment gateway integrations:
 - Midtrans (Indonesia)

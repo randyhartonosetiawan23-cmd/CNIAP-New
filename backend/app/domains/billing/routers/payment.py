@@ -4,7 +4,7 @@ from datetime import datetime
 from app.api.deps import CurrentUserDep, SessionDep
 
 """
-Payment Endpoints - CNIAP Enterprise v2.3.0
+Payment Endpoints - CNIAP Enterprise v0.9
 Purpose: Payment transactions, methods, and reporting
 
 Use Cases:

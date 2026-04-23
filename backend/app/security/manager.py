@@ -14,7 +14,7 @@ from structlog import get_logger
 from app.core.config import settings
 
 """
-Security Module - CNIAP Enterprise v2.3.0
+Security Module - CNIAP Enterprise v0.9
 Standard: OWASP ASVS Level 2, NIST 800-63B
 Refactored for Ruff Compliance (ANN101, F821, S105) & Strict Typing
 """

@@ -8,7 +8,7 @@
 
 ## Prerequisites
 
-- Docker & Docker Compose v2.3.00+
+- Docker & Docker Compose v0.90+
 - Git
 - SSL certificates (production)
 - DNS configured for your domain

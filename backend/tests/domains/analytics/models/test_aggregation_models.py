@@ -1,5 +1,5 @@
 # ==============================================================================
-# Tests: Analytics Aggregation Models - CNIAP Enterprise v2.3.0
+# Tests: Analytics Aggregation Models - CNIAP Enterprise v0.9
 # ==============================================================================
 # Purpose: Test AnalyticsHourlyUsage / AnalyticsDailyUsage instantiation,
 #          schema validation, and frozen config.

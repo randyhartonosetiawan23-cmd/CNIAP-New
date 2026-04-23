@@ -1,7 +1,7 @@
 from datetime import datetime
 
 """
-Hotspot Platform Schemas - CNIAP Enterprise v2.3.0
+Hotspot Platform Schemas - CNIAP Enterprise v0.9
 Standard: OWASP ASVS + GDPR Compliance + Zero Trust
 Matches: models/hotspot.py
 """

@@ -1,7 +1,7 @@
 # CNIAP v2 Gold Standard Platform Certification (Final) - 2026-01-25
 
 ## 🏆 Definitive Readiness Certificate
-This document certifies that the **CNIAP Enterprise v2.3.0 (CNIAP v2)** platform has reached the **Gold Standard** of architectural modernism, operational security, and software best practices.
+This document certifies that the **CNIAP Enterprise v0.9 (CNIAP v2)** platform has reached the **Gold Standard** of architectural modernism, operational security, and software best practices.
 
 **FINAL STATUS: 100% PRODUCTION READY & VERIFIED**
 

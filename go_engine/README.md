@@ -1,4 +1,4 @@
-# Go Engine — CNIAP Enterprise v2.3.0
+# Go Engine — CNIAP Enterprise v0.9
 
 High-performance network operations engine written in Go 1.26.
 

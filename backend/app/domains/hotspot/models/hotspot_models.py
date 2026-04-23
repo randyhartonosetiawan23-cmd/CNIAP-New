@@ -1,6 +1,6 @@
 # [CRITICAL] Do NOT use '' here.
 """
-Hotspot Platform Models - CNIAP Enterprise v2.3.0
+Hotspot Platform Models - CNIAP Enterprise v0.9
 Standard: OWASP ASVS + GDPR Compliance + Zero Trust
 Features: OAuth Identity, Device Management, Auth Events
 """

@@ -2,7 +2,7 @@
 import uuid
 
 """
-Audit Models - CNIAP Enterprise v2.3.0.
+Audit Models - CNIAP Enterprise v0.9.
 
 Standard: OWASP ASVS V7 (Security Logging) + Zero Trust.
 """

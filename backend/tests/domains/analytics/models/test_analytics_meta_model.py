@@ -1,5 +1,5 @@
 # ==============================================================================
-# Tests: Analytics Domain Models - CNIAP Enterprise v2.3.0
+# Tests: Analytics Domain Models - CNIAP Enterprise v0.9
 # ==============================================================================
 
 from datetime import UTC, datetime

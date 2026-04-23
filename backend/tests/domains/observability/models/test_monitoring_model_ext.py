@@ -1,5 +1,5 @@
 # ==============================================================================
-# Tests: Monitoring Model Extensions - CNIAP Enterprise v2.3.0
+# Tests: Monitoring Model Extensions - CNIAP Enterprise v0.9
 # ==============================================================================
 # Purpose: Test MetricsAggregate, PeriodType, and monitoring enums not covered
 #          by the main test_observability_models.py

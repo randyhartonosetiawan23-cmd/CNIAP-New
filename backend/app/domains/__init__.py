@@ -1,1 +1,1 @@
-"""CNIAP Enterprise v2.3.0 — Domain-Driven Design modules."""
+"""CNIAP Enterprise v0.9 — Domain-Driven Design modules."""

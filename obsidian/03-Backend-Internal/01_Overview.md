@@ -1,8 +1,8 @@
 # Arsitektur Backend CNIAP
 ## Python 3.13 + FastAPI
 
-> **Version**: 2.2.0  
-> **Last Updated**: 17 Januari 2026  
+> **Version**: v0.9  
+> **Last Updated**: 23 April 2026  
 > **Location**: `/backend/app/`  
 > **Tests**: 95 unit tests passing
 
@@ -396,5 +396,5 @@ http_requests_total{method="GET",endpoint="/health"} 12345
 
 ---
 
-**Document Version**: 2.2.0  
-**Last Updated**: 17 Januari 2026
+**Document Version**: v0.9  
+**Last Updated**: 23 April 2026

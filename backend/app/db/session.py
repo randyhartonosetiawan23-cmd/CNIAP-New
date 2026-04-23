@@ -1,5 +1,5 @@
 """
-[SECURITY] Database Core Module - CNIAP Enterprise v2.3.0.
+[SECURITY] Database Core Module - CNIAP Enterprise v0.9.
 
 * High Performance Async Engine with TimescaleDB Support
 * OWASP A02 (Cryptographic Failures) - SSL/TLS encryption

@@ -1,4 +1,4 @@
-# 🔧 CNIAP v2.3.0 - Remediation Complete Summary
+# 🔧 CNIAP v0.9 - Remediation Complete Summary
 
 > [!success] Status
 > - **Tanggal Remediation**: 11 Januari 2026

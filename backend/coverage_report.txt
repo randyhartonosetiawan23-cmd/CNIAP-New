@@ -208,7 +208,7 @@ tests/conftest.py:560: in superuser
     raise e
 E   sqlalchemy.exc.InvalidRequestError: One or more mappers failed to initialize - can't proceed with initialization of other mappers. Triggering mapper: 'Mapper[Role(roles)]'. Original exception was: When initializing mapper Mapper[AdminUser(admin_users)], expression 'Role | None' failed to locate a name ('Role | None'). If this is a class name, consider adding this relationship() to the <class 'app.domains.identity.models.user_model.AdminUser'> class after both dependent classes have been defined.
 ---------------------------- Captured stdout setup -----------------------------
-[2m2026-02-25T10:04:57.771650Z[0m [[32m[1minfo     [0m] [1mstartup.init                  [0m [36menv[0m=[35mtesting[0m [36mproject[0m=[35m'CNIAP Enterprise v2.3.0'[0m
+[2m2026-02-25T10:04:57.771650Z[0m [[32m[1minfo     [0m] [1mstartup.init                  [0m [36menv[0m=[35mtesting[0m [36mproject[0m=[35m'CNIAP Enterprise v0.9'[0m
 [2m2026-02-25T10:04:57.772360Z[0m [[32m[1minfo     [0m] [1mstartup.redis.success         [0m
 [2m2026-02-25T10:04:57.772929Z[0m [[32m[1minfo     [0m] [1mstartup.database.pool_warmup.success[0m
 [2m2026-02-25T10:04:57.773717Z[0m [[32m[1minfo     [0m] [1mstartup.superadmin.created    [0m
@@ -295,7 +295,7 @@ tests/conftest.py:560: in superuser
     raise e
 E   sqlalchemy.exc.InvalidRequestError: One or more mappers failed to initialize - can't proceed with initialization of other mappers. Triggering mapper: 'Mapper[Role(roles)]'. Original exception was: When initializing mapper Mapper[AdminUser(admin_users)], expression 'Role | None' failed to locate a name ('Role | None'). If this is a class name, consider adding this relationship() to the <class 'app.domains.identity.models.user_model.AdminUser'> class after both dependent classes have been defined.
 ---------------------------- Captured stdout setup -----------------------------
-[2m2026-02-25T10:05:00.734179Z[0m [[32m[1minfo     [0m] [1mstartup.init                  [0m [36menv[0m=[35mtesting[0m [36mproject[0m=[35m'CNIAP Enterprise v2.3.0'[0m
+[2m2026-02-25T10:05:00.734179Z[0m [[32m[1minfo     [0m] [1mstartup.init                  [0m [36menv[0m=[35mtesting[0m [36mproject[0m=[35m'CNIAP Enterprise v0.9'[0m
 [2m2026-02-25T10:05:00.734592Z[0m [[32m[1minfo     [0m] [1mstartup.redis.success         [0m
 [2m2026-02-25T10:05:00.734881Z[0m [[32m[1minfo     [0m] [1mstartup.database.pool_warmup.success[0m
 [2m2026-02-25T10:05:00.735290Z[0m [[32m[1minfo     [0m] [1mstartup.superadmin.created    [0m
@@ -382,7 +382,7 @@ tests/conftest.py:560: in superuser
     raise e
 E   sqlalchemy.exc.InvalidRequestError: One or more mappers failed to initialize - can't proceed with initialization of other mappers. Triggering mapper: 'Mapper[Role(roles)]'. Original exception was: When initializing mapper Mapper[AdminUser(admin_users)], expression 'Role | None' failed to locate a name ('Role | None'). If this is a class name, consider adding this relationship() to the <class 'app.domains.identity.models.user_model.AdminUser'> class after both dependent classes have been defined.
 ---------------------------- Captured stdout setup -----------------------------
-[2m2026-02-25T10:05:01.762213Z[0m [[32m[1minfo     [0m] [1mstartup.init                  [0m [36menv[0m=[35mtesting[0m [36mproject[0m=[35m'CNIAP Enterprise v2.3.0'[0m
+[2m2026-02-25T10:05:01.762213Z[0m [[32m[1minfo     [0m] [1mstartup.init                  [0m [36menv[0m=[35mtesting[0m [36mproject[0m=[35m'CNIAP Enterprise v0.9'[0m
 [2m2026-02-25T10:05:01.762612Z[0m [[32m[1minfo     [0m] [1mstartup.redis.success         [0m
 [2m2026-02-25T10:05:01.762894Z[0m [[32m[1minfo     [0m] [1mstartup.database.pool_warmup.success[0m
 [2m2026-02-25T10:05:01.763290Z[0m [[32m[1minfo     [0m] [1mstartup.superadmin.created    [0m
@@ -469,7 +469,7 @@ tests/conftest.py:560: in superuser
     raise e
 E   sqlalchemy.exc.InvalidRequestError: One or more mappers failed to initialize - can't proceed with initialization of other mappers. Triggering mapper: 'Mapper[Role(roles)]'. Original exception was: When initializing mapper Mapper[AdminUser(admin_users)], expression 'Role | None' failed to locate a name ('Role | None'). If this is a class name, consider adding this relationship() to the <class 'app.domains.identity.models.user_model.AdminUser'> class after both dependent classes have been defined.
 ---------------------------- Captured stdout setup -----------------------------
-[2m2026-02-25T10:05:02.777472Z[0m [[32m[1minfo     [0m] [1mstartup.init                  [0m [36menv[0m=[35mtesting[0m [36mproject[0m=[35m'CNIAP Enterprise v2.3.0'[0m
+[2m2026-02-25T10:05:02.777472Z[0m [[32m[1minfo     [0m] [1mstartup.init                  [0m [36menv[0m=[35mtesting[0m [36mproject[0m=[35m'CNIAP Enterprise v0.9'[0m
 [2m2026-02-25T10:05:02.777902Z[0m [[32m[1minfo     [0m] [1mstartup.redis.success         [0m
 [2m2026-02-25T10:05:02.778183Z[0m [[32m[1minfo     [0m] [1mstartup.database.pool_warmup.success[0m
 [2m2026-02-25T10:05:02.778595Z[0m [[32m[1minfo     [0m] [1mstartup.superadmin.created    [0m
@@ -556,7 +556,7 @@ tests/conftest.py:560: in superuser
     raise e
 E   sqlalchemy.exc.InvalidRequestError: One or more mappers failed to initialize - can't proceed with initialization of other mappers. Triggering mapper: 'Mapper[Role(roles)]'. Original exception was: When initializing mapper Mapper[AdminUser(admin_users)], expression 'Role | None' failed to locate a name ('Role | None'). If this is a class name, consider adding this relationship() to the <class 'app.domains.identity.models.user_model.AdminUser'> class after both dependent classes have been defined.
 ---------------------------- Captured stdout setup -----------------------------
-[2m2026-02-25T10:05:03.883754Z[0m [[32m[1minfo     [0m] [1mstartup.init                  [0m [36menv[0m=[35mtesting[0m [36mproject[0m=[35m'CNIAP Enterprise v2.3.0'[0m
+[2m2026-02-25T10:05:03.883754Z[0m [[32m[1minfo     [0m] [1mstartup.init                  [0m [36menv[0m=[35mtesting[0m [36mproject[0m=[35m'CNIAP Enterprise v0.9'[0m
 [2m2026-02-25T10:05:03.884154Z[0m [[32m[1minfo     [0m] [1mstartup.redis.success         [0m
 [2m2026-02-25T10:05:03.884460Z[0m [[32m[1minfo     [0m] [1mstartup.database.pool_warmup.success[0m
 [2m2026-02-25T10:05:03.884844Z[0m [[32m[1minfo     [0m] [1mstartup.superadmin.created    [0m
@@ -643,7 +643,7 @@ tests/conftest.py:560: in superuser
     raise e
 E   sqlalchemy.exc.InvalidRequestError: One or more mappers failed to initialize - can't proceed with initialization of other mappers. Triggering mapper: 'Mapper[Role(roles)]'. Original exception was: When initializing mapper Mapper[AdminUser(admin_users)], expression 'Role | None' failed to locate a name ('Role | None'). If this is a class name, consider adding this relationship() to the <class 'app.domains.identity.models.user_model.AdminUser'> class after both dependent classes have been defined.
 ---------------------------- Captured stdout setup -----------------------------
-[2m2026-02-25T10:05:05.103766Z[0m [[32m[1minfo     [0m] [1mstartup.init                  [0m [36menv[0m=[35mtesting[0m [36mproject[0m=[35m'CNIAP Enterprise v2.3.0'[0m
+[2m2026-02-25T10:05:05.103766Z[0m [[32m[1minfo     [0m] [1mstartup.init                  [0m [36menv[0m=[35mtesting[0m [36mproject[0m=[35m'CNIAP Enterprise v0.9'[0m
 [2m2026-02-25T10:05:05.104170Z[0m [[32m[1minfo     [0m] [1mstartup.redis.success         [0m
 [2m2026-02-25T10:05:05.104506Z[0m [[32m[1minfo     [0m] [1mstartup.database.pool_warmup.success[0m
 [2m2026-02-25T10:05:05.104894Z[0m [[32m[1minfo     [0m] [1mstartup.superadmin.created    [0m
@@ -730,7 +730,7 @@ tests/conftest.py:560: in superuser
     raise e
 E   sqlalchemy.exc.InvalidRequestError: One or more mappers failed to initialize - can't proceed with initialization of other mappers. Triggering mapper: 'Mapper[Role(roles)]'. Original exception was: When initializing mapper Mapper[AdminUser(admin_users)], expression 'Role | None' failed to locate a name ('Role | None'). If this is a class name, consider adding this relationship() to the <class 'app.domains.identity.models.user_model.AdminUser'> class after both dependent classes have been defined.
 ---------------------------- Captured stdout setup -----------------------------
-[2m2026-02-25T10:05:06.165661Z[0m [[32m[1minfo     [0m] [1mstartup.init                  [0m [36menv[0m=[35mtesting[0m [36mproject[0m=[35m'CNIAP Enterprise v2.3.0'[0m
+[2m2026-02-25T10:05:06.165661Z[0m [[32m[1minfo     [0m] [1mstartup.init                  [0m [36menv[0m=[35mtesting[0m [36mproject[0m=[35m'CNIAP Enterprise v0.9'[0m
 [2m2026-02-25T10:05:06.166069Z[0m [[32m[1minfo     [0m] [1mstartup.redis.success         [0m
 [2m2026-02-25T10:05:06.166373Z[0m [[32m[1minfo     [0m] [1mstartup.database.pool_warmup.success[0m
 [2m2026-02-25T10:05:06.166761Z[0m [[32m[1minfo     [0m] [1mstartup.superadmin.created    [0m
@@ -817,7 +817,7 @@ tests/conftest.py:560: in superuser
     raise e
 E   sqlalchemy.exc.InvalidRequestError: One or more mappers failed to initialize - can't proceed with initialization of other mappers. Triggering mapper: 'Mapper[Role(roles)]'. Original exception was: When initializing mapper Mapper[AdminUser(admin_users)], expression 'Role | None' failed to locate a name ('Role | None'). If this is a class name, consider adding this relationship() to the <class 'app.domains.identity.models.user_model.AdminUser'> class after both dependent classes have been defined.
 ---------------------------- Captured stdout setup -----------------------------
-[2m2026-02-25T10:05:07.242308Z[0m [[32m[1minfo     [0m] [1mstartup.init                  [0m [36menv[0m=[35mtesting[0m [36mproject[0m=[35m'CNIAP Enterprise v2.3.0'[0m
+[2m2026-02-25T10:05:07.242308Z[0m [[32m[1minfo     [0m] [1mstartup.init                  [0m [36menv[0m=[35mtesting[0m [36mproject[0m=[35m'CNIAP Enterprise v0.9'[0m
 [2m2026-02-25T10:05:07.243041Z[0m [[32m[1minfo     [0m] [1mstartup.redis.success         [0m
 [2m2026-02-25T10:05:07.243646Z[0m [[32m[1minfo     [0m] [1mstartup.database.pool_warmup.success[0m
 [2m2026-02-25T10:05:07.244443Z[0m [[32m[1minfo     [0m] [1mstartup.superadmin.created    [0m
@@ -904,7 +904,7 @@ tests/conftest.py:560: in superuser
     raise e
 E   sqlalchemy.exc.InvalidRequestError: One or more mappers failed to initialize - can't proceed with initialization of other mappers. Triggering mapper: 'Mapper[Role(roles)]'. Original exception was: When initializing mapper Mapper[AdminUser(admin_users)], expression 'Role | None' failed to locate a name ('Role | None'). If this is a class name, consider adding this relationship() to the <class 'app.domains.identity.models.user_model.AdminUser'> class after both dependent classes have been defined.
 ---------------------------- Captured stdout setup -----------------------------
-[2m2026-02-25T10:05:08.424997Z[0m [[32m[1minfo     [0m] [1mstartup.init                  [0m [36menv[0m=[35mtesting[0m [36mproject[0m=[35m'CNIAP Enterprise v2.3.0'[0m
+[2m2026-02-25T10:05:08.424997Z[0m [[32m[1minfo     [0m] [1mstartup.init                  [0m [36menv[0m=[35mtesting[0m [36mproject[0m=[35m'CNIAP Enterprise v0.9'[0m
 [2m2026-02-25T10:05:08.425423Z[0m [[32m[1minfo     [0m] [1mstartup.redis.success         [0m
 [2m2026-02-25T10:05:08.425718Z[0m [[32m[1minfo     [0m] [1mstartup.database.pool_warmup.success[0m
 [2m2026-02-25T10:05:08.426114Z[0m [[32m[1minfo     [0m] [1mstartup.superadmin.created    [0m
@@ -991,7 +991,7 @@ tests/conftest.py:560: in superuser
     raise e
 E   sqlalchemy.exc.InvalidRequestError: One or more mappers failed to initialize - can't proceed with initialization of other mappers. Triggering mapper: 'Mapper[Role(roles)]'. Original exception was: When initializing mapper Mapper[AdminUser(admin_users)], expression 'Role | None' failed to locate a name ('Role | None'). If this is a class name, consider adding this relationship() to the <class 'app.domains.identity.models.user_model.AdminUser'> class after both dependent classes have been defined.
 ---------------------------- Captured stdout setup -----------------------------
-[2m2026-02-25T10:05:09.439353Z[0m [[32m[1minfo     [0m] [1mstartup.init                  [0m [36menv[0m=[35mtesting[0m [36mproject[0m=[35m'CNIAP Enterprise v2.3.0'[0m
+[2m2026-02-25T10:05:09.439353Z[0m [[32m[1minfo     [0m] [1mstartup.init                  [0m [36menv[0m=[35mtesting[0m [36mproject[0m=[35m'CNIAP Enterprise v0.9'[0m
 [2m2026-02-25T10:05:09.439760Z[0m [[32m[1minfo     [0m] [1mstartup.redis.success         [0m
 [2m2026-02-25T10:05:09.440041Z[0m [[32m[1minfo     [0m] [1mstartup.database.pool_warmup.success[0m
 [2m2026-02-25T10:05:09.440448Z[0m [[32m[1minfo     [0m] [1mstartup.superadmin.created    [0m
@@ -1078,7 +1078,7 @@ tests/conftest.py:560: in superuser
     raise e
 E   sqlalchemy.exc.InvalidRequestError: One or more mappers failed to initialize - can't proceed with initialization of other mappers. Triggering mapper: 'Mapper[Role(roles)]'. Original exception was: When initializing mapper Mapper[AdminUser(admin_users)], expression 'Role | None' failed to locate a name ('Role | None'). If this is a class name, consider adding this relationship() to the <class 'app.domains.identity.models.user_model.AdminUser'> class after both dependent classes have been defined.
 ---------------------------- Captured stdout setup -----------------------------
-[2m2026-02-25T10:05:10.870161Z[0m [[32m[1minfo     [0m] [1mstartup.init                  [0m [36menv[0m=[35mtesting[0m [36mproject[0m=[35m'CNIAP Enterprise v2.3.0'[0m
+[2m2026-02-25T10:05:10.870161Z[0m [[32m[1minfo     [0m] [1mstartup.init                  [0m [36menv[0m=[35mtesting[0m [36mproject[0m=[35m'CNIAP Enterprise v0.9'[0m
 [2m2026-02-25T10:05:10.870594Z[0m [[32m[1minfo     [0m] [1mstartup.redis.success         [0m
 [2m2026-02-25T10:05:10.870881Z[0m [[32m[1minfo     [0m] [1mstartup.database.pool_warmup.success[0m
 [2m2026-02-25T10:05:10.871264Z[0m [[32m[1minfo     [0m] [1mstartup.superadmin.created    [0m
@@ -1165,7 +1165,7 @@ tests/conftest.py:560: in superuser
     raise e
 E   sqlalchemy.exc.InvalidRequestError: One or more mappers failed to initialize - can't proceed with initialization of other mappers. Triggering mapper: 'Mapper[Role(roles)]'. Original exception was: When initializing mapper Mapper[AdminUser(admin_users)], expression 'Role | None' failed to locate a name ('Role | None'). If this is a class name, consider adding this relationship() to the <class 'app.domains.identity.models.user_model.AdminUser'> class after both dependent classes have been defined.
 ---------------------------- Captured stdout setup -----------------------------
-[2m2026-02-25T10:05:11.882980Z[0m [[32m[1minfo     [0m] [1mstartup.init                  [0m [36menv[0m=[35mtesting[0m [36mproject[0m=[35m'CNIAP Enterprise v2.3.0'[0m
+[2m2026-02-25T10:05:11.882980Z[0m [[32m[1minfo     [0m] [1mstartup.init                  [0m [36menv[0m=[35mtesting[0m [36mproject[0m=[35m'CNIAP Enterprise v0.9'[0m
 [2m2026-02-25T10:05:11.883390Z[0m [[32m[1minfo     [0m] [1mstartup.redis.success         [0m
 [2m2026-02-25T10:05:11.883676Z[0m [[32m[1minfo     [0m] [1mstartup.database.pool_warmup.success[0m
 [2m2026-02-25T10:05:11.884060Z[0m [[32m[1minfo     [0m] [1mstartup.superadmin.created    [0m
@@ -1252,7 +1252,7 @@ tests/conftest.py:560: in superuser
     raise e
 E   sqlalchemy.exc.InvalidRequestError: One or more mappers failed to initialize - can't proceed with initialization of other mappers. Triggering mapper: 'Mapper[Role(roles)]'. Original exception was: When initializing mapper Mapper[AdminUser(admin_users)], expression 'Role | None' failed to locate a name ('Role | None'). If this is a class name, consider adding this relationship() to the <class 'app.domains.identity.models.user_model.AdminUser'> class after both dependent classes have been defined.
 ---------------------------- Captured stdout setup -----------------------------
-[2m2026-02-25T10:05:12.914853Z[0m [[32m[1minfo     [0m] [1mstartup.init                  [0m [36menv[0m=[35mtesting[0m [36mproject[0m=[35m'CNIAP Enterprise v2.3.0'[0m
+[2m2026-02-25T10:05:12.914853Z[0m [[32m[1minfo     [0m] [1mstartup.init                  [0m [36menv[0m=[35mtesting[0m [36mproject[0m=[35m'CNIAP Enterprise v0.9'[0m
 [2m2026-02-25T10:05:12.915261Z[0m [[32m[1minfo     [0m] [1mstartup.redis.success         [0m
 [2m2026-02-25T10:05:12.915564Z[0m [[32m[1minfo     [0m] [1mstartup.database.pool_warmup.success[0m
 [2m2026-02-25T10:05:12.915963Z[0m [[32m[1minfo     [0m] [1mstartup.superadmin.created    [0m
@@ -1339,7 +1339,7 @@ tests/conftest.py:560: in superuser
     raise e
 E   sqlalchemy.exc.InvalidRequestError: One or more mappers failed to initialize - can't proceed with initialization of other mappers. Triggering mapper: 'Mapper[Role(roles)]'. Original exception was: When initializing mapper Mapper[AdminUser(admin_users)], expression 'Role | None' failed to locate a name ('Role | None'). If this is a class name, consider adding this relationship() to the <class 'app.domains.identity.models.user_model.AdminUser'> class after both dependent classes have been defined.
 ---------------------------- Captured stdout setup -----------------------------
-[2m2026-02-25T10:05:14.146794Z[0m [[32m[1minfo     [0m] [1mstartup.init                  [0m [36menv[0m=[35mtesting[0m [36mproject[0m=[35m'CNIAP Enterprise v2.3.0'[0m
+[2m2026-02-25T10:05:14.146794Z[0m [[32m[1minfo     [0m] [1mstartup.init                  [0m [36menv[0m=[35mtesting[0m [36mproject[0m=[35m'CNIAP Enterprise v0.9'[0m
 [2m2026-02-25T10:05:14.147230Z[0m [[32m[1minfo     [0m] [1mstartup.redis.success         [0m
 [2m2026-02-25T10:05:14.147531Z[0m [[32m[1minfo     [0m] [1mstartup.database.pool_warmup.success[0m
 [2m2026-02-25T10:05:14.147933Z[0m [[32m[1minfo     [0m] [1mstartup.superadmin.created    [0m
@@ -1426,7 +1426,7 @@ tests/conftest.py:560: in superuser
     raise e
 E   sqlalchemy.exc.InvalidRequestError: One or more mappers failed to initialize - can't proceed with initialization of other mappers. Triggering mapper: 'Mapper[Role(roles)]'. Original exception was: When initializing mapper Mapper[AdminUser(admin_users)], expression 'Role | None' failed to locate a name ('Role | None'). If this is a class name, consider adding this relationship() to the <class 'app.domains.identity.models.user_model.AdminUser'> class after both dependent classes have been defined.
 ---------------------------- Captured stdout setup -----------------------------
-[2m2026-02-25T10:05:15.241431Z[0m [[32m[1minfo     [0m] [1mstartup.init                  [0m [36menv[0m=[35mtesting[0m [36mproject[0m=[35m'CNIAP Enterprise v2.3.0'[0m
+[2m2026-02-25T10:05:15.241431Z[0m [[32m[1minfo     [0m] [1mstartup.init                  [0m [36menv[0m=[35mtesting[0m [36mproject[0m=[35m'CNIAP Enterprise v0.9'[0m
 [2m2026-02-25T10:05:15.242146Z[0m [[32m[1minfo     [0m] [1mstartup.redis.success         [0m
 [2m2026-02-25T10:05:15.242724Z[0m [[32m[1minfo     [0m] [1mstartup.database.pool_warmup.success[0m
 [2m2026-02-25T10:05:15.243514Z[0m [[32m[1minfo     [0m] [1mstartup.superadmin.created    [0m
@@ -1513,7 +1513,7 @@ tests/conftest.py:560: in superuser
     raise e
 E   sqlalchemy.exc.InvalidRequestError: One or more mappers failed to initialize - can't proceed with initialization of other mappers. Triggering mapper: 'Mapper[Role(roles)]'. Original exception was: When initializing mapper Mapper[AdminUser(admin_users)], expression 'Role | None' failed to locate a name ('Role | None'). If this is a class name, consider adding this relationship() to the <class 'app.domains.identity.models.user_model.AdminUser'> class after both dependent classes have been defined.
 ---------------------------- Captured stdout setup -----------------------------
-[2m2026-02-25T10:05:16.309660Z[0m [[32m[1minfo     [0m] [1mstartup.init                  [0m [36menv[0m=[35mtesting[0m [36mproject[0m=[35m'CNIAP Enterprise v2.3.0'[0m
+[2m2026-02-25T10:05:16.309660Z[0m [[32m[1minfo     [0m] [1mstartup.init                  [0m [36menv[0m=[35mtesting[0m [36mproject[0m=[35m'CNIAP Enterprise v0.9'[0m
 [2m2026-02-25T10:05:16.310078Z[0m [[32m[1minfo     [0m] [1mstartup.redis.success         [0m
 [2m2026-02-25T10:05:16.310381Z[0m [[32m[1minfo     [0m] [1mstartup.database.pool_warmup.success[0m
 [2m2026-02-25T10:05:16.310780Z[0m [[32m[1minfo     [0m] [1mstartup.superadmin.created    [0m
@@ -1600,7 +1600,7 @@ tests/conftest.py:560: in superuser
     raise e
 E   sqlalchemy.exc.InvalidRequestError: One or more mappers failed to initialize - can't proceed with initialization of other mappers. Triggering mapper: 'Mapper[Role(roles)]'. Original exception was: When initializing mapper Mapper[AdminUser(admin_users)], expression 'Role | None' failed to locate a name ('Role | None'). If this is a class name, consider adding this relationship() to the <class 'app.domains.identity.models.user_model.AdminUser'> class after both dependent classes have been defined.
 ---------------------------- Captured stdout setup -----------------------------
-[2m2026-02-25T10:05:17.318609Z[0m [[32m[1minfo     [0m] [1mstartup.init                  [0m [36menv[0m=[35mtesting[0m [36mproject[0m=[35m'CNIAP Enterprise v2.3.0'[0m
+[2m2026-02-25T10:05:17.318609Z[0m [[32m[1minfo     [0m] [1mstartup.init                  [0m [36menv[0m=[35mtesting[0m [36mproject[0m=[35m'CNIAP Enterprise v0.9'[0m
 [2m2026-02-25T10:05:17.319019Z[0m [[32m[1minfo     [0m] [1mstartup.redis.success         [0m
 [2m2026-02-25T10:05:17.319301Z[0m [[32m[1minfo     [0m] [1mstartup.database.pool_warmup.success[0m
 [2m2026-02-25T10:05:17.319716Z[0m [[32m[1minfo     [0m] [1mstartup.superadmin.created    [0m
@@ -1687,7 +1687,7 @@ tests/conftest.py:560: in superuser
     raise e
 E   sqlalchemy.exc.InvalidRequestError: One or more mappers failed to initialize - can't proceed with initialization of other mappers. Triggering mapper: 'Mapper[Role(roles)]'. Original exception was: When initializing mapper Mapper[AdminUser(admin_users)], expression 'Role | None' failed to locate a name ('Role | None'). If this is a class name, consider adding this relationship() to the <class 'app.domains.identity.models.user_model.AdminUser'> class after both dependent classes have been defined.
 ---------------------------- Captured stdout setup -----------------------------
-[2m2026-02-25T10:05:18.314864Z[0m [[32m[1minfo     [0m] [1mstartup.init                  [0m [36menv[0m=[35mtesting[0m [36mproject[0m=[35m'CNIAP Enterprise v2.3.0'[0m
+[2m2026-02-25T10:05:18.314864Z[0m [[32m[1minfo     [0m] [1mstartup.init                  [0m [36menv[0m=[35mtesting[0m [36mproject[0m=[35m'CNIAP Enterprise v0.9'[0m
 [2m2026-02-25T10:05:18.315265Z[0m [[32m[1minfo     [0m] [1mstartup.redis.success         [0m
 [2m2026-02-25T10:05:18.315608Z[0m [[32m[1minfo     [0m] [1mstartup.database.pool_warmup.success[0m
 [2m2026-02-25T10:05:18.316041Z[0m [[32m[1minfo     [0m] [1mstartup.superadmin.created    [0m
@@ -1774,7 +1774,7 @@ tests/conftest.py:560: in superuser
     raise e
 E   sqlalchemy.exc.InvalidRequestError: One or more mappers failed to initialize - can't proceed with initialization of other mappers. Triggering mapper: 'Mapper[Role(roles)]'. Original exception was: When initializing mapper Mapper[AdminUser(admin_users)], expression 'Role | None' failed to locate a name ('Role | None'). If this is a class name, consider adding this relationship() to the <class 'app.domains.identity.models.user_model.AdminUser'> class after both dependent classes have been defined.
 ---------------------------- Captured stdout setup -----------------------------
-[2m2026-02-25T10:05:19.310083Z[0m [[32m[1minfo     [0m] [1mstartup.init                  [0m [36menv[0m=[35mtesting[0m [36mproject[0m=[35m'CNIAP Enterprise v2.3.0'[0m
+[2m2026-02-25T10:05:19.310083Z[0m [[32m[1minfo     [0m] [1mstartup.init                  [0m [36menv[0m=[35mtesting[0m [36mproject[0m=[35m'CNIAP Enterprise v0.9'[0m
 [2m2026-02-25T10:05:19.310512Z[0m [[32m[1minfo     [0m] [1mstartup.redis.success         [0m
 [2m2026-02-25T10:05:19.310798Z[0m [[32m[1minfo     [0m] [1mstartup.database.pool_warmup.success[0m
 [2m2026-02-25T10:05:19.311191Z[0m [[32m[1minfo     [0m] [1mstartup.superadmin.created    [0m
@@ -1861,7 +1861,7 @@ tests/conftest.py:560: in superuser
     raise e
 E   sqlalchemy.exc.InvalidRequestError: One or more mappers failed to initialize - can't proceed with initialization of other mappers. Triggering mapper: 'Mapper[Role(roles)]'. Original exception was: When initializing mapper Mapper[AdminUser(admin_users)], expression 'Role | None' failed to locate a name ('Role | None'). If this is a class name, consider adding this relationship() to the <class 'app.domains.identity.models.user_model.AdminUser'> class after both dependent classes have been defined.
 ---------------------------- Captured stdout setup -----------------------------
-[2m2026-02-25T10:05:20.307509Z[0m [[32m[1minfo     [0m] [1mstartup.init                  [0m [36menv[0m=[35mtesting[0m [36mproject[0m=[35m'CNIAP Enterprise v2.3.0'[0m
+[2m2026-02-25T10:05:20.307509Z[0m [[32m[1minfo     [0m] [1mstartup.init                  [0m [36menv[0m=[35mtesting[0m [36mproject[0m=[35m'CNIAP Enterprise v0.9'[0m
 [2m2026-02-25T10:05:20.307908Z[0m [[32m[1minfo     [0m] [1mstartup.redis.success         [0m
 [2m2026-02-25T10:05:20.308193Z[0m [[32m[1minfo     [0m] [1mstartup.database.pool_warmup.success[0m
 [2m2026-02-25T10:05:20.308620Z[0m [[32m[1minfo     [0m] [1mstartup.superadmin.created    [0m
@@ -1948,7 +1948,7 @@ tests/conftest.py:560: in superuser
     raise e
 E   sqlalchemy.exc.InvalidRequestError: One or more mappers failed to initialize - can't proceed with initialization of other mappers. Triggering mapper: 'Mapper[Role(roles)]'. Original exception was: When initializing mapper Mapper[AdminUser(admin_users)], expression 'Role | None' failed to locate a name ('Role | None'). If this is a class name, consider adding this relationship() to the <class 'app.domains.identity.models.user_model.AdminUser'> class after both dependent classes have been defined.
 ---------------------------- Captured stdout setup -----------------------------
-[2m2026-02-25T10:05:21.603090Z[0m [[32m[1minfo     [0m] [1mstartup.init                  [0m [36menv[0m=[35mtesting[0m [36mproject[0m=[35m'CNIAP Enterprise v2.3.0'[0m
+[2m2026-02-25T10:05:21.603090Z[0m [[32m[1minfo     [0m] [1mstartup.init                  [0m [36menv[0m=[35mtesting[0m [36mproject[0m=[35m'CNIAP Enterprise v0.9'[0m
 [2m2026-02-25T10:05:21.603847Z[0m [[32m[1minfo     [0m] [1mstartup.redis.success         [0m
 [2m2026-02-25T10:05:21.604437Z[0m [[32m[1minfo     [0m] [1mstartup.database.pool_warmup.success[0m
 [2m2026-02-25T10:05:21.605218Z[0m [[32m[1minfo     [0m] [1mstartup.superadmin.created    [0m
@@ -2001,7 +2001,7 @@ tests/api/public/test_portal_api.py:38: in test_portal_login_success
     raise exc.InvalidRequestError(
 E   sqlalchemy.exc.InvalidRequestError: When initializing mapper Mapper[AdminUser(admin_users)], expression 'Role | None' failed to locate a name ('Role | None'). If this is a class name, consider adding this relationship() to the <class 'app.domains.identity.models.user_model.AdminUser'> class after both dependent classes have been defined.
 ---------------------------- Captured stdout setup -----------------------------
-[2m2026-02-25T10:04:29.849364Z[0m [[32m[1minfo     [0m] [1mstartup.init                  [0m [36menv[0m=[35mtesting[0m [36mproject[0m=[35m'CNIAP Enterprise v2.3.0'[0m
+[2m2026-02-25T10:04:29.849364Z[0m [[32m[1minfo     [0m] [1mstartup.init                  [0m [36menv[0m=[35mtesting[0m [36mproject[0m=[35m'CNIAP Enterprise v0.9'[0m
 [2m2026-02-25T10:04:29.871271Z[0m [[32m[1minfo     [0m] [1mstartup.redis.success         [0m
 [2m2026-02-25T10:04:29.871789Z[0m [[32m[1minfo     [0m] [1mstartup.database.pool_warmup.success[0m
 [2m2026-02-25T10:04:29.872249Z[0m [[32m[1minfo     [0m] [1mstartup.superadmin.created    [0m
@@ -2028,7 +2028,7 @@ tests/api/public/test_portal_api.py:118: in test_portal_login_failed_password
     raise e
 E   sqlalchemy.exc.InvalidRequestError: One or more mappers failed to initialize - can't proceed with initialization of other mappers. Triggering mapper: 'Mapper[Role(roles)]'. Original exception was: When initializing mapper Mapper[AdminUser(admin_users)], expression 'Role | None' failed to locate a name ('Role | None'). If this is a class name, consider adding this relationship() to the <class 'app.domains.identity.models.user_model.AdminUser'> class after both dependent classes have been defined.
 ---------------------------- Captured stdout setup -----------------------------
-[2m2026-02-25T10:04:30.591669Z[0m [[32m[1minfo     [0m] [1mstartup.init                  [0m [36menv[0m=[35mtesting[0m [36mproject[0m=[35m'CNIAP Enterprise v2.3.0'[0m
+[2m2026-02-25T10:04:30.591669Z[0m [[32m[1minfo     [0m] [1mstartup.init                  [0m [36menv[0m=[35mtesting[0m [36mproject[0m=[35m'CNIAP Enterprise v0.9'[0m
 [2m2026-02-25T10:04:30.592077Z[0m [[32m[1minfo     [0m] [1mstartup.redis.success         [0m
 [2m2026-02-25T10:04:30.592402Z[0m [[32m[1minfo     [0m] [1mstartup.database.pool_warmup.success[0m
 [2m2026-02-25T10:04:30.592824Z[0m [[32m[1minfo     [0m] [1mstartup.superadmin.created    [0m
@@ -2566,7 +2566,7 @@ app/api/public/portal.py:81: in log_auth_event
     raise e
 E   sqlalchemy.exc.InvalidRequestError: One or more mappers failed to initialize - can't proceed with initialization of other mappers. Triggering mapper: 'Mapper[Role(roles)]'. Original exception was: When initializing mapper Mapper[AdminUser(admin_users)], expression 'Role | None' failed to locate a name ('Role | None'). If this is a class name, consider adding this relationship() to the <class 'app.domains.identity.models.user_model.AdminUser'> class after both dependent classes have been defined.
 ---------------------------- Captured stdout setup -----------------------------
-[2m2026-02-25T10:04:32.715969Z[0m [[32m[1minfo     [0m] [1mstartup.init                  [0m [36menv[0m=[35mtesting[0m [36mproject[0m=[35m'CNIAP Enterprise v2.3.0'[0m
+[2m2026-02-25T10:04:32.715969Z[0m [[32m[1minfo     [0m] [1mstartup.init                  [0m [36menv[0m=[35mtesting[0m [36mproject[0m=[35m'CNIAP Enterprise v0.9'[0m
 [2m2026-02-25T10:04:32.716703Z[0m [[32m[1minfo     [0m] [1mstartup.redis.success         [0m
 [2m2026-02-25T10:04:32.717284Z[0m [[32m[1minfo     [0m] [1mstartup.database.pool_warmup.success[0m
 [2m2026-02-25T10:04:32.718082Z[0m [[32m[1minfo     [0m] [1mstartup.superadmin.created    [0m
@@ -7561,7 +7561,7 @@ app/api/public/portal.py:81: in log_auth_event
     raise e
 E   sqlalchemy.exc.InvalidRequestError: One or more mappers failed to initialize - can't proceed with initialization of other mappers. Triggering mapper: 'Mapper[Role(roles)]'. Original exception was: When initializing mapper Mapper[AdminUser(admin_users)], expression 'Role | None' failed to locate a name ('Role | None'). If this is a class name, consider adding this relationship() to the <class 'app.domains.identity.models.user_model.AdminUser'> class after both dependent classes have been defined.
 ---------------------------- Captured stdout setup -----------------------------
-[2m2026-02-25T10:04:38.761888Z[0m [[32m[1minfo     [0m] [1mstartup.init                  [0m [36menv[0m=[35mtesting[0m [36mproject[0m=[35m'CNIAP Enterprise v2.3.0'[0m
+[2m2026-02-25T10:04:38.761888Z[0m [[32m[1minfo     [0m] [1mstartup.init                  [0m [36menv[0m=[35mtesting[0m [36mproject[0m=[35m'CNIAP Enterprise v0.9'[0m
 [2m2026-02-25T10:04:38.762600Z[0m [[32m[1minfo     [0m] [1mstartup.redis.success         [0m
 [2m2026-02-25T10:04:38.763169Z[0m [[32m[1minfo     [0m] [1mstartup.database.pool_warmup.success[0m
 [2m2026-02-25T10:04:38.763942Z[0m [[32m[1minfo     [0m] [1mstartup.superadmin.created    [0m
@@ -10405,7 +10405,7 @@ tests/api/public/test_portal_api.py:320: in test_password_reset_request
     raise AssertionError(msg)
 E   AssertionError: Expected 'add' to have been called.
 ---------------------------- Captured stdout setup -----------------------------
-[2m2026-02-25T10:04:44.393627Z[0m [[32m[1minfo     [0m] [1mstartup.init                  [0m [36menv[0m=[35mtesting[0m [36mproject[0m=[35m'CNIAP Enterprise v2.3.0'[0m
+[2m2026-02-25T10:04:44.393627Z[0m [[32m[1minfo     [0m] [1mstartup.init                  [0m [36menv[0m=[35mtesting[0m [36mproject[0m=[35m'CNIAP Enterprise v0.9'[0m
 [2m2026-02-25T10:04:44.394029Z[0m [[32m[1minfo     [0m] [1mstartup.redis.success         [0m
 [2m2026-02-25T10:04:44.394337Z[0m [[32m[1minfo     [0m] [1mstartup.database.pool_warmup.success[0m
 [2m2026-02-25T10:04:44.394738Z[0m [[32m[1minfo     [0m] [1mstartup.superadmin.created    [0m
@@ -10421,7 +10421,7 @@ E
 E     - success
 E     + failed
 ---------------------------- Captured stdout setup -----------------------------
-[2m2026-02-25T10:04:44.686402Z[0m [[32m[1minfo     [0m] [1mstartup.init                  [0m [36menv[0m=[35mtesting[0m [36mproject[0m=[35m'CNIAP Enterprise v2.3.0'[0m
+[2m2026-02-25T10:04:44.686402Z[0m [[32m[1minfo     [0m] [1mstartup.init                  [0m [36menv[0m=[35mtesting[0m [36mproject[0m=[35m'CNIAP Enterprise v0.9'[0m
 [2m2026-02-25T10:04:44.686787Z[0m [[32m[1minfo     [0m] [1mstartup.redis.success         [0m
 [2m2026-02-25T10:04:44.687068Z[0m [[32m[1minfo     [0m] [1mstartup.database.pool_warmup.success[0m
 [2m2026-02-25T10:04:44.687470Z[0m [[32m[1minfo     [0m] [1mstartup.superadmin.created    [0m
@@ -10684,7 +10684,7 @@ E
 E     - success
 E     + failed
 ---------------------------- Captured stdout setup -----------------------------
-[2m2026-02-25T10:04:46.698202Z[0m [[32m[1minfo     [0m] [1mstartup.init                  [0m [36menv[0m=[35mtesting[0m [36mproject[0m=[35m'CNIAP Enterprise v2.3.0'[0m
+[2m2026-02-25T10:04:46.698202Z[0m [[32m[1minfo     [0m] [1mstartup.init                  [0m [36menv[0m=[35mtesting[0m [36mproject[0m=[35m'CNIAP Enterprise v0.9'[0m
 [2m2026-02-25T10:04:46.698919Z[0m [[32m[1minfo     [0m] [1mstartup.redis.success         [0m
 [2m2026-02-25T10:04:46.699497Z[0m [[32m[1minfo     [0m] [1mstartup.database.pool_warmup.success[0m
 [2m2026-02-25T10:04:46.700276Z[0m [[32m[1minfo     [0m] [1mstartup.superadmin.created    [0m
@@ -10999,7 +10999,7 @@ tests/api/public/test_sso_api.py:133: in test_google_complete_existing_user
     raise e
 E   sqlalchemy.exc.InvalidRequestError: One or more mappers failed to initialize - can't proceed with initialization of other mappers. Triggering mapper: 'Mapper[Role(roles)]'. Original exception was: When initializing mapper Mapper[AdminUser(admin_users)], expression 'Role | None' failed to locate a name ('Role | None'). If this is a class name, consider adding this relationship() to the <class 'app.domains.identity.models.user_model.AdminUser'> class after both dependent classes have been defined.
 ---------------------------- Captured stdout setup -----------------------------
-[2m2026-02-25T10:04:48.153201Z[0m [[32m[1minfo     [0m] [1mstartup.init                  [0m [36menv[0m=[35mtesting[0m [36mproject[0m=[35m'CNIAP Enterprise v2.3.0'[0m
+[2m2026-02-25T10:04:48.153201Z[0m [[32m[1minfo     [0m] [1mstartup.init                  [0m [36menv[0m=[35mtesting[0m [36mproject[0m=[35m'CNIAP Enterprise v0.9'[0m
 [2m2026-02-25T10:04:48.153919Z[0m [[32m[1minfo     [0m] [1mstartup.redis.success         [0m
 [2m2026-02-25T10:04:48.154503Z[0m [[32m[1minfo     [0m] [1mstartup.database.pool_warmup.success[0m
 [2m2026-02-25T10:04:48.155290Z[0m [[32m[1minfo     [0m] [1mstartup.superadmin.created    [0m

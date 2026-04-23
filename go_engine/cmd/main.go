@@ -55,7 +55,7 @@ import (
 
 const (
 	AppName    = "campus-nms-go-engine"
-	AppVersion = "2.3.0"
+	AppVersion = "0.9.0"
 )
 
 // authMiddleware validates X-API-Key header

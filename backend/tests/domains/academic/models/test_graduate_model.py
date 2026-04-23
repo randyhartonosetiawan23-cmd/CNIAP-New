@@ -1,5 +1,5 @@
 # ==============================================================================
-# Tests: Academic Graduate Model - CNIAP Enterprise v2.3.0
+# Tests: Academic Graduate Model - CNIAP Enterprise v0.9
 # ==============================================================================
 # Purpose: Test GraduateRule CRUD, defaults, enums, constraints
 # ==============================================================================

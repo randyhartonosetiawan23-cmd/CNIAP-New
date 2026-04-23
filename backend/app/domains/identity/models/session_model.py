@@ -1,5 +1,5 @@
 """
-Session Management Models - CNIAP Enterprise v2.3.0
+Session Management Models - CNIAP Enterprise v0.9
 Standard: OWASP ASVS V3 (Session Management)
 Feature: Server-side session tracking with JWT validation
 """

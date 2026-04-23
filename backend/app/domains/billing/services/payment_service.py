@@ -1,5 +1,5 @@
 """
-Payment Service - CNIAP Enterprise v2.3.0
+Payment Service - CNIAP Enterprise v0.9
 Purpose: Payment transaction management, gateway integration
 
 Features:

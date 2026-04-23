@@ -1,7 +1,7 @@
 import uuid
 
 """
-Notification Model - CNIAP Enterprise v2.3.0.
+Notification Model - CNIAP Enterprise v0.9.
 """
 
 from datetime import UTC, datetime

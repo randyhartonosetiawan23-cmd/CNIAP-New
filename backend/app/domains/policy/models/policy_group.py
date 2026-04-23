@@ -1,6 +1,6 @@
 # NOTE: strictly no '' for SQLModel compatibility
 """
-Policy Group Model - CNIAP Enterprise v2.3.0.
+Policy Group Model - CNIAP Enterprise v0.9.
 
 Hierarchical policy organization for Campus → Faculty → Department structure.
 Supports policy inheritance and overrides.

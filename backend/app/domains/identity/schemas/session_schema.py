@@ -1,7 +1,7 @@
 from datetime import datetime
 
 """
-[SECURITY] Session Management Schemas - CNIAP Enterprise v2.3.0
+[SECURITY] Session Management Schemas - CNIAP Enterprise v0.9
 [OWASP ASVS V3.2] Session Binding & Management Requirements
 [ZERO-TRUST] Server-side session tracking with device binding
 """

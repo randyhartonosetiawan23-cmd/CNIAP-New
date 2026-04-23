@@ -1,6 +1,6 @@
 # [CRITICAL] Do NOT use '' here.
 """
-Automation Models - CNIAP Enterprise v2.3.0.
+Automation Models - CNIAP Enterprise v0.9.
 
 Standard: Infrastructure as Code (IaC) + Secure Configuration Management.
 """

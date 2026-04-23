@@ -1,5 +1,5 @@
 """
-Enhanced Authentication Service - CNIAP Enterprise v2.3.0
+Enhanced Authentication Service - CNIAP Enterprise v0.9
 Standard: OWASP ASVS V2.2 (Authentication), V7 (Logging)
 Features: Rate limiting, brute force detection, audit logging, centralized login logic
 """

@@ -1,6 +1,6 @@
 # [CRITICAL] Do NOT use '' here.
 """
-Location Tracking Models - CNIAP Enterprise v2.3.0
+Location Tracking Models - CNIAP Enterprise v0.9
 Enhanced: Privacy Compliance (GDPR/CCPA) + Data Retention + Zero Trust
 """
 

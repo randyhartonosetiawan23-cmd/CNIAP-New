@@ -1,4 +1,4 @@
-# Rust Engine — CNIAP Enterprise v2.3.0
+# Rust Engine — CNIAP Enterprise v0.9
 
 High-throughput network analytics engine written in Rust 1.93 (Edition 2024).
 

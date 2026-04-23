@@ -1,5 +1,5 @@
 """
-API Dependencies Module - CNIAP Enterprise v2.3.0 (Security Enhanced)
+API Dependencies Module - CNIAP Enterprise v0.9 (Security Enhanced)
 
 [OWASP & ZERO TRUST] Comprehensive Authentication & Authorization Layer.
 

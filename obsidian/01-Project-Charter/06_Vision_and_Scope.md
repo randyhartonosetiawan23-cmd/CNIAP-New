@@ -1,4 +1,4 @@
-# Vision & Scope: CNIAP Enterprise v2.3.0
+# Vision & Scope: CNIAP Enterprise v0.9
 
 ## 1. Vision
 To create a standard-compliant, secure, and high-performance **Network Management System** specifically tailored for University Campuses. Unlike generic tools (Zabbix/Nagios which focus only on monitoring) or ISP tools (RADIUSdesk which focus only on billing), CNIAP Enterprise integrates- **Automated Billing**: Integration with Midtrans/Xendit for seamless voucher purchase.
@@ -29,6 +29,6 @@ How do we measure success?
 - Billing (Voucher/Payment Gateway).
 - Basic Monitoring (Up/Down status).
 
-### Excluded (v2.3.0)
+### Excluded (v0.9)
 - Layer 1 Mapping (Physical Cable Management).
 - AI-based Intrusion Detection (IDS).

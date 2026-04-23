@@ -1,6 +1,6 @@
 # [CRITICAL] Do NOT use '' here.
 """
-Billing Models - CNIAP Enterprise v2.3.0.
+Billing Models - CNIAP Enterprise v0.9.
 
 Standard: OWASP ASVS V8 (Data Protection) + Double-Entry Accounting Principles.
 """

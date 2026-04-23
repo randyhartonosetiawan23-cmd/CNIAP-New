@@ -1,5 +1,5 @@
 """
-Notification Service - CNIAP Enterprise v2.3.0.
+Notification Service - CNIAP Enterprise v0.9.
 """
 
 

@@ -1,5 +1,5 @@
 # ==============================================================================
-# Tests: Observability Domain - CNIAP Enterprise v2.3.0
+# Tests: Observability Domain - CNIAP Enterprise v0.9
 # ==============================================================================
 # Purpose: Comprehensive tests for AuditLog, MonitoringAlert, DeviceMetrics
 # Coverage: Immutable audit, alert CRUD, metrics aggregation

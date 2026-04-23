@@ -1,6 +1,6 @@
 # [CRITICAL] Do NOT use '' here.
 """
-Analytics Core Models - CNIAP Enterprise v2.3.0.
+Analytics Core Models - CNIAP Enterprise v0.9.
 
 Standard: OWASP ASVS V7 (Logging) + Zero Trust + GDPR Privacy.
 [TIMESCALEDB] Optimized for high-velocity write (Append-Only).

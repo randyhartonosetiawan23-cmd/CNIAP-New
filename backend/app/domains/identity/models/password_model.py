@@ -1,6 +1,6 @@
 # [CRITICAL] Do NOT use '' here.
 """
-Password Security Models - CNIAP Enterprise v2.3.0
+Password Security Models - CNIAP Enterprise v0.9
 Standard: OWASP ASVS V2.1 (Password Security)
 Feature: Password history & policy enforcement
 """

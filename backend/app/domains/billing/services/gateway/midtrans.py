@@ -1,5 +1,5 @@
 """
-Midtrans Payment Gateway - CNIAP Enterprise v2.3.0
+Midtrans Payment Gateway - CNIAP Enterprise v0.9
 
 Full integration with Midtrans payment gateway (Indonesia).
 Supports:

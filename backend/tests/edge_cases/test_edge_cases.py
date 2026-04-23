@@ -1,6 +1,6 @@
 """
 Edge Cases & Robustness Tests
-CNIAP Enterprise v2.3.0
+CNIAP Enterprise v0.9
 
 Tests edge case handling and system robustness:
 - Boundary conditions

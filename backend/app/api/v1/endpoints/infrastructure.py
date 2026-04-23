@@ -1,5 +1,5 @@
 """
-Infrastructure Status API - CNIAP Enterprise v2.3.0
+Infrastructure Status API - CNIAP Enterprise v0.9
 [DOMAIN] Systems Infrastructure
 [LAYER] API Controller
 [STATUS] Standardized (2026-01-25)

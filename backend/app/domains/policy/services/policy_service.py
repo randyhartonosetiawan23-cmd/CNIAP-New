@@ -1,5 +1,5 @@
 """
-Policy Service - CNIAP Enterprise v2.3.0
+Policy Service - CNIAP Enterprise v0.9
 Purpose: Zero Trust Policy Engine with dynamic condition evaluation
 
 Standards:

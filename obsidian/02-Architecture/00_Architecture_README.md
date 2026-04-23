@@ -3,7 +3,7 @@
 > **Version**: 2.2.0  
 > **Last Updated**: 17 Januari 2026  
 > **Status**: ✅ Production Ready  
-> **System**: CNIAP Enterprise v2.3.0
+> **System**: CNIAP Enterprise v0.9
 
 Direktori ini berisi dokumentasi lengkap dan terperinci untuk setiap fitur utama sistem CNIAP. Setiap fitur dijelaskan secara komprehensif mencakup cara kerja, arsitektur, integrasi, dan alur data.
 

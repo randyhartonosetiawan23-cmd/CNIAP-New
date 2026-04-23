@@ -1,5 +1,5 @@
 # ==============================================================================
-# Tests: Device Credential Model - CNIAP Enterprise v2.3.0
+# Tests: Device Credential Model - CNIAP Enterprise v0.9
 # ==============================================================================
 # Purpose: Test DeviceCredential CRUD, defaults, encrypted fields
 # ==============================================================================

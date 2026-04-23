@@ -1,7 +1,7 @@
 from datetime import datetime
 
 """
-[SECURITY] Token Schemas - CNIAP Enterprise v2.3.0
+[SECURITY] Token Schemas - CNIAP Enterprise v0.9
 [OWASP ASVS V3.5] Token-based session management.
 """
 

@@ -1,5 +1,5 @@
 # ==============================================================================
-# Tests: Automation Models - CNIAP Enterprise v2.3.0
+# Tests: Automation Models - CNIAP Enterprise v0.9
 # ==============================================================================
 # Purpose: Test ConfigTemplate, ConfigTemplateVersion, ConfigDeployment,
 #          ConfigBackup enums, CRUD, sanitization logic

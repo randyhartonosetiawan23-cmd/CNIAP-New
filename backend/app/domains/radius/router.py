@@ -1,5 +1,5 @@
 """
-RADIUS Endpoints - CNIAP v2.3.0
+RADIUS Endpoints - CNIAP v0.9
 Purpose: NAS management, user CRUD, session control, CoA
 
 Security Standards:

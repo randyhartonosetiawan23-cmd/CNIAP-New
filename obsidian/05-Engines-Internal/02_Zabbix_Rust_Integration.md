@@ -1,6 +1,6 @@
 # Zabbix & Rust Engine Integration Strategy
 
-**Campus Network Management System (v2.3.0)**
+**Campus Network Management System (v0.9)**
 
 > **Strategic Directive:**
 > CNIAP Enterprise acts as the **"Brain & Policy Orchestrator"**, while Zabbix serves as the **"Universal Data Collector (Eyes & Ears)"**. The Rust Engine functions as the **"High-Performance Worker (Muscle)"**. This document outlines the architecture, feature sets, and data contracts to seamlessly integrate these components under a Zero Trust and Secure SDLC framework.

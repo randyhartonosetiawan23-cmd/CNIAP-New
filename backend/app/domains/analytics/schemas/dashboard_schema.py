@@ -1,5 +1,5 @@
 """
-Dashboard Response Schemas - CNIAP Enterprise v2.3.0
+Dashboard Response Schemas - CNIAP Enterprise v0.9
 Purpose: Real-time dashboard widgets and system health monitoring
 """
 

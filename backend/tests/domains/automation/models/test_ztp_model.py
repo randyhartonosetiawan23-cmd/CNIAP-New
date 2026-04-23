@@ -1,5 +1,5 @@
 # ==============================================================================
-# Tests: ZTP Models - CNIAP Enterprise v2.3.0
+# Tests: ZTP Models - CNIAP Enterprise v0.9
 # ==============================================================================
 # Purpose: Test ZtpProfile, ZtpProfileCreate, ZtpProfileUpdate + enums
 # ==============================================================================

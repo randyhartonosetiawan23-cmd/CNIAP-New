@@ -1,6 +1,6 @@
 """
 API Validation & Error Handling Tests
-CNIAP Enterprise v2.3.0
+CNIAP Enterprise v0.9
 
 Tests input validation and error response formats:
 - Field validation (required, max length, format)

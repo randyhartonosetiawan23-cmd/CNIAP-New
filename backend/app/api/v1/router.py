@@ -1,5 +1,5 @@
 """
-API Router configuration - CNIAP Enterprise v2.3.0.
+API Router configuration - CNIAP Enterprise v0.9.
 
 Aggregates all domain routers into a single API router.
 [ZERO TRUST] All resource-access routes enforced with ScopeGuard.

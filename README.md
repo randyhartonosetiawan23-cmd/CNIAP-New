@@ -6,7 +6,7 @@
 
 **Next-Generation Campus Network Intelligence & Automation Platform**
 
-[![Version](https://img.shields.io/badge/Version-2.3.0-blue.svg?style=for-the-badge)](https://github.com/randyhartonosetiawan23-cmd/CNIAP/releases)
+[![Version](https://img.shields.io/badge/Version-0.9.0-blue.svg?style=for-the-badge)](https://github.com/randyhartonosetiawan23-cmd/CNIAP/releases)
 [![Status](https://img.shields.io/badge/Status-Production%20Ready-success.svg?style=for-the-badge)](https://github.com/randyhartonosetiawan23-cmd/CNIAP)
 [![Build](https://img.shields.io/github/actions/workflow/status/randyhartonosetiawan23-cmd/CNIAP/ci-cd.yml?branch=production&style=for-the-badge&label=CI%2FCD)](https://github.com/randyhartonosetiawan23-cmd/CNIAP/actions)
 [![Security](https://img.shields.io/badge/Security-ASVS%20L2%20%7C%20Zero%20Trust-red.svg?style=for-the-badge)](./SECURITY.md)
@@ -22,7 +22,7 @@
 
 ---
 
-**CNIAP Enterprise v2.3.0** adalah standar definitif untuk manajemen jaringan kampus modern.  
+**CNIAP Enterprise v0.9.0** adalah standar definitif untuk manajemen jaringan kampus modern.  
 Platform ini mengintegrasikan **Hardware-Level Acceleration (eBPF)**, **Predictive AI Analytics**,  
 dan **Zero Trust Security** dalam satu solusi enterprise yang komprehensif.
 
@@ -584,13 +584,13 @@ cd go_engine && gofmt -w .
 | Phase 4: High-Performance | Dec 2025 | Rust Engine, Go Engine |
 | Phase 5: AI & Analytics | Dec 2025 | Anomaly detection, Forecasting |
 | Phase 6: Production Ready | Jan 2026 | Security hardening, Documentation |
-| **Current**: v2.3.0 | Feb 2026 | Full dependency update, actix-ws migration |
+| **Current**: v0.9.0 | Feb 2026 | Full dependency update, actix-ws migration |
 
 ---
 
 ## 📝 Changelog
 
-### v2.3.0 (February 2026) — Latest
+### v0.9.0 (February 2026) — Latest
 
 **Dependencies:**
 - ⬆️ FastAPI → **0.131.0** (latest)
@@ -696,6 +696,6 @@ Built with ❤️ for Education Networks
 
 [![GitHub Stars](https://img.shields.io/github/stars/randyhartonosetiawan23-cmd/CNIAP?style=social)](https://github.com/randyhartonosetiawan23-cmd/CNIAP)
 
-**Version 2.3.0** | **February 2026**
+**Version 0.9.0** | **February 2026**
 
 </div>

@@ -1,5 +1,5 @@
 # ==============================================================================
-# Tests: Identity Domain - Password Models - CNIAP Enterprise v2.3.0
+# Tests: Identity Domain - Password Models - CNIAP Enterprise v0.9
 # ==============================================================================
 
 import uuid

@@ -1,5 +1,5 @@
 # ==============================================================================
-# Tests: Dashboard Configuration Model - CNIAP Enterprise v2.3.0
+# Tests: Dashboard Configuration Model - CNIAP Enterprise v0.9
 # ==============================================================================
 # Purpose: Test DashboardConfig CRUD, DashboardWidget schema, WIDGET_TYPES
 # ==============================================================================

@@ -1,6 +1,6 @@
 # [CRITICAL] Do NOT use '' here.
 """
-Authentication Types - CNIAP Enterprise v2.3.0
+Authentication Types - CNIAP Enterprise v0.9
 Standard: Zero Trust RBAC (Granular Permissions).
 Enhanced: OWASP ASVS V4 Compliance + Audit Trail.
 """

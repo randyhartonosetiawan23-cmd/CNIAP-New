@@ -94,7 +94,7 @@ main (production)
 | **Feature** | `feature/{domain}-{description}` | `feature/auth-mfa-setup` |
 | **Fix** | `fix/{domain}-{description}` | `fix/radius-connection-timeout` |
 | **Hotfix** | `hotfix/{issue-number}` | `hotfix/CVE-2026-1234` |
-| **Release** | `release/v{version}` | `release/v2.3.0` |
+| **Release** | `release/v{version}` | `release/v0.9` |
 
 ### 3.3 Comparison with GitFlow
 

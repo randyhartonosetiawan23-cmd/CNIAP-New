@@ -1,5 +1,5 @@
 # ==============================================================================
-# Tests: Policy Service - CNIAP Enterprise v2.3.0
+# Tests: Policy Service - CNIAP Enterprise v0.9
 # ==============================================================================
 # Purpose: Comprehensive tests for PolicyService matching updated Models
 # Coverage: PolicyRule, PolicyObject, PolicySchedule CRUD

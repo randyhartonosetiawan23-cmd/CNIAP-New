@@ -13,7 +13,7 @@ from app.domains.observability.schemas.audit_schema import (
 from app.domains.observability.services.audit_service import audit_service
 
 """
-Audit Endpoints - CNIAP Enterprise v2.3.0
+Audit Endpoints - CNIAP Enterprise v0.9
 Purpose: Security logging, IP access control, audit trail viewing
 
 Permissions:

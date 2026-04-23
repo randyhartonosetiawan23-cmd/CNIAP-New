@@ -1,5 +1,5 @@
 """
-Xendit Payment Gateway - CNIAP Enterprise v2.3.0
+Xendit Payment Gateway - CNIAP Enterprise v0.9
 
 Full integration with Xendit payment gateway (Indonesia/SEA).
 Supports:

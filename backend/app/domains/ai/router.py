@@ -181,7 +181,7 @@ async def get_ai_insights(session: deps.SessionDep) -> list[AIInsight]:
     - Capacity predictions with recommendations
     - Performance optimization suggestions
     """
-    from app.domains.ai.ml.networks import ONNX_AVAILABLE  # noqa: E402
+    from app.domains.ai.ml.networks import ONNX_AVAILABLE
 
     engine_type = "onnx" if ONNX_AVAILABLE else "torch"
 
@@ -417,7 +417,7 @@ async def update_recommendation_status(
         logger.exception("ai.recommendations.update.failed", error=str(e))
         raise HTTPException(
             status_code=500, detail="Failed to update recommendation status",
-        )
+        ) from e
 
 
 @router.get(
@@ -507,12 +507,12 @@ async def get_performance_stats() -> dict[str, Any]:
     except ImportError:
         raise HTTPException(
             status_code=503, detail="Performance monitoring module not available",
-        )
+        ) from None
     except Exception as e:
         logger.exception("ai.performance.stats.failed", error=str(e))
         raise HTTPException(
             status_code=500, detail="Failed to retrieve performance stats",
-        )
+        ) from e
 
 
 # ==============================================================================
@@ -651,10 +651,10 @@ async def resolve_anomaly(
     except ValueError:
         raise HTTPException(
             status_code=422, detail="Invalid anomaly ID format — must be a valid UUID",
-        )
+        ) from None
     except Exception as e:
         logger.exception("ai.anomaly_resolve.failed", error=str(e))
-        raise HTTPException(status_code=500, detail="Failed to resolve anomaly")
+        raise HTTPException(status_code=500, detail="Failed to resolve anomaly") from e
 
 
 # ==============================================================================
@@ -747,7 +747,9 @@ async def trigger_model_training() -> dict[str, Any]:
         }
     except Exception as e:
         logger.exception("ai.model_train.failed", error=str(e))
-        raise HTTPException(status_code=500, detail="Failed to initiate model training")
+        raise HTTPException(
+            status_code=500, detail="Failed to initiate model training",
+        ) from e
 
 
 # ==============================================================================
@@ -801,7 +803,8 @@ async def run_reasoning_analysis(
                         metadata=s.get("metadata", {}),
                     ),
                 )
-            except Exception:
+            except Exception as e:
+                logger.debug("ai.reasoning.signal_parse_failed", error=str(e))
                 continue  # Skip malformed signals
 
         hypotheses = engine.analyze(parsed_signals)

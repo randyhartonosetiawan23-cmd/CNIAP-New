@@ -1,6 +1,6 @@
 """
 Hotspot & Voucher Tests
-CNIAP Enterprise v2.3.0
+CNIAP Enterprise v0.9
 
 Tests hotspot platform functionality:
 - Voucher generation and redemption

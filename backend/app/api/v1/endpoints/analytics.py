@@ -229,7 +229,7 @@ async def get_traffic_flow(
     """
     cutoff = datetime.now(UTC) - timedelta(hours=hours)
 
-    query = text(
+    query = sa_text(
         """
         SELECT
             COALESCE(s.name, n.shortname, n.nasname) AS source_name,
@@ -245,7 +245,7 @@ async def get_traffic_flow(
         """,
     )
 
-    dest_query = text(
+    dest_query = sa_text(
         """
         SELECT
             COALESCE(s.name, 'External') AS dest_name,
@@ -307,7 +307,7 @@ async def get_performance_metrics(
     now = datetime.now(UTC)
     cutoff_24h = now - timedelta(hours=24)
 
-    metrics_query = text(
+    metrics_query = sa_text(
         """
         SELECT
             -- Throughput: total bytes last 24h vs day before (simple ratio)
@@ -422,9 +422,9 @@ async def get_dashboard_stats(
                 )
                 ap_count = int(total_result.scalar() or 0)
         except Exception as e:
-    logger.debug("analytics.suppressed_error", error=str(e))
-        ap_count, server_count = 0, 0
-                
+            logger.debug("analytics.suppressed_error", error=str(e))
+            ap_count, server_count = 0, 0
+
         return {
             "active_users": int(active_sessions),
             "total_aps": int(ap_count),
@@ -495,7 +495,7 @@ async def get_analytics_daily_history(
     except Exception as e:
         logger.debug("analytics.suppressed_error", error=str(e))
         logger.warning("analytics.daily_history.failed", error=str(e))
-        data = []  # noqa: E402
+        data = []
     return {"data": data}
 
 
@@ -692,12 +692,13 @@ async def get_traffic_widget(
                     COALESCE(SUM(acctinputoctets), 0) AS inbound,
                     COALESCE(SUM(acctoutputoctets), 0) AS outbound
                 FROM radacct
-                WHERE acctstarttime >= NOW() - INTERVAL ':hours hours'
+                WHERE acctstarttime >= NOW() - CAST(:hours_interval AS INTERVAL)
                 GROUP BY 1
                 ORDER BY 1 ASC
                 LIMIT 168
-            """.replace(":hours hours", f"{hours} hours"),
+            """,
             ),
+            {"hours_interval": f"{hours} hours"},
         )
         rows = result.fetchall()
         data = [
@@ -756,7 +757,7 @@ async def get_academic_context(
 
     from sqlalchemy import and_, select
 
-    from app.domains.academic.models.academic import (  # noqa: E402
+    from app.domains.academic.models.academic import (
         AcademicHoliday,
         ExamSchedule,
         Semester,
@@ -972,24 +973,30 @@ async def get_exam_bandwidth_comparison(
         # Build list of exam intervals from DB
         from sqlalchemy import select
 
-        from app.domains.academic.models.academic import ExamSchedule  # noqa: E402
+        from app.domains.academic.models.academic import ExamSchedule
 
         exam_stmt = select(ExamSchedule).where(ExamSchedule.is_active.is_(True))
         exam_result = await session.execute(exam_stmt)
         exams = exam_result.scalars().all()
 
-        # Dump exam intervals as SQL literals for the comparison query
+        params = {"days_back_interval": f"{days_back} days"}
+
+        # Construct dynamic WHERE clause for exam periods with bound parameters
         if exams:
-            interval_cases = " OR ".join(
-                f"(acctstarttime BETWEEN '{e.start_time.isoformat()}' AND '{e.end_time.isoformat()}')"
-                for e in exams
-            )
-            exam_filter = f"({interval_cases})"
+            interval_cases = []
+            for i, e in enumerate(exams):
+                s_key = f"s_{i}"
+                e_key = f"e_{i}"
+                interval_cases.append(f"(acctstarttime BETWEEN :{s_key} AND :{e_key})")
+                params[s_key] = e.start_time
+                params[e_key] = e.end_time
+            exam_filter = f"({' OR '.join(interval_cases)})"
         else:
             exam_filter = "FALSE"
 
-        result = await session.execute(
-            sa_text(f"""  # noqa: S608
+        # [SECURITY] Use a placeholder replacement for dynamic query structure
+        # but bind parameters for actual values to satisfy S608 and ensure safety.
+        query_template = """
             SELECT
                 CASE WHEN {exam_filter} THEN 'exam' ELSE 'regular' END AS period,
                 COUNT(DISTINCT DATE_TRUNC('hour', acctstarttime)) AS sample_hours,
@@ -1002,12 +1009,14 @@ async def get_exam_bandwidth_comparison(
                     COUNT(DISTINCT username) AS user_count,
                     MIN(acctstarttime) AS acctstarttime
                 FROM radacct
-                WHERE acctstarttime >= NOW() - INTERVAL '{days_back} days'
+                WHERE acctstarttime >= NOW() - CAST(:days_back_interval AS INTERVAL)
                 GROUP BY 1
             ) AS hourly
             GROUP BY 1
-        """),
-        )
+        """
+        query_str = query_template.format(exam_filter=exam_filter)
+
+        result = await session.execute(sa_text(query_str), params)
         rows = result.fetchall()
 
         comparison = {}

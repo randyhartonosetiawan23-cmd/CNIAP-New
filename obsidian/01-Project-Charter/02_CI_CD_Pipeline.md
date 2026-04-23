@@ -368,7 +368,7 @@ CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0"]
 |-------------|---------|----------|
 | `sha-<commit>` | `sha-abc1234` | Immutable, rollback |
 | `latest` | `latest` | Latest stable |
-| `v<version>` | `v2.3.0` | Release |
+| `v<version>` | `v0.9` | Release |
 | `<branch>` | `dev` | Branch builds |
 
 ```yaml

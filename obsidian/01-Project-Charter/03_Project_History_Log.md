@@ -1,7 +1,7 @@
 # Project History Log
 ## CNIAP Development Journey
 
-> **Version**: 2.3.1 (Stable-Opt)  
+> **Version**: 0.9.0 (Stable-Opt)  
 > **Last Updated**: 21 April 2026  
 > **Duration**: 7 Oktober 2026 - 21 April 2026 (196 hari)
 
@@ -263,13 +263,13 @@
 | 2 Dec 2026 | Observability | v1.0.0 |
 | 16 Dec 2026 | Polyglot Engines | v1.5.0 |
 | 31 Dec 2026 | Production Ready | v2.0.0 |
-| 10 Jan 2026 | AI Analytics | v2.3.0.0 |
-| 17 Jan 2026 | **Enterprise Excellence** | **v2.3.0** |
-| 21 Apr 2026 | **Production Hardening** | **v2.3.1** |
+| 10 Jan 2026 | AI Analytics | v0.9.0 |
+| 17 Jan 2026 | **Enterprise Excellence** | **v0.9** |
+| 21 Apr 2026 | **Production Hardening** | **v0.9** |
 
 ---
 
-## 5. Current System Status (v2.3.0)
+## 5. Current System Status (v0.9)
 
 ### 5.1 Component Versions
 

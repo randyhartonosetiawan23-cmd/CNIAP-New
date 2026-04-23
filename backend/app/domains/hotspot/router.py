@@ -1,7 +1,7 @@
 from app.api.deps import CurrentUserDep, RequestContextDep, SessionDep
 
 """
-Hotspot Domain Router - CNIAP Enterprise v2.3.0
+Hotspot Domain Router - CNIAP Enterprise v0.9
 [DOMAIN] Hotspot Platform
 [LAYER] API Router
 [STATUS] 100% Standardized (2026-01-25)

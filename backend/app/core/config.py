@@ -1,5 +1,5 @@
 """
-Configuration Module - CNIAP Enterprise v2.3.0
+Configuration Module - CNIAP Enterprise v0.9
 Standard: OWASP ASVS, Zero Trust Architecture
 Refactored for Ruff Compliance (ANN101, ANN102, N802, TRY003) & Strict Typing
 """
@@ -37,7 +37,7 @@ class Settings(BaseSettings):
     # ------------------------------------------------------------------
     PROJECT_NAME: str = "CNIAP Enterprise"
     API_V1_STR: str = "/api/v1"
-    API_VERSION: str = "v2.3.1"
+    API_VERSION: str = "v0.9"
 
     # Context environment (Critical for security toggles)
     ENVIRONMENT: Literal["development", "production", "testing"] = "development"

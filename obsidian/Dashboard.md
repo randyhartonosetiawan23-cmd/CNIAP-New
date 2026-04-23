@@ -3,9 +3,9 @@
 Welcome to the structured knowledge base for the **Campus Network Intelligence & Access Platform (CNIAP)**.
 
 > [!IMPORTANT]
-> **Status:** Production Ready (April 2026)  
-> **Version:** v2.3.1 (Enterprise Opt-Stable)  
-> **Last Updated:** 2026-04-21  
+> **Status:** Soft Launch Ready (April 2026)  
+> **Version:** v0.9 (Soft Launch / Hardened)  
+> **Last Updated:** 2026-04-23  
 > **Audit Status:** Certified (Enterprise-Grade 2026)
 
 ---
@@ -101,7 +101,7 @@ The Encyclopedia of our Stack.
 - [[00-Executive-Reports/Audit_Report_Apr_2026|April 2026 System Audit]]
 - [[09-Operations-Ops/03_Deployment_Guide|Deployment Guide]]
 - [[09-Operations-Ops/04_Runbook_NOC|NOC Operator Runbook]]
-- [[00-Executive-Reports/05_Remediation_Summary_v2.3.0|v2.3.0 Remediation Summary]]
+- [[00-Executive-Reports/05_Remediation_Summary_v0.9|v0.9 Remediation Summary]]
 - [[09-Operations-Ops/10_SLO_and_Runbooks/|SLOs & Incident Response]]
 - [[00-Executive-Reports/06_Production_Audit_Reports/|Performance & Audit Reports]]
 
@@ -122,5 +122,5 @@ The Encyclopedia of our Stack.
 
 ---
 
-*Last synchronized: 2026-04-22*
+*Last synchronized: 2026-04-23*
 *Authored by: Antigravity AI*

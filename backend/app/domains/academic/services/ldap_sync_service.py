@@ -1,5 +1,5 @@
 """
-LDAP Synchronization Service - CNIAP Enterprise v2.3.0
+LDAP Synchronization Service - CNIAP Enterprise v0.9
 
 Purpose: Synchronize users and groups from Active Directory/LDAP servers
 to CNIAP Enterprise for academic user management.

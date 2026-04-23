@@ -1,5 +1,5 @@
 # ==============================================================================
-# Tests: MAC Access Control Model - CNIAP Enterprise v2.3.0
+# Tests: MAC Access Control Model - CNIAP Enterprise v0.9
 # ==============================================================================
 # Purpose: Test MACAccessControl CRUD, defaults, blacklist/whitelist logic
 # ==============================================================================

@@ -1,5 +1,5 @@
 # ==============================================================================
-# Tests: Database Infrastructure - CNIAP Enterprise v2.3.0
+# Tests: Database Infrastructure - CNIAP Enterprise v0.9
 # ==============================================================================
 # Purpose: Test DB session, engine, model registry, helpers
 # ==============================================================================

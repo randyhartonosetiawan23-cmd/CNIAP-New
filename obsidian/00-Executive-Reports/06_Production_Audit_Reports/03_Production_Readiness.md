@@ -3,7 +3,7 @@
 ## Campus Network Management System (CNIAP) v1.0
 
 **Document Date:** 2026-12-25  
-**System Version:** v2.3.0 (Production Candidate)  
+**System Version:** v0.9 (Production Candidate)  
 **Assessment Level:** Enterprise Production Ready
 
 ---
@@ -278,7 +278,7 @@ make rollback VERSION=v0.9.5
 > - Documented operational procedures
 >
 > **Date:** 2026-12-25  
-> **System Version:** v2.3.0-prod-candidate  
+> **System Version:** v0.9-prod-candidate  
 > **Verified By:** Automated Test Suite + Architecture Review
 
 ---

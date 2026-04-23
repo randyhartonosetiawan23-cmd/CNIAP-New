@@ -1,5 +1,5 @@
 # Security Architecture & Compliance
-## Enterprise Security Framework CNIAP v2.3.0
+## Enterprise Security Framework CNIAP v0.9
 
 > **Version**: 2.2.0  
 > **Last Updated**: 17 Januari 2026  

@@ -33,6 +33,7 @@ class RadiusProfileService:
         self,
         session: AsyncSession,
         profile: RadiusProfile,
+        old_name: str | None = None,
     ) -> None:
         """
         Sync RadiusProfile -> RadGroupCheck / RadGroupReply.
@@ -41,11 +42,13 @@ class RadiusProfileService:
         logger.info("radius.profile.sync.start", profile=profile.name)
 
         # 1. Clear existing group attributes
+        # Use old_name if rename occurred, otherwise use current profile name
+        cleanup_name = old_name or profile.name
         await session.execute(
-            delete(RadGroupReply).where(RadGroupReply.groupname == profile.name),
+            delete(RadGroupReply).where(RadGroupReply.groupname == cleanup_name),
         )
         await session.execute(
-            delete(RadGroupCheck).where(RadGroupCheck.groupname == profile.name),
+            delete(RadGroupCheck).where(RadGroupCheck.groupname == cleanup_name),
         )
 
         # 2. Sync Custom Attributes
@@ -299,7 +302,7 @@ class RadiusProfileService:
             )
 
         # Re-Sync
-        await self._sync_profile_to_radius(session, db_obj)
+        await self._sync_profile_to_radius(session, db_obj, old_name=old_name)
         await session.commit()
 
         return db_obj

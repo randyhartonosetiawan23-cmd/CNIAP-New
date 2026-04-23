@@ -1,5 +1,5 @@
 """
-Reporting API - CNIAP Enterprise v2.3.0
+Reporting API - CNIAP Enterprise v0.9
 [DOMAIN] Network Analytics
 [LAYER] API Router
 [STATUS] Standardized (2026-01-25)

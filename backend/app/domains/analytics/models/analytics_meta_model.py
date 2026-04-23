@@ -1,6 +1,6 @@
 # [CRITICAL] REMOVED '' to prevent
 """
-Analytics Engine Models - CNIAP Enterprise v2.3.0.
+Analytics Engine Models - CNIAP Enterprise v0.9.
 
 Standard: OWASP ASVS V7 (Logging) + Zero Trust + GDPR Privacy.
 Convention: Better Comments (# [SECURITY], # [PERF], # [AUDIT], etc.)

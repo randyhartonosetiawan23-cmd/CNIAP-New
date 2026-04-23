@@ -1,10 +1,10 @@
 # Production Readiness Statement
 
-## Campus Network Management System (CNIAP) v1.0
+## Campus Network Intelligence & Access Platform (CNIAP) v0.9
 
-**Document Date:** 2026-01-25  
-**System Version:** v2.3.0 (Production Candidate)  
-**Assessment Level:** Enterprise Production Ready
+**Document Date:** 2026-04-23  
+**System Version:** v0.9 (Soft Launch / Hardened)  
+**Assessment Level:** Enterprise Soft Launch Ready
 
 ---
 
@@ -131,6 +131,6 @@ CNIAP Enterprise (CNIAP) telah melewati fase verifikasi production readiness den
 ---
 
 **Document Control:**  
-- Version: 1.0  
-- Last Updated: 2026-01-25  
+- Version: 0.9.0  
+- Last Updated: 2026-04-23  
 - Next Review: Before major release

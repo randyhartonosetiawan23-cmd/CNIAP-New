@@ -403,6 +403,11 @@ services:
         condition: service_started
     networks:
       - nms_bridge_2026
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.cniap-frontend.rule=Host(`cniap.dev`)"
+      - "traefik.http.routers.cniap-frontend.entrypoints=web"
+      - "traefik.http.services.cniap-frontend.loadbalancer.server.port=3000"
     # [HEALTHCHECK] Frontend - pgrep next-server process
     healthcheck:
       test: [ "CMD-SHELL", "pgrep -f next-server || exit 1" ]
@@ -454,6 +459,13 @@ services:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
+    networks:
+      - nms_bridge_2026
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.cniap-backend.rule=Host(`api.cniap.dev`)"
+      - "traefik.http.routers.backend.entrypoints=web"
+      - "traefik.http.services.cniap-backend.loadbalancer.server.port=8000"
     healthcheck:
       test: [ "CMD-SHELL", "curl -f http://127.0.0.1:8000/health || exit 1" ]
       interval: 10s
@@ -461,8 +473,6 @@ services:
       # [RESILIENCE] Increased for clean builds (DB init can take minutes)
       retries: 30
       start_period: 300s
-    networks:
-      - nms_bridge_2026
     # Using User 1001 for Dev might cause permission issues with Mounted Volumes
     # if the host user is not 1001. We'll skip forcing USER here for smoother Dev UX.
     deploy:

@@ -1,5 +1,5 @@
 """
-ML Risk Scoring Service - CNIAP Enterprise v2.3.0.
+ML Risk Scoring Service - CNIAP Enterprise v0.9.
 
 Machine learning-based anomaly detection for Zero Trust policy evaluation.
 Uses rule-based heuristics with optional ML model upgrade path.

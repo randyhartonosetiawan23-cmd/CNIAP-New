@@ -1,5 +1,5 @@
 """
-Audit Service - CNIAP Enterprise v2.3.0
+Audit Service - CNIAP Enterprise v0.9
 Purpose: Security logging, IP access control, audit trail management
 
 OWASP ASVS Compliance:

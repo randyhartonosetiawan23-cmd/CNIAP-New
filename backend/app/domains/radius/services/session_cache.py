@@ -1,5 +1,5 @@
 """
-RADIUS Session Cache Service - CNIAP Enterprise v2.3.0
+RADIUS Session Cache Service - CNIAP Enterprise v0.9
 ===============================================
 
 [PERF] Redis-backed cache for RADIUS active sessions using Cache-Aside pattern.

@@ -22,7 +22,7 @@ The CNIAP v2 platform has undergone a deep technical audit covering Docker infra
 ## 🛠️ 3. Architectural Consistency Audit
 - **Standardized Enveloping**: 100% of major API domains (Hotspot, Analytics, Infrastructure, Health) now use `StandardJSONResponse`.
 - **Unified Security**: `INTERNAL_API_KEY` has been unified across all services for seamless Zero Trust communication.
-- **Comment Consistency**: All high-level routers updated to 'CNIAP Enterprise v2.3.0' documentation standards.
+- **Comment Consistency**: All high-level routers updated to 'CNIAP Enterprise v0.9' documentation standards.
 - **Modern Standards**: Confirmed widespread adoption of Python 3.12+ type hints and modern async/await patterns.
 
 ## ✅ Summary of Improvements Made

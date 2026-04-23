@@ -468,6 +468,47 @@ class RadiusService:
                     )
                     session.add(db_group)
 
+            # 5. Update Custom Attributes if provided
+            if user_in.custom_attributes is not None:
+                # 5a. Clear existing custom attributes (preserving password)
+                await session.execute(
+                    delete(RadCheck).where(
+                        RadCheck.username == username,
+                        RadCheck.attribute != RADCHECK_PASSWORD_ATTR,
+                    ),
+                )
+                await session.execute(
+                    delete(RadReply).where(RadReply.username == username),
+                )
+
+                # 5b. Insert new custom attributes
+                for attr in user_in.custom_attributes:
+                    # Guard: do not allow overriding Cleartext-Password from custom_attributes
+                    if (
+                        attr.kind == RadiusAttributeKind.CHECK
+                        and attr.attribute == RADCHECK_PASSWORD_ATTR
+                    ):
+                        continue
+
+                    if attr.kind == RadiusAttributeKind.CHECK:
+                        db_check = RadCheck(
+                            username=username,
+                            attribute=attr.attribute,
+                            op=attr.op,
+                            value=attr.value,
+                            created_by=updated_by,
+                        )
+                        session.add(db_check)
+                    else:
+                        db_reply = RadReply(
+                            username=username,
+                            attribute=attr.attribute,
+                            op=attr.op,
+                            value=attr.value,
+                            created_by=updated_by,
+                        )
+                        session.add(db_reply)
+
             await session.commit()
             # Invalidate cache
             from app.core.cache import cache

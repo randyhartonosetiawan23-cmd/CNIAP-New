@@ -1,4 +1,4 @@
-"""Adaptive Forecasting Engine - CNIAP Enterprise v2.3.0.
+"""Adaptive Forecasting Engine - CNIAP Enterprise v0.9.
 
 [DEPRECATION WARNING] This module is a FALLBACK implementation only.
 The primary Holt-Winters implementation is in Rust Engine:

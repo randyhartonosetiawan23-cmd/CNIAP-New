@@ -60,7 +60,7 @@ The `SecurityHeadersMiddleware` has been hardened:
 - **SQL Injection**: SQLAlchemy Core/ORM enforces parameterization.
 - **Secret Management**: All credentials loaded via `settings` from Environment Variables (Kubernetes Secrets), never hardcoded.
 
-## 3. Security Remediation Log (v2.3.1 - April 2026)
+## 3. Security Remediation Log (v0.9 - April 2026)
 
 CNIAP Enterprise has undergone a deep security audit and hardening phase.
 
@@ -70,7 +70,7 @@ CNIAP Enterprise has undergone a deep security audit and hardening phase.
 - **Action**: 
     - Forced resolution of 100% of vulnerabilities using `pnpm.overrides`.
     - Certified zero-warning status for the production build.
-- **Current Status**: ✅ **100% Secured (v2.3.1 Certification)**.
+- **Current Status**: ✅ **100% Secured (v0.9 Certification)**.
 
 ### 3.2 Intelligence Plane Hardening
 - **Migration**: Deep Learning Tier 3 inference migrated to **ONNX Runtime (CPU-Optimized)**.

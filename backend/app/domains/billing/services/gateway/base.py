@@ -1,7 +1,7 @@
 from datetime import datetime
 
 """
-Payment Gateway Base - CNIAP Enterprise v2.3.0
+Payment Gateway Base - CNIAP Enterprise v0.9
 
 Abstract base class for payment gateway integrations.
 All gateway implementations must inherit from this.

@@ -1,5 +1,5 @@
 """
-Topology Models - CNIAP Enterprise v2.3.0.
+Topology Models - CNIAP Enterprise v0.9.
 
 Standard: OWASP ASVS V4.1 (Access Control) + TIA-942 (Data Center).
 """

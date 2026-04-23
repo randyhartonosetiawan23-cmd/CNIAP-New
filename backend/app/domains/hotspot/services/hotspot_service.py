@@ -1,5 +1,5 @@
 """
-Hotspot Service - CNIAP Enterprise v2.3.0
+Hotspot Service - CNIAP Enterprise v0.9
 Purpose: OAuth identity management, device registration, auth event logging
 
 OWASP ASVS Compliance:

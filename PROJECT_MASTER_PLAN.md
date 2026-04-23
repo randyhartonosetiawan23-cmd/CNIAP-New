@@ -1,8 +1,8 @@
-# CNIAP Enterprise v2.3.1 — Master Project Plan
+# CNIAP Enterprise v0.9 — Master Project Plan
 
 > **Campus Network Intelligence & Automation Platform**
 > Dokumen ini adalah single source of truth untuk semua fase implementasi, dari infrastruktur dasar hingga production-ready deployment.
-> Terakhir diperbarui: 21 April 2026 (Sprint 12 — v2.3.1 Enterprise Gold Sync & Rust AI Integration)
+> Terakhir diperbarui: 21 April 2026 (Sprint 12 — v0.9 Enterprise Gold Sync & Rust AI Integration)
 
 ---
 
@@ -595,7 +595,7 @@
 |---|------|--------|---------|
 | 11.1.1 | Zabbix monitoring semua host | 🔶 Parsial | Server up, perlu host config |
 | 11.1.2 | Node Exporter (system metrics) | ✅ Berjalan | Container node-exporter |
-| 11.1.3 | Backend health endpoint | ✅ Selesai | `/health` returning v2.3.0 |
+| 11.1.3 | Backend health endpoint | ✅ Selesai | `/health` returning v0.9 |
 | 11.1.4 | Custom metrics endpoint | 🔶 Parsial | `/api/v1/metrics` ada |
 | 11.1.5 | Container health monitoring | ✅ Selesai | Docker healthcheck semua container |
 | 11.1.6 | Database metrics (pg_stat) | ⬜ Belum | |
@@ -632,7 +632,7 @@
 | # | Task | Status | Catatan |
 |---|------|--------|---------|
 | 12.1.1 | Docker Compose Production (`docker-compose.prod.yml`) | ✅ Selesai | |
-| 12.1.2 | Helm Chart Kubernetes (`deployment/charts/`) | ✅ Ada | v2.3.0 |
+| 12.1.2 | Helm Chart Kubernetes (`deployment/charts/`) | ✅ Ada | v0.9 |
 | 12.1.3 | Redis HA (Sentinel) | ✅ Config ada | `docker-compose.redis-ha.yml` |
 | 12.1.4 | Database backup automation | ✅ Selesai | Script ada (`backup.sh`). Sprint 6: `backup_task.py` TaskIQ cron 02:00 UTC terdaftar di worker+scheduler |
 | 12.1.5 | Blue-green deployment guide | ✅ Doc ada | `docs/operations/blue-green-deployment.md` |
@@ -856,7 +856,7 @@ Sprint 23-24: Fase 12 (Production deployment + Go-Live)
 
 ## Dependency Upgrade Log (2 Maret 2026)
 
-### Python Backend (v2.3.1)
+### Python Backend (v0.9)
 | Package | Old | New | Notes |
 |---------|-----|-----|-------|
 | fastapi | 0.131.0 | 0.135.1 | Locked |
@@ -887,7 +887,7 @@ Sprint 23-24: Fase 12 (Production deployment + Go-Live)
 **Constraint noted:** izulu must stay ==0.50.0 (pinned by taskiq==0.12.1)
 **Security:** cryptography force-patched to 46.0.5 after each `uv sync` (uv resolves 46.0.3)
 
-### Frontend (v2.3.1)
+### Frontend (v0.9)
 | Package | Old | New |
 |---------|-----|-----|
 | react | 19.2.3 | 19.2.4 |

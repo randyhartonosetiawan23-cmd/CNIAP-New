@@ -43,7 +43,7 @@ All critical infrastructure services validated:
 | **PostgreSQL** | Connection Test | ✅ PASS | Database `db_cniap` accessible, 114 tables |
 | **Redis** | PING Command | ✅ PASS | Response: `PONG` |
 | **RabbitMQ** | Diagnostics Ping | ✅ PASS | Broker healthy & accepting connections |
-| **Backend (FastAPI)** | `/health` Endpoint | ✅ PASS | Status: `healthy`, Version: `v2.3.0-dev` |
+| **Backend (FastAPI)** | `/health` Endpoint | ✅ PASS | Status: `healthy`, Version: `v0.9-dev` |
 | **Rust Engine** | `/health` with APIKey | ⚠️ CONFIG | Requires API key header (security working) |
 | **Go Engine** | `/health` with API Key | ⚠️ CONFIG | Requires API key header (security working) |
 
@@ -80,7 +80,7 @@ POSTGRES_DB=db_cniap  # ✅ Consistent
 ### Health Endpoints
 ```bash
 $ curl http://localhost:8000/health
-{"status":"healthy","env":"development","version":"v2.3.0-dev"}
+{"status":"healthy","env":"development","version":"v0.9-dev"}
 ```
 
 ---

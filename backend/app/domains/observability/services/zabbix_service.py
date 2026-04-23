@@ -155,12 +155,23 @@ class ZabbixClient:
 
                 if "error" in data:
                     err = data["error"]
+                    code = err.get("code", -1)
                     message = err.get("message", "Unknown")
                     data_msg = err.get("data")
                     if data_msg:
                         message = f"{message}: {data_msg}"
+
+                    # [RECOVERY] Handle session expiration (-32602)
+                    if code == -32602 and method not in {"user.login", "apiinfo.version"}:
+                        logger.warning("zabbix.api.session_invalid", method=method)
+                        self._auth_token = None
+                        await self.authenticate()
+                        if self._auth_token:
+                            headers["Authorization"] = f"Bearer {self._auth_token}"
+                            continue
+
                     raise ZabbixAPIError(
-                        err.get("code", -1),
+                        code,
                         message,
                     )
 

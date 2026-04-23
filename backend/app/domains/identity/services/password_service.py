@@ -1,5 +1,5 @@
 """
-Password Security Service - CNIAP Enterprise v2.3.0
+Password Security Service - CNIAP Enterprise v0.9
 Standard: OWASP ASVS V2.1 (Password Security)
 Features: Password history, strength validation, secure reset tokens
 """

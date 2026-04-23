@@ -1,5 +1,5 @@
 # CI/CD Pipeline
-## GitHub Actions Workflow CNIAP v2.3.0
+## GitHub Actions Workflow CNIAP v0.9
 
 > **Version**: 2.2.0  
 > **Last Updated**: 17 Januari 2026  
@@ -527,7 +527,7 @@ All SARIF reports are uploaded to GitHub Security tab for centralized vulnerabil
 
 ## 12. Recent Updates
 
-### 17 Januari 2026 (v2.3.0)
+### 17 Januari 2026 (v0.9)
 
 - ✅ Added paths-filter for smart change detection
 - ✅ Added workflow_dispatch inputs (skip_dast, force_build)

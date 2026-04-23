@@ -1,7 +1,7 @@
-# 📊 CNIAP v2.3.0 - Laporan Audit Arsitektur End-to-End
+# 📊 CNIAP v0.9 - Laporan Audit Arsitektur End-to-End
 
 > [!info] Metadata
-> - **Project**: Campus Network Intelligent Access Platform (CNIAP) v2.3.0
+> - **Project**: Campus Network Intelligent Access Platform (CNIAP) v0.9
 > - **Tanggal Audit**: 11 Januari 2026
 > - **Auditor**: AI Architecture Analysis
 > - **Status**: ⚠️ CONDITIONALLY PRODUCTION-READY
@@ -34,7 +34,7 @@
 
 ```
 ┌───────────────────────────────────────────────────────────────────────────────────────┐
-│                              CNIAP v2.3.0 ARCHITECTURE                                 │
+│                              CNIAP v0.9 ARCHITECTURE                                 │
 ├───────────────────────────────────────────────────────────────────────────────────────┤
 │                                                                                        │
 │   ┌─────────────────────────────────────────────────────────────────────────────┐     │
@@ -518,7 +518,7 @@ rust_engine/src/
 
 ## Related Documents
 
-- [[CNIAP-Architecture-Role-Separation-v2.3.0]]
+- [[CNIAP-Architecture-Role-Separation-v0.9]]
 - [[AI_MASTER_BLUEPRINT]]
 - [[PRODUCTION_READINESS]]
 - [[SECURITY_GUIDE]]

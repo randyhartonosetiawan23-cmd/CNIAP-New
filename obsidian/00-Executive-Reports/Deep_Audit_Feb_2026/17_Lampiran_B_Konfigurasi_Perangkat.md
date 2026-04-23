@@ -45,7 +45,7 @@ services:
 
   # 3. BACKEND SERVICE (Python)
   backend:
-    image: cniap-backend:v2.3.0
+    image: cniap-backend:v0.9
     container_name: cniap-v2-backend
     ports:
       - "8000:8000"

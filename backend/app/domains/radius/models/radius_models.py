@@ -1,5 +1,5 @@
 """
-Radius Models - CNIAP Enterprise v2.3.0
+Radius Models - CNIAP Enterprise v0.9
 ---------------------------------
 File: radius_models.py
 Purpose: Defines the database schema for FreeRADIUS integration and NMS enhancements.

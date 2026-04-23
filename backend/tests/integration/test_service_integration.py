@@ -1,6 +1,6 @@
 """
 Service Integration Tests
-CNIAP Enterprise v2.3.0
+CNIAP Enterprise v0.9
 
 Tests service-to-service communication:
 - Backend → Redis cache

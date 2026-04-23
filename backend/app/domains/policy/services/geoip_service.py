@@ -1,5 +1,5 @@
 """
-GeoIP Service - CNIAP Enterprise v2.3.0.
+GeoIP Service - CNIAP Enterprise v0.9.
 
 Provides geolocation lookup for IP addresses using MaxMind GeoLite2 database.
 Supports country, region, city, ASN, and VPN/proxy detection.

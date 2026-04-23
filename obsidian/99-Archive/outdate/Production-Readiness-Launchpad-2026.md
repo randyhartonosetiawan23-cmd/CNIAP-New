@@ -2,7 +2,7 @@
 
 ## 🚀 Mission Status: **GO FOR LAUNCH**
 
-This document serves as the definitive sign-off for the **CNIAP Enterprise v2.3.0 (CNIAP v2)** deployment.
+This document serves as the definitive sign-off for the **CNIAP Enterprise v0.9 (CNIAP v2)** deployment.
 All systems have been audited, optimized, and hardened for the 2026 academic year production environment.
 
 ---

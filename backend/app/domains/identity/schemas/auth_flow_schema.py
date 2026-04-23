@@ -1,7 +1,7 @@
 from datetime import datetime
 
 """
-[SECURITY] Authentication Flow Schemas - CNIAP Enterprise v2.3.0
+[SECURITY] Authentication Flow Schemas - CNIAP Enterprise v0.9
 [OWASP ASVS V2] Authentication Verification Requirements
 [ZERO-TRUST] Device fingerprinting and session binding
 """

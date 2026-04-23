@@ -1,6 +1,6 @@
 # [CRITICAL] Do NOT use '' here.
 """
-Policy Engine Models - CNIAP Enterprise v2.3.0.
+Policy Engine Models - CNIAP Enterprise v0.9.
 
 Standard: Zero Trust Architecture (NIST SP 800-207) + OPA Style.
 """

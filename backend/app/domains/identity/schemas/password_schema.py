@@ -1,7 +1,7 @@
 from datetime import datetime
 
 """
-[SECURITY] Password Management Schemas - CNIAP Enterprise v2.3.0
+[SECURITY] Password Management Schemas - CNIAP Enterprise v0.9
 [OWASP ASVS V2.1] Credential Security Requirements
 [ZERO-TRUST] Secure password change and reset flows
 """

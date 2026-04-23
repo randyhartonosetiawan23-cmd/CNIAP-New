@@ -1,5 +1,5 @@
 """
-Analytics Service - CNIAP Enterprise v2.3.0
+Analytics Service - CNIAP Enterprise v0.9
 Purpose: Dashboard analytics with real RADIUS data + sample data for demo
 
 Data Sources:

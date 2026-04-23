@@ -1,5 +1,5 @@
 """
-Seed Data Initialization — CNIAP Enterprise v2.3.0.
+Seed Data Initialization — CNIAP Enterprise v0.9.
 
 [DESIGN] Idempotent seed runner executed on every startup.
 Only inserts records that don't already exist.

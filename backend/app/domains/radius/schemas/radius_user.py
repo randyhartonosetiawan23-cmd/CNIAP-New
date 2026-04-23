@@ -187,6 +187,11 @@ class RadiusUserUpdate(BaseModel):
         description="Soft disable user (mis. nonaktifkan sementara).",
     )
 
+    custom_attributes: list[RadiusAttribute] | None = Field(
+        default=None,
+        description="Daftar custom RADIUS attributes tambahan.",
+    )
+
     @field_validator("password")
     @classmethod
     def validate_password(cls, v: SecretStr | None) -> SecretStr | None:

@@ -1,5 +1,5 @@
 # ==============================================================================
-# Tests: Consent Tracking Model - CNIAP Enterprise v2.3.0
+# Tests: Consent Tracking Model - CNIAP Enterprise v0.9
 # ==============================================================================
 # Purpose: Test ConsentTracking CRUD, defaults, privacy compliance
 # ==============================================================================

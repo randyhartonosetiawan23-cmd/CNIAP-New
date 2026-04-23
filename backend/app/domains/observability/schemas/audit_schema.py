@@ -1,7 +1,7 @@
 from datetime import datetime
 
 """
-[SECURITY] Audit & Security Log Schemas - CNIAP Enterprise v2.3.0
+[SECURITY] Audit & Security Log Schemas - CNIAP Enterprise v0.9
 [OWASP ASVS V7.1] Security Logging Requirements
 [ZERO-TRUST] Comprehensive audit trail for compliance
 """

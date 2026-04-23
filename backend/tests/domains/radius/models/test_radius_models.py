@@ -1,5 +1,5 @@
 # ==============================================================================
-# Tests: RADIUS Domain Models - CNIAP Enterprise v2.3.0
+# Tests: RADIUS Domain Models - CNIAP Enterprise v0.9
 # ==============================================================================
 
 import pytest

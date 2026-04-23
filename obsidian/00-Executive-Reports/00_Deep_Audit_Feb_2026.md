@@ -142,7 +142,7 @@ Audit lanjutan dilakukan khusus pada **lapisan AI/ML** sistem CNIAP, mencakup pi
 | Frontend lint | ✅ CLEAN | 0 warnings/errors |
 | Frontend unit tests | ✅ PASS | 13/13 (2 files) |
 | AI endpoints live | ✅ VERIFIED | 15 paths di OpenAPI |
-| Backend health | ✅ HEALTHY | v2.3.0, 4 workers |
+| Backend health | ✅ HEALTHY | v0.9, 4 workers |
 | Rust → RabbitMQ pipeline | ✅ FIXED | PortAnomaly → PORT_SCAN |
 | DB anomalies integration | ✅ WORKING | `anomaly_events` table |
 | Recommendations persistence | ✅ WORKING | Redis TTL 7 hari |

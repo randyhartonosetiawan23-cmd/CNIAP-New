@@ -30,7 +30,7 @@ CNIAP Enterprise dibangun dengan prinsip *Security by Design*. Kami menggunakan 
 | **2.1.1** | Penyimpanan Password Aman | ✅ | Algoritma **Argon2id** (Memory-hard). Garam (salt) unik per user. |
 | **2.1.2** | Kebijakan Kekuatan Password | ✅ | Min 12 char, mixed case, angka, simbol (NIST 800-63B). |
 | **2.2.1** | Proteksi Multi-Faktor (MFA) | ✅ | TOTP (Time-based One-Time Password) wajib untuk Admin. |
-| **2.3.1** | Pencegahan Credential Stuffing | ✅ | Integrasi *HaveIBeenPwned* (k-Anonymity) saat set password. |
+| **0.9.0** | Pencegahan Credential Stuffing | ✅ | Integrasi *HaveIBeenPwned* (k-Anonymity) saat set password. |
 
 ### V3: Manajemen Sesi (Session Management)
 | ID | Kontrol | Status | Implementasi di CNIAP |

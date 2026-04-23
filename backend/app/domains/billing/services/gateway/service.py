@@ -1,5 +1,5 @@
 """
-Gateway Service - CNIAP Enterprise v2.3.0
+Gateway Service - CNIAP Enterprise v0.9
 
 Unified service for managing payment gateways.
 Provides factory pattern for gateway selection and configuration management.

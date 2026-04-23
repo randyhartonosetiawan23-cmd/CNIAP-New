@@ -1,5 +1,5 @@
 """
-Device Classifier Service - CNIAP Enterprise v2.3.0.
+Device Classifier Service - CNIAP Enterprise v0.9.
 
 Classifies devices based on MAC OUI (Organizationally Unique Identifier).
 Provides device type hints (Mobile, Desktop, IoT, Network) for policy evaluation.

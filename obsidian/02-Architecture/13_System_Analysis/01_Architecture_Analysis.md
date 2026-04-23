@@ -1,4 +1,4 @@
-# CNIAP Enterprise v2.3.0 - Architecture Analysis & Gap Report
+# CNIAP Enterprise v0.9 - Architecture Analysis & Gap Report
 
 > **Generated:** 2026-01
 > **Scope:** Secure SDLC, OWASP Top 10, ASVS V4.1, Zero Trust (NIST SP 800-207)
@@ -8,7 +8,7 @@
 
 ## Executive Summary
 
-This document provides a comprehensive analysis of the CNIAP Enterprise v2.3.0 architecture, identifying:
+This document provides a comprehensive analysis of the CNIAP Enterprise v0.9 architecture, identifying:
 - Integration consistency across 4 engines (Python, Go, Rust, Frontend)
 - Design conflicts and redundancies
 - Comment standardization requirements
@@ -22,7 +22,7 @@ This document provides a comprehensive analysis of the CNIAP Enterprise v2.3.0 a
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────────┐
-│                           CNIAP Enterprise v2.3.0                           │
+│                           CNIAP Enterprise v0.9                           │
 ├─────────────────────────────────────────────────────────────────────────────┤
 │                                                                             │
 │  ┌─────────────┐   ┌─────────────┐   ┌─────────────┐   ┌─────────────┐    │

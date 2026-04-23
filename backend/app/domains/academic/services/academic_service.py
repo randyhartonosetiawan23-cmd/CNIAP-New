@@ -1,5 +1,5 @@
 """
-Academic Domain Service — CNIAP Enterprise v2.3.0.
+Academic Domain Service — CNIAP Enterprise v0.9.
 
 Handles CRUD for academic years, holidays, and graduate rules.
 Extracted from academic_router.py to enforce service-layer separation.

@@ -1,5 +1,5 @@
 # ==============================================================================
-# Tests: Device Group Model - CNIAP Enterprise v2.3.0
+# Tests: Device Group Model - CNIAP Enterprise v0.9
 # ==============================================================================
 # Purpose: Test DeviceGroup CRUD, defaults, JSONB tags
 # ==============================================================================

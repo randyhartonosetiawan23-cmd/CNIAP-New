@@ -1,5 +1,5 @@
 """
-Analytics Models - CNIAP Enterprise v2.3.0
+Analytics Models - CNIAP Enterprise v0.9
 -----------------------------------
 Purpose: Define Blueprints for TimescaleDB Continuous Aggregates.
          Upholds "Model is Truth" principle.

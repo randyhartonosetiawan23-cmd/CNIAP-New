@@ -1,5 +1,5 @@
 """
-Logging Utilities - CNIAP Enterprise v2.3.0.
+Logging Utilities - CNIAP Enterprise v0.9.
 
 Standard: OWASP ASVS V7 (Logging and Monitoring).
 Features:
