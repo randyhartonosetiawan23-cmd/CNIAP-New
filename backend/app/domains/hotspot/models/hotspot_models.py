@@ -9,7 +9,7 @@ Features: OAuth Identity, Device Management, Auth Events
 
 from datetime import datetime
 from enum import StrEnum
-from typing import Any
+from typing import Any, Optional
 
 from sqlalchemy import (
     Column,
@@ -440,12 +440,12 @@ class VoucherTemplate(SQLModel, table=True):
         foreign_key="radius_profiles.id",
         description="Optional link to a RADIUS profile for QoS and policy enforcement",
     )
-    radius_profile: RadiusProfile | None = Relationship(
+    radius_profile: Optional[RadiusProfile] = Relationship(
         sa_relationship_kwargs={"lazy": "selectin"},
     )
 
     # Relationships
-    vouchers: list[HotspotVoucher] = Relationship(
+    vouchers: list["HotspotVoucher"] = Relationship(
         back_populates="template",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
@@ -494,11 +494,11 @@ class HotspotVoucher(SQLModel, table=True):
     used_by_mac: str | None = Field(default=None, max_length=17)
 
     # Relationships
-    template: VoucherTemplate | None = Relationship(back_populates="vouchers")
+    template: Optional["VoucherTemplate"] = Relationship(back_populates="vouchers")
 
     # Link to Event Guest (Optional)
     guest_id: int | None = Field(default=None, foreign_key="event_guests.id")
-    guest: EventGuest | None = Relationship(
+    guest: Optional["EventGuest"] = Relationship(
         back_populates="voucher",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
@@ -541,7 +541,7 @@ class WifiEvent(SQLModel, table=True):
     )
 
     # Relationships
-    guests: list[EventGuest] = Relationship(
+    guests: list["EventGuest"] = Relationship(
         back_populates="event",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
@@ -572,8 +572,8 @@ class EventGuest(SQLModel, table=True):
     )
 
     # Relationships
-    event: WifiEvent | None = Relationship(back_populates="guests")
-    voucher: HotspotVoucher | None = Relationship(
+    event: Optional["WifiEvent"] = Relationship(back_populates="guests")
+    voucher: Optional["HotspotVoucher"] = Relationship(
         back_populates="guest",
         sa_relationship_kwargs={"lazy": "selectin"},
     )

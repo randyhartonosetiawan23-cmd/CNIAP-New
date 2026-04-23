@@ -9,7 +9,7 @@ Standard: OWASP ASVS V2 (Authentication) + V4 (Access Control).
 
 import uuid
 from datetime import UTC, datetime, timedelta
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Optional
 
 from sqlalchemy import (
     Column,
@@ -165,14 +165,14 @@ class AdminUser(SQLModel, table=True):
         description="Relation to dynamic Role.",
     )
     # String forward ref to Role
-    role_obj: Role | None = Relationship(
+    role_obj: Optional["Role"] = Relationship(
         back_populates="users",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
 
     # Session tracking (bi-directional relationship)
     # String forward ref to AdminSession
-    sessions: list[AdminSession] = Relationship(
+    sessions: list["AdminSession"] = Relationship(
         back_populates="user",
         sa_relationship_kwargs={"lazy": "selectin"},
     )

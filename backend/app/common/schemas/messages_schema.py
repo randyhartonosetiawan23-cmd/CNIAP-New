@@ -65,7 +65,10 @@ class CoAGenericRequest(BaseModel):
     task_id: str = Field(..., description="UUID")
     nas_ip: str = Field(..., description="NAS IP")
     secret: str = Field(..., description="RADIUS Secret")
-    attributes: dict[str, Any] = Field(..., description="RADIUS Attributes")
+    attributes: dict[str, Any] | list[dict[str, Any]] = Field(
+        ...,
+        description="RADIUS Attributes",
+    )
 
     @field_validator("nas_ip")
     @classmethod

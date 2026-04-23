@@ -53,7 +53,7 @@ class TestQuotaService:
     @pytest.mark.asyncio
     async def test_reconcile_stale_sessions(self, db_session: AsyncSession, setup_quota_data):
         # Action: Cleanup sessions older than 60 minutes
-        count = await quota_service.reconcile_stale_sessions(db_session, threshold_minutes=60)
+        count = await quota_service.reconcile_stale_sessions(db_session, stale_threshold_minutes=60)
         
         assert count >= 1
         
@@ -68,7 +68,7 @@ class TestQuotaService:
         # This test checks if the enforcement logic runs without crashing
         # and returns a stats dict.
         # We mock the disconnect call to avoid actual CoA being sent during unit test
-        with pytest.mock.patch("app.domains.radius.services.radius_coa_service.radius_coa_service.disconnect_user", AsyncMock(return_value=True)):
+        with patch("app.domains.radius.services.radius_coa_service.radius_coa_service.disconnect_user", AsyncMock(return_value=True)):
             stats = await quota_service.enforce_quotas(db_session)
-            assert "total_checked" in stats
-            assert "enforced" in stats
+            assert "checked" in stats
+            assert "actions_triggered" in stats

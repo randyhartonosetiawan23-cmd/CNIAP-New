@@ -1,92 +1,154 @@
 """
-Fase 2 Integration Tests: RADIUS CoA (Change of Authorization)
+Fase 2 Integration Tests: RADIUS CoA (Change of Authorization).
 
-Tests the Python → Go CoA pipeline:
-- RabbitMQ message publishing
-- Go CoA client handling
-- NAS response processing
-
-OWASP ASVS V4 Reference:
-- V4.1.1: Access control at trusted layer
-- V14.2.3: Integration testing
+These tests validate the Python-side CoA contract:
+- Return value is strict bool
+- Publish failures are reflected in audit status
+- Runtime ACK/NAK/TIMEOUT outcome mapping updates audit state
 """
 
 import uuid
+from unittest.mock import AsyncMock, patch
 
 import pytest
-import structlog
 from pydantic import SecretStr
+from sqlmodel import select
 
-logger = structlog.get_logger("test.fase2.coa")
+from app.domains.radius.models.coa_audit import CoAAudit, CoAStatus
 
 
 @pytest.mark.integration
 @pytest.mark.asyncio
-async def test_coa_request_publish():
-    """Test CoA request is published to RabbitMQ."""
+async def test_coa_request_publish_returns_bool_and_writes_sent_audit(db_session):
+    """Publish success returns True and leaves audit in SENT state."""
     from app.domains.radius.services.radius_coa_service import radius_coa_service
 
     task_id = str(uuid.uuid4())
 
-    # This will fail at the NAS but tests the pipeline
-    result = await radius_coa_service.send_coa_request_async(
-        nas_ip="127.0.0.1",
-        secret=SecretStr("testing123"),
-        task_id=task_id,
-        attributes={"User-Name": "testuser"},
-    )
+    with patch(
+        "app.domains.radius.services.radius_coa_service.rabbitmq_publisher.publish",
+        new=AsyncMock(return_value=True),
+    ):
+        result = await radius_coa_service.send_coa_request_async(
+            nas_ip="127.0.0.1",
+            secret=SecretStr("testing123"),
+            task_id=task_id,
+            attributes=[{"id": 1, "value": "testuser", "data_type": "string"}],
+            username="testuser",
+            session=db_session,
+            request_type="change_bandwidth",
+        )
 
-    logger.info("test.coa.result", result=result)
-    assert result is None or isinstance(result, dict)
+    assert result is True
 
-
-@pytest.mark.integration
-@pytest.mark.asyncio
-async def test_coa_disconnect_request():
-    """Test CoA disconnect message format."""
-    from app.domains.radius.services.radius_coa_service import radius_coa_service
-
-    success = await radius_coa_service.send_disconnect_request(
-        nas_ip="127.0.0.1",
-        secret=SecretStr("testing123"),
-        username="test_user",
-    )
-
-    logger.info("test.coa.disconnect.result", success=success)
-    # Pipeline test - actual disconnect may fail but message should be sent
+    stmt = select(CoAAudit).where(CoAAudit.request_id == task_id)
+    audit = (await db_session.execute(stmt)).scalars().first()
+    assert audit is not None
+    assert audit.status == CoAStatus.SENT
+    assert audit.request_type == "change_bandwidth"
 
 
 @pytest.mark.integration
 @pytest.mark.asyncio
-async def test_coa_vendor_strategy_cisco():
-    """Test Cisco vendor-specific CoA attributes."""
+async def test_coa_publish_failure_marks_audit_failed(db_session):
+    """Publish failure returns False and updates existing audit record to FAILED."""
     from app.domains.radius.services.radius_coa_service import radius_coa_service
 
     task_id = str(uuid.uuid4())
 
-    result = await radius_coa_service.send_coa_request_async(
-        nas_ip="127.0.0.1",
-        secret=SecretStr("testing123"),
-        task_id=task_id,
-        attributes={"User-Name": "testuser", "Cisco-AVPair": "ip:sub-qos-policy-out=gold"},
-    )
+    with patch(
+        "app.domains.radius.services.radius_coa_service.rabbitmq_publisher.publish",
+        new=AsyncMock(side_effect=RuntimeError("queue unavailable")),
+    ):
+        result = await radius_coa_service.send_coa_request_async(
+            nas_ip="127.0.0.1",
+            secret=SecretStr("testing123"),
+            task_id=task_id,
+            attributes=[{"id": 1, "value": "testuser", "data_type": "string"}],
+            username="testuser",
+            session=db_session,
+            request_type="disconnect",
+        )
 
-    logger.info("test.coa.cisco.result", result=result)
+    assert result is False
+
+    stmt = select(CoAAudit).where(CoAAudit.request_id == task_id)
+    audit = (await db_session.execute(stmt)).scalars().first()
+    assert audit is not None
+    assert audit.status == CoAStatus.FAILED
+    assert audit.error_message is not None
+    assert "queue unavailable" in audit.error_message
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_coa_audit_outcome_mapping_ack_nak_timeout(db_session):
+    """ACK/NAK/TIMEOUT feedback should map to SUCCESS/FAILED/TIMEOUT."""
+    from app.domains.radius.services.radius_coa_service import radius_coa_service
+
+    task_id = str(uuid.uuid4())
+    seed = CoAAudit(
+        username="testuser",
+        nas_ip="10.200.0.1",
+        request_type="disconnect",
+        attributes={"list": [{"id": 1, "value": "testuser", "data_type": "string"}]},
+        status=CoAStatus.SENT,
+        request_id=task_id,
+    )
+    db_session.add(seed)
+    await db_session.flush()
+
+    updated = await radius_coa_service.update_request_outcome(
+        session=db_session,
+        request_id=task_id,
+        outcome="disconnect-ack",
+        latency_ms=42.0,
+    )
+    assert updated is True
+
+    stmt = select(CoAAudit).where(CoAAudit.request_id == task_id)
+    audit = (await db_session.execute(stmt)).scalars().first()
+    assert audit is not None
+    assert audit.status == CoAStatus.SUCCESS
+    assert audit.latency_ms == 42.0
+
+    await radius_coa_service.update_request_outcome(
+        session=db_session,
+        request_id=task_id,
+        outcome="coa-nak",
+        error_message="rejected by NAS",
+    )
+    stmt = select(CoAAudit).where(CoAAudit.request_id == task_id)
+    audit = (await db_session.execute(stmt)).scalars().first()
+    assert audit is not None
+    assert audit.status == CoAStatus.FAILED
+    assert audit.error_message == "rejected by NAS"
+
+    await radius_coa_service.update_request_outcome(
+        session=db_session,
+        request_id=task_id,
+        outcome="timeout",
+        error_message="no response",
+    )
+    stmt = select(CoAAudit).where(CoAAudit.request_id == task_id)
+    audit = (await db_session.execute(stmt)).scalars().first()
+    assert audit is not None
+    assert audit.status == CoAStatus.TIMEOUT
+    assert audit.error_message == "no response"
 
 
 @pytest.mark.integration
 @pytest.mark.asyncio
 async def test_coa_invalid_nas_ip_handling():
-    """Test graceful handling of invalid NAS IP."""
+    """Invalid NAS IP should fail validation early."""
     from app.domains.radius.services.radius_coa_service import radius_coa_service
 
     task_id = str(uuid.uuid4())
 
-    # Invalid IP should be handled gracefully
     with pytest.raises(ValueError):
         await radius_coa_service.send_coa_request_async(
-        nas_ip="invalid_ip_address",
-        secret=SecretStr("testing123"),
-        task_id=task_id,
-        attributes={},
-    )
+            nas_ip="invalid_ip_address",
+            secret=SecretStr("testing123"),
+            task_id=task_id,
+            attributes=[],
+        )

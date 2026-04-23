@@ -10,7 +10,7 @@ Standard: OWASP ASVS V8 (Data Protection) + Double-Entry Accounting Principles.
 from datetime import UTC, datetime
 from decimal import Decimal
 from enum import StrEnum
-from typing import Any
+from typing import Any, Optional
 
 from sqlalchemy import (
     BigInteger,
@@ -212,12 +212,12 @@ class InternetPlan(SQLModel, table=True):
         ),
     )
     # String forward ref
-    bandwidth_profile: BandwidthProfile | None = Relationship(
+    bandwidth_profile: Optional["BandwidthProfile"] = Relationship(
         back_populates="plans",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
 
-    vouchers: list[Voucher] = Relationship(
+    vouchers: list["Voucher"] = Relationship(
         back_populates="plan",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
@@ -287,7 +287,7 @@ class VoucherBatch(SQLModel, table=True):
         ),
     )
 
-    vouchers: list[Voucher] = Relationship(
+    vouchers: list["Voucher"] = Relationship(
         back_populates="batch",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
@@ -349,7 +349,7 @@ class Voucher(SQLModel, table=True):
             nullable=False,
         ),
     )
-    plan: InternetPlan | None = Relationship(
+    plan: Optional["InternetPlan"] = Relationship(
         back_populates="vouchers",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
@@ -361,7 +361,7 @@ class Voucher(SQLModel, table=True):
             ForeignKey("voucher_batches.id", ondelete="SET NULL"),
         ),
     )
-    batch: VoucherBatch | None = Relationship(
+    batch: Optional["VoucherBatch"] = Relationship(
         back_populates="vouchers",
         sa_relationship_kwargs={"lazy": "selectin"},
     )

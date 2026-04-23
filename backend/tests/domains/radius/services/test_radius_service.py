@@ -70,8 +70,9 @@ class TestRadiusUserManagement:
     async def test_create_user_duplicate_fail(self, db_session: AsyncSession):
         user_in = RadiusUserCreate(username="dup", password=SecretStr("StrongPass123!"))
         await radius_service.create_user(db_session, user_in, "admin")
+        user_in_2 = RadiusUserCreate(username="dup", password=SecretStr("StrongPass123!"), groups=["other_profile"])
         with pytest.raises(ValueError, match="already registered"):
-            await radius_service.create_user(db_session, user_in, "admin")
+            await radius_service.create_user(db_session, user_in_2, "admin")
 
     @pytest.mark.asyncio
     async def test_get_user_details_db_flow(self, db_session: AsyncSession, mock_cache):

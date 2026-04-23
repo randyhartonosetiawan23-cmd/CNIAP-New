@@ -528,11 +528,12 @@ async def delete_radius_profile(
         severity="warning",
     )
 
-    # Use internal service logic for cleanup if available, or just delete.
-    # ProfileService clear is better.
-    await session.delete(profile)
-    await session.commit()
+    # Use internal service logic for cleanup (Atomic radgroup* cleanup)
+    success = await profile_service.delete_profile(session, profile_id=profile_id)
+    if not success:
+        raise HTTPException(status_code=404, detail="Profile not found")
 
+    await session.commit()
     return StandardJSONResponse(message=f"Profile {profile_id} deleted")
 
 
@@ -724,6 +725,15 @@ async def delete_radius_user(
         severity="warning",
     )
 
+    # Perform deletion
+    success = await radius_service.delete_user(session, username=username)
+    if not success:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Radius user '{username}' not found or could not be deleted.",
+        )
+
+    await session.commit()
     return StandardJSONResponse(message=f"User {username} deleted")
 
 
@@ -1133,7 +1143,7 @@ async def change_session_bandwidth(
 @router.get(
     "/sessions/coa-logs",
     summary="Get CoA Audit Logs",
-    dependencies=[Depends(deps.PermissionGuard(Permission.READ_AUDIT))],
+    dependencies=[Depends(deps.PermissionChecker(Permission.AUDIT_READ))],
 )
 async def get_coa_logs(
     session: deps.SessionDep,
@@ -1152,7 +1162,7 @@ async def get_coa_logs(
 @router.get(
     "/sessions/coa-metrics",
     summary="Get CoA Performance Metrics",
-    dependencies=[Depends(deps.PermissionGuard(Permission.READ_AUDIT))],
+    dependencies=[Depends(deps.PermissionChecker(Permission.AUDIT_READ))],
 )
 async def get_coa_metrics(
     session: deps.SessionDep,

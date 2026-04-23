@@ -37,7 +37,7 @@ class Settings(BaseSettings):
     # ------------------------------------------------------------------
     PROJECT_NAME: str = "CNIAP Enterprise"
     API_V1_STR: str = "/api/v1"
-    API_VERSION: str = "v0.9"
+    API_VERSION: str = "0.9.0"
 
     # Context environment (Critical for security toggles)
     ENVIRONMENT: Literal["development", "production", "testing"] = "development"

@@ -18,7 +18,7 @@ import ipaddress
 import re
 from datetime import datetime
 from enum import StrEnum
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Optional
 
 from pydantic import field_validator
 from sqlalchemy import (
@@ -367,7 +367,7 @@ class RadiusProfile(SQLModel, table=True):
         return f"<RadiusProfile(name='{self.name}', mode={self.tracking_mode})>"
 
     # Relation: If Profile is deleted, child attributes are deleted (Cascade)
-    attributes: list[RadiusProfileAttribute] = Relationship(
+    attributes: list["RadiusProfileAttribute"] = Relationship(
         back_populates="profile",
         sa_relationship_kwargs={"cascade": "all, delete-orphan", "lazy": "selectin"},
     )
@@ -378,7 +378,7 @@ class RadiusProfile(SQLModel, table=True):
         foreign_key="radius_bandwidth_profiles.id",
         nullable=True,
     )
-    bandwidth_profile: RadiusBandwidthProfile | None = Relationship(
+    bandwidth_profile: Optional["RadiusBandwidthProfile"] = Relationship(
         sa_relationship_kwargs={"lazy": "selectin"},
     )
 
@@ -783,19 +783,19 @@ class Nas(SQLModel, table=True):
     rack_position: int | None = Field(default=None, nullable=True)
 
     # Relasi
-    site: Site | None = Relationship(
+    site: Optional["Site"] = Relationship(
         back_populates="devices",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
-    rack: Rack | None = Relationship(
+    rack: Optional["Rack"] = Relationship(
         back_populates="devices",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
-    room: Room | None = Relationship(
+    room: Optional["Room"] = Relationship(
         back_populates="nas_devices",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
-    endpoints: list[NetworkEndpoint] = Relationship(
+    endpoints: list["NetworkEndpoint"] = Relationship(
         back_populates="nas",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
@@ -888,11 +888,11 @@ class NetworkEndpoint(SQLModel, table=True):
     created_by: str | None = Field(default=None, max_length=64)
 
     # Relation
-    nas: Nas | None = Relationship(
+    nas: Optional["Nas"] = Relationship(
         back_populates="endpoints",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
-    site: Site | None = Relationship(
+    site: Optional["Site"] = Relationship(
         back_populates="endpoints",
         sa_relationship_kwargs={"lazy": "selectin"},
     )

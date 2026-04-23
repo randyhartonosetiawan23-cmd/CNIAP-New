@@ -129,7 +129,7 @@ class RadiusBandwidthProfile(RadiusBandwidthProfileBase, table=True):
     created_by: str | None = Field(default=None, max_length=64)
 
     # Relations
-    radius_profiles: list[RadiusProfile] = Relationship(
+    radius_profiles: list["RadiusProfile"] = Relationship(
         back_populates="bandwidth_profile",
     )
 

@@ -95,7 +95,7 @@ use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use tokio::sync::RwLock;
 
-const VERSION: &str = "2.3.1";
+const VERSION: &str = "0.9.0";
 const SERVICE_NAME: &str = "rust_engine";
 
 #[allow(dead_code)] // websocket_hub prepared for real-time event push

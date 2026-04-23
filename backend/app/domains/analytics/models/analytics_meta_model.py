@@ -387,7 +387,7 @@ class AnalyticsUserAnomaly(SQLModel, table=True):
             nullable=False,
         ),
     )
-    registry: AnalyticsModelRegistry | None = Relationship(
+    registry: Optional["AnalyticsModelRegistry"] = Relationship(
         back_populates="anomalies",
     )
 

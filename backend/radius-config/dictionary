@@ -47,3 +47,13 @@
 #ATTRIBUTE	My-Local-String		3000	string
 #ATTRIBUTE	My-Local-IPAddr		3001	ipaddr
 #ATTRIBUTE	My-Local-Integer	3002	integer
+
+# [LAB] Explicit local vendor contract for MikroTik CoA/QoS attributes.
+# Use a local vendor alias to avoid collisions with distro-provided dictionaries.
+VENDOR		CNIAP-MikroTik		14988
+BEGIN-VENDOR	CNIAP-MikroTik
+ATTRIBUTE	CNIAP-MikroTik-Recv-Limit	1	integer
+ATTRIBUTE	CNIAP-MikroTik-Xmit-Limit	2	integer
+ATTRIBUTE	CNIAP-MikroTik-Rate-Limit	8	string
+ATTRIBUTE	CNIAP-MikroTik-Total-Limit	17	integer
+END-VENDOR	CNIAP-MikroTik

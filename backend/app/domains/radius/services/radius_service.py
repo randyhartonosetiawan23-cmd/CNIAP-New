@@ -584,17 +584,10 @@ class RadiusService:
         self,
         session: AsyncSession,
         username: str,
-    ) -> None:
+    ) -> bool:
         """
         Delete RADIUS user from all related tables:
-
-        - radcheck
-        - radreply
-        - radusergroup
-
-        Notes:
-        - There is no soft delete in this FreeRADIUS schema level, so be careful.
-        - For campus, can add own audit log before calling this.
+        - radcheck, radreply, radusergroup
         """
         logger.info("radius.delete_user.start", username=username)
 
@@ -608,12 +601,13 @@ class RadiusService:
                 delete(RadCheck).where(RadCheck.username == username),
             )
 
-            deleted_count: int | None = getattr(result, "rowcount", None)
-            await session.commit()
+            deleted_count = result.rowcount
+            if deleted_count == 0:
+                logger.warning("radius.delete_user.not_found", username=username)
+                return False
 
             # Invalidate Cache
             from app.core.cache import cache
-
             await cache.delete(f"radius:user:{username}")
 
             logger.info(
@@ -621,6 +615,7 @@ class RadiusService:
                 username=username,
                 deleted_radcheck=deleted_count,
             )
+            return True
 
         except SAError as exc:
             await session.rollback()

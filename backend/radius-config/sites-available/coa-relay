@@ -78,7 +78,7 @@
 #
 listen {
 	type = coa
-	ipaddr = 127.0.0.1
+	ipaddr = *
 	port = 3799
 	virtual_server = coa
 }
@@ -147,8 +147,8 @@ server coa {
 						#  Add any other attributes here.
 						#
 
-						# Set the CoA/Disconnect port
-						CoA-Packet-DST-Port := 1700
+						# Default to RFC 5176 port for MikroTik lab profile.
+						CoA-Packet-DST-Port := 3799
 
 						# SQL-User-Name was left over
 						# from the xlat
@@ -349,7 +349,7 @@ home_server coa-nas1 {
 
 	# Update these to match your NAS
 	ipaddr = 192.0.2.1
-	port = 1700
+	port = 3799
 	secret = testing1234
 
 	coa {

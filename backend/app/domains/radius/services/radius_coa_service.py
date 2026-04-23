@@ -1,6 +1,8 @@
 import uuid
+from datetime import UTC, datetime
 from typing import Any
 
+from sqlalchemy import select
 from pydantic import SecretStr
 from sqlalchemy.ext.asyncio import AsyncSession
 from structlog import get_logger
@@ -51,9 +53,11 @@ class RadiusCoAService:
             "attributes": attributes or [],
         }
 
+        audit_entry: CoAAudit | None = None
+
         # [AUDIT] Record the attempt before publishing
         if session and username:
-            audit = CoAAudit(
+            audit_entry = CoAAudit(
                 username=username,
                 nas_ip=nas_ip,
                 request_type=request_type,
@@ -61,7 +65,7 @@ class RadiusCoAService:
                 status=CoAStatus.SENT,
                 request_id=task_id,
             )
-            session.add(audit)
+            session.add(audit_entry)
             try:
                 await session.flush()
             except Exception:
@@ -82,8 +86,57 @@ class RadiusCoAService:
             )
             return True
         except Exception as e:
+            if session and audit_entry is not None:
+                audit_entry.status = CoAStatus.FAILED
+                audit_entry.error_message = str(e)
+                audit_entry.updated_at = datetime.now(UTC)
+                try:
+                    await session.flush()
+                except Exception:
+                    logger.warning("radius.coa.audit_update_failed")
             logger.exception("radius.coa.publish_failed", error=str(e))
             return False
+
+    async def update_request_outcome(
+        self,
+        *,
+        session: AsyncSession,
+        request_id: str,
+        outcome: str,
+        latency_ms: float | None = None,
+        error_message: str | None = None,
+    ) -> bool:
+        """Update CoA audit with runtime outcome from Go/FreeRADIUS feedback."""
+        normalized = outcome.strip().lower()
+        if normalized in {"coa-ack", "disconnect-ack", "ack", "success"}:
+            status = CoAStatus.SUCCESS
+        elif normalized in {"timeout", "timed_out"}:
+            status = CoAStatus.TIMEOUT
+        elif normalized in {"coa-nak", "disconnect-nak", "nak", "failed", "error"}:
+            status = CoAStatus.FAILED
+        else:
+            status = CoAStatus.FAILED
+
+        stmt = select(CoAAudit).where(CoAAudit.request_id == request_id)
+        audit = (await session.execute(stmt)).scalars().first()
+        if audit is None:
+            logger.warning("radius.coa.audit_not_found", request_id=request_id, outcome=outcome)
+            return False
+
+        audit.status = status
+        audit.latency_ms = latency_ms
+        audit.error_message = error_message
+        audit.updated_at = datetime.now(UTC)
+        await session.flush()
+
+        logger.info(
+            "radius.coa.audit_outcome",
+            request_id=request_id,
+            outcome=normalized,
+            status=status,
+            latency_ms=latency_ms,
+        )
+        return True
 
     async def change_bandwidth(
         self,

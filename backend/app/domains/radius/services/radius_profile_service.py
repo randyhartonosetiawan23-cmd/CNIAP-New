@@ -305,7 +305,37 @@ class RadiusProfileService:
         await self._sync_profile_to_radius(session, db_obj, old_name=old_name)
         await session.commit()
 
-        return db_obj
+    async def delete_profile(
+        self,
+        session: AsyncSession,
+        profile_id: int,
+    ) -> bool:
+        """
+        Delete NMS Profile and clean up FreeRADIUS tables.
+        [ATOMIC] Ensures no orphaned group records remain in radgroup*.
+        """
+        db_obj = await session.get(RadiusProfile, profile_id)
+        if not db_obj:
+            return False
+
+        profile_name = db_obj.name
+
+        logger.info("radius.profile.delete.start", profile=profile_name, id=profile_id)
+
+        # 1. Delete from FreeRADIUS tables
+        # Use profile_name to identify records
+        await session.execute(
+            delete(RadGroupReply).where(RadGroupReply.groupname == profile_name),
+        )
+        await session.execute(
+            delete(RadGroupCheck).where(RadGroupCheck.groupname == profile_name),
+        )
+
+        # 2. Delete from NMS table (Cascades to radius_profile_attributes)
+        await session.delete(db_obj)
+
+        logger.info("radius.profile.delete.success", profile=profile_name)
+        return True
 
 
 profile_service = RadiusProfileService()

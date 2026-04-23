@@ -10,7 +10,7 @@ Standard: Infrastructure as Code (IaC) + Secure Configuration Management.
 import re
 from datetime import UTC, datetime
 from enum import StrEnum
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Optional
 
 from sqlalchemy import (
     BigInteger,
@@ -332,11 +332,11 @@ class ConfigDeployment(SQLModel, table=True):
         ),
     )
     # Relationship - ConfigTemplate is already defined above
-    template: ConfigTemplate | None = Relationship(back_populates="deployments")
+    template: Optional["ConfigTemplate"] = Relationship(back_populates="deployments")
 
     target_nas_id: int = Field(foreign_key="nas.id", nullable=False)
     # Nas is imported globally at module top
-    target_nas: Nas | None = Relationship()
+    target_nas: Optional["Nas"] = Relationship()
 
     # Input Variables (Sanitized)
     input_vars: dict[str, Any] = Field(
@@ -475,7 +475,7 @@ class ConfigBackup(SQLModel, table=True):
 
     nas_id: int = Field(foreign_key="nas.id", nullable=False)
     # Nas is imported globally at module top
-    nas: Nas | None = Relationship()
+    nas: Optional["Nas"] = Relationship()
 
     # Content (Full Text)
     content: str = Field(

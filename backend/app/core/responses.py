@@ -47,6 +47,7 @@ class StandardJSONResponse(SafeJSONResponse):
         **kwargs: Any,
     ) -> None:
         response_data = {
+            "status": "success",
             "data": content,
             "meta": meta or {},
             "message": message,
