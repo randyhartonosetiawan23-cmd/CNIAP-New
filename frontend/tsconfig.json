@@ -6,7 +6,7 @@
       "dom.iterable",
       "esnext"
     ],
-    "types": [],
+    "types": ["vitest/globals"],
     "baseUrl": ".",
     "allowJs": false,
     "skipLibCheck": true,

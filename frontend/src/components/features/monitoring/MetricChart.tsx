@@ -2,19 +2,9 @@
 
 import { apiFetch } from "@/lib/api-client";
 import { useCallback, useEffect, useState } from "react";
-import {
-    CartesianGrid,
-    Legend,
-    Line,
-    LineChart,
-    ResponsiveContainer,
-    Tooltip,
-    XAxis,
-    YAxis,
-} from "recharts";
 import { Card } from "@/components/ui/Card";
 import { WidgetStates } from "@/components/widgets/states/WidgetStates";
-import { ChartContainer } from "@/components/ui/ChartContainer";
+import { Charts } from "@/components/charts/EnhancedCharts";
 
 // =============================================================================
 // TYPES
@@ -46,34 +36,6 @@ interface MetricChartProps {
     height?: number;
     className?: string;
 }
-
-interface TooltipEntry {
-    dataKey: string;
-    color: string;
-    name: string;
-    value: number;
-}
-
-const MetricTooltip = ({ active, payload, label }: { active?: boolean; payload?: TooltipEntry[]; label?: string }) => {
-    if (!active || !payload || payload.length === 0) return null;
-
-    return (
-        <div className="rounded-lg border border-border/40 bg-background/90 px-3 py-2 text-xs shadow-xl backdrop-blur">
-            <div className="mb-1 text-[10px] font-semibold text-foreground">{label}</div>
-            <div className="space-y-1">
-                {payload.map((entry) => (
-                    <div key={String(entry.dataKey)} className="flex items-center justify-between gap-3">
-                        <span className="flex items-center gap-2 text-[11px] text-foreground-muted">
-                            <span className="h-2 w-2 rounded-full" style={{ backgroundColor: entry.color }} />
-                            {entry.name}
-                        </span>
-                        <span className="font-semibold text-foreground">{entry.value}</span>
-                    </div>
-                ))}
-            </div>
-        </div>
-    );
-};
 
 // =============================================================================
 // COLORS
@@ -151,11 +113,10 @@ export function MetricChart({
         return () => clearTimeout(initialTimer);
     }, [fetchData]);
 
-    // Transform data for Recharts
+    // Transform data for ECharts
     const chartData = data?.series.length
         ? data.series[0].data.map((point, index) => {
             const result: Record<string, number | string> = {
-                timestamp: point.timestamp,
                 time: new Date(point.timestamp).toLocaleTimeString([], {
                     hour: "2-digit",
                     minute: "2-digit",
@@ -172,6 +133,14 @@ export function MetricChart({
             return result;
         })
         : [];
+
+    const xAxisLabels = chartData.map(d => d.time as string);
+    const lineSeries = data?.series.map((series, index) => ({
+        name: series.name,
+        data: chartData.map(d => d[series.key] as number),
+        color: CHART_COLORS[index % CHART_COLORS.length],
+        smooth: true,
+    })) || [];
 
     return (
         <Card className={`p-4 ${className}`}>
@@ -209,53 +178,13 @@ export function MetricChart({
                     {error}
                 </div>
             ) : chartData.length > 0 ? (
-                <ChartContainer height={height}>
-                    <ResponsiveContainer width="100%" height="100%">
-                        <LineChart
-                            data={chartData}
-                            margin={{ top: 5, right: 20, left: 0, bottom: 5 }}
-                        >
-                            <CartesianGrid
-                                strokeDasharray="3 3"
-                                stroke="var(--color-border)"
-                                opacity={0.3}
-                            />
-                            <XAxis
-                                dataKey="time"
-                                tick={{ fill: "var(--color-foreground-muted)", fontSize: 11 }}
-                                stroke="var(--color-border)"
-                            />
-                            <YAxis
-                                tick={{ fill: "var(--color-foreground-muted)", fontSize: 11 }}
-                                stroke="var(--color-border)"
-                            />
-                            <Tooltip
-                                content={<MetricTooltip />}
-                            />
-                            <Legend
-                                iconType="circle"
-                                iconSize={8}
-                                formatter={(value, entry) => (
-                                    <span className="text-xs font-medium" style={{ color: entry?.color }}>
-                                        {value}
-                                    </span>
-                                )}
-                            />
-                            {data?.series.map((series, index) => (
-                                <Line
-                                    key={series.key}
-                                    type="monotone"
-                                    dataKey={series.key}
-                                    name={series.name}
-                                    stroke={CHART_COLORS[index % CHART_COLORS.length]}
-                                    strokeWidth={2}
-                                    dot={false}
-                                    activeDot={{ r: 4 }}
-                                />
-                            ))}
-                        </LineChart>
-                    </ResponsiveContainer>
-                </ChartContainer>
+                <Charts.Line
+                    xAxis={xAxisLabels}
+                    data={lineSeries}
+                    height={height}
+                    showGrid={true}
+                    showLegend={true}
+                />
             ) : (
                 <div style={{ height }} className="flex items-center justify-center">
                     <WidgetStates.Empty

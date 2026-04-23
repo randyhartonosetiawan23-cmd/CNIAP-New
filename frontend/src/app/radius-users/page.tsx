@@ -33,9 +33,16 @@ import {
     changeBandwidth, 
     disconnectSession,
     getUserUsage,
-    getActiveSessions
+    getActiveSessions,
+    getRadiusProfiles
 } from '@/services/radiusApi';
-import type { RadiusUser, RadiusUserCreatePayload as RadiusUserCreate, RadiusUserUpdatePayload as RadiusUserUpdate } from '@/services/radiusApi';
+import type { 
+    RadiusUser, 
+    RadiusUserCreatePayload as RadiusUserCreate, 
+    RadiusUserUpdatePayload as RadiusUserUpdate,
+    RadiusProfile
+} from '@/services/radiusApi';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/Select";
 import { Activity, ChevronRight, Download, History, Key, Plus, ShieldCheck, User, Users, Wifi, X } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useRouter } from 'next/navigation';
@@ -62,6 +69,7 @@ export default function RadiusUsersPage() {
     const [users, setUsers] = useState<RadiusUser[]>([]);
     const [loading, setLoading] = useState(true);
     const [isModalOpen, setIsModalOpen] = useState(false);
+    const [availableProfiles, setAvailableProfiles] = useState<RadiusProfile[]>([]);
     const [editingUser, setEditingUser] = useState<RadiusUser | null>(null);
     const { showSuccess, showError } = useToast();
 
@@ -96,11 +104,15 @@ export default function RadiusUsersPage() {
     const fetchUsers = React.useCallback(async () => {
         setLoading(true);
         try {
-            const data = await getRadiusUsers();
-            setUsers(data);
+            const [userData, profilesData] = await Promise.all([
+                getRadiusUsers(),
+                getRadiusProfiles({ limit: 1000 })
+            ]);
+            setUsers(userData);
+            setAvailableProfiles(profilesData);
         } catch (error) {
-            console.error("Failed to fetch radius users", error);
-            showError("Fetch Failed", "Could not load user list.");
+            console.error("Failed to fetch radius data", error);
+            showError("Fetch Failed", "Could not load user or profile list.");
         } finally {
             setLoading(false);
         }
@@ -486,17 +498,33 @@ export default function RadiusUsersPage() {
 
                     <div className="space-y-2">
                         <label className="text-xs font-semibold text-foreground-muted uppercase tracking-wider block">
-                            Assign Groups
+                            Assign Profile / Group
                         </label>
                         <div className="flex gap-2">
-                            <Input
+                            <Select
                                 value={newGroup}
-                                onChange={e => setNewGroup(e.target.value)}
-                                placeholder="e.g. 50Mbps-Profile"
-                                onKeyDown={e => e.key === 'Enter' && (e.preventDefault(), addGroup())}
-                                className="flex-1"
-                            />
-                            <Button type="button" variant="secondary" onClick={addGroup} size="icon">
+                                onValueChange={setNewGroup}
+                            >
+                                <SelectTrigger className="flex-1">
+                                    <SelectValue placeholder="Select a profile..." />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {availableProfiles.length > 0 ? availableProfiles.map(p => (
+                                        <SelectItem key={p.id} value={p.name}>
+                                            {p.name}
+                                        </SelectItem>
+                                    )) : (
+                                        <SelectItem value="none" disabled>No profiles available</SelectItem>
+                                    )}
+                                </SelectContent>
+                            </Select>
+                            <Button 
+                                type="button" 
+                                variant="secondary" 
+                                onClick={addGroup} 
+                                size="icon"
+                                disabled={!newGroup || newGroup === 'none'}
+                            >
                                 <Plus className="w-4 h-4" />
                             </Button>
                         </div>

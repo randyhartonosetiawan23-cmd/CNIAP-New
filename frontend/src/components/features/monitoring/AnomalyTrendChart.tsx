@@ -13,20 +13,10 @@
 import { apiFetch } from '@/lib/api-client';
 import { Activity, TrendingDown, TrendingUp } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
-import {
-    Area,
-    AreaChart,
-    CartesianGrid,
-    Legend,
-    ResponsiveContainer,
-    Tooltip,
-    XAxis,
-    YAxis,
-} from 'recharts';
 import { ErrorCard } from '@/components/ui/ErrorBoundary';
 import { Card } from '@/components/ui/Card';
 import { Skeleton } from '@/components/ui/Skeleton';
-import { ChartContainer } from "@/components/ui/ChartContainer";
+import { Charts } from '@/components/charts/EnhancedCharts';
 
 interface AnomalyDataPoint {
     date: string;
@@ -41,34 +31,6 @@ interface AnomalyTrendProps {
     showLegend?: boolean;
     className?: string;
 }
-
-interface TooltipEntry {
-    dataKey: string;
-    color: string;
-    name: string;
-    value: number;
-}
-
-const AnomalyTooltip = ({ active, payload, label }: { active?: boolean; payload?: TooltipEntry[]; label?: string }) => {
-    if (!active || !payload || payload.length === 0) return null;
-
-    return (
-        <div className="rounded-lg border border-border/40 bg-background/90 px-3 py-2 text-xs shadow-xl backdrop-blur">
-            <div className="mb-1 text-[10px] font-semibold text-foreground">{label}</div>
-            <div className="space-y-1">
-                {payload.map((entry) => (
-                    <div key={String(entry.dataKey)} className="flex items-center justify-between gap-3">
-                        <span className="flex items-center gap-2 text-[11px] text-foreground-muted">
-                            <span className="h-2 w-2 rounded-full" style={{ backgroundColor: entry.color }} />
-                            {entry.name}
-                        </span>
-                        <span className="font-semibold text-foreground">{entry.value}</span>
-                    </div>
-                ))}
-            </div>
-        </div>
-    );
-};
 
 export function AnomalyTrendChart({
     days = 7,
@@ -162,6 +124,12 @@ export function AnomalyTrendChart({
         );
     }
 
+    const xAxisLabels = data.map(d => d.date);
+    const lineSeries = [
+        { name: "Traffic", data: data.map(d => d.traffic_anomalies), areaStyle: true, color: "#f59e0b", smooth: true },
+        { name: "Device", data: data.map(d => d.device_anomalies), areaStyle: true, color: "#ef4444", smooth: true }
+    ];
+
     return (
         <Card className={`p-6 ${className}`}>
             {/* Header */}
@@ -195,69 +163,13 @@ export function AnomalyTrendChart({
             </div>
 
             {/* Chart */}
-            <ChartContainer height={height}>
-                <ResponsiveContainer width="100%" height="100%">
-                    <AreaChart
-                        data={data}
-                        margin={{ top: 10, right: 10, left: 0, bottom: 0 }}
-                    >
-                        <defs>
-                            <linearGradient id="colorTraffic" x1="0" y1="0" x2="0" y2="1">
-                                <stop offset="5%" stopColor="var(--color-warning)" stopOpacity={0.3} />
-                                <stop offset="95%" stopColor="var(--color-warning)" stopOpacity={0} />
-                            </linearGradient>
-                            <linearGradient id="colorDevice" x1="0" y1="0" x2="0" y2="1">
-                                <stop offset="5%" stopColor="var(--color-danger)" stopOpacity={0.3} />
-                                <stop offset="95%" stopColor="var(--color-danger)" stopOpacity={0} />
-                            </linearGradient>
-                        </defs>
-                        <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
-                        <XAxis
-                            dataKey="date"
-                            stroke="rgba(255,255,255,0.3)"
-                            tick={{ fill: 'rgba(255,255,255,0.5)', fontSize: 10 }}
-                            tickLine={false}
-                            axisLine={false}
-                        />
-                        <YAxis
-                            stroke="rgba(255,255,255,0.3)"
-                            tick={{ fill: 'rgba(255,255,255,0.5)', fontSize: 10 }}
-                            tickLine={false}
-                            axisLine={false}
-                            allowDecimals={false}
-                        />
-                        <Tooltip content={<AnomalyTooltip />} />
-                        {showLegend && (
-                            <Legend
-                                wrapperStyle={{ paddingTop: 20 }}
-                                iconType="circle"
-                                iconSize={8}
-                                formatter={(value, entry) => (
-                                    <span className="text-xs font-medium" style={{ color: entry?.color }}>
-                                        {value}
-                                    </span>
-                                )}
-                            />
-                        )}
-                        <Area
-                            type="monotone"
-                            dataKey="traffic_anomalies"
-                            name="Traffic"
-                            stroke="var(--color-warning)"
-                            strokeWidth={2}
-                            fill="url(#colorTraffic)"
-                        />
-                        <Area
-                            type="monotone"
-                            dataKey="device_anomalies"
-                            name="Device"
-                            stroke="var(--color-danger)"
-                            strokeWidth={2}
-                            fill="url(#colorDevice)"
-                        />
-                    </AreaChart>
-                </ResponsiveContainer>
-            </ChartContainer>
+            <Charts.Line
+                xAxis={xAxisLabels}
+                data={lineSeries}
+                height={height}
+                showGrid={true}
+                showLegend={showLegend}
+            />
 
             {/* Summary Stats */}
             <div className="grid grid-cols-3 gap-4 mt-6 pt-4 border-t border-white/5">

@@ -69,11 +69,15 @@ class CRUDBase[
         Retrieve multiple records with simple offset/limit pagination.
         Suitable for internal use / dropdowns / lightweight listings.
         """
-        statement: Select[tuple[ModelType]] = (
-            select(self.model).offset(skip).limit(limit)
-        )
-        result = await session.execute(statement)
-        return result.scalars().all()
+        stmt = select(self.model)
+
+        # [SECURE SDLC] Default hide soft-deleted items
+        if hasattr(self.model, "is_deleted"):
+            stmt = stmt.where(self.model.is_deleted == False)
+
+        stmt = stmt.offset(skip).limit(limit)
+        result = await session.execute(stmt)
+        return list(result.scalars().all())
 
     async def get_multi_with_total(
         self,
@@ -94,7 +98,7 @@ class CRUDBase[
 
         # [SECURE SDLC] Default hide soft-deleted items
         if filter_soft_deleted and hasattr(self.model, "is_deleted"):
-            stmt_base = stmt_base.where(self.model.is_deleted.is_(False))
+            stmt_base = stmt_base.where(self.model.is_deleted == False)
 
         # 1. Query Total (Count Optimized)
         stmt_count = select(func.count()).select_from(stmt_base.subquery())

@@ -76,10 +76,12 @@ async function flushEffects() {
 describe("useWebSocket", () => {
     beforeEach(() => {
         MockWebSocket.reset();
+        localStorage.setItem("campus_nms_token", "fake-token");
     });
 
     afterEach(() => {
         vi.restoreAllMocks();
+        localStorage.clear();
     });
 
     it("creates a WebSocket on mount when autoConnect=true", async () => {

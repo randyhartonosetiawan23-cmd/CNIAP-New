@@ -173,8 +173,8 @@ export function DashboardGrid({ title, subtitle }: DashboardGridProps) {
 
     return (
         <div ref={containerRef} className={cn(
-            "pb-24 transition-all duration-700 min-h-screen bg-background/50 bg-[linear-gradient(to_right,#80808012_1px,transparent_1px),linear-gradient(to_bottom,#80808012_1px,transparent_1px)] bg-[size:24px_24px]",
-            isTheaterMode ? "pt-10 bg-black/40 px-10" : "px-4 md:px-8"
+            "pb-24 transition-all duration-700 min-h-screen bg-background/50 bg-[linear-gradient(to_right,#80808012_1px,transparent_1px),linear-gradient(to_bottom,#80808012_1px,transparent_1px)] bg-[size:24px_24px] rounded-xl",
+            isTheaterMode ? "pt-10 bg-black/40 px-10" : ""
         )}>
             {/* Standardized Page Header - Hidden in Theater Mode */}
             {!isTheaterMode && (

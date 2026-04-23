@@ -183,7 +183,7 @@ sql {
 	# server = mongodb://<DERIVED USERNAME>@192.168.0.2:PORT/DATABASE?authSource=$external&ssl=true&authMechanism=MONGODB-X509
 
 	# Database table configuration for everything except Oracle
-	radius_db = "host=${server} port=${port} dbname=${ENV:POSTGRES_DB:-db_cniap} user=${login} password=${password} sslmode=${ENV:POSTGRES_SSL_MODE:-require}"
+	radius_db = "host=${server} port=${port} dbname=db_cniap user=${login} password=${password} sslmode=require"
 #	radius_db = "host=db port=5432 dbname=db_cniap user=postgres password=postgres sslmode=disable"
 
 	# If you are using Oracle then use this instead

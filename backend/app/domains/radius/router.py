@@ -137,8 +137,18 @@ async def read_nas_list(
     limit: int = 100,
 ) -> list[NasRead]:
     """Retrieve NAS devices."""
-    devices = await nas_service.get_multi(session, skip=skip, limit=limit)
-    return [NasRead.model_validate(d) for d in devices]
+    devices, total = await nas_service.get_multi_with_total(session, skip=skip, limit=limit)
+    
+    # [DIAGNOSTIC] Log every device status
+    for d in devices:
+        logger.info("nas.list.check", id=d.id, nasname=d.nasname, is_deleted=getattr(d, "is_deleted", "MISSING"))
+    
+    # Aggressive filter
+    filtered = [d for d in devices if getattr(d, "is_deleted", False) is False]
+    
+    logger.info("nas.list.filtered", count_before=len(devices), count_after=len(filtered), total_reported=total)
+    
+    return [NasRead.model_validate(d) for d in filtered]
 
 
 @router.post(

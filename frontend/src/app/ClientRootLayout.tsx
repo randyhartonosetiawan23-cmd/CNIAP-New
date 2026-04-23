@@ -72,40 +72,22 @@ function AppContent({ children }: { children: React.ReactNode }) {
     );
 }
 
+import { GlobalProviders } from "@/providers/GlobalProviders";
+
 export default function ClientRootLayout({
     children,
 }: {
     children: React.ReactNode;
 }) {
     return (
-        <QueryProvider>
-            <AuthProvider>
-                <FeatureProvider>
-                    <ThemeProvider>
-                        <LayoutProvider>
-
-                            <TimeRangeProvider>
-                                <ToastProvider>
-                                    <ConfirmationProvider>
-                                        <RealtimeProvider>
-                                            <PerformancePatch />
-                                            <CommandMenu />
-                                            <AuthGuard>
-                                                <ErrorBoundary>
-                                                    <TooltipProvider>
-                                                        <AppContent>{children}</AppContent>
-                                                    </TooltipProvider>
-                                                </ErrorBoundary>
-                                            </AuthGuard>
-                                        </RealtimeProvider>
-                                    </ConfirmationProvider>
-                                </ToastProvider>
-                            </TimeRangeProvider>
-
-                        </LayoutProvider>
-                    </ThemeProvider>
-                </FeatureProvider>
-            </AuthProvider>
-        </QueryProvider>
+        <GlobalProviders>
+            <PerformancePatch />
+            <CommandMenu />
+            <AuthGuard>
+                <ErrorBoundary>
+                    <AppContent>{children}</AppContent>
+                </ErrorBoundary>
+            </AuthGuard>
+        </GlobalProviders>
     );
 }

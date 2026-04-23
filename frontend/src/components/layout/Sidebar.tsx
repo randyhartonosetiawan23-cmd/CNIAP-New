@@ -64,7 +64,7 @@ export default function Sidebar() {
       >
         {/* === HEADER / LOGO === */}
         <div className={cn(
-          "h-20 flex items-center shrink-0 transition-all duration-300",
+          "h-16 flex items-center shrink-0 transition-all duration-300",
           isSidebarCollapsed && !isMobile ? "justify-center px-0" : "justify-between px-6"
         )}>
           <div className="flex items-center gap-3 overflow-hidden">

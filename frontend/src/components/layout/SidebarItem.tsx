@@ -55,6 +55,8 @@ export function SidebarItem({ item, collapsed = false, depth = 0 }: SidebarItemP
                 target={item.isExternal ? "_blank" : undefined}
                 rel={item.isExternal ? "noopener noreferrer" : undefined}
                 title={collapsed ? item.name : ""}
+                aria-expanded={hasChildren ? isOpen : undefined}
+                role={hasChildren ? "button" : undefined}
                 className={cn(
                     "group flex items-center gap-3 px-3 py-2.5 text-sm font-medium transition-all duration-200 relative rounded-lg mx-2",
 

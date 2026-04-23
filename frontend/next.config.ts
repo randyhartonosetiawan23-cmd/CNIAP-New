@@ -190,6 +190,7 @@ const nextConfig: NextConfig = {
   },
 
   // [ZERO-WARNING] Suppress source map warnings from third-party libraries (e.g. framer-motion)
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   webpack: (config: any) => {
     config.ignoreWarnings = [
       ...(config.ignoreWarnings || []),

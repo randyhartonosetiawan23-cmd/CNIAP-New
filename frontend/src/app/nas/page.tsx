@@ -41,9 +41,9 @@ const NAS_TYPES = [
 ];
 
 const SNMP_VERSIONS = [
-    { label: 'v1', value: '1' },
-    { label: 'v2c', value: '2c' },
-    { label: 'v3', value: '3' }
+    { label: 'v1', value: 'v1' },
+    { label: 'v2c', value: 'v2c' },
+    { label: 'v3', value: 'v3' }
 ];
 
 export default function NasPage() {
@@ -56,8 +56,8 @@ export default function NasPage() {
     // Form
     const initialForm: NasCreate = {
         nasname: '', shortname: '', type: 'mikrotik', secret: '',
-        is_monitored: true, snmp_version: '2c', snmp_port: 161,
-        ports: 0, server: null, community: 'public', zabbix_host_id: null,
+        is_monitored: true, snmp_version: 'v2c', snmp_port: 161,
+        ports: null, server: null, community: 'public', zabbix_host_id: null,
         description: null, comment: null, tags: [], extra_data: {},
         site_id: null, rack_id: null, room_id: null, rack_position: null, rack_face: 'front'
     };
