@@ -10,7 +10,7 @@ from app.domains.analytics.models.aggregation_models import (
     AnalyticsDailyUsage,
     AnalyticsHourlyUsage,
 )
-from app.domains.radius.models import RadAcct, RadCheck, RadReply, RadUserGroup
+from app.domains.radius.models import RadAcct, RadCheck, RadPostAuth, RadReply, RadUserGroup
 from app.domains.radius.schemas.radius_common import (
     RadiusAttribute,
     RadiusAttributeKind,
@@ -33,7 +33,7 @@ logger = get_logger("service.radius")
 
 # Constants to avoid typos & facilitate schema changes
 # NOTE: This is a RADIUS attribute name, not a secret password -> safe.
-RADCHECK_PASSWORD_ATTR = "Cleartext-Password"  # nosec B105
+RADCHECK_PASSWORD_ATTR = "NT-Password"  # [SECURITY] Use hashed password
 UsageGranularity = Literal["hour", "day", "week", "month"]
 
 
@@ -47,9 +47,6 @@ class RadiusService:
     - Includes usage audit features (radacct) which are read-heavy.
     """
 
-    # ------------------------------------------------------------------
-    # HELPER INTERNAL
-    # ------------------------------------------------------------------
     async def _get_radchecks_for_user(
         self,
         session: AsyncSession,
@@ -123,14 +120,12 @@ class RadiusService:
                 raise ValueError(msg)
 
             # 1. Primary Entry: Password (RadCheck)
-            # [SECURITY] Ideally use NT-Password if FreeRADIUS supports it,
-            # but for broad compatibility, Cleartext is often used.
-            # We only store what user_in sends (already validated by Pydantic).
+            from app.security.manager import get_radius_nt_hash
             db_user = RadCheck(
                 username=user_in.username,
                 attribute=RADCHECK_PASSWORD_ATTR,
                 op=":=",
-                value=user_in.password.get_secret_value(),
+                value=get_radius_nt_hash(user_in.password.get_secret_value()),
                 comment=user_in.comment,
                 created_by=created_by,
             )
@@ -554,7 +549,8 @@ class RadiusService:
         try:
             # 2. Update Password if provided
             if user_in.password and primary:
-                primary.value = user_in.password.get_secret_value()
+                from app.security.manager import get_radius_nt_hash
+                primary.value = get_radius_nt_hash(user_in.password.get_secret_value())
                 primary.op = ":="  # Ensure op is set
                 session.add(primary)
 
