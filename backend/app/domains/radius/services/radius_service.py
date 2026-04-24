@@ -20,6 +20,7 @@ from app.domains.radius.schemas.radius_usage import (
     RadiusUsageSummary,
 )
 from app.domains.radius.schemas.radius_user import (
+    RadiusUserBulkCreate,
     RadiusUserCreate,
     RadiusUserRead,
     RadiusUserUpdate,
@@ -203,6 +204,118 @@ class RadiusService:
             await session.rollback()
             logger.exception("radius.create_user.failed")
             raise
+
+    async def bulk_create_users(
+        self,
+        session: AsyncSession,
+        bulk_in: RadiusUserBulkCreate,
+        created_by: str = "system",
+    ) -> dict[str, Any]:
+        """
+        Create multiple RADIUS users in a single transaction.
+        Ideal for CSV imports.
+        """
+        logger.info("radius.bulk_create.start", count=len(bulk_in.users))
+
+        results = {
+            "created": [],
+            "failed": [],
+            "total_processed": 0,
+        }
+
+        # Use NT-Hash for better security
+        from app.security.manager import get_radius_nt_hash
+
+        for user_in in bulk_in.users:
+            results["total_processed"] += 1
+            try:
+                # 1. Check if user already exists
+                existing = await self._get_radchecks_for_user(session, user_in.username)
+                if existing:
+                    results["failed"].append(
+                        {"username": user_in.username, "reason": "Already exists"},
+                    )
+                    continue
+
+                # 2. Add RadCheck (Password)
+                password_value = user_in.password.get_secret_value()
+                nt_hash = get_radius_nt_hash(password_value)
+
+                db_user = RadCheck(
+                    username=user_in.username,
+                    attribute="NT-Password",
+                    op=":=",
+                    value=nt_hash,
+                    comment=user_in.comment,
+                    created_by=created_by,
+                )
+                session.add(db_user)
+
+                # 3. Add Groups
+                all_groups = set(user_in.groups)
+                if bulk_in.common_groups:
+                    all_groups.update(bulk_in.common_groups)
+
+                for group_name in all_groups:
+                    db_group = RadUserGroup(
+                        username=user_in.username,
+                        groupname=group_name,
+                        created_at=datetime.now(UTC),
+                    )
+                    session.add(db_group)
+
+                # 4. Add Custom Attributes
+                for attr in user_in.custom_attributes:
+                    if attr.kind == RadiusAttributeKind.CHECK:
+                        session.add(
+                            RadCheck(
+                                username=user_in.username,
+                                attribute=attr.attribute,
+                                op=attr.op,
+                                value=attr.value,
+                                created_by=created_by,
+                            ),
+                        )
+                    else:
+                        session.add(
+                            RadReply(
+                                username=user_in.username,
+                                attribute=attr.attribute,
+                                op=attr.op,
+                                value=attr.value,
+                                created_by=created_by,
+                            ),
+                        )
+
+                results["created"].append(user_in.username)
+
+            except Exception as e:
+                logger.error(
+                    "radius.bulk_create.user_failed",
+                    username=user_in.username,
+                    error=str(e),
+                )
+                results["failed"].append({"username": user_in.username, "reason": str(e)})
+
+        try:
+            if results["created"]:
+                await session.commit()
+                logger.info(
+                    "radius.bulk_create.success",
+                    created=len(results["created"]),
+                    failed=len(results["failed"]),
+                )
+            else:
+                logger.warning("radius.bulk_create.no_users_created")
+        except Exception as e:
+            await session.rollback()
+            logger.exception("radius.bulk_create.commit_failed")
+            results["failed"].extend(
+                [{"username": u, "reason": f"Commit failed: {e}"} for u in results["created"]],
+            )
+            results["created"] = []
+
+        return results
 
     # ------------------------------------------------------------------
     # READ DETAIL USER (gabungkan beberapa tabel)
@@ -534,34 +647,55 @@ class RadiusService:
     ) -> bool:
         """
         Update user password specifically for Portal / Self-service.
+        Supports: 'cleartext', 'nt-hash'
         """
-        logger.info("radius.update_password.start", username=username)
+        from app.security.manager import get_radius_nt_hash
 
-        # 1. Ensure user exists
-        checks = await self._get_radchecks_for_user(session, username)
-        if not checks:
-            logger.warning("radius.update_password.not_found", username=username)
-            msg = "User not found"
-            raise ValueError(msg)
+        logger.info("radius.update_password.start", username=username, encryption=encryption)
 
-        primary = next(
-            (c for c in checks if c.attribute == RADCHECK_PASSWORD_ATTR),
-            None,
+        # 1. Determine attribute and value based on encryption
+        if encryption == "nt-hash":
+            target_attr = "NT-Password"
+            target_value = get_radius_nt_hash(new_password)
+        else:
+            target_attr = "Cleartext-Password"
+            target_value = new_password
+
+        # 2. Get existing password entries
+        stmt = select(RadCheck).where(
+            RadCheck.username == username,
+            RadCheck.attribute.in_(["Cleartext-Password", "NT-Password", "User-Password"]),
         )
+        res = await session.execute(stmt)
+        password_entries = res.scalars().all()
 
         try:
-            if not primary:
-                # Create if missing (edge case)
-                primary = RadCheck(
+            if not password_entries:
+                # Create new entry if none exists
+                new_entry = RadCheck(
                     username=username,
-                    attribute=RADCHECK_PASSWORD_ATTR,
+                    attribute=target_attr,
                     op=":=",
-                    value=new_password,
+                    value=target_value,
                     created_by="portal",
+                    comment=f"Created via portal ({encryption})",
                 )
-                session.add(primary)
+                session.add(new_entry)
             else:
-                primary.value = new_password
+                # Update all existing password entries to the new format
+                # We usually only want ONE password attribute, so we'll update the first
+                # and delete the others to prevent conflicts.
+                primary = password_entries[0]
+                primary.attribute = target_attr
+                primary.value = target_value
+                primary.op = ":="
+                primary.comment = f"Updated via portal ({encryption}) at {datetime.now(UTC)}"
+                session.add(primary)
+
+                # Delete redundant password attributes
+                if len(password_entries) > 1:
+                    for extra in password_entries[1:]:
+                        await session.delete(extra)
 
             await session.commit()
 
@@ -569,6 +703,7 @@ class RadiusService:
             from app.core.cache import cache
 
             await cache.delete(f"radius:user:{username}")
+            logger.info("radius.update_password.success", username=username)
             return True
 
         except Exception:
@@ -842,6 +977,61 @@ class RadiusService:
             "total_duration_seconds": total_duration,
         }
 
+    async def get_network_usage_stats(
+        self,
+        session: AsyncSession,
+        granularity: UsageGranularity = "day",
+        limit: int = 30,
+    ) -> list[dict[str, Any]]:
+        """
+        Get network-wide usage trends for dashboard charts.
+        Aggregates data from AnalyticsDailyUsage or AnalyticsHourlyUsage.
+        """
+        if granularity == "hour":
+            model = AnalyticsHourlyUsage
+            bucket_col = AnalyticsHourlyUsage.bucket
+        else:
+            model = AnalyticsDailyUsage
+            bucket_col = AnalyticsDailyUsage.day_bucket
+
+        # Determine grouping for week/month/year if using Daily model
+        if granularity == "week":
+            bucket_expr = func.date_trunc("week", bucket_col)
+        elif granularity == "month":
+            bucket_expr = func.date_trunc("month", bucket_col)
+        elif granularity == "year":
+            bucket_expr = func.date_trunc("year", bucket_col)
+        else:
+            bucket_expr = bucket_col
+
+        stmt = (
+            select(
+                bucket_expr.label("time"),
+                func.sum(model.total_upload).label("upload"),
+                func.sum(model.total_download).label("download"),
+                func.sum(
+                    model.session_count if granularity == "hour" else model.total_sessions,
+                ).label("sessions"),
+            )
+            .group_by(bucket_expr)
+            .order_by(bucket_expr.desc())
+            .limit(limit)
+        )
+
+        res = await session.execute(stmt)
+        rows = res.all()
+
+        return [
+            {
+                "time": row.time,
+                "upload": int(row.upload or 0),
+                "download": int(row.download or 0),
+                "total": int((row.upload or 0) + (row.download or 0)),
+                "sessions": int(row.sessions or 0),
+            }
+            for row in rows
+        ]
+
     async def get_radius_stats(self, session: AsyncSession) -> dict[str, int]:
         """
         Aggregate stats for dashboard cards.
@@ -872,37 +1062,55 @@ class RadiusService:
         ).where(RadAcct.acctstarttime >= today_start)  # type: ignore[operator]
 
         try:
-            total_users = (
-                await session.execute(total_users_stmt)
-            ).scalar_one_or_none() or 0
-            active_sessions = (
-                await session.execute(active_sessions_stmt)
-            ).scalar_one_or_none() or 0
-            bandwidth_row = await session.execute(bandwidth_stmt)
-            bytes_in, bytes_out = bandwidth_row.one()
-        except SAError:
-            logger.exception("radius.stats.db_error")
-            # Graceful fallback: return zeros instead of raising
+            total_users = (await session.execute(total_users_stmt)).scalar() or 0
+            active_sessions = (await session.execute(active_sessions_stmt)).scalar() or 0
+            bw_res = await session.execute(bandwidth_stmt)
+            bytes_in, bytes_out = bw_res.one()
+
+            total_bandwidth_today = int((bytes_in or 0) + (bytes_out or 0))
+
+            return {
+                "total_users": int(total_users),
+                "active_sessions": int(active_sessions),
+                "today_bandwidth_bytes": total_bandwidth_today,
+                "today_bandwidth_mib": round(total_bandwidth_today / (1024 * 1024), 2),
+            }
+        except Exception:
+            logger.exception("radius.get_stats.failed")
             return {
                 "total_users": 0,
                 "active_sessions": 0,
-                "total_bandwidth_today": 0,
+                "today_bandwidth_bytes": 0,
+                "today_bandwidth_mib": 0,
             }
 
-        total_bandwidth_today = int((bytes_in or 0) + (bytes_out or 0))
 
-        logger.info(
-            "radius.stats.success",
-            total_users=total_users,
-            active_sessions=active_sessions,
-            total_bandwidth_today=total_bandwidth_today,
+
+    async def get_failed_logins(
+        self,
+        session: AsyncSession,
+        limit: int = 50,
+    ) -> list[dict[str, Any]]:
+        """
+        Get recent failed login attempts from radpostauth.
+        """
+        stmt = (
+            select(RadPostAuth)
+            .where(RadPostAuth.reply == "Access-Reject")
+            .order_by(RadPostAuth.authdate.desc())
+            .limit(limit)
         )
+        res = await session.execute(stmt)
+        rows = res.scalars().all()
 
-        return {
-            "total_users": int(total_users),
-            "active_sessions": int(active_sessions),
-            "total_bandwidth_today": total_bandwidth_today,
-        }
+        return [
+            {
+                "username": r.username,
+                "date": r.authdate,
+                "reason": "Access-Reject",
+            }
+            for r in rows
+        ]
 
 
 # Singleton Instance

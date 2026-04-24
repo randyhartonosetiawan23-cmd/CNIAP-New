@@ -21,6 +21,8 @@ from app.api.public.schemas import (
     AuthStatus,
     GuestRegisterRequest,
     GuestRegisterResponse,
+    PasswordChangeRequest,
+    PasswordChangeResponse,
     PasswordResetConfirm,
     PasswordResetRequest,
     PasswordResetResponse,
@@ -56,17 +58,24 @@ def verify_radius_password(stored_value: str, password: str, op: str) -> bool:
     Verify password against RadCheck stored value.
 
     Supports:
-    - Cleartext-Password (dev only)
-    - NT-Password (MD4 hash)
-    - SHA-Password (future)
+    - Cleartext-Password (op: ':=', '=')
+    - NT-Password (NT-Hash / MD4)
     """
-    if op == ":=" and stored_value == password:
-        # Cleartext comparison (for dev/testing)
+    from app.security.manager import get_radius_nt_hash
+
+    if not stored_value or not password:
+        return False
+
+    # 1. Cleartext Check
+    if op in (":=", "=") and stored_value == password:
         return True
 
-    # For production, implement proper hash verification
-    # This is a simplified version
-    return stored_value == password
+    # 2. NT-Hash Check (Case insensitive compare)
+    nt_hash = get_radius_nt_hash(password)
+    if stored_value.upper() == nt_hash.upper():
+        return True
+
+    return False
 
 
 async def log_auth_event(
@@ -628,4 +637,84 @@ async def password_reset_confirm(
         return PasswordResetResponse(
             status=AuthStatus.FAILED,
             message="Failed to reset password. Please try again.",
+        )
+
+
+@router.post(
+    "/password/change",
+    summary="Change Hotspot Password",
+    description="Allow users to change their own password by proving they know the current one.",
+    response_model=PasswordChangeResponse,
+    dependencies=[Depends(rate_limit_auth)] if rate_limit_auth else [],
+)
+async def portal_password_change(
+    request: Request,
+    data: PasswordChangeRequest,
+    session: SessionDep,
+) -> PasswordChangeResponse:
+    """
+    Change RADIUS user password.
+    Specifically for users with expired passwords or self-service change.
+    """
+    from app.domains.radius.services.radius_service import RadiusService
+
+    radius_service = RadiusService()
+    client_ip = request.client.host if request.client else "unknown"
+
+    try:
+        # 1. Verify user exists and check current password
+        stmt = select(RadCheck).where(
+            RadCheck.username == data.username,
+            RadCheck.attribute.in_(
+                ["Cleartext-Password", "NT-Password", "User-Password"],
+            ),
+        )
+        result = await session.execute(stmt)
+        radcheck = result.scalars().first()
+
+        if not radcheck:
+            logger.warning("portal.change.not_found username=%s", data.username)
+            return PasswordChangeResponse(
+                status=AuthStatus.FAILED,
+                message="User not found.",
+            )
+
+        # 2. Verify current password
+        if not verify_radius_password(radcheck.value, data.current_password, radcheck.op):
+            logger.warning("portal.change.invalid_old_pass username=%s", data.username)
+            return PasswordChangeResponse(
+                status=AuthStatus.FAILED,
+                message="Password lama tidak sesuai.",
+            )
+
+        # 3. Update Password
+        await radius_service.update_user_password(
+            session,
+            username=data.username,
+            new_password=data.new_password,
+            encryption="nt-hash",
+        )
+
+        # 4. Log event
+        await log_auth_event(
+            session,
+            username=data.username,
+            event_type=AuthEventType.LOGIN_SUCCESS,  # Reuse
+            result="success",
+            ip_address=client_ip,
+            message="Password change successful (self-service)",
+        )
+
+        logger.info("portal.change.success username=%s", data.username)
+
+        return PasswordChangeResponse(
+            status=AuthStatus.SUCCESS,
+            message="Password berhasil diganti. Silakan login kembali.",
+        )
+
+    except Exception as e:
+        logger.exception("portal.change.error username=%s", data.username)
+        return PasswordChangeResponse(
+            status=AuthStatus.FAILED,
+            message=f"Gagal mengganti password: {e!s}",
         )

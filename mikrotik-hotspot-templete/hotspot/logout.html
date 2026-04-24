@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta http-equiv="pragma" content="no-cache">
+    <meta http-equiv="expires" content="-1">
+    <title>Hotspot Politala - Logout Berhasil</title>
+    <link rel="icon" href="logo.png" />
+    <!-- [HARDENED] System font stack, no external dependencies -->
+    <style>
+        :root {
+            --politala-white: #FFFFFF;
+            --politala-off-white: #F9FAFB;
+            --politala-blue-primary: #0D47A1;
+            --politala-blue-secondary: #1976D2;
+            --politala-text-dark: #1F2937;
+            --politala-text-medium: #4B5563;
+            --politala-border-grey: #E5E7EB;
+            --font-base: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            --font-heading: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.07);
+            --border-radius-md: 0.5rem;
+            --border-radius-lg: 0.75rem;
+        }
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        html, body { height: 100%; }
+        body {
+            font-family: var(--font-base);
+            background: var(--politala-off-white);
+            color: var(--politala-text-dark);
+            padding: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+        .logout-container {
+            background: var(--politala-white);
+            border-radius: var(--border-radius-lg);
+            padding: 2rem;
+            max-width: 420px;
+            width: 100%;
+            text-align: center;
+            box-shadow: var(--shadow-lg);
+            border-top: 4px solid var(--politala-blue-primary);
+        }
+        .brand img {
+            width: 60px; height: 60px;
+            margin-bottom: 1rem;
+            animation: bounce 2.5s ease-in-out infinite;
+        }
+        @keyframes bounce { 
+            0%, 100% { transform: translateY(0); } 
+            50% { transform: translateY(-8px); }
+        }
+        h1 {
+            font-family: var(--font-heading);
+            font-size: 1.5rem;
+            color: var(--politala-text-dark);
+            margin-bottom: 0.5rem;
+        }
+        .subtitle {
+            font-size: 0.95rem;
+            color: var(--politala-text-medium);
+            margin-bottom: 1.5rem;
+        }
+        .session-summary { text-align: left; }
+        .session-summary ul { list-style: none; padding: 0; margin: 0; }
+        .session-summary li {
+            display: flex;
+            align-items: flex-start;
+            padding: 1rem 0;
+            gap: 1rem;
+        }
+        .session-summary li:not(:last-child) { border-bottom: 1px solid var(--politala-border-grey); }
+        .summary-icon {
+            flex-shrink: 0;
+            width: 20px;
+            height: 20px;
+            color: var(--politala-blue-secondary);
+            margin-top: 2px;
+        }
+        .summary-content { flex-grow: 1; }
+        .summary-content .label {
+            display: block;
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: var(--politala-text-medium);
+            margin-bottom: 0.25rem;
+        }
+        .summary-content .value {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--politala-blue-primary);
+        }
+        .btn-login {
+            width: 100%;
+            margin-top: 1.5rem;
+            background-color: var(--politala-blue-secondary);
+            color: var(--politala-white);
+            border: none; padding: 0.75rem 1.5rem;
+            border-radius: var(--border-radius-md);
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.2s;
+        }
+        .btn-login:hover, .btn-login:focus {
+            background-color: var(--politala-blue-primary);
+            transform: translateY(-2px);
+            outline: none;
+        }
+        .btn-login:active {
+            transform: translateY(-1px) scale(0.99);
+        }
+    </style>
+</head>
+<body>
+    <div class="logout-container">
+        <div class="brand">
+            <img src="logo.png" alt="Logo Politala">
+        </div>
+        
+        <h1>Anda Telah Logout</h1>
+        <p class="subtitle">Terima kasih telah menggunakan layanan Hotspot Politala.</p>
+        
+        <div class="session-summary">
+            <ul>
+                <li>
+                    <div class="summary-icon" aria-hidden="true">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" /></svg>
+                    </div>
+                    <div class="summary-content">
+                        <span class="label">Pengguna</span>
+                        <span class="value">$(username)</span>
+                    </div>
+                </li>
+
+                <li>
+                    <div class="summary-icon" aria-hidden="true">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                    </div>
+                    <div class="summary-content">
+                        <span class="label">Durasi Sesi</span>
+                        <span class="value">$(uptime)</span>
+                    </div>
+                </li>
+
+                <li>
+                    <div class="summary-icon" aria-hidden="true">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 12.75h16.5m-16.5 3.75h16.5M3.75 6.75h16.5m-16.5 9.75h16.5" /></svg>
+                    </div>
+                     <div class="summary-content">
+                        <span class="label">Data Terpakai (Download / Upload)</span>
+                        <span class="value">$(bytes-in-nice) / $(bytes-out-nice)</span>
+                    </div>
+                </li>
+            </ul>
+        </div>
+
+        <form name="login" onsubmit="return openLogin()">
+            <button type="submit" class="btn-login">Login Kembali</button>
+        </form>
+    </div>
+
+    <script>
+        function openLogin() {
+            if (window.opener && !window.opener.closed) {
+                window.opener.location.href = '$(link-login)';
+                setTimeout(function() { window.close(); }, 300);
+            } else {
+                window.location.href = '$(link-login)';
+            }
+            return false;
+        }
+    </script>
+</body>
+</html>

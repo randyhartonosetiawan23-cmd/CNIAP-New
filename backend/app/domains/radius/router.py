@@ -36,6 +36,7 @@ from app.domains.radius.schemas.radius_profile import (
     RadiusProfileUpdate,
 )
 from app.domains.radius.schemas.radius_user import (
+    RadiusUserBulkCreate,
     RadiusUserCreate,
     RadiusUserRead,
     RadiusUserUpdate,
@@ -45,7 +46,7 @@ from app.domains.radius.services.nas_import_service import NasImportResult
 from app.domains.radius.services.nas_service import nas_service
 from app.domains.radius.services.radius_coa_service import radius_coa_service
 from app.domains.radius.services.radius_profile_service import profile_service
-from app.domains.radius.services.radius_service import radius_service
+from app.domains.radius.services.radius_service import UsageGranularity, radius_service
 
 if TYPE_CHECKING:
     pass
@@ -675,6 +676,43 @@ async def create_radius_user(
     )
 
     return StandardJSONResponse(content={"username": user_in.username})
+
+
+@router.post(
+    "/users/bulk",
+    dependencies=[Depends(deps.PermissionChecker(Permission.RADIUS_WRITE))],
+    status_code=status.HTTP_201_CREATED,
+)
+async def create_radius_users_bulk(
+    *,
+    session: deps.SessionDep,
+    bulk_in: RadiusUserBulkCreate,
+    current_user: deps.CurrentUserDep,
+    request_context: deps.RequestContextDep,
+) -> StandardJSONResponse:
+    """Bulk create Radius Users via JSON payload."""
+    results = await radius_service.bulk_create_users(
+        session,
+        bulk_in=bulk_in,
+        created_by=current_user.username,
+    )
+
+    # Audit logging
+    await audit_service.log_action(
+        session,
+        action="radius_user.bulk_create",
+        user_id=current_user.id,
+        username=current_user.username,
+        entity_type="RadiusUser",
+        entity_id=f"bulk_{len(results['created'])}",
+        ip_address=request_context.get("client_ip"),
+        details={
+            "created_count": len(results["created"]),
+            "failed_count": len(results["failed"]),
+        },
+    )
+
+    return StandardJSONResponse(content=results)
 
 
 @router.patch(
@@ -1367,3 +1405,32 @@ async def reconcile_stale_sessions(
     return StandardJSONResponse(
         message=f"Cleaned up {count} stale sessions", data={"count": count},
     )
+
+@router.get(
+    "/stats/usage",
+    summary="Get Network-Wide Usage Trends",
+    dependencies=[Depends(deps.PermissionChecker(Permission.RADIUS_READ))],
+)
+async def get_network_usage_trends(
+    session: deps.SessionDep,
+    granularity: UsageGranularity = "day",
+    limit: int = 30,
+) -> list[dict[str, Any]]:
+    """Get network-wide usage trends (upload/download/sessions) for charts."""
+    return await radius_service.get_network_usage_stats(
+        session,
+        granularity=granularity,
+        limit=limit,
+    )
+
+@router.get(
+    "/stats/failed-logins",
+    summary="Get Recent Failed Logins",
+    dependencies=[Depends(deps.PermissionChecker(Permission.RADIUS_READ))],
+)
+async def get_recent_failed_logins(
+    session: deps.SessionDep,
+    limit: int = 50,
+) -> list[dict[str, Any]]:
+    """Get list of recent failed RADIUS login attempts."""
+    return await radius_service.get_failed_logins(session, limit=limit)

@@ -48,6 +48,7 @@ import { Activity, ChevronRight, Download, History, Key, Plus, ShieldCheck, User
 import { motion } from 'framer-motion';
 import { useRouter } from 'next/navigation';
 import React, { useEffect, useMemo, useState } from 'react';
+import { BulkImportModal } from '@/components/features/radius/BulkImportModal';
 import exportService from '@/services/exportApi';
 
 // Usage Stats Type
@@ -74,6 +75,7 @@ export default function RadiusUsersPage() {
     const [editingUser, setEditingUser] = useState<RadiusUser | null>(null);
     const { showSuccess, showError } = useToast();
     const { confirmDelete } = useConfirmAction();
+    const [isBulkModalOpen, setIsBulkModalOpen] = useState(false);
 
     // Form State
     const [formData, setFormData] = useState<RadiusUserCreate>({
@@ -89,10 +91,7 @@ export default function RadiusUsersPage() {
 
     const usernamePattern = /^[a-zA-Z0-9._@-]{3,64}$/;
     const isStrongPassword = (value: string): boolean => {
-        if (value.length < 8) return false;
-        const hasLetter = /[a-zA-Z]/.test(value);
-        const hasDigit = /\d/.test(value);
-        return hasLetter && hasDigit;
+        return value.length >= 4;
     };
 
     // Metrics Calculation
@@ -138,14 +137,14 @@ export default function RadiusUsersPage() {
         }
 
         if (!editingUser && !isStrongPassword(formData.password)) {
-            const message = 'Password minimal 8 karakter dan harus mengandung huruf serta angka.';
+            const message = 'Password minimal 4 karakter.';
             setUserFormError(message);
             showError('Validation Failed', message);
             return;
         }
 
         if (editingUser && formData.password && !isStrongPassword(formData.password)) {
-            const message = 'Password baru minimal 8 karakter dan harus mengandung huruf serta angka.';
+            const message = 'Password baru minimal 4 karakter.';
             setUserFormError(message);
             showError('Validation Failed', message);
             return;
@@ -412,6 +411,14 @@ export default function RadiusUsersPage() {
                                 }}
                             >
                                 <Download className="w-4 h-4 mr-2" /> Export
+                            </Button>
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => setIsBulkModalOpen(true)}
+                                className="border-primary/20 text-primary hover:bg-primary/5"
+                            >
+                                <Users className="w-4 h-4 mr-2" /> Bulk Import
                             </Button>
                             <Button variant="default" size="sm" onClick={openCreate} className="shadow-lg shadow-primary/20">
                                 <Plus className="w-4 h-4 mr-2" /> Add User
@@ -698,6 +705,12 @@ export default function RadiusUsersPage() {
                     </div>
                 </div>
             </Modal>
+            {/* Bulk Import Modal */}
+            <BulkImportModal
+                isOpen={isBulkModalOpen}
+                onClose={() => setIsBulkModalOpen(false)}
+                onSuccess={() => fetchUsers()}
+            />
         </PageContainer >
     );
 }

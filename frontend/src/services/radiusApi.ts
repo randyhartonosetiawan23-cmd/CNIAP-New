@@ -194,16 +194,52 @@ export async function getSessionCounts() {
 }
 
 // Usage Stats
+export interface NetworkUsageTrend {
+    time: string;
+    upload: number;
+    download: number;
+    total: number;
+    sessions: number;
+}
+
+export interface FailedLogin {
+    username: string;
+    date: string;
+    reason: string;
+}
+
 export async function getRadiusStats() {
     return apiFetch<{
         total_users: number;
         active_sessions: number;
-        total_bandwidth_today: number;
+        today_bandwidth_bytes: number;
+        today_bandwidth_mib: number;
     }>("/radius/stats");
+}
+
+export async function getNetworkUsageTrends(granularity: string = "day", limit: number = 30) {
+    return apiFetch<NetworkUsageTrend[]>(`/radius/stats/usage?granularity=${granularity}&limit=${limit}`);
+}
+
+export async function getFailedLogins(limit: number = 50) {
+    return apiFetch<FailedLogin[]>(`/radius/stats/failed-logins?limit=${limit}`);
 }
 
 export async function getUserDistribution() {
     return apiFetch<{ name: string; users: number }[]>("/radius/users/stats/distribution");
+}
+
+/**
+ * Bulk create Radius users
+ */
+export async function bulkCreateRadiusUsers(data: { users: RadiusUserCreatePayload[]; common_groups?: string[] }) {
+    return apiFetch<{ created: string[]; failed: Array<{ username: string; reason: string }>; total_processed: number }>(
+        "/radius/users/bulk",
+        {
+            method: "POST",
+            body: JSON.stringify(data),
+        }
+    );
 }
 
 // ─── CoA (Change of Authorization) – via /sessions/* endpoints ───────────────

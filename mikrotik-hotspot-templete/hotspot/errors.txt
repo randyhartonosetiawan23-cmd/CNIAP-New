@@ -1,0 +1,35 @@
+# CNIAP Hotspot - Error Messages (RouterOS 7.22.1)
+# Pesan error yang ditampilkan ke pengguna pada halaman login HTTP/HTTPS.
+# Variabel tersedia: $(error-orig), $(ip), $(username)
+
+internal-error = Terjadi kesalahan internal ($(error-orig)). Hubungi Tim IT.
+
+config-error = Kesalahan konfigurasi sistem ($(error-orig)). Hubungi Tim IT.
+
+not-logged-in = Anda belum login (IP: $(ip)). Silakan login terlebih dahulu.
+
+ippool-empty = Tidak dapat menetapkan alamat IP — tidak ada alamat yang tersedia. Coba lagi nanti.
+
+shutting-down = Layanan hotspot sedang dalam pemeliharaan. Coba beberapa saat lagi.
+
+user-session-limit = Batas sesi aktif tercapai untuk pengguna $(username). Logout dari perangkat lain terlebih dahulu.
+
+license-session-limit = Batas kapasitas jaringan tercapai ($(error-orig)). Coba lagi nanti.
+
+wrong-mac-username = Username tidak valid ($(username)): Alamat MAC tidak sesuai dengan perangkat ini.
+
+chap-missing = Browser tidak mengirimkan respons autentikasi. Pastikan JavaScript aktif dan coba lagi.
+
+invalid-username = Username atau password tidak valid. Periksa kembali dan coba lagi.
+
+invalid-mac = Pengguna $(username) tidak diizinkan login dari alamat MAC ini.
+
+uptime-limit = Batas waktu penggunaan tercapai untuk $(username). Hubungi Tim IT untuk informasi perpanjangan.
+
+traffic-limit = Batas kuota data tercapai untuk $(username). Hubungi Tim IT untuk informasi lebih lanjut.
+
+radius-timeout = Server autentikasi tidak merespons. Coba lagi dalam beberapa detik.
+
+auth-in-progress = Autentikasi sedang diproses. Tunggu sebentar dan coba lagi.
+
+radius-reply = $(error-orig)

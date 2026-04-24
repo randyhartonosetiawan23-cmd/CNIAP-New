@@ -12,24 +12,15 @@ from app.domains.radius.schemas.radius_common import RadiusAttribute
 
 def _validate_password_strength(secret: SecretStr) -> SecretStr:
     """
-    Basic RADIUS password policy (OWASP ASVS Level 1):
+    RADIUS password policy (Relaxed for Enterprise Campus Use Case):
 
-    - Minimum 8 characters (enforced in Field)
-    - Must contain at least:
-      * 1 letter (a-z / A-Z)
-      * 1 digit (0-9)
+    - Minimum 4 characters
+    - Allows numeric-only passwords (PINs)
     """
     value = secret.get_secret_value()
 
-    if len(value) < 8:
-        msg = "Password too short (minimum 8 characters)."
-        raise ValueError(msg)
-
-    has_alpha = any(c.isalpha() for c in value)
-    has_digit = any(c.isdigit() for c in value)
-
-    if not has_alpha or not has_digit:
-        msg = "Password must contain at least 1 letter and 1 digit."
+    if len(value) < 4:
+        msg = "Password too short (minimum 4 characters)."
         raise ValueError(msg)
 
     return secret
@@ -103,7 +94,7 @@ class RadiusUserCreate(RadiusUserBase):
     # [SECURITY] SecretStr mencegah value asli tercetak di log/traceback
     password: SecretStr = Field(
         ...,
-        min_length=8,
+        min_length=4,
         max_length=128,
         description="Password plaintext (akan di-hash/disimpan sesuai config).",
     )
@@ -166,7 +157,7 @@ class RadiusUserUpdate(BaseModel):
     # Optional password update via SecretStr
     password: SecretStr | None = Field(
         default=None,
-        min_length=8,
+        min_length=4,
         max_length=128,
         description="Password baru (opsional).",
     )
@@ -257,4 +248,29 @@ class RadiusUserRead(RadiusUserBase):
         from_attributes=True,  # ORM mode
         extra="ignore",
         str_strip_whitespace=True,
+    )
+
+
+# ============================================================================
+# Bulk - untuk pembuatan masif
+# ============================================================================
+
+
+class RadiusUserBulkCreate(BaseModel):
+    """
+    Payload untuk impor massal user RADIUS.
+    Digunakan oleh fitur 'Import CSV' di dashboard.
+    """
+
+    users: list[RadiusUserCreate] = Field(
+        ...,
+        min_length=1,
+        max_length=1000,
+        description="Daftar user yang akan dibuat sekaligus.",
+    )
+
+    # Optional: override groups for all users in this bulk
+    common_groups: list[str] | None = Field(
+        default=None,
+        description="Profile yang akan di-apply ke SEMUA user di list ini (optional).",
     )

@@ -323,8 +323,28 @@ class PasswordResetConfirm(BaseModel):
         return v
 
 
-class PasswordResetResponse(BaseModel):
-    """Response for reset operations."""
+class PasswordChangeResponse(BaseModel):
+    """Response for password change operation."""
 
     status: AuthStatus
     message: str
+
+
+class PasswordChangeRequest(BaseModel):
+    """
+    Request for changing an expired password (RADIUS user).
+    Requires knowledge of the current (expired) password.
+    """
+
+    username: str = Field(..., min_length=1, max_length=255)
+    current_password: str = Field(..., min_length=1, max_length=255)
+    new_password: str = Field(..., min_length=8, max_length=128)
+
+    @field_validator("new_password")
+    @classmethod
+    def validate_new_password(cls, v: str, info: Any) -> str:
+        """[SECURITY] Password must not match username."""
+        if "username" in info.data and v.lower() == info.data["username"].lower():
+            msg = "Password cannot be the same as username"
+            raise ValueError(msg)
+        return v
