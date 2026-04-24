@@ -373,12 +373,33 @@ export default function RadiusUsersPage() {
         {
             header: 'Actions',
             cell: (u: RadiusUser) => (
-                <div className="flex gap-2 justify-end">
-                    <Button size="sm" variant="ghost" onClick={() => openUsageStats(u.username)} title="View Usage">
-                        <Activity className="w-4 h-4 text-primary" />
+                <div className="flex gap-1 justify-end">
+                    <Button 
+                        size="sm" 
+                        variant="ghost" 
+                        onClick={() => openUsageStats(u.username)} 
+                        className="w-8 h-8 p-0 rounded-lg hover:bg-primary/10 hover:text-primary transition-all group/btn"
+                        title="View Usage"
+                    >
+                        <Activity className="w-4 h-4 text-muted-foreground group-hover/btn:text-primary group-hover/btn:scale-110 transition-all" />
                     </Button>
-                    <Button size="sm" variant="ghost" onClick={() => void openSessionOps(u.username)} title="Session Operations">
-                        <Wifi className="w-4 h-4 text-warning" />
+                    <Button 
+                        size="sm" 
+                        variant="ghost" 
+                        onClick={() => void openSessionOps(u.username)} 
+                        className="w-8 h-8 p-0 rounded-lg hover:bg-warning/10 hover:text-warning transition-all group/btn"
+                        title="Session Operations"
+                    >
+                        <Wifi className="w-4 h-4 text-muted-foreground group-hover/btn:text-warning group-hover/btn:scale-110 transition-all" />
+                    </Button>
+                    <Button 
+                        size="sm" 
+                        variant="ghost" 
+                        onClick={() => openEdit(u)} 
+                        className="w-8 h-8 p-0 rounded-lg hover:bg-info/10 hover:text-info transition-all group/btn"
+                        title="Edit User"
+                    >
+                        <Key className="w-4 h-4 text-muted-foreground group-hover/btn:text-info group-hover/btn:scale-110 transition-all" />
                     </Button>
                 </div>
             )
@@ -428,26 +449,44 @@ export default function RadiusUsersPage() {
                 />
 
                 {/* Metrics Row */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <MetricCard
-                        title="Total Identities"
-                        value={metrics.total.toString()}
-                        icon={<Users className="w-5 h-5 text-primary" />}
-                        trend={{ value: 2.5, isPositive: true, label: "vs last week" }}
-                        className="hover:border-primary/30 transition-all"
-                    />
-                    <MetricCard
-                        title="Active Accounts"
-                        value={metrics.active.toString()}
-                        icon={<Activity className="w-5 h-5 text-success" />}
-                        className="hover:border-success/30 transition-all"
-                    />
-                    <MetricCard
-                        title="Policy Compliant"
-                        value={`${Math.round((metrics.withGroups / metrics.total || 0) * 100)}%`}
-                        icon={<ShieldCheck className="w-5 h-5 text-warning" />}
-                        className="hover:border-warning/30 transition-all"
-                    />
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <motion.div variants={{
+                        hidden: { opacity: 0, y: 10 },
+                        visible: { opacity: 1, y: 0 }
+                    }}>
+                        <MetricCard
+                            title="Total Identities"
+                            value={metrics.total.toString()}
+                            icon={<Users className="w-5 h-5" />}
+                            color="primary"
+                            trend={{ value: 2.5, isPositive: true, label: "vs last week" }}
+                            className="bg-surface-subtle/30 backdrop-blur-xl border-white/5 hover:border-primary/30 transition-all shadow-xl shadow-black/5"
+                        />
+                    </motion.div>
+                    <motion.div variants={{
+                        hidden: { opacity: 0, y: 10 },
+                        visible: { opacity: 1, y: 0 }
+                    }}>
+                        <MetricCard
+                            title="Active Accounts"
+                            value={metrics.active.toString()}
+                            icon={<Activity className="w-5 h-5" />}
+                            color="success"
+                            className="bg-surface-subtle/30 backdrop-blur-xl border-white/5 hover:border-success/30 transition-all shadow-xl shadow-black/5"
+                        />
+                    </motion.div>
+                    <motion.div variants={{
+                        hidden: { opacity: 0, y: 10 },
+                        visible: { opacity: 1, y: 0 }
+                    }}>
+                        <MetricCard
+                            title="Policy Compliant"
+                            value={`${Math.round((metrics.withGroups / metrics.total || 0) * 100)}%`}
+                            icon={<ShieldCheck className="w-5 h-5" />}
+                            color="info"
+                            className="bg-surface-subtle/30 backdrop-blur-xl border-white/5 hover:border-info/30 transition-all shadow-xl shadow-black/5"
+                        />
+                    </motion.div>
                 </div>
 
                 {/* Main Table */}

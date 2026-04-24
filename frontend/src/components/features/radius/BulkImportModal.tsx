@@ -22,6 +22,7 @@ export function BulkImportModal({ isOpen, onClose, onSuccess }: BulkImportModalP
     const { showSuccess, showError, showInfo } = useToast();
     const [file, setFile] = useState<File | null>(null);
     const [isLoading, setIsLoading] = useState(false);
+    const [step, setStep] = useState<"upload" | "processing" | "result">("upload");
     const [result, setResult] = useState<{
         created: string[];
         failed: { username: string; reason: string }[];
@@ -61,7 +62,7 @@ export function BulkImportModal({ isOpen, onClose, onSuccess }: BulkImportModalP
                     username: user.username,
                     password: user.password,
                     comment: user.comment || "",
-                    groups: user.groups ? user.groups.split(";").map((g: string) => g.trim()) : []
+                    groups: user.groups ? user.groups.split(";").map((g: string = "") => g.trim()) : []
                 });
             }
         }
@@ -72,16 +73,22 @@ export function BulkImportModal({ isOpen, onClose, onSuccess }: BulkImportModalP
         if (!file) return;
         
         setIsLoading(true);
+        setStep("processing");
         try {
             const users = await parseCSV(file);
             if (users.length === 0) {
                 showError("Empty File", "No valid user data found in CSV.");
+                setStep("upload");
                 setIsLoading(false);
                 return;
             }
 
+            // Simulate parsing delay for better UX feel
+            await new Promise(resolve => setTimeout(resolve, 800));
+
             const response = await bulkCreateRadiusUsers({ users });
             setResult(response);
+            setStep("result");
             
             if (response.created.length > 0) {
                 showSuccess("Import Complete", `Successfully created ${response.created.length} users.`);
@@ -94,6 +101,7 @@ export function BulkImportModal({ isOpen, onClose, onSuccess }: BulkImportModalP
         } catch (error) {
             console.error("Bulk import failed", error);
             showError("Import Failed", "An error occurred during bulk import.");
+            setStep("upload");
         } finally {
             setIsLoading(false);
         }
@@ -102,6 +110,7 @@ export function BulkImportModal({ isOpen, onClose, onSuccess }: BulkImportModalP
     const reset = () => {
         setFile(null);
         setResult(null);
+        setStep("upload");
         if (fileInputRef.current) fileInputRef.current.value = "";
     };
 
@@ -109,127 +118,239 @@ export function BulkImportModal({ isOpen, onClose, onSuccess }: BulkImportModalP
         <Modal
             isOpen={isOpen}
             onClose={() => {
-                reset();
-                onClose();
+                if (step !== "processing") {
+                    reset();
+                    onClose();
+                }
             }}
-            title="Bulk Import RADIUS Users"
+            title="Enterprise Bulk Provisioning"
             size="lg"
         >
-            <div className="space-y-6">
-                {!result ? (
-                    <>
-                        <div className="p-4 bg-primary/5 border border-primary/10 rounded-xl">
-                            <h4 className="text-sm font-bold flex items-center gap-2 mb-2">
-                                <FileText className="w-4 h-4" /> CSV Format Requirements
-                            </h4>
-                            <p className="text-xs text-muted-foreground leading-relaxed">
-                                Upload a CSV file with headers: <code className="bg-surface-highlight px-1 rounded">username,password,groups,comment</code>. 
-                                Multiple groups can be separated by semicolons (<code className="bg-surface-highlight px-1 rounded">;</code>).
-                            </p>
-                        </div>
-
-                        <div 
-                            className={cn(
-                                "border-2 border-dashed rounded-2xl p-12 transition-all duration-300 flex flex-col items-center justify-center text-center cursor-pointer group",
-                                file ? "border-primary bg-primary/5" : "border-white/10 hover:border-primary/50 hover:bg-white/5"
+            <div className="relative min-h-[400px] flex flex-col">
+                {/* Step Indicator */}
+                <div className="flex items-center justify-between mb-8 px-4">
+                    {[
+                        { id: "upload", label: "Upload", icon: Upload },
+                        { id: "processing", label: "Process", icon: Loader2 },
+                        { id: "result", label: "Verify", icon: CheckCircle2 }
+                    ].map((s, idx) => (
+                        <React.Fragment key={s.id}>
+                            <div className="flex flex-col items-center gap-2 group">
+                                <div className={cn(
+                                    "w-10 h-10 rounded-2xl flex items-center justify-center transition-all duration-500",
+                                    step === s.id 
+                                        ? "bg-primary text-primary-foreground shadow-xl shadow-primary/20 scale-110" 
+                                        : (idx < ["upload", "processing", "result"].indexOf(step) 
+                                            ? "bg-success/20 text-success" 
+                                            : "bg-surface-subtle text-muted-foreground")
+                                )}>
+                                    <s.icon className={cn("w-5 h-5", step === s.id && s.id === "processing" && "animate-spin")} />
+                                </div>
+                                <span className={cn(
+                                    "text-[10px] font-black uppercase tracking-widest transition-colors duration-500",
+                                    step === s.id ? "text-primary" : "text-muted-foreground"
+                                )}>{s.label}</span>
+                            </div>
+                            {idx < 2 && (
+                                <div className="flex-1 h-[2px] mx-4 bg-surface-subtle relative overflow-hidden">
+                                    {idx < ["upload", "processing", "result"].indexOf(step) && (
+                                        <motion.div 
+                                            initial={{ x: "-100%" }}
+                                            animate={{ x: "0%" }}
+                                            className="absolute inset-0 bg-success"
+                                        />
+                                    )}
+                                </div>
                             )}
-                            onClick={() => fileInputRef.current?.click()}
+                        </React.Fragment>
+                    ))}
+                </div>
+
+                <AnimatePresence mode="wait">
+                    {step === "upload" && (
+                        <motion.div 
+                            key="upload"
+                            initial={{ opacity: 0, x: 20 }}
+                            animate={{ opacity: 1, x: 0 }}
+                            exit={{ opacity: 0, x: -20 }}
+                            className="space-y-6 flex-1 flex flex-col"
                         >
-                            <input 
-                                type="file" 
-                                ref={fileInputRef} 
-                                onChange={handleFileChange} 
-                                className="hidden" 
-                                accept=".csv"
-                            />
-                            
-                            <div className={cn(
-                                "w-16 h-16 rounded-full flex items-center justify-center mb-4 transition-all duration-300",
-                                file ? "bg-primary text-primary-foreground" : "bg-white/5 text-muted-foreground group-hover:scale-110"
-                            )}>
-                                <Upload className="w-8 h-8" />
+                            <div className="p-5 bg-primary/5 border border-primary/10 rounded-2xl backdrop-blur-sm">
+                                <h4 className="text-sm font-black flex items-center gap-2 mb-2 uppercase tracking-tight">
+                                    <FileText className="w-4 h-4 text-primary" /> CSV Data Standard
+                                </h4>
+                                <p className="text-xs text-muted-foreground leading-relaxed font-medium">
+                                    Ensure your CSV uses the following headers: <code className="bg-primary/10 text-primary px-1.5 py-0.5 rounded font-bold">username, password, groups, comment</code>. 
+                                    Groups must be semicolon-separated.
+                                </p>
                             </div>
-                            
-                            {file ? (
-                                <div>
-                                    <p className="font-bold text-foreground">{file.name}</p>
-                                    <p className="text-xs text-muted-foreground">{(file.size / 1024).toFixed(2)} KB</p>
-                                    <Button 
-                                        variant="ghost" 
-                                        size="sm" 
-                                        className="mt-4 text-destructive hover:text-destructive hover:bg-destructive/10"
-                                        onClick={(e) => {
-                                            e.stopPropagation();
-                                            reset();
-                                        }}
-                                    >
-                                        <X className="w-3 h-3 mr-2" /> Remove File
-                                    </Button>
+
+                            <div 
+                                className={cn(
+                                    "flex-1 border-2 border-dashed rounded-[2rem] p-12 transition-all duration-500 flex flex-col items-center justify-center text-center cursor-pointer group relative overflow-hidden",
+                                    file ? "border-primary bg-primary/[0.03]" : "border-white/5 hover:border-primary/40 hover:bg-primary/[0.01]"
+                                )}
+                                onClick={() => fileInputRef.current?.click()}
+                            >
+                                <input 
+                                    type="file" 
+                                    ref={fileInputRef} 
+                                    onChange={handleFileChange} 
+                                    className="hidden" 
+                                    accept=".csv"
+                                />
+                                
+                                <div className={cn(
+                                    "w-20 h-20 rounded-[1.5rem] flex items-center justify-center mb-6 transition-all duration-500 shadow-2xl",
+                                    file ? "bg-primary text-primary-foreground rotate-0" : "bg-surface-subtle text-muted-foreground group-hover:scale-110 group-hover:rotate-6"
+                                )}>
+                                    <Upload className="w-10 h-10" />
                                 </div>
-                            ) : (
-                                <div>
-                                    <p className="font-bold">Click or Drag & Drop</p>
-                                    <p className="text-xs text-muted-foreground mt-1">Upload CSV file to provision users in bulk</p>
+                                
+                                {file ? (
+                                    <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
+                                        <p className="text-lg font-black tracking-tight text-foreground">{file.name}</p>
+                                        <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mt-1">{(file.size / 1024).toFixed(2)} KB • READY TO SYNC</p>
+                                        <Button 
+                                            variant="ghost" 
+                                            size="sm" 
+                                            className="mt-6 text-destructive hover:bg-destructive/10 rounded-full px-4 h-8 text-[10px] font-black uppercase tracking-widest border border-destructive/10"
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                reset();
+                                            }}
+                                        >
+                                            <X className="w-3 h-3 mr-2" /> Change File
+                                        </Button>
+                                    </motion.div>
+                                ) : (
+                                    <div>
+                                        <p className="text-xl font-black tracking-tight">Drop your CSV here</p>
+                                        <p className="text-xs text-muted-foreground mt-2 font-medium">Provision thousands of identities in seconds</p>
+                                    </div>
+                                )}
+                            </div>
+
+                            <div className="flex justify-end gap-3 pt-4 border-t border-white/5">
+                                <Button variant="ghost" onClick={onClose} className="rounded-xl font-bold">
+                                    Cancel
+                                </Button>
+                                <Button 
+                                    onClick={handleUpload} 
+                                    disabled={!file || isLoading}
+                                    className="min-w-[160px] rounded-xl font-black uppercase tracking-widest text-[10px] shadow-lg shadow-primary/20 h-11"
+                                >
+                                    Initialize Import
+                                </Button>
+                            </div>
+                        </motion.div>
+                    )}
+
+                    {step === "processing" && (
+                        <motion.div 
+                            key="processing"
+                            initial={{ opacity: 0, scale: 0.95 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                            exit={{ opacity: 0, scale: 1.05 }}
+                            className="flex-1 flex flex-col items-center justify-center py-20 text-center"
+                        >
+                            <div className="relative mb-8">
+                                <div className="w-24 h-24 rounded-full border-4 border-primary/10 border-t-primary animate-spin" />
+                                <div className="absolute inset-0 flex items-center justify-center">
+                                    <div className="w-12 h-12 rounded-2xl bg-primary/20 flex items-center justify-center animate-pulse">
+                                        <Loader2 className="w-6 h-6 text-primary animate-spin" />
+                                    </div>
+                                </div>
+                            </div>
+                            <h3 className="text-2xl font-black tracking-tight mb-2 uppercase">Syncing Database</h3>
+                            <p className="text-sm text-muted-foreground max-w-[300px] leading-relaxed font-medium">
+                                Validating credentials and updating RADIUS attribute tables. Please do not close the window.
+                            </p>
+                        </motion.div>
+                    )}
+
+                    {step === "result" && result && (
+                        <motion.div 
+                            key="result"
+                            initial={{ opacity: 0, y: 20 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            className="space-y-6 flex-1 flex flex-col"
+                        >
+                            <div className="grid grid-cols-2 gap-4">
+                                <div className="p-6 bg-success/[0.03] border border-success/10 rounded-[1.5rem] flex flex-col items-center justify-center relative overflow-hidden group">
+                                    <div className="absolute top-0 right-0 p-3 opacity-10 group-hover:opacity-20 transition-opacity">
+                                        <CheckCircle2 className="w-12 h-12 text-success" />
+                                    </div>
+                                    <p className="text-4xl font-black text-success tracking-tighter">{result.created.length}</p>
+                                    <p className="text-[10px] uppercase tracking-widest text-muted-foreground font-black mt-2">Provisioned</p>
+                                </div>
+                                <div className={cn(
+                                    "p-6 border rounded-[1.5rem] flex flex-col items-center justify-center relative overflow-hidden group transition-all",
+                                    result.failed.length > 0 ? "bg-destructive/[0.03] border-destructive/10" : "bg-surface-subtle border-white/5 opacity-50"
+                                )}>
+                                    <div className="absolute top-0 right-0 p-3 opacity-10">
+                                        <AlertCircle className="w-12 h-12 text-destructive" />
+                                    </div>
+                                    <p className={cn("text-4xl font-black tracking-tighter", result.failed.length > 0 ? "text-destructive" : "text-muted-foreground")}>
+                                        {result.failed.length}
+                                    </p>
+                                    <p className="text-[10px] uppercase tracking-widest text-muted-foreground font-black mt-2">Exceptions</p>
+                                </div>
+                            </div>
+
+                            {result.failed.length > 0 && (
+                                <div className="space-y-3">
+                                    <div className="flex items-center justify-between">
+                                        <Label className="text-[10px] font-black text-destructive flex items-center gap-2 uppercase tracking-widest">
+                                            <ShieldAlert className="w-3 h-3" /> Exception Logs
+                                        </Label>
+                                        <span className="text-[9px] font-bold text-muted-foreground uppercase">{result.failed.length} Errors Found</span>
+                                    </div>
+                                    <ScrollArea className="h-[180px] border border-white/5 rounded-2xl p-2 bg-surface-subtle/50 backdrop-blur-md">
+                                        <div className="space-y-1">
+                                            {result.failed.map((f, i) => (
+                                                <div key={i} className="flex items-center justify-between p-3 rounded-xl bg-destructive/[0.02] border border-destructive/5 last:border-b-0 hover:bg-destructive/[0.05] transition-colors">
+                                                    <span className="text-xs font-black tracking-tight text-destructive">{f.username}</span>
+                                                    <span className="text-[10px] text-muted-foreground font-medium italic">{f.reason}</span>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </ScrollArea>
                                 </div>
                             )}
-                        </div>
 
-                        <div className="flex justify-end gap-3">
-                            <Button variant="ghost" onClick={onClose} disabled={isLoading}>
-                                Cancel
-                            </Button>
-                            <Button 
-                                onClick={handleUpload} 
-                                disabled={!file || isLoading}
-                                className="min-w-[120px]"
-                            >
-                                {isLoading ? (
-                                    <>
-                                        <Loader2 className="w-4 h-4 mr-2 animate-spin" /> Processing
-                                    </>
-                                ) : (
-                                    "Start Import"
+                            <div className="flex-1 flex flex-col items-center justify-center py-4">
+                                {result.failed.length === 0 && (
+                                    <motion.div 
+                                        initial={{ scale: 0 }} 
+                                        animate={{ scale: 1 }} 
+                                        className="w-16 h-16 rounded-full bg-success/10 flex items-center justify-center mb-4"
+                                    >
+                                        <CheckCircle2 className="w-8 h-8 text-success" />
+                                    </motion.div>
                                 )}
-                            </Button>
-                        </div>
-                    </>
-                ) : (
-                    <div className="space-y-6">
-                        <div className="grid grid-cols-2 gap-4">
-                            <div className="p-4 bg-success/5 border border-success/10 rounded-xl flex flex-col items-center justify-center">
-                                <p className="text-2xl font-black text-success">{result.created.length}</p>
-                                <p className="text-[10px] uppercase tracking-widest text-muted-foreground font-bold mt-1">Users Created</p>
+                                <h4 className="font-black text-center uppercase tracking-tight">Sync Complete</h4>
+                                <p className="text-xs text-muted-foreground text-center mt-1">RADIUS infrastructure tables updated successfully.</p>
                             </div>
-                            <div className="p-4 bg-destructive/5 border border-destructive/10 rounded-xl flex flex-col items-center justify-center">
-                                <p className="text-2xl font-black text-destructive">{result.failed.length}</p>
-                                <p className="text-[10px] uppercase tracking-widest text-muted-foreground font-bold mt-1">Failures</p>
-                            </div>
-                        </div>
 
-                        {result.failed.length > 0 && (
-                            <div className="space-y-2">
-                                <Label className="text-xs font-bold text-destructive flex items-center gap-2">
-                                    <AlertCircle className="w-3 h-3" /> Error Details
-                                </Label>
-                                <ScrollArea className="h-[200px] border border-destructive/10 rounded-lg p-2 bg-destructive/5">
-                                    {result.failed.map((f, i) => (
-                                        <div key={i} className="flex items-center justify-between p-2 text-[11px] border-b border-destructive/10 last:border-0">
-                                            <span className="font-bold text-destructive">{f.username}</span>
-                                            <span className="text-muted-foreground italic">{f.reason}</span>
-                                        </div>
-                                    ))}
-                                </ScrollArea>
+                            <div className="flex justify-center pt-4">
+                                <Button 
+                                    onClick={() => {
+                                        reset();
+                                        onClose();
+                                    }} 
+                                    className="w-full h-12 rounded-2xl font-black uppercase tracking-widest text-xs bg-foreground text-background hover:bg-foreground/90 shadow-xl"
+                                >
+                                    Finish Operations
+                                </Button>
                             </div>
-                        )}
-
-                        <div className="flex justify-center pt-4">
-                            <Button onClick={reset} className="w-full">
-                                <CheckCircle2 className="w-4 h-4 mr-2" /> Done
-                            </Button>
-                        </div>
-                    </div>
-                )}
+                        </motion.div>
+                    )}
+                </AnimatePresence>
             </div>
+        </Modal>
+    );
+}
         </Modal>
     );
 }
