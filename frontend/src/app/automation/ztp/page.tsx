@@ -11,12 +11,16 @@ import type { ZtpProfile } from "@/services/ztpApi";
 import { ztpApi } from "@/services/ztpApi";
 import type { ConfigTemplate } from "@/services/automationApi";
 import { automationService as automationApi } from "@/services/automationApi";
+import { useToast } from "@/context/ToastContext";
+import { useConfirmAction } from "@/hooks/useConfirmAction";
 
 export default function ZtpPage() {
     const [profiles, setProfiles] = useState<ZtpProfile[]>([]);
     const [templates, setTemplates] = useState<ConfigTemplate[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [showAddForm, setShowAddForm] = useState(false);
+    const { showSuccess, showError } = useToast();
+    const { confirmDelete } = useConfirmAction();
 
     // Form State
     const [formData, setFormData] = useState({
@@ -66,18 +70,24 @@ export default function ZtpPage() {
             });
             loadData();
         } catch (error) {
-            alert("Failed to create profile: " + (error as Error).message);
+            showError('Failed to create profile', (error as Error).message);
         }
     };
 
-    const handleDelete = async (id: string) => {
-        if (!confirm("Are you sure you want to delete this profile?")) return;
-        try {
-            await ztpApi.delete(id);
-            loadData();
-        } catch {
-            alert("Failed to delete profile");
-        }
+    const handleDelete = (id: string) => {
+        const profile = profiles.find(p => p.id === id);
+        confirmDelete(
+            profile?.name ?? 'this profile',
+            async () => {
+                try {
+                    await ztpApi.delete(id);
+                    showSuccess('Profile Deleted', 'ZTP profile removed successfully.');
+                    void loadData();
+                } catch {
+                    showError('Delete Failed', 'Failed to delete ZTP profile.');
+                }
+            }
+        );
     };
 
     const getStatusVariant = (status: string) => {

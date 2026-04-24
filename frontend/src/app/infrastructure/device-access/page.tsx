@@ -23,6 +23,7 @@ import { PageContainer } from '@/components/ui/PageContainer';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useToast } from "@/context/ToastContext";
+import { useConfirmAction } from "@/hooks/useConfirmAction";
 import { apiDelete, apiFetch, apiPost, apiPut } from "@/lib/api-client";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
@@ -109,6 +110,7 @@ const PROTOCOL_OPTIONS = [
 
 export default function DeviceAccessPage() {
     const { showSuccess, showError } = useToast();
+    const { confirmAction } = useConfirmAction();
     const [credentials, setCredentials] = useState<DeviceCredential[]>([]);
     const [groups, setGroups] = useState<DeviceGroup[]>([]);
     const [loading, setLoading] = useState(true);
@@ -169,15 +171,22 @@ export default function DeviceAccessPage() {
         }
     };
 
-    const handleDelete = async (id: string) => {
-        if (!confirm("DANGER: Are you sure you want to PERMANENTLY remove this credential? This will break access for all associated devices.")) return;
-        try {
-            await apiDelete(`/topology/device-credentials/${id}`);
-            showSuccess("Vault Entry Purged", "Credential has been removed from the system.");
-            fetchData();
-        } catch {
-            showError("Removal Failure", "Failed to delete the credential from the database.");
-        }
+    const handleDelete = (id: string) => {
+        confirmAction({
+            title: "Delete Credential?",
+            message: "DANGER: Are you sure you want to PERMANENTLY remove this credential? This will break access for all associated devices.",
+            type: 'danger',
+            confirmLabel: 'Delete',
+            onConfirm: async () => {
+                try {
+                    await apiDelete(`/topology/device-credentials/${id}`);
+                    showSuccess("Vault Entry Purged", "Credential has been removed from the system.");
+                    void fetchData();
+                } catch {
+                    showError("Removal Failure", "Failed to delete the credential from the database.");
+                }
+            }
+        });
     };
 
     const handleTestConnection = async (credential: DeviceCredential, deviceIp?: string) => {

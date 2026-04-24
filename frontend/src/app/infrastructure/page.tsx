@@ -10,6 +10,7 @@
  */
 
 import { PageHeader } from '@/components/layout/PageHeader';
+import { PageContainer } from '@/components/ui/PageContainer';
 
 import { GaugeChart } from '@/components/features/charts/GaugeChart';
 import { RadarChart } from '@/components/features/charts/RadarChart';
@@ -172,9 +173,9 @@ export default function InfrastructurePage() {
     }
 
     return (
-        <div className="min-h-screen bg-transparent pb-20 animate-fade-in">
+        <PageContainer fullWidth className="min-h-screen bg-transparent pb-20">
             {/* Header */}
-            <div className="px-6 pt-6">
+            <div className="pt-2">
                 <PageHeader
                     title="Infrastructure Visualization"
                     subtitle="Interactive view: Building → Floor → Room (Real-Time Data)"
@@ -203,7 +204,7 @@ export default function InfrastructurePage() {
             </div>
 
             {/* Main Grid */}
-            <div className="p-6 pt-0">
+            <div className="pt-0">
                 <div className="grid grid-cols-12 gap-6">
                     {/* TreeMap - Main Area */}
                     <div className="col-span-12 lg:col-span-8">
@@ -323,6 +324,6 @@ export default function InfrastructurePage() {
                     </div>
                 </div>
             </div >
-        </div >
+        </PageContainer>
     );
 }

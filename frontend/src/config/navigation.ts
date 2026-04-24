@@ -15,6 +15,7 @@ import {
     Workflow,
     Monitor,
     UserCog,
+    User,
     Settings2,
     Lock,
     FileText,
@@ -105,6 +106,14 @@ export const NAVIGATION_CONFIG: NavSection[] = [
                 icon: Wifi,
                 path: "/sessions",
                 allowedRoles: ["admin", "engineer", "operator"],
+                children: [
+                    {
+                        name: "Session Dashboard",
+                        icon: Activity,
+                        path: "/dashboard/sessions",
+                        allowedRoles: ["admin", "engineer", "operator"],
+                    },
+                ],
             },
             {
                 name: "Incidents & Alerts",
@@ -147,6 +156,14 @@ export const NAVIGATION_CONFIG: NavSection[] = [
                 icon: BarChart3,
                 path: "/analytics",
                 allowedRoles: ["admin", "engineer", "viewer"],
+                children: [
+                    {
+                        name: "Traffic Flows",
+                        icon: TrendingUp,
+                        path: "/analytics/flows",
+                        allowedRoles: ["admin", "engineer", "viewer"],
+                    },
+                ],
             },
             {
                 name: "Traffic Analysis",
@@ -223,6 +240,46 @@ export const NAVIGATION_CONFIG: NavSection[] = [
                 icon: Package,
                 path: "/automation",
                 allowedRoles: ["admin", "engineer"],
+                children: [
+                    {
+                        name: "ZTP Profiles",
+                        icon: Package,
+                        path: "/automation/ztp",
+                        allowedRoles: ["admin", "engineer"],
+                    },
+                    {
+                        name: "Templates",
+                        icon: FileText,
+                        path: "/automation/templates",
+                        allowedRoles: ["admin", "engineer"],
+                    },
+                    {
+                        name: "Compliance",
+                        icon: ShieldCheck,
+                        path: "/automation/compliance",
+                        allowedRoles: ["admin", "engineer"],
+                    },
+                    {
+                        name: "Ansible",
+                        icon: Workflow,
+                        path: "/automation/ansible",
+                        allowedRoles: ["admin", "engineer"],
+                    },
+                ],
+            },
+            {
+                name: "Hotspot Overview",
+                icon: Ticket,
+                path: "/hotspot",
+                allowedRoles: ["admin", "finance", "operator"],
+                children: [
+                    {
+                        name: "Hotspot Profiles",
+                        icon: Users,
+                        path: "/profiles",
+                        allowedRoles: ["admin", "finance", "operator"],
+                    },
+                ],
             },
             {
                 name: "Billing Plans",
@@ -264,6 +321,20 @@ export const NAVIGATION_CONFIG: NavSection[] = [
                 icon: Monitor, // Using Monitor to represent the tools hub
                 path: "/infrastructure/tools",
                 allowedRoles: ["admin", "engineer"],
+                children: [
+                    {
+                        name: "Infrastructure Overview",
+                        icon: Server,
+                        path: "/infrastructure",
+                        allowedRoles: ["admin", "engineer"],
+                    },
+                    {
+                        name: "Infrastructure Zabbix",
+                        icon: Zap,
+                        path: "/infrastructure/zabbix",
+                        allowedRoles: ["admin", "engineer"],
+                    },
+                ],
             },
             {
                 name: "Audit Logs",
@@ -282,12 +353,64 @@ export const NAVIGATION_CONFIG: NavSection[] = [
                 icon: UserCog,
                 path: "/users",
                 allowedRoles: ["admin"],
+                children: [
+                    {
+                        name: "Bulk Import",
+                        icon: Users,
+                        path: "/users/import",
+                        allowedRoles: ["admin"],
+                    },
+                ],
             },
             {
                 name: "System Settings",
                 icon: Settings2,
                 path: "/settings",
                 allowedRoles: ["*"],
+                children: [
+                    {
+                        name: "General",
+                        icon: Settings2,
+                        path: "/settings/general",
+                        allowedRoles: ["admin"],
+                    },
+                    {
+                        name: "System",
+                        icon: Server,
+                        path: "/settings/system",
+                        allowedRoles: ["admin"],
+                    },
+                    {
+                        name: "Portal",
+                        icon: Globe,
+                        path: "/settings/portal",
+                        allowedRoles: ["admin"],
+                    },
+                    {
+                        name: "Features",
+                        icon: Sparkles,
+                        path: "/settings/features",
+                        allowedRoles: ["admin"],
+                    },
+                    {
+                        name: "Sessions",
+                        icon: Activity,
+                        path: "/settings/sessions",
+                        allowedRoles: ["*"],
+                    },
+                    {
+                        name: "Password",
+                        icon: Lock,
+                        path: "/settings/password",
+                        allowedRoles: ["*"],
+                    },
+                    {
+                        name: "My Profile",
+                        icon: User,
+                        path: "/profile",
+                        allowedRoles: ["*"],
+                    },
+                ],
             },
         ],
     },

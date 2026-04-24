@@ -230,7 +230,7 @@ export function NotificationCenter({ className = '' }: NotificationCenterProps) 
                         {/* Footer */}
                         <div className="p-3 border-t border-white/10 bg-white/2">
                             <a
-                                href="/settings/notifications"
+                                href="/settings/system"
                                 className="flex items-center justify-center gap-2 text-xs text-gray-400 hover:text-white transition-colors"
                             >
                                 <Settings className="w-3 h-3" />

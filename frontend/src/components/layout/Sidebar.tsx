@@ -57,7 +57,7 @@ export default function Sidebar() {
       <aside
         className={cn(
           "fixed left-0 top-0 h-screen z-[50] flex flex-col transition-all duration-300 ease-[cubic-bezier(0.25,0.1,0.25,1)]",
-          "bg-[#020617]/80 backdrop-blur-2xl border-r border-white/5", // Glassmorphism base
+          "bg-surface-0/90 backdrop-blur-2xl border-r border-border/70 shadow-[6px_0_30px_rgba(2,6,23,0.3)]",
           sidebarWidth,
           mobileTranslate
         )}
@@ -80,7 +80,7 @@ export default function Sidebar() {
               variant="ghost"
               size="icon"
               onClick={toggleSidebar}
-              className="text-slate-400 hover:text-white"
+              className="text-muted-foreground hover:text-foreground"
             >
               <X className="w-5 h-5" />
             </Button>
@@ -103,7 +103,7 @@ export default function Sidebar() {
 
               {/* Separator for Collapsed Mode */}
               {section.title && isSidebarCollapsed && !isMobile && (
-                <div className="h-px bg-white/5 mx-4 my-4" />
+                <div className="h-px bg-border/70 mx-4 my-4" />
               )}
 
               {/* Items List */}
@@ -121,14 +121,14 @@ export default function Sidebar() {
         </nav>
 
         {/* === FOOTER / PROFILE === */}
-        <div className="p-3 border-t border-white/5 bg-white/[0.02]">
+        <div className="p-3 border-t border-border/70 bg-surface-1/60">
 
           {/* Collapse Toggle */}
           {!isMobile && (
             <div className="flex justify-end mb-2 px-1">
               <button
                 onClick={toggleSidebar}
-                className="p-1.5 rounded-lg text-slate-500 hover:text-cyan-400 hover:bg-white/5 transition-all"
+                className="p-1.5 rounded-lg text-muted-foreground hover:text-primary hover:bg-surface-highlight/70 transition-all"
                 title={isSidebarCollapsed ? "Expand" : "Collapse"}
               >
                 {isSidebarCollapsed ? <ChevronRight size={14} /> : <ChevronLeft size={14} />}
@@ -149,7 +149,7 @@ export default function Sidebar() {
               <div className="w-9 h-9 rounded-full bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center text-xs font-bold text-white shadow-lg shadow-cyan-900/20 ring-2 ring-[#020617]">
                 {user?.username?.substring(0, 2).toUpperCase() || <User size={14} />}
               </div>
-              <span className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-emerald-500 border-[2px] border-[#020617] rounded-full animate-pulse" />
+              <span className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-emerald-500 border-[2px] border-surface-0 rounded-full animate-pulse" />
             </div>
 
             {/* Content info */}

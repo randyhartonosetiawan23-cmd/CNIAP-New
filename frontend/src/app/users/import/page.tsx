@@ -4,6 +4,7 @@ import { apiFetch } from "@/lib/api-client";
 import { AnimatePresence, motion } from "framer-motion";
 import { AlertTriangle, Check, FileText, RefreshCw, Upload, Users } from "lucide-react";
 import React, { useRef, useState } from "react";
+import { useToast } from "@/context/ToastContext";
 import { PageContainer } from "@/components/ui/PageContainer";
 import { PageHeader } from "@/components/layout/PageHeader";
 
@@ -22,6 +23,7 @@ export default function ImportUsersPage() {
     const [passwordPattern, setPasswordPattern] = useState("{username}123!");
     const fileInputRef = useRef<HTMLInputElement>(null);
     const [result, setResult] = useState<ImportSummary | null>(null);
+    const { showSuccess, showError } = useToast();
 
     const handleDragOver = (e: React.DragEvent) => {
         e.preventDefault();
@@ -49,7 +51,7 @@ export default function ImportUsersPage() {
 
     const validateAndSetFile = (file: File) => {
         if (file.type !== "text/csv" && !file.name.endsWith(".csv")) {
-            alert("Only CSV files are allowed.");
+            showError("Invalid File Type", "Only CSV files are allowed.");
             return;
         }
         setFile(file);
@@ -72,9 +74,10 @@ export default function ImportUsersPage() {
                 body: formData,
             });
             setResult(data);
+            showSuccess("Import Complete", `${data.success_count} users imported successfully.`);
         } catch (error) {
             console.error("Upload failed", error);
-            alert("Upload failed. Please check the console.");
+            showError("Upload Failed", "Upload failed. Please check the console for details.");
         } finally {
             setIsUploading(false);
         }

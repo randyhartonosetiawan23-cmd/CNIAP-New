@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { PageHeader } from "@/components/layout/PageHeader";
+import { PageContainer } from "@/components/ui/PageContainer";
 import { MetricCard } from "@/components/ui/MetricCard";
 import {
     Server,
@@ -155,7 +156,7 @@ export default function AutomationPage() {
     };
 
     return (
-        <div className="pb-10 animate-fade-in space-y-6 px-6 pt-6">
+        <PageContainer fullWidth className="pb-10 space-y-6">
             <PageHeader
                 title="Network Automation"
                 subtitle="Device backup, configuration push, and ad-hoc commands."
@@ -363,6 +364,6 @@ export default function AutomationPage() {
                     ))}
                 </div>
             </Card>
-        </div>
+        </PageContainer>
     );
 }

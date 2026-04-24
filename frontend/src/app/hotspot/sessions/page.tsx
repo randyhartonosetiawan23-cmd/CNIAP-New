@@ -23,6 +23,7 @@ import { DataTable } from '@/components/ui/DataTable';
 import { MetricCard } from '@/components/ui/MetricCard';
 import { Button } from '@/components/ui/Button';
 import { useToast } from '@/context/ToastContext';
+import { useConfirmAction } from '@/hooks/useConfirmAction';
 import { 
     getActiveSessions, 
     disconnectSession, 
@@ -55,6 +56,7 @@ export default function HotspotSessionsPage() {
     const [counts, setCounts] = useState({ active_sessions: 0 });
     const [loading, setLoading] = useState(true);
     const { showSuccess, showError, showInfo } = useToast();
+    const { confirmAction } = useConfirmAction();
     const [searchQuery, setSearchQuery] = useState("");
 
     const fetchData = useCallback(async () => {
@@ -92,20 +94,26 @@ export default function HotspotSessionsPage() {
         };
     }, [fetchData]);
 
-    const handleDisconnect = async (session: ActiveSession) => {
-        if (!confirm(`Are you sure you want to disconnect user ${session.username}?`)) return;
-        
-        try {
-            await disconnectSession({
-                nas_ip: session.nas_ip_address || '',
-                username: session.username,
-                session_id: session.acct_session_id || undefined
-            });
-            showSuccess("Session Terminated", `Disconnect request sent for ${session.username}`);
-            void fetchData();
-        } catch (error) {
-            showError("PoD Failed", (error as Error).message);
-        }
+    const handleDisconnect = (session: ActiveSession) => {
+        confirmAction({
+            title: "Disconnect User?",
+            message: `Are you sure you want to disconnect user ${session.username}? This will immediately terminate their network access.`,
+            type: 'danger',
+            confirmLabel: 'Disconnect',
+            onConfirm: async () => {
+                try {
+                    await disconnectSession({
+                        nas_ip: session.nas_ip_address || '',
+                        username: session.username,
+                        session_id: session.acct_session_id || undefined
+                    });
+                    showSuccess("Session Terminated", `Disconnect request sent for ${session.username}`);
+                    void fetchData();
+                } catch (error) {
+                    showError("PoD Failed", (error as Error).message);
+                }
+            }
+        });
     };
 
     const handleBoost = async (session: ActiveSession) => {

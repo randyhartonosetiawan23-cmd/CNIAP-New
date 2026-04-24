@@ -18,6 +18,7 @@
 import React, { Suspense } from 'react';
 import dynamic from 'next/dynamic';
 import { PageHeader } from '@/components/layout/PageHeader';
+import { PageContainer } from '@/components/ui/PageContainer';
 import { Card } from '@/components/ui/Card';
 import { Loader2, Share2, Network } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
@@ -26,7 +27,7 @@ const TopologyMapV2 = dynamic(() => import('@/components/features/topology/Topol
 
 export default function TopologyPage() {
     return (
-        <div className="h-[calc(100vh-64px)] p-6 space-y-6 animate-fade-in flex flex-col">
+        <PageContainer fullWidth className="h-[calc(100vh-64px)] space-y-6 flex flex-col">
             <PageHeader
                 title="Network Topology"
                 subtitle="Live force-directed graph of network infrastructure with real-time Zabbix states."
@@ -50,6 +51,6 @@ export default function TopologyPage() {
                     </Suspense>
                 </Card>
             </div>
-        </div>
+        </PageContainer>
     );
 }

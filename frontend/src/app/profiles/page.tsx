@@ -20,8 +20,15 @@ import { Modal } from '@/components/ui/Modal';
 import type { BandwidthProfile, BandwidthProfileCreate } from '@/types';
 import { apiFetch } from '@/lib/api-client';
 import React, { useEffect, useState } from 'react';
+import { useToast } from '@/context/ToastContext';
+import { useConfirmAction } from '@/hooks/useConfirmAction';
+import { PageContainer } from '@/components/ui/PageContainer';
+import { PageHeader } from '@/components/layout/PageHeader';
+import { Ticket } from 'lucide-react';
 
 export default function ProfilesPage() {
+    const { showSuccess, showError } = useToast();
+    const { confirmDelete } = useConfirmAction();
     const [profiles, setProfiles] = useState<BandwidthProfile[]>([]);
     const [loading, setLoading] = useState(true);
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -79,18 +86,23 @@ export default function ProfilesPage() {
             fetchProfiles();
             resetForm();
         } catch (error) {
-            alert('Operation failed: ' + (error as Error).message);
+            showError('Operation Failed', (error as Error).message);
         }
     };
 
-    const handleDelete = async (profile: BandwidthProfile) => {
-        if (!confirm(`Delete profile ${profile.name}?`)) return;
-        try {
-            await apiFetch(`/billing/bandwidth-profiles/${profile.id}`, { method: 'DELETE' });
-            fetchProfiles();
-        } catch {
-            alert('Failed to delete profile');
-        }
+    const handleDelete = (profile: BandwidthProfile) => {
+        confirmDelete(
+            `profile "${profile.name}"`,
+            async () => {
+                try {
+                    await apiFetch(`/billing/bandwidth-profiles/${profile.id}`, { method: 'DELETE' });
+                    showSuccess('Profile Deleted', `${profile.name} has been removed.`);
+                    void fetchProfiles();
+                } catch {
+                    showError('Delete Failed', 'Failed to delete profile.');
+                }
+            }
+        );
     };
 
     const openCreate = () => {
@@ -155,7 +167,17 @@ export default function ProfilesPage() {
     ];
 
     return (
-        <div className="p-6 animate-fade-in">
+        <PageContainer>
+            <PageHeader
+                title="Bandwidth Profiles"
+                subtitle="Manage reusable network speed policies for plans and hotspot services."
+                icon={Ticket}
+                breadcrumbs={[
+                    { label: "Hotspot", href: "/hotspot" },
+                    { label: "Profiles" }
+                ]}
+            />
+
             <DataTable
                 title="Bandwidth Profiles"
                 data={profiles}
@@ -263,6 +285,6 @@ export default function ProfilesPage() {
                     </div>
                 </form>
             </Modal>
-        </div>
+        </PageContainer>
     );
 }

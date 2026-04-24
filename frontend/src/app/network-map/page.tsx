@@ -1,6 +1,7 @@
 'use client';
 
 import { PageHeader } from '@/components/layout/PageHeader';
+import { PageContainer } from '@/components/ui/PageContainer';
 
 import { Card } from '@/components/ui/Card';
 import { Loader2, Globe } from 'lucide-react';
@@ -15,7 +16,7 @@ const NetworkMap = dynamic(() => import('@/components/features/map/NetworkMap'),
 
 export default function NetworkMapPage() {
     return (
-        <div className="space-y-6 animate-fade-in">
+        <PageContainer fullWidth className="space-y-6">
             <PageHeader
                 title="Interactive Map"
                 subtitle="Geographical view of network layout and fiber connections"
@@ -38,6 +39,6 @@ export default function NetworkMapPage() {
                     </Suspense>
                 </FeatureGuard>
             </Card>
-        </div>
+        </PageContainer>
     );
 }

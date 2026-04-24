@@ -1,0 +1,60 @@
+{
+  "publicRoutes": [
+    "/",
+    "/login",
+    "/register",
+    "/forgot-password",
+    "/auth/login",
+    "/auth/force-password-change",
+    "/portal",
+    "/portal/register",
+    "/portal/reset",
+    "/terms",
+    "/privacy"
+  ],
+  "publicPrefixes": [
+    "/portal"
+  ],
+  "structureExemptions": [
+    "/",
+    "/login",
+    "/auth/force-password-change",
+    "/portal",
+    "/portal/register",
+    "/portal/reset",
+    "/noc",
+    "/noc/wallboard",
+    "/dashboard/showcase",
+    "/dashboard/showcase/enhanced",
+    "/dashboard/config-demo",
+    "/dashboard/sessions",
+    "/widget-showcase",
+    "/monitoring/router-bandwidth",
+    "/infrastructure/zabbix",
+    "/hotspot/profiles",
+    "/ipam/subnets/new"
+  ],
+  "routeAllowlistWithoutDirectNav": [
+    "/settings/general",
+    "/settings/system",
+    "/settings/portal",
+    "/settings/features",
+    "/settings/sessions",
+    "/settings/password",
+    "/users/import",
+    "/profile",
+    "/analytics/flows",
+    "/automation/ansible",
+    "/automation/compliance",
+    "/automation/templates",
+    "/automation/ztp",
+    "/dashboard/config-demo",
+    "/dashboard/showcase",
+    "/widget-showcase",
+    "/vouchers",
+    "/hotspot/profiles"
+  ],
+  "deadLinkAllowlist": [
+    "/cniap"
+  ]
+}

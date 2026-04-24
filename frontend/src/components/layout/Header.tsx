@@ -16,12 +16,12 @@ export default function Header() {
     const [searchQuery, setSearchQuery] = useState("");
 
     return (
-        <header className="sticky top-0 z-30 w-full border-b border-white/5 bg-[#020617]/80 backdrop-blur-xl">
-            <div className="flex h-16 items-center px-6 gap-6">
+        <header className="sticky top-0 z-30 w-full border-b border-border/70 bg-surface-0/85 backdrop-blur-2xl shadow-[0_8px_20px_rgba(2,6,23,0.2)]">
+            <div className="flex h-16 items-center px-4 md:px-6 gap-4 md:gap-6">
 
                 {/* Mobile Toggle */}
                 {isMobile && (
-                    <Button variant="ghost" size="icon" onClick={toggleSidebar} className="lg:hidden text-slate-400 hover:text-white" aria-label="Toggle Sidebar">
+                    <Button variant="ghost" size="icon" onClick={toggleSidebar} className="lg:hidden text-muted-foreground hover:text-foreground" aria-label="Toggle Sidebar">
                         <Menu className="w-5 h-5" />
                     </Button>
                 )}
@@ -29,16 +29,16 @@ export default function Header() {
                 {/* Global Search - Command Center Style */}
                 <div className="hidden md:flex flex-1 max-w-xl">
                     <div className="relative w-full group">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 group-focus-within:text-cyan-400 transition-colors duration-300" aria-hidden="true" />
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors duration-300" aria-hidden="true" />
                         <Input
                             aria-label="Global Search"
                             placeholder="Search resources, logs, or settings... (⌘K)"
-                            className="pl-10 bg-white/5 border-transparent focus:bg-white/10 focus:border-cyan-500/30 focus:ring-1 focus:ring-cyan-500/20 h-10 rounded-xl shadow-none transition-all duration-300 text-sm placeholder:text-slate-600 text-slate-200 hover:bg-white/[0.07]"
+                            className="pl-10 bg-surface-2/70 border-border/80 focus:bg-surface-2 h-10 rounded-xl shadow-none transition-all duration-300 text-sm placeholder:text-muted-foreground/70 text-foreground"
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
                         />
-                        <div className="absolute right-2 top-1/2 -translate-y-1/2 hidden lg:flex items-center gap-1 opacity-40 bg-[#020617] px-1.5 py-0.5 rounded border border-white/10 text-[10px] font-mono group-focus-within:opacity-100 transition-opacity" aria-hidden="true">
-                            <span className="text-xs text-slate-400">⌘</span> <span className="text-slate-400">K</span>
+                        <div className="absolute right-2 top-1/2 -translate-y-1/2 hidden lg:flex items-center gap-1 opacity-50 bg-surface-0 px-1.5 py-0.5 rounded border border-border/70 text-[10px] font-mono group-focus-within:opacity-100 transition-opacity" aria-hidden="true">
+                            <span className="text-xs text-muted-foreground">⌘</span> <span className="text-muted-foreground">K</span>
                         </div>
                     </div>
                 </div>
@@ -62,7 +62,7 @@ export default function Header() {
                     <NotificationCenter />
 
                     {/* Settings Shortcut */}
-                    <Button variant="ghost" size="icon" className="text-slate-400 hover:text-white hover:bg-white/5 rounded-full" aria-label="Settings">
+                    <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-foreground hover:bg-surface-highlight/60 rounded-full" aria-label="Settings">
                         <Settings className="w-5 h-5" aria-hidden="true" />
                     </Button>
 
@@ -74,8 +74,8 @@ export default function Header() {
                         size="icon"
                         onClick={toggleTheaterMode}
                         className={isTheaterMode
-                            ? "bg-cyan-500 hover:bg-cyan-600 text-white shadow-lg shadow-cyan-900/20"
-                            : "text-slate-400 hover:text-cyan-400 hover:bg-cyan-500/10"
+                            ? "bg-primary hover:bg-primary/90 text-primary-foreground shadow-lg shadow-primary/30"
+                            : "text-muted-foreground hover:text-primary hover:bg-primary/10"
                         }
                         title={isTheaterMode ? "Exit NOC Theater Mode" : "Enter NOC Theater Mode"}
                         aria-label={isTheaterMode ? "Exit NOC Theater Mode" : "Enter NOC Theater Mode"}

@@ -20,7 +20,9 @@
     "test:unit": "vitest run",
     "test:unit:watch": "vitest",
     "test:unit:coverage": "vitest run --coverage",
-    "test": "pnpm lint && pnpm type-check && pnpm test:unit"
+    "test": "pnpm lint && pnpm type-check && pnpm test:unit",
+    "audit:structure": "node tools/frontend-structure-audit.mjs",
+    "audit:structure:strict": "node tools/frontend-structure-audit.mjs --strict"
   },
   "dependencies": {
     "@ducanh2912/next-pwa": "^10.2.9",

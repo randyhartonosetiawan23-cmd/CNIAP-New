@@ -30,9 +30,11 @@ import { PlanType } from '@/types';
 import { apiFetch } from '@/lib/api-client';
 import React, { useCallback, useEffect, useState } from 'react';
 import { useToast } from '@/context/ToastContext';
+import { useConfirmAction } from '@/hooks/useConfirmAction';
 
 export default function PlansPage() {
     const { showError, showSuccess } = useToast();
+    const { confirmDelete } = useConfirmAction();
     const [plans, setPlans] = useState<InternetPlan[]>([]);
     const [profiles, setProfiles] = useState<BandwidthProfile[]>([]);
     const [loading, setLoading] = useState(true);
@@ -103,15 +105,19 @@ export default function PlansPage() {
         }
     };
 
-    const handleDelete = async (plan: InternetPlan) => {
-        if (!confirm(`Delete plan ${plan.name}?`)) return;
-        try {
-            await apiFetch(`/billing/internet-plans/${plan.id}`, { method: 'DELETE' });
-            showSuccess("Success", "Plan deleted successfully");
-            fetchData();
-        } catch {
-            showError("Error", "Failed to delete plan");
-        }
+    const handleDelete = (plan: InternetPlan) => {
+        confirmDelete(
+            `plan "${plan.name}"`,
+            async () => {
+                try {
+                    await apiFetch(`/billing/internet-plans/${plan.id}`, { method: 'DELETE' });
+                    showSuccess('Success', 'Plan deleted successfully');
+                    void fetchData();
+                } catch {
+                    showError('Error', 'Failed to delete plan');
+                }
+            }
+        );
     };
 
     const openCreate = () => {

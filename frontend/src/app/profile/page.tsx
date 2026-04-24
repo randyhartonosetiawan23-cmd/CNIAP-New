@@ -11,10 +11,14 @@ import type { Session } from "@/services/authApi";
 import { format } from "date-fns";
 import { Globe, History, Key, Shield, Smartphone, Trash2, User } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useToast } from "@/context/ToastContext";
+import { useConfirmAction } from "@/hooks/useConfirmAction";
 
 export default function ProfilePage() {
     const { user } = useAuth();
     const [activeTab, setActiveTab] = useState("overview");
+    const { showSuccess, showError } = useToast();
+    const { confirmAction } = useConfirmAction();
 
     // Password Change State
     const [currentPassword, setCurrentPassword] = useState("");
@@ -77,14 +81,22 @@ export default function ProfilePage() {
         }
     };
 
-    const handleRevokeSession = async (sessionId: number) => {
-        if (!confirm("Are you sure you want to revoke this session?")) return;
-        try {
-            await authApi.revokeSession(sessionId);
-            fetchSessions();
-        } catch (err) {
-            console.error(err);
-        }
+    const handleRevokeSession = (sessionId: number) => {
+        confirmAction({
+            title: "Revoke Session?",
+            message: "Are you sure you want to revoke this session? This will immediately log out the device.",
+            type: 'danger',
+            confirmLabel: 'Revoke',
+            onConfirm: async () => {
+                try {
+                    await authApi.revokeSession(sessionId);
+                    showSuccess("Session Revoked", "The device has been logged out.");
+                    void fetchSessions();
+                } catch (err) {
+                    showError("Revoke Failed", (err as Error).message);
+                }
+            }
+        });
     };
 
     // =========================================================================
@@ -139,8 +151,9 @@ export default function ProfilePage() {
             await validateSession(); // Refresh user state
             setIsMfaDisableMode(false);
             setDisableMfaPassword("");
+            showSuccess("MFA Disabled", "Two-factor authentication has been deactivated.");
         } catch (err: unknown) {
-            alert(err instanceof Error ? err.message : "Failed to disable MFA");
+            showError("MFA Error", err instanceof Error ? err.message : "Failed to disable MFA");
         } finally {
             setIsSubmittingMfa(false);
         }

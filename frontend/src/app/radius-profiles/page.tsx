@@ -29,6 +29,7 @@ import { Checkbox } from "@/components/ui/Checkbox";
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { MetricCard } from '@/components/ui/MetricCard';
 import { useToast } from '@/context/ToastContext';
+import { useConfirmAction } from '@/hooks/useConfirmAction';
 import { 
     getRadiusProfiles, 
     createRadiusProfile, 
@@ -56,6 +57,7 @@ export default function RadiusProfilesPage() {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editingProfile, setEditingProfile] = useState<RadiusProfile | null>(null);
     const { showSuccess, showError } = useToast();
+    const { confirmDelete } = useConfirmAction();
 
     // Form State
     const initialForm: RadiusProfileCreate = {
@@ -116,15 +118,20 @@ export default function RadiusProfilesPage() {
         }
     };
 
-    const handleDelete = async (profile: RadiusProfile) => {
-        if (!confirm(`Are you sure you want to delete ${profile.name}? This will affect all assigned users.`)) return;
-        try {
-            await deleteRadiusProfile(profile.id);
-            showSuccess("Profile Removed", "The group has been purged from radius tables.");
-            fetchData();
-        } catch (error) {
-            showError("Purge Failed", (error as Error).message);
-        }
+    const handleDelete = (profile: RadiusProfile) => {
+        confirmDelete(
+            profile.name,
+            async () => {
+                try {
+                    await deleteRadiusProfile(profile.id);
+                    showSuccess('Profile Removed', 'The group has been purged from radius tables.');
+                    void fetchData();
+                } catch (error) {
+                    showError('Purge Failed', (error as Error).message);
+                }
+            },
+            'This action will affect all assigned users and cannot be undone.'
+        );
     };
 
     const openEdit = (profile: RadiusProfile) => {

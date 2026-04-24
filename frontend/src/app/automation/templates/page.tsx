@@ -37,6 +37,7 @@ import {
     Settings2
 } from 'lucide-react';
 import { useToast } from '@/context/ToastContext';
+import { useConfirmAction } from '@/hooks/useConfirmAction';
 import { apiFetch } from '@/lib/api-client';
 
 // Dynamic import Monaco to avoid SSR issues
@@ -155,6 +156,7 @@ export default function TemplatesPage() {
     });
 
     const { showSuccess, showError } = useToast();
+    const { confirmDelete } = useConfirmAction();
 
     // Fetch templates
     const fetchTemplates = useCallback(async () => {
@@ -232,16 +234,20 @@ export default function TemplatesPage() {
     };
 
     // Delete template
-    const handleDelete = async (id: number) => {
-        if (!confirm('Are you sure you want to delete this template?')) return;
-
-        try {
-            await apiFetch(`/automation/templates/${id}`, { method: 'DELETE' });
-            showSuccess('Deleted', 'Template removed');
-            fetchTemplates();
-        } catch (error) {
-            showError('Failed', (error as Error).message);
-        }
+    const handleDelete = (id: number) => {
+        const template = templates.find(t => t.id === id);
+        confirmDelete(
+            template?.name ?? 'this template',
+            async () => {
+                try {
+                    await apiFetch(`/automation/templates/${id}`, { method: 'DELETE' });
+                    showSuccess('Deleted', 'Template removed');
+                    void fetchTemplates();
+                } catch (error) {
+                    showError('Failed', (error as Error).message);
+                }
+            }
+        );
     };
 
     // Open edit modal

@@ -6,6 +6,7 @@ import { Modal } from '@/components/ui/Modal';
 import type { FilterConfig } from '@/components/ui/SearchFilter';
 import { SearchFilter } from '@/components/ui/SearchFilter';
 import { useToast } from '@/context/ToastContext';
+import { useConfirmAction } from '@/hooks/useConfirmAction';
 import type { User, UserCreate, UserUpdate } from '@/types';
 import { apiFetch } from '@/lib/api-client';
 import { Shield, UserCircle2, Plus, Users as UsersIcon } from 'lucide-react';
@@ -15,10 +16,12 @@ import { Input } from '@/components/ui/Input';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { Checkbox } from '@/components/ui/Checkbox';
 import { PageHeader } from "@/components/layout/PageHeader";
+import { PageContainer } from '@/components/ui/PageContainer';
 import { Card, CardContent } from "@/components/ui/Card";
 
 export default function UsersPage() {
     const { showSuccess, showError } = useToast();
+    const { confirmDelete } = useConfirmAction();
     const [users, setUsers] = useState<User[]>([]);
 
     const [loading, setLoading] = useState(true);
@@ -105,15 +108,19 @@ export default function UsersPage() {
         }
     };
 
-    const handleDelete = async (user: User) => {
-        if (!confirm(`Are you sure you want to delete ${user.username}?`)) return;
-        try {
-            await apiFetch(`/users/${user.id}`, { method: 'DELETE' });
-            showSuccess('User deleted', `${user.username} has been removed`);
-            fetchUsers();
-        } catch (error) {
-            showError('Failed to delete user', (error as Error).message);
-        }
+    const handleDelete = (user: User) => {
+        confirmDelete(
+            user.username,
+            async () => {
+                try {
+                    await apiFetch(`/users/${user.id}`, { method: 'DELETE' });
+                    showSuccess('User deleted', `${user.username} has been removed`);
+                    void fetchUsers();
+                } catch (error) {
+                    showError('Failed to delete user', (error as Error).message);
+                }
+            }
+        );
     };
 
     const openCreate = () => {
@@ -222,7 +229,7 @@ export default function UsersPage() {
     ];
 
     return (
-        <div className="animate-fade-in">
+        <PageContainer>
             <PageHeader
                 title="User Management"
                 subtitle="Manage administrator accounts, roles, and system access permissions."
@@ -340,6 +347,6 @@ export default function UsersPage() {
                     </div>
                 </form>
             </Modal>
-        </div>
+        </PageContainer>
     );
 }

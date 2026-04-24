@@ -15,6 +15,8 @@ import {
     Smartphone
 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useToast } from "@/context/ToastContext";
+import { useConfirmAction } from "@/hooks/useConfirmAction";
 
 interface Session {
     id: number;
@@ -31,6 +33,8 @@ export default function SessionsSettingsPage() {
     const [sessions, setSessions] = useState<Session[]>([]);
     const [error, setError] = useState<string | null>(null);
     const [revokingId, setRevokingId] = useState<number | null>(null);
+    const { showSuccess, showError } = useToast();
+    const { confirmAction } = useConfirmAction();
 
     const fetchSessions = async () => {
         try {
@@ -52,19 +56,25 @@ export default function SessionsSettingsPage() {
         return () => clearTimeout(initialTimer);
     }, []);
 
-    const handleRevoke = async (id: number) => {
-        if (!confirm("Are you sure you want to log out this session?")) return;
-
-        setRevokingId(id);
-        try {
-            await apiFetch(`/auth/sessions/${id}`, { method: "DELETE" });
-            // Remove from list immediately for better UX
-            setSessions(prev => prev.filter(s => s.id !== id));
-        } catch (err: unknown) {
-            alert(err instanceof Error ? err.message : "Failed to revoke session");
-        } finally {
-            setRevokingId(null);
-        }
+    const handleRevoke = (id: number) => {
+        confirmAction({
+            title: "Revoke Session?",
+            message: "Are you sure you want to log out this session? This will immediately terminate access for this device.",
+            type: 'danger',
+            confirmLabel: 'Revoke',
+            onConfirm: async () => {
+                setRevokingId(id);
+                try {
+                    await apiFetch(`/auth/sessions/${id}`, { method: "DELETE" });
+                    setSessions(prev => prev.filter(s => s.id !== id));
+                    showSuccess("Session Revoked", "The device has been logged out.");
+                } catch (err: unknown) {
+                    showError("Revoke Failed", err instanceof Error ? err.message : "Failed to revoke session");
+                } finally {
+                    setRevokingId(null);
+                }
+            }
+        });
     };
 
     const getDeviceIcon = (userAgent: string = "") => {

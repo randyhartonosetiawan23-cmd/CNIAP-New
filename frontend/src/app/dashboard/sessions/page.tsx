@@ -3,6 +3,8 @@
 import { apiFetch } from "@/lib/api-client";
 import { Activity, Clock, Globe, Loader2, Monitor, RefreshCw, Search, Wifi, WifiOff } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useToast } from "@/context/ToastContext";
+import { useConfirmAction } from "@/hooks/useConfirmAction";
 
 interface ActiveSession {
     username: string;
@@ -21,6 +23,8 @@ export default function SessionsPage() {
     const [refreshing, setRefreshing] = useState(false);
     const [search, setSearch] = useState("");
     const [disconnecting, setDisconnecting] = useState<string | null>(null);
+    const { showSuccess, showError } = useToast();
+    const { confirmAction } = useConfirmAction();
 
     const fetchSessions = async (isRefresh = false) => {
         if (isRefresh) setRefreshing(true);
@@ -48,29 +52,33 @@ export default function SessionsPage() {
         };
     }, []);
 
-    const handleDisconnect = async (session: ActiveSession) => {
-        if (!confirm(`Are you sure you want to disconnect ${session.username}?`)) return;
-
-        setDisconnecting(session.acct_session_id);
-        try {
-            await apiFetch('/radius/sessions/disconnect', {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    nas_ip: session.nas_ip_address,
-                    username: session.username,
-                    session_id: session.acct_session_id,
-                }),
-            });
-
-            // Remove from list optimistically
-            setSessions(prev => prev.filter(s => s.acct_session_id !== session.acct_session_id));
-        } catch (error: unknown) {
-            console.error("Disconnect error:", error);
-            alert("Error disconnecting session");
-        } finally {
-            setDisconnecting(null);
-        }
+    const handleDisconnect = (session: ActiveSession) => {
+        confirmAction({
+            title: "Disconnect User?",
+            message: `Are you sure you want to disconnect ${session.username}? This will immediately terminate their active session.`,
+            type: 'danger',
+            confirmLabel: 'Disconnect',
+            onConfirm: async () => {
+                setDisconnecting(session.acct_session_id);
+                try {
+                    await apiFetch('/radius/sessions/disconnect', {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            nas_ip: session.nas_ip_address,
+                            username: session.username,
+                            session_id: session.acct_session_id,
+                        }),
+                    });
+                    setSessions(prev => prev.filter(s => s.acct_session_id !== session.acct_session_id));
+                    showSuccess("Session Terminated", `User ${session.username} has been disconnected.`);
+                } catch (error: unknown) {
+                    showError("Disconnect Failed", error instanceof Error ? error.message : "Error disconnecting session");
+                } finally {
+                    setDisconnecting(null);
+                }
+            }
+        });
     };
 
     const formatBytes = (bytes: number) => {

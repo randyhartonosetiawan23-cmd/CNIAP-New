@@ -26,6 +26,7 @@ import { PageHeader } from '@/components/layout/PageHeader';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { HealthBadge } from '@/components/ui/SystemHealthIndicator';
 import { useToast } from '@/context/ToastContext';
+import { useConfirmAction } from '@/hooks/useConfirmAction';
 import { BandwidthControlModal } from '@/components/features/radius/BandwidthControlModal';
 import { 
     getActiveSessions, 
@@ -92,6 +93,7 @@ export default function SessionsPage() {
     const [bandwidthSession, setBandwidthSession] = useState<RadiusSessionWithId | null>(null);
 
     const { showSuccess, showError, showInfo } = useToast();
+    const { confirmAction } = useConfirmAction();
 
     // Calculate session health status
     const sessionHealth = "operational"; // Always operational unless API fails (handled by catch)
@@ -300,15 +302,22 @@ export default function SessionsPage() {
                         <Button
                             variant="outline"
                             size="sm"
-                            onClick={async () => {
-                                if (!confirm("Are you sure you want to reconcile stale sessions? This will close any session without activity for >60 minutes.")) return;
-                                try {
-                                    const res = await reconcileStaleSessions(60);
-                                    showSuccess('Maintenance Complete', `Cleaned up ${res.data.count} stale sessions.`);
-                                    void fetchData();
-                                } catch (err) {
-                                    showError('Maintenance Failed', (err as Error).message);
-                                }
+                            onClick={() => {
+                                confirmAction({
+                                    title: "Reconcile Sessions?",
+                                    message: "This will close any session without activity for >60 minutes. This action will disrupt stale connections.",
+                                    type: 'warning',
+                                    confirmLabel: 'Reconcile',
+                                    onConfirm: async () => {
+                                        try {
+                                            const res = await reconcileStaleSessions(60);
+                                            showSuccess('Maintenance Complete', `Cleaned up ${res.data.count} stale sessions.`);
+                                            void fetchData();
+                                        } catch (err) {
+                                            showError('Maintenance Failed', (err as Error).message);
+                                        }
+                                    }
+                                });
                             }}
                         >
                             <Shield className="w-4 h-4 mr-2" /> Cleanup

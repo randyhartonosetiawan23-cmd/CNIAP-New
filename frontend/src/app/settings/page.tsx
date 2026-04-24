@@ -6,6 +6,8 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Switch } from "@/components/ui/Switch";
 import { useAuth } from "@/context/AuthContext";
 import { THEMES, useTheme } from "@/context/ThemeContext";
+import { useToast } from "@/context/ToastContext";
+import { useConfirmAction } from "@/hooks/useConfirmAction";
 import { cn } from "@/lib/utils";
 import {
     Check,
@@ -29,6 +31,7 @@ import {
     SelectValue,
 } from "@/components/ui/Select";
 import { PageHeader } from "@/components/layout/PageHeader";
+import { PageContainer } from "@/components/ui/PageContainer";
 import { useRouter } from "next/navigation";
 
 // ============================================================================
@@ -131,9 +134,11 @@ export default function SettingsPage() {
     const navRouter = useRouter();
     const [showMfaModal, setShowMfaModal] = useState(false);
     const [mfaMode, setMfaMode] = useState<"setup" | "regenerate">("setup");
+    const { showError } = useToast();
+    const { confirmAction } = useConfirmAction();
 
     return (
-        <div className="pb-10 animate-fade-in space-y-8">
+        <PageContainer className="pb-10 space-y-8">
             <MfaSetupModal
                 isOpen={showMfaModal}
                 onClose={() => setShowMfaModal(false)}
@@ -194,7 +199,7 @@ export default function SettingsPage() {
                                             setMfaMode("setup");
                                             setShowMfaModal(true);
                                         } else if (!checked && user?.mfa_enabled) {
-                                            alert("To disable MFA, please contact your administrator or use the CLI.");
+                                            showError("Action Restricted", "To disable MFA, please contact your administrator or use the CLI.");
                                         }
                                     }}
                                 />
@@ -206,10 +211,15 @@ export default function SettingsPage() {
                                     variant="link"
                                     size="sm"
                                     onClick={() => {
-                                        if (confirm("Regenerating recovery codes will invalidate old ones. Continue?")) {
-                                            setMfaMode("regenerate");
-                                            setShowMfaModal(true);
-                                        }
+                                        confirmAction({
+                                            title: "Regenerate Recovery Codes?",
+                                            message: "Regenerating recovery codes will invalidate old ones. Continue?",
+                                            type: 'warning',
+                                            onConfirm: () => {
+                                                setMfaMode("regenerate");
+                                                setShowMfaModal(true);
+                                            }
+                                        });
                                     }}
                                     className="p-0 h-auto font-medium text-rose-400 hover:text-rose-300"
                                 >
@@ -303,7 +313,7 @@ export default function SettingsPage() {
             <div className="text-center text-sm text-slate-600 pt-8 pb-4">
                 <p>CNIAP v2.0.0 • Network Intelligence & Automation for Campus at Scale</p>
             </div>
-        </div>
+        </PageContainer>
     );
 }
 

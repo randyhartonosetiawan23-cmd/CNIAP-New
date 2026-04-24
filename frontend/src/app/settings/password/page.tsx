@@ -20,6 +20,8 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Card } from "@/components/ui/Card";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { PageContainer } from "@/components/ui/PageContainer";
 
 export default function PasswordSettingsPage() {
     const router = useRouter();
@@ -86,7 +88,17 @@ export default function PasswordSettingsPage() {
     };
 
     return (
-        <div className="w-full max-w-3xl mx-auto py-6 px-4 animate-fade-in">
+        <PageContainer className="w-full max-w-3xl py-6">
+            <PageHeader
+                title="Change Password"
+                subtitle="Update your account password and apply it across all active sessions."
+                icon={KeyRound}
+                breadcrumbs={[
+                    { label: "Settings", href: "/settings" },
+                    { label: "Password" }
+                ]}
+            />
+
             {/* Back Button */}
             <Button
                 variant="ghost"
@@ -232,6 +244,6 @@ export default function PasswordSettingsPage() {
                     <li>• Consider using a password manager</li>
                 </ul>
             </div>
-        </div>
+        </PageContainer>
     );
 }

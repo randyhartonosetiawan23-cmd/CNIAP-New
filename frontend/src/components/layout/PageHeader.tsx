@@ -42,22 +42,22 @@ export function PageHeader({
     >
       {/* Breadcrumbs */}
       {breadcrumbs && breadcrumbs.length > 0 && (
-        <div className="flex items-center gap-2 text-xs font-medium text-slate-500 mb-4 font-mono uppercase tracking-wider">
-          <Link href="/dashboard" className="hover:text-cyan-400 transition-colors flex items-center">
+        <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-muted-foreground mb-4 font-mono uppercase tracking-[0.14em]">
+          <Link href="/dashboard" className="hover:text-primary transition-colors flex items-center">
             <Home className="w-3 h-3 mr-1" /> HOME
           </Link>
           {breadcrumbs.map((item, idx) => (
             <React.Fragment key={idx}>
-              <ChevronRight className="w-3 h-3 text-slate-700" />
+              <ChevronRight className="w-3 h-3 text-muted-foreground/60" />
               {item.href ? (
                 <Link
                   href={item.href}
-                  className="hover:text-cyan-400 transition-colors"
+                  className="hover:text-primary transition-colors"
                 >
                   {item.label}
                 </Link>
               ) : (
-                <span className="text-slate-300">
+                <span className="text-foreground/85">
                   {item.label}
                 </span>
               )}
@@ -67,19 +67,20 @@ export function PageHeader({
       )}
 
       {/* Main Header Row */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/5 pb-6">
+      <div className="surface-panel enterprise-grid relative overflow-hidden flex flex-col md:flex-row md:items-center justify-between gap-4 px-5 md:px-6 py-5 md:py-6">
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/40 to-transparent" />
         <div className="flex items-start md:items-center gap-5">
           {Icon && (
-            <div className="p-3.5 rounded-xl bg-gradient-to-br from-cyan-500/10 to-blue-500/10 border border-white/5 text-cyan-400 shadow-lg shadow-cyan-900/20 shrink-0">
-              <Icon className="w-7 h-7 drop-shadow-[0_0_8px_rgba(34,211,238,0.3)]" />
+            <div className="p-3 rounded-xl bg-gradient-to-br from-primary/20 to-info/20 border border-primary/30 text-primary shadow-lg shadow-primary/20 shrink-0">
+              <Icon className="w-6 h-6 drop-shadow-[0_0_8px_rgba(34,211,238,0.3)]" />
             </div>
           )}
           <div>
-            <h1 className="text-3xl font-bold text-white tracking-tight flex items-center gap-3">
+            <h1 className="text-2xl md:text-3xl font-semibold text-foreground tracking-tight flex items-center gap-3">
               {title}
             </h1>
             {subtitle && (
-              <p className="text-sm text-slate-400 mt-1.5 max-w-2xl leading-relaxed">
+              <p className="text-sm text-muted-foreground mt-1.5 max-w-3xl leading-relaxed">
                 {subtitle}
               </p>
             )}

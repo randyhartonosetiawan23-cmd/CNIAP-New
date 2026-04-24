@@ -25,6 +25,7 @@ import { Input } from '@/components/ui/Input';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { Textarea } from '@/components/ui/Textarea';
 import { useToast } from '@/context/ToastContext';
+import { useConfirmAction } from '@/hooks/useConfirmAction';
 import { 
     getRadiusUsers, 
     createRadiusUser, 
@@ -72,6 +73,7 @@ export default function RadiusUsersPage() {
     const [availableProfiles, setAvailableProfiles] = useState<RadiusProfile[]>([]);
     const [editingUser, setEditingUser] = useState<RadiusUser | null>(null);
     const { showSuccess, showError } = useToast();
+    const { confirmDelete } = useConfirmAction();
 
     // Form State
     const [formData, setFormData] = useState<RadiusUserCreate>({
@@ -175,15 +177,19 @@ export default function RadiusUsersPage() {
         }
     };
 
-    const handleDelete = async (user: RadiusUser) => {
-        if (!confirm(`Are you sure you want to delete ${user.username}?`)) return;
-        try {
-            await deleteRadiusUser(user.username);
-            showSuccess("User Deleted", `${user.username} has been removed.`);
-            fetchUsers();
-        } catch {
-            showError("Delete Failed", "Could not delete user.");
-        }
+    const handleDelete = (user: RadiusUser) => {
+        confirmDelete(
+            user.username,
+            async () => {
+                try {
+                    await deleteRadiusUser(user.username);
+                    showSuccess('User Deleted', `${user.username} has been removed.`);
+                    void fetchUsers();
+                } catch {
+                    showError('Delete Failed', 'Could not delete user.');
+                }
+            }
+        );
     };
 
     const openCreate = () => {

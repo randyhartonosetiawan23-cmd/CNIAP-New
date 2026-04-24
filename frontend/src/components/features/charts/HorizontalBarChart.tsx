@@ -14,7 +14,7 @@ export function HorizontalBarChart({
     data,
     title,
     height = 300,
-    unit = "",
+    unit: _unit = "",
 }: HorizontalBarChartProps) {
     // ECharts draws horizontal bar categories from bottom to top, so sort ascending to put the largest at the top.
     const sortedData = [...data].sort((a, b) => a.value - b.value).slice(-10);

@@ -21,6 +21,8 @@ import {
   Command as CommandIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { useToast } from "@/context/ToastContext";
+import { useConfirmAction } from "@/hooks/useConfirmAction";
 
 // Enhanced Components
 import { CommandPalette, buildWidgetCommands, buildDashboardCommands, useCommandPalette } from "@/components/command/CommandPalette";
@@ -96,6 +98,8 @@ export default function EnhancedDashboardShowcase() {
   const [selectedTemplate, setSelectedTemplate] = useState<string | null>(null);
   const [autoSaveEnabled, setAutoSaveEnabled] = useState(false);
   const [lastSaved, setLastSaved] = useState<Date | null>(null);
+  const { showSuccess } = useToast();
+  const { confirmAction } = useConfirmAction();
 
   // === DASHBOARD ACTIONS ===
 
@@ -139,11 +143,17 @@ export default function EnhancedDashboardShowcase() {
   }, [widgets]);
 
   const handleClearDashboard = useCallback(() => {
-    if (confirm("Clear all widgets from dashboard?")) {
-      setWidgets([]);
-      console.info("Dashboard cleared!");
-    }
-  }, []);
+    confirmAction({
+      title: "Clear Dashboard?",
+      message: "Are you sure you want to remove all widgets from the dashboard? This action cannot be undone.",
+      type: 'danger',
+      confirmLabel: 'Clear All',
+      onConfirm: () => {
+        setWidgets([]);
+        showSuccess("Dashboard Cleared", "All widgets have been removed.");
+      }
+    });
+  }, [confirmAction, showSuccess]);
 
   const defaultWidgetConfigs: Record<string, Record<string, unknown>> = useMemo(() => ({}), []);
 

@@ -6,21 +6,13 @@ import Header from "@/components/layout/Header";
 import Sidebar from "@/components/layout/Sidebar";
 import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
 import { cn } from "@/lib/utils";
+import routeGovernance from "@/config/route-governance.json";
 
-import { AuthProvider } from "@/context/AuthContext";
-import { LayoutProvider, useLayout } from "@/context/LayoutContext";
-import { ThemeProvider } from "@/context/ThemeContext";
-import { TimeRangeProvider } from "@/context/TimeRangeContext";
-import { ToastProvider } from "@/context/ToastContext";
-import { TooltipProvider } from "@/components/ui/Tooltip";
+import { useLayout } from "@/context/LayoutContext";
 
 import { PerformancePatch } from "@/lib/patches/PerformancePatch";
 import { CommandMenu } from "@/components/layout/CommandMenu";
 import { IncidentBanner } from "@/components/layout/IncidentBanner";
-import { ConfirmationProvider } from "@/context/ConfirmationContext";
-import { FeatureProvider } from "@/context/FeatureContext";
-import { QueryProvider } from "@/context/QueryProvider";
-import { RealtimeProvider } from "@/context/RealtimeContext";
 // [CLEANUP] Font is already handled in RootLayout
 import { usePathname } from "next/navigation";
 import React from "react";
@@ -29,7 +21,9 @@ import React from "react";
 function AppContent({ children }: { children: React.ReactNode }) {
     const { isSidebarCollapsed, isMobile: _isMobile, isTheaterMode } = useLayout();
     const pathname = usePathname();
-    const isPublicRoute = ["/login", "/register", "/forgot-password", "/auth/login", "/auth/force-password-change"].some(r => pathname.startsWith(r));
+    const isPublicRoute = routeGovernance.publicRoutes.some(
+        (route) => pathname === route || pathname.startsWith(`${route}/`)
+    ) || routeGovernance.publicPrefixes.some((prefix) => pathname.startsWith(prefix));
 
     if (isPublicRoute) {
         return <main className="font-sans">{children}</main>;

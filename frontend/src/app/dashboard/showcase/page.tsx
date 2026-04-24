@@ -25,6 +25,7 @@ import {
   LayoutDashboard,
   ArrowRight,
 } from 'lucide-react';
+import { useToast } from '@/context/ToastContext';
 
 // Enhanced components
 import { EnhancedKPICard, KPIGrid, type KPIMetric } from '@/components/widgets/enhanced/EnhancedKPICard';
@@ -36,6 +37,7 @@ import { WidgetStates } from '@/components/widgets/states/WidgetStates';
 export default function WidgetShowcasePage() {
   const [loading, setLoading] = useState(false);
   const [activeTab, setActiveTab] = useState('kpi');
+  const { showSuccess } = useToast();
 
   const getSeededValue = (seed: number, max = 100) => {
     const value = Math.abs(Math.sin(seed) * 1000) % max;
@@ -375,7 +377,7 @@ export default function WidgetShowcasePage() {
                         variant="outline"
                         size="sm"
                         className="gap-2"
-                        onClick={() => alert('Refreshing...')}
+                        onClick={() => showSuccess('Demo Refresh', 'Demonstrating widget refresh state...')}
                       >
                         Refresh Data
                       </Button>
@@ -386,7 +388,7 @@ export default function WidgetShowcasePage() {
                   <WidgetStates.Error
                     title="Data error"
                     error="Failed to load data"
-                    retry={() => alert('Retrying...')}
+                    retry={() => showSuccess('Demo Retry', 'Demonstrating widget retry state...')}
                     help="Check connectivity or report if the issue persists."
                   />
                 </div>

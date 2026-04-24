@@ -5,7 +5,7 @@
 // ╚══════════════════════════════════════════════════════════════════════════════╝
 
 import type { Metadata, Viewport } from "next";
-import { Inter, JetBrains_Mono } from "next/font/google";
+import { Space_Grotesk, IBM_Plex_Mono } from "next/font/google";
 import ClientRootLayout from "./ClientRootLayout";
 import "./globals.css";
 
@@ -13,13 +13,14 @@ import "./globals.css";
 // Required because all pages use client-side hooks (useState, useEffect, etc.)
 export const dynamic = "force-dynamic";
 
-const inter = Inter({
+const spaceGrotesk = Space_Grotesk({
   subsets: ["latin"],
   variable: "--font-sans",
   display: "swap",
 });
 
-const jetbrainsMono = JetBrains_Mono({
+const ibmPlexMono = IBM_Plex_Mono({
+  weight: ["400", "500", "600"],
   subsets: ["latin"],
   variable: "--font-geist-mono",
   display: "swap",
@@ -32,10 +33,10 @@ export const metadata: Metadata = {
   title: "CNIAP - Campus Network Intelligence & Automation Platform",
   description: "CNIAP — Intelligent Campus Network Orchestrator",
   icons: {
-    icon: "/cniap/logo-cniap-icon.svg",
-    apple: "/cniap/cniap_icon.png"
+    icon: "/logo-cniap-icon.svg",
+    apple: "/cniap_icon.png"
   },
-  manifest: "/cniap/manifest.json",
+  manifest: "/manifest.json",
 };
 
 export default function RootLayout({
@@ -44,7 +45,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`midnight antialiased ${inter.variable} ${jetbrainsMono.variable}`}>
+    <html lang="en" className={`midnight antialiased ${spaceGrotesk.variable} ${ibmPlexMono.variable}`}>
       <body className="antialiased custom-scrollbar" suppressHydrationWarning>
         <ClientRootLayout>{children}</ClientRootLayout>
       </body>

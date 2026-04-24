@@ -12,6 +12,7 @@ import { TabPanel, Tabs, useTabs } from '@/components/ui/Tabs';
 import { PageContainer } from '@/components/ui/PageContainer';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { useToast } from '@/context/ToastContext';
+import { useConfirmAction } from '@/hooks/useConfirmAction';
 import type { Rack, Room, Site, SiteCreate } from '@/types';
 import { apiFetch } from '@/lib/api-client';
 import { DoorOpen, MapPin, Server } from 'lucide-react';
@@ -27,6 +28,7 @@ function SitesTab() {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editingSite, setEditingSite] = useState<Site | null>(null);
     const { showSuccess, showError } = useToast();
+    const { confirmDelete } = useConfirmAction();
 
     const [formData, setFormData] = useState<SiteCreate>({
         name: '',
@@ -81,15 +83,19 @@ function SitesTab() {
         }
     };
 
-    const handleDelete = async (site: Site) => {
-        if (!confirm(`Delete site ${site.name}?`)) return;
-        try {
-            await apiFetch(`/topology/sites/${site.id}`, { method: 'DELETE' });
-            showSuccess('Site deleted', `${site.name} has been removed`);
-            fetchSites();
-        } catch (err) {
-            showError('Delete failed', (err as Error).message);
-        }
+    const handleDelete = (site: Site) => {
+        confirmDelete(
+            `site "${site.name}"`,
+            async () => {
+                try {
+                    await apiFetch(`/topology/sites/${site.id}`, { method: 'DELETE' });
+                    showSuccess('Site deleted', `${site.name} has been removed`);
+                    void fetchSites();
+                } catch (err) {
+                    showError('Delete failed', (err as Error).message);
+                }
+            }
+        );
     };
 
     const openCreate = () => {

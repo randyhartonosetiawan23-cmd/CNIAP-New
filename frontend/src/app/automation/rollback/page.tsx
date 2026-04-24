@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { BentoCard } from '@/components/ui/BentoCard';
 import { useToast } from '@/context/ToastContext';
+import { useConfirmAction } from '@/hooks/useConfirmAction';
 import { rollbackApi, type SnapshotResponse, type RollbackResponse } from '@/services/rollbackApi';
 import { 
     History, 
@@ -31,6 +32,7 @@ export default function RollbackPage() {
     const [executing, setExecuting] = useState<string | null>(null);
     const [searchQuery, setSearchQuery] = useState('');
     const { showSuccess, showError } = useToast();
+    const { confirmWarning } = useConfirmAction();
 
     const fetchData = useCallback(async () => {
         setLoading(true);
@@ -55,21 +57,24 @@ export default function RollbackPage() {
         return () => clearTimeout(timer);
     }, [fetchData]);
 
-    const handleRollback = async (snapshot: SnapshotResponse) => {
-        if (!confirm(`Are you sure you want to rollback ${snapshot.device_name} to configuration from ${new Date(snapshot.created_at).toLocaleString()}? This action will disrupt services momentarily.`)) {
-            return;
-        }
-
-        setExecuting(snapshot.id);
-        try {
-            await rollbackApi.executeRollback(snapshot.id, snapshot.device_name);
-            showSuccess('Rollback Initiated', `Configuration restoration sequence started for ${snapshot.device_name}`);
-            void fetchData();
-        } catch {
-            showError('Execution Failed', 'The rollback sequence was rejected by the network engine');
-        } finally {
-            setExecuting(null);
-        }
+    const handleRollback = (snapshot: SnapshotResponse) => {
+        confirmWarning(
+            `Rollback ${snapshot.device_name}?`,
+            `Restore configuration from ${new Date(snapshot.created_at).toLocaleString()}. This action will disrupt services momentarily.`,
+            async () => {
+                setExecuting(snapshot.id);
+                try {
+                    await rollbackApi.executeRollback(snapshot.id, snapshot.device_name);
+                    showSuccess('Rollback Initiated', `Configuration restoration sequence started for ${snapshot.device_name}`);
+                    void fetchData();
+                } catch {
+                    showError('Execution Failed', 'The rollback sequence was rejected by the network engine');
+                } finally {
+                    setExecuting(null);
+                }
+            },
+            'Rollback'
+        );
     };
 
     const filteredSnapshots = snapshots.filter(s => 

@@ -21,6 +21,7 @@ import { Modal } from "@/components/ui/Modal";
 import { PageContainer } from '@/components/ui/PageContainer';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { useToast } from '@/context/ToastContext';
+import { useConfirmAction } from '@/hooks/useConfirmAction';
 import { apiFetch } from '@/lib/api-client';
 import {
     Activity,
@@ -93,6 +94,7 @@ export default function ZabbixPage() {
     const [isFullscreen, setIsFullscreen] = useState(false);
     const [zabbixUrl] = useState(() => process.env.NEXT_PUBLIC_ZABBIX_URL || 'http://localhost:8080');
     const { showError, showSuccess } = useToast();
+    const { confirmAction } = useConfirmAction();
 
     // View Mode: 'problems' | 'hosts' | 'history'
     const [activeTab, setActiveTab] = useState<'problems' | 'hosts' | 'history'>('problems');
@@ -163,26 +165,32 @@ export default function ZabbixPage() {
         }
     };
 
-    const toggleHostStatus = async (host: ZabbixHost) => {
+    const toggleHostStatus = (host: ZabbixHost) => {
         const newStatus = host.status === '0' ? 1 : 0; // Toggle 0 <-> 1
         const action = newStatus === 0 ? 'Enable' : 'Disable';
 
-        if (!confirm(`Are you sure you want to ${action} monitoring for ${host.name}?`)) return;
-
-        setProcessingHostId(host.hostid);
-        try {
-            await apiFetch(`/zabbix/hosts/${host.hostid}/status`, {
-                method: 'POST',
-                body: JSON.stringify({ status: newStatus }),
-            });
-            showSuccess(`Host ${action}d`, `Monitoring for ${host.name} updated.`);
-            // Optimistic update
-            setHosts(prev => prev.map(h => h.hostid === host.hostid ? { ...h, status: String(newStatus) } : h));
-        } catch (err) {
-            showError('Action Failed', (err as Error).message);
-        } finally {
-            setProcessingHostId(null);
-        }
+        confirmAction({
+            title: `${action} Monitoring?`,
+            message: `Are you sure you want to ${action.toLowerCase()} monitoring for ${host.name}?`,
+            type: 'warning',
+            confirmLabel: action,
+            onConfirm: async () => {
+                setProcessingHostId(host.hostid);
+                try {
+                    await apiFetch(`/zabbix/hosts/${host.hostid}/status`, {
+                        method: 'POST',
+                        body: JSON.stringify({ status: newStatus }),
+                    });
+                    showSuccess(`Host ${action}d`, `Monitoring for ${host.name} updated.`);
+                    // Optimistic update
+                    setHosts(prev => prev.map(h => h.hostid === host.hostid ? { ...h, status: String(newStatus) } : h));
+                } catch (err) {
+                    showError('Action Failed', (err as Error).message);
+                } finally {
+                    setProcessingHostId(null);
+                }
+            }
+        });
     };
 
     // Derived Data

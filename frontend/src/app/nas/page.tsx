@@ -31,6 +31,7 @@ import { Checkbox } from "@/components/ui/Checkbox";
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { Settings, Plus, Router } from 'lucide-react';
 import { useToast } from '@/context/ToastContext';
+import { useConfirmAction } from '@/hooks/useConfirmAction';
 
 // Enum-like options
 const NAS_TYPES = [
@@ -52,6 +53,7 @@ export default function NasPage() {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editingNas, setEditingNas] = useState<Nas | null>(null);
     const { showSuccess, showError } = useToast();
+    const { confirmDelete } = useConfirmAction();
 
     // Form
     const initialForm: NasCreate = {
@@ -142,15 +144,19 @@ export default function NasPage() {
         }
     };
 
-    const handleDelete = async (nas: Nas) => {
-        if (!confirm(`Delete NAS ${nas.nasname}?`)) return;
-        try {
-            await apiFetch(`/radius/nas/${nas.id}`, { method: 'DELETE' });
-            showSuccess("Deleted", "NAS removed.");
-            fetchNas();
-        } catch {
-            showError("Delete Failed", "Could not remove NAS.");
-        }
+    const handleDelete = (nas: Nas) => {
+        confirmDelete(
+            `NAS ${nas.nasname}`,
+            async () => {
+                try {
+                    await apiFetch(`/radius/nas/${nas.id}`, { method: 'DELETE' });
+                    showSuccess('Deleted', 'NAS removed.');
+                    void fetchNas();
+                } catch {
+                    showError('Delete Failed', 'Could not remove NAS.');
+                }
+            }
+        );
     };
 
     const openEdit = (nas: Nas) => {

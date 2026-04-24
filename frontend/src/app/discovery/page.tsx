@@ -28,6 +28,7 @@ import {
     Share2 // Added icon for PageHeader
 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useToast } from "@/context/ToastContext";
 
 interface ActiveScan {
     request_id: string;
@@ -45,6 +46,7 @@ export default function DiscoveryPage() {
     const [isScanning, setIsScanning] = useState(false);
     const [newNetwork, setNewNetwork] = useState("");
     const [snmpCommunity, setSnmpCommunity] = useState("public");
+    const { showSuccess, showError } = useToast();
 
     // Poll for scan results
     useEffect(() => {
@@ -145,10 +147,10 @@ export default function DiscoveryPage() {
                 description: device.sys_descr || undefined,
                 nas_type: 'other',
             });
-            alert(`Device ${device.ip} promoted to NAS successfully!`);
+            showSuccess("Device Promoted", `Device ${device.ip} promoted to NAS successfully!`);
         } catch (err) {
             console.error("Failed to promote device:", err);
-            alert(`Failed to promote device: ${err}`);
+            showError("Promotion Failed", `Failed to promote device: ${err}`);
         }
     };
 

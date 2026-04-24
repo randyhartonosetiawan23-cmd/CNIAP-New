@@ -9,7 +9,7 @@ const Card = React.forwardRef<
     <div
         ref={ref}
         className={cn(
-            "rounded-xl border border-white/5 bg-[#020617]/50 backdrop-blur-md shadow-2xl shadow-black/40 text-slate-200 transition-all duration-300",
+            "surface-panel text-foreground transition-all duration-300",
             className
         )}
         {...props}
@@ -36,7 +36,7 @@ const CardTitle = React.forwardRef<
     <h3
         ref={ref}
         className={cn(
-            "text-xl font-semibold leading-none tracking-tight text-white",
+            "text-xl font-semibold leading-none tracking-tight text-foreground",
             className
         )}
         {...props}
@@ -50,7 +50,7 @@ const CardDescription = React.forwardRef<
 >(({ className, ...props }, ref) => (
     <p
         ref={ref}
-        className={cn("text-sm text-slate-400 mt-1.5 leading-relaxed", className)}
+        className={cn("text-sm text-muted-foreground mt-1.5 leading-relaxed", className)}
         {...props}
     />
 ))
@@ -60,7 +60,7 @@ const CardContent = React.forwardRef<
     HTMLDivElement,
     React.HTMLAttributes<HTMLDivElement>
 >(({ className, ...props }, ref) => (
-    <div ref={ref} className={cn("p-6 pt-0 text-slate-300", className)} {...props} />
+    <div ref={ref} className={cn("p-6 pt-0 text-foreground/85", className)} {...props} />
 ))
 CardContent.displayName = "CardContent"
 
@@ -70,7 +70,7 @@ const CardFooter = React.forwardRef<
 >(({ className, ...props }, ref) => (
     <div
         ref={ref}
-        className={cn("flex items-center p-6 pt-0 border-t border-white/5 mt-4 bg-white/[0.02]", className)}
+        className={cn("flex items-center p-6 pt-0 border-t border-border/70 mt-4 bg-surface-2/35", className)}
         {...props}
     />
 ))

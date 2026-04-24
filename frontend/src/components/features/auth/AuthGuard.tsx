@@ -1,6 +1,7 @@
 'use client';
 
 import { useAuth } from '@/context/AuthContext';
+import routeGovernance from '@/config/route-governance.json';
 import { Loader2 } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useMemo } from 'react';
@@ -11,10 +12,12 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
     const pathname = usePathname();
 
     // Public routes that don't need auth
-    const publicRoutes = useMemo(() => ['/login', '/register', '/forgot-password', '/auth/login', '/auth/force-password-change'], []);
+    const publicRoutes = useMemo(() => routeGovernance.publicRoutes, []);
+    const publicPrefixes = useMemo(() => routeGovernance.publicPrefixes, []);
 
     // Compute authorization status synchronously
-    const isPublicRoute = publicRoutes.some(route => pathname.startsWith(route));
+    const isPublicRoute = publicRoutes.some(route => pathname === route || pathname.startsWith(`${route}/`))
+        || publicPrefixes.some(prefix => pathname.startsWith(prefix));
     const authorized = !loading && (isPublicRoute || !!user);
 
     useEffect(() => {
