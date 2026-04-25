@@ -1,5 +1,4 @@
-"""
-Unit tests for vendor_factory.py.
+"""Unit tests for vendor_factory.py.
 
 Tests:
 - Driver selection based on vendor/operation

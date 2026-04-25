@@ -256,8 +256,7 @@ async def get_recent_tasks(
     session: deps.SessionDep,
     limit: int = 10,
 ) -> dict[str, Any]:
-    """
-    Return recently executed automation tasks for the SystemAutomationWidget.
+    """Return recently executed automation tasks for the SystemAutomationWidget.
     Queries audit logs for automation-related actions.
     Shape: { tasks: [{ id, name, type, status, target, timestamp, duration }] }
     """

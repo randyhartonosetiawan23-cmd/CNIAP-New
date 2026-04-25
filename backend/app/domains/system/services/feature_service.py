@@ -1,6 +1,5 @@
 # Feature Flag Service
-"""
-Service layer for Feature Toggle System.
+"""Service layer for Feature Toggle System.
 Provides caching for fast feature checks in middleware.
 """
 
@@ -19,8 +18,7 @@ logger = get_logger("feature_service")
 
 
 class FeatureService:
-    """
-    Feature Flag Service.
+    """Feature Flag Service.
 
     [PERFORMANCE] Uses in-memory cache for fast is_enabled() checks.
     [SECURITY] Only SuperAdmin can toggle features via API.
@@ -31,13 +29,13 @@ class FeatureService:
     _cache_loaded: ClassVar[bool] = False
 
     async def seed_features(self, session: AsyncSession) -> dict[str, int]:
-        """
-        Seed initial features from registry.
+        """Seed initial features from registry.
 
         Idempotent: only creates if not exists.
 
         Returns:
             Summary with created/skipped counts.
+
         """
         created = 0
         skipped = 0
@@ -99,8 +97,7 @@ class FeatureService:
         enabled: bool,
         by_user: str,
     ) -> tuple[bool, str]:
-        """
-        Toggle feature state.
+        """Toggle feature state.
 
         Args:
             session: DB session
@@ -110,6 +107,7 @@ class FeatureService:
 
         Returns:
             (success, message)
+
         """
         feature = await self.get_by_name(session, name)
 
@@ -147,8 +145,7 @@ class FeatureService:
         return True, f"Feature '{name}' {'enabled' if enabled else 'disabled'}"
 
     async def is_enabled(self, session: AsyncSession, name: str) -> bool:
-        """
-        Check if feature is enabled.
+        """Check if feature is enabled.
 
         [PERFORMANCE] Uses in-memory cache when available.
         """

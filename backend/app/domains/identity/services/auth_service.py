@@ -1,5 +1,4 @@
-"""
-Enhanced Authentication Service - CNIAP Enterprise v0.9
+"""Enhanced Authentication Service - CNIAP Enterprise v0.9
 Standard: OWASP ASVS V2.2 (Authentication), V7 (Logging)
 Features: Rate limiting, brute force detection, audit logging, centralized login logic
 """
@@ -47,8 +46,7 @@ class IPBlockedError(IPAccessDenied):
 
 
 class AuthService:
-    """
-    Enhanced authentication service with security features.
+    """Enhanced authentication service with security features.
 
     Responsibilities:
     - Core Authentication (Check user, password, status)
@@ -69,8 +67,7 @@ class AuthService:
         password: str,
         ip_address: str,
     ) -> AdminUser:
-        """
-        Main entry point for authentication.
+        """Main entry point for authentication.
 
         Performs:
         1. Rate Limit Check
@@ -269,8 +266,7 @@ class AuthService:
         username: str | None,
         ip_address: str,
     ) -> None:
-        """
-        [OPTIMIZED] Redis-based rate limit check.
+        """[OPTIMIZED] Redis-based rate limit check.
         Uses atomic counters instead of DB queries for ~80ms savings.
         """
         window_seconds = self.RATE_LIMIT_WINDOW_MINUTES * 60
@@ -305,8 +301,7 @@ class AuthService:
         username: str | None,
         ip_address: str,
     ) -> None:
-        """
-        Increment rate limit counters on failed login.
+        """Increment rate limit counters on failed login.
         Called after a failed authentication attempt.
         """
         window_seconds = self.RATE_LIMIT_WINDOW_MINUTES * 60
@@ -333,8 +328,7 @@ class AuthService:
         username: str,
         ip_address: str,
     ) -> None:
-        """
-        Reset rate limit counters on successful login.
+        """Reset rate limit counters on successful login.
         """
         await cache.delete(f"auth:rate_limit:user:{username}")
         await cache.delete(f"auth:rate_limit:ip:{ip_address}")
@@ -347,8 +341,7 @@ class AuthService:
         username: str | None,
         ip_address: str,
     ) -> None:
-        """
-        [LEGACY] DB-based rate limit check. Kept for backward compatibility.
+        """[LEGACY] DB-based rate limit check. Kept for backward compatibility.
         Use check_rate_limit_fast() for new code.
         """
         threshold_time = utcnow() - timedelta(minutes=self.RATE_LIMIT_WINDOW_MINUTES)
@@ -414,8 +407,7 @@ class AuthService:
         ip_address: str,
         user_role: str | None = None,
     ) -> None:
-        """
-        Check IP access control rules (Cached).
+        """Check IP access control rules (Cached).
 
         Args:
             session: Database session.
@@ -424,8 +416,8 @@ class AuthService:
 
         Raises:
             IPBlockedError: If IP is blacklisted or not in required whitelist.
-        """
 
+        """
         # [PERF] Check Cache First
         # 1. Check if definitely blocked
         if await cache.get(f"ip_blocked:{ip_address}"):
@@ -505,8 +497,7 @@ class AuthService:
         await cache.set(f"ip_allowed:{ip_address}:{user_role or 'none'}", True, ttl=300)
 
     def _ip_in_range(self, ip: str, range_spec: str) -> bool:
-        """
-        Check if IP is in CIDR range or exact match.
+        """Check if IP is in CIDR range or exact match.
         """
         try:
             ip_obj = ipaddress.ip_address(ip)
@@ -539,8 +530,7 @@ class AuthService:
         risk_score: int = 0,
         risk_factors: dict[str, Any] | None = None,
     ) -> AuthAttempt:
-        """
-        Log authentication attempt for audit and rate limiting.
+        """Log authentication attempt for audit and rate limiting.
         """
         auth_attempt = AuthAttempt(
             username=username,
@@ -590,8 +580,7 @@ class AuthService:
         *,
         user: AdminUser | None = None,
     ) -> tuple[int, dict[str, Any]]:
-        """
-        Calculate risk score for login attempt.
+        """Calculate risk score for login attempt.
         """
         risk_score = 0
         risk_factors: dict[str, Any] = {}
@@ -671,8 +660,7 @@ class AuthService:
         error_message: str | None = None,
         severity: str = "info",
     ) -> AuditLog:
-        """
-        Log action to audit trail.
+        """Log action to audit trail.
         """
         audit_log = AuditLog(
             user_id=user_id,

@@ -1,5 +1,4 @@
-"""
-Circuit Breaker for CNIAP Inter-Service Calls.
+"""Circuit Breaker for CNIAP Inter-Service Calls.
 
 Implements the classic Circuit Breaker pattern (Fowler) without external
 dependencies, using asyncio primitives for thread-safe state transitions.
@@ -77,6 +76,7 @@ class CircuitBreaker:
         Exception type(s) counted as failures. Defaults to ``Exception``.
     success_threshold:
         Consecutive successes in HALF_OPEN needed to close the circuit.
+
     """
 
     def __init__(

@@ -1,5 +1,4 @@
-"""
-AI Reasoning Engine (Operational Intelligence Layer)
+"""AI Reasoning Engine (Operational Intelligence Layer)
 Purpose: Correlate disparate signals (Zabbix, Radius, Logs) to form actionable hypotheses.
 """
 
@@ -40,8 +39,7 @@ class Hypothesis(BaseModel):
 
 
 class ReasoningEngine:
-    """
-    Hybrid Reasoning Engine (Phase 2 AI).
+    """Hybrid Reasoning Engine (Phase 2 AI).
     Combines Heuristics (Rule-based) with ML Anomaly Detection (IsolationForest).
     """
 
@@ -101,8 +99,7 @@ class ReasoningEngine:
         signals: list[Signal],
         usage_data: list[dict[str, Any]],
     ) -> list[Hypothesis]:
-        """
-        Phase 2: Hybrid Analysis.
+        """Phase 2: Hybrid Analysis.
         Combines deterministic signals with probabilistic ML anomalies.
         """
         # 1. Run Heuristics first
@@ -176,8 +173,7 @@ class ReasoningEngine:
         return hypotheses
 
     async def trigger_remediation(self, hypothesis: Hypothesis) -> None:
-        """
-        Execute automated remediation based on reasoning.
+        """Execute automated remediation based on reasoning.
         """
         if not hypothesis.confidence_score > CRITICAL_CONFIDENCE_THRESHOLD:
             return

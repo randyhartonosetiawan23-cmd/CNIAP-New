@@ -3,18 +3,12 @@ from datetime import datetime
 
 # [SQLALCHEMY 2.x] List dan Optional wajib diimport eksplisit
 # karena digunakan dalam Mapped[List[...]] dan Mapped[Optional[...]] relationship annotations.
-from typing import TYPE_CHECKING
-
 from sqlalchemy import Column, DateTime, text
 from sqlmodel import Field, Relationship, SQLModel
 
-if TYPE_CHECKING:
-    pass
-
 
 class Faculty(SQLModel, table=True):
-    """
-    [ORG] Fakultas / Unit Utama.
+    """[ORG] Fakultas / Unit Utama.
     Example: Fakultas Teknik, Fakultas Ekonomi.
     """
 
@@ -46,8 +40,7 @@ class Faculty(SQLModel, table=True):
 
 
 class Department(SQLModel, table=True):
-    """
-    [ORG] Jurusan / Program Studi.
+    """[ORG] Jurusan / Program Studi.
     Example: Teknik Informatika, Manajemen.
     """
 

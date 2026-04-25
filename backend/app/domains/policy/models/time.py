@@ -1,6 +1,5 @@
 # NOTE: strictly no '' for SQLModel compatibility
-"""
-Time-Based Access Policy Models.
+"""Time-Based Access Policy Models.
 
 Defines policies for time-restricted network access.
 E.g., Working hours only, Weekend blocks, etc.
@@ -40,8 +39,7 @@ class PolicyAction(StrEnum):
 
 
 class TimeBasedPolicy(SQLModel, table=True):
-    """
-    Time-based access restriction policy.
+    """Time-based access restriction policy.
 
     Applies to users/groups during specified time windows.
     """
@@ -153,8 +151,7 @@ class TimeBasedPolicy(SQLModel, table=True):
 
 
 class PolicySchedule(SQLModel, table=True):
-    """
-    Pre-defined schedule templates.
+    """Pre-defined schedule templates.
 
     Common schedules like "Business Hours", "After Hours", etc.
     """

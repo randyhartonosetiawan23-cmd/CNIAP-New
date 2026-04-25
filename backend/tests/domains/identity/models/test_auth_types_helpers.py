@@ -1,5 +1,4 @@
-"""
-Tests for identity/models/auth_types_model.py — Permission helpers.
+"""Tests for identity/models/auth_types_model.py — Permission helpers.
 Covers parse_permission_codes, permissions_to_codes, is_critical_permission,
 is_read_only_permission, get_permissions_for_groups, validate_permission_dependencies,
 get_permission_level, and get_all_required_permissions.

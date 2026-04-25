@@ -1,5 +1,4 @@
-"""
-Vendor Driver Factory for Network Automation.
+"""Vendor Driver Factory for Network Automation.
 
 Auto-selects the optimal driver (NAPALM or Netmiko) based on:
 - Vendor type
@@ -64,8 +63,7 @@ FLEXIBLE_OPS = {
 
 
 class VendorDriverFactory:
-    """
-    Factory for selecting the optimal driver for each vendor/operation.
+    """Factory for selecting the optimal driver for each vendor/operation.
 
     Design Principles:
     - Prefer NAPALM for structured operations (backup, facts)
@@ -78,8 +76,7 @@ class VendorDriverFactory:
         vendor: str,
         operation: OperationType = OperationType.BACKUP,
     ) -> dict[str, Any]:
-        """
-        Get optimal driver configuration for vendor and operation.
+        """Get optimal driver configuration for vendor and operation.
 
         Args:
             vendor: NasVendor enum value (e.g., "ruijie", "cisco_ios")
@@ -87,6 +84,7 @@ class VendorDriverFactory:
 
         Returns:
             Dict with keys: driver, platform, extras
+
         """
         vendor_lower = vendor.lower()
         vendor_config = VENDOR_PLATFORM_MAP.get(
@@ -175,8 +173,7 @@ class VendorDriverFactory:
         port: int = 22,
         operation: OperationType = OperationType.BACKUP,
     ) -> dict[str, Any]:
-        """
-        Get complete connection parameters for a device.
+        """Get complete connection parameters for a device.
 
         Returns dict suitable for Netmiko or NAPALM connection.
         """
@@ -209,8 +206,7 @@ class VendorDriverFactory:
 
 
 def get_optimal_driver(vendor: str, operation: str = "backup") -> str:
-    """
-    Quick helper to get the optimal driver name.
+    """Quick helper to get the optimal driver name.
 
     Args:
         vendor: Vendor name
@@ -218,6 +214,7 @@ def get_optimal_driver(vendor: str, operation: str = "backup") -> str:
 
     Returns:
         "napalm" or "netmiko"
+
     """
     try:
         op = OperationType(operation)
@@ -229,8 +226,7 @@ def get_optimal_driver(vendor: str, operation: str = "backup") -> str:
 
 
 def get_platform_for_driver(vendor: str, driver: str = "netmiko") -> str:
-    """
-    Get platform/device_type for specific driver.
+    """Get platform/device_type for specific driver.
 
     Args:
         vendor: Vendor name
@@ -238,6 +234,7 @@ def get_platform_for_driver(vendor: str, driver: str = "netmiko") -> str:
 
     Returns:
         Platform string (e.g., "ruijie_os", "ios")
+
     """
     vendor_lower = vendor.lower()
     vendor_config = VENDOR_PLATFORM_MAP.get(

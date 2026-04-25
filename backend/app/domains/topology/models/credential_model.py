@@ -15,8 +15,7 @@ if TYPE_CHECKING:
 
 
 class DeviceCredential(SQLModel, table=True):
-    """
-    Device Management Credentials (SSH/SNMP).
+    """Device Management Credentials (SSH/SNMP).
     Encrypted storage for automation & access.
     """
 

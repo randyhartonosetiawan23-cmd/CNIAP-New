@@ -1,5 +1,4 @@
-"""
-Privacy Cleanup Task - PII Retention Enforcement.
+"""Privacy Cleanup Task - PII Retention Enforcement.
 
 [GDPR/UU PDP] Automatically anonymizes or deletes PII data
 older than the configured retention period.
@@ -22,8 +21,7 @@ logger = structlog.get_logger("tasks.privacy_cleanup")
 
 @broker.task(schedule=[{"cron": "0 2 * * *"}])  # Daily at 02:00 AM
 async def cleanup_expired_pii() -> dict[str, int]:
-    """
-    [PRIVACY] Main cleanup task for PII retention enforcement.
+    """[PRIVACY] Main cleanup task for PII retention enforcement.
 
     Process:
     1. Find records older than PII_RETENTION_DAYS
@@ -32,6 +30,7 @@ async def cleanup_expired_pii() -> dict[str, int]:
 
     Returns:
         Summary dict with counts of processed records
+
     """
     if not settings.PII_RETENTION_ENABLED:
         logger.info("pii_cleanup.skipped", reason="PII retention disabled")
@@ -97,8 +96,7 @@ async def cleanup_expired_pii() -> dict[str, int]:
 
 @broker.task
 async def manual_anonymize_user(username: str) -> dict[str, int]:
-    """
-    [GDPR] Manual anonymization request for specific user.
+    """[GDPR] Manual anonymization request for specific user.
 
     Use case: User requests data deletion/anonymization (Right to Erasure).
 
@@ -107,6 +105,7 @@ async def manual_anonymize_user(username: str) -> dict[str, int]:
 
     Returns:
         Summary of anonymized records
+
     """
     logger.info("pii_cleanup.manual_request", username=username)
 

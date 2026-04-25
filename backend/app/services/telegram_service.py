@@ -1,5 +1,4 @@
-"""
-Telegram Notification Service.
+"""Telegram Notification Service.
 
 [OWASP A09] All notifications logged for audit.
 [ASYNC] Non-blocking via httpx.
@@ -18,8 +17,7 @@ logger = get_logger("service.telegram")
 
 
 class TelegramService:
-    """
-    Service for sending Telegram notifications via Bot API.
+    """Service for sending Telegram notifications via Bot API.
 
     Config:
         TELEGRAM_BOT_TOKEN: Bot token from @BotFather
@@ -45,8 +43,7 @@ class TelegramService:
         parse_mode: str = "HTML",
         disable_notification: bool = False,
     ) -> bool:
-        """
-        Send a message to Telegram chat.
+        """Send a message to Telegram chat.
 
         Args:
             text: Message text (supports HTML/Markdown)
@@ -56,6 +53,7 @@ class TelegramService:
 
         Returns:
             True if sent successfully
+
         """
         if not self._base_url:
             logger.warning("telegram.not_configured")
@@ -100,14 +98,14 @@ class TelegramService:
         details: dict[str, Any] | None = None,
         chat_id: str | None = None,
     ) -> bool:
-        """
-        Send formatted alert notification.
+        """Send formatted alert notification.
 
         Args:
             title: Alert title
             severity: "critical", "high", "medium", "low", "info"
             host: Affected host/device
             details: Additional details dict
+
         """
         severity_emoji = {
             "critical": "🔴",

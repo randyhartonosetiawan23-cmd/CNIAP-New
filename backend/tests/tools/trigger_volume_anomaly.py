@@ -10,8 +10,7 @@ def send_fake_volume_anomaly(
     dst_port: int = 2055,
     mb_size: int = 150,
 ) -> None:
-    """
-    Sends a single NetFlow v5 packet with an inflated byte count
+    """Sends a single NetFlow v5 packet with an inflated byte count
     to trigger the VolumeAnomaly detector in Rust Engine.
 
     Default threshold in Rust is 100MB. We send 150MB by default.

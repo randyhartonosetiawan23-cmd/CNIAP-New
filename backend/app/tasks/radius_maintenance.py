@@ -23,8 +23,7 @@ logger = get_logger("tasks.radius_maintenance")
     ],
 )
 async def cleanup_ghost_sessions_task() -> dict[str, int]:
-    """
-    [MAINTENANCE] Clean up 'Ghost Sessions' (Stale Accounting Records).
+    """[MAINTENANCE] Clean up 'Ghost Sessions' (Stale Accounting Records).
 
     Ghost sessions occur when a NAS reboots without sending Accounting-Stop.
     These prevent users from logging in if Max-Simultaneous-Use is set.

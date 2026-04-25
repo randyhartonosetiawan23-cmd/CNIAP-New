@@ -1,5 +1,4 @@
-"""
-[C06-FIX] Network Configuration Management Service.
+"""[C06-FIX] Network Configuration Management Service.
 
 Provides configuration management operations using Nornir framework.
 """
@@ -24,8 +23,7 @@ logger = get_logger("service.config")
 
 
 class ConfigService:
-    """
-    Service for Network Configuration Management (NCM).
+    """Service for Network Configuration Management (NCM).
 
     [C06-FIX] Now includes real Nornir-based config pull implementation.
     """
@@ -37,8 +35,7 @@ class ConfigService:
         device_ip: str,
         device_type: str = "mikrotik",
     ) -> ConfigSnapshot:
-        """
-        [C06-FIX] Pull running-config from device using Nornir.
+        """[C06-FIX] Pull running-config from device using Nornir.
 
         Args:
             session: Database session
@@ -52,6 +49,7 @@ class ConfigService:
         Raises:
             ConnectionError: If device is unreachable
             ValueError: If config pull fails
+
         """
         from app.domains.automation.services.nornir_service import NornirService
 
@@ -131,7 +129,6 @@ class ConfigService:
         created_by: str = "system",
     ) -> ConfigSnapshot:
         """Save a new config snapshot."""
-
         # Calculate Hash
         content_hash = hashlib.sha256(content.encode()).hexdigest()
 
@@ -177,8 +174,7 @@ class ConfigService:
         device_id: int,
         target_config: str,
     ) -> ConfigDiff:
-        """
-        Compare target config with latest running config.
+        """Compare target config with latest running config.
         """
         stmt = (
             select(ConfigSnapshot)

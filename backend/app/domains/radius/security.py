@@ -1,6 +1,5 @@
 # [CRITICAL] Do NOT use '' here.
-"""
-RADIUS Attribute Security Classification
+"""RADIUS Attribute Security Classification
 OWASP ASVS V8.2.2: Data Classification
 """
 
@@ -10,8 +9,7 @@ from enum import StrEnum
 
 
 class AttributeSensitivity(StrEnum):
-    """
-    Security classification for RADIUS attributes.
+    """Security classification for RADIUS attributes.
 
     Determines:
     - Access control requirements
@@ -71,8 +69,7 @@ ATTRIBUTE_SENSITIVITY_MAP: dict[str, AttributeSensitivity] = {
 
 
 def get_attribute_sensitivity(attribute: str) -> AttributeSensitivity:
-    """
-    Get security classification for a RADIUS attribute.
+    """Get security classification for a RADIUS attribute.
 
     Args:
         attribute: RADIUS attribute name
@@ -81,6 +78,7 @@ def get_attribute_sensitivity(attribute: str) -> AttributeSensitivity:
         AttributeSensitivity enum value
 
     OWASP ASVS V8.2.2: Appropriate data classification
+
     """
     return ATTRIBUTE_SENSITIVITY_MAP.get(
         attribute,
@@ -89,8 +87,7 @@ def get_attribute_sensitivity(attribute: str) -> AttributeSensitivity:
 
 
 def requires_encryption(attribute: str) -> bool:
-    """
-    Check if attribute value should be encrypted at rest.
+    """Check if attribute value should be encrypted at rest.
 
     Args:
         attribute: RADIUS attribute name
@@ -100,6 +97,7 @@ def requires_encryption(attribute: str) -> bool:
 
     OWASP ASVS V2.4.1: Credentials protected at rest
     OWASP ASVS V6.2.1: Use approved cryptographic algorithms
+
     """
     sensitivity = get_attribute_sensitivity(attribute)
     return sensitivity in {
@@ -109,8 +107,7 @@ def requires_encryption(attribute: str) -> bool:
 
 
 def requires_approval(attribute: str) -> bool:
-    """
-    Check if attribute changes require approval workflow.
+    """Check if attribute changes require approval workflow.
 
     Args:
         attribute: RADIUS attribute name
@@ -119,14 +116,14 @@ def requires_approval(attribute: str) -> bool:
         True if approval required
 
     OWASP ASVS V4.1.2: Access control with approval for sensitive operations
+
     """
     sensitivity = get_attribute_sensitivity(attribute)
     return sensitivity == AttributeSensitivity.SECRET
 
 
 def should_mask_in_logs(attribute: str) -> bool:
-    """
-    Check if attribute value should be masked in logs.
+    """Check if attribute value should be masked in logs.
 
     Args:
         attribute: RADIUS attribute name
@@ -135,6 +132,7 @@ def should_mask_in_logs(attribute: str) -> bool:
         True if masking required
 
     OWASP ASVS V7.1.3: Sensitive data not included in logs
+
     """
     sensitivity = get_attribute_sensitivity(attribute)
     return sensitivity in {
@@ -144,8 +142,7 @@ def should_mask_in_logs(attribute: str) -> bool:
 
 
 def get_required_permission(attribute: str) -> str:
-    """
-    Get minimum permission required to view/modify attribute.
+    """Get minimum permission required to view/modify attribute.
 
     Args:
         attribute: RADIUS attribute name
@@ -154,6 +151,7 @@ def get_required_permission(attribute: str) -> str:
         Permission string (from auth_types.Permission)
 
     OWASP ASVS V4.1.1: Access control enforcement
+
     """
     sensitivity = get_attribute_sensitivity(attribute)
 
@@ -168,8 +166,7 @@ def get_required_permission(attribute: str) -> str:
 
 
 def mask_value_for_logging(attribute: str, value: str) -> str:
-    """
-    Mask sensitive values for safe logging.
+    """Mask sensitive values for safe logging.
 
     Args:
         attribute: RADIUS attribute name
@@ -181,6 +178,7 @@ def mask_value_for_logging(attribute: str, value: str) -> str:
     Example:
         mask_value_for_logging("Cleartext-Password", "secret123")
         # Returns: "******"
+
     """
     if should_mask_in_logs(attribute):
         return "******"
@@ -189,13 +187,13 @@ def mask_value_for_logging(attribute: str, value: str) -> str:
 
 # Helper for bulk classification
 def classify_attributes(attributes: dict[str, str]) -> dict[str, str]:
-    """
-    Classify multiple attributes at once.
+    """Classify multiple attributes at once.
 
     Args:
         attributes: Dictionary of {attribute_name: value}
 
     Returns:
         Dictionary of {attribute_name: sensitivity_level}
+
     """
     return {attr: get_attribute_sensitivity(attr).value for attr in attributes}

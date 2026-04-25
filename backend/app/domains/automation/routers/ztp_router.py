@@ -25,8 +25,7 @@ async def list_ztp_profiles(
     skip: int = 0,
     limit: int = 100,
 ) -> list[ZtpProfile]:
-    """
-    List all ZTP profiles.
+    """List all ZTP profiles.
     """
     return await ztp_service.get_all(session, skip, limit)
 
@@ -36,8 +35,7 @@ async def create_ztp_profile(
     profile_in: ZtpProfileCreate,
     session: Annotated[AsyncSession, Depends(get_session)],
 ) -> ZtpProfile:
-    """
-    Create a new ZTP profile.
+    """Create a new ZTP profile.
     """
     # Check if exists
     existing = await ztp_service.get_by_mac(session, profile_in.mac_address)
@@ -54,8 +52,7 @@ async def get_ztp_profile(
     profile_id: UUID,
     session: Annotated[AsyncSession, Depends(get_session)],
 ) -> ZtpProfile:
-    """
-    Get a specific ZTP profile.
+    """Get a specific ZTP profile.
     """
     profile = await ztp_service.get_by_id(session, profile_id)
     if not profile:
@@ -69,8 +66,7 @@ async def update_ztp_profile(
     profile_in: ZtpProfileUpdate,
     session: Annotated[AsyncSession, Depends(get_session)],
 ) -> ZtpProfile:
-    """
-    Update a ZTP profile.
+    """Update a ZTP profile.
     """
     updated = await ztp_service.update(session, profile_id, profile_in)
     if not updated:
@@ -83,8 +79,7 @@ async def delete_ztp_profile(
     profile_id: UUID,
     session: Annotated[AsyncSession, Depends(get_session)],
 ) -> dict[str, str]:
-    """
-    Delete a ZTP profile.
+    """Delete a ZTP profile.
     """
     success = await ztp_service.delete(session, profile_id)
     if not success:

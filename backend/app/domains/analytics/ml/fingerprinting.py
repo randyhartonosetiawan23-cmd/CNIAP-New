@@ -1,5 +1,4 @@
-"""
-Device Fingerprinting Service.
+"""Device Fingerprinting Service.
 
 [ML] Classification of device types based on OUI and Hostnames.
 [UPGRADE] Uses mac-vendor-lookup for comprehensive OUI database.
@@ -23,8 +22,7 @@ class DeviceFingerprint:
 
 
 class FingerprintingService:
-    """
-    Service for identifying device types and vendors.
+    """Service for identifying device types and vendors.
 
     [UPGRADE] Uses mac-vendor-lookup for 50,000+ manufacturer database.
     Falls back to static OUI map if library unavailable.
@@ -86,8 +84,7 @@ class FingerprintingService:
             logger.warning("mac-vendor-lookup init failed", error=str(e))
 
     def _lookup_vendor(self, mac_address: str) -> tuple[str, float]:
-        """
-        Look up vendor from MAC address.
+        """Look up vendor from MAC address.
 
         Returns: (vendor_name, confidence_score)
         """
@@ -114,8 +111,7 @@ class FingerprintingService:
         mac_address: str,
         hostname: str | None = None,
     ) -> DeviceFingerprint:
-        """
-        Identify device based on MAC and Hostname.
+        """Identify device based on MAC and Hostname.
         """
         vendor, confidence = self._lookup_vendor(mac_address)
         device_type = "Unknown"

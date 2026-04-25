@@ -38,8 +38,7 @@ async def evaluate_all_scopes(
     session: deps.SessionDep,
     context: dict[str, Any],
 ) -> dict[str, str | list]:
-    """
-    Evaluate all policy scopes (authorization, accounting, post_auth, coa)
+    """Evaluate all policy scopes (authorization, accounting, post_auth, coa)
     for a given context.
 
     Returns results for each scope.
@@ -283,8 +282,7 @@ async def evaluate_policy(
     session: deps.SessionDep,
     request: PolicyEvaluateRequest,
 ) -> PolicyEvaluateResponse:
-    """
-    Evaluate active policies against a given context.
+    """Evaluate active policies against a given context.
 
     Example context for RADIUS authorization:
     ```json
@@ -304,6 +302,7 @@ async def evaluate_policy(
     - matched_rule: Details of the matched rule (if any)
     - actions: List of actions to execute
     - reason: Human-readable explanation
+
     """
     result = await policy_service.evaluate_context(
         session,
@@ -323,8 +322,7 @@ async def evaluate_policy(
 async def deploy_policies(
     session: deps.SessionDep,
 ) -> dict[str, Any]:
-    """
-    Trigger immediate deployment of policies.
+    """Trigger immediate deployment of policies.
     """
     return await deployment_service.deploy_all(session)
 
@@ -359,8 +357,7 @@ async def deploy_policy_to_devices(
     session: deps.SessionDep,
     request: DeviceDeployRequest,
 ) -> dict[str, Any]:
-    """
-    Deploy a policy to specific network devices.
+    """Deploy a policy to specific network devices.
 
     Uses vendor templates to generate device-specific ACL commands
     and pushes via Nornir/SSH.
@@ -370,6 +367,7 @@ async def deploy_policy_to_devices(
         device_ids: Optional list of specific device IDs (default: all)
         vendor_filter: Optional filter by vendor (cisco, mikrotik, etc.)
         dry_run: If True, only validate without applying (default: True)
+
     """
     from app.domains.policy.services.automation_bridge import policy_automation_bridge
 
@@ -400,8 +398,7 @@ async def sync_all_policies(
     session: deps.SessionDep,
     request: FullSyncRequest,
 ) -> dict[str, Any]:
-    """
-    Full synchronization: Deploy all active, enforced policies to all devices.
+    """Full synchronization: Deploy all active, enforced policies to all devices.
 
     Use cases:
     - Initial setup
@@ -427,12 +424,12 @@ async def remove_policy_from_devices(
     policy_id: int,
     device_ids: list[int] | None = None,
 ) -> dict[str, Any]:
-    """
-    Remove a policy's ACL from network devices.
+    """Remove a policy's ACL from network devices.
 
     Args:
         policy_id: ID of the policy to remove
         device_ids: Optional list of device IDs (default: all)
+
     """
     from app.domains.policy.services.automation_bridge import policy_automation_bridge
 
@@ -453,8 +450,7 @@ async def remove_policy_from_devices(
     description="List all vendors with ACL template support",
 )
 async def get_supported_vendors() -> dict[str, Any]:
-    """
-    Get list of vendors supported by the policy enforcement system.
+    """Get list of vendors supported by the policy enforcement system.
     """
     from app.domains.policy.services.vendor_templates.base import VendorType
 

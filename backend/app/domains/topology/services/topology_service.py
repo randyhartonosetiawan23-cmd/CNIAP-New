@@ -24,8 +24,7 @@ logger = get_logger("service.topology")
 
 
 class SiteService(CRUDBase[Site, SiteCreate, SiteUpdate]):
-    """
-    Service for Site entities (Buildings / Campus Areas).
+    """Service for Site entities (Buildings / Campus Areas).
 
     Additions to CRUDBase:
     - get_by_code: fast lookup by site code.
@@ -47,8 +46,7 @@ class SiteService(CRUDBase[Site, SiteCreate, SiteUpdate]):
         *,
         id: int,
     ) -> Site | None:
-        """
-        Safe delete Site.
+        """Safe delete Site.
 
         Guard:
         - Reject if there are Rooms in this site.
@@ -105,8 +103,7 @@ class SiteService(CRUDBase[Site, SiteCreate, SiteUpdate]):
 
 
 class RoomService(CRUDBase[Room, RoomCreate, RoomUpdate]):
-    """
-    Service for Room (Rooms per Site).
+    """Service for Room (Rooms per Site).
 
     Additions:
     - list_by_site: get all rooms in a site.
@@ -118,8 +115,7 @@ class RoomService(CRUDBase[Room, RoomCreate, RoomUpdate]):
         session: AsyncSession,
         site_id: int,
     ) -> list[Room]:
-        """
-        Get all rooms in a Site, sorted by floor then name.
+        """Get all rooms in a Site, sorted by floor then name.
         """
         stmt = (
             select(Room)
@@ -135,8 +131,7 @@ class RoomService(CRUDBase[Room, RoomCreate, RoomUpdate]):
         *,
         id: int,
     ) -> Room | None:
-        """
-        Safe delete Room.
+        """Safe delete Room.
 
         Guard:
         - Reject if there are Racks in this room.
@@ -177,8 +172,7 @@ class RoomService(CRUDBase[Room, RoomCreate, RoomUpdate]):
 
 
 class RackService(CRUDBase[Rack, RackCreate, RackUpdate]):
-    """
-    Service for Rack (Server cabinets / wallmounts).
+    """Service for Rack (Server cabinets / wallmounts).
 
     Additions:
     - list_by_room: get all racks in a room.
@@ -190,8 +184,7 @@ class RackService(CRUDBase[Rack, RackCreate, RackUpdate]):
         session: AsyncSession,
         room_id: int,
     ) -> list[Rack]:
-        """
-        Get all racks in a room, sorted by name.
+        """Get all racks in a room, sorted by name.
         """
         stmt = select(Rack).where(Rack.room_id == room_id).order_by(Rack.name)
         result = await session.execute(stmt)
@@ -203,8 +196,7 @@ class RackService(CRUDBase[Rack, RackCreate, RackUpdate]):
         *,
         id: int,
     ) -> Rack | None:
-        """
-        Safe delete Rack.
+        """Safe delete Rack.
 
         Guard:
         - Reject if there are NAS referring to this rack.

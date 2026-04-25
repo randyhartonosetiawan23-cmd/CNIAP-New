@@ -34,8 +34,7 @@ class CRUDBase[
     CreateSchemaType: BaseModel,
     UpdateSchemaType: BaseModel,
 ]:
-    """
-    CRUD object with default methods for Create, Read, Update, Delete.
+    """CRUD object with default methods for Create, Read, Update, Delete.
 
     Secure SDLC Notes:
     - Does not update sensitive fields (id, created_at, created_by, updated_at).
@@ -52,8 +51,7 @@ class CRUDBase[
     # ------------------------------------------------------------------
 
     async def get(self, session: AsyncSession, id: Any) -> ModelType | None:
-        """
-        Retrieve a single record by primary key.
+        """Retrieve a single record by primary key.
         """
         return await session.get(self.model, id)
 
@@ -64,8 +62,7 @@ class CRUDBase[
         skip: int = 0,
         limit: int = 100,
     ) -> list[ModelType]:
-        """
-        Retrieve multiple records with simple offset/limit pagination.
+        """Retrieve multiple records with simple offset/limit pagination.
         Suitable for internal use / dropdowns / lightweight listings.
         """
         stmt = select(self.model)
@@ -86,8 +83,7 @@ class CRUDBase[
         limit: int = 100,
         filter_soft_deleted: bool = True,
     ) -> tuple[list[ModelType], int]:
-        """
-        Versi dengan total count (untuk pagination di UI).
+        """Versi dengan total count (untuk pagination di UI).
         Optimized dengan COUNT(*) dan dukungan Soft Delete.
 
         Return: (items, total)
@@ -122,8 +118,7 @@ class CRUDBase[
         obj_in: CreateSchemaType,
         created_by: str | None = None,
     ) -> ModelType:
-        """
-        Create data dengan proteksi Audit & Error Handling.
+        """Create data dengan proteksi Audit & Error Handling.
 
         - Mengisi `created_by` jika kolom tersedia di model.
         - Commit & refresh otomatis.
@@ -181,8 +176,7 @@ class CRUDBase[
         obj_in: UpdateSchemaType | dict[str, Any],
         updated_by: str | None = None,
     ) -> ModelType:
-        """
-        Update partial untuk sebuah object.
+        """Update partial untuk sebuah object.
 
         - Mengabaikan field yang tidak ada di model.
         - Tidak menyentuh field sensitif (_PROTECTED_FIELDS).
@@ -251,8 +245,7 @@ class CRUDBase[
         id: Any,
         hard_delete: bool = False,
     ) -> ModelType | None:
-        """
-        Delete record.
+        """Delete record.
         Default: Soft Delete (jika model mendukung `is_deleted`).
         Force: Hard Delete (jika `hard_delete=True` atau model tidak support soft delete).
         """

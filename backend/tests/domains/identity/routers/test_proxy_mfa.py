@@ -16,8 +16,7 @@ async def test_proxy_check_mfa_enforced_but_unverified(
     async_client: AsyncClient,
     db_session: AsyncSession,
 ) -> None:
-    """
-    [SECURITY] Test MFA enforcement for IAP.
+    """[SECURITY] Test MFA enforcement for IAP.
     If user has MFA enabled but session is NOT mfa_verified, access must be DENIED.
     """
     # 1. Create Superuser with MFA enabled
@@ -71,8 +70,7 @@ async def test_proxy_check_mfa_enforced_and_verified(
     async_client: AsyncClient,
     db_session: AsyncSession,
 ) -> None:
-    """
-    [SECURITY] Test successful MFA access for IAP.
+    """[SECURITY] Test successful MFA access for IAP.
     If user has MFA enabled AND session is mfa_verified, access must be GRANTED.
     """
     # 1. Create Superuser with MFA enabled

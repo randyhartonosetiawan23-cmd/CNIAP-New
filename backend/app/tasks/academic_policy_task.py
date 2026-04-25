@@ -1,5 +1,4 @@
-"""
-Academic Policy Enforcement Task.
+"""Academic Policy Enforcement Task.
 
 [AUTOMATION] Hourly cron that auto-activates / deactivates exam-mode
 for ExamSchedule entries based on their configured start_time / end_time.
@@ -45,8 +44,7 @@ logger = get_logger("tasks.academic_policy")
     ],
 )
 async def enforce_exam_policy_task() -> dict[str, Any]:
-    """
-    Hourly task: sync ExamSchedule.is_active with current wall-clock time.
+    """Hourly task: sync ExamSchedule.is_active with current wall-clock time.
 
     Returns a summary dict with:
       activated   - schedules turned ON this run

@@ -25,8 +25,7 @@ class EventService:
         event_id: int,
         csv_content: str,
     ) -> dict[str, int]:
-        """
-        Import guests from CSV string.
+        """Import guests from CSV string.
         Format: Name, Email, Phone (Optional)
         """
         event = await session.get(WifiEvent, event_id)
@@ -75,8 +74,7 @@ class EventService:
         event_id: int,
         template_id: int,
     ) -> int:
-        """
-        Generate vouchers for all guests in event who don't have one.
+        """Generate vouchers for all guests in event who don't have one.
         """
         stmt = select(EventGuest).where(
             EventGuest.event_id == event_id,

@@ -1,5 +1,4 @@
-"""
-Integration Tests: Backend ↔ Go Engine ↔ Rust Engine
+"""Integration Tests: Backend ↔ Go Engine ↔ Rust Engine
 
 Tests the complete flow between services:
 - Backend → Go Engine (CoA, SNMP)

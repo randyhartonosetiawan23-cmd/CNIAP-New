@@ -1,5 +1,4 @@
-"""
-Comprehensive tests for Request Validation Middleware - 100% Coverage
+"""Comprehensive tests for Request Validation Middleware - 100% Coverage
 
 Tests cover:
 - Request body size limiting (DDoS protection)

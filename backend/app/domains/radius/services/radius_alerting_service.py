@@ -1,5 +1,4 @@
-"""
-RADIUS Failed Auth Alerting Service.
+"""RADIUS Failed Auth Alerting Service.
 
 [OWASP A07] Authentication Failures Monitoring.
 [SECURITY] Real-time alerting for brute force detection.
@@ -16,8 +15,7 @@ logger = get_logger("service.radius_alerting")
 
 
 class RadiusAlertingService:
-    """
-    Service for monitoring and alerting on FreeRADIUS authentication failures.
+    """Service for monitoring and alerting on FreeRADIUS authentication failures.
 
     Features:
     - Track failed auth attempts per NAS
@@ -41,8 +39,7 @@ class RadiusAlertingService:
         username: str,
         reason: str = "invalid_credentials",
     ) -> dict[str, Any] | None:
-        """
-        Record a failed authentication attempt.
+        """Record a failed authentication attempt.
 
         Returns alert info if threshold exceeded, None otherwise.
         """
@@ -123,8 +120,7 @@ class RadiusAlertingService:
         alert: dict[str, Any],
         webhook_url: str | None = None,
     ) -> bool:
-        """
-        Send alert to configured webhook (Zabbix, Telegram, etc.).
+        """Send alert to configured webhook (Zabbix, Telegram, etc.).
 
         Returns True if sent successfully.
         """
@@ -163,8 +159,7 @@ class RadiusAlertingService:
             return False
 
     def record_successful_auth(self, nas_ip: str) -> None:
-        """
-        Record successful auth (clears failure counter for NAS).
+        """Record successful auth (clears failure counter for NAS).
 
         Optional: Use for adaptive threshold adjustment.
         """

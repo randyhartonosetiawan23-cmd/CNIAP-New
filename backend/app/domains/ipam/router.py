@@ -1,5 +1,4 @@
-"""
-IPAM Endpoints - CNIAP Enterprise v0.9
+"""IPAM Endpoints - CNIAP Enterprise v0.9
 Purpose: VLAN management, subnet allocation, IP address tracking
 
 Features:
@@ -260,7 +259,6 @@ async def create_subnet(
     data: SubnetCreate,
 ) -> SubnetResponse:
     """Create a new subnet."""
-
     try:
         from app.domains.ipam.schemas import SubnetCreate as ServiceSubnetCreate
 

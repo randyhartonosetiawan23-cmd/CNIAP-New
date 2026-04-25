@@ -1,5 +1,4 @@
-"""
-ML Forecasting Service Tests.
+"""ML Forecasting Service Tests.
 
 Comprehensive tests for ForecastingService with ARIMA and polynomial fallback.
 """

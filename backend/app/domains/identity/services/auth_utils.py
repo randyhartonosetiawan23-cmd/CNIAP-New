@@ -1,5 +1,4 @@
-"""
-Authentication Utilities - CNIAP Enterprise.
+"""Authentication Utilities - CNIAP Enterprise.
 
 Provides IP extraction, geolocation lookup, and security context helpers.
 
@@ -27,8 +26,7 @@ logger = get_logger("auth.utils")
 
 @dataclass
 class GeoIPData:
-    """
-    GeoIP lookup result for authentication context.
+    """GeoIP lookup result for authentication context.
 
     [SECURITY] Used for:
     - Login anomaly detection (unusual location)
@@ -49,8 +47,7 @@ class GeoIPData:
 
 
 class GeoIPProvider:
-    """
-    Interface for GeoIP Provider.
+    """Interface for GeoIP Provider.
 
     [ARCHITECTURE] This is a facade that delegates to the Policy domain's
     GeoIPService. The separation allows Identity domain to remain decoupled
@@ -63,8 +60,7 @@ class GeoIPProvider:
 
 
 class StubGeoIPProvider(GeoIPProvider):
-    """
-    Stub/Fake GeoIP implementation for Development ONLY.
+    """Stub/Fake GeoIP implementation for Development ONLY.
 
     [WARNING] This should NEVER be used in production. Configure
     GEOIP_PROVIDER=maxmind and provide GeoLite2 database files.
@@ -87,8 +83,7 @@ class StubGeoIPProvider(GeoIPProvider):
 
 
 class MaxMindGeoIPProvider(GeoIPProvider):
-    """
-    Production GeoIP Provider using Policy domain's GeoIPService.
+    """Production GeoIP Provider using Policy domain's GeoIPService.
 
     [INTEGRATION] Flow: auth_utils → geoip_service → MaxMind GeoLite2
     """
@@ -113,8 +108,7 @@ class MaxMindGeoIPProvider(GeoIPProvider):
 
 
 def _create_geoip_provider() -> GeoIPProvider:
-    """
-    Factory function to create appropriate GeoIP provider based on configuration.
+    """Factory function to create appropriate GeoIP provider based on configuration.
 
     [ZERO TRUST] Provider selection is based on environment configuration,
     with production environments required to use real GeoIP data.
@@ -148,8 +142,7 @@ def _create_geoip_provider() -> GeoIPProvider:
 
 
 class _GeoIPProviderHolder:
-    """
-    Thread-safe lazy singleton holder for GeoIP provider.
+    """Thread-safe lazy singleton holder for GeoIP provider.
 
     Uses class-level attribute to avoid global statement (PLW0603).
     This pattern is recommended by Python best practices for lazy singletons.
@@ -181,8 +174,7 @@ def get_geo_ip_provider() -> GeoIPProvider:
 
 
 def get_client_ip(request: Request) -> str:
-    """
-    Extract Client IP Address from request headers.
+    """Extract Client IP Address from request headers.
 
     [SECURITY] Priority order (OWASP recommendation):
     1. X-Forwarded-For (Standard proxy/LB header) - first IP only
@@ -217,8 +209,7 @@ def get_client_ip(request: Request) -> str:
 
 
 def is_private_ip(ip_str: str) -> bool:
-    """
-    Check if IP address is Private (RFC 1918) or Reserved.
+    """Check if IP address is Private (RFC 1918) or Reserved.
 
     [OPTIMIZATION] Private IPs skip GeoIP lookup since they have no
     public geolocation data. This improves performance and avoids
@@ -226,6 +217,7 @@ def is_private_ip(ip_str: str) -> bool:
 
     Returns:
         True if IP is private, loopback, link-local, or reserved
+
     """
     try:
         ip_obj = ipaddress.ip_address(ip_str)
@@ -236,8 +228,7 @@ def is_private_ip(ip_str: str) -> bool:
 
 
 async def get_geo_data_for_ip(ip: str) -> GeoIPData:
-    """
-    Convenience function to get GeoIP data for an IP address.
+    """Convenience function to get GeoIP data for an IP address.
 
     [USAGE] Call this in authentication flows to enrich login context:
     ```python

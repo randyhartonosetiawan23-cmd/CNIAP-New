@@ -12,8 +12,7 @@ if TYPE_CHECKING:
 
 @pytest.fixture
 async def admin_token_headers(async_client: AsyncClient, superuser) -> dict[str, str]:
-    """
-    Get auth headers for superuser.
+    """Get auth headers for superuser.
     NOTE: Requires a running backend with working auth endpoint or a mock.
     For integration tests, we assume auth flow works.
     """
@@ -40,8 +39,7 @@ async def test_critical_user_journey(
     admin_token_headers,
     superuser,
 ):
-    """
-    Critical path integration test covering:
+    """Critical path integration test covering:
     1. Authentication (via fixture)
     2. NAS CRUD
     3. Billing: BandwidthProfile -> InternetPlan -> Voucher

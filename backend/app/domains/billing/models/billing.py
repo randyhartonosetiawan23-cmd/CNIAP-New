@@ -1,6 +1,5 @@
 # [CRITICAL] Do NOT use '' here.
-"""
-Billing Models - CNIAP Enterprise v0.9.
+"""Billing Models - CNIAP Enterprise v0.9.
 
 Standard: OWASP ASVS V8 (Data Protection) + Double-Entry Accounting Principles.
 """
@@ -10,7 +9,7 @@ Standard: OWASP ASVS V8 (Data Protection) + Double-Entry Accounting Principles.
 from datetime import UTC, datetime
 from decimal import Decimal
 from enum import StrEnum
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from sqlalchemy import (
     BigInteger,
@@ -29,9 +28,6 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlmodel import Field, Relationship, SQLModel
 
 from app.core.models.base import VersionedModelMixin
-
-if TYPE_CHECKING:
-    pass
 
 
 def utcnow() -> datetime:
@@ -68,8 +64,7 @@ class VoucherStatus(StrEnum):
 
 
 class BandwidthProfile(SQLModel, VersionedModelMixin, table=True):
-    """
-    [TEMPLATE] Profil Kecepatan (QoS).
+    """[TEMPLATE] Profil Kecepatan (QoS).
     """
 
     __tablename__ = "bandwidth_profiles"
@@ -137,8 +132,7 @@ class BandwidthProfile(SQLModel, VersionedModelMixin, table=True):
 
 
 class InternetPlan(SQLModel, VersionedModelMixin, table=True):
-    """
-    [PRODUCT] Paket Internet yang dijual.
+    """[PRODUCT] Paket Internet yang dijual.
     """
 
     __tablename__ = "internet_plans"
@@ -255,8 +249,7 @@ class InternetPlan(SQLModel, VersionedModelMixin, table=True):
 
 
 class VoucherBatch(SQLModel, VersionedModelMixin, table=True):
-    """
-    [AUDIT] Batch Generasi Voucher.
+    """[AUDIT] Batch Generasi Voucher.
     """
 
     __tablename__ = "voucher_batches"
@@ -300,8 +293,7 @@ class VoucherBatch(SQLModel, VersionedModelMixin, table=True):
 
 
 class Voucher(SQLModel, VersionedModelMixin, table=True):
-    """
-    [CORE] Entitas Voucher / Tiket Internet.
+    """[CORE] Entitas Voucher / Tiket Internet.
     """
 
     __tablename__ = "vouchers"
@@ -423,8 +415,7 @@ class InvoiceStatus(StrEnum):
 
 
 class Invoice(SQLModel, VersionedModelMixin, table=True):
-    """
-    [BILLING] Invoice records for postpaid billing.
+    """[BILLING] Invoice records for postpaid billing.
     """
 
     __tablename__ = "invoices"

@@ -1,5 +1,4 @@
-"""
-Building Service Tests.
+"""Building Service Tests.
 """
 
 from __future__ import annotations

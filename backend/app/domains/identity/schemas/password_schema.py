@@ -1,5 +1,4 @@
-"""
-[SECURITY] Password Management Schemas - CNIAP Enterprise v0.9
+"""[SECURITY] Password Management Schemas - CNIAP Enterprise v0.9
 [OWASP ASVS V2.1] Credential Security Requirements
 [ZERO-TRUST] Secure password change and reset flows
 """
@@ -25,8 +24,7 @@ if TYPE_CHECKING:
 
 
 class PasswordChangeRequest(BaseModel):
-    """
-    [OWASP ASVS V2.1.7] Password change request by logged-in user.
+    """[OWASP ASVS V2.1.7] Password change request by logged-in user.
 
     Security Features:
     - Must verify old password (prevents session hijacking abuse)
@@ -69,8 +67,7 @@ class PasswordChangeRequest(BaseModel):
     @field_validator("new_password")
     @classmethod
     def validate_password_strength(cls, v: SecretStr) -> SecretStr:
-        """
-        [OWASP ASVS V2.1.1] Password strength validation:
+        """[OWASP ASVS V2.1.1] Password strength validation:
         - Minimal 12 karakter
         - Harus ada huruf besar
         - Harus ada huruf kecil
@@ -115,8 +112,7 @@ class PasswordChangeResponse(BaseModel):
 
 
 class PasswordResetRequest(BaseModel):
-    """
-    [OWASP ASVS V2.1.6] Request reset password (step 1 - request token).
+    """[OWASP ASVS V2.1.6] Request reset password (step 1 - request token).
 
     Security Features:
     - Tidak mengekspos apakah email/username terdaftar (anti-enumeration)
@@ -143,8 +139,7 @@ class PasswordResetRequest(BaseModel):
 
 
 class PasswordResetRequestResponse(BaseModel):
-    """
-    Response setelah request reset password.
+    """Response setelah request reset password.
 
     [OWASP ASVS V2.1.6] Response harus identik terlepas dari apakah
     email/username ditemukan atau tidak (anti-enumeration).
@@ -158,8 +153,7 @@ class PasswordResetRequestResponse(BaseModel):
 
 
 class PasswordResetConfirm(BaseModel):
-    """
-    [OWASP ASVS V2.1.6] Request konfirmasi reset password (step 2 - set new password).
+    """[OWASP ASVS V2.1.6] Request konfirmasi reset password (step 2 - set new password).
 
     Security Features:
     - Token validasi (one-time use)
@@ -224,8 +218,7 @@ class PasswordResetConfirmResponse(BaseModel):
 
 
 class PasswordHistoryRead(BaseModel):
-    """
-    [OWASP ASVS V2.1.8] Representasi riwayat password (untuk audit).
+    """[OWASP ASVS V2.1.8] Representasi riwayat password (untuk audit).
 
     Note: Hash TIDAK dikembalikan, hanya metadata.
     """

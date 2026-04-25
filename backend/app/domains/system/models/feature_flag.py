@@ -1,6 +1,5 @@
 # Feature Flag Model - CNIAP Enterprise
-"""
-Feature Toggle System for production maintainability.
+"""Feature Toggle System for production maintainability.
 Allows SuperAdmin to enable/disable optional features.
 
 [DESIGN] Core features (RADIUS, Zabbix, Audit) cannot be disabled.
@@ -32,8 +31,7 @@ class FeatureFlagBase(SQLModel):
 
 
 class FeatureFlag(FeatureFlagBase, table=True):
-    """
-    Feature Flag for toggling system capabilities.
+    """Feature Flag for toggling system capabilities.
 
     [SECURITY] Only SuperAdmin can modify feature flags.
     [DESIGN] Core features (is_core=True) cannot be disabled.
@@ -56,11 +54,11 @@ class FeatureFlag(FeatureFlagBase, table=True):
         return not self.is_core
 
     def toggle(self, enabled: bool, by_user: str) -> bool:
-        """
-        Toggle feature state.
+        """Toggle feature state.
 
         Returns:
             True if toggle successful, False if feature is core.
+
         """
         if self.is_core and not enabled:
             return False  # Cannot disable core features

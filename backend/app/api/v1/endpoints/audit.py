@@ -62,8 +62,7 @@ async def get_audit_logs(
     start_date: datetime | None = None,
     end_date: datetime | None = None,
 ) -> AuditLogListResponse:
-    """
-    Get audit logs with filtering.
+    """Get audit logs with filtering.
 
     Requires AUDIT_READ permission (Operators/Admin acceptable).
     Returns a typed ``AuditLogListResponse`` with ``items``, ``total``,
@@ -153,12 +152,12 @@ async def create_ip_rule(
     description: str | None = None,
     applies_to_role: str | None = None,
 ) -> dict[str, Any]:
-    """
-    Create a new IP access control rule.
+    """Create a new IP access control rule.
 
     Args:
         ip_address: Single IP or CIDR range
         rule_type: 'whitelist' or 'blacklist'
+
     """
     require_super_admin(current_user)
 

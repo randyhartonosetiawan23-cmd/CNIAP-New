@@ -1,5 +1,4 @@
-"""
-Dashboard Configuration API Endpoints.
+"""Dashboard Configuration API Endpoints.
 
 Allows users to create, read, update, delete their dashboard configurations.
 """
@@ -79,8 +78,7 @@ async def list_dashboards(
     session: SessionDep,
     current_user: CurrentUserDep,
 ) -> dict[str, Any]:
-    """
-    Get all dashboard configurations for the current user.
+    """Get all dashboard configurations for the current user.
     """
     dashboards = await dashboard_service.get_user_dashboards(
         session,
@@ -110,8 +108,7 @@ async def get_dashboard(
     current_user: CurrentUserDep,
     dashboard_id: int,
 ) -> dict[str, Any]:
-    """
-    Get a specific dashboard configuration.
+    """Get a specific dashboard configuration.
     """
     dashboard = await dashboard_service.get_dashboard(
         session,
@@ -148,8 +145,7 @@ async def create_dashboard(
     current_user: CurrentUserDep,
     data: DashboardCreate,
 ) -> dict[str, Any]:
-    """
-    Create a new dashboard configuration.
+    """Create a new dashboard configuration.
     """
     widgets_data = None
     if data.widgets:
@@ -183,8 +179,7 @@ async def update_dashboard(
     dashboard_id: int,
     data: DashboardUpdate,
 ) -> dict[str, Any]:
-    """
-    Update an existing dashboard configuration.
+    """Update an existing dashboard configuration.
     """
     widgets_data = None
     if data.widgets is not None:
@@ -223,8 +218,7 @@ async def delete_dashboard(
     current_user: CurrentUserDep,
     dashboard_id: int,
 ) -> dict[str, Any]:
-    """
-    Delete a dashboard configuration.
+    """Delete a dashboard configuration.
     """
     if not current_user.id:
         raise HTTPException(
@@ -249,8 +243,7 @@ async def delete_dashboard(
 
 @router.get("/widgets", summary="Get Available Widget Types")
 async def get_widget_types() -> dict[str, Any]:
-    """
-    Get list of available widget types that can be added to dashboards.
+    """Get list of available widget types that can be added to dashboards.
     """
     return {
         "status": "success",
@@ -272,8 +265,7 @@ async def get_widget_types() -> dict[str, Any]:
 async def get_executive_summary(
     session: SessionDep,
 ) -> dict[str, Any]:
-    """
-    Get executive dashboard summary with key metrics.
+    """Get executive dashboard summary with key metrics.
     [PERF] Cached for 60 seconds.
     """
     try:
@@ -302,8 +294,7 @@ async def get_executive_summary(
 async def get_active_users_widget(
     session: SessionDep,
 ) -> dict[str, Any]:
-    """
-    Get active users widget data.
+    """Get active users widget data.
     [PERF] Cached for 60 seconds.
     """
     try:
@@ -332,8 +323,7 @@ async def get_active_users_widget(
 async def get_sessions_widget(
     session: SessionDep,
 ) -> dict[str, Any]:
-    """
-    Get sessions widget data.
+    """Get sessions widget data.
     [PERF] Cached for 60 seconds.
     """
     try:
@@ -362,8 +352,7 @@ async def get_sessions_widget(
 async def get_bandwidth_widget(
     session: SessionDep,
 ) -> dict[str, Any]:
-    """
-    Get bandwidth usage widget data.
+    """Get bandwidth usage widget data.
     [PERF] Cached for 60 seconds.
     """
     try:
@@ -392,8 +381,7 @@ async def get_bandwidth_widget(
 async def get_auth_stats_widget(
     session: SessionDep,
 ) -> dict[str, Any]:
-    """
-    Get authentication statistics widget data.
+    """Get authentication statistics widget data.
     [PERF] Cached for 60 seconds.
     """
     try:
@@ -422,8 +410,7 @@ async def get_auth_stats_widget(
 async def get_resource_trends(
     session: SessionDep,
 ) -> dict[str, Any]:
-    """
-    Get global resource trends (CPU/Memory).
+    """Get global resource trends (CPU/Memory).
     [PERF] Cached for 60 seconds.
     """
     try:
@@ -449,8 +436,7 @@ async def get_resource_trends(
 async def get_traffic_widget(
     session: SessionDep,
 ) -> dict[str, Any]:
-    """
-    Get traffic time series widget data.
+    """Get traffic time series widget data.
     [PERF] Cached for 60 seconds.
     """
     try:
@@ -478,8 +464,7 @@ async def get_traffic_widget(
 async def get_sessions_summary(
     session: SessionDep,
 ) -> dict[str, Any]:
-    """
-    Get sessions summary with distribution breakdown.
+    """Get sessions summary with distribution breakdown.
     [PERF] Cached for 15 seconds.
     """
     try:
@@ -515,8 +500,7 @@ async def get_sessions_summary(
 async def get_quick_stats(
     session: SessionDep,
 ) -> dict[str, Any]:
-    """
-    Get quick stats with sparklines.
+    """Get quick stats with sparklines.
     [PERF] Cached for 30 seconds.
     """
     try:
@@ -581,8 +565,7 @@ async def get_quick_stats(
 async def get_alerts_feed(
     session: SessionDep,
 ) -> dict[str, Any]:
-    """
-    Get real-time alerts feed.
+    """Get real-time alerts feed.
     [PERF] Cached for 10 seconds.
     """
     try:
@@ -614,8 +597,7 @@ async def get_alerts_feed(
 async def get_system_health(
     session: SessionDep,
 ) -> dict[str, Any]:
-    """
-    Get consolidated system health status.
+    """Get consolidated system health status.
     [PERF] Cached for 30 seconds.
     """
     try:
@@ -650,8 +632,7 @@ async def get_system_health(
 async def get_radius_accounting(
     session: SessionDep,
 ) -> dict[str, Any]:
-    """
-    Get RADIUS accounting metrics.
+    """Get RADIUS accounting metrics.
     [PERF] Cached for 15 seconds.
     """
     try:
@@ -689,8 +670,7 @@ async def get_radius_accounting(
 async def get_policy_compliance(
     session: SessionDep,
 ) -> dict[str, Any]:
-    """
-    Get policy compliance status.
+    """Get policy compliance status.
     [PERF] Cached for 60 seconds.
     """
     try:
@@ -756,8 +736,7 @@ async def get_default_dashboard_layout(
     session: SessionDep,
     current_user: CurrentUserDep,
 ) -> dict[str, Any]:
-    """
-    Return the user's default dashboard in DashboardLayout format.
+    """Return the user's default dashboard in DashboardLayout format.
     Falls back to an empty scaffold if no default is configured.
     Compatible with frontend WidgetManager's loadDefaultLayout().
     """
@@ -791,8 +770,7 @@ async def get_dashboard_layout_by_id(
     session: SessionDep,
     current_user: CurrentUserDep,
 ) -> dict[str, Any]:
-    """
-    Return a specific dashboard in DashboardLayout format by integer ID.
+    """Return a specific dashboard in DashboardLayout format by integer ID.
     Compatible with frontend WidgetManager's loadLayoutData(id).
     """
     try:
@@ -823,8 +801,7 @@ async def save_dashboard_layout(
     session: SessionDep,
     current_user: CurrentUserDep,
 ) -> dict[str, Any]:
-    """
-    Persist a DashboardLayout from the frontend WidgetManager.
+    """Persist a DashboardLayout from the frontend WidgetManager.
     - Numeric IDs update the existing dashboard config.
     - ID "default" or non-numeric creates a new default dashboard (upsert).
     """
@@ -881,8 +858,7 @@ async def save_dashboard_layout(
 async def get_threat_intelligence(
     session: SessionDep,
 ) -> dict[str, Any]:
-    """
-    Get threat intelligence data from security logs.
+    """Get threat intelligence data from security logs.
     [PERF] Cached for 30 seconds for real-time updates.
     """
     try:

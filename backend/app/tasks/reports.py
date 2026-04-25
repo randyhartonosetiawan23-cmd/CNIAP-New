@@ -1,5 +1,4 @@
-"""
-Report Generation Tasks for TaskIQ.
+"""Report Generation Tasks for TaskIQ.
 
 [SCHEDULE] Periodic report generation tasks.
 [AUDIT] All reports are logged.
@@ -34,8 +33,7 @@ async def _ensure_report_dir() -> None:
     task_name="generate_daily_usage_report",
 )
 async def generate_daily_usage_report(email_to: str | None = None) -> dict:
-    """
-    Generate daily usage report.
+    """Generate daily usage report.
     """
     logger.info("task.report.daily.start")
 
@@ -95,8 +93,7 @@ async def generate_daily_usage_report(email_to: str | None = None) -> dict:
 
 @broker.task()
 async def generate_weekly_usage_report(email_to: str | None = None) -> dict:
-    """
-    Generate weekly usage report.
+    """Generate weekly usage report.
     """
     logger.info("task.report.weekly.start")
 
@@ -154,8 +151,7 @@ async def generate_report_on_demand(
     days: int = 1,
     email_to: str | None = None,
 ) -> dict:
-    """
-    Generate report on demand.
+    """Generate report on demand.
     """
     logger.info("task.report.ondemand.start", type=report_type, days=days)
 

@@ -24,8 +24,7 @@ async def test_deep_health_check_unauthorized(async_client: AsyncClient):
 
 @pytest.mark.asyncio
 async def test_deep_health_check_authorized(async_client: AsyncClient):
-    """
-    Test deep health check with internal API key.
+    """Test deep health check with internal API key.
     Mocks dependencies to ensure it passes in different environments.
     """
     headers = {"X-API-Key": settings.INTERNAL_API_KEY.get_secret_value()}

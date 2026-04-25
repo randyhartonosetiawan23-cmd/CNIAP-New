@@ -1,5 +1,4 @@
-"""
-Logging Utilities - CNIAP Enterprise v0.9.
+"""Logging Utilities - CNIAP Enterprise v0.9.
 
 Standard: OWASP ASVS V7 (Logging and Monitoring).
 Features:
@@ -37,8 +36,7 @@ SENSITIVE_IP_KEYS = {
 
 
 class IPAnonymizer:
-    """
-    Structlog processor to hash IP addresses in log events for GDPR compliance.
+    """Structlog processor to hash IP addresses in log events for GDPR compliance.
 
     Features:
     - Recursively traverses dictionaries to find nested IP fields.
@@ -123,8 +121,7 @@ SENSITIVE_KEYS = {
 
 
 class SecretMasker:
-    """
-    Structlog processor to mask sensitive values (passwords, tokens) in log events.
+    """Structlog processor to mask sensitive values (passwords, tokens) in log events.
     Replaces values with '***REDACTED***'.
     """
 
@@ -174,8 +171,7 @@ class SecretMasker:
 
 
 def setup_logging() -> None:
-    """
-    Configure Structlog for CNIAP Enterprise.
+    """Configure Structlog for CNIAP Enterprise.
 
     Security:
     - SecretMasker: Redacts passwords/tokens in real-time (ALWAYS ON).

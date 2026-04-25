@@ -1,5 +1,4 @@
-"""
-Zabbix Alert Consumer.
+"""Zabbix Alert Consumer.
 
 Consumes Zabbix alerts from RabbitMQ (published by Go Engine)
 and persists them as MonitoringAlert records.
@@ -47,8 +46,7 @@ ZABBIX_SEVERITY_MAP: dict[str, AlertSeverity] = {
 
 
 class ZabbixAlertConsumer:
-    """
-    Consumes Zabbix alerts from go.zabbix.alerts RabbitMQ queue
+    """Consumes Zabbix alerts from go.zabbix.alerts RabbitMQ queue
     and persists them as MonitoringAlert records in the database.
     """
 
@@ -131,8 +129,7 @@ class ZabbixAlertConsumer:
                 await asyncio.sleep(5)  # Backoff before reconnect
 
     async def _process_message(self, body: bytes) -> None:
-        """
-        Process a single Zabbix alert message from Go Engine.
+        """Process a single Zabbix alert message from Go Engine.
 
         Go Engine payload format:
         {

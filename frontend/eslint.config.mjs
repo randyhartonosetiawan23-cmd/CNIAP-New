@@ -1,8 +1,8 @@
-import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 
-const eslintConfig = defineConfig([
+/** @type {import('eslint').Linter.Config[]} */
+const eslintConfig = [
   ...nextVitals,
   ...nextTs,
   // Strict Rules for Best Practices
@@ -38,25 +38,25 @@ const eslintConfig = defineConfig([
       "no-restricted-imports": "off"
     }
   },
-  // Override: Custom hooks that manage external state (WebSocket, timers, DOM)
-  // legitimately need to mutate refs inside useCallback — React Compiler rules
-  // don't apply since we do not use babel-plugin-react-compiler in this project.
+  // Override: Custom hooks that manage external state
   {
     files: ["**/hooks/**/*.ts", "**/hooks/**/*.tsx"],
     rules: {
       "react-hooks/immutability": "off",
     }
   },
-  // Override default ignores of eslint-config-next.
-  globalIgnores([
-    ".next/**",
-    "out/**",
-    "build/**",
-    "coverage/**",
-    "next-env.d.ts",
-    "**/node_modules/**",
-    "public/*.js"
-  ]),
-]);
+  // Ignores
+  {
+    ignores: [
+      ".next/**",
+      "out/**",
+      "build/**",
+      "coverage/**",
+      "next-env.d.ts",
+      "**/node_modules/**",
+      "public/*.js"
+    ]
+  }
+];
 
 export default eslintConfig;

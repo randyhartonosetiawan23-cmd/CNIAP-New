@@ -1,5 +1,4 @@
-"""
-Soft Delete Audit Service - Enterprise-grade deletion tracking.
+"""Soft Delete Audit Service - Enterprise-grade deletion tracking.
 
 [OWASP A09] Security Logging & Monitoring.
 [GDPR] Data deletion audit trail for compliance.
@@ -19,8 +18,7 @@ logger = get_logger("service.soft_delete_audit")
 
 
 class SoftDeleteAuditService:
-    """
-    Service for tracking soft delete operations.
+    """Service for tracking soft delete operations.
 
     Features:
     - Logs WHO deleted WHAT and WHEN
@@ -41,8 +39,7 @@ class SoftDeleteAuditService:
         original_data: dict[str, Any] | None = None,
         reason: str | None = None,
     ) -> AuditLog:
-        """
-        Log a soft delete operation.
+        """Log a soft delete operation.
 
         Args:
             session: Database session
@@ -57,6 +54,7 @@ class SoftDeleteAuditService:
 
         Returns:
             AuditLog entry
+
         """
         audit_log = AuditLog(
             action="soft_delete",
@@ -98,8 +96,7 @@ class SoftDeleteAuditService:
         ip_address: str | None = None,
         reason: str = "data_retention_policy",
     ) -> AuditLog:
-        """
-        Log a permanent (hard) delete operation.
+        """Log a permanent (hard) delete operation.
 
         Used when:
         - GDPR deletion request completed

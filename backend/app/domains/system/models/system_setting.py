@@ -6,8 +6,7 @@ from sqlmodel import Field, SQLModel
 
 
 class SystemSetting(SQLModel, table=True):
-    """
-    Dynamic System Configuration.
+    """Dynamic System Configuration.
     Stores runtime settings for SMTP, Zabbix, Integrations, etc.
     """
 

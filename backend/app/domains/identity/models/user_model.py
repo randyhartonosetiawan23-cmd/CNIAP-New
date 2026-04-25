@@ -1,6 +1,5 @@
 # [CRITICAL] Do NOT use '' here.
-"""
-User Identity Models - Campus NMS vNext.
+"""User Identity Models - Campus NMS vNext.
 
 Standard: OWASP ASVS V2 (Authentication) + V4 (Access Control).
 """
@@ -48,8 +47,7 @@ def utcnow() -> datetime:
 
 
 class AdminUser(SQLModel, VersionedModelMixin, table=True):
-    """
-    [IAM] Administrator NMS / Radius Management.
+    """[IAM] Administrator NMS / Radius Management.
 
     Enterprise Features:
     - ID Enumeration Protection: Uses `public_id` (UUID) for API exposure.
@@ -297,14 +295,12 @@ class AdminUser(SQLModel, VersionedModelMixin, table=True):
 
     @property
     def is_superuser(self) -> bool:
-        """
-        Check if user is Super Admin (based on role).
+        """Check if user is Super Admin (based on role).
         """
         return self.admin_role == AdminRole.SUPER_ADMIN
 
     def has_perm(self, permission: str) -> bool:
-        """
-        Check if user has specific permission (via Role).
+        """Check if user has specific permission (via Role).
         """
         if self.is_superuser:
             return True
@@ -318,8 +314,7 @@ class AdminUser(SQLModel, VersionedModelMixin, table=True):
         max_attempts: int = 5,
         lock_minutes: int = 15,
     ) -> None:
-        """
-        Called on every failed login attempt.
+        """Called on every failed login attempt.
         Auto-locks if failures >= max_attempts.
         """
         self.failed_login_count += 1
@@ -328,8 +323,7 @@ class AdminUser(SQLModel, VersionedModelMixin, table=True):
             self.locked_until = utcnow() + timedelta(minutes=lock_minutes)
 
     def register_login_success(self, ip: str | None = None) -> None:
-        """
-        Reset failure counter, set last_login, and unlock account.
+        """Reset failure counter, set last_login, and unlock account.
         """
         self.failed_login_count = 0
         self.locked_until = None
@@ -338,8 +332,7 @@ class AdminUser(SQLModel, VersionedModelMixin, table=True):
             self.last_login_ip = ip
 
     def mark_password_changed(self) -> None:
-        """
-        Called when password is reset/changed.
+        """Called when password is reset/changed.
         """
         self.password_changed_at = utcnow()
         # [COMPAT] Clear both flags
@@ -347,8 +340,7 @@ class AdminUser(SQLModel, VersionedModelMixin, table=True):
         self.must_rotate_password = False
 
     def can_login(self) -> bool:
-        """
-        Shortcut check: Active + Not Locked + Not Deleted.
+        """Shortcut check: Active + Not Locked + Not Deleted.
         """
         if self.is_deleted:
             return False

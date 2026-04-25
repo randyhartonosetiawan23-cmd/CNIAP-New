@@ -1,5 +1,4 @@
-"""
-Cross-Domain Policy Integration.
+"""Cross-Domain Policy Integration.
 
 Connects Policy Engine with other CNIAP domains:
 1. Observability → Alert-based policy triggers
@@ -22,8 +21,7 @@ logger = get_logger("policy.domain_integration")
 
 
 class ObservabilityIntegration:
-    """
-    Integration with Observability domain.
+    """Integration with Observability domain.
 
     Use cases:
     - Trigger policy based on Zabbix/Prometheus alerts
@@ -35,8 +33,7 @@ class ObservabilityIntegration:
         session: AsyncSession,
         alert_data: dict[str, Any],
     ) -> dict[str, Any]:
-        """
-        Handle incoming alert and apply relevant policy action.
+        """Handle incoming alert and apply relevant policy action.
 
         Args:
             session: Database session
@@ -44,8 +41,8 @@ class ObservabilityIntegration:
 
         Returns:
             Action taken result
-        """
 
+        """
         alert_type = alert_data.get("type")
         severity = alert_data.get("severity", "info")
         source_ip = alert_data.get("source_ip")
@@ -85,8 +82,7 @@ class ObservabilityIntegration:
 
 
 class AnalyticsIntegration:
-    """
-    Integration with Analytics domain.
+    """Integration with Analytics domain.
 
     Use cases:
     - Inject ML risk score into policy context
@@ -100,8 +96,7 @@ class AnalyticsIntegration:
         username: str | None = None,
         device_mac: str | None = None,
     ) -> dict[str, Any]:
-        """
-        Enrich policy context with ML-derived risk scores.
+        """Enrich policy context with ML-derived risk scores.
 
         Args:
             session: Database session
@@ -111,6 +106,7 @@ class AnalyticsIntegration:
 
         Returns:
             Enriched context
+
         """
         try:
             from app.domains.analytics.ml.anomaly import AnomalyDetector
@@ -157,8 +153,7 @@ class AnalyticsIntegration:
 
 
 class TopologyIntegration:
-    """
-    Integration with Topology domain.
+    """Integration with Topology domain.
 
     Use cases:
     - Auto-discover devices and apply default policies
@@ -170,8 +165,7 @@ class TopologyIntegration:
         session: AsyncSession,
         device_data: dict[str, Any],
     ) -> dict[str, Any]:
-        """
-        Handle new device discovery and apply initial policies.
+        """Handle new device discovery and apply initial policies.
 
         Args:
             session: Database session
@@ -179,6 +173,7 @@ class TopologyIntegration:
 
         Returns:
             Applied policies result
+
         """
         from app.domains.policy.models.policy import PolicyScope
         from app.domains.policy.services.policy_service import policy_service
@@ -221,8 +216,7 @@ class TopologyIntegration:
         vendor_filter: str | None = None,
         location_filter: str | None = None,
     ) -> list[dict[str, Any]]:
-        """
-        Get devices that match policy targeting criteria.
+        """Get devices that match policy targeting criteria.
 
         Args:
             session: Database session
@@ -231,6 +225,7 @@ class TopologyIntegration:
 
         Returns:
             List of matching device summaries
+
         """
         from app.domains.radius.models import Nas as NAS
 
@@ -258,8 +253,7 @@ class TopologyIntegration:
 
 
 class IPAMIntegration:
-    """
-    Integration with IPAM domain.
+    """Integration with IPAM domain.
 
     Use cases:
     - Enrich policy context with subnet info
@@ -272,8 +266,7 @@ class IPAMIntegration:
         context: dict[str, Any],
         ip_address: str | None = None,
     ) -> dict[str, Any]:
-        """
-        Enrich policy context with IPAM data.
+        """Enrich policy context with IPAM data.
 
         Args:
             session: Database session
@@ -282,6 +275,7 @@ class IPAMIntegration:
 
         Returns:
             Enriched context
+
         """
         if not ip_address:
             return context

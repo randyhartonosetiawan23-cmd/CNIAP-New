@@ -1,5 +1,4 @@
-"""
-ML Risk Scoring Service - CNIAP Enterprise v0.9.
+"""ML Risk Scoring Service - CNIAP Enterprise v0.9.
 
 Machine learning-based anomaly detection for Zero Trust policy evaluation.
 Uses rule-based heuristics with optional ML model upgrade path.
@@ -78,8 +77,7 @@ RISK_WEIGHTS = {
 
 
 class MLRiskService:
-    """
-    Machine learning risk scoring service.
+    """Machine learning risk scoring service.
 
     Uses rule-based heuristics for initial deployment.
     Can be upgraded to actual ML model (scikit-learn, tensorflow) later.
@@ -96,8 +94,7 @@ class MLRiskService:
         context: dict[str, Any],
         user_history: dict[str, Any] | None = None,
     ) -> RiskAssessment:
-        """
-        Calculate risk score for a given context.
+        """Calculate risk score for a given context.
 
         Args:
             context: RADIUS/Policy context with user info
@@ -105,6 +102,7 @@ class MLRiskService:
 
         Returns:
             RiskAssessment with score, level, and factors
+
         """
         factors: list[str] = []
         total_score = 0.0
@@ -393,8 +391,7 @@ async def get_risk_level(context: dict[str, Any]) -> str:
 
 
 async def inject_risk_context(context: dict[str, Any]) -> dict[str, Any]:
-    """
-    Inject ML risk data into policy context.
+    """Inject ML risk data into policy context.
 
     Adds:
     - ML-Risk-Score: float 0.0 - 1.0

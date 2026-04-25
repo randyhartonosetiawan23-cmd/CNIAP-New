@@ -41,8 +41,7 @@ async def test_policy_enforcement_flow(
     db_session: AsyncSession,
     policy_service: PolicyService,
 ) -> None:
-    """
-    Test Integration: Full Policy Enforcement Flow
+    """Test Integration: Full Policy Enforcement Flow
     1. Setup: Create 'Block Bad IP' rule.
     2. Action: Evaluate request from Bad IP.
     3. Assert: Result is DENY.
@@ -95,8 +94,7 @@ async def test_policy_permit_flow(
     db_session: AsyncSession,
     policy_service: PolicyService,
 ) -> None:
-    """
-    Test Integration: Permit Flow
+    """Test Integration: Permit Flow
     1. Setup: Create 'Allow Good IP' rule.
     2. Action: Evaluate request from Good IP.
     3. Assert: Result is PERMIT.

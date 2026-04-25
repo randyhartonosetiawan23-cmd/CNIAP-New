@@ -118,8 +118,7 @@ async def deploy_config(
     request: ConfigDeploymentRequest,
     current_user: deps.CurrentUserDep,
 ) -> ConfigDeploymentPublic:
-    """
-    Trigger config deployment job.
+    """Trigger config deployment job.
     """
     job = await config_deployment_service.create_job(
         session,

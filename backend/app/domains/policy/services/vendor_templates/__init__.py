@@ -1,5 +1,4 @@
-"""
-Vendor ACL Templates for Policy Engine.
+"""Vendor ACL Templates for Policy Engine.
 
 This package contains vendor-specific command generators for translating
 PolicyRule objects into device-specific ACL/firewall commands.
@@ -45,8 +44,7 @@ VENDOR_TEMPLATES: dict[VendorType, type[ACLTemplateBase]] = {
 
 
 def get_template(vendor: str | VendorType) -> ACLTemplateBase:
-    """
-    Get the appropriate ACL template for a vendor.
+    """Get the appropriate ACL template for a vendor.
 
     Args:
         vendor: Vendor name or VendorType enum
@@ -56,6 +54,7 @@ def get_template(vendor: str | VendorType) -> ACLTemplateBase:
 
     Raises:
         ValueError: If vendor is not supported
+
     """
     if isinstance(vendor, str):
         try:

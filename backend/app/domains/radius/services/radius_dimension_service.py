@@ -20,8 +20,7 @@ logger = get_logger("service.radius_dimension")
 
 
 class RadiusDimensionUsageService:
-    """
-    Service untuk agregasi pemakaian RADIUS per DIMENSI:
+    """Service untuk agregasi pemakaian RADIUS per DIMENSI:
     - NAS  : per perangkat (nasipaddress / nasname)
     - SITE : per gedung
     - ROOM : per ruangan
@@ -39,8 +38,7 @@ class RadiusDimensionUsageService:
     # ------------------------------------------------------------------
     @staticmethod
     def _compute_period_end(start: datetime, granularity: Granularity) -> datetime:
-        """
-        Hitung period_end berdasarkan granularity.
+        """Hitung period_end berdasarkan granularity.
 
         Asumsi:
         - bucket_start hasil DATE_TRUNC di Postgres, sehingga:
@@ -75,8 +73,7 @@ class RadiusDimensionUsageService:
 
     @staticmethod
     def _base_filters(start: datetime, end: datetime) -> tuple:
-        """
-        Filter dasar untuk semua query radacct: rentang waktu [start, end).
+        """Filter dasar untuk semua query radacct: rentang waktu [start, end).
         """
         return (
             RadAcct.acctstarttime >= start,
@@ -95,8 +92,7 @@ class RadiusDimensionUsageService:
         end: datetime,
         granularity: Granularity = "day",
     ) -> list[DimensionUsageBucket]:
-        """
-        Ambil usage agregat per DIMENSI (NAS / SITE / ROOM) dalam rentang waktu.
+        """Ambil usage agregat per DIMENSI (NAS / SITE / ROOM) dalam rentang waktu.
 
         Parameter:
         - dimension   : "nas" | "site" | "room"
@@ -262,8 +258,7 @@ class RadiusDimensionUsageService:
         end: datetime,
         limit: int = 10,
     ) -> list[dict]:
-        """
-        Ambil Top N User berdasarkan total traffic (bytes_in + bytes_out).
+        """Ambil Top N User berdasarkan total traffic (bytes_in + bytes_out).
         """
         filters = self._base_filters(start, end)
 
@@ -321,8 +316,7 @@ class RadiusDimensionUsageService:
         start: datetime,
         end: datetime,
     ) -> Select[Any]:
-        """
-        Agregasi per NAS (berdasarkan nasipaddress di radacct).
+        """Agregasi per NAS (berdasarkan nasipaddress di radacct).
 
         Join:
         - radacct.nasipaddress → nas.nasname
@@ -363,8 +357,7 @@ class RadiusDimensionUsageService:
         start: datetime,
         end: datetime,
     ) -> Select[Any]:
-        """
-        Agregasi per SITE (gedung).
+        """Agregasi per SITE (gedung).
 
         Rantai join:
         - radacct → nas (via nasipaddress)
@@ -405,8 +398,7 @@ class RadiusDimensionUsageService:
         start: datetime,
         end: datetime,
     ) -> Select[Any]:
-        """
-        Agregasi per ROOM (ruangan).
+        """Agregasi per ROOM (ruangan).
 
         Rantai join:
         - radacct → nas (via nasipaddress)

@@ -14,8 +14,7 @@ if TYPE_CHECKING:
 
 
 class RackBase(BaseModel):
-    """
-    Representasi rak fisik (lemari server / wall-mount) di satu ruangan.
+    """Representasi rak fisik (lemari server / wall-mount) di satu ruangan.
 
     Security Note:
     - Input 'name' divalidasi dengan whitelist regex.
@@ -110,8 +109,7 @@ class RackBase(BaseModel):
     @field_validator("name")
     @classmethod
     def validate_name(cls, v: str) -> str:
-        """
-        Hardening Nama Rak:
+        """Hardening Nama Rak:
         - Whitelist: Alphanumeric, spasi, tanda baca umum (., - _ # / ()).
         - Mencegah XSS/Injection character.
         """
@@ -156,8 +154,7 @@ class RackCreate(RackBase):
 
 
 class RackUpdate(BaseModel):
-    """
-    Partial update (PATCH) untuk rak.
+    """Partial update (PATCH) untuk rak.
     Semua field opsional.
     """
 

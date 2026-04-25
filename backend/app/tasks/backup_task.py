@@ -1,5 +1,4 @@
-"""
-Database Backup Task - CNIAP Enterprise v2.3.1
+"""Database Backup Task - CNIAP Enterprise v2.3.1
 Runs daily via TaskIQ scheduler to create off-site-ready PostgreSQL backups.
 
 [OPS] Backup is a shell-out to deployment/scripts/backup.sh which handles:
@@ -29,11 +28,11 @@ _BACKUP_SCRIPT = _REPO_ROOT / "deployment" / "scripts" / "backup.sh"
 
 @broker.task(schedule=[{"cron": "0 2 * * *"}])  # Daily at 02:00 UTC (09:00 WIB)
 async def run_daily_backup() -> dict:
-    """
-    Run the database backup script as a subprocess.
+    """Run the database backup script as a subprocess.
 
     Returns:
         dict with keys: success, exit_code, stdout_tail, stderr_tail
+
     """
     env = settings.ENVIRONMENT
     script = str(_BACKUP_SCRIPT)

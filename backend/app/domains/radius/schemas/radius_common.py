@@ -10,8 +10,7 @@ RadiusOp = Literal[":=", "=", "+=", "==", "!=", "<", ">", "<=", ">=", "=~", "!~"
 
 
 class RadiusAttributeKind(StrEnum):
-    """
-    Kind atribut:
+    """Kind atribut:
     - check : kriteria agar user boleh login (radcheck / radgroupcheck)
     - reply : konfigurasi yang diberikan ke NAS setelah login (radreply / radgroupreply)
     """
@@ -21,8 +20,7 @@ class RadiusAttributeKind(StrEnum):
 
 
 class RadiusAttribute(BaseModel):
-    """
-    Schema Validasi Atribut RADIUS (Enterprise Grade).
+    """Schema Validasi Atribut RADIUS (Enterprise Grade).
 
     Menerapkan prinsip Zero Trust pada input:
     1. Nama atribut dibatasi whitelist regex (Mencegah Shell/SQL Injection).
@@ -85,8 +83,7 @@ class RadiusAttribute(BaseModel):
     @field_validator("value")
     @classmethod
     def prevent_log_injection(cls, v: str) -> str:
-        """
-        [OWASP] Mencegah Log Injection / CRLF Injection.
+        """[OWASP] Mencegah Log Injection / CRLF Injection.
         Menolak string yang mengandung newline, tab, atau null byte.
         """
         if any(ord(ch) < 32 for ch in v):
@@ -97,8 +94,7 @@ class RadiusAttribute(BaseModel):
     @field_validator("attribute")
     @classmethod
     def enforce_attribute_conventions(cls, v: str) -> str:
-        """
-        Hardening nama atribut.
+        """Hardening nama atribut.
         Mencegah penggunaan nama yang ambigu atau typo umum.
         """
         normalized = v.strip()
@@ -117,8 +113,7 @@ class RadiusAttribute(BaseModel):
     @model_validator(mode="before")
     @classmethod
     def auto_detect_sensitive_fields(cls, data: object) -> object:
-        """
-        [ZERO TRUST] Pre-validation hook.
+        """[ZERO TRUST] Pre-validation hook.
         Mendeteksi atribut sensitif berdasarkan nama sebelum model dibuat (karena frozen).
         """
         if isinstance(data, dict):
@@ -135,8 +130,7 @@ class RadiusAttribute(BaseModel):
 
     @model_validator(mode="after")
     def validate_logic(self) -> RadiusAttribute:
-        """
-        Validasi logika bisnis (Read-Only check).
+        """Validasi logika bisnis (Read-Only check).
         """
         # Validasi Operator vs Kind
         # Operator komparasi (>, <, ==) tidak masuk akal untuk 'reply' (balasan).
@@ -152,24 +146,21 @@ class RadiusAttribute(BaseModel):
     # ---------------------------------------------------------------------
 
     def masked_value_for_log(self) -> str:
-        """
-        Mengembalikan nilai yang aman untuk ditulis ke log audit.
+        """Mengembalikan nilai yang aman untuk ditulis ke log audit.
         """
         if self.is_sensitive:
             return "******"  # Redacted
         return self.value
 
     def to_rad_tuple(self) -> tuple[str, str, str]:
-        """
-        Helper untuk mapping ke tabel SQL (radcheck/radreply).
+        """Helper untuk mapping ke tabel SQL (radcheck/radreply).
         Format: (Attribute, Op, Value)
         """
         return self.attribute, self.op, self.value
 
 
 class RadiusGroupLink(BaseModel):
-    """
-    Schema untuk menghubungkan User ke Group (Profile RADIUS).
+    """Schema untuk menghubungkan User ke Group (Profile RADIUS).
 
     Digunakan pada tabel: radusergroup
     """

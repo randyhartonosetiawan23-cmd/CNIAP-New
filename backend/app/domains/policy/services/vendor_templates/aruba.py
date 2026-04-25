@@ -1,5 +1,4 @@
-"""
-Aruba (HPE) Role-Based ACL Template.
+"""Aruba (HPE) Role-Based ACL Template.
 
 Generates role-based ACL commands compatible with:
 - Aruba Mobility Controllers
@@ -26,8 +25,7 @@ class ArubaTemplate(ACLTemplateBase):
     MAX_ACL_NAME_LENGTH = 64
 
     def generate_acl(self, policy: PolicyRule) -> list[str]:
-        """
-        Generate Aruba session ACL commands.
+        """Generate Aruba session ACL commands.
 
         Example output:
             ip access-list session CNIAP_1_block_iot
@@ -80,8 +78,7 @@ class ArubaTemplate(ACLTemplateBase):
         policy_id: int,
         acl_name: str | None = None,
     ) -> list[str]:
-        """
-        Generate commands to remove an Aruba ACL and role.
+        """Generate commands to remove an Aruba ACL and role.
 
         Example output:
             no user-role CNIAP_1_block_iot
@@ -98,8 +95,7 @@ class ArubaTemplate(ACLTemplateBase):
         ]
 
     def generate_arubaos_cx_acl(self, policy: PolicyRule) -> list[str]:
-        """
-        Generate ArubaOS-CX ACL commands for CX switches.
+        """Generate ArubaOS-CX ACL commands for CX switches.
 
         Syntax is different from Mobility Controllers.
 

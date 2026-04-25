@@ -1,5 +1,4 @@
-"""
-IPAM Router Unit Tests.
+"""IPAM Router Unit Tests.
 
 Tests for IP Address Management endpoints using mocked service.
 """

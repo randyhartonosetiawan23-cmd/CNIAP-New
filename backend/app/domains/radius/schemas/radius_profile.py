@@ -14,8 +14,7 @@ if TYPE_CHECKING:
 
 
 class RadiusProfileAttributeSchema(RadiusAttribute):
-    """
-    Schema untuk atribut dalam Profile/Group.
+    """Schema untuk atribut dalam Profile/Group.
     Mewarisi validasi ketat dari RadiusAttribute (Common).
     """
 
@@ -26,8 +25,7 @@ class RadiusProfileAttributeSchema(RadiusAttribute):
 
 
 class RadiusProfileBase(BaseModel):
-    """
-    Base Schema untuk Radius Profile (Group).
+    """Base Schema untuk Radius Profile (Group).
     """
 
     model_config = ConfigDict(

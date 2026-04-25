@@ -1,5 +1,4 @@
-"""
-Comprehensive tests for app/domains/system/services/setting_service.py
+"""Comprehensive tests for app/domains/system/services/setting_service.py
 Targets 100% coverage of all CRUD operations.
 """
 

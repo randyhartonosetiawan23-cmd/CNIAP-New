@@ -1,5 +1,4 @@
-"""
-[PERF] TaskIQ Broker Configuration - Asynchronous Task Queue System.
+"""[PERF] TaskIQ Broker Configuration - Asynchronous Task Queue System.
 
 * Architecture (CNIAP Role Separation):
     ┌──────────────────────────────────────────────────────────────────────────┐
@@ -247,8 +246,7 @@ def create_task(
     priority: int = 5,
     **kwargs: Any,
 ) -> Any:
-    """
-    [PERF] Factory for task decorator with retry logic.
+    """[PERF] Factory for task decorator with retry logic.
 
     Args:
         task_name: Unique task identifier
@@ -261,6 +259,7 @@ def create_task(
         @create_task(task_name="sync_radius_sessions", max_retries=5)
         async def sync_sessions():
             pass
+
     """
     return broker.task(
         task_name=task_name,

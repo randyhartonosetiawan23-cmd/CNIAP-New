@@ -1,6 +1,5 @@
 # [CRITICAL] Do NOT use '' here.
-"""
-IPAM Models - CNIAP Enterprise v0.9.
+"""IPAM Models - CNIAP Enterprise v0.9.
 
 Standard: RFC 1918 (Private IP) + Zero Trust Network Segmentation.
 """
@@ -13,8 +12,6 @@ from enum import StrEnum
 
 # [SQLALCHEMY 2.x] List dan Optional wajib diimport eksplisit
 # karena digunakan dalam Mapped[List[...]] dan Mapped[Optional[...]] relationship annotations.
-from typing import TYPE_CHECKING
-
 from pydantic import model_validator
 from sqlalchemy import (
     Column,
@@ -32,8 +29,6 @@ from sqlmodel import Field, Relationship, SQLModel
 
 from app.core.models.base import VersionedModelMixin
 
-if TYPE_CHECKING:
-    pass
 
 def utcnow() -> datetime:
     """Helper timestamp UTC timezone-aware."""
@@ -46,8 +41,7 @@ def utcnow() -> datetime:
 
 
 class VlanCategory(StrEnum):
-    """
-    Kategori VLAN untuk strategi segmentasi jaringan (Zero Trust).
+    """Kategori VLAN untuk strategi segmentasi jaringan (Zero Trust).
     """
 
     MANAGEMENT = "management"  # Network Devices (Switch/Router MGT)
@@ -63,8 +57,7 @@ class VlanCategory(StrEnum):
 
 
 class SecurityZone(StrEnum):
-    """
-    Zona Keamanan untuk Policy Firewall Otomatis.
+    """Zona Keamanan untuk Policy Firewall Otomatis.
     """
 
     TRUSTED = "trusted"  # Internal, high access
@@ -79,8 +72,7 @@ class SecurityZone(StrEnum):
 
 
 class Vlan(SQLModel, VersionedModelMixin, table=True):
-    """
-    [IPAM] Virtual LAN. Segmentasi Layer 2.
+    """[IPAM] Virtual LAN. Segmentasi Layer 2.
     """
 
     __tablename__ = "ipam_vlans"
@@ -174,8 +166,7 @@ class Vlan(SQLModel, VersionedModelMixin, table=True):
 
 
 class Subnet(SQLModel, VersionedModelMixin, table=True):
-    """
-    [IPAM] IP Subnet. Segmentasi Layer 3.
+    """[IPAM] IP Subnet. Segmentasi Layer 3.
 
     [RUST INTEGRATION]
     - Rust Engine (Network Scanner) menggunakan tabel ini untuk discovery host aktif.
@@ -314,8 +305,7 @@ class Subnet(SQLModel, VersionedModelMixin, table=True):
 
     @model_validator(mode="after")
     def validate_subnet_logic(self) -> Subnet:
-        """
-        Validasi logika jaringan yang ketat (Strict Network Logic).
+        """Validasi logika jaringan yang ketat (Strict Network Logic).
         Memastikan integritas data IPAM dengan Clean Code principles.
         """
         # 1. Validasi & Normalisasi CIDR
@@ -422,8 +412,7 @@ class IPAddressStatus(StrEnum):
 
 
 class IPAddress(SQLModel, table=True):
-    """
-    [IPAM] Manajemen IP Address Individual (Static & Dynamic Tracking).
+    """[IPAM] Manajemen IP Address Individual (Static & Dynamic Tracking).
 
     [RUST INTEGRATION]
     - Rust Scanner akan mengupdate status `last_seen` dan `status` jika IP
@@ -507,8 +496,7 @@ class IPRangePurpose(StrEnum):
 
 
 class IPRange(SQLModel, table=True):
-    """
-    [IPAM] Reserved IP ranges within a subnet.
+    """[IPAM] Reserved IP ranges within a subnet.
 
     Use Cases:
     - Define DHCP pool boundaries

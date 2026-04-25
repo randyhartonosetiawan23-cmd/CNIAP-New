@@ -1,5 +1,4 @@
-"""
-Admin authentication unlock endpoint.
+"""Admin authentication unlock endpoint.
 
 [OWASP A07] Super Admin-only account unlock capability.
 """
@@ -27,8 +26,7 @@ async def unlock_account(
     current_user: SuperUserDep,
     session: SessionDep,
 ) -> Any:
-    """
-    [Super Admin] Unlock a locked account manually.
+    """[Super Admin] Unlock a locked account manually.
 
     Resets failed login count and lockout timer.
     """

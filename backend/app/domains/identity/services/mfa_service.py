@@ -15,8 +15,7 @@ logger = get_logger("service.mfa")
 
 
 class MfaService:
-    """
-    Secure Service for MFA Enrollment and Management.
+    """Secure Service for MFA Enrollment and Management.
     """
 
     def generate_secret(self) -> str:
@@ -24,8 +23,7 @@ class MfaService:
         return pyotp.random_base32()
 
     def get_provisioning_uri(self, user: AdminUser, secret: str) -> str:
-        """
-        Generate the otpauth:// URI for QR Codes.
+        """Generate the otpauth:// URI for QR Codes.
         Issuer: CNIAP
         """
         return pyotp.totp.TOTP(secret).provisioning_uri(
@@ -40,8 +38,7 @@ class MfaService:
         secret: str,
         otp_code: str,
     ) -> bool:
-        """
-        Verify OTP code against the NEW secret.
+        """Verify OTP code against the NEW secret.
         If valid, enable MFA and save secret.
         """
         totp = pyotp.TOTP(secret)
@@ -70,8 +67,7 @@ class MfaService:
         session: AsyncSession,
         user: AdminUser,
     ) -> list[str]:
-        """
-        Generate 10 random recovery codes.
+        """Generate 10 random recovery codes.
         Save HASHES to DB.
         Return PLAINTEXT to user (Once).
         """
@@ -101,8 +97,7 @@ class MfaService:
         user: AdminUser,
         otp_or_recovery_code: str,
     ) -> bool:
-        """
-        Disable MFA for a user.
+        """Disable MFA for a user.
 
         [SECURITY] Requires verification via:
         1. Valid TOTP code from current secret, OR
@@ -114,6 +109,7 @@ class MfaService:
 
         Returns:
             True if MFA disabled successfully, False if verification failed.
+
         """
         if not user.mfa_enabled or not user.mfa_secret:
             logger.warning("mfa.disable.not_enabled", user_id=user.id)
@@ -153,8 +149,7 @@ class MfaService:
         return True
 
     def verify_totp(self, secret: str, otp_code: str) -> bool:
-        """
-        Verify a TOTP code against a secret.
+        """Verify a TOTP code against a secret.
 
         [SECURITY] Uses valid_window=1 to allow for clock drift
         (current period +/- 1 = 90 seconds total window).
@@ -167,12 +162,12 @@ class MfaService:
         recovery_codes: list[str],
         code: str,
     ) -> tuple[bool, int]:
-        """
-        Verify a recovery code against stored hashes.
+        """Verify a recovery code against stored hashes.
 
         Returns:
             Tuple of (is_valid, index) where index is position of matched code.
             If not valid, returns (False, -1).
+
         """
         for i, hashed_code in enumerate(recovery_codes):
             if security.verify_password(code, hashed_code):

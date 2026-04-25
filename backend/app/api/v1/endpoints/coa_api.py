@@ -48,8 +48,7 @@ async def _resolve_nas_context(
     username: str,
     nas_ip_input: str | None,
 ) -> tuple[str, str]:
-    """
-    Resolve NAS IP and Secret.
+    """Resolve NAS IP and Secret.
     Returns: (nas_ip_str, secret_str)
     Raises: HTTPException
     """
@@ -97,8 +96,7 @@ async def change_bandwidth_live(
     request: CoABandwidthRequest,
     session: deps.SessionDep,
 ) -> dict[str, Any]:
-    """
-    Send CoA-Request to update user bandwidth immediately (via Go Engine).
+    """Send CoA-Request to update user bandwidth immediately (via Go Engine).
     """
     nas_ip, secret_val = await _resolve_nas_context(
         session,
@@ -148,8 +146,7 @@ async def change_vlan_live(
     request: CoAVlanRequest,
     session: deps.SessionDep,
 ) -> dict[str, Any]:
-    """
-    Send CoA-Request to switch user VLAN immediately (via Go Engine).
+    """Send CoA-Request to switch user VLAN immediately (via Go Engine).
     """
     nas_ip, secret_val = await _resolve_nas_context(
         session,
@@ -199,8 +196,7 @@ async def disconnect_user(
     request: DisconnectRequest,
     session: deps.SessionDep,
 ) -> dict[str, Any]:
-    """
-    Send Disconnect-Request (Packet of Disconnect - PoD) to kick user (via Go Engine).
+    """Send Disconnect-Request (Packet of Disconnect - PoD) to kick user (via Go Engine).
     """
     nas_ip, secret_val = await _resolve_nas_context(
         session,

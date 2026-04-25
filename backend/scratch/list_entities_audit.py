@@ -1,12 +1,13 @@
 import asyncio
-import sys
 import os
+import sys
 
 # Add parent directory to path to find app module
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 from app.db.session import engine
 from sqlalchemy import text
+
 
 async def list_entities():
     try:
@@ -19,7 +20,7 @@ async def list_entities():
             print("Tables found:")
             for t in sorted(tables):
                 print(f"- {t}")
-            
+
             # List materialized views
             res = await conn.execute(
                 text("SELECT matviewname FROM pg_catalog.pg_matviews WHERE schemaname = 'public'"),

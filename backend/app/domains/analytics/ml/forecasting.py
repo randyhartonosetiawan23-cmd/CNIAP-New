@@ -1,5 +1,4 @@
-"""
-Traffic Forecasting Service.
+"""Traffic Forecasting Service.
 
 [ML] Uses ARIMA/SARIMAX for time-series forecasting.
 [FALLBACK] Falls back to PolynomialRegression if statsmodels unavailable.
@@ -26,8 +25,7 @@ class ForecastResult:
 
 
 class ForecastingService:
-    """
-    ML Service for Bandwidth Forecasting.
+    """ML Service for Bandwidth Forecasting.
 
     [UPGRADE] Uses ARIMA for proper time-series modeling.
     [PERF] Libraries loaded lazily on first forecast request.
@@ -59,8 +57,7 @@ class ForecastingService:
         historical_data: list[dict],
         days_ahead: int = 7,
     ) -> list[ForecastResult]:
-        """
-        Train model on historical data and predict future usage.
+        """Train model on historical data and predict future usage.
 
         :param historical_data: List of dicts with 'date' (datetime) and 'usage_bytes' (int)
         :param days_ahead: Number of days to predict

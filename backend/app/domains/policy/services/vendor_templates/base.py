@@ -1,5 +1,4 @@
-"""
-Base ACL Template Interface.
+"""Base ACL Template Interface.
 
 All vendor-specific templates must inherit from ACLTemplateBase.
 
@@ -38,8 +37,7 @@ class VendorType(StrEnum):
 
 
 class ACLTemplateBase(ABC):
-    """
-    Abstract base class for vendor-specific ACL generation.
+    """Abstract base class for vendor-specific ACL generation.
 
     All implementations must override:
     - generate_acl(): Create CLI commands for a policy
@@ -58,14 +56,14 @@ class ACLTemplateBase(ABC):
 
     @abstractmethod
     def generate_acl(self, policy: PolicyRule) -> list[str]:
-        """
-        Generate list of CLI commands for this policy.
+        """Generate list of CLI commands for this policy.
 
         Args:
             policy: PolicyRule object with conditions and actions
 
         Returns:
             List of CLI commands to execute in order
+
         """
 
     @abstractmethod
@@ -74,8 +72,7 @@ class ACLTemplateBase(ABC):
         policy_id: int,
         acl_name: str | None = None,
     ) -> list[str]:
-        """
-        Generate commands to remove a policy.
+        """Generate commands to remove a policy.
 
         Args:
             policy_id: ID of the policy to remove
@@ -83,11 +80,11 @@ class ACLTemplateBase(ABC):
 
         Returns:
             List of CLI commands to remove the ACL
+
         """
 
     def sanitize_acl_name(self, name: str, policy_id: int) -> str:
-        """
-        Create a safe ACL name from policy name.
+        """Create a safe ACL name from policy name.
 
         Security: Prevents command injection via ACL names.
 
@@ -97,6 +94,7 @@ class ACLTemplateBase(ABC):
 
         Returns:
             Safe ACL name
+
         """
         # Remove non-alphanumeric characters
         safe_name = re.sub(r"[^a-zA-Z0-9_]", "_", name)
@@ -111,14 +109,14 @@ class ACLTemplateBase(ABC):
         return acl_name
 
     def validate_ip(self, ip_str: str) -> bool:
-        """
-        Validate IP address or CIDR notation.
+        """Validate IP address or CIDR notation.
 
         Args:
             ip_str: IP address or CIDR string
 
         Returns:
             True if valid
+
         """
         try:
             if "/" in ip_str:
@@ -130,14 +128,14 @@ class ACLTemplateBase(ABC):
             return False
 
     def validate_port(self, port: int | str) -> bool:
-        """
-        Validate port number.
+        """Validate port number.
 
         Args:
             port: Port number
 
         Returns:
             True if valid (1-65535)
+
         """
         try:
             port_int = int(port)
@@ -146,14 +144,14 @@ class ACLTemplateBase(ABC):
             return False
 
     def validate_protocol(self, protocol: str) -> str | None:
-        """
-        Validate and normalize protocol name.
+        """Validate and normalize protocol name.
 
         Args:
             protocol: Protocol name or number
 
         Returns:
             Normalized protocol name or None if invalid
+
         """
         protocol_map = {
             "tcp": "tcp",
@@ -168,11 +166,11 @@ class ACLTemplateBase(ABC):
         return protocol_map.get(str(protocol).lower())
 
     def extract_conditions(self, policy: PolicyRule) -> dict[str, Any]:
-        """
-        Extract and validate conditions from policy.
+        """Extract and validate conditions from policy.
 
         Returns:
             Dict with validated condition values
+
         """
         conditions = policy.conditions
         result = {
@@ -205,14 +203,14 @@ class ACLTemplateBase(ABC):
         return result
 
     def ip_to_wildcard(self, cidr: str) -> tuple[str, str]:
-        """
-        Convert CIDR notation to IP and wildcard mask (Cisco style).
+        """Convert CIDR notation to IP and wildcard mask (Cisco style).
 
         Args:
             cidr: CIDR notation (e.g., "192.168.0.0/24")
 
         Returns:
             Tuple of (network_address, wildcard_mask)
+
         """
         try:
             network = ipaddress.ip_network(cidr, strict=False)

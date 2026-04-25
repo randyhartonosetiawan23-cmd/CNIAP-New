@@ -1,5 +1,4 @@
-"""
-RBAC Role Management - CNIAP Enterprise v0.9.
+"""RBAC Role Management - CNIAP Enterprise v0.9.
 
 Enhanced: OWASP ASVS V4 + Audit Trail + Zero Trust.
 """
@@ -28,8 +27,7 @@ def utcnow() -> datetime:
 
 
 class AdminRole(StrEnum):
-    """
-    "Admin Class" Label (legacy / high-level grouping).
+    """"Admin Class" Label (legacy / high-level grouping).
     Used for quick UI filtering, not for enforcement logic.
 
     OWASP ASVS V4.1.2: Resource-based access control
@@ -76,8 +74,7 @@ class RoleBase(SQLModel):
 
 
 class Role(RoleBase, table=True):
-    """
-    [RBAC] Dynamic Role Definition with Security Enhancements.
+    """[RBAC] Dynamic Role Definition with Security Enhancements.
 
     Security Features:
     - Permission validation (OWASP ASVS V4.1.3)
@@ -160,13 +157,13 @@ class Role(RoleBase, table=True):
     # --------------------------------------------------------------------------
 
     def validate_permissions(self) -> tuple[bool, list[str]]:
-        """
-        Validate permission list against registered permissions.
+        """Validate permission list against registered permissions.
 
         Returns:
             (is_valid, error_messages)
 
         OWASP ASVS V4.1.5: Access controls fail securely
+
         """
         from app.domains.identity.models.auth_types_model import (
             PERMISSION_BY_VALUE,
@@ -210,8 +207,7 @@ class Role(RoleBase, table=True):
         return [p for p in self.permissions if is_critical_permission(p)]
 
     def is_higher_priority_than(self, other_role: Role) -> bool:
-        """
-        Check if this role has higher priority (lower number = higher priority).
+        """Check if this role has higher priority (lower number = higher priority).
 
         Used for privilege escalation prevention:
         - User with NET_OPS (priority 20) cannot modify SUPER_ADMIN role (priority 1)

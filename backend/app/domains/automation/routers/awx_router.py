@@ -1,5 +1,4 @@
-"""
-AWX Jobs Router.
+"""AWX Jobs Router.
 
 API endpoints for triggering and monitoring AWX jobs from CNIAP.
 """
@@ -48,8 +47,7 @@ router = APIRouter(prefix="", tags=["AWX Jobs"])
 async def list_job_templates(
     current_user: Annotated[User, Depends(get_current_user)],
 ) -> list[AWXJobTemplateResponse]:
-    """
-    List available AWX job templates.
+    """List available AWX job templates.
 
     Returns templates configured in AWX that can be triggered from CNIAP.
     """
@@ -88,8 +86,7 @@ async def trigger_job(
     session: Annotated[AsyncSession, Depends(get_db)],
     current_user: Annotated[User, Depends(get_current_user)],
 ) -> AWXJobLaunchResponse:
-    """
-    Trigger an AWX job template.
+    """Trigger an AWX job template.
 
     Generic endpoint to run any job template with custom variables.
     """
@@ -143,8 +140,7 @@ async def trigger_backup(
     session: Annotated[AsyncSession, Depends(get_db)],
     current_user: Annotated[User, Depends(get_current_user)],
 ) -> AWXJobLaunchResponse:
-    """
-    Trigger a network config backup job.
+    """Trigger a network config backup job.
 
     Backs up running config from all or specific devices.
     """
@@ -184,8 +180,7 @@ async def trigger_upgrade(
     session: Annotated[AsyncSession, Depends(get_db)],
     current_user: Annotated[User, Depends(get_current_user)],
 ) -> AWXJobLaunchResponse:
-    """
-    Trigger a firmware upgrade job.
+    """Trigger a firmware upgrade job.
 
     Upgrades target device to specified firmware version.
     """
@@ -233,8 +228,7 @@ async def get_job_status(
     job_id: int,
     current_user: Annotated[User, Depends(get_current_user)],
 ) -> AWXJobStatusResponse:
-    """
-    Get status of an AWX job.
+    """Get status of an AWX job.
 
     Poll this endpoint to check job progress.
     """
@@ -266,8 +260,7 @@ async def get_job_stdout(
     job_id: int,
     current_user: Annotated[User, Depends(get_current_user)],
 ) -> dict:
-    """
-    Get stdout output of an AWX job.
+    """Get stdout output of an AWX job.
 
     Returns the playbook execution log.
     """

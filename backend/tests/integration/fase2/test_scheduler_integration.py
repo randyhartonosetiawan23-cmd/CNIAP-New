@@ -1,5 +1,4 @@
-"""
-Fase 2 Integration Tests: Quota Enforcement & NAS Health
+"""Fase 2 Integration Tests: Quota Enforcement & NAS Health
 
 Tests:
 - Quota enforcement scheduler

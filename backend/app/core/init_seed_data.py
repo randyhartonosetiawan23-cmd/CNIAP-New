@@ -1,5 +1,4 @@
-"""
-Seed Data Initialization — CNIAP Enterprise v0.9.
+"""Seed Data Initialization — CNIAP Enterprise v0.9.
 
 [DESIGN] Idempotent seed runner executed on every startup.
 Only inserts records that don't already exist.
@@ -785,8 +784,7 @@ async def seed_internet_plans(session: AsyncSession) -> dict[str, int]:
 
 
 async def run_all_seeds() -> dict:
-    """
-    Execute all seed functions in order. Called from app startup.
+    """Execute all seed functions in order. Called from app startup.
     Uses a single transaction — all or nothing.
     """
     results = {}

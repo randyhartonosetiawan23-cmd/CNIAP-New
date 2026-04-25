@@ -1,5 +1,4 @@
-"""
-IPAM Service Unit Tests.
+"""IPAM Service Unit Tests.
 
 Tests for:
 - VLAN CRUD operations

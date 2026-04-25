@@ -18,8 +18,7 @@ async def get_user_usage_history(
     end_date: datetime | None = None,
     granularity: Annotated[str, Query(enum=["hour", "day", "week", "month"])] = "day",
 ) -> dict[str, Any]:
-    """
-    [HISTORY] Get usage logs (RadAcct aggregated) for a specific user.
+    """[HISTORY] Get usage logs (RadAcct aggregated) for a specific user.
     Useful for 'My Usage' page or Admin inspection.
 
     [SECURITY] Regular users can only access their own history.

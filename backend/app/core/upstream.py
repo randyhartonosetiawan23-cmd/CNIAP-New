@@ -1,5 +1,4 @@
-"""
-Upstream Service Health Check Utilities.
+"""Upstream Service Health Check Utilities.
 
 Provides standardized service availability checks so endpoints that depend on
 external services (Zabbix, Redis, RabbitMQ, Rust Engine) can return proper
@@ -147,13 +146,13 @@ _CHECKERS = {
 
 
 async def require_service(service: ServiceName) -> None:
-    """
-    Check if a service is available; raise 503 if not.
+    """Check if a service is available; raise 503 if not.
 
     Call this at the start of any endpoint that depends on an external service.
 
     Example:
         await require_service("zabbix")
+
     """
     checker = _CHECKERS.get(service)
     if checker is None:
@@ -165,8 +164,7 @@ async def require_service(service: ServiceName) -> None:
 
 
 async def get_services_status() -> dict[str, bool]:
-    """
-    Check availability of all known upstream services.
+    """Check availability of all known upstream services.
     Returns dict of service_name -> is_available.
     """
     import asyncio

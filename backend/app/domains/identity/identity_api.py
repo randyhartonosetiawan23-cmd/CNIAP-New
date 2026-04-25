@@ -1,5 +1,4 @@
-"""
-Identity Domain API Endpoints (Vertical Slice).
+"""Identity Domain API Endpoints (Vertical Slice).
 Replaces app/api/v1/endpoints/auth.py.
 """
 
@@ -60,8 +59,7 @@ async def login(
     login_data: LoginRequest,
     session: deps.SessionDep,
 ) -> LoginResponse | MFARequiredResponse:
-    """
-    Login endpoint (Vertical Slice).
+    """Login endpoint (Vertical Slice).
     Delegates complex logic to AuthService.authenticate_user.
     """
     ip_address = get_client_ip(request)
@@ -201,8 +199,7 @@ async def verify_password_check(
     session: deps.SessionDep,
     body: PasswordChangeRequest,  # Reuse schema solely for 'current_password' field
 ) -> dict[str, Any]:
-    """
-    Verify password for Sudo Mode / Sensitive Actions.
+    """Verify password for Sudo Mode / Sensitive Actions.
     Does NOT issue new tokens.
     """
     ip_address = get_client_ip(request)
@@ -478,8 +475,7 @@ async def mfa_setup(
     current_user: CurrentUserGeneral,
     session: deps.SessionDep,
 ) -> MFASetupResponse:
-    """
-    Start MFA Setup.
+    """Start MFA Setup.
     Generates a TEMPORARY secret (not saved yet) and returns QR URI.
     User must scan and verify to enable.
     """
@@ -496,8 +492,7 @@ async def mfa_enable(
     session: deps.SessionDep,
     body: MFAEnableRequest,
 ) -> dict[str, Any]:
-    """
-    Complete MFA Setup.
+    """Complete MFA Setup.
     Verifies OTP against the temporary secret provided.
     If valid: Enables MFA, Saves Secret, Returns Success.
     """
@@ -542,8 +537,7 @@ async def generate_recovery_codes(
     current_user: CurrentUserGeneral,
     session: deps.SessionDep,
 ) -> MFARecoveryCodesResponse:
-    """
-    Generate (or regenerate) Backup Codes.
+    """Generate (or regenerate) Backup Codes.
     Returns PLAINTEXT codes ONCE.
     """
     if not current_user.mfa_enabled:
@@ -571,8 +565,7 @@ async def mfa_disable(
     session: deps.SessionDep,
     body: MFADisableRequest,
 ) -> dict[str, Any]:
-    """
-    Disable MFA for Current User.
+    """Disable MFA for Current User.
 
     [SECURITY] Requirements (OWASP ASVS 2.8.4):
     - Requires re-verification via TOTP code OR recovery code

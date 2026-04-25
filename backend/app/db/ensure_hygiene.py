@@ -9,8 +9,7 @@ logger = get_logger("db.hygiene")
 
 
 async def verify_hygiene() -> None:
-    """
-    Verify TimescaleDB hygiene (Hypertables, Compression, Retention).
+    """Verify TimescaleDB hygiene (Hypertables, Compression, Retention).
     """
     logger.info("hygiene.check.start")
     issues = []

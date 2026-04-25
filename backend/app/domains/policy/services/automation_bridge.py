@@ -1,5 +1,4 @@
-"""
-Policy-Automation Integration Bridge.
+"""Policy-Automation Integration Bridge.
 
 Connects Policy Engine with Automation Domain for:
 1. Auto-deploy policy changes to network devices via Nornir
@@ -32,8 +31,7 @@ logger = get_logger("policy.automation_bridge")
 
 
 class PolicyAutomationBridge:
-    """
-    Bridge between Policy Engine and Automation Domain.
+    """Bridge between Policy Engine and Automation Domain.
 
     Responsibilities:
     1. Deploy policy ACLs to devices via Nornir
@@ -48,8 +46,7 @@ class PolicyAutomationBridge:
         device: NAS,
         dry_run: bool = True,
     ) -> dict[str, Any]:
-        """
-        Deploy a single policy to a network device.
+        """Deploy a single policy to a network device.
 
         Args:
             session: Database session
@@ -59,6 +56,7 @@ class PolicyAutomationBridge:
 
         Returns:
             Deployment result with status and output
+
         """
         if policy.mode == PolicyMode.DISABLED:
             return {
@@ -154,8 +152,7 @@ class PolicyAutomationBridge:
         vendor_filter: str | None = None,
         dry_run: bool = True,
     ) -> dict[str, Any]:
-        """
-        Deploy policy to multiple devices.
+        """Deploy policy to multiple devices.
 
         Args:
             session: Database session
@@ -166,6 +163,7 @@ class PolicyAutomationBridge:
 
         Returns:
             Aggregated results
+
         """
         # Build device query
         stmt = select(NAS).where(NAS.is_deleted.is_(False))
@@ -228,8 +226,7 @@ class PolicyAutomationBridge:
         policy: PolicyRule,
         device_ids: list[int] | None = None,
     ) -> dict[str, Any]:
-        """
-        Remove a policy's ACL from devices.
+        """Remove a policy's ACL from devices.
 
         Args:
             session: Database session
@@ -238,6 +235,7 @@ class PolicyAutomationBridge:
 
         Returns:
             Removal results
+
         """
         stmt = select(NAS).where(NAS.is_deleted.is_(False))
         if device_ids:
@@ -290,8 +288,7 @@ class PolicyAutomationBridge:
         session: AsyncSession,
         dry_run: bool = True,
     ) -> dict[str, Any]:
-        """
-        Full sync: Deploy all active policies to all appropriate devices.
+        """Full sync: Deploy all active policies to all appropriate devices.
 
         Used for:
         - Initial setup
@@ -304,6 +301,7 @@ class PolicyAutomationBridge:
 
         Returns:
             Sync summary
+
         """
         # Fetch all active, enforced policies
         stmt = (
@@ -345,11 +343,11 @@ class PolicyAutomationBridge:
         self,
         policies: list[PolicyRule],
     ) -> None:
-        """
-        Notify Rust and Go engines of policy changes via RabbitMQ.
+        """Notify Rust and Go engines of policy changes via RabbitMQ.
 
         Args:
             policies: List of policies to sync
+
         """
         # Prepare Rust engine payload (NetFlow filtering)
         current_version = max(p.version for p in policies) if policies else 1

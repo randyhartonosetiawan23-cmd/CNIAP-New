@@ -1,5 +1,4 @@
-"""
-Juniper JUNOS Firewall Template.
+"""Juniper JUNOS Firewall Template.
 
 Generates firewall filter commands compatible with:
 - Juniper EX Series (switches)
@@ -26,8 +25,7 @@ class JuniperTemplate(ACLTemplateBase):
     MAX_ACL_NAME_LENGTH = 64
 
     def generate_acl(self, policy: PolicyRule) -> list[str]:
-        """
-        Generate Juniper JUNOS firewall filter commands.
+        """Generate Juniper JUNOS firewall filter commands.
 
         Example output:
             configure
@@ -107,8 +105,7 @@ class JuniperTemplate(ACLTemplateBase):
         policy_id: int,
         acl_name: str | None = None,
     ) -> list[str]:
-        """
-        Generate commands to remove a Juniper firewall filter.
+        """Generate commands to remove a Juniper firewall filter.
 
         Example output:
             configure
@@ -130,8 +127,7 @@ class JuniperTemplate(ACLTemplateBase):
         interface: str,
         direction: str = "input",
     ) -> list[str]:
-        """
-        Generate commands to apply filter to an interface.
+        """Generate commands to apply filter to an interface.
 
         Args:
             filter_name: Name of the firewall filter
@@ -140,6 +136,7 @@ class JuniperTemplate(ACLTemplateBase):
 
         Returns:
             List of JUNOS set commands
+
         """
         unit = "0"  # Default unit
         if "." in interface:
@@ -152,8 +149,7 @@ class JuniperTemplate(ACLTemplateBase):
         ]
 
     def generate_srx_security_policy(self, policy: PolicyRule) -> list[str]:
-        """
-        Generate SRX-specific security policy commands.
+        """Generate SRX-specific security policy commands.
 
         For Juniper SRX firewalls (zone-based).
 

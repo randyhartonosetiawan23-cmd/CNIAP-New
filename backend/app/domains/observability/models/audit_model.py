@@ -1,5 +1,4 @@
-"""
-Audit Models - CNIAP Enterprise v0.9.
+"""Audit Models - CNIAP Enterprise v0.9.
 
 Standard: OWASP ASVS V7 (Security Logging) + Zero Trust.
 """
@@ -34,8 +33,7 @@ def utcnow() -> datetime:
 
 
 class RiskLevel(StrEnum):
-    """
-    [SECURITY] Risk classification for security events.
+    """[SECURITY] Risk classification for security events.
 
     [ASVS 7.1.1] Standardized severity levels for audit logging.
     """
@@ -52,8 +50,7 @@ class RiskLevel(StrEnum):
 
 
 class AdminLoginEvent(SQLModel, table=True):
-    """
-    [AUDIT] Mencatat setiap percobaan login admin (sukses/gagal).
+    """[AUDIT] Mencatat setiap percobaan login admin (sukses/gagal).
 
     Tujuan:
     - Deteksi brute force.
@@ -146,8 +143,7 @@ class AdminLoginEvent(SQLModel, table=True):
 
 
 class AuthAttempt(SQLModel, table=True):
-    """
-    [SECURITY] Login attempt tracking for brute force detection.
+    """[SECURITY] Login attempt tracking for brute force detection.
 
     OWASP ASVS V2.2.1: Anti-automation controls
     OWASP ASVS V2.2.2: Rate limiting
@@ -271,8 +267,7 @@ class AuthAttempt(SQLModel, table=True):
 
 
 class IPAccessControl(SQLModel, table=True):
-    """
-    [ZERO TRUST] IP-based access control for admin panel.
+    """[ZERO TRUST] IP-based access control for admin panel.
 
     OWASP ASVS V2.8.1: Additional authentication for high-value transactions
 
@@ -356,8 +351,7 @@ class IPAccessControl(SQLModel, table=True):
 
 
 class AuditLog(SQLModel, table=True):
-    """
-    [COMPLIANCE] Comprehensive audit trail for all sensitive actions.
+    """[COMPLIANCE] Comprehensive audit trail for all sensitive actions.
 
     OWASP ASVS V7.1: Security logging
     OWASP ASVS V7.2: Log processing

@@ -1,5 +1,4 @@
-"""
-User Segmentation Service.
+"""User Segmentation Service.
 
 [ML] Uses KMeans clustering to group users by usage patterns.
 [MIGRATION] Uses Polars for high-performance data processing.
@@ -30,8 +29,7 @@ class ClusteringService:
         self.scaler = StandardScaler()
 
     def segment_users(self, usage_data: list[dict]) -> list[UserSegment]:
-        """
-        Segment users based on usage metrics.
+        """Segment users based on usage metrics.
 
         :param usage_data: List of dicts with 'username', 'download_mb', 'upload_mb', 'duration_h'
         """

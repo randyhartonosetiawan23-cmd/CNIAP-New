@@ -1,5 +1,4 @@
-"""
-RADIUS Endpoints - CNIAP v0.9
+"""RADIUS Endpoints - CNIAP v0.9
 Purpose: NAS management, user CRUD, session control, CoA
 
 Security Standards:
@@ -116,8 +115,7 @@ class UsageSummary(BaseModel):
 async def check_all_nas_health(
     session: deps.SessionDep,
 ) -> StandardJSONResponse:
-    """
-    Check health status of all NAS devices.
+    """Check health status of all NAS devices.
 
     Uses ICMP ping to verify device reachability.
     """
@@ -177,8 +175,7 @@ async def create_nas(
     current_user: deps.CurrentUserDep,
     request_context: deps.RequestContextDep,
 ) -> NasRead:
-    """
-    Register new NAS.
+    """Register new NAS.
 
     Security: Logs to audit trail.
     """
@@ -333,8 +330,7 @@ async def import_nas_csv(
         Query(description="Skip existing NAS instead of error"),
     ] = True,
 ) -> NasImportResult:
-    """
-    Bulk import NAS devices from CSV file.
+    """Bulk import NAS devices from CSV file.
 
     CSV Format:
     ```
@@ -397,8 +393,7 @@ async def import_nas_csv(
     dependencies=[Depends(deps.PermissionChecker(Permission.RADIUS_READ))],
 )
 async def get_nas_import_template() -> Any:
-    """
-    Get sample CSV template for bulk NAS import.
+    """Get sample CSV template for bulk NAS import.
     """
     from fastapi.responses import Response
 
@@ -590,8 +585,7 @@ async def list_radius_groups(
 async def get_user_distribution(
     session: deps.SessionDep,
 ) -> list[dict[str, Any]]:
-    """
-    Get user distribution by group.
+    """Get user distribution by group.
     Returns: List of {name: groupname, users: count}
     """
     stmt = (
@@ -618,8 +612,7 @@ async def read_radius_users(
     limit: int = 100,
     q: str | None = None,
 ) -> list[RadiusUserRead]:
-    """
-    List Radius Users.
+    """List Radius Users.
     Note: Since Radius users are distributed across tables, we list distinct usernames from RadCheck.
     """
     stmt = select(distinct(RadCheck.username)).offset(skip).limit(limit)
@@ -820,8 +813,7 @@ async def import_users_csv(
         Query(description="Skip existing users instead of error"),
     ] = True,
 ) -> ImportResult:
-    """
-    Bulk import RADIUS users from CSV file.
+    """Bulk import RADIUS users from CSV file.
 
     CSV Format:
     ```
@@ -881,8 +873,7 @@ async def import_users_csv(
     dependencies=[Depends(deps.PermissionChecker(Permission.RADIUS_READ))],
 )
 async def get_import_template() -> Any:
-    """
-    Get sample CSV template for bulk user import.
+    """Get sample CSV template for bulk user import.
 
     Returns a CSV file with headers and example rows.
     """
@@ -917,8 +908,7 @@ async def get_active_sessions(
     nas_ip: str | None = None,
     username: str | None = None,
 ) -> list[ActiveSession]:
-    """
-    Get currently active RADIUS sessions (sessions without acctstoptime).
+    """Get currently active RADIUS sessions (sessions without acctstoptime).
 
     Zero Trust: Visibility into all active network sessions.
     """
@@ -1004,8 +994,7 @@ async def disconnect_session(
     current_user: deps.CurrentUserDep,
     request_context: deps.RequestContextDep,
 ) -> dict[str, str]:
-    """
-    Send Disconnect-Request (RFC 5176) to NAS.
+    """Send Disconnect-Request (RFC 5176) to NAS.
 
     Zero Trust: Force immediate session termination.
 
@@ -1073,8 +1062,7 @@ async def disconnect_user_sessions(
     current_user: deps.CurrentUserDep,
     request_context: deps.RequestContextDep,
 ) -> dict[str, Any]:
-    """
-    Disconnect **all** active RADIUS sessions for a given username via CoA (RFC 5176).
+    """Disconnect **all** active RADIUS sessions for a given username via CoA (RFC 5176).
 
     Convenience alias — finds all active sessions for the user and sends
     Disconnect-Request to each NAS.
@@ -1151,8 +1139,7 @@ async def change_session_bandwidth(
     current_user: deps.CurrentUserDep,
     request_context: deps.RequestContextDep,
 ) -> dict[str, str]:
-    """
-    Send CoA-Request to update bandwidth limits dynamically.
+    """Send CoA-Request to update bandwidth limits dynamically.
 
     Supports: MikroTik, Ubiquiti, Chillispot
     """
@@ -1275,8 +1262,7 @@ async def enforce_quotas(
     current_user: deps.CurrentUserDep,
     request_context: deps.RequestContextDep,
 ) -> dict:
-    """
-    Manually trigger quota enforcement.
+    """Manually trigger quota enforcement.
     Checks active users against 'Usage-Time-Daily' and 'Usage-Data-Monthly' policies.
     """
     from app.domains.radius.services.quota_service import quota_service
@@ -1307,8 +1293,7 @@ async def get_user_quota_usage(
     username: str,
     session: deps.SessionDep,
 ) -> dict[str, int]:
-    """
-    Get current usage metrics for a user (Time/Data for Day/Month).
+    """Get current usage metrics for a user (Time/Data for Day/Month).
     """
     from app.domains.radius.services.quota_service import quota_service
 
@@ -1328,8 +1313,7 @@ async def get_user_usage(
     session: deps.SessionDep,
     days: Annotated[int, Query(ge=1, le=365)] = 30,
 ) -> UsageSummary:
-    """
-    Get user bandwidth usage summary for specified period.
+    """Get user bandwidth usage summary for specified period.
 
     [OPTIMIZATION]: Uses Materialized Views via radius_service.
     """
@@ -1366,8 +1350,7 @@ async def get_user_usage(
 async def get_radius_stats(
     session: deps.SessionDep,
 ) -> dict[str, int]:
-    """
-    Get aggregated RADIUS statistics for dashboard.
+    """Get aggregated RADIUS statistics for dashboard.
 
     Returns:
     - total_users: Number of RADIUS users (Cleartext-Password entries)
@@ -1375,6 +1358,7 @@ async def get_radius_stats(
     - total_bandwidth_today: Sum of upload+download for today (bytes)
 
     [OPTIMIZATION]: Redis cached with 60s TTL to reduce DB load.
+
     """
     from app.core.cache import cache
 

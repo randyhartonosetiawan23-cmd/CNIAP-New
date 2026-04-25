@@ -19,8 +19,7 @@ logger = get_logger("service.nas")
 
 
 class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
-    """
-    Service layer for NAS (Network Access Server).
+    """Service layer for NAS (Network Access Server).
 
     Purpose:
     - Additional guards & helpers on top of generic CRUD.
@@ -44,8 +43,7 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
         session: AsyncSession,
         nasname: str,
     ) -> Nas | None:
-        """
-        Get single NAS by nasname field.
+        """Get single NAS by nasname field.
 
         Useful for:
         - Duplicate validation at service level
@@ -60,8 +58,7 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
         session: AsyncSession,
         ip: str,
     ) -> Nas | None:
-        """
-        Alias for get_by_nasname since we use IP as nasname key.
+        """Alias for get_by_nasname since we use IP as nasname key.
         """
         return await self.get_by_nasname(session, nasname=ip)
 
@@ -70,8 +67,7 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
         session: AsyncSession,
         site_id: int,
     ) -> list[Nas]:
-        """
-        Get all NAS in a site/building.
+        """Get all NAS in a site/building.
         Sorted by nasname for consistent display.
         """
         stmt = select(Nas).where(Nas.site_id == site_id).order_by(Nas.nasname)
@@ -83,8 +79,7 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
         session: AsyncSession,
         rack_id: int,
     ) -> list[Nas]:
-        """
-        Get all NAS in a specific rack.
+        """Get all NAS in a specific rack.
         """
         stmt = select(Nas).where(Nas.rack_id == rack_id).order_by(Nas.nasname)
         result = await session.execute(stmt)
@@ -101,8 +96,7 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
         obj_in: NasCreate,
         created_by: str | None = None,
     ) -> Nas:
-        """
-        Create new NAS with extra guards:
+        """Create new NAS with extra guards:
 
         - Normalize/lightweight validation of IP/hostname.
         - Hard-fail if nasname is already taken (logically unique).
@@ -211,8 +205,7 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
         obj_in: NasUpdate | dict[str, Any],
         updated_by: str | None = None,
     ) -> Nas:
-        """
-        Update NAS with special detection for rotated secret.
+        """Update NAS with special detection for rotated secret.
 
         - If `secret` changed -> log event `secret_rotated` (without value).
         - If `nasname` changed -> log event `nasname_changed`.

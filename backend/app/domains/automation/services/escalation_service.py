@@ -1,5 +1,4 @@
-"""
-Escalation Rules Service.
+"""Escalation Rules Service.
 
 Manages alert escalation tiers and notifications.
 [OWASP A09] All escalations logged.
@@ -26,8 +25,7 @@ logger = get_logger("service.escalation")
 
 
 class EscalationService:
-    """
-    Alert Escalation Management.
+    """Alert Escalation Management.
 
     Handles:
     - Rule CRUD
@@ -125,8 +123,7 @@ class EscalationService:
         session: AsyncSession,
         alert: MonitoringAlert,
     ) -> AlertEscalation | None:
-        """
-        Find matching rule and create escalation for alert.
+        """Find matching rule and create escalation for alert.
         """
         # Find matching rule
         rules = await self.get_rules(session, active_only=True)
@@ -173,8 +170,7 @@ class EscalationService:
         self,
         session: AsyncSession,
     ) -> int:
-        """
-        Check all active escalations and escalate if needed.
+        """Check all active escalations and escalate if needed.
 
         Returns number of escalations performed.
         Called periodically by scheduler.

@@ -1,5 +1,4 @@
-"""
-Tests for identity/services/account_security_service.py
+"""Tests for identity/services/account_security_service.py
 Covers: failed attempt tracking, lockout logic, successful login reset, and manual unlock.
 """
 

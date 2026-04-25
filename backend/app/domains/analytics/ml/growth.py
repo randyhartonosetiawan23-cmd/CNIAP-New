@@ -1,5 +1,4 @@
-"""
-Growth Prediction Service.
+"""Growth Prediction Service.
 
 [ML] Predicts user base and traffic growth.
 [MIGRATION] Uses Polars for high-performance data processing.
@@ -37,8 +36,7 @@ class GrowthService:
         monthly_data: list[dict],
         months_ahead: int = 6,
     ) -> list[GrowthResult]:
-        """
-        Predict future growth based on monthly stats.
+        """Predict future growth based on monthly stats.
 
         :param monthly_data: List of dicts with 'month' (YYYY-MM-01), 'active_users', 'total_traffic_gb'
         """

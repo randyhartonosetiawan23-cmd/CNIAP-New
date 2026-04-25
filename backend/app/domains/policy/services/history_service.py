@@ -1,5 +1,4 @@
-"""
-Policy Diff and Rollback Service.
+"""Policy Diff and Rollback Service.
 
 Features:
 1. Policy Diff - Show what changed before deployment
@@ -90,8 +89,7 @@ class DeploymentSnapshot(BaseModel):
 
 
 class PolicyHistoryStorage:
-    """
-    Stores deployment history.
+    """Stores deployment history.
 
     MVP: In-memory storage (lost on restart)
     Production: Switch to Redis or database table
@@ -141,8 +139,7 @@ _history_storage = PolicyHistoryStorage()
 
 
 class PolicyDiffService:
-    """
-    Computes differences between policy states.
+    """Computes differences between policy states.
     """
 
     def compute_diff(
@@ -150,8 +147,7 @@ class PolicyDiffService:
         old_policies: list[dict[str, Any]],
         new_policies: list[dict[str, Any]],
     ) -> PolicyDiff:
-        """
-        Compute diff between old and new policy states.
+        """Compute diff between old and new policy states.
 
         Args:
             old_policies: Previous policy list
@@ -159,6 +155,7 @@ class PolicyDiffService:
 
         Returns:
             PolicyDiff with added, modified, removed changes
+
         """
         # Index by policy ID
         old_by_id = {p["id"]: p for p in old_policies}
@@ -261,8 +258,7 @@ class PolicyDiffService:
 
 
 class PolicyRollbackService:
-    """
-    Handles policy rollback operations.
+    """Handles policy rollback operations.
     """
 
     def __init__(self) -> None:
@@ -274,8 +270,7 @@ class PolicyRollbackService:
         session: AsyncSession,
         target_version: int,
     ) -> dict[str, Any]:
-        """
-        Preview what would change if rolling back to a version.
+        """Preview what would change if rolling back to a version.
 
         Args:
             session: Database session
@@ -283,6 +278,7 @@ class PolicyRollbackService:
 
         Returns:
             Preview with diff information
+
         """
         # Get target snapshot
         target = self.history.get_by_version(target_version)
@@ -315,8 +311,7 @@ class PolicyRollbackService:
         target_version: int,
         executed_by: str,
     ) -> dict[str, Any]:
-        """
-        Execute rollback to a previous version.
+        """Execute rollback to a previous version.
 
         This restores the policy state from the snapshot.
 
@@ -327,6 +322,7 @@ class PolicyRollbackService:
 
         Returns:
             Rollback result
+
         """
         # Get target snapshot
         target = self.history.get_by_version(target_version)

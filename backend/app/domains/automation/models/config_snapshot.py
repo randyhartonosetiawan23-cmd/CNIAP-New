@@ -1,5 +1,4 @@
-"""
-Configuration Snapshot Models.
+"""Configuration Snapshot Models.
 
 Database models for storing configuration snapshots and rollback history.
 """
@@ -27,8 +26,7 @@ class RollbackStatus(StrEnum):
 
 
 class ConfigSnapshot(Base):
-    """
-    Configuration snapshot for rollback support.
+    """Configuration snapshot for rollback support.
 
     Stores device configuration before deployments to enable rollback.
     """
@@ -100,8 +98,7 @@ class ConfigSnapshot(Base):
 
 
 class RollbackHistory(Base):
-    """
-    Rollback execution history.
+    """Rollback execution history.
 
     Tracks all rollback attempts and their results.
     """

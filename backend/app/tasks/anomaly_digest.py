@@ -1,5 +1,4 @@
-"""
-Daily Anomaly Security Digest Task.
+"""Daily Anomaly Security Digest Task.
 
 [SECURITY OPS] Sends a morning briefing with a 24h security summary
 to administrators via Telegram and Email.
@@ -33,8 +32,7 @@ logger = get_logger("tasks.anomaly_digest")
     priority=4,
 )
 async def task_daily_anomaly_digest() -> dict[str, Any]:
-    """
-    Aggregate last 24h anomaly events and send a digest to administrators.
+    """Aggregate last 24h anomaly events and send a digest to administrators.
 
     Returns a summary dict with counts by severity.
     """

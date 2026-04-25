@@ -1,12 +1,13 @@
 import asyncio
-import sys
 import os
+import sys
 
 # Add parent directory to path to find app module
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 from app.db.session import engine
 from sqlalchemy import text
+
 
 async def list_timescale():
     try:
@@ -21,7 +22,7 @@ async def list_timescale():
                     print(f"- {row[0]}")
             except Exception as e:
                 print(f"TimescaleDB information not available: {e}")
-                
+
             # Check for hyperables
             try:
                 res = await conn.execute(

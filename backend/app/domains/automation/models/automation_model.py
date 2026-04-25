@@ -1,6 +1,5 @@
 # [CRITICAL] Do NOT use '' here.
-"""
-Automation Models - CNIAP Enterprise v0.9.
+"""Automation Models - CNIAP Enterprise v0.9.
 
 Standard: Infrastructure as Code (IaC) + Secure Configuration Management.
 """
@@ -122,8 +121,7 @@ class NasVendor(StrEnum):
 
 
 class ConfigTemplate(SQLModel, VersionedModelMixin, table=True):
-    """
-    [CMDB] Configuration Template (Jinja2).
+    """[CMDB] Configuration Template (Jinja2).
 
     Security Consideration (SSTI):
     - This template will be rendered using Jinja2.
@@ -238,8 +236,7 @@ class ConfigTemplate(SQLModel, VersionedModelMixin, table=True):
 
 
 class ConfigTemplateVersion(SQLModel, table=True):
-    """
-    [CMDB] Template Version History.
+    """[CMDB] Template Version History.
     Every time ConfigTemplate is updated (Approved), a snapshot of
     the old version is stored here.
     """
@@ -306,8 +303,7 @@ class ConfigTemplateVersion(SQLModel, table=True):
 
 
 class ConfigDeployment(SQLModel, VersionedModelMixin, table=True):
-    """
-    [AUDIT] Configuration Execution Record (Push Config).
+    """[AUDIT] Configuration Execution Record (Push Config).
     Equipped with automatic Redaction to prevent password leakage in logs.
     """
 
@@ -422,8 +418,7 @@ class ConfigDeployment(SQLModel, VersionedModelMixin, table=True):
     # --------------------------------------------------------------------------
 
     def sanitize_secrets(self) -> None:
-        """
-        [SECURITY] Cleans sensitive data from variables and logs before saving.
+        """[SECURITY] Cleans sensitive data from variables and logs before saving.
         This method MUST be called by Service Layer or Worker before commit to DB.
 
         Prevents leakage of WiFi credentials, user passwords, or SNMP Community strings
@@ -446,8 +441,7 @@ class ConfigDeployment(SQLModel, VersionedModelMixin, table=True):
         *,
         data: dict[str, Any] | list | str | float | bool | None,
     ) -> dict[str, Any] | list | str | int | float | bool | None:
-        """
-        Recursive helper for masking JSON data structure (Dict/List).
+        """Recursive helper for masking JSON data structure (Dict/List).
         """
         if isinstance(data, dict):
             return {
@@ -469,8 +463,7 @@ class ConfigDeployment(SQLModel, VersionedModelMixin, table=True):
 
 
 class ConfigBackup(SQLModel, VersionedModelMixin, table=True):
-    """
-    [CMDB] Configuration Backup (Running Config).
+    """[CMDB] Configuration Backup (Running Config).
     Result of pull from device via SSH/Napalm.
     """
 

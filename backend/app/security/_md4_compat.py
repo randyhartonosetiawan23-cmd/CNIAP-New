@@ -1,5 +1,4 @@
-"""
-Pure Python MD4 implementation for NT-Hash compatibility.
+"""Pure Python MD4 implementation for NT-Hash compatibility.
 
 This is a minimal, focused MD4 implementation used solely for
 RADIUS MSCHAPv2 NT-Hash generation when hashlib.md4 is unavailable

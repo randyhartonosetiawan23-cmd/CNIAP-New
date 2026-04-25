@@ -1,6 +1,5 @@
 # [CRITICAL] Do NOT use '' here.
-"""
-Policy Engine Models - CNIAP Enterprise v0.9.
+"""Policy Engine Models - CNIAP Enterprise v0.9.
 
 Standard: Zero Trust Architecture (NIST SP 800-207) + OPA Style.
 """
@@ -38,8 +37,7 @@ def utcnow() -> datetime:
 
 
 class PolicyScope(StrEnum):
-    """
-    Menentukan fase FreeRADIUS di mana policy ini dievaluasi.
+    """Menentukan fase FreeRADIUS di mana policy ini dievaluasi.
     """
 
     AUTHORIZATION = "authorization"  # Fase 'authorize' (Login awal)
@@ -49,8 +47,7 @@ class PolicyScope(StrEnum):
 
 
 class PolicyEffect(StrEnum):
-    """
-    Keputusan akhir engine (Authorization Decision).
+    """Keputusan akhir engine (Authorization Decision).
     """
 
     PERMIT = "permit"  # Izinkan dan lanjutkan
@@ -66,8 +63,7 @@ class LogicOperator(StrEnum):
 
 
 class ComparisonOp(StrEnum):
-    """
-    Operator Perbandingan (Predicate Logic).
+    """Operator Perbandingan (Predicate Logic).
     Mendukung Zero Trust dynamic evaluation.
     """
 
@@ -117,8 +113,7 @@ class ActionType(StrEnum):
 
 
 class PolicyRule(SQLModel, table=True):
-    """
-    [POLICY ENGINE] Aturan Logika Dinamis (Policy as Code).
+    """[POLICY ENGINE] Aturan Logika Dinamis (Policy as Code).
 
     [RUST INTEGRATION]
     - Rust Policy Engine akan memuat (cache) aturan ini di memori untuk evaluasi millisecond-latency.
@@ -336,13 +331,13 @@ class PolicyRule(SQLModel, table=True):
     # --------------------------------------------------------------------------
 
     def validate_conditions(self) -> tuple[bool, list[str]]:
-        """
-        Validate policy conditions against schema.
+        """Validate policy conditions against schema.
 
         Returns:
             (is_valid, errors)
 
         OWASP ASVS V5.1.3: Input validation on all untrusted data
+
         """
         try:
             from app.domains.policy.schemas.validation import validate_policy_conditions
@@ -353,13 +348,13 @@ class PolicyRule(SQLModel, table=True):
             return True, []
 
     def validate_actions(self) -> tuple[bool, list[str]]:
-        """
-        Validate policy actions against schema.
+        """Validate policy actions against schema.
 
         Returns:
             (is_valid, errors)
 
         OWASP ASVS V5.1.3: Input validation
+
         """
         try:
             from app.domains.policy.schemas.validation import validate_policy_actions
@@ -369,8 +364,7 @@ class PolicyRule(SQLModel, table=True):
             return True, []
 
     def calculate_risk_level(self) -> str:
-        """
-        Auto-calculate risk level based on policy content.
+        """Auto-calculate risk level based on policy content.
 
         Returns:
             Risk level: "low" | "medium" | "high" | "critical"
@@ -382,6 +376,7 @@ class PolicyRule(SQLModel, table=True):
         - Scope (AUTHORIZATION = higher risk than ACCOUNTING)
 
         OWASP ASVS V4.1.2: Risk-based access control
+
         """
         risk_score = 0
 
@@ -420,13 +415,13 @@ class PolicyRule(SQLModel, table=True):
         return "low"
 
     def is_currently_valid(self) -> bool:
-        """
-        Check if policy is valid based on time constraints.
+        """Check if policy is valid based on time constraints.
 
         Returns:
             True if policy is within valid time range
 
         OWASP ASVS V4.1.3: Time-based access control
+
         """
         now = datetime.now(UTC)
 
@@ -438,17 +433,16 @@ class PolicyRule(SQLModel, table=True):
         return not (self.valid_until and now > self.valid_until)
 
     def is_effective(self) -> bool:
-        """
-        Check if policy is currently effective (active + valid + not deleted).
+        """Check if policy is currently effective (active + valid + not deleted).
 
         Returns:
             True if policy should be evaluated
+
         """
         return self.is_active and not self.is_deleted and self.is_currently_valid()
 
     def increment_hit_count(self) -> None:
-        """
-        Increment hit counter and update last hit timestamp.
+        """Increment hit counter and update last hit timestamp.
 
         Call this when policy condition matches.
 
@@ -458,13 +452,13 @@ class PolicyRule(SQLModel, table=True):
         self.last_hit_at = datetime.now(UTC)
 
     def to_audit_dict(self) -> dict[str, Any]:
-        """
-        Create audit-friendly dictionary representation.
+        """Create audit-friendly dictionary representation.
 
         Returns:
             Dictionary suitable for audit logging
 
         OWASP ASVS V7.1.1: Comprehensive audit logging
+
         """
         return {
             "id": self.id,
@@ -499,8 +493,7 @@ class PolicyObjectType(StrEnum):
 
 
 class PolicyObject(SQLModel, table=True):
-    """
-    [POLICY OBJECT] Reusable lists of values for policy conditions.
+    """[POLICY OBJECT] Reusable lists of values for policy conditions.
     Examples: "Educational Sites" (function: domain list), "Blocked IPs" (type: ip).
     """
 

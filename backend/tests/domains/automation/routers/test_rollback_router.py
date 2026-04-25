@@ -1,5 +1,4 @@
-"""
-Rollback Router Unit Tests.
+"""Rollback Router Unit Tests.
 
 Tests for rollback/snapshot functionality using mocked service.
 """

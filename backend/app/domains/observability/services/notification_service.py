@@ -1,5 +1,4 @@
-"""
-Notification Service - CNIAP Enterprise v0.9.
+"""Notification Service - CNIAP Enterprise v0.9.
 """
 
 import uuid
@@ -17,8 +16,7 @@ logger = get_logger("service.notification")
 
 
 class NotificationService:
-    """
-    Service for managing user notifications.
+    """Service for managing user notifications.
     """
 
     async def create_notification(
@@ -31,8 +29,7 @@ class NotificationService:
         user_id: int | None = None,
         link: str | None = None,
     ) -> Notification:
-        """
-        Create a new notification.
+        """Create a new notification.
         """
         notification = Notification(
             title=title,
@@ -60,8 +57,7 @@ class NotificationService:
         limit: int = 50,
         unread_only: bool = False,
     ) -> list[Notification]:
-        """
-        Get notifications for a specific user.
+        """Get notifications for a specific user.
         """
         stmt = select(Notification).where(Notification.user_id == user_id)
 
@@ -80,8 +76,7 @@ class NotificationService:
         notification_id: str | uuid.UUID,
         user_id: int,
     ) -> bool:
-        """
-        Mark a notification as read.
+        """Mark a notification as read.
         """
         # Ensure we check ownership
         if isinstance(notification_id, str):
@@ -112,8 +107,7 @@ class NotificationService:
         session: AsyncSession,
         user_id: int,
     ) -> int:
-        """
-        Mark all notifications for a user as read.
+        """Mark all notifications for a user as read.
         """
         stmt = select(Notification).where(
             Notification.user_id == user_id,

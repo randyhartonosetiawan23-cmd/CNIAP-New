@@ -26,8 +26,7 @@ logger = get_logger("api.analytics")
 async def get_dashboard_summary(
     session: SessionDep,
 ) -> dict[str, Any]:
-    """
-    [DASHBOARD] Real-time summary statistics.
+    """[DASHBOARD] Real-time summary statistics.
 
     Returns:
     - active_sessions: Currently connected users
@@ -35,6 +34,7 @@ async def get_dashboard_summary(
     - today_bytes: Total bandwidth today
     - today_users: Unique users today
     - data_source: 'real' or 'sample'
+
     """
     try:
         data = await analytics_service.get_dashboard_summary(session)
@@ -53,8 +53,7 @@ async def get_dashboard_summary(
 async def get_executive_dashboard_summary(
     session: SessionDep,
 ) -> dict[str, Any]:
-    """
-    [EXECUTIVE] C-Level Unified View.
+    """[EXECUTIVE] C-Level Unified View.
     Aggregates:
     - Overall Health Score
     - Infrastructure Status (Zabbix/Topology)
@@ -77,8 +76,7 @@ async def get_usage_by_site(
     start_date: datetime | None = None,
     end_date: datetime | None = None,
 ) -> dict[str, Any]:
-    """
-    [KPI] Usage per Building (Site).
+    """[KPI] Usage per Building (Site).
     Returns list of sites with total upload/download bytes.
     """
     data = await analytics_service.get_usage_by_site(session, start_date, end_date)
@@ -94,8 +92,7 @@ async def get_usage_trends(
     ] = "day",
     limit: Annotated[int, Query(ge=1, le=365)] = 30,
 ) -> dict[str, Any]:
-    """
-    [KPI] Usage Trends over time.
+    """[KPI] Usage Trends over time.
 
     Period options:
     - hour: Hourly aggregation (last N hours)
@@ -115,8 +112,7 @@ async def get_top_users(
     start_date: datetime | None = None,
     end_date: datetime | None = None,
 ) -> dict[str, Any]:
-    """
-    [KPI] Top Users by Bandwidth.
+    """[KPI] Top Users by Bandwidth.
     """
     data = await analytics_service.get_top_users(session, limit, start_date, end_date)
     return {"status": "success", "data": [TopUserResponse(**d) for d in data]}
@@ -137,8 +133,7 @@ async def get_site_hierarchy(
     start_date: datetime | None = None,
     end_date: datetime | None = None,
 ) -> dict[str, Any]:
-    """
-    [DRILL-DOWN] Get site-level usage with floor-by-floor breakdown.
+    """[DRILL-DOWN] Get site-level usage with floor-by-floor breakdown.
 
     Use this as the first level of the pyramid view.
     Click on a floor to drill down to room level.
@@ -163,8 +158,7 @@ async def get_floor_usage(
     start_date: datetime | None = None,
     end_date: datetime | None = None,
 ) -> dict[str, Any]:
-    """
-    [DRILL-DOWN] Get floor-level usage with room-by-room breakdown.
+    """[DRILL-DOWN] Get floor-level usage with room-by-room breakdown.
 
     Second level of the pyramid view.
     Click on a room to drill down to device level.
@@ -186,8 +180,7 @@ async def get_room_usage(
     start_date: datetime | None = None,
     end_date: datetime | None = None,
 ) -> dict[str, Any]:
-    """
-    [DRILL-DOWN] Get room-level usage with device-by-device breakdown.
+    """[DRILL-DOWN] Get room-level usage with device-by-device breakdown.
 
     Third level of the pyramid view.
     Shows individual NAS/AP devices and their usage.
@@ -221,8 +214,7 @@ async def get_traffic_flow(
     current_user: CurrentUserDep,
     hours: int = 24,
 ) -> dict[str, Any]:
-    """
-    [INFRASTRUCTURE] Get traffic flow between NAS sources and destinations.
+    """[INFRASTRUCTURE] Get traffic flow between NAS sources and destinations.
 
     Returns sources and destinations with real bandwidth metrics from radacct.
     Used by the Sankey diagram in Infrastructure Visualization page.
@@ -292,8 +284,7 @@ async def get_performance_metrics(
     session: SessionDep,
     current_user: CurrentUserDep,
 ) -> dict[str, Any]:
-    """
-    [INFRASTRUCTURE] Get infrastructure performance metrics for Radar chart.
+    """[INFRASTRUCTURE] Get infrastructure performance metrics for Radar chart.
 
     Returns normalized metrics (0-100 scale) derived from real DB data:
     - Throughput: Based on current vs. peak bandwidth usage
@@ -385,11 +376,9 @@ async def get_dashboard_stats(
     session: SessionDep,
     current_user: CurrentUserDep,
 ) -> dict[str, Any]:
-    """
-    Return compact KPI stats for the analytics overview page.
+    """Return compact KPI stats for the analytics overview page.
     Shape: { active_users, total_aps, total_servers, uptime_percent }
     """
-
     try:
         # Active RADIUS sessions
         active_sessions = (
@@ -445,8 +434,7 @@ async def get_analytics_top_talkers(
     current_user: CurrentUserDep,
     limit: Annotated[int, Query(ge=1, le=100)] = 10,
 ) -> dict[str, Any]:
-    """
-    Return top bandwidth consumers. Shape: { talkers: [{ username, total_bytes }] }
+    """Return top bandwidth consumers. Shape: { talkers: [{ username, total_bytes }] }
     """
     try:
         rows = await analytics_service.get_top_users(session, limit=limit)
@@ -466,11 +454,9 @@ async def get_analytics_daily_history(
     current_user: CurrentUserDep,
     days: Annotated[int, Query(ge=1, le=365)] = 30,
 ) -> dict[str, Any]:
-    """
-    Return N days of daily bandwidth history for calendar heatmap.
+    """Return N days of daily bandwidth history for calendar heatmap.
     Shape: { data: [{ period_start: ISO, total_bytes: int }] }
     """
-
     try:
         result = await session.execute(
             sa_text("""
@@ -500,11 +486,9 @@ async def get_protocol_distribution(
     session: SessionDep,
     current_user: CurrentUserDep,
 ) -> dict[str, Any]:
-    """
-    Return protocol usage breakdown from RADIUS accounting.
+    """Return protocol usage breakdown from RADIUS accounting.
     Shape: { protocols: [{ name: str, percent: float, count: int }] }
     """
-
     try:
         result = await session.execute(
             sa_text("""
@@ -536,11 +520,9 @@ async def get_top_destinations(
     current_user: CurrentUserDep,
     limit: Annotated[int, Query(ge=1, le=50)] = 10,
 ) -> dict[str, Any]:
-    """
-    Return top destination NAS IPs from RADIUS accounting.
+    """Return top destination NAS IPs from RADIUS accounting.
     Shape: { destinations: [{ ip: str, count: int, bytes: int }] }
     """
-
     try:
         result = await session.execute(
             sa_text("""
@@ -577,8 +559,7 @@ async def get_analytics_insights(
     current_user: CurrentUserDep,
     limit: Annotated[int, Query(ge=1, le=50)] = 10,
 ) -> dict[str, Any]:
-    """
-    Return AI/analytics-driven insights for the analytics page.
+    """Return AI/analytics-driven insights for the analytics page.
     Combines anomaly counts and usage trends into actionable items.
     Shape: { insights: [{ id, type, title, description, severity, timestamp }] }
     """
@@ -621,8 +602,7 @@ async def get_top_websites(
     current_user: CurrentUserDep,
     limit: Annotated[int, Query(ge=1, le=50)] = 10,
 ) -> dict[str, Any]:
-    """
-    Return top websites/domains from netflow/traffic data.
+    """Return top websites/domains from netflow/traffic data.
     Falls back to top NAS destinations if netflow is unavailable.
     Shape: { top_websites: [{ domain, requests, bytes, percent }] }
     """
@@ -670,8 +650,7 @@ async def get_traffic_widget(
     current_user: CurrentUserDep,
     hours: Annotated[int, Query(ge=1, le=168)] = 24,
 ) -> dict[str, Any]:
-    """
-    Return aggregated traffic time series for dashboard traffic widget.
+    """Return aggregated traffic time series for dashboard traffic widget.
     Shape: { data: [{ timestamp, inbound_bytes, outbound_bytes }], total_in, total_out }
     """
     try:
@@ -734,8 +713,7 @@ async def get_academic_context(
     session: SessionDep,
     current_user: CurrentUserDep,
 ) -> dict[str, Any]:
-    """
-    Campus-aware analytics: correlate bandwidth with academic calendar.
+    """Campus-aware analytics: correlate bandwidth with academic calendar.
 
     Returns:
     - **current_period**: What kind of academic period is today (exam, lecture, holiday, break)
@@ -743,6 +721,7 @@ async def get_academic_context(
     - **upcoming_exams**: Exams in the next 7 days
     - **bandwidth_recommendation**: Policy recommendation for current period
     - **usage_context**: How current bandwidth compares to this period's baseline
+
     """
     from datetime import timedelta
 
@@ -951,13 +930,11 @@ async def get_exam_bandwidth_comparison(
         Query(ge=7, le=365, description="Look-back window in days"),
     ] = 90,
 ) -> dict[str, Any]:
-    """
-    Cross-reference RADIUS accounting (radacct) with academic exam schedules
+    """Cross-reference RADIUS accounting (radacct) with academic exam schedules
     to show average bandwidth consumption during vs outside exam periods.
 
     Returns per-period { label, avg_bytes_per_hour, avg_users, sample_hours }.
     """
-
     try:
         # Build list of exam intervals from DB
         from sqlalchemy import select

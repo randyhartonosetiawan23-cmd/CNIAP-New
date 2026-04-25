@@ -18,8 +18,7 @@ logger = get_logger("task.report")
 # Define Schedule
 @create_task(task_name="generate_daily_report")
 async def generate_daily_report_task() -> None:
-    """
-    Generate daily usage report at 06:00 for the previous day.
+    """Generate daily usage report at 06:00 for the previous day.
     """
     logger.info("report.daily.start")
 
@@ -62,8 +61,7 @@ async def generate_daily_report_task() -> None:
 
 @create_task(task_name="generate_weekly_report")
 async def generate_weekly_report_task() -> None:
-    """
-    Generate weekly usage report (Monday 08:00) for previous week.
+    """Generate weekly usage report (Monday 08:00) for previous week.
     """
     logger.info("report.weekly.start")
 
@@ -117,8 +115,7 @@ async def generate_weekly_report_task() -> None:
     schedule=[{"cron": settings.REPORTING_SCHEDULE}],
 )
 async def generate_executive_report_task() -> None:
-    """
-    [CRON] Generate and Email Executive Report.
+    """[CRON] Generate and Email Executive Report.
     Default: Weekly Monday 08:00 AM.
     """
     if not settings.REPORTING_ENABLED:

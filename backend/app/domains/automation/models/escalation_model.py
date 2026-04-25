@@ -1,6 +1,5 @@
 # NOTE: strictly no '' for SQLModel compatibility
-"""
-Alert Escalation Rules Model.
+"""Alert Escalation Rules Model.
 
 Defines escalation tiers for monitoring alerts.
 When alert remains unacknowledged, escalate to next tier.
@@ -31,8 +30,7 @@ class EscalationLevel(StrEnum):
 
 
 class EscalationRule(SQLModel, VersionedModelMixin, table=True):
-    """
-    Alert Escalation Rule Configuration.
+    """Alert Escalation Rule Configuration.
 
     Defines who to notify and when for each severity level.
     """
@@ -119,8 +117,7 @@ class EscalationRule(SQLModel, VersionedModelMixin, table=True):
 
 
 class AlertEscalation(SQLModel, VersionedModelMixin, table=True):
-    """
-    Tracks escalation state for individual alerts.
+    """Tracks escalation state for individual alerts.
     """
 
     __tablename__ = "alert_escalations"

@@ -1,5 +1,4 @@
-"""
-Comprehensive tests for app/api/scope_deps.py - ScopeGuard.
+"""Comprehensive tests for app/api/scope_deps.py - ScopeGuard.
 """
 
 from __future__ import annotations

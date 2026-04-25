@@ -1,5 +1,4 @@
-"""
-Dashboard Configuration Models.
+"""Dashboard Configuration Models.
 
 Stores user dashboard layouts and widget configurations for Grafana-like customization.
 """
@@ -20,8 +19,7 @@ def utcnow() -> datetime:
 
 
 class DashboardConfig(SQLModel, VersionedModelMixin, table=True):
-    """
-    User's custom dashboard configuration.
+    """User's custom dashboard configuration.
 
     Stores widget layout, types, and settings for each user's dashboard.
     """
@@ -103,8 +101,7 @@ class DashboardConfig(SQLModel, VersionedModelMixin, table=True):
 
 
 class DashboardWidget(SQLModel):
-    """
-    Widget configuration schema (not a table, embedded in DashboardConfig.widgets).
+    """Widget configuration schema (not a table, embedded in DashboardConfig.widgets).
     """
 
     id: str  # Unique widget ID (uuid)

@@ -1,5 +1,4 @@
-"""
-Tests for Metrics API endpoints.
+"""Tests for Metrics API endpoints.
 
 Strategy: Patch the endpoint handler functions directly since conftest already
 controls the DB session via dependency_overrides. We patch at the endpoint

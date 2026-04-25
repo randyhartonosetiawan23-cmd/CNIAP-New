@@ -1,5 +1,4 @@
-"""
-AI Domain Module
+"""AI Domain Module
 ================
 Central AI/ML capabilities for network intelligence.
 

@@ -1,6 +1,5 @@
 # Feature Guard Middleware
-"""
-[SECURITY] Middleware to check if a feature is enabled before allowing access.
+"""[SECURITY] Middleware to check if a feature is enabled before allowing access.
 Returns 503 Service Unavailable if feature is disabled.
 """
 
@@ -19,8 +18,7 @@ logger = get_logger("feature_guard")
 
 
 class FeatureGuard:
-    """
-    FastAPI Dependency to enforce feature toggles.
+    """FastAPI Dependency to enforce feature toggles.
 
     Usage:
         @router.post("/vouchers", dependencies=[Depends(FeatureGuard("voucher"))])
@@ -30,11 +28,11 @@ class FeatureGuard:
     """
 
     def __init__(self, feature_name: str) -> None:
-        """
-        Initialize with feature name to check.
+        """Initialize with feature name to check.
 
         Args:
             feature_name: The feature flag name (e.g., "voucher", "ml_traffic")
+
         """
         self.feature_name = feature_name
 
@@ -42,11 +40,11 @@ class FeatureGuard:
         self,
         session: Annotated[AsyncSession, Depends(get_session)],
     ) -> bool:
-        """
-        Check if feature is enabled.
+        """Check if feature is enabled.
 
         Raises:
             HTTPException 503 if feature is disabled.
+
         """
         try:
             is_enabled = await feature_service.is_enabled(session, self.feature_name)
@@ -78,8 +76,7 @@ class FeatureGuard:
 
 
 def require_feature(feature_name: str) -> Any:
-    """
-    Decorator-style function to create FeatureGuard dependency.
+    """Decorator-style function to create FeatureGuard dependency.
 
     Usage:
         @router.get("/analytics", dependencies=[require_feature("ml_traffic")])

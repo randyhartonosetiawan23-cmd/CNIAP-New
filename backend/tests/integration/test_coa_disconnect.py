@@ -1,5 +1,4 @@
-"""
-Integration tests for CoA (Change of Authorization) Disconnect endpoint.
+"""Integration tests for CoA (Change of Authorization) Disconnect endpoint.
 
 Tests the /api/v1/radius/sessions/disconnect endpoint which sends
 Disconnect-Request packets to NAS devices.
@@ -53,8 +52,7 @@ def override_auth(mock_superuser):
 
 @pytest.mark.asyncio
 async def test_coa_disconnect_success(override_auth):
-    """
-    Test successful session disconnect.
+    """Test successful session disconnect.
     Should call the RadiusCoAService.send_disconnect_request method.
     """
     # Include nas_secret to avoid NAS lookup in database
@@ -103,8 +101,7 @@ async def test_coa_disconnect_success(override_auth):
 
 @pytest.mark.asyncio
 async def test_coa_disconnect_with_secret(override_auth):
-    """
-    Test disconnect request with provided NAS secret.
+    """Test disconnect request with provided NAS secret.
     Should skip NAS lookup and use the provided secret directly.
     """
     payload = {
@@ -143,8 +140,7 @@ async def test_coa_disconnect_with_secret(override_auth):
 
 @pytest.mark.asyncio
 async def test_coa_disconnect_no_auth():
-    """
-    Test that the disconnect endpoint requires authentication.
+    """Test that the disconnect endpoint requires authentication.
     Unauthenticated requests should be rejected with 401.
     """
     # Clear any overrides

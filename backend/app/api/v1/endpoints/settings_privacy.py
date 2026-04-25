@@ -1,5 +1,4 @@
-"""
-Privacy Settings API - System Configuration Endpoints.
+"""Privacy Settings API - System Configuration Endpoints.
 
 [SECURITY] Admin-only endpoints for managing privacy and retention settings.
 """
@@ -44,8 +43,7 @@ async def get_privacy_settings(
     _session: SessionDep,
     current_user: SuperUserDep,
 ) -> PrivacyConfigResponse:
-    """
-    Get current privacy and retention settings.
+    """Get current privacy and retention settings.
 
     Returns server configuration (from environment/config).
     """
@@ -59,8 +57,7 @@ async def get_privacy_settings(
 
 @router.get("/options")
 async def get_retention_options(current_user: SuperUserDep) -> list[RetentionOption]:
-    """
-    Get available retention period options for dropdown.
+    """Get available retention period options for dropdown.
 
     Includes warning flags for compliance-sensitive options.
     """
@@ -84,8 +81,7 @@ async def update_privacy_settings(
     _session: SessionDep,
     current_user: SuperUserDep,
 ) -> PrivacyConfigResponse:
-    """
-    Update privacy and retention settings.
+    """Update privacy and retention settings.
 
     [SECURITY] Requires system:write permission.
 

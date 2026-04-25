@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
-"""
-Zabbix Integration Verification
+"""Zabbix Integration Verification
 ===============================
 Validates that Zabbix proxy endpoints are accessible and returning correct data structures.
 Mimics frontend calls.

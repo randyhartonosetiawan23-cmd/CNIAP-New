@@ -9,8 +9,7 @@ T = TypeVar("T")
 
 
 class APIResponse[T](BaseModel):
-    """
-    Standard API Response envelope.
+    """Standard API Response envelope.
     """
 
     data: T | None = None
@@ -19,8 +18,7 @@ class APIResponse[T](BaseModel):
 
 
 class SafeJSONResponse(JSONResponse):
-    """
-    JSONResponse that safely handles bytes by converting them to strings.
+    """JSONResponse that safely handles bytes by converting them to strings.
     Uses orjson for high-performance serialization.
     """
 
@@ -33,8 +31,7 @@ class SafeJSONResponse(JSONResponse):
 
 
 class StandardJSONResponse(SafeJSONResponse):
-    """
-    Standard JSON Response with envelope.
+    """Standard JSON Response with envelope.
     Autoloads content into 'data' if not already enveloped.
     """
 

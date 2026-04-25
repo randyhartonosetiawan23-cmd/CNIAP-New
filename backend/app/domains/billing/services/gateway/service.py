@@ -1,5 +1,4 @@
-"""
-Gateway Service - CNIAP Enterprise v0.9
+"""Gateway Service - CNIAP Enterprise v0.9
 
 Unified service for managing payment gateways.
 Provides factory pattern for gateway selection and configuration management.
@@ -23,8 +22,7 @@ logger = get_logger("gateway.service")
 
 
 class GatewayService:
-    """
-    Factory and management service for payment gateways.
+    """Factory and management service for payment gateways.
 
     Provides:
     - Gateway instantiation with proper credentials
@@ -72,8 +70,7 @@ class GatewayService:
                 logger.warning("gateway.xendit_init_failed", error=str(e))
 
     def get_gateway(self, provider: PaymentProvider) -> PaymentGateway:
-        """
-        Get gateway instance for a provider.
+        """Get gateway instance for a provider.
 
         Args:
             provider: Payment provider enum
@@ -83,6 +80,7 @@ class GatewayService:
 
         Raises:
             GatewayError: If provider not configured
+
         """
         if provider == PaymentProvider.MANUAL:
             msg = "Manual payments don't use a gateway"
@@ -114,14 +112,14 @@ class GatewayService:
         return provider in self._gateways
 
     def get_provider_for_method(self, payment_method: str) -> PaymentProvider:
-        """
-        Determine best provider for a payment method.
+        """Determine best provider for a payment method.
 
         Args:
             payment_method: Payment method code (e.g., 'bca_va', 'gopay')
 
         Returns:
             Recommended PaymentProvider
+
         """
         method = payment_method.lower()
 

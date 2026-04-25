@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
-"""
-Security Validation Tests - CNIAP Enterprise
+"""Security Validation Tests - CNIAP Enterprise
 ========================================
 OWASP-aligned security tests for production validation.
 
@@ -9,6 +8,7 @@ Run: python tests/production/security_tests.py
 References:
 - OWASP Top 10 2021: https://owasp.org/Top10/
 - OWASP ASVS: https://owasp.org/www-project-application-security-verification-standard/
+
 """
 
 import json
@@ -428,7 +428,6 @@ def test_password_policy():
 
 def run_all_tests():
     """Run all security tests."""
-
     test_sql_injection()
     test_xss_prevention()
 

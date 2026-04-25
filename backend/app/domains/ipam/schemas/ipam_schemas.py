@@ -26,8 +26,7 @@ if TYPE_CHECKING:
 
 
 class VlanBase(BaseModel):
-    """
-    Shared properties for VLAN.
+    """Shared properties for VLAN.
     """
 
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
@@ -120,8 +119,7 @@ class VlanRead(VlanBase):
 
 
 class SubnetBase(BaseModel):
-    """
-    Shared properties for Subnet.
+    """Shared properties for Subnet.
     Input validation ensures valid CIDR and IP logic.
     """
 
@@ -261,8 +259,7 @@ class SubnetRead(SubnetBase):
 
 
 class IPAddressBase(BaseModel):
-    """
-    Shared properties for IP Address.
+    """Shared properties for IP Address.
     """
 
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)

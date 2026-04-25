@@ -33,8 +33,7 @@ async def login_access_token(
     login_data: Annotated[LoginRequest, Body()],
     request: Request,
 ) -> Any:
-    """
-    [SECURITY] Enhanced Login Endpoint (JSON Support + 2FA).
+    """[SECURITY] Enhanced Login Endpoint (JSON Support + 2FA).
 
     Flow:
     1. Validate Credentials (Username/Password)
@@ -240,8 +239,7 @@ async def login_access_token(
 
 @router.post("/login/test-token")
 async def test_token(current_user: deps.CurrentUserDep) -> Any:
-    """
-    Test access token.
+    """Test access token.
     """
     perms = current_user.role_obj.permissions if current_user.role_obj else []
     user_data = UserPublic.model_validate(current_user).model_dump(mode="json")
@@ -251,8 +249,7 @@ async def test_token(current_user: deps.CurrentUserDep) -> Any:
 
 @router.get("/login/me")
 async def read_users_me(current_user: deps.CurrentUserDep) -> Any:
-    """
-    Get current user.
+    """Get current user.
     """
     perms = current_user.role_obj.permissions if current_user.role_obj else []
     user_data = UserPublic.model_validate(current_user).model_dump(mode="json")

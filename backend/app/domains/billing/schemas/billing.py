@@ -185,8 +185,7 @@ class VoucherBatchPublic(BaseModel):
 
 
 class VoucherPublic(BaseModel):
-    """
-    Representasi Voucher ke client/API.
+    """Representasi Voucher ke client/API.
 
     Security:
     - PIN disembunyikan secara default (None) kecuali saat action Print.

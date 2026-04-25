@@ -1,5 +1,4 @@
-"""
-Payment Service - CNIAP Enterprise v0.9
+"""Payment Service - CNIAP Enterprise v0.9
 Purpose: Payment transaction management, gateway integration
 
 Features:
@@ -46,8 +45,7 @@ def generate_order_id() -> str:
 
 
 class PaymentService:
-    """
-    Service for Payment Transaction Management.
+    """Service for Payment Transaction Management.
 
     Provides:
     - Transaction CRUD
@@ -146,8 +144,7 @@ class PaymentService:
         user_agent: str | None = None,
         expiry_hours: int | None = None,
     ) -> PaymentTransaction:
-        """
-        Create a new payment transaction.
+        """Create a new payment transaction.
 
         Args:
             username: Customer username
@@ -163,6 +160,7 @@ class PaymentService:
 
         Returns:
             Created PaymentTransaction
+
         """
         expiry = expiry_hours or self.DEFAULT_EXPIRY_HOURS
 
@@ -282,8 +280,7 @@ class PaymentService:
         payment_channel: str | None = None,
         gateway_response: dict[str, Any] | None = None,
     ) -> PaymentTransaction | None:
-        """
-        Mark a transaction as paid (called by gateway callback or admin).
+        """Mark a transaction as paid (called by gateway callback or admin).
 
         Uses optimistic locking to prevent double processing.
         """

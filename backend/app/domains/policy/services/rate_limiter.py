@@ -1,5 +1,4 @@
-"""
-Policy Rate Limiting Service.
+"""Policy Rate Limiting Service.
 
 Implements rate limiting for policy evaluations to prevent:
 - DoS attacks via excessive evaluation requests
@@ -44,8 +43,7 @@ RATE_LIMIT_PREFIX = "policy:ratelimit:"
 
 
 class TokenBucketRateLimiter:
-    """
-    In-memory Token Bucket rate limiter.
+    """In-memory Token Bucket rate limiter.
 
     Good for:
     - Single-instance deployments
@@ -64,14 +62,14 @@ class TokenBucketRateLimiter:
         self._lock = asyncio.Lock()
 
     async def is_allowed(self, client_id: str) -> tuple[bool, dict[str, Any]]:
-        """
-        Check if request is allowed for client.
+        """Check if request is allowed for client.
 
         Args:
             client_id: Unique client identifier (IP, user_id, etc.)
 
         Returns:
             Tuple of (is_allowed, metadata)
+
         """
         async with self._lock:
             now = time.time()
@@ -144,8 +142,7 @@ return {allowed, remaining}
 
 
 class RedisSlidingWindowRateLimiter:
-    """
-    Redis-backed Sliding Window rate limiter (Atomic).
+    """Redis-backed Sliding Window rate limiter (Atomic).
 
     Good for:
     - Multi-instance deployments
@@ -162,8 +159,7 @@ class RedisSlidingWindowRateLimiter:
         self.window_size = window_size  # Window in seconds
 
     async def is_allowed(self, client_id: str) -> tuple[bool, dict[str, Any]]:
-        """
-        Check if request is allowed using atomic sliding window.
+        """Check if request is allowed using atomic sliding window.
 
         Uses Redis Lua script for atomicity.
         """
@@ -219,8 +215,7 @@ class RedisSlidingWindowRateLimiter:
 
 
 class PolicyRateLimiter:
-    """
-    Factory for rate limiters with fallback logic.
+    """Factory for rate limiters with fallback logic.
 
     Uses Redis in production, falls back to in-memory for development.
     """
@@ -241,8 +236,7 @@ class PolicyRateLimiter:
         client_id: str,
         use_redis: bool = True,
     ) -> tuple[bool, dict[str, Any]]:
-        """
-        Check rate limit for client.
+        """Check rate limit for client.
 
         Args:
             client_id: Client identifier
@@ -250,6 +244,7 @@ class PolicyRateLimiter:
 
         Returns:
             Tuple of (is_allowed, metadata)
+
         """
         if use_redis:
             try:

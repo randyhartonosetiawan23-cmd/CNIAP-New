@@ -1,5 +1,4 @@
-"""
-ML Anomaly Detection Tests.
+"""ML Anomaly Detection Tests.
 
 Comprehensive tests for AnomalyService with LocalOutlierFactor.
 """

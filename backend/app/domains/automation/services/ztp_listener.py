@@ -1,5 +1,4 @@
-"""
-ZTP Event Listener.
+"""ZTP Event Listener.
 
 [INTEGRATION] Consumes ZTP boot events from Go Engine via RabbitMQ.
 Triggers Nornir provisioning workflows when new devices come online.
@@ -17,8 +16,7 @@ logger = get_logger("automation.ztp_listener")
 
 
 async def process_ztp_event(message: IncomingMessage) -> None:
-    """
-    Process a single ZTP boot event.
+    """Process a single ZTP boot event.
     """
     async with message.process():
         try:
@@ -88,8 +86,7 @@ async def process_ztp_event(message: IncomingMessage) -> None:
 
 
 async def start_ztp_listener() -> None:
-    """
-    Start the ZTP consumer loop.
+    """Start the ZTP consumer loop.
     Should be run as a background task.
     """
     if settings.is_test:

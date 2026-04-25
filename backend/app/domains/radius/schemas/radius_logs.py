@@ -9,8 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, computed_field
 
 
 class RadiusBaseRead(BaseModel):
-    """
-    Base untuk semua schema READ RADIUS.
+    """Base untuk semua schema READ RADIUS.
 
     - ORM friendly (`from_attributes=True`)
     - Extra field diabaikan (aman untuk evolusi skema DB)
@@ -30,8 +29,7 @@ class RadiusBaseRead(BaseModel):
 
 
 class RadiusAccountingRead(RadiusBaseRead):
-    """
-    Representasi 1 record sesi RADIUS (radacct).
+    """Representasi 1 record sesi RADIUS (radacct).
 
     Catatan:
     - Hanya untuk READ (API output). Insert/update tetap via FreeRADIUS.
@@ -177,8 +175,7 @@ RadiusReplyLiteral = Literal["Access-Accept", "Access-Reject", "Challenge", "oth
 
 
 class RadiusAuthLogRead(RadiusBaseRead):
-    """
-    Log hasil autentikasi (radpostauth).
+    """Log hasil autentikasi (radpostauth).
 
     Catatan Zero Trust:
     - Field sensitif `pass_val` sengaja TIDAK di-ekspos ke API.
@@ -231,8 +228,7 @@ class RadiusAuthLogRead(RadiusBaseRead):
 
 
 class RadiusIPLeaseRead(RadiusBaseRead):
-    """
-    Informasi alokasi IP dari IP pool RADIUS (radippool).
+    """Informasi alokasi IP dari IP pool RADIUS (radippool).
 
     Biasanya digunakan untuk:
     - Framed-Pool (Mikrotik/PPPoE/Hotspot)
@@ -299,8 +295,7 @@ class RadiusIPLeaseRead(RadiusBaseRead):
 
 
 class PaginationMeta(BaseModel):
-    """
-    Informasi paginasi/hasil query.
+    """Informasi paginasi/hasil query.
 
     Enak untuk UI:
     - Infinite scroll

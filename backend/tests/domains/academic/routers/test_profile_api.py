@@ -23,8 +23,7 @@ def mock_user():
 
 @pytest.fixture
 async def async_client(mock_user) -> AsyncGenerator[AsyncClient]:
-    """
-    Override global fixture to avoid DB connection.
+    """Override global fixture to avoid DB connection.
     """
     from app.main import app
 

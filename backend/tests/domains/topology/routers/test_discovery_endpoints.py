@@ -1,5 +1,4 @@
-"""
-Topology Discovery Endpoint Tests
+"""Topology Discovery Endpoint Tests
 
 Tests router endpoints and service methods for network discovery.
 

@@ -1,5 +1,4 @@
-"""
-═══════════════════════════════════════════════════════════════════════════════
+"""═══════════════════════════════════════════════════════════════════════════════
 CNIAP - WebSocket Event Broadcasting Manager
 ═══════════════════════════════════════════════════════════════════════════════
 
@@ -78,8 +77,7 @@ class WebSocketMessage(BaseModel):
 
 
 class ConnectionManager:
-    """
-    Manages WebSocket connections with room-based broadcasting.
+    """Manages WebSocket connections with room-based broadcasting.
 
     Features:
     - User-based connection tracking
@@ -224,8 +222,7 @@ async def broadcast_event(
     room: str | None = None,
     user_id: str | None = None,
 ) -> int:
-    """
-    Convenience function to broadcast events.
+    """Convenience function to broadcast events.
 
     Args:
         event_type: Type of event from EventType enum
@@ -235,6 +232,7 @@ async def broadcast_event(
 
     Returns:
         Number of successful sends
+
     """
     message = WebSocketMessage(
         event=event_type if isinstance(event_type, str) else event_type.value,

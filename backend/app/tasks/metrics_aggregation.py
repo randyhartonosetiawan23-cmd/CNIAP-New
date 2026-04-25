@@ -1,5 +1,4 @@
-"""
-Metrics Aggregation Scheduled Tasks.
+"""Metrics Aggregation Scheduled Tasks.
 
 Runs hourly/daily/weekly/monthly aggregation of device metrics.
 """
@@ -19,8 +18,7 @@ logger = get_logger("task.metrics_aggregation")
 
 
 async def aggregate_hourly_metrics() -> dict:
-    """
-    Aggregate metrics for the previous hour.
+    """Aggregate metrics for the previous hour.
 
     [SCHEDULE] Run every hour at :05 (e.g., 14:05, 15:05).
     """
@@ -39,8 +37,7 @@ async def aggregate_hourly_metrics() -> dict:
 
 
 async def aggregate_daily_metrics() -> dict:
-    """
-    Aggregate metrics for the previous day.
+    """Aggregate metrics for the previous day.
 
     [SCHEDULE] Run once daily at 00:15.
     """
@@ -59,8 +56,7 @@ async def aggregate_daily_metrics() -> dict:
 
 
 async def aggregate_weekly_metrics() -> dict:
-    """
-    Aggregate metrics for the previous week.
+    """Aggregate metrics for the previous week.
 
     [SCHEDULE] Run once weekly on Monday at 01:00.
     """
@@ -108,8 +104,7 @@ async def aggregate_weekly_metrics() -> dict:
 
 
 async def aggregate_monthly_metrics() -> dict:
-    """
-    Aggregate metrics for the previous month.
+    """Aggregate metrics for the previous month.
 
     [SCHEDULE] Run on 1st of each month at 02:00.
     """

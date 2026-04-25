@@ -114,8 +114,7 @@ class ReportService:
         start: datetime,
         end: datetime,
     ) -> list[dict[str, Any]]:
-        """
-        Aggregate usage by user for the given period.
+        """Aggregate usage by user for the given period.
         """
         stmt = (
             select(
@@ -168,8 +167,7 @@ class ReportService:
         start: datetime,
         end: datetime,
     ) -> dict[str, Any]:
-        """
-        Fetch SLA data with real Zabbix integration for uptime and latency.
+        """Fetch SLA data with real Zabbix integration for uptime and latency.
         """
         # Default values in case Zabbix is unavailable
         uptime = 99.99

@@ -59,8 +59,7 @@ class PaymentProvider(StrEnum):
 
 
 class PaymentMethod(SQLModel, VersionedModelMixin, table=True):
-    """
-    [BILLING] Konfigurasi Metode Pembayaran.
+    """[BILLING] Konfigurasi Metode Pembayaran.
     Misal: 'BCA Virtual Account', 'GoPay', 'Indomaret'.
     """
 
@@ -122,8 +121,7 @@ class PaymentMethod(SQLModel, VersionedModelMixin, table=True):
 
 
 class PaymentTransaction(SQLModel, VersionedModelMixin, table=True):
-    """
-    [BILLING] Transaksi Pembayaran (Ledger).
+    """[BILLING] Transaksi Pembayaran (Ledger).
 
     Secure SDLC Notes:
     - Menggunakan `transaction_uid` (UUID) untuk eksposur ke Gateway/Frontend.

@@ -1,5 +1,4 @@
-"""
-Analytics Aggregation Service - Hourly/Daily Data Summarization
+"""Analytics Aggregation Service - Hourly/Daily Data Summarization
 
 Responsibilities:
 - Aggregate hourly bandwidth usage
@@ -31,8 +30,7 @@ class AggregationService:
         start: datetime,
         end: datetime,
     ) -> dict[str, int]:
-        """
-        Aggregate accounting data for the specified hour.
+        """Aggregate accounting data for the specified hour.
 
         Args:
             session: Database session
@@ -41,6 +39,7 @@ class AggregationService:
 
         Returns:
             Statistics dict
+
         """
         logger.info(
             "analytics.aggregate_hourly.start",
@@ -82,11 +81,11 @@ class AggregationService:
         start: datetime,
         end: datetime,
     ) -> list[dict[str, object]]:
-        """
-        Aggregate total bandwidth per user in the time range.
+        """Aggregate total bandwidth per user in the time range.
 
         Returns:
             List of {username, input_bytes, output_bytes, total_bytes}
+
         """
         stmt = (
             select(
@@ -161,11 +160,11 @@ class AggregationService:
         end: datetime,
         limit: int = 10,
     ) -> list[dict[str, object]]:
-        """
-        Get top N users by bandwidth consumption.
+        """Get top N users by bandwidth consumption.
 
         Returns:
             List of {username, total_bytes, rank}
+
         """
         stmt = (
             select(
@@ -201,8 +200,7 @@ class AggregationService:
         session: AsyncSession,
         hours: int = 24,
     ) -> list[dict[str, object]]:
-        """
-        Get aggregated stats for the last N hours.
+        """Get aggregated stats for the last N hours.
 
         Args:
             session: Database session
@@ -210,6 +208,7 @@ class AggregationService:
 
         Returns:
             List of hourly stats
+
         """
         now = datetime.now(UTC)
         stats = []
@@ -229,8 +228,7 @@ class AggregationService:
         session: AsyncSession,
         target_date: datetime | None = None,
     ) -> dict[str, object]:
-        """
-        Get daily summary statistics.
+        """Get daily summary statistics.
 
         Args:
             session: Database session
@@ -238,6 +236,7 @@ class AggregationService:
 
         Returns:
             Summary dict
+
         """
         if target_date is None:
             target_date = datetime.now(UTC)

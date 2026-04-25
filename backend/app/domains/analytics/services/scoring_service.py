@@ -1,5 +1,4 @@
-"""
-Centralized Scoring Service.
+"""Centralized Scoring Service.
 
 [ANALYTICS] Calculates:
 - Security Risk Score (OWASP inspired)
@@ -22,8 +21,7 @@ class ScoreResult:
 
 
 class ScoringService:
-    """
-    Service for calculating composite network scores.
+    """Service for calculating composite network scores.
     """
 
     def _get_grade(self, score: float) -> str:
@@ -43,8 +41,7 @@ class ScoringService:
         rogue_devices: int,
         auth_failures_avg: float,
     ) -> ScoreResult:
-        """
-        Calculate Security Risk Score.
+        """Calculate Security Risk Score.
         Higher score = Safer (Inverse risk).
         """
         # Base score 100
@@ -73,8 +70,7 @@ class ScoringService:
         avg_latency_ms: float,
         packet_loss_percent: float,
     ) -> ScoreResult:
-        """
-        Calculate Infrastructure Health Score.
+        """Calculate Infrastructure Health Score.
         """
         # Weighted Components
         # Uptime (50%), Latency (30%), Loss (20%)
@@ -106,8 +102,7 @@ class ScoringService:
         avg_throughput_mbps: float,
         avg_association_time_ms: float,
     ) -> ScoreResult:
-        """
-        Calculate User Experience Score.
+        """Calculate User Experience Score.
         """
         # Auth Success (40%), Throughput (30%), Assoc Time (30%)
 

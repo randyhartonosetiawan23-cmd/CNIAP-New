@@ -1,5 +1,4 @@
-"""
-NetFlow v9 Parser Unit Tests - Comprehensive Coverage.
+"""NetFlow v9 Parser Unit Tests - Comprehensive Coverage.
 
 Tests for the Rust NetFlow v9 IPv6 parsing implementation.
 These are reference tests for integration validation.

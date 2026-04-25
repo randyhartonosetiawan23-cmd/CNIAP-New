@@ -1,5 +1,4 @@
-"""
-[SECURITY] Database Core Module - CNIAP Enterprise v0.9.
+"""[SECURITY] Database Core Module - CNIAP Enterprise v0.9.
 
 * High Performance Async Engine with TimescaleDB Support
 * OWASP A02 (Cryptographic Failures) - SSL/TLS encryption
@@ -47,8 +46,7 @@ logger = get_logger("app.database")
 
 
 def _orjson_serializer(obj: Any) -> str:
-    """
-    [PERF] High-performance JSON serialization using orjson.
+    """[PERF] High-performance JSON serialization using orjson.
 
     * 5-10x faster than json.dumps()
     * Returns str because SQLAlchemy expects string, not bytes
@@ -62,19 +60,20 @@ def _orjson_serializer(obj: Any) -> str:
     Note:
         Type 'Any' necessary because JSON can represent arbitrary objects.
         This is exempt from ANN401 rule.
+
     """
     return orjson.dumps(obj).decode("utf-8")
 
 
 def _orjson_deserializer(json_str: str | bytes) -> Any:
-    """
-    [PERF] High-performance JSON deserialization using orjson.
+    """[PERF] High-performance JSON deserialization using orjson.
 
     Args:
         json_str: JSON string or bytes to deserialize.
 
     Returns:
         Any: Deserialized Python object.
+
     """
     return orjson.loads(json_str)
 
@@ -223,8 +222,7 @@ except (ValueError, SQLAlchemyError) as e:
 
 @event.listens_for(engine.sync_engine, "connect")
 def _on_connect(dbapi_conn: Connection, _connection_record: object) -> None:
-    """
-    [SECURITY] Connection-level security configuration.
+    """[SECURITY] Connection-level security configuration.
 
     * Executed once per new connection to database
     * Sets connection-level parameters for security
@@ -232,6 +230,7 @@ def _on_connect(dbapi_conn: Connection, _connection_record: object) -> None:
     Args:
         dbapi_conn: Low-level database connection.
         _connection_record: SQLAlchemy connection record (unused).
+
     """
     # [OWASP A03] Set statement timeout at connection level (defense in depth)
     # * This ensures timeout even if session-level setting fails
@@ -251,8 +250,7 @@ def _on_checkout(
     _connection_record: object,
     _connection_proxy: object,
 ) -> None:
-    """
-    [AUDIT] Log connection checkout from pool.
+    """[AUDIT] Log connection checkout from pool.
 
     * Useful for monitoring pool exhaustion
     * Can be disabled in production for performance
@@ -289,8 +287,7 @@ async_session_factory = AsyncSessionLocal
 
 
 async def get_session() -> AsyncGenerator[AsyncSession]:
-    """
-    [ZERO-TRUST] Dependency injection for FastAPI route handlers.
+    """[ZERO-TRUST] Dependency injection for FastAPI route handlers.
 
     * Provides isolated database session per-request
     * Automatic rollback on unhandled exceptions
@@ -304,6 +301,7 @@ async def get_session() -> AsyncGenerator[AsyncSession]:
 
     Yields:
         AsyncSession: Isolated database session for this request
+
     """
     async with AsyncSessionLocal() as session:
         try:
@@ -351,8 +349,7 @@ async def get_session() -> AsyncGenerator[AsyncSession]:
 
 
 async def create_session() -> AsyncSession:
-    """
-    [PERF] Manual session creation for background workers/scripts.
+    """[PERF] Manual session creation for background workers/scripts.
 
     * Caller MUST close session manually
     * Use context manager when possible
@@ -367,14 +364,14 @@ async def create_session() -> AsyncSession:
             await session.commit()
         finally:
             await session.close()
+
     """
     return AsyncSessionLocal()
 
 
 @asynccontextmanager
 async def session_scope() -> AsyncGenerator[AsyncSession]:
-    """
-    [SECURITY] Context manager for background tasks.
+    """[SECURITY] Context manager for background tasks.
 
     * Auto-commit on success
     * Auto-rollback on exception
@@ -388,6 +385,7 @@ async def session_scope() -> AsyncGenerator[AsyncSession]:
 
     Yields:
         AsyncSession: Managed database session
+
     """
     session = AsyncSessionLocal()
     try:
@@ -410,8 +408,7 @@ async def session_scope() -> AsyncGenerator[AsyncSession]:
 
 
 async def check_database_connection() -> bool:
-    """
-    [AUDIT] Health check for database connectivity.
+    """[AUDIT] Health check for database connectivity.
 
     * Used by /health endpoint
     * Returns True if database accessible, False otherwise
@@ -422,6 +419,7 @@ async def check_database_connection() -> bool:
     Example:
         if not await check_database_connection():
             logger.error("Database unavailable!")
+
     """
     try:
         async with AsyncSessionLocal() as session:
@@ -439,8 +437,7 @@ async def check_database_connection() -> bool:
 
 
 async def verify_database_version() -> str:
-    """
-    [AUDIT] Verify compatible PostgreSQL version (Target: 18.x).
+    """[AUDIT] Verify compatible PostgreSQL version (Target: 18.x).
 
     * Logs the server version on startup.
     * Warns if version mismatch.
@@ -472,8 +469,7 @@ async def verify_database_version() -> str:
 
 
 async def get_database_stats() -> dict[str, Any]:
-    """
-    [AUDIT] Retrieve database statistics for monitoring.
+    """[AUDIT] Retrieve database statistics for monitoring.
 
     Returns:
         dict: Dictionary with pool stats and connection info.
@@ -481,6 +477,7 @@ async def get_database_stats() -> dict[str, Any]:
     Example:
         stats = await get_database_stats()
         logger.info("DB stats", **stats)
+
     """
     return {
         "pool_size": engine.pool.size() if hasattr(engine.pool, "size") else "N/A",
@@ -504,8 +501,7 @@ async def get_database_stats() -> dict[str, Any]:
 
 
 async def close_database() -> None:
-    """
-    [SECURITY] Graceful shutdown for database connections.
+    """[SECURITY] Graceful shutdown for database connections.
 
     * Disposes engine and closes all connections
     * Should be called on application shutdown
@@ -514,6 +510,7 @@ async def close_database() -> None:
         @app.on_event("shutdown")
         async def shutdown_event():
             await close_database()
+
     """
     logger.info("database.closing", status="initiated")
     await engine.dispose()

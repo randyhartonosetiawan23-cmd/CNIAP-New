@@ -1,5 +1,4 @@
-"""
-LDAP Synchronization Service - CNIAP Enterprise v0.9
+"""LDAP Synchronization Service - CNIAP Enterprise v0.9
 
 Purpose: Synchronize users and groups from Active Directory/LDAP servers
 to CNIAP Enterprise for academic user management.
@@ -171,8 +170,7 @@ class SyncResult:
 
 
 class LDAPSyncService:
-    """
-    Service for synchronizing users from LDAP/Active Directory.
+    """Service for synchronizing users from LDAP/Active Directory.
 
     Provides:
     - Connection management with retry
@@ -182,11 +180,11 @@ class LDAPSyncService:
     """
 
     def __init__(self, config: LDAPConfig) -> None:
-        """
-        Initialize LDAP sync service.
+        """Initialize LDAP sync service.
 
         Args:
             config: LDAP configuration
+
         """
         if not LDAP_AVAILABLE:
             msg = "ldap3 package not installed. Install with: pip install ldap3"
@@ -230,11 +228,11 @@ class LDAPSyncService:
         return None  # Anonymous
 
     async def connect(self) -> bool:
-        """
-        Establish connection to LDAP server.
+        """Establish connection to LDAP server.
 
         Returns:
             True if connection successful
+
         """
         server = self._create_server()
 
@@ -374,8 +372,7 @@ class LDAPSyncService:
         additional_filter: str | None = None,
         modified_since: datetime | None = None,
     ) -> list[LDAPUser]:
-        """
-        Search for users in LDAP directory.
+        """Search for users in LDAP directory.
 
         Args:
             additional_filter: Additional LDAP filter to combine
@@ -383,6 +380,7 @@ class LDAPSyncService:
 
         Returns:
             List of LDAPUser objects
+
         """
         if not self._connection:
             await self.connect()
@@ -434,11 +432,11 @@ class LDAPSyncService:
         return users
 
     async def search_groups(self) -> list[LDAPGroup]:
-        """
-        Search for groups in LDAP directory.
+        """Search for groups in LDAP directory.
 
         Returns:
             List of LDAPGroup objects
+
         """
         if not self._connection:
             await self.connect()
@@ -495,8 +493,7 @@ class LDAPSyncService:
         session: Any,  # AsyncSession
         create_radius_user: bool = True,
     ) -> SyncResult:
-        """
-        Synchronize LDAP users to CNIAP Enterprise database.
+        """Synchronize LDAP users to CNIAP Enterprise database.
 
         Args:
             session: Database session
@@ -504,6 +501,7 @@ class LDAPSyncService:
 
         Returns:
             SyncResult with statistics
+
         """
         from datetime import datetime as dt
 
@@ -559,11 +557,11 @@ class LDAPSyncService:
         return result
 
     async def test_connection(self) -> dict[str, Any]:
-        """
-        Test LDAP connection and return server info.
+        """Test LDAP connection and return server info.
 
         Returns:
             Dict with connection status and server info
+
         """
         try:
             await self.connect()
@@ -602,8 +600,7 @@ def create_ldap_service(
     base_dn: str,
     use_ssl: bool = True,
 ) -> LDAPSyncService:
-    """
-    Create LDAP sync service with common configuration.
+    """Create LDAP sync service with common configuration.
 
     Args:
         server_url: LDAP server URL
@@ -614,6 +611,7 @@ def create_ldap_service(
 
     Returns:
         Configured LDAPSyncService
+
     """
     config = LDAPConfig(
         server_url=server_url,

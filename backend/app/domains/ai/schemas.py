@@ -45,8 +45,7 @@ class SecurityEarlyWarning(BaseModel):
 
 
 class AIInsight(BaseModel):
-    """
-    AI-generated insight for dashboard display.
+    """AI-generated insight for dashboard display.
 
     Types:
     - prediction: Forecasted trends

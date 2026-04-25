@@ -1,5 +1,4 @@
-"""
-Hotspot & Voucher Tests
+"""Hotspot & Voucher Tests
 CNIAP Enterprise v0.9
 
 Tests hotspot platform functionality:

@@ -1,5 +1,4 @@
-"""
-Tests for Billing Gateways (Midtrans) using RESPK.
+"""Tests for Billing Gateways (Midtrans) using RESPK.
 """
 
 import hashlib

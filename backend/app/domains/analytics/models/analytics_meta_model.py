@@ -1,6 +1,5 @@
 # [CRITICAL] REMOVED '' to prevent
-"""
-Analytics Engine Models - CNIAP Enterprise v0.9.
+"""Analytics Engine Models - CNIAP Enterprise v0.9.
 
 Standard: OWASP ASVS V7 (Logging) + Zero Trust + GDPR Privacy.
 Convention: Better Comments (# [SECURITY], # [PERF], # [AUDIT], etc.)
@@ -18,7 +17,7 @@ Convention: Better Comments (# [SECURITY], # [PERF], # [AUDIT], etc.)
 
 from datetime import UTC, datetime
 from enum import StrEnum
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from sqlalchemy import (
     BigInteger,
@@ -31,9 +30,6 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlmodel import Field, Relationship, SQLModel
-
-if TYPE_CHECKING:
-    pass
 
 
 def utcnow() -> datetime:
@@ -114,8 +110,7 @@ class UxGrade(StrEnum):
 
 
 class AnalyticsModelRegistry(SQLModel, table=True):
-    """
-    [AUDIT] ML Model metadata registry.
+    """[AUDIT] ML Model metadata registry.
 
     Tracks trained models used for inference.
     """
@@ -208,8 +203,7 @@ class AnalyticsModelRegistry(SQLModel, table=True):
 
 
 class AnalyticsTrainingJob(SQLModel, table=True):
-    """
-    [ML PIPELINE] Training job tracking.
+    """[ML PIPELINE] Training job tracking.
     """
 
     __tablename__ = "analytics_training_jobs"
@@ -283,8 +277,7 @@ class AnalyticsTrainingJob(SQLModel, table=True):
 
 
 class AnalyticsUserDailyUsage(SQLModel, table=True):
-    """
-    [TIMESCALEDB HYPERTABLE] Per-user daily traffic aggregation.
+    """[TIMESCALEDB HYPERTABLE] Per-user daily traffic aggregation.
     Aggregated from 'radacct'. Partition by 'usage_date'.
     """
 
@@ -349,8 +342,7 @@ class AnalyticsUserDailyUsage(SQLModel, table=True):
 
 
 class AnalyticsUserAnomaly(SQLModel, table=True):
-    """
-    [TIMESCALEDB HYPERTABLE] User traffic anomaly detection results.
+    """[TIMESCALEDB HYPERTABLE] User traffic anomaly detection results.
     Partition by 'analysis_date'.
     """
 
@@ -410,8 +402,7 @@ class AnalyticsUserAnomaly(SQLModel, table=True):
 
 
 class AnalyticsApHourlyStats(SQLModel, table=True):
-    """
-    [TIMESCALEDB HYPERTABLE] Per-AP hourly traffic statistics.
+    """[TIMESCALEDB HYPERTABLE] Per-AP hourly traffic statistics.
     Partition by 'timestamp_hour'.
     """
 
@@ -461,8 +452,7 @@ class AnalyticsApHourlyStats(SQLModel, table=True):
 
 
 class AnalyticsVlanDailyStats(SQLModel, table=True):
-    """
-    [TIMESCALEDB HYPERTABLE] Per-VLAN daily statistics.
+    """[TIMESCALEDB HYPERTABLE] Per-VLAN daily statistics.
     Partition by 'stats_date'.
     """
 
@@ -507,8 +497,7 @@ class AnalyticsVlanDailyStats(SQLModel, table=True):
 
 
 class AnalyticsPeakPatterns(SQLModel, table=True):
-    """
-    [ANALYTICS] Peak usage patterns (Heatmap data).
+    """[ANALYTICS] Peak usage patterns (Heatmap data).
     Not necessarily a Hypertable, just standard analytics aggregation.
     """
 
@@ -551,8 +540,7 @@ class AnalyticsPeakPatterns(SQLModel, table=True):
 
 
 class AnalyticsApHealth(SQLModel, table=True):
-    """
-    [TIMESCALEDB HYPERTABLE] AP health metrics per hour.
+    """[TIMESCALEDB HYPERTABLE] AP health metrics per hour.
     Partition by 'timestamp_hour'.
     """
 
@@ -592,8 +580,7 @@ class AnalyticsApHealth(SQLModel, table=True):
 
 
 class AnalyticsApAnomaly(SQLModel, table=True):
-    """
-    [TIMESCALEDB HYPERTABLE] AP behavior anomaly detection.
+    """[TIMESCALEDB HYPERTABLE] AP behavior anomaly detection.
     Partition by 'timestamp_hour'.
     """
 
@@ -636,8 +623,7 @@ class AnalyticsApAnomaly(SQLModel, table=True):
 
 
 class AnalyticsApScore(SQLModel, table=True):
-    """
-    [ANALYTICS] Composite AP health score (0-100).
+    """[ANALYTICS] Composite AP health score (0-100).
     """
 
     __tablename__ = "analytics_ap_score"
@@ -682,8 +668,7 @@ class AnalyticsApScore(SQLModel, table=True):
 
 
 class AnalyticsUserProfile(SQLModel, table=True):
-    """
-    [ANALYTICS] User segmentation profiles.
+    """[ANALYTICS] User segmentation profiles.
     """
 
     __tablename__ = "analytics_user_profile"
@@ -728,8 +713,7 @@ class AnalyticsUserProfile(SQLModel, table=True):
 
 
 class AnalyticsDeviceBehavior(SQLModel, table=True):
-    """
-    [ANALYTICS] Device behavior scoring.
+    """[ANALYTICS] Device behavior scoring.
     """
 
     __tablename__ = "analytics_device_behavior"
@@ -771,8 +755,7 @@ class AnalyticsDeviceBehavior(SQLModel, table=True):
 
 
 class AnalyticsAuthFailures(SQLModel, table=True):
-    """
-    [TIMESCALEDB HYPERTABLE] Authentication failure analysis.
+    """[TIMESCALEDB HYPERTABLE] Authentication failure analysis.
     Partition by 'window_start'.
     """
 
@@ -817,8 +800,7 @@ class AnalyticsAuthFailures(SQLModel, table=True):
 
 
 class AnalyticsSecurityAlerts(SQLModel, table=True):
-    """
-    [SECURITY] Security alert tracking.
+    """[SECURITY] Security alert tracking.
     """
 
     __tablename__ = "analytics_security_alerts"
@@ -863,8 +845,7 @@ class AnalyticsSecurityAlerts(SQLModel, table=True):
 
 
 class AnalyticsSuspiciousTraffic(SQLModel, table=True):
-    """
-    [TIMESCALEDB HYPERTABLE] Suspicious traffic detection.
+    """[TIMESCALEDB HYPERTABLE] Suspicious traffic detection.
     Partition by 'detection_time'.
     """
 
@@ -911,8 +892,7 @@ class AnalyticsSuspiciousTraffic(SQLModel, table=True):
 
 
 class AnalyticsDeviceAvailability(SQLModel, table=True):
-    """
-    [TIMESCALEDB HYPERTABLE] Device availability logs.
+    """[TIMESCALEDB HYPERTABLE] Device availability logs.
     Partition by 'availability_date'.
     """
 
@@ -952,8 +932,7 @@ class AnalyticsDeviceAvailability(SQLModel, table=True):
 
 
 class AnalyticsSlaMetrics(SQLModel, table=True):
-    """
-    [ANALYTICS] SLA Reporting metrics.
+    """[ANALYTICS] SLA Reporting metrics.
     """
 
     __tablename__ = "analytics_sla_metrics"
@@ -988,8 +967,7 @@ class AnalyticsSlaMetrics(SQLModel, table=True):
 
 
 class AnalyticsEventCorrelations(SQLModel, table=True):
-    """
-    [TIMESCALEDB HYPERTABLE] Event correlation analysis.
+    """[TIMESCALEDB HYPERTABLE] Event correlation analysis.
     Partition by 'event_time'.
     """
 
@@ -1028,8 +1006,7 @@ class AnalyticsEventCorrelations(SQLModel, table=True):
 
 
 class AnalyticsCapacityForecast(SQLModel, table=True):
-    """
-    [ANALYTICS] Capacity forecasting predictions.
+    """[ANALYTICS] Capacity forecasting predictions.
     """
 
     __tablename__ = "analytics_capacity_forecast"
@@ -1076,8 +1053,7 @@ class AnalyticsCapacityForecast(SQLModel, table=True):
 
 
 class AnalyticsLocationGrowth(SQLModel, table=True):
-    """
-    [ANALYTICS] Growth trends per location.
+    """[ANALYTICS] Growth trends per location.
     """
 
     __tablename__ = "analytics_location_growth"
@@ -1116,8 +1092,7 @@ class AnalyticsLocationGrowth(SQLModel, table=True):
 
 
 class AnalyticsConfigImpact(SQLModel, table=True):
-    """
-    [ANALYTICS] Configuration change impact analysis.
+    """[ANALYTICS] Configuration change impact analysis.
     """
 
     __tablename__ = "analytics_config_impact"
@@ -1150,8 +1125,7 @@ class AnalyticsConfigImpact(SQLModel, table=True):
 
 
 class AnalyticsUxScore(SQLModel, table=True):
-    """
-    [ANALYTICS] User Experience (UX) proxy score.
+    """[ANALYTICS] User Experience (UX) proxy score.
     """
 
     __tablename__ = "analytics_ux_score"

@@ -1,5 +1,4 @@
-"""
-Widget API - CNIAP Enterprise v0.9
+"""Widget API - CNIAP Enterprise v0.9
 [DOMAIN] Network Analytics
 [LAYER] API Router
 [STATUS] Standardized (2026-01-25)
@@ -20,8 +19,7 @@ router = APIRouter(tags=["Widgets"])
 
 @router.get("/registry")
 async def get_widget_registry() -> StandardJSONResponse:
-    """
-    Get all available widgets in the system.
+    """Get all available widgets in the system.
     Frontend uses this to populate the 'Add Widget' drawer.
     """
     return StandardJSONResponse(content=widget_registry.list_widgets())
@@ -29,8 +27,7 @@ async def get_widget_registry() -> StandardJSONResponse:
 
 @router.get("/defaults")
 async def get_default_layout() -> StandardJSONResponse:
-    """
-    Get the default dashboard layout for a new user.
+    """Get the default dashboard layout for a new user.
     """
     return StandardJSONResponse(content=widget_registry.get_defaults_for_dashboard())
 
@@ -41,8 +38,7 @@ async def get_widget_data(
     session: deps.SessionDep,
     current_user: deps.CurrentUserDep,
 ) -> StandardJSONResponse:
-    """
-    Resolve data for a specific widget.
+    """Resolve data for a specific widget.
     Delegates to WidgetDataResolver.
     """
     from app.domains.analytics.services.widget_data_resolver import widget_resolver
@@ -71,8 +67,7 @@ async def execute_widget_action(
     session: deps.SessionDep,
     current_user: deps.CurrentUserDep,
 ) -> StandardJSONResponse:
-    """
-    Execute an action trigger by a widget.
+    """Execute an action trigger by a widget.
     Example: Zabbix Host Enable/Disable, User Disconnect.
     """
     from app.domains.analytics.services.widget_data_resolver import action_service

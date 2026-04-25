@@ -53,8 +53,7 @@ def _extract_interface_bytes(
     host_metrics: dict[str, float],
     direction: str,  # "in" or "out"
 ) -> int:
-    """
-    Extract total traffic bytes from host_metrics using a priority-ordered
+    """Extract total traffic bytes from host_metrics using a priority-ordered
     list of possible Zabbix interface item keys.
 
     Returns the first non-zero value found, or 0 if none match.
@@ -103,8 +102,7 @@ def _extract_memory_percent(
     ],
 )
 async def sync_zabbix_status_task() -> dict[str, Any]:
-    """
-    Sync Zabbix Host Status to Local DB (DeviceStatus).
+    """Sync Zabbix Host Status to Local DB (DeviceStatus).
 
     1. Fetch all hosts from Zabbix.
     2. Match with local NAS devices by IP or Hostname.
@@ -245,8 +243,7 @@ async def sync_zabbix_status_task() -> dict[str, Any]:
     ],
 )
 async def sync_zabbix_metrics_task() -> dict[str, Any]:
-    """
-    Collect latest Zabbix host metrics and persist them to `DeviceMetrics`.
+    """Collect latest Zabbix host metrics and persist them to `DeviceMetrics`.
 
     Extracts CPU load, memory utilization, interface traffic, and uptime from
     Zabbix via `item.get` for all NAS devices already linked to a Zabbix host.
@@ -256,6 +253,7 @@ async def sync_zabbix_metrics_task() -> dict[str, Any]:
 
     Returns:
         Summary dict with counts of how many hosts were processed/persisted.
+
     """
     logger.info("observability.sync_zabbix_metrics.start")
     start_time = datetime.now(UTC)
@@ -372,8 +370,7 @@ async def sync_zabbix_metrics_task() -> dict[str, Any]:
     ],
 )
 async def register_infrastructure_task() -> dict[str, Any]:
-    """
-    Automated Infrastructure Registration Task.
+    """Automated Infrastructure Registration Task.
 
     Ensures that Backend, DB, Redis, and RabbitMQ are registered in Zabbix
     with proper templates and groups.

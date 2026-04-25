@@ -1,5 +1,4 @@
-"""
-Hotspot Domain Router - CNIAP Enterprise v0.9
+"""Hotspot Domain Router - CNIAP Enterprise v0.9
 [DOMAIN] Hotspot Platform
 [LAYER] API Router
 [STATUS] 100% Standardized (2026-01-25)
@@ -115,8 +114,7 @@ async def list_identities(
     _limit: Annotated[int, Query(ge=1, le=200)] = 50,
     _offset: Annotated[int, Query(ge=0)] = 0,
 ) -> StandardJSONResponse:
-    """
-    List OAuth identities (admin only).
+    """List OAuth identities (admin only).
     """
     if current_user.admin_role not in (AdminRole.SUPER_ADMIN, AdminRole.NET_OPS):
         raise HTTPException(
@@ -321,8 +319,7 @@ async def delete_user_data(
     current_user: CurrentUserDep,
     identity_id: int,
 ) -> dict[str, Any]:
-    """
-    Delete all user data (GDPR Right to Erasure).
+    """Delete all user data (GDPR Right to Erasure).
 
     This will:
     - Delete all registered devices
@@ -837,8 +834,7 @@ async def list_wifi_events(
     limit: Annotated[int, Query(ge=1, le=500)] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> StandardJSONResponse:
-    """
-    List all Wi-Fi authentication events across the system.
+    """List all Wi-Fi authentication events across the system.
     """
     from sqlalchemy import select
 
@@ -1097,8 +1093,7 @@ async def get_hotspot_stats(
     session: SessionDep,
     current_user: CurrentUserDep,
 ) -> StandardJSONResponse:
-    """
-    Get aggregated hotspot statistics for dashboard.
+    """Get aggregated hotspot statistics for dashboard.
     Optimized for high-concurrency environments.
     """
     # 1. Active Sessions (Radius RadAcct)

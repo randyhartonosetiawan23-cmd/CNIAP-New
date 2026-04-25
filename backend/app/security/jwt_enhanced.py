@@ -1,5 +1,4 @@
-"""
-JWT Security Enhancements - CNIAP Enterprise
+"""JWT Security Enhancements - CNIAP Enterprise
 
 [OWASP ASVS V3.5] Token-based Authentication
 [NIST SP 800-63B] Digital Identity Guidelines
@@ -38,8 +37,7 @@ def generate_fingerprint(
     ip_address: str,
     additional_data: str = "",
 ) -> str:
-    """
-    [Zero Trust] Generate token fingerprint for binding validation.
+    """[Zero Trust] Generate token fingerprint for binding validation.
 
     Args:
         user_agent: Client user agent string
@@ -50,6 +48,7 @@ def generate_fingerprint(
         SHA256 fingerprint hash
 
     OWASP ASVS V3.5.1: Tokens bound to user context
+
     """
     data = f"{user_agent}|{ip_address}|{additional_data}"
     return hashlib.sha256(data.encode()).hexdigest()[:32]
@@ -61,8 +60,7 @@ def validate_fingerprint(
     ip_address: str,
     additional_data: str = "",
 ) -> bool:
-    """
-    [Zero Trust] Validate token fingerprint matches context.
+    """[Zero Trust] Validate token fingerprint matches context.
 
     Args:
         stored_fingerprint: Fingerprint from token claims
@@ -72,6 +70,7 @@ def validate_fingerprint(
 
     Returns:
         True if fingerprint matches
+
     """
     current_fingerprint = generate_fingerprint(user_agent, ip_address, additional_data)
     return secrets.compare_digest(stored_fingerprint, current_fingerprint)
@@ -83,8 +82,7 @@ def validate_fingerprint(
 
 
 class TokenRotationService:
-    """
-    [OWASP] Secure token rotation for refresh tokens.
+    """[OWASP] Secure token rotation for refresh tokens.
 
     Features:
     - Single-use refresh tokens
@@ -101,8 +99,7 @@ class TokenRotationService:
         jti: str,
         user_id: str,
     ) -> bool:
-        """
-        Record refresh token usage for rotation tracking.
+        """Record refresh token usage for rotation tracking.
 
         Args:
             jti: Token unique identifier
@@ -112,6 +109,7 @@ class TokenRotationService:
             True if this is first use, False if already used
 
         OWASP ASVS V3.5.2: Refresh token rotation
+
         """
         if not self._redis:
             logger.warning("jwt_enhanced.no_redis", action="record_token_use")
@@ -142,13 +140,13 @@ class TokenRotationService:
         return True
 
     async def revoke_all_user_tokens(self, user_id: str) -> None:
-        """
-        [Zero Trust] Revoke all tokens for a user.
+        """[Zero Trust] Revoke all tokens for a user.
 
         Args:
             user_id: User ID to revoke tokens for
 
         OWASP ASVS V3.5.3: Token revocation
+
         """
         if not self._redis:
             logger.warning("jwt_enhanced.no_redis", action="revoke_all")
@@ -168,8 +166,7 @@ class TokenRotationService:
         )
 
     async def is_user_revoked(self, user_id: str, issued_at: datetime) -> bool:
-        """
-        Check if user's tokens are revoked.
+        """Check if user's tokens are revoked.
 
         Args:
             user_id: User ID
@@ -177,6 +174,7 @@ class TokenRotationService:
 
         Returns:
             True if token should be considered revoked
+
         """
         if not self._redis:
             return False
@@ -200,8 +198,7 @@ class TokenRotationService:
 
 
 class SecureSessionBinding:
-    """
-    [Zero Trust] Bind sessions to device/network context.
+    """[Zero Trust] Bind sessions to device/network context.
 
     OWASP ASVS V3.7: Session management
     NIST SP 800-63B: Session binding
@@ -213,8 +210,7 @@ class SecureSessionBinding:
         user_agent: str,
         ip_address: str,
     ) -> str:
-        """
-        Create secure session hash.
+        """Create secure session hash.
 
         Strategy: Split Hash
         Part 1: hash(session_id + user_agent) -> 32 chars
@@ -238,8 +234,7 @@ class SecureSessionBinding:
         ip_address: str,
         strict_ip: bool = False,
     ) -> bool:
-        """
-        Validate session context hasn't changed.
+        """Validate session context hasn't changed.
 
         Args:
             stored_hash: Original session hash (64 chars)
@@ -250,6 +245,7 @@ class SecureSessionBinding:
 
         Returns:
             True if context is valid
+
         """
         if len(stored_hash) != 64:
             return False
@@ -285,8 +281,7 @@ async def log_security_event(
     details: dict[str, Any],
     success: bool = True,
 ) -> None:
-    """
-    [OWASP ASVS V7] Log security event to audit trail.
+    """[OWASP ASVS V7] Log security event to audit trail.
 
     Args:
         session: Database session
@@ -296,6 +291,7 @@ async def log_security_event(
         user_agent: Client user agent
         details: Additional event details
         success: Whether event was successful
+
     """
     try:
         from app.domains.observability.models.audit_model import AuditLog

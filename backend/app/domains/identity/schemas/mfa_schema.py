@@ -12,8 +12,7 @@ class MFAEnableRequest(BaseModel):
 
 
 class MFADisableRequest(BaseModel):
-    """
-    Request to disable MFA.
+    """Request to disable MFA.
 
     [SECURITY] Requires verification via TOTP or recovery code to prevent
     unauthorized MFA removal if session is compromised.

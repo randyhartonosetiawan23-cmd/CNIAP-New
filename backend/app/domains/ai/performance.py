@@ -1,5 +1,4 @@
-"""
-AI Performance Optimization Layer
+"""AI Performance Optimization Layer
 =================================
 High-performance utilities for AI/ML pipeline.
 
@@ -46,8 +45,7 @@ class CacheEntry[T]:
 
 
 class TTLCache[K, T]:
-    """
-    Thread-safe TTL cache with LRU eviction.
+    """Thread-safe TTL cache with LRU eviction.
 
     Features:
     - Configurable TTL per entry
@@ -146,8 +144,7 @@ def cached_async(
     max_size: int = 100,
     key_func: Callable[..., str] | None = None,
 ) -> Callable[[Callable[..., Awaitable[Any]]], Callable[..., Awaitable[Any]]]:
-    """
-    Decorator for caching async function results.
+    """Decorator for caching async function results.
 
     Usage:
         @cached_async(ttl=300, max_size=1000)
@@ -158,6 +155,7 @@ def cached_async(
         ttl: Time-to-live in seconds
         max_size: Maximum cache entries
         key_func: Custom key generation function
+
     """
     cache: TTLCache[str, Any] = TTLCache(max_size=max_size, default_ttl=ttl)
 
@@ -206,8 +204,7 @@ class BatchResult[T]:
 
 
 class BatchProcessor[T]:
-    """
-    Efficient batch processor for multiple items.
+    """Efficient batch processor for multiple items.
 
     Features:
     - Parallel processing with concurrency limit
@@ -283,8 +280,7 @@ class LatencyMetric:
 
 
 class PerformanceCollector:
-    """
-    Collects and aggregates performance metrics.
+    """Collects and aggregates performance metrics.
 
     Provides:
     - P50/P95/P99 latency percentiles
@@ -354,8 +350,7 @@ class PerformanceCollector:
 
 
 class Timer:
-    """
-    Context manager for timing operations.
+    """Context manager for timing operations.
 
     Usage:
         with Timer() as t:
@@ -424,8 +419,7 @@ class Timer:
 
 
 class ResourceLimiter:
-    """
-    Limits resource usage to prevent system overload.
+    """Limits resource usage to prevent system overload.
 
     Features:
     - Concurrent operation limiting

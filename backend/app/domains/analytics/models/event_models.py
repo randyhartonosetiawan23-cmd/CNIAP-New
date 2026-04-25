@@ -1,6 +1,5 @@
 # [CRITICAL] Do NOT use '' here.
-"""
-Analytics Core Models - CNIAP Enterprise v0.9.
+"""Analytics Core Models - CNIAP Enterprise v0.9.
 
 Standard: OWASP ASVS V7 (Logging) + Zero Trust + GDPR Privacy.
 [TIMESCALEDB] Optimized for high-velocity write (Append-Only).
@@ -38,8 +37,7 @@ def utcnow() -> datetime:
 
 
 class LogSeverity(IntEnum):
-    """
-    Standard Syslog Severity (RFC 5424).
+    """Standard Syslog Severity (RFC 5424).
     Facilitates integration with external SIEM (Splunk, ELK, Wazuh).
     """
 
@@ -59,8 +57,7 @@ class LogSeverity(IntEnum):
 
 
 class UserSessionEvent(SQLModel, table=True):
-    """
-    [BIG DATA] User Activity & Telemetry Timeline.
+    """[BIG DATA] User Activity & Telemetry Timeline.
 
     [RUST INTEGRATION]
     - This model is intensively consumed by the Rust Engine for real-time stream processing.
@@ -195,8 +192,7 @@ class UserSessionEvent(SQLModel, table=True):
     )
 
     def anonymize(self, secret_key: str = "") -> None:  # nosec B107
-        """
-        [GDPR/Security] Secure Anonymization.
+        """[GDPR/Security] Secure Anonymization.
 
         Uses HMAC-SHA256 to obfuscate PII.
         Uses application 'secret_key' as salt to prevent rainbow table attacks.

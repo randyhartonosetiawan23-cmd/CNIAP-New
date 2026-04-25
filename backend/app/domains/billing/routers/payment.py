@@ -1,5 +1,4 @@
-"""
-Payment Endpoints - CNIAP Enterprise v0.9
+"""Payment Endpoints - CNIAP Enterprise v0.9
 Purpose: Payment transactions, methods, and reporting
 
 Use Cases:

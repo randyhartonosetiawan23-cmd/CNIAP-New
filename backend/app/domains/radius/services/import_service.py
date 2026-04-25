@@ -1,5 +1,4 @@
-"""
-Bulk User Import Service - CSV User Import.
+"""Bulk User Import Service - CSV User Import.
 
 [OWASP A01] Import requires authentication and authorization.
 [OWASP A09] All imports logged for audit.
@@ -51,16 +50,14 @@ class ImportResult(BaseModel):
 
 
 class ImportService:
-    """
-    Bulk import service for RADIUS users.
+    """Bulk import service for RADIUS users.
 
     [SECURITY] All imports are authenticated and logged.
     [PERF] Uses batch processing with error tracking per row.
     """
 
     def _parse_groups(self, groups_str: str) -> list[str]:
-        """
-        Parse comma-separated groups string.
+        """Parse comma-separated groups string.
 
         Handles both quoted and unquoted formats:
         - "mahasiswa,premium" -> ["mahasiswa", "premium"]
@@ -81,8 +78,7 @@ class ImportService:
         skip_duplicates: bool = True,
         created_by: str,
     ) -> ImportResult:
-        """
-        Import RADIUS users from CSV content.
+        """Import RADIUS users from CSV content.
 
         CSV Format:
         username,password,groups,comment
@@ -96,6 +92,7 @@ class ImportService:
 
         Returns:
             ImportResult with counts and error details
+
         """
         logger.info(
             "import.users.start",
@@ -261,8 +258,7 @@ class ImportService:
         return result
 
     def generate_sample_csv(self) -> str:
-        """
-        Generate sample CSV template for user import.
+        """Generate sample CSV template for user import.
 
         Returns CSV string with headers and example rows.
         """

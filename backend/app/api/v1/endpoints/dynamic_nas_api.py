@@ -22,8 +22,7 @@ async def adopt_nas_endpoint(
     session: SessionDep,
     request: AdoptRequest,
 ) -> dict[str, Any]:
-    """
-    [DYNAMIC NAS] Try to auto-adopt a NAS based on IP.
+    """[DYNAMIC NAS] Try to auto-adopt a NAS based on IP.
     """
     try:
         nas = await dynamic_nas_service.try_adopt_nas(

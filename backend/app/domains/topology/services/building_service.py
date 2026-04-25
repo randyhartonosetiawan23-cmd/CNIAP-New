@@ -14,8 +14,7 @@ if TYPE_CHECKING:
 
 
 class BuildingService(CRUDBase[Site, Site, Site]):
-    """
-    Service for managing Sites (Buildings).
+    """Service for managing Sites (Buildings).
     Includes logic for Room management within sites.
     """
 

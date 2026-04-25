@@ -1,5 +1,4 @@
-"""
-Comprehensive tests for app/domains/ai/services/action_executor.py
+"""Comprehensive tests for app/domains/ai/services/action_executor.py
 Targets 100% coverage of all action execution paths.
 """
 

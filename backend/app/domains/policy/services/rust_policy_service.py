@@ -1,5 +1,4 @@
-"""
-Rust Policy Integration Service.
+"""Rust Policy Integration Service.
 
 [POLICY] Handles communication with Rust Engine for policy offloading.
 """
@@ -17,13 +16,11 @@ logger = get_logger("policy.rust")
 
 
 class RustPolicyService:
-    """
-    Service to offload policy decisions to the high-performance Rust Engine.
+    """Service to offload policy decisions to the high-performance Rust Engine.
     """
 
     async def sync_policies(self, policies: list[dict]) -> None:
-        """
-        Push active policies to Rust Engine via RabbitMQ.
+        """Push active policies to Rust Engine via RabbitMQ.
         """
         logger.info("Syncing policies to Rust Engine", count=len(policies))
 
@@ -62,8 +59,7 @@ class RustPolicyService:
             # Critical error but don't crash main app flow
 
     async def check_policy_status(self) -> dict:
-        """
-        Query Rust Engine API for policy engine status.
+        """Query Rust Engine API for policy engine status.
         """
         # Rust Engine running on port 8090 (per docker-compose)
         url = "http://rust_engine:8090/health"

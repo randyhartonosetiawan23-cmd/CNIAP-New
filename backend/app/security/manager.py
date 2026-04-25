@@ -1,5 +1,4 @@
-"""
-Security Module - CNIAP Enterprise v0.9
+"""Security Module - CNIAP Enterprise v0.9
 Standard: OWASP ASVS Level 2, NIST 800-63B
 Refactored for Ruff Compliance (ANN101, F821, S105) & Strict Typing
 """
@@ -53,8 +52,7 @@ password_hash = PasswordHash(
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
-    """
-    Verify login password.
+    """Verify login password.
     Uses constant-time comparison to prevent timing attacks.
     """
     if not plain_password or not hashed_password:
@@ -73,8 +71,7 @@ def get_password_hash(password: str) -> str:
 
 
 def get_radius_nt_hash(password: str) -> str:
-    """
-    [FREERADIUS] Generate NT-Hash (MD4) for MSCHAPv2 authentication.
+    """[FREERADIUS] Generate NT-Hash (MD4) for MSCHAPv2 authentication.
     Returns Hex String compatible with 'NT-Password' attribute.
 
     NT-Hash = MD4(UTF-16LE encoded password)

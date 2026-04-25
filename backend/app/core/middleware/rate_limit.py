@@ -1,5 +1,4 @@
-"""
-Rate Limiting Middleware - CNIAP Enterprise
+"""Rate Limiting Middleware - CNIAP Enterprise
 ======================================
 Redis-based API rate limiting for abuse prevention.
 Uses sliding window counter pattern with automatic TTL cleanup.
@@ -21,8 +20,7 @@ _EXEMPT_PATHS = frozenset({"/health", "/healthz", "/metrics", "/docs", "/openapi
 
 
 class RateLimitMiddleware(BaseHTTPMiddleware):
-    """
-    [OWASP] Redis-backed rate limiting to prevent API abuse.
+    """[OWASP] Redis-backed rate limiting to prevent API abuse.
 
     Default: 100 requests per minute per IP.
     Falls back to in-memory with TTL cleanup if Redis is unavailable.

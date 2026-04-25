@@ -106,8 +106,7 @@ class RadiusBandwidthProfileRead(RadiusBandwidthProfileBase):
 
 
 class RadiusBandwidthProfile(RadiusBandwidthProfileBase, VersionedModelMixin, table=True):
-    """
-    [QoS] Bandwidth Profile / Speed Limit.
+    """[QoS] Bandwidth Profile / Speed Limit.
     Equivalent to Mikrotik Simple Queue Rate Limits.
     """
 
@@ -137,8 +136,7 @@ class RadiusBandwidthProfile(RadiusBandwidthProfileBase, VersionedModelMixin, ta
     )
 
     def get_mikrotik_rate_limit_string(self) -> str:
-        """
-        Generate Mikrotik-Rate-Limit string.
+        """Generate Mikrotik-Rate-Limit string.
         Format: rx-rate[/tx-rate] [rx-burst-rate[/tx-burst-rate] [rx-burst-threshold[/tx-burst-threshold] [rx-burst-time[/tx-burst-time] [priority] [min-rx-rate[/min-tx-rate]]]]]
         """
 

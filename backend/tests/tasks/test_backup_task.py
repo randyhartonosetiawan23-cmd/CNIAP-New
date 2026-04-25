@@ -1,5 +1,4 @@
-"""
-Unit tests for backup_task.py
+"""Unit tests for backup_task.py
 Patches asyncio.create_subprocess_exec to avoid running the real backup script.
 """
 

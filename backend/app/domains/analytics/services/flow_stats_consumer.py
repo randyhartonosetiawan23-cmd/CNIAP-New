@@ -1,5 +1,4 @@
-"""
-Flow Stats Consumer.
+"""Flow Stats Consumer.
 
 Consumes flow statistics from RabbitMQ (published by Rust Engine)
 and feeds them into FlowService for processing/caching.
@@ -24,8 +23,7 @@ logger = get_logger("analytics.flow_stats_consumer")
 
 
 class FlowStatsConsumer:
-    """
-    Consumes flow statistics from Rust Engine via RabbitMQ
+    """Consumes flow statistics from Rust Engine via RabbitMQ
     and delegates processing to FlowService.
     """
 
@@ -100,8 +98,7 @@ class FlowStatsConsumer:
                 await asyncio.sleep(5)  # Backoff before reconnect
 
     async def _process_message(self, body: bytes) -> None:
-        """
-        Process a single flow stats message from Rust Engine.
+        """Process a single flow stats message from Rust Engine.
 
         Expected payload (FlowStatsMessage):
         {

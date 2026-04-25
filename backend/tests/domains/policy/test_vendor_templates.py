@@ -1,5 +1,4 @@
-"""
-Comprehensive Tests for Policy Engine Vendor Templates.
+"""Comprehensive Tests for Policy Engine Vendor Templates.
 
 Tests:
 1. ACL generation for each vendor

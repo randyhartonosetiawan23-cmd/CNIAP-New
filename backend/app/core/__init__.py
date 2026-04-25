@@ -1,5 +1,4 @@
-"""
-[AUDIT] Core System Initialization - Role-Based Access Control (RBAC) Setup.
+"""[AUDIT] Core System Initialization - Role-Based Access Control (RBAC) Setup.
 
 * Purpose:
 - Initialize system roles (Super Admin, Network Ops, Viewer)
@@ -97,8 +96,7 @@ async def init_system_roles(
     *,
     force_sync_permissions: bool = True,
 ) -> dict[str, int]:
-    """
-    [AUDIT] Initialize/synchronize system roles dalam database.
+    """[AUDIT] Initialize/synchronize system roles dalam database.
 
     * Features:
     - Idempotent: Safe to call multiple times
@@ -120,6 +118,7 @@ async def init_system_roles(
         async with get_session() as session:
             result = await init_system_roles(session)
             logger.info("Roles initialized", **result)
+
     """
     created_count = 0
     updated_count = 0
@@ -238,8 +237,7 @@ async def init_system_roles(
 
 
 def get_all_permissions() -> list[str]:
-    """
-    [AUDIT] Get list of all available permissions.
+    """[AUDIT] Get list of all available permissions.
 
     Returns:
         List of all permission values from enum
@@ -247,13 +245,13 @@ def get_all_permissions() -> list[str]:
     Example:
         perms = get_all_permissions()
         logger.info("Available permissions", count=len(perms), perms=perms)
+
     """
     return [p.value for p in Permission]
 
 
 def validate_role_permissions(role_permissions: list[str]) -> dict[str, Any]:
-    """
-    [SECURITY] Validate role permissions against defined enum.
+    """[SECURITY] Validate role permissions against defined enum.
 
     Args:
         role_permissions: List of permission strings to validate
@@ -265,6 +263,7 @@ def validate_role_permissions(role_permissions: list[str]) -> dict[str, Any]:
         result = validate_role_permissions(["device:read", "invalid:perm"])
         if result["unknown"]:
             logger.warning("Unknown permissions", perms=result["unknown"])
+
     """
     all_perms = set(get_all_permissions())
     role_perms = set(role_permissions)

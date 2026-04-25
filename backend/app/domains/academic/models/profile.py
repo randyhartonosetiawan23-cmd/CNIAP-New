@@ -14,8 +14,7 @@ if TYPE_CHECKING:
 
 
 class AcademicProfile(SQLModel, table=True):
-    """
-    [PROFILE] Extended User Profile for Students/Staff.
+    """[PROFILE] Extended User Profile for Students/Staff.
     Linked to RADIUS tables via 'username'.
     """
 

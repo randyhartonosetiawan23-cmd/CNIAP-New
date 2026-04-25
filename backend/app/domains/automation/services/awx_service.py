@@ -1,5 +1,4 @@
-"""
-AWX/Ansible Tower Integration Service.
+"""AWX/Ansible Tower Integration Service.
 
 Provides API client for triggering and monitoring Ansible jobs from CNIAP.
 
@@ -97,8 +96,7 @@ class JobStatusResponse(BaseModel):
 
 
 class AWXService:
-    """
-    AWX/Ansible Tower REST API client.
+    """AWX/Ansible Tower REST API client.
 
     Handles:
     - Authentication with Bearer token
@@ -148,11 +146,11 @@ class AWXService:
         page: int = 1,
         page_size: int = 50,
     ) -> list[JobTemplateInfo]:
-        """
-        List available job templates in AWX.
+        """List available job templates in AWX.
 
         Returns:
             List of job template info
+
         """
         client = await self._get_client()
 
@@ -221,8 +219,7 @@ class AWXService:
         request: JobLaunchRequest,
         launched_by: str = "system",
     ) -> JobLaunchResponse:
-        """
-        Launch an AWX job template.
+        """Launch an AWX job template.
 
         Args:
             request: Job launch parameters
@@ -230,6 +227,7 @@ class AWXService:
 
         Returns:
             JobLaunchResponse with job ID and status
+
         """
         client = await self._get_client()
 
@@ -283,14 +281,14 @@ class AWXService:
     # --------------------------------------------------------------------------
 
     async def get_job_status(self, job_id: int) -> JobStatusResponse:
-        """
-        Get status of a running or completed job.
+        """Get status of a running or completed job.
 
         Args:
             job_id: AWX job ID
 
         Returns:
             JobStatusResponse with current status
+
         """
         client = await self._get_client()
 
@@ -343,8 +341,7 @@ class AWXService:
         payload: bytes,
         signature: str,
     ) -> bool:
-        """
-        Verify AWX webhook callback signature.
+        """Verify AWX webhook callback signature.
 
         Args:
             payload: Raw request body
@@ -352,6 +349,7 @@ class AWXService:
 
         Returns:
             True if signature is valid
+
         """
         if not self.webhook_secret:
             logger.warning("awx.webhook_secret_not_configured")
@@ -372,8 +370,7 @@ class AWXService:
 
 
 class AWXJobTemplates:
-    """
-    Predefined AWX job template IDs from settings.
+    """Predefined AWX job template IDs from settings.
 
     Configure template IDs in backend.env:
     - AWX_TEMPLATE_BACKUP
@@ -398,8 +395,7 @@ async def trigger_backup_job(
     device_name: str | None = None,
     launched_by: str = "system",
 ) -> JobLaunchResponse:
-    """
-    Trigger a config backup job.
+    """Trigger a config backup job.
 
     Args:
         session: Database session (for logging)
@@ -408,6 +404,7 @@ async def trigger_backup_job(
 
     Returns:
         Job launch response
+
     """
     service = AWXService()
 
@@ -429,8 +426,7 @@ async def trigger_upgrade_job(
     firmware_version: str,
     launched_by: str,
 ) -> JobLaunchResponse:
-    """
-    Trigger a firmware upgrade job.
+    """Trigger a firmware upgrade job.
 
     Args:
         session: Database session
@@ -440,6 +436,7 @@ async def trigger_upgrade_job(
 
     Returns:
         Job launch response
+
     """
     service = AWXService()
 

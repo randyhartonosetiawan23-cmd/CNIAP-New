@@ -1,5 +1,4 @@
-"""
-Modern Async Mikrotik API Client for RouterOS v7+.
+"""Modern Async Mikrotik API Client for RouterOS v7+.
 Uses REST API over HTTPS for security and performance.
 """
 
@@ -22,8 +21,7 @@ class MikrotikQueue(BaseModel):
 
 
 class MikrotikClient:
-    """
-    Async client for Mikrotik RouterOS REST API.
+    """Async client for Mikrotik RouterOS REST API.
     """
 
     def __init__(

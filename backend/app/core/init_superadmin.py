@@ -1,5 +1,4 @@
-"""
-Auto-create Super Admin on First Startup.
+"""Auto-create Super Admin on First Startup.
 
 [SECURITY - CRITICAL]
 This module ensures a super admin exists when the app starts FIRST TIME ONLY.
@@ -48,8 +47,7 @@ def generate_secure_password(length: int = 24) -> str:
 
 
 async def ensure_superadmin_exists() -> bool:
-    """
-    [SECURITY - CRITICAL] Create default super admin ONLY if no admin users exist.
+    """[SECURITY - CRITICAL] Create default super admin ONLY if no admin users exist.
 
     Security Controls:
     1. Environment variable DISABLE_AUTO_SUPERADMIN=true prevents execution
@@ -60,6 +58,7 @@ async def ensure_superadmin_exists() -> bool:
 
     Returns:
         bool: True if a new super admin was created, False if skipped or failed.
+
     """
     try:
         return await _ensure_superadmin_exists_internal()

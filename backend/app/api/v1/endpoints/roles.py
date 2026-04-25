@@ -24,8 +24,7 @@ async def read_roles(
     session: deps.SessionDep,
     params: Annotated[PageParams, Depends()],
 ) -> PaginatedResponse[RolePublic]:
-    """
-    Retrieve roles with standard pagination (page/size query params).
+    """Retrieve roles with standard pagination (page/size query params).
     """
     roles, total = await role_service.get_multi_with_total(
         session,
@@ -46,8 +45,7 @@ async def create_role(
     role_in: RoleCreate,
     current_user: deps.CurrentUserDep,
 ) -> RolePublic:
-    """
-    Create new role.
+    """Create new role.
     """
     existing = await role_service.get_by_name(session, name=role_in.name)
     if existing:
@@ -71,8 +69,7 @@ async def read_role_by_id(
     role_id: UUID,
     session: deps.SessionDep,
 ) -> RolePublic:
-    """
-    Get a specific role by id.
+    """Get a specific role by id.
     """
     role = await role_service.get(session, id=role_id)
     if not role:
@@ -94,8 +91,7 @@ async def update_role(
     role_in: RoleUpdate,
     current_user: deps.CurrentUserDep,
 ) -> RolePublic:
-    """
-    Update a role.
+    """Update a role.
     """
     role = await role_service.get(session, id=role_id)
     if not role:
@@ -121,8 +117,7 @@ async def delete_role(
     session: deps.SessionDep,
     role_id: UUID,
 ) -> RolePublic:
-    """
-    Delete a role.
+    """Delete a role.
     """
     role = await role_service.get(session, id=role_id)
     if not role:

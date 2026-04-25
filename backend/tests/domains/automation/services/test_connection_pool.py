@@ -1,5 +1,4 @@
-"""
-Unit tests for connection_pool.py.
+"""Unit tests for connection_pool.py.
 
 Tests:
 - Pool configuration

@@ -1,5 +1,4 @@
-"""
-Ansible Runner Service - Local Playbook Execution.
+"""Ansible Runner Service - Local Playbook Execution.
 
 Provides local Ansible execution WITHOUT requiring AWX:
 - Hybrid approach: Nornir for simple tasks, Ansible for complex playbooks
@@ -68,8 +67,7 @@ class AnsibleJobResult:
 
 
 class AnsibleRunnerService:
-    """
-    Local Ansible execution service.
+    """Local Ansible execution service.
 
     This service runs Ansible playbooks locally using ansible-runner,
     without requiring AWX/Ansible Tower.
@@ -110,8 +108,7 @@ class AnsibleRunnerService:
         tags: list[str] | None = None,
         check_mode: bool = False,
     ) -> AnsibleJobResult:
-        """
-        Run an Ansible playbook.
+        """Run an Ansible playbook.
 
         Args:
             playbook: Playbook filename (e.g., "backup_config.yml")
@@ -122,6 +119,7 @@ class AnsibleRunnerService:
 
         Returns:
             AnsibleJobResult with execution details
+
         """
         if not self._runner_available:
             return AnsibleJobResult(
@@ -250,12 +248,12 @@ class AnsibleRunnerService:
         device_pattern: str | None = None,
         backup_type: str = "running",
     ) -> AnsibleJobResult:
-        """
-        Run config backup playbook.
+        """Run config backup playbook.
 
         Args:
             device_pattern: Limit to specific devices (e.g., "vendor_cisco")
             backup_type: "running" or "startup"
+
         """
         return await self.run_playbook(
             playbook="backup_config.yml",
@@ -273,14 +271,14 @@ class AnsibleRunnerService:
         pre_check: bool = True,
         post_check: bool = True,
     ) -> AnsibleJobResult:
-        """
-        Run firmware upgrade playbook.
+        """Run firmware upgrade playbook.
 
         Args:
             device_name: Target device
             firmware_version: Target version
             pre_check: Run pre-upgrade checks
             post_check: Run post-upgrade validation
+
         """
         return await self.run_playbook(
             playbook="upgrade_firmware.yml",
@@ -298,12 +296,12 @@ class AnsibleRunnerService:
         vendor: str | None = None,
         generate_report: bool = True,
     ) -> AnsibleJobResult:
-        """
-        Run compliance audit playbook.
+        """Run compliance audit playbook.
 
         Args:
             vendor: Filter by vendor
             generate_report: Generate compliance report
+
         """
         limit = f"vendor_{vendor}" if vendor else None
 

@@ -11,8 +11,7 @@ if TYPE_CHECKING:
 
 @pytest.mark.asyncio
 async def test_mfa_flow(async_client: AsyncClient, superuser: AdminUser, db_session):
-    """
-    Test 2-Step MFA Flow:
+    """Test 2-Step MFA Flow:
     1. Setup: Enable MFA for user
     2. Step 1: Login without OTP -> Expect MFA Challenge
     3. Step 2: Login with OTP -> Expect Access Token

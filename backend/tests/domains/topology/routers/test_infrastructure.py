@@ -40,7 +40,6 @@ async def get_mock_session():
 @pytest.fixture
 def mock_external_services(monkeypatch):
     """Mock database, redis, rabbitmq, etc."""
-
     # 1. Mock Redis
     # The code imports 'redis.asyncio' inside the function
     # So we patch 'redis.asyncio.Redis'

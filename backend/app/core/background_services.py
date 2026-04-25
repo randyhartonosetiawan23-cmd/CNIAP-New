@@ -1,5 +1,4 @@
-"""
-Background Service Manager.
+"""Background Service Manager.
 
 Encapsulates lifecycle management for background consumers/listeners that run
 within the main FastAPI process (unlike TaskIQ workers).
@@ -24,8 +23,7 @@ logger = get_logger("core.background_services")
 
 
 class BackgroundServiceManager:
-    """
-    Manages startup/shutdown of background data consumers.
+    """Manages startup/shutdown of background data consumers.
     Ensures they don't block the main event loop and shut down gracefully.
     """
 

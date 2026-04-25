@@ -18,8 +18,7 @@ if TYPE_CHECKING:
 
 
 def _calculate_device_risk(z_host: dict) -> float:
-    """
-    Calculate device risk score based on Zabbix availability status.
+    """Calculate device risk score based on Zabbix availability status.
     Uses scoring_service for standardized risk calculation.
     """
     # Device unavailable = high risk (95.0)
@@ -38,8 +37,7 @@ def _calculate_device_risk(z_host: dict) -> float:
 
 class TopologyVisualService:
     async def get_graph(self, session: AsyncSession) -> TopologyGraph:
-        """
-        Build Topology Graph (Nodes & Edges) from database.
+        """Build Topology Graph (Nodes & Edges) from database.
         Hierarchy: Site -> Room -> Rack -> Device (NAS)
         """
         nodes: list[TopologyNode] = []
@@ -191,8 +189,7 @@ class TopologyVisualService:
         return TopologyGraph(nodes=nodes, edges=edges)
 
     async def get_enhanced_graph(self, session: AsyncSession) -> TopologyGraph:
-        """
-        [V2] Build Advanced Topology:
+        """[V2] Build Advanced Topology:
         - Base: Physical Topology (Site/Room/Rack/NAS)
         - Overlay: Zabbix Real-time Status & Inventory
         - Overlay: AI Risk Scores
@@ -333,8 +330,7 @@ class TopologyVisualService:
         )
 
     def export_svg(self, graph: TopologyGraph) -> str:
-        """
-        Export topology graph to SVG format using simpler template approach.
+        """Export topology graph to SVG format using simpler template approach.
         In a real scenario, this would use a graph layout library (like pygraphviz).
         """
         width = 1200

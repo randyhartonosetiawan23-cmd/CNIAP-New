@@ -49,8 +49,7 @@ class ProfileService(
         session: AsyncSession,
         username: str,
     ) -> dict[str, bool | datetime | None]:
-        """
-        Check if user needs to change password.
+        """Check if user needs to change password.
         Returns dict with status flags.
         """
         profile = await self.get_by_username(session, username)

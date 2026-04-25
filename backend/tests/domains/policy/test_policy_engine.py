@@ -13,8 +13,7 @@ def policy_service():
 
 @pytest.mark.asyncio
 async def test_policy_execution_priority(db_session):
-    """
-    Test: Conflict antar policy & Priority.
+    """Test: Conflict antar policy & Priority.
     Scenario:
     - Rule A (Priority 100): IF protocol=ssh THEN BLOCK
     - Rule B (Priority 10): IF protocol=ssh THEN ALLOW
@@ -80,8 +79,7 @@ async def test_policy_execution_priority(db_session):
 
 @pytest.mark.asyncio
 async def test_audit_trail_trigger(db_session):
-    """
-    Test: Audit trail generation on policy hit.
+    """Test: Audit trail generation on policy hit.
     """
     # 1. Create Rule
     rule = PolicyRule(
@@ -111,8 +109,7 @@ async def test_audit_trail_trigger(db_session):
 
 @pytest.mark.asyncio
 async def test_dynamic_enable_disable(db_session):
-    """
-    Test: Enable/Disable policy dynamically.
+    """Test: Enable/Disable policy dynamically.
     """
     rule = PolicyRule(name="Temp Rule", slug="temp_rule", is_active=True, priority=1)
     db_session.add(rule)

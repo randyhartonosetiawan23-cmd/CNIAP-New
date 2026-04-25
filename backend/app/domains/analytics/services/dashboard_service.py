@@ -1,5 +1,4 @@
-"""
-Dashboard Service.
+"""Dashboard Service.
 
 Manages user dashboard configurations and provides aggregated executive summaries.
 """
@@ -26,8 +25,7 @@ logger = get_logger("analytics.dashboard")
 
 
 class DashboardService:
-    """
-    Service for managing Dashboards and Widgets.
+    """Service for managing Dashboards and Widgets.
     """
 
     # =========================================================================
@@ -35,8 +33,7 @@ class DashboardService:
     # =========================================================================
 
     async def get_executive_summary(self, session: AsyncSession) -> dict[str, Any]:
-        """
-        Get 'Big Picture' view for executives.
+        """Get 'Big Picture' view for executives.
         Aggregates Zabbix, Topology, and Scoring data.
         """
         # Parallel fetch for performance
@@ -210,8 +207,7 @@ class DashboardService:
         layout: dict[str, Any] | None = None,
         is_default: bool = False,
     ) -> DashboardConfig:
-        """
-        Create new dashboard.
+        """Create new dashboard.
 
         [L01-FIX] Added duplicate name check before creation.
         """
@@ -357,8 +353,7 @@ class DashboardService:
         return result.scalar_one_or_none()
 
     async def get_security_summary(self, session: AsyncSession) -> dict[str, Any]:
-        """
-        Get security summary for dashboard.
+        """Get security summary for dashboard.
 
         [INTEGRATION] Aggregates data from:
         - AI Anomaly Service (threats, risk score)
@@ -525,8 +520,7 @@ class DashboardService:
         return f"{bps:.0f} bps"
 
     def _calculate_traffic_trend(self, analytics_data: dict | None) -> str:
-        """
-        Calculate traffic trend based on today vs yesterday.
+        """Calculate traffic trend based on today vs yesterday.
 
         Returns: 'up', 'down', or 'stable'
         """

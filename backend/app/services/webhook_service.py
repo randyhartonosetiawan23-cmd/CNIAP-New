@@ -1,5 +1,4 @@
-"""
-Webhook Notification Service.
+"""Webhook Notification Service.
 
 [INTEGRATION] Send notifications to external systems via HTTP POST.
 [ASYNC] Non-blocking via httpx.
@@ -17,8 +16,7 @@ logger = get_logger("service.webhook")
 
 
 class WebhookService:
-    """
-    Generic webhook sender for external integrations.
+    """Generic webhook sender for external integrations.
 
     Use cases:
     - Slack/Discord notifications
@@ -36,8 +34,7 @@ class WebhookService:
         headers: dict[str, str] | None = None,
         method: str = "POST",
     ) -> bool:
-        """
-        Send webhook to external URL.
+        """Send webhook to external URL.
 
         Args:
             url: Target webhook URL
@@ -47,6 +44,7 @@ class WebhookService:
 
         Returns:
             True if sent successfully (2xx response)
+
         """
         if not url:
             logger.warning("webhook.no_url")
@@ -97,8 +95,7 @@ class WebhookService:
         host: str,
         details: dict[str, Any] | None = None,
     ) -> bool:
-        """
-        Send standardized alert webhook.
+        """Send standardized alert webhook.
 
         Payload format compatible with common webhook receivers.
         """

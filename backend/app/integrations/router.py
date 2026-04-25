@@ -61,8 +61,7 @@ async def receive_webhook(
         Header(alias="X-Hub-Signature-256"),
     ] = None,
 ) -> dict[str, str]:
-    """
-    Receive webhooks from external systems (Zabbix, Slack, RADIUS scripts).
+    """Receive webhooks from external systems (Zabbix, Slack, RADIUS scripts).
     Authenticated via HMAC-SHA256 or shared secret header.
     Payload is dispatched to background tasks based on source + event.
     """

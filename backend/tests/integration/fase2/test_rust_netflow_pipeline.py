@@ -1,5 +1,4 @@
-"""
-Fase 2 Integration Tests: Rust NetFlow Pipeline
+"""Fase 2 Integration Tests: Rust NetFlow Pipeline
 
 Tests:
 - NetFlow v5 packet handling

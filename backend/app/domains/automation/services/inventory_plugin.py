@@ -1,5 +1,4 @@
-"""
-PostgreSQL Inventory Plugin for Nornir.
+"""PostgreSQL Inventory Plugin for Nornir.
 
 Loads network device inventory from CNIAP's NAS table in PostgreSQL.
 This enables Nornir to dynamically discover devices without YAML files.
@@ -144,8 +143,7 @@ def get_platform(vendor: str, driver: str = "napalm") -> str:
 
 
 class PostgresInventory:
-    """
-    Nornir Inventory Plugin that loads hosts from PostgreSQL NAS table.
+    """Nornir Inventory Plugin that loads hosts from PostgreSQL NAS table.
 
     Usage:
         nr = InitNornir(
@@ -162,13 +160,13 @@ class PostgresInventory:
         groups: dict[str, dict[str, Any]] | None = None,
         defaults: dict[str, Any] | None = None,
     ) -> None:
-        """
-        Initialize inventory from pre-loaded data.
+        """Initialize inventory from pre-loaded data.
 
         Args:
             hosts: Dict of hostname -> host data
             groups: Dict of group name -> group data
             defaults: Default connection options
+
         """
         self._hosts = hosts or {}
         self._groups = groups or {}
@@ -176,7 +174,6 @@ class PostgresInventory:
 
     def load(self) -> Inventory:
         """Load and return Nornir Inventory object."""
-
         # Build defaults
         defaults = Defaults(
             connection_options={
@@ -223,14 +220,14 @@ class PostgresInventory:
 
 
 async def load_inventory_from_db(session: AsyncSession) -> PostgresInventory:
-    """
-    Load NAS devices from database and create Nornir inventory.
+    """Load NAS devices from database and create Nornir inventory.
 
     Args:
         session: SQLAlchemy async session
 
     Returns:
         PostgresInventory instance ready to be used with Nornir
+
     """
     from sqlmodel import select
 

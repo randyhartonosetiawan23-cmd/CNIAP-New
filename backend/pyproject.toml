@@ -38,8 +38,8 @@ dependencies = [
     # =========================================================================
     # GROUP 1: WEB FRAMEWORK & API LAYER
     # =========================================================================
-    "fastapi==0.136.0",                # UPGRADED Apr 2026 — latest stable
-    "uvicorn[standard]>=0.45.0",       # ASGI server
+    "fastapi>=0.136.1",                # UPGRADED Apr 2026 — latest stable
+    "uvicorn[standard]>=0.46.0",       # ASGI server
     "python-multipart>=0.0.22",        # Form/file upload support
     "httpx>=0.28.1",                   # Async HTTP client
     # =========================================================================
@@ -123,7 +123,7 @@ dependencies = [
     # GROUP 13: EXPLICIT PINS (Transitive Security/Feature Updates)
     # =========================================================================
     "aiohttp>=3.13.3",                 # Async HTTP (Transitive)
-    "certifi>=2026.2.25",              # CA Bundle — SECURITY UPDATE
+    "certifi>=2026.4.22",              # CA Bundle — SECURITY UPDATE
     "filelock>=3.25.0",                # File locking
     "izulu>=0.50.0",                   # Date parser (Transitive - pinned by taskiq==0.12.1 dep)
     "librt>=0.8.1",                    # Runtime lib
@@ -133,11 +133,12 @@ dependencies = [
     "ruamel-yaml>=0.19.1",             # YAML parser
     "anyio>=4.12.2",                   # UPGRADED Apr 2026
     "pathspec>=1.0.4",                 # Gitignore matching
-    "polars[rtcompat]>=1.38.1",        # [FIX] Data analysis (CPU compatibility mode)
+    "polars[rtcompat]>=1.40.1",        # [FIX] Data analysis (CPU compatibility mode)
     "scikit-learn>=1.8.0",             # Machine learning (Required for Anomaly Service)
     "numpy>=2.4.2",                    # Numerical computing
     "aiosmtplib>=3.0.1",               # Async SMTP client (Required for Email Service)
     "pytest-xdist>=3.8.0",
+    "cryptography>=47.0.0",
 ]
 
 # ============================================================================

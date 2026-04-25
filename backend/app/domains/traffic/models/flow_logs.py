@@ -1,5 +1,4 @@
-"""
-NetFlow/IPFIX Logging Models.
+"""NetFlow/IPFIX Logging Models.
 """
 
 from typing import TYPE_CHECKING
@@ -19,8 +18,7 @@ if TYPE_CHECKING:
 
 
 class NetFlowLog(SQLModel, table=True):
-    """
-    [RAW] Log NetFlow/IPFIX dari Rust Collector (UDP 2055).
+    """[RAW] Log NetFlow/IPFIX dari Rust Collector (UDP 2055).
 
     Retention Policy: 3-7 hari (Very High Volume).
     Digunakan untuk traffic analysis, security forensics, dan anomaly detection.

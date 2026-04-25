@@ -1,5 +1,4 @@
-"""
-API Integration Tests - Core Endpoints.
+"""API Integration Tests - Core Endpoints.
 
 Tests authenticated API endpoints including:
 - Auth (login, token refresh)

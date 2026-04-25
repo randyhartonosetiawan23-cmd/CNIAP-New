@@ -1,5 +1,4 @@
-"""
-Cross-Engine Message Schemas - CNIAP Polyglot Architecture.
+"""Cross-Engine Message Schemas - CNIAP Polyglot Architecture.
 
 * Purpose: Type-safe message definitions for inter-engine communication
 * Format: Pydantic models with validation
@@ -32,8 +31,7 @@ class CoAAction(StrEnum):
 
 
 class CoARequest(BaseModel):
-    """
-    CoA request message from FastAPI to Go Engine.
+    """CoA request message from FastAPI to Go Engine.
 
     Queue: go.coa.requests
     """
@@ -57,8 +55,7 @@ class CoARequest(BaseModel):
 
 
 class CoAGenericRequest(BaseModel):
-    """
-    Generic CoA Request (Bandwidth, VLAN, etc).
+    """Generic CoA Request (Bandwidth, VLAN, etc).
     Queue: go.coa.generic
     """
 
@@ -84,8 +81,7 @@ class CoAGenericRequest(BaseModel):
 
 
 class CoAResponse(BaseModel):
-    """
-    CoA response message from Go Engine to FastAPI.
+    """CoA response message from Go Engine to FastAPI.
 
     Queue: go.coa.results
     """
@@ -98,8 +94,7 @@ class CoAResponse(BaseModel):
 
 
 class SNMPRequest(BaseModel):
-    """
-    SNMP polling request from FastAPI to Go Engine.
+    """SNMP polling request from FastAPI to Go Engine.
 
     Queue: go.snmp.requests
     """
@@ -112,8 +107,7 @@ class SNMPRequest(BaseModel):
 
 
 class SNMPResponse(BaseModel):
-    """
-    SNMP polling response from Go Engine to FastAPI.
+    """SNMP polling response from Go Engine to FastAPI.
 
     Queue: go.snmp.results
     """
@@ -129,8 +123,7 @@ class SNMPResponse(BaseModel):
 
 
 class ZabbixSyncTrigger(BaseModel):
-    """
-    Trigger Zabbix host sync from FastAPI to Go Engine.
+    """Trigger Zabbix host sync from FastAPI to Go Engine.
 
     Queue: go.zabbix.sync
     """
@@ -141,8 +134,7 @@ class ZabbixSyncTrigger(BaseModel):
 
 
 class ZabbixAlert(BaseModel):
-    """
-    Zabbix alert notification from Go Engine to FastAPI.
+    """Zabbix alert notification from Go Engine to FastAPI.
 
     Queue: go.zabbix.alerts
     """
@@ -156,8 +148,7 @@ class ZabbixAlert(BaseModel):
 
 
 class ZabbixHostSpec(BaseModel):
-    """
-    Host specification for Zabbix Sync.
+    """Host specification for Zabbix Sync.
     """
 
     host: str = Field(..., description="Unique Host ID (e.g. nasname)")
@@ -170,8 +161,7 @@ class ZabbixHostSpec(BaseModel):
 
 
 class ZabbixSyncRequest(BaseModel):
-    """
-    Request to sync hosts/groups to Zabbix (FastAPI -> Go).
+    """Request to sync hosts/groups to Zabbix (FastAPI -> Go).
 
     Queue: go.zabbix.sync
     """
@@ -269,8 +259,7 @@ class FlowCommand(StrEnum):
 
 
 class FlowControlMessage(BaseModel):
-    """
-    Flow collector control message from FastAPI to Rust Engine.
+    """Flow collector control message from FastAPI to Rust Engine.
 
     Queue: rust.flow.control
     """
@@ -281,8 +270,7 @@ class FlowControlMessage(BaseModel):
 
 
 class FlowStatsMessage(BaseModel):
-    """
-    Flow collection statistics from Rust Engine to FastAPI.
+    """Flow collection statistics from Rust Engine to FastAPI.
 
     Queue: rust.flow.stats
     """
@@ -304,8 +292,7 @@ class TopTalker(BaseModel):
 
 
 class TopTalkersMessage(BaseModel):
-    """
-    Top talkers report from Rust Engine to FastAPI.
+    """Top talkers report from Rust Engine to FastAPI.
 
     Queue: rust.toptalkers
     """
@@ -327,8 +314,7 @@ class PolicyRuleSpec(BaseModel):
 
 
 class PolicyUpdateMessage(BaseModel):
-    """
-    Policy update notification from FastAPI to Rust Engine.
+    """Policy update notification from FastAPI to Rust Engine.
 
     Queue: rust.policy.update
     """
@@ -343,8 +329,7 @@ class PolicyUpdateMessage(BaseModel):
 
 
 class MessageEnvelope(BaseModel):
-    """
-    [SECURITY] Standard message envelope for all cross-engine messages.
+    """[SECURITY] Standard message envelope for all cross-engine messages.
 
     * Provides metadata for routing and auditing
     * All messages should be wrapped in this envelope

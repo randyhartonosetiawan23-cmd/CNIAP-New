@@ -70,18 +70,16 @@ services:
       POSTGRES_EFFECTIVE_IO_CONCURRENCY: ${POSTGRES_EFFECTIVE_IO_CONCURRENCY:-200}
       POSTGRES_WORK_MEM: ${POSTGRES_WORK_MEM:-16MB}
     # [PERF 2026-02-25] Override max_connections from default 100 → 300 for 5000+ user capacity
-    # [PERF 2026-03-01] Apply all tuning parameters via command line (-c flags)
+    # [PERF 2026-04-25] Updated tuning for 2026.4 infrastructure
     command: >-
       sh -c "mkdir -p /var/lib/postgresql/certs && cp -Lr /var/lib/postgresql/certs_source/* /var/lib/postgresql/certs/ && chown -R postgres:postgres /var/lib/postgresql/certs && chmod 600 /var/lib/postgresql/certs/server.key && chmod 644 /var/lib/postgresql/certs/server.crt /var/lib/postgresql/certs/ca.crt && exec docker-entrypoint.sh postgres -N 300 -c shared_buffers=1GB -c effective_cache_size=3GB -c work_mem=16MB -c maintenance_work_mem=256MB -c random_page_cost=1.1 -c effective_io_concurrency=200 -c checkpoint_completion_target=0.9 -c max_wal_size=2GB -c jit=off -c idle_in_transaction_session_timeout=300000 -c log_lock_waits=on -c log_min_duration_statement=500 -c log_checkpoints=on -c autovacuum_vacuum_cost_delay=2ms -c autovacuum_max_workers=3 -c ssl=on -c ssl_cert_file=/var/lib/postgresql/certs/server.crt -c ssl_key_file=/var/lib/postgresql/certs/server.key -c ssl_ca_file=/var/lib/postgresql/certs/ca.crt"
-    # [PERF 32GB] shared_buffers=1GB (25% of 4GB limit), effective_cache_size=3GB (75%)
-    # Hard-coded values prevent docker-compose ${VAR} substitution issues at compose-up time.
     deploy:
       resources:
         limits:
           cpus: "2.0"
-          memory: 4G # [CRITICAL FIX] Was 1GB with 2.5GB shared_buffers → OOM risk under load
+          memory: 4G
         reservations:
-          memory: 1G # Guaranteed minimum for PG startup
+          memory: 1G
     networks:
       - nms_bridge_2026
 
@@ -92,7 +90,6 @@ services:
     image: redis:8.6.2-alpine
     container_name: cniap-v2-cache-redis
     restart: unless-stopped
-    # [SECURITY] Password authentication enabled in dev
     command: redis-server --maxmemory 96mb --maxmemory-policy allkeys-lru --requirepass "${REDIS_PASSWORD:-dev_redis_pass_2025}" --tls-port 6379 --port 0 --tls-cert-file /etc/redis/certs/server.crt --tls-key-file /etc/redis/certs/server.key --tls-ca-cert-file /etc/redis/certs/ca.crt --tls-auth-clients optional
     env_file:
       - ./environments/shared/common.env
@@ -114,7 +111,7 @@ services:
       resources:
         limits:
           cpus: "0.5"
-          memory: 128M # [OPTIMIZED] Reduced from 512M
+          memory: 128M
     networks:
       - nms_bridge_2026
 
@@ -128,7 +125,6 @@ services:
     env_file:
       - ./environments/shared/common.env
       - ./environments/dev/infrastructure.env
-    # NOTE: RabbitMQ 4.x deprecated env vars, using config file instead
     volumes:
       - rabbitmq_data_dev:/var/lib/rabbitmq
       - ./rabbitmq/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
@@ -137,7 +133,6 @@ services:
       - "127.0.0.1:5672:5672"
       - "127.0.0.1:15672:15672"
     healthcheck:
-      # [FIX] Use stricter port connectivity check to ensure AMQP is fully ready
       test: [ "CMD-SHELL", "rabbitmq-diagnostics -q check_port_connectivity || exit 1" ]
       interval: 10s
       timeout: 10s
@@ -164,7 +159,6 @@ services:
     init: true
     # [PERF] PostgreSQL 18.3 for Zabbix 7.4 compatibility
     image: postgres:18.3-alpine
-    # NOTE: Zabbix starts by default (no profile)
     container_name: cniap-v2-monitoring-db
     restart: unless-stopped
     env_file:

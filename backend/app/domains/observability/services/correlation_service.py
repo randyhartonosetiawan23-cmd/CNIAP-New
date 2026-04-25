@@ -1,5 +1,4 @@
-"""
-Network Event Correlation Service
+"""Network Event Correlation Service
 =================================
 Cross-system correlation engine for actionable network insights.
 
@@ -146,8 +145,7 @@ class NetworkHealthSummary:
 
 
 class NetworkCorrelationService:
-    """
-    Network Event Correlation Engine.
+    """Network Event Correlation Engine.
 
     Aggregates events from multiple monitoring systems and applies
     correlation rules to produce actionable insights.
@@ -167,11 +165,11 @@ class NetworkCorrelationService:
         self._correlated_events: dict[UUID, CorrelatedEvent] = {}
 
     async def ingest_event(self, event: RawEvent) -> None:
-        """
-        Ingest a raw event into the correlation buffer.
+        """Ingest a raw event into the correlation buffer.
 
         Args:
             event: Raw event from any source
+
         """
         self._event_buffer.append(event)
 
@@ -187,11 +185,11 @@ class NetworkCorrelationService:
         )
 
     async def correlate_events(self) -> list[CorrelatedEvent]:
-        """
-        Run correlation analysis on buffered events.
+        """Run correlation analysis on buffered events.
 
         Returns:
             List of newly detected correlated event groups
+
         """
         new_correlations = []
 
@@ -216,8 +214,7 @@ class NetworkCorrelationService:
         return new_correlations
 
     async def _trigger_remediation(self, correlation: CorrelatedEvent) -> None:
-        """
-        [AUTOMATION] Trigger automatic remediation based on correlation type.
+        """[AUTOMATION] Trigger automatic remediation based on correlation type.
         """
         if correlation.severity not in (
             CorrelationSeverity.HIGH,
@@ -265,11 +262,11 @@ class NetworkCorrelationService:
             logger.exception("correlation.remediation.failed", error=str(e))
 
     async def get_network_health(self) -> NetworkHealthSummary:
-        """
-        Get overall network health assessment.
+        """Get overall network health assessment.
 
         Returns:
             NetworkHealthSummary with current status
+
         """
         # Fetch current issues from Zabbix
         try:
@@ -337,8 +334,7 @@ class NetworkCorrelationService:
         correlation_type: CorrelationType | None = None,
         include_resolved: bool = False,
     ) -> list[CorrelatedEvent]:
-        """
-        Get correlated events with optional filtering.
+        """Get correlated events with optional filtering.
 
         Args:
             severity: Filter by severity
@@ -347,6 +343,7 @@ class NetworkCorrelationService:
 
         Returns:
             List of matching correlated events
+
         """
         events = list(self._correlated_events.values())
 
@@ -636,11 +633,11 @@ class NetworkCorrelationService:
         return "generic_alert"
 
     async def sync_with_zabbix(self) -> int:
-        """
-        Sync current Zabbix problems into correlation engine.
+        """Sync current Zabbix problems into correlation engine.
 
         Returns:
             Number of events ingested
+
         """
         try:
             problems = await zabbix_service.get_problems(severity_min=2, limit=200)

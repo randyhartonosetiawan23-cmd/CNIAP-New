@@ -1,5 +1,4 @@
-"""
-Discovery Service - Device Network Discovery via Go SNMP Engine
+"""Discovery Service - Device Network Discovery via Go SNMP Engine
 
 Responsibilities:
 - Orchestrate network discovery scans
@@ -42,8 +41,7 @@ class DiscoveryService:
         snmp_community: str = "public",
         snmp_timeout: int = 5,
     ) -> str:
-        """
-        Start network discovery scan by sending request to Go Engine.
+        """Start network discovery scan by sending request to Go Engine.
 
         Args:
             session: Database session
@@ -56,6 +54,7 @@ class DiscoveryService:
 
         Raises:
             ValueError: If CIDR is invalid or too large
+
         """
         request_id = str(uuid.uuid4())
 
@@ -120,14 +119,14 @@ class DiscoveryService:
         self,
         request_id: str,
     ) -> dict[str, Any] | None:
-        """
-        Check scan result from Redis (Go Engine writes results there).
+        """Check scan result from Redis (Go Engine writes results there).
 
         Args:
             request_id: UUID from start_network_scan()
 
         Returns:
             Discovery results or None if not ready
+
         """
         from app.core.cache import cache
 
@@ -158,8 +157,7 @@ class DiscoveryService:
         session: AsyncSession,
         result_data: dict[str, Any],
     ) -> dict[str, Any]:
-        """
-        Process discovery results and update device inventory.
+        """Process discovery results and update device inventory.
 
         Args:
             session: Database session
@@ -167,6 +165,7 @@ class DiscoveryService:
 
         Returns:
             Processing summary
+
         """
         request_id = result_data.get("request_id")
         results = result_data.get("results", [])
@@ -225,14 +224,14 @@ class DiscoveryService:
         return summary
 
     def _expand_cidr(self, cidr: str) -> list[str]:
-        """
-        Expand CIDR to list of IPs.
+        """Expand CIDR to list of IPs.
 
         Args:
             cidr: CIDR notation (e.g. "192.168.1.0/24")
 
         Returns:
             List of IP addresses
+
         """
         from ipaddress import IPv4Network
 
@@ -258,14 +257,14 @@ class DiscoveryService:
             return []
 
     def _parse_snmp_results(self, results: list[dict]) -> dict[str, Any]:
-        """
-        Parse SNMP results into structured data.
+        """Parse SNMP results into structured data.
 
         Args:
             results: List of SNMP OID/value pairs
 
         Returns:
             Structured device info
+
         """
         data: dict[str, Any] = {}
 
@@ -296,8 +295,7 @@ class DiscoveryService:
         nas_type: str = "other",
         created_by: str = "system",
     ) -> NAS:
-        """
-        Promote a discovered device to a RADIUS NAS.
+        """Promote a discovered device to a RADIUS NAS.
 
         Args:
             session: Database session
@@ -313,6 +311,7 @@ class DiscoveryService:
 
         Raises:
             ValueError: If device already exists as NAS
+
         """
         # Check if NAS already exists
         existing = await session.execute(select(NAS).where(NAS.nasname == ip))

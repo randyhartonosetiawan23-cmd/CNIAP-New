@@ -1,5 +1,4 @@
-"""
-Email Service - Consolidated Async Implementation.
+"""Email Service - Consolidated Async Implementation.
 
 Handles sending emails via SMTP for reports, alerts, and notifications.
 
@@ -20,8 +19,7 @@ logger = get_logger("service.email")
 
 
 class EmailService:
-    """
-    Async Email Service using aiosmtplib.
+    """Async Email Service using aiosmtplib.
 
     This is the consolidated email service - all email operations should use this.
     """
@@ -42,8 +40,7 @@ class EmailService:
         bcc: list[str] | None = None,
         attachments: list[dict[str, str | bytes]] | None = None,
     ) -> bool:
-        """
-        Send an email with optional attachments.
+        """Send an email with optional attachments.
 
         Args:
             to: Single email or list of recipient email addresses.
@@ -56,6 +53,7 @@ class EmailService:
 
         Returns:
             True if sent successfully, False otherwise.
+
         """
         if not self._is_configured():
             logger.warning("email.not_configured", to=to, subject=subject)
@@ -142,8 +140,7 @@ class EmailService:
         host: str,
         details: dict[str, Any] | None = None,
     ) -> bool:
-        """
-        Send a monitoring/alert notification email.
+        """Send a monitoring/alert notification email.
 
         Args:
             to: Recipient(s).
@@ -154,6 +151,7 @@ class EmailService:
 
         Returns:
             True if sent successfully.
+
         """
         severity_colors = {
             "critical": "#dc3545",
@@ -222,8 +220,7 @@ This is an automated alert from CNIAP Monitoring System.
         body_text: str = "Please find the attached report.",
         attachments: list[dict[str, str | bytes]] | None = None,
     ) -> bool:
-        """
-        Send a report email with optional attachment.
+        """Send a report email with optional attachment.
 
         Args:
             to: Recipient(s).
@@ -234,6 +231,7 @@ This is an automated alert from CNIAP Monitoring System.
 
         Returns:
             True if sent successfully.
+
         """
         html_body = f"""
         <html>

@@ -88,8 +88,7 @@ async def receive_zabbix_webhook(
     session: SessionDep,
     payload: ZabbixWebhookPayload,
 ) -> dict[str, Any]:
-    """
-    Receive and process Zabbix webhook alert.
+    """Receive and process Zabbix webhook alert.
 
     This endpoint is called by Zabbix when a trigger fires or recovers.
     No authentication required for webhook (should be IP-restricted in production).
@@ -134,8 +133,7 @@ async def list_alerts(
     host: str | None = None,
     limit: int = 100,
 ) -> dict[str, Any]:
-    """
-    List monitoring alerts with optional filters.
+    """List monitoring alerts with optional filters.
     """
     alerts = await monitoring_service.get_alerts(
         session,
@@ -175,8 +173,7 @@ async def get_active_alerts(
     current_user: CurrentUserDep,
     limit: int = 50,
 ) -> dict[str, Any]:
-    """
-    Get only active (unresolved) alerts for dashboard.
+    """Get only active (unresolved) alerts for dashboard.
     """
     alerts = await monitoring_service.get_active_alerts(session, limit=limit)
 
@@ -210,8 +207,7 @@ async def get_alert(
     current_user: CurrentUserDep,
     alert_id: int,
 ) -> dict[str, Any]:
-    """
-    Get a specific alert by ID.
+    """Get a specific alert by ID.
     """
     alert = await monitoring_service.get_alert_by_id(session, alert_id)
 
@@ -248,8 +244,7 @@ async def acknowledge_alert(
     alert_id: int,
     request: AcknowledgeRequest,
 ) -> dict[str, Any]:
-    """
-    Acknowledge an alert.
+    """Acknowledge an alert.
     """
     alert = await monitoring_service.acknowledge_alert(
         session,
@@ -276,8 +271,7 @@ async def resolve_alert(
     current_user: CurrentUserDep,
     alert_id: int,
 ) -> dict[str, Any]:
-    """
-    Manually resolve an alert.
+    """Manually resolve an alert.
     """
     alert = await monitoring_service.resolve_alert(session, alert_id)
 
@@ -304,8 +298,7 @@ async def get_monitoring_summary(
     session: SessionDep,
     current_user: CurrentUserDep,
 ) -> dict[str, Any]:
-    """
-    Get monitoring summary for dashboard widgets.
+    """Get monitoring summary for dashboard widgets.
     """
     alert_summary = await monitoring_service.get_alert_summary(session)
     device_summary = await monitoring_service.get_device_status_summary(session)
@@ -328,8 +321,7 @@ async def get_monitoring_summary(
 async def get_network_health(
     current_user: CurrentUserDep,
 ) -> dict[str, Any]:
-    """
-    Get comprehensive network health assessment.
+    """Get comprehensive network health assessment.
 
     Returns:
         - Overall health status (healthy, degraded, critical)
@@ -337,6 +329,7 @@ async def get_network_health(
         - Active incident count
         - Degraded services list
         - Top issues with recommendations
+
     """
     from app.domains.observability.services.correlation_service import (
         correlation_service,
@@ -365,8 +358,7 @@ async def get_correlated_events(
     correlation_type: str | None = None,
     include_resolved: bool = False,
 ) -> dict[str, Any]:
-    """
-    Get correlated network events with actionable insights.
+    """Get correlated network events with actionable insights.
 
     Correlations group related events from multiple sources:
     - Zabbix infrastructure alerts
@@ -401,8 +393,7 @@ async def get_correlated_events(
 async def sync_correlations(
     current_user: CurrentUserDep,
 ) -> dict[str, Any]:
-    """
-    Trigger sync of Zabbix problems into correlation engine.
+    """Trigger sync of Zabbix problems into correlation engine.
 
     This ingests current Zabbix problems and runs correlation analysis.
     """
@@ -430,7 +421,6 @@ async def acknowledge_correlation(
     event_id: str,
 ) -> dict[str, Any]:
     """Acknowledge a correlated event group."""
-
     from app.domains.observability.services.correlation_service import (
         correlation_service,
     )
@@ -467,8 +457,7 @@ async def get_system_metrics(
     session: SessionDep,
     current_user: CurrentUserDep,
 ) -> dict[str, Any]:
-    """
-    [INFRASTRUCTURE] Get real-time system performance metrics for the Gauge charts.
+    """[INFRASTRUCTURE] Get real-time system performance metrics for the Gauge charts.
 
     Returns:
     - cpu: Proxy from active session load (0-100)
@@ -477,6 +466,7 @@ async def get_system_metrics(
 
     Note: Actual server CPU/RAM metrics sourced via Zabbix (see /zabbix/hosts).
     This endpoint provides NMS-level network metrics derived from RADIUS data.
+
     """
     from sqlalchemy import text
     from sqlalchemy.exc import SQLAlchemyError as SAError
@@ -536,8 +526,7 @@ async def get_system_metrics(
 async def get_active_problems(
     current_user: CurrentUserDep,
 ) -> list[dict[str, Any]]:
-    """
-    Alias for /zabbix/problems — returns currently active problems with
+    """Alias for /zabbix/problems — returns currently active problems with
     severity >= Warning (2).  Used by dashboard widgets.
     """
     logger.info("monitoring.problems.active", user=current_user.username)
@@ -561,8 +550,7 @@ async def check_nas_health(
     current_user: CurrentUserDep,
     ip: str,
 ) -> dict[str, Any]:
-    """
-    [HARDWARE] Validate real-time NAS connectivity (MikroTik/Radius).
+    """[HARDWARE] Validate real-time NAS connectivity (MikroTik/Radius).
     Checks REST API and triggers SNMP discovery.
     """
     try:

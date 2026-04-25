@@ -1,5 +1,4 @@
-"""
-Tests for identity/services/auth_utils.py
+"""Tests for identity/services/auth_utils.py
 Covers: IP extraction, GeoIP factory, Zero Trust provider selection.
 """
 

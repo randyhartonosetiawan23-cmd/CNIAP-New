@@ -1,5 +1,4 @@
-"""
-Zabbix API Proxy Endpoints.
+"""Zabbix API Proxy Endpoints.
 
 [OWASP A04] Insecure Design Prevention - Zabbix never exposed directly.
 [OWASP A09] Full audit logging on all operations.
@@ -35,8 +34,7 @@ router = APIRouter(prefix="/zabbix", tags=["Zabbix Monitoring"])
 
 
 def require_permission(permission: str) -> Any:
-    """
-    Dependency to check if current user has required permission.
+    """Dependency to check if current user has required permission.
 
     [ZERO TRUST] Access control enforced at every endpoint.
     """
@@ -117,8 +115,7 @@ async def check_zabbix_health(
     current_user: CurrentUserDep,
     _: None = require_permission(Permission.MONITORING_READ.value),
 ) -> dict[str, Any]:
-    """
-    Check Zabbix API connectivity.
+    """Check Zabbix API connectivity.
 
     [SECURITY] Requires monitoring:read permission.
     Returns: connected status, version, latency.
@@ -132,8 +129,7 @@ async def list_host_groups(
     current_user: CurrentUserDep,
     _: None = require_permission(Permission.MONITORING_READ.value),
 ) -> list[dict[str, Any]]:
-    """
-    List all Zabbix host groups.
+    """List all Zabbix host groups.
 
     [SECURITY] Requires monitoring:read permission.
     """
@@ -154,8 +150,7 @@ async def list_templates(
     current_user: CurrentUserDep,
     _: None = require_permission(Permission.MONITORING_CONFIG.value),
 ) -> list[dict[str, Any]]:
-    """
-    List available Zabbix templates.
+    """List available Zabbix templates.
 
     [SECURITY] Requires monitoring:config permission (advanced).
     """
@@ -179,8 +174,7 @@ async def list_triggers(
     limit: Annotated[int, Query(ge=1, le=500)] = 100,
     _: None = require_permission(Permission.MONITORING_READ.value),
 ) -> list[dict[str, Any]]:
-    """
-    List active triggers from Zabbix.
+    """List active triggers from Zabbix.
 
     [SECURITY] Requires monitoring:read permission.
     """
@@ -211,8 +205,7 @@ async def get_dashboard_summary(
     current_user: CurrentUserDep,
     _: None = require_permission(Permission.MONITORING_READ.value),
 ) -> dict[str, Any]:
-    """
-    Get unified Zabbix dashboard summary.
+    """Get unified Zabbix dashboard summary.
 
     [SECURITY] Requires monitoring:read permission.
     """
@@ -246,8 +239,7 @@ async def list_hosts(
     limit: Annotated[int, Query(ge=1, le=1000)] = 100,
     _: None = require_permission(Permission.MONITORING_READ.value),
 ) -> list[dict[str, Any]]:
-    """
-    List monitored hosts from Zabbix.
+    """List monitored hosts from Zabbix.
 
     [SECURITY] Requires monitoring:read permission.
     """
@@ -269,8 +261,7 @@ async def get_hosts_stats(
     current_user: CurrentUserDep,
     _: None = require_permission(Permission.MONITORING_READ.value),
 ) -> dict[str, Any]:
-    """
-    Return aggregated host counts (total / online / offline).
+    """Return aggregated host counts (total / online / offline).
 
     [SECURITY] Requires monitoring:read permission.
     """
@@ -302,8 +293,7 @@ async def get_host(
     host_id: str,
     _: None = require_permission(Permission.MONITORING_READ.value),
 ) -> dict[str, Any]:
-    """
-    Retrieve a specific Zabbix host by its host ID.
+    """Retrieve a specific Zabbix host by its host ID.
 
     [SECURITY] Requires monitoring:read permission.
     """
@@ -332,8 +322,7 @@ async def list_problems(
     limit: Annotated[int, Query(ge=1, le=500)] = 100,
     _: None = require_permission(Permission.MONITORING_READ.value),
 ) -> list[dict[str, Any]]:
-    """
-    List active problems/alerts from Zabbix.
+    """List active problems/alerts from Zabbix.
 
     Severity levels:
     - 0: Not classified
@@ -368,8 +357,7 @@ async def acknowledge_problem(
     request: AcknowledgeRequest,
     _: None = require_permission(Permission.MONITORING_ACKNOWLEDGE.value),
 ) -> dict[str, Any]:
-    """
-    Acknowledge a Zabbix problem.
+    """Acknowledge a Zabbix problem.
 
     [AUDIT] Logged with user who acknowledged.
     [SECURITY] Requires monitoring:ack permission.
@@ -412,8 +400,7 @@ async def get_host_metrics(
     ] = "system.cpu.load,vm.memory.utilization",
     period_hours: Annotated[int, Query(ge=1, le=168)] = 24,
 ) -> list[dict[str, Any]]:
-    """
-    Get metric history for a specific host.
+    """Get metric history for a specific host.
 
     [SECURITY] Requires authentication.
     """
@@ -453,8 +440,7 @@ async def get_host_trends(
     ] = "system.cpu.load[percpu,avg1],vm.memory.utilization",
     period_days: Annotated[int, Query(ge=1, le=365)] = 7,
 ) -> list[dict[str, Any]]:
-    """
-    Get long-term trend data for a host.
+    """Get long-term trend data for a host.
 
     Trends contain hourly aggregated data (min/avg/max).
     Useful for weekly/monthly views.
@@ -492,8 +478,7 @@ async def get_host_graph_data(
     ] = None,
     period_hours: Annotated[int, Query(ge=1, le=168)] = 24,
 ) -> dict[str, Any]:
-    """
-    Get chart-ready time series data for a host.
+    """Get chart-ready time series data for a host.
 
     Returns data formatted for Recharts/Chart.js.
     Includes: CPU, memory, network (in/out).
@@ -534,8 +519,7 @@ async def get_advanced_bandwidth_analytics(
     ] = "24h",
     _: None = require_permission(Permission.MONITORING_READ.value),
 ) -> dict[str, Any]:
-    """
-    Get aggregated bandwidth report categorized by Physical and VLAN interfaces.
+    """Get aggregated bandwidth report categorized by Physical and VLAN interfaces.
 
     Periods:
     - 1h / 24h: Uses raw history
@@ -572,8 +556,7 @@ async def list_maps(
     current_user: CurrentUserDep,
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
 ) -> list[dict[str, Any]]:
-    """
-    List available network topology maps.
+    """List available network topology maps.
 
     [SECURITY] Requires authentication.
     """
@@ -593,8 +576,7 @@ async def get_map_details(
     current_user: CurrentUserDep,
     map_id: str,
 ) -> dict[str, Any]:
-    """
-    Get detailed network map with elements and links.
+    """Get detailed network map with elements and links.
 
     Returns topology data for visualization:
     - selements: Nodes (hosts, host groups, images)
@@ -644,8 +626,7 @@ async def receive_zabbix_webhook(
     payload: ZabbixWebhookPayload,
     session: SessionDep,
 ) -> dict[str, Any]:
-    """
-    Receive alert from Zabbix Media Type webhook.
+    """Receive alert from Zabbix Media Type webhook.
 
     [PUBLIC] No auth required - Zabbix calls this endpoint.
     [SECURITY] Should be protected via ZABBIX_WEBHOOK_SECRET in production.
@@ -726,8 +707,7 @@ async def trigger_nas_sync(
     current_user: CurrentUserDep,
     _: None = require_permission(Permission.MONITORING_SYNC.value),
 ) -> dict[str, Any]:
-    """
-    Manually trigger NAS → Zabbix host sync.
+    """Manually trigger NAS → Zabbix host sync.
 
     [SECURITY] Requires monitoring:sync permission (CRITICAL).
     [AUDIT] Logged as critical operation.
@@ -813,8 +793,7 @@ async def get_honeycomb_view(
     group_id: str | None = None,
     _: None = require_permission(Permission.MONITORING_READ.value),
 ) -> dict[str, Any]:
-    """
-    [ZABBIX 7.4] Get data for Honeycomb visualization.
+    """[ZABBIX 7.4] Get data for Honeycomb visualization.
     Aggregates host status grid with advanced tagging.
     """
     logger.info("zabbix.ui.honeycomb", user=current_user.username, key=item_key)
@@ -837,8 +816,7 @@ async def get_graphs_summary(
     limit: Annotated[int, Query(ge=1, le=50)] = 10,
     _: None = require_permission(Permission.MONITORING_READ.value),
 ) -> dict[str, Any]:
-    """
-    Return recent Zabbix item metrics for the ZabbixGraphWidget.
+    """Return recent Zabbix item metrics for the ZabbixGraphWidget.
     Fetches items from first available host and formats as time-series graphs.
 
     Shape:
@@ -905,8 +883,7 @@ async def get_host_items(
     key_: Annotated[str | None, Query(description="Item key pattern filter")] = None,
     _: None = require_permission(Permission.MONITORING_READ.value),
 ) -> list[dict[str, Any]]:
-    """
-    Get Zabbix items (metrics) for a specific host.
+    """Get Zabbix items (metrics) for a specific host.
 
     [SECURITY] Auth required.
     """
@@ -929,8 +906,7 @@ async def get_graph_image(
     ] = 86400,
     _: None = require_permission(Permission.MONITORING_READ.value),
 ) -> dict[str, Any]:
-    """
-    Get a URL to a Zabbix graph image for the requested graph ID.
+    """Get a URL to a Zabbix graph image for the requested graph ID.
 
     [NOTE] Zabbix graph images require Zabbix frontend (web service).
     Returns a placeholder URL if not configured.
@@ -949,8 +925,7 @@ async def update_host_monitoring_status(
     payload: dict[str, Any],
     _: None = require_permission(Permission.MONITORING_CONFIG.value),
 ) -> dict[str, Any]:
-    """
-    Enable or disable Zabbix monitoring for a host.
+    """Enable or disable Zabbix monitoring for a host.
 
     Body: { "status": 0 }  — 0=enabled, 1=disabled
 
@@ -999,8 +974,7 @@ async def acknowledge_alerts(
     session: SessionDep,
     _: None = require_permission(Permission.MONITORING_ACKNOWLEDGE.value),
 ) -> dict[str, Any]:
-    """
-    Acknowledge one or more Zabbix alerts/events.
+    """Acknowledge one or more Zabbix alerts/events.
 
     Alias for /problems/{event_id}/acknowledge supporting multiple events.
     [AUDIT] All acknowledgments are logged.
@@ -1082,8 +1056,7 @@ async def export_ml_dataset(
         ),
     ] = "json",
 ) -> dict[str, Any]:
-    """
-    [ML] Export aggregated device metrics from `DeviceMetrics` as a machine learning dataset.
+    """[ML] Export aggregated device metrics from `DeviceMetrics` as a machine learning dataset.
 
     Data is collected every 5 minutes from Zabbix via `sync_zabbix_metrics_task`
     and returned here as daily aggregates, suitable for:

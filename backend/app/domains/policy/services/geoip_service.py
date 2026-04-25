@@ -1,5 +1,4 @@
-"""
-GeoIP Service - CNIAP Enterprise v0.9.
+"""GeoIP Service - CNIAP Enterprise v0.9.
 
 Provides geolocation lookup for IP addresses using MaxMind GeoLite2 database.
 Supports country, region, city, ASN, and VPN/proxy detection.
@@ -100,8 +99,7 @@ INDONESIA_ISPS = {
 
 
 class GeoIPService:
-    """
-    GeoIP lookup service using MaxMind GeoLite2 or fallback to IP range heuristics.
+    """GeoIP lookup service using MaxMind GeoLite2 or fallback to IP range heuristics.
 
     Note: For full functionality, download MaxMind GeoLite2-City.mmdb and
     GeoLite2-ASN.mmdb to /data/geoip/ directory.
@@ -143,14 +141,14 @@ class GeoIPService:
         return self._initialized
 
     def lookup(self, ip_address: str) -> GeoIPResult:
-        """
-        Look up geolocation for an IP address.
+        """Look up geolocation for an IP address.
 
         Args:
             ip_address: IPv4 or IPv6 address string
 
         Returns:
             GeoIPResult with location data
+
         """
         return self._lookup_cached(ip_address)
 
@@ -160,7 +158,6 @@ class GeoIPService:
     @lru_cache(maxsize=5000)  # noqa: B019
     def _lookup_cached(self, ip_address: str) -> GeoIPResult:
         """Cached internal lookup to avoid MaxMind processing overhead."""
-
         # Validate IP
         try:
             ip_obj = ipaddress.ip_address(ip_address)
@@ -310,8 +307,7 @@ def is_vpn(ip: str) -> bool:
 
 
 def inject_geo_context(context: dict[str, Any]) -> dict[str, Any]:
-    """
-    Inject GeoIP data into policy context.
+    """Inject GeoIP data into policy context.
 
     Looks for IP in:
     - Framed-IP-Address (client IP assigned by NAS)

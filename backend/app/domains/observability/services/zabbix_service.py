@@ -1,5 +1,4 @@
-"""
-Enhanced Zabbix Integration Service.
+"""Enhanced Zabbix Integration Service.
 
 [OWASP A09] All API calls logged for audit.
 [ZERO TRUST] All requests authenticated and validated.
@@ -29,8 +28,7 @@ class ZabbixAPIError(Exception):
 
 
 class ZabbixClient:
-    """
-    Secure Zabbix API client with Zero Trust principles.
+    """Secure Zabbix API client with Zero Trust principles.
 
     [SECURITY] All calls are authenticated and logged.
     [PERF] Uses connection pooling via httpx.AsyncClient.
@@ -65,11 +63,11 @@ class ZabbixClient:
             self._client = None
 
     async def health_check(self) -> dict[str, Any]:
-        """
-        [MONITORING] Check Zabbix API connectivity.
+        """[MONITORING] Check Zabbix API connectivity.
 
         Returns:
             Dict with connected status, version, and latency.
+
         """
         import time
 
@@ -110,8 +108,7 @@ class ZabbixClient:
             }
 
     async def _call(self, method: str, params: dict[str, Any] | None = None) -> Any:
-        """
-        [AUDIT] Execute Zabbix JSON-RPC call with retry logic.
+        """[AUDIT] Execute Zabbix JSON-RPC call with retry logic.
         """
         import asyncio
 
@@ -201,8 +198,7 @@ class ZabbixClient:
         raise ZabbixAPIError(-1, str(last_error)) from last_error
 
     async def authenticate(self) -> str | None:
-        """
-        [SECURITY] Authenticate with Zabbix API.
+        """[SECURITY] Authenticate with Zabbix API.
         """
         if not self.url or not self.user:
             return None
@@ -296,8 +292,7 @@ class ZabbixClient:
         group_ids: list[str] | None = None,
         limit: int = 1000,
     ) -> list[dict[str, Any]]:
-        """
-        [TOPOLOGY] Get hosts with full inventory and interface details.
+        """[TOPOLOGY] Get hosts with full inventory and interface details.
         """
         if not self._auth_token:
             await self.authenticate()
@@ -350,11 +345,11 @@ class ZabbixClient:
         host_ids: list[str],
         keys: list[str],
     ) -> dict[str, dict[str, float]]:
-        """
-        [PERF] Fetch latest values for specific keys across multiple hosts.
+        """[PERF] Fetch latest values for specific keys across multiple hosts.
 
         Returns:
             Dict: {host_id: {key: value}}
+
         """
         if not self._auth_token:
             await self.authenticate()
@@ -443,8 +438,7 @@ class ZabbixClient:
         message: str,
         close: bool = False,
     ) -> bool:
-        """
-        [AUDIT] Acknowledge problem with message.
+        """[AUDIT] Acknowledge problem with message.
         """
         if not self._auth_token:
             await self.authenticate()
@@ -523,8 +517,7 @@ class ZabbixClient:
         item_keys: list[str],
         period_days: int = 7,
     ) -> list[dict[str, Any]]:
-        """
-        Get long-term trend data for a host.
+        """Get long-term trend data for a host.
 
         Zabbix trend.get returns aggregated data (hourly averages for data older than 24h).
         Useful for weekly/monthly views.
@@ -570,8 +563,7 @@ class ZabbixClient:
         return trend_data
 
     async def get_maps(self, limit: int = 50) -> list[dict[str, Any]]:
-        """
-        Get available network maps.
+        """Get available network maps.
 
         Returns list of maps with basic info.
         """
@@ -591,8 +583,7 @@ class ZabbixClient:
         return result or []
 
     async def get_map_by_id(self, map_id: str) -> dict[str, Any] | None:
-        """
-        Get detailed map with elements and links.
+        """Get detailed map with elements and links.
 
         Returns map topology for visualization.
         """
@@ -642,8 +633,7 @@ class ZabbixClient:
         item_keys: list[str] | None = None,
         period_hours: int = 24,
     ) -> dict[str, Any]:
-        """
-        Get chart-ready time series data.
+        """Get chart-ready time series data.
 
         Returns data formatted for frontend chart libraries (Recharts).
         Default keys: CPU load, memory utilization.
@@ -694,8 +684,7 @@ class ZabbixClient:
         host_id: str,
         period: str = "24h",
     ) -> dict[str, Any]:
-        """
-        Get advanced bandwidth report separated by Physical and VLAN interfaces.
+        """Get advanced bandwidth report separated by Physical and VLAN interfaces.
         Uses history for <24h, trends for longer periods.
         """
         if not self._auth_token:
@@ -913,8 +902,7 @@ class ZabbixClient:
         template_ids: list[str] | None = None,
         snmp_community: str | None = None,
     ) -> dict[str, Any] | None:
-        """
-        Create a new host in Zabbix.
+        """Create a new host in Zabbix.
 
         [SYNC] Used by auto-sync to create hosts from NAS devices.
         """
@@ -986,8 +974,7 @@ class ZabbixClient:
             return False
 
     async def delete_host(self, host_id: str) -> bool:
-        """
-        Delete a host from Zabbix.
+        """Delete a host from Zabbix.
 
         [SYNC] Used when NAS device is removed.
         """
@@ -1015,8 +1002,7 @@ class ZabbixClient:
         period_hours: int = 24,
         host_group_id: str | None = None,
     ) -> dict[str, Any]:
-        """
-        Get SLA/availability report for hosts.
+        """Get SLA/availability report for hosts.
 
         Calculates average availability across all monitored hosts.
         Uses Zabbix host.get with availability info or service.get for SLA.
@@ -1069,8 +1055,7 @@ class ZabbixClient:
         item_key: str = "icmppingsec",
         host_group_id: str | None = None,
     ) -> float | None:
-        """
-        Get average latency from ICMP ping items across hosts.
+        """Get average latency from ICMP ping items across hosts.
 
         Args:
             period_hours: Time period to analyze
@@ -1079,6 +1064,7 @@ class ZabbixClient:
 
         Returns:
             Average latency in seconds, or None if unavailable
+
         """
         if not self._auth_token:
             await self.authenticate()
@@ -1124,12 +1110,12 @@ class ZabbixClient:
         host_id: str,
         status: int,
     ) -> bool:
-        """
-        Enable or disable a host.
+        """Enable or disable a host.
 
         Args:
             host_id: Zabbix host ID
             status: 0 = enabled, 1 = disabled
+
         """
         if not self._auth_token:
             await self.authenticate()
@@ -1196,8 +1182,7 @@ zabbix_client = ZabbixClient()
 
 
 class ZabbixIntegrationService:
-    """
-    Service Layer untuk Integrasi Zabbix (Via Go Engine + Direct API).
+    """Service Layer untuk Integrasi Zabbix (Via Go Engine + Direct API).
 
     [OWASP A04] Uses proxy pattern - never exposes Zabbix directly.
     """
@@ -1228,8 +1213,7 @@ class ZabbixIntegrationService:
         message: str,
         acknowledged_by: str,
     ) -> bool:
-        """
-        [AUDIT] Acknowledge problem with user tracking.
+        """[AUDIT] Acknowledge problem with user tracking.
         """
         logger.info(
             "zabbix.acknowledge",
@@ -1247,8 +1231,7 @@ class ZabbixIntegrationService:
         return await self.client.get_dashboard_summary()
 
     async def register_core_infrastructure(self) -> dict[str, Any]:
-        """
-        [AUTOMATION] Register core CNIAP infrastructure in Zabbix.
+        """[AUTOMATION] Register core CNIAP infrastructure in Zabbix.
         Registers: API, Database, Redis, RabbitMQ.
         """
         logger.info("zabbix.infra.register_start")
@@ -1357,8 +1340,7 @@ class ZabbixIntegrationService:
         return results
 
     async def sync_host(self, nas_id: int, nas_data: dict[str, Any]) -> None:
-        """
-        [SYNC] Send host sync to Go Engine via RabbitMQ.
+        """[SYNC] Send host sync to Go Engine via RabbitMQ.
         """
         import json
         from uuid import uuid4
@@ -1427,8 +1409,7 @@ class ZabbixIntegrationService:
         group_ids: list[str] | None = None,
         dry_run: bool = False,
     ) -> dict[str, Any]:
-        """
-        [SYNC] Import hosts from Zabbix to NAS database.
+        """[SYNC] Import hosts from Zabbix to NAS database.
 
         Enables bidirectional sync by discovering hosts in Zabbix
         and creating corresponding NAS entries if they don't exist.
@@ -1439,6 +1420,7 @@ class ZabbixIntegrationService:
 
         Returns:
             Dict with import statistics and results
+
         """
         if not settings.ZABBIX_URL:
             return {"status": "skipped", "reason": "ZABBIX_URL not configured"}
@@ -1570,8 +1552,7 @@ class ZabbixIntegrationService:
         self,
         nas_ids: list[int] | None = None,
     ) -> dict[str, Any]:
-        """
-        [SYNC] Update NAS status from Zabbix host availability.
+        """[SYNC] Update NAS status from Zabbix host availability.
 
         Fetches current host status from Zabbix and updates
         corresponding NAS entries in the database.
@@ -1652,8 +1633,7 @@ class ZabbixIntegrationService:
         group_ids: list[str] | None = None,
         item_key: str = "system.cpu.load[percpu,avg1]",
     ) -> dict[str, Any]:
-        """
-        [VISUALIZATION] Get data formatted for Zabbix 7-style Honeycomb view.
+        """[VISUALIZATION] Get data formatted for Zabbix 7-style Honeycomb view.
         Aggregates metrics by host and tags.
         """
         # 1. Get Hosts
@@ -1722,8 +1702,7 @@ class ZabbixIntegrationService:
         script: str | None = None,
         host_id: str | None = None,
     ) -> bool:
-        """
-        [SYNTHETIC] Create a Zabbix Browser Item (Zabbix 7.4+).
+        """[SYNTHETIC] Create a Zabbix Browser Item (Zabbix 7.4+).
         Uses simple 'web.page.get' or specialized browser script items depending on complexity.
         """
         if not host_id:
@@ -1760,8 +1739,7 @@ class ZabbixIntegrationService:
             return False
 
     async def ensure_host_registered(self, nas: Any) -> bool:
-        """
-        Ensure NAS is registered as a Host in Zabbix.
+        """Ensure NAS is registered as a Host in Zabbix.
         Creates or Updates based on IP.
         """
         if not settings.ZABBIX_URL:
@@ -1797,8 +1775,7 @@ class ZabbixIntegrationService:
             return False
 
     async def delete_host_if_exists(self, nas: Any) -> bool:
-        """
-        Delete NAS host from Zabbix if it exists.
+        """Delete NAS host from Zabbix if it exists.
 
         [SYNC] Called when NAS device is removed from the system.
         """

@@ -81,8 +81,7 @@ async def block_ip(
     request: XDPBlockIPRequest,
     current_user: Annotated[User, Depends(get_current_user)],
 ) -> XDPActionResponse:
-    """
-    Block an IP address using XDP/eBPF at kernel level.
+    """Block an IP address using XDP/eBPF at kernel level.
 
     This provides high-performance packet filtering for:
     - DDoS mitigation
@@ -134,8 +133,7 @@ async def unblock_ip(
     request: XDPUnblockIPRequest,
     current_user: Annotated[User, Depends(get_current_user)],
 ) -> XDPActionResponse:
-    """
-    Remove an IP address from XDP/eBPF blocklist.
+    """Remove an IP address from XDP/eBPF blocklist.
 
     Requires SECURITY_WRITE permission.
     """
@@ -159,8 +157,7 @@ async def bulk_block_ips(
     reason: str = "policy_violation",
     current_user: Annotated[User, Depends(get_current_user)] = None,  # type: ignore[assignment]
 ) -> list[XDPActionResponse]:
-    """
-    Block multiple IP addresses at once.
+    """Block multiple IP addresses at once.
 
     Maximum 100 IPs per request.
     """
@@ -203,8 +200,7 @@ async def check_spoofing(
     request: SpoofingCheckRequest,
     current_user: Annotated[User, Depends(get_current_user)],
 ) -> list[SpoofingAlert]:
-    """
-    Scan for potential MAC spoofing attempts.
+    """Scan for potential MAC spoofing attempts.
 
     Detects:
     - User hopping (multiple users on same MAC)

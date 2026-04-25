@@ -1,5 +1,4 @@
-"""
-[SECURITY] User Location Schemas
+"""[SECURITY] User Location Schemas
 [PII] Contains sensitive location data - handle with care per GDPR/CCPA.
 """
 

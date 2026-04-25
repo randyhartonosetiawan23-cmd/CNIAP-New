@@ -8,8 +8,7 @@ import uuid
 
 
 def uuid7() -> uuid.UUID:
-    """
-    Generate a UUIDv7 (Time-Sortable UUID).
+    """Generate a UUIDv7 (Time-Sortable UUID).
 
     Structure (128 bits):
     - 48 bits: Unix timestamp in milliseconds.
@@ -21,7 +20,6 @@ def uuid7() -> uuid.UUID:
     - Sortable: Can be sorted chronologically as raw bytes or string.
     - Collision resistant: 74 bits of entropy per millisecond.
     """
-
     # 1. Get current time in milliseconds (48 bits)
     # time.time_ns() returns nanoseconds. // 1_000_000 to get ms.
     unix_ts_ms = time.time_ns() // 1_000_000

@@ -1,5 +1,4 @@
-"""
-TimescaleDB Optimization Engine
+"""TimescaleDB Optimization Engine
 -------------------------------
 Target: PostgreSQL 18 + TimescaleDB 2.24
 Purpose: Enforce "HDD Turbo Mode" (Compression, Aggregation, Retention)
@@ -579,8 +578,7 @@ async def _ensure_netflow_continuous_aggregate(session: AsyncSession) -> None:
 
 
 async def ensure_optimization(session: AsyncSession) -> None:
-    """
-    [CRITICAL] Enforce TimescaleDB optimizations.
+    """[CRITICAL] Enforce TimescaleDB optimizations.
     Called by safe_migrate.py after schema creation.
 
     Each section is isolated in its own try/except so one failure

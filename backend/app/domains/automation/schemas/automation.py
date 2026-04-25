@@ -24,8 +24,7 @@ if TYPE_CHECKING:
 
 
 class ConfigTemplateBase(BaseModel):
-    """
-    Schema dasar untuk Template Konfigurasi (Infrastructure as Code).
+    """Schema dasar untuk Template Konfigurasi (Infrastructure as Code).
 
     Security Note:
     - Input 'content' adalah template Jinja2.
@@ -93,8 +92,7 @@ class ConfigTemplateBase(BaseModel):
     @field_validator("tags")
     @classmethod
     def normalize_tags(cls, v: list[str]) -> list[str]:
-        """
-        Normalisasi tags: lowercase, alphanumeric + dash only.
+        """Normalisasi tags: lowercase, alphanumeric + dash only.
         """
         cleaned = []
         for t in v:
@@ -109,8 +107,7 @@ class ConfigTemplateBase(BaseModel):
 
     @model_validator(mode="after")
     def validate_schema_structure(self) -> ConfigTemplateBase:
-        """
-        [ENTERPRISE] Validasi Struktural JSON Schema.
+        """[ENTERPRISE] Validasi Struktural JSON Schema.
         Memastikan 'variables_schema' memiliki struktur dasar yang benar
         agar bisa dirender oleh Frontend Form Generator.
         """
@@ -149,8 +146,7 @@ class ConfigTemplateCreate(ConfigTemplateBase):
 
 
 class ConfigTemplateUpdate(BaseModel):
-    """
-    Partial update untuk Template.
+    """Partial update untuk Template.
     """
 
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
@@ -186,8 +182,7 @@ class ConfigTemplateUpdate(BaseModel):
 
 
 class ConfigTemplatePublic(ConfigTemplateBase):
-    """
-    Response schema untuk Template.
+    """Response schema untuk Template.
     """
 
     id: int
@@ -209,8 +204,7 @@ class ConfigTemplatePublic(ConfigTemplateBase):
 
 
 class ConfigDeploymentRequest(BaseModel):
-    """
-    Payload untuk memicu deployment konfigurasi.
+    """Payload untuk memicu deployment konfigurasi.
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -232,8 +226,7 @@ class ConfigDeploymentRequest(BaseModel):
     @field_validator("input_vars")
     @classmethod
     def sanitize_input_vars(cls, v: dict[str, Any]) -> dict[str, Any]:
-        """
-        [SECURITY] SSTI Hardening (Defense in Depth).
+        """[SECURITY] SSTI Hardening (Defense in Depth).
         Meskipun Jinja2 Sandbox digunakan di backend, kita menolak keys
         yang mencurigakan di level API Gateway/Schema.
         """
@@ -249,8 +242,7 @@ class ConfigDeploymentRequest(BaseModel):
 
 
 class ConfigDeploymentPublic(BaseModel):
-    """
-    Response schema untuk history deployment.
+    """Response schema untuk history deployment.
 
     Security Note:
     - `input_vars` dan `execution_log` disini diasumsikan SUDAH DI-REDACT

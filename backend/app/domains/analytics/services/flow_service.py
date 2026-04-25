@@ -1,5 +1,4 @@
-"""
-Flow Analytics Service - Python ↔ Rust Engine Bridge.
+"""Flow Analytics Service - Python ↔ Rust Engine Bridge.
 
 [OWASP A09] Full audit logging for cross-engine communication.
 [ZERO TRUST] All incoming messages validated before processing.
@@ -33,8 +32,7 @@ CACHE_TTL_SECONDS = 60
 
 
 class FlowService:
-    """
-    [SECURITY] Service for managing NetFlow/sFlow collection.
+    """[SECURITY] Service for managing NetFlow/sFlow collection.
 
     Design Principles:
     - All control messages are logged (OWASP A09)
@@ -52,8 +50,7 @@ class FlowService:
         collector: str = "all",
         correlation_id: str | None = None,
     ) -> str:
-        """
-        [AUDIT] Start flow collector(s) in Rust Engine.
+        """[AUDIT] Start flow collector(s) in Rust Engine.
 
         Args:
             collector: "netflow", "sflow", "ipfix", or "all"
@@ -61,6 +58,7 @@ class FlowService:
 
         Returns:
             message_id for tracking
+
         """
         import uuid
 
@@ -91,8 +89,7 @@ class FlowService:
         collector: str = "all",
         correlation_id: str | None = None,
     ) -> str:
-        """
-        [AUDIT] Stop flow collector(s) in Rust Engine.
+        """[AUDIT] Stop flow collector(s) in Rust Engine.
         """
         import uuid
 
@@ -117,8 +114,7 @@ class FlowService:
         )
 
     async def get_collector_status(self) -> dict[str, Any]:
-        """
-        [PERF] Get current collector status from cache.
+        """[PERF] Get current collector status from cache.
 
         Returns cached stats from Rust Engine.
         """
@@ -136,8 +132,7 @@ class FlowService:
     # ==========================================================================
 
     async def process_flow_stats(self, envelope_data: dict[str, Any]) -> None:
-        """
-        [SECURITY] Process incoming flow stats from Rust Engine.
+        """[SECURITY] Process incoming flow stats from Rust Engine.
 
         Validates and caches the stats for dashboard consumption.
         """
@@ -171,8 +166,7 @@ class FlowService:
             raise
 
     async def process_top_talkers(self, envelope_data: dict[str, Any]) -> None:
-        """
-        [SECURITY] Process incoming top talkers from Rust Engine.
+        """[SECURITY] Process incoming top talkers from Rust Engine.
         """
         try:
             # [ZERO TRUST] Validate message structure
@@ -217,8 +211,7 @@ class FlowService:
             raise
 
     async def get_top_talkers(self) -> dict[str, Any]:
-        """
-        [PERF] Get cached top talkers for dashboard.
+        """[PERF] Get cached top talkers for dashboard.
         """
         talkers = await cache.get(CACHE_KEY_TOP_TALKERS)
         return talkers or {

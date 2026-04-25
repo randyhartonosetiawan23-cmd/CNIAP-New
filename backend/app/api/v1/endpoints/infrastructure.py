@@ -1,5 +1,4 @@
-"""
-Infrastructure Status API - CNIAP Enterprise v0.9
+"""Infrastructure Status API - CNIAP Enterprise v0.9
 [DOMAIN] Systems Infrastructure
 [LAYER] API Controller
 [STATUS] Standardized (2026-01-25)
@@ -339,8 +338,7 @@ async def get_infrastructure_status(
     current_user: CurrentUserDep,
     _: None = require_permission(Permission.INFRA_READ.value),
 ) -> StandardJSONResponse:
-    """
-    Get unified status of all infrastructure services.
+    """Get unified status of all infrastructure services.
 
     [SECURITY] Requires infra:read permission.
     [AUDIT] Access is logged.
@@ -394,8 +392,7 @@ async def get_redis_info(
     current_user: CurrentUserDep,
     _: None = require_permission(Permission.INFRA_READ.value),
 ) -> StandardJSONResponse:
-    """
-    Get detailed Redis server information.
+    """Get detailed Redis server information.
 
     [SECURITY] Requires infra:read permission.
     """
@@ -447,8 +444,7 @@ async def get_rabbitmq_info(
     current_user: CurrentUserDep,
     _: None = require_permission(Permission.INFRA_READ.value),
 ) -> StandardJSONResponse:
-    """
-    Get detailed RabbitMQ server information.
+    """Get detailed RabbitMQ server information.
 
     [SECURITY] Requires infra:read permission.
     """
@@ -505,8 +501,7 @@ async def get_zabbix_embed_url(
     current_user: CurrentUserDep,
     _: None = require_permission(Permission.MONITORING_EMBED.value),
 ) -> dict[str, Any]:
-    """
-    Get authenticated Zabbix embed URL for iframe integration.
+    """Get authenticated Zabbix embed URL for iframe integration.
 
     [SECURITY] Requires monitoring:embed permission (SUPER_ADMIN only by default).
     [AUDIT] Critical permission - access is logged.
@@ -540,8 +535,7 @@ async def get_rabbitmq_embed_url(
     current_user: CurrentUserDep,
     _: None = require_permission(Permission.INFRA_EMBED.value),
 ) -> dict[str, Any]:
-    """
-    Get RabbitMQ Management embed URL.
+    """Get RabbitMQ Management embed URL.
 
     [SECURITY] Requires infra:embed permission (SUPER_ADMIN only by default).
     [AUDIT] Critical permission - access is logged.

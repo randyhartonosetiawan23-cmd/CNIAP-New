@@ -1,5 +1,4 @@
-"""
-[H01-FIX] Field-Level Encryption for Sensitive Data.
+"""[H01-FIX] Field-Level Encryption for Sensitive Data.
 
 Provides Fernet-based symmetric encryption for:
 - NAS shared secrets
@@ -28,8 +27,7 @@ logger = get_logger("security.encryption")
 
 
 class FieldEncryption:
-    """
-    [H01-FIX] Symmetric encryption for database field values.
+    """[H01-FIX] Symmetric encryption for database field values.
 
     Uses Fernet (AES-128-CBC with HMAC-SHA256) for authenticated encryption.
     Key is derived from app SECRET_KEY using PBKDF2.
@@ -74,8 +72,7 @@ class FieldEncryption:
             raise RuntimeError(msg) from e
 
     def encrypt(self, plaintext: str) -> str:
-        """
-        Encrypt a string value.
+        """Encrypt a string value.
 
         Args:
             plaintext: The sensitive value to encrypt
@@ -86,6 +83,7 @@ class FieldEncryption:
         Example:
             encrypted = field_encryption.encrypt("my-secret")
             # Returns: "enc:gAAAAABh..."
+
         """
         if not plaintext:
             return plaintext
@@ -106,8 +104,7 @@ class FieldEncryption:
             raise
 
     def decrypt(self, ciphertext: str) -> str:
-        """
-        Decrypt a string value.
+        """Decrypt a string value.
 
         Args:
             ciphertext: The encrypted value (with "enc:" prefix)
@@ -118,6 +115,7 @@ class FieldEncryption:
         Example:
             plaintext = field_encryption.decrypt("enc:gAAAAABh...")
             # Returns: "my-secret"
+
         """
         if not ciphertext:
             return ciphertext
@@ -159,8 +157,7 @@ field_encryption = FieldEncryption()
 
 
 class EncryptedString(TypeDecorator):
-    """
-    [H01-FIX] SQLAlchemy TypeDecorator for automatic field encryption.
+    """[H01-FIX] SQLAlchemy TypeDecorator for automatic field encryption.
 
     Usage in models:
         secret: Mapped[str] = mapped_column(EncryptedString(60))
@@ -192,14 +189,14 @@ class EncryptedString(TypeDecorator):
 
 
 async def migrate_nas_secrets_to_encrypted() -> dict[str, Any]:
-    """
-    [H01-FIX] One-time migration to encrypt existing plaintext NAS secrets.
+    """[H01-FIX] One-time migration to encrypt existing plaintext NAS secrets.
 
     Run via management command:
         python -m app.security.encryption migrate
 
     Returns:
         Migration statistics
+
     """
     from app.core.db import get_async_session
 

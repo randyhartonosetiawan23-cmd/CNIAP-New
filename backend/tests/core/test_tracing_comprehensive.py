@@ -1,5 +1,4 @@
-"""
-Comprehensive tests for app/core/tracing.py
+"""Comprehensive tests for app/core/tracing.py
 Covers init_tracing with OTEL enabled/disabled, get_current_span, add_span_attributes.
 
 NOTE: opentelemetry is not installed in test environment, so we mock sys.modules

@@ -1,5 +1,4 @@
-"""
-Maintenance Tasks - TaskIQ Scheduled Jobs.
+"""Maintenance Tasks - TaskIQ Scheduled Jobs.
 
 Replaces the legacy SystemScheduler (APScheduler).
 Handles background maintenance tasks to ensure long-term performance and stability.

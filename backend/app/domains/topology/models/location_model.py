@@ -1,6 +1,5 @@
 # [CRITICAL] Do NOT use '' here.
-"""
-Location Tracking Models - CNIAP Enterprise v0.9
+"""Location Tracking Models - CNIAP Enterprise v0.9
 Enhanced: Privacy Compliance (GDPR/CCPA) + Data Retention + Zero Trust
 """
 
@@ -24,8 +23,7 @@ def utcnow() -> datetime:
 
 
 class DataRetentionPolicy(StrEnum):
-    """
-    Data retention policies for compliance.
+    """Data retention policies for compliance.
 
     GDPR Article 5(1)(e): Storage limitation principle
     """
@@ -38,8 +36,7 @@ class DataRetentionPolicy(StrEnum):
 
 
 class PrivacyLevel(StrEnum):
-    """
-    Privacy classification for location data.
+    """Privacy classification for location data.
 
     OWASP ASVS V8.3.4: Sensitive data inventory
     """
@@ -56,8 +53,7 @@ class PrivacyLevel(StrEnum):
 
 
 class UserCurrentLocation(SQLModel, table=True):
-    """
-    HOT STORAGE: Snapshot posisi terakhir user. Overwrite terus.
+    """HOT STORAGE: Snapshot posisi terakhir user. Overwrite terus.
 
     Query: 'Tampilkan semua mahasiswa di Gedung A'.
     Designed for high-read performance (Dashboard/Live Map).
@@ -154,8 +150,7 @@ class UserCurrentLocation(SQLModel, table=True):
     # --------------------------------------------------------------------------
 
     def anonymize(self) -> None:
-        """
-        Anonymize PII while maintaining location analytics.
+        """Anonymize PII while maintaining location analytics.
 
         GDPR Article 4(5): Pseudonymisation
         OWASP ASVS V8.3.4: Data minimization
@@ -180,8 +175,7 @@ class UserCurrentLocation(SQLModel, table=True):
         return datetime.now(UTC) > self.expires_at
 
     def can_be_viewed_by(self, user_privacy_clearance: PrivacyLevel) -> bool:
-        """
-        Check if user has clearance to view this location data.
+        """Check if user has clearance to view this location data.
 
         Privacy hierarchy: PUBLIC < INTERNAL < CONFIDENTIAL < RESTRICTED
 
@@ -201,8 +195,7 @@ class UserCurrentLocation(SQLModel, table=True):
 
 
 class UserLocationHistory(SQLModel, table=True):
-    """
-    COLD STORAGE: Log perpindahan.
+    """COLD STORAGE: Log perpindahan.
 
     Diisi oleh Service hanya jika memenuhi syarat 'Tracking Mode'.
 
@@ -288,8 +281,7 @@ class UserLocationHistory(SQLModel, table=True):
     # --------------------------------------------------------------------------
 
     def anonymize(self) -> None:
-        """
-        Anonymize historical location data.
+        """Anonymize historical location data.
 
         GDPR Article 4(5): Pseudonymisation technique
         """
@@ -316,8 +308,7 @@ class UserLocationHistory(SQLModel, table=True):
         return self.is_expired() and not self.legal_hold
 
     def export_for_gdpr(self) -> dict:
-        """
-        Export data in machine-readable format for GDPR data portability.
+        """Export data in machine-readable format for GDPR data portability.
 
         GDPR Article 20: Right to data portability
         """
@@ -346,8 +337,7 @@ def calculate_retention_expiry(
     created_at: datetime,
     policy: DataRetentionPolicy,
 ) -> datetime | None:
-    """
-    Calculate expiry timestamp based on retention policy.
+    """Calculate expiry timestamp based on retention policy.
 
     Args:
         created_at: When the record was created
@@ -355,6 +345,7 @@ def calculate_retention_expiry(
 
     Returns:
         Expiry datetime or None for permanent retention
+
     """
     from datetime import timedelta
 
@@ -379,8 +370,7 @@ def should_track_location(
     *,
     consent_given: bool,
 ) -> bool:
-    """
-    Determine if location tracking is allowed based on privacy settings.
+    """Determine if location tracking is allowed based on privacy settings.
 
     GDPR Article 6: Lawfulness of processing
     GDPR Article 7: Conditions for consent
@@ -392,6 +382,7 @@ def should_track_location(
 
     Returns:
         True if tracking is allowed
+
     """
     # System/service accounts should not be tracked
     system_users = {"system", "admin", "root", "guest", "monitoring"}

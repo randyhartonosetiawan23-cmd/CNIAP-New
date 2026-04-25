@@ -1,5 +1,4 @@
-"""
-Ruijie ACL Template.
+"""Ruijie ACL Template.
 
 Generates Extended ACL commands compatible with:
 - Ruijie RGOS (Cisco-compatible syntax)
@@ -17,8 +16,7 @@ if TYPE_CHECKING:
 
 
 class RuijieTemplate(CiscoIOSTemplate):
-    """
-    ACL template for Ruijie network devices.
+    """ACL template for Ruijie network devices.
 
     Inherits from CiscoIOSTemplate as Ruijie RGOS uses
     Cisco-compatible CLI syntax.
@@ -31,8 +29,7 @@ class RuijieTemplate(CiscoIOSTemplate):
     VENDOR_NAME = "ruijie"
 
     def generate_acl(self, policy: PolicyRule) -> list[str]:
-        """
-        Generate Ruijie ACL commands.
+        """Generate Ruijie ACL commands.
 
         Uses Cisco-compatible syntax with Ruijie-specific tweaks.
         """

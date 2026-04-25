@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
-"""
-Infrastructure Validation Tests - CNIAP Enterprise
+"""Infrastructure Validation Tests - CNIAP Enterprise
 =============================================
 Validates all infrastructure components are healthy and connected.
 
@@ -365,7 +364,6 @@ def test_frontend_health():
 
 def run_all_tests():
     """Run all infrastructure tests."""
-
     # Port connectivity tests
     ports = [
         (5432, "PostgreSQL", "tcp"),

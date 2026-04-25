@@ -1,5 +1,4 @@
-"""
-Analytics Enrichment Service.
+"""Analytics Enrichment Service.
 
 Responsibilities:
 - Resolve IP Addresses to Hostnames (Reverse DNS)
@@ -29,8 +28,7 @@ STRIP_SUFFIXES = [
 
 
 class EnrichmentService:
-    """
-    [PERF] Service for enriching IP data with Metadata (DNS/ASN).
+    """[PERF] Service for enriching IP data with Metadata (DNS/ASN).
     Uses caching and async resolution to avoid blocking.
     """
 
@@ -74,8 +72,7 @@ class EnrichmentService:
         return None
 
     async def batch_resolve_hostnames(self, ips: list[str]) -> dict[str, str]:
-        """
-        Resolve multiple IPs concurrently.
+        """Resolve multiple IPs concurrently.
         Returns: Dict[ip, hostname]
         """
         unique_ips = list(set(ips))

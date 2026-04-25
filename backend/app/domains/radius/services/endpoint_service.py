@@ -14,8 +14,7 @@ logger = get_logger("service.endpoint")
 
 
 class EndpointService(CRUDBase[NetworkEndpoint, EndpointCreate, EndpointUpdate]):
-    """
-    Service layer untuk NetworkEndpoint (IoT / MAB bypass / perangkat non-user).
+    """Service layer untuk NetworkEndpoint (IoT / MAB bypass / perangkat non-user).
 
     Tambahan di atas CRUDBase:
     - get_by_mac: lookup cepat berdasarkan MAC address (auto-normalize).
@@ -33,8 +32,7 @@ class EndpointService(CRUDBase[NetworkEndpoint, EndpointCreate, EndpointUpdate])
     # ------------------------------------------------------------------
     @staticmethod
     def _normalize_mac(mac: str) -> str:
-        """
-        Normalisasi MAC:
+        """Normalisasi MAC:
         - Hilangkan '-', ':', '.'
         - Uppercase
         - Validasi 12 hex char
@@ -64,8 +62,7 @@ class EndpointService(CRUDBase[NetworkEndpoint, EndpointCreate, EndpointUpdate])
         session: AsyncSession,
         mac_address: str,
     ) -> NetworkEndpoint | None:
-        """
-        Ambil satu endpoint berdasarkan MAC address.
+        """Ambil satu endpoint berdasarkan MAC address.
 
         - Input boleh dalam format bebas (aa-bb-cc-dd-ee-ff, aabb.ccdd.eeff, dsb.)
         - Akan dinormalisasi dulu ke AA:BB:CC:DD:EE:FF sebelum query DB.
@@ -91,8 +88,7 @@ class EndpointService(CRUDBase[NetworkEndpoint, EndpointCreate, EndpointUpdate])
         session: AsyncSession,
         nas_id: int,
     ) -> list[NetworkEndpoint]:
-        """
-        Ambil semua endpoint yang terhubung ke NAS tertentu.
+        """Ambil semua endpoint yang terhubung ke NAS tertentu.
 
         Catatan:
         - Field `nas_id` biasanya opsional (endpoint bisa roaming / pindah),
@@ -114,8 +110,7 @@ class EndpointService(CRUDBase[NetworkEndpoint, EndpointCreate, EndpointUpdate])
         session: AsyncSession,
         site_id: int,
     ) -> list[NetworkEndpoint]:
-        """
-        Ambil semua endpoint yang di-tag ke Site/Gedung tertentu.
+        """Ambil semua endpoint yang di-tag ke Site/Gedung tertentu.
         """
         stmt = select(NetworkEndpoint).where(NetworkEndpoint.site_id == site_id)
         res = await session.execute(stmt)
@@ -138,8 +133,7 @@ class EndpointService(CRUDBase[NetworkEndpoint, EndpointCreate, EndpointUpdate])
         obj_in: EndpointCreate,
         created_by: str | None = None,
     ) -> NetworkEndpoint:
-        """
-        Create endpoint baru dengan guard:
+        """Create endpoint baru dengan guard:
         - Pastikan MAC belum dipakai endpoint lain (prevent duplikat).
         - Logging event tanpa bocorkan hal sensitif lain.
         """
@@ -189,8 +183,7 @@ class EndpointService(CRUDBase[NetworkEndpoint, EndpointCreate, EndpointUpdate])
         obj_in: EndpointUpdate | dict[str, Any],
         updated_by: str | None = None,
     ) -> NetworkEndpoint:
-        """
-        Update endpoint dengan guard tambahan:
+        """Update endpoint dengan guard tambahan:
         - Jika MAC address diubah → cek apakah sudah dipakai endpoint lain.
         """
         if isinstance(obj_in, dict):

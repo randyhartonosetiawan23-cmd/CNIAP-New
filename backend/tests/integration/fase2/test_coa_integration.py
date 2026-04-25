@@ -1,5 +1,4 @@
-"""
-Fase 2 Integration Tests: RADIUS CoA (Change of Authorization).
+"""Fase 2 Integration Tests: RADIUS CoA (Change of Authorization).
 
 These tests validate the Python-side CoA contract:
 - Return value is strict bool

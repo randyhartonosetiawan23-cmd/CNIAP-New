@@ -1,5 +1,4 @@
-"""
-Fase 2 Integration Tests Package
+"""Fase 2 Integration Tests Package
 
 Comprehensive integration tests for:
 - Go SNMP Engine

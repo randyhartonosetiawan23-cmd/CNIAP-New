@@ -20,8 +20,7 @@ logger = get_logger("service.quota")
 
 
 class QuotaService:
-    """
-    Service for calculating usage and enforcing quotas via Policy Engine.
+    """Service for calculating usage and enforcing quotas via Policy Engine.
     """
 
     def _default_metrics(self) -> dict[str, int]:
@@ -42,8 +41,7 @@ class QuotaService:
         session: AsyncSession,
         usernames: list[str],
     ) -> dict[str, dict[str, int]]:
-        """
-        [PERF] Bulk fetch usage metrics for multiple users in 2 queries instead of 2N.
+        """[PERF] Bulk fetch usage metrics for multiple users in 2 queries instead of 2N.
         Uses TimescaleDB Continuous Aggregates for maximum speed.
         """
         if not usernames:
@@ -117,8 +115,7 @@ class QuotaService:
         session: AsyncSession,
         username: str,
     ) -> dict[str, int]:
-        """
-        Calculate usage metrics for a user:
+        """Calculate usage metrics for a user:
         - daily_input, daily_output, daily_total (Today)
         - monthly_input, monthly_output, monthly_total (This Month)
         - daily_time (Seconds today)
@@ -156,8 +153,7 @@ class QuotaService:
         }
 
     async def enforce_quotas(self, session: AsyncSession) -> dict[str, int]:
-        """
-        Iterate over active users and enforce quota policies.
+        """Iterate over active users and enforce quota policies.
         Returns stats on actions taken.
         """
         # 1. Get distinct users active recently (e.g. last 24h) or all users?
@@ -234,8 +230,7 @@ class QuotaService:
         username: str,
         actions: list[dict],
     ) -> None:
-        """
-        Execute actions returned by Policy Engine.
+        """Execute actions returned by Policy Engine.
         Supported:
         - disconnect: Send CoA disconnect
         - log: Log message
@@ -276,8 +271,7 @@ class QuotaService:
         session: AsyncSession,
         stale_threshold_minutes: int = 60,
     ) -> int:
-        """
-        Close sessions that have 'ghosted' (no update for long time).
+        """Close sessions that have 'ghosted' (no update for long time).
         Useful for cleanup after NAS reboot or network failures.
         """
         from sqlalchemy import update

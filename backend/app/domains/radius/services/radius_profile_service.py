@@ -24,8 +24,7 @@ logger = get_logger("service.radius.profile")
 
 
 class RadiusProfileService:
-    """
-    [NMS ABSTRACTION] Service to manage Radius Profiles (Groups).
+    """[NMS ABSTRACTION] Service to manage Radius Profiles (Groups).
     Syncs high-level NMS structure to low-level FreeRADIUS tables (radgroupcheck, radgroupreply).
     """
 
@@ -35,8 +34,7 @@ class RadiusProfileService:
         profile: RadiusProfile,
         old_name: str | None = None,
     ) -> None:
-        """
-        Sync RadiusProfile -> RadGroupCheck / RadGroupReply.
+        """Sync RadiusProfile -> RadGroupCheck / RadGroupReply.
         Including converting BandwidthProfile to attributes.
         """
         logger.info("radius.profile.sync.start", profile=profile.name)
@@ -312,8 +310,7 @@ class RadiusProfileService:
         session: AsyncSession,
         profile_id: int,
     ) -> bool:
-        """
-        Delete NMS Profile and clean up FreeRADIUS tables.
+        """Delete NMS Profile and clean up FreeRADIUS tables.
         [ATOMIC] Ensures no orphaned group records remain in radgroup*.
         """
         db_obj = await session.get(RadiusProfile, profile_id)

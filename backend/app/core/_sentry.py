@@ -1,5 +1,4 @@
-"""
-Sentry Integration Module.
+"""Sentry Integration Module.
 
 [OBSERVABILITY] Centralized error tracking configuration.
 """
@@ -13,8 +12,7 @@ logger = get_logger("core.sentry")
 
 
 def setup_sentry() -> None:
-    """
-    Initialize Sentry SDK if DSN is configured.
+    """Initialize Sentry SDK if DSN is configured.
     """
     if not settings.SENTRY_DSN:
         logger.info("sentry.disabled", reason="DSN not set")

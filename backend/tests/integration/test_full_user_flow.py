@@ -17,8 +17,7 @@ async def test_full_user_flow_integration(
     auth_async_client: AsyncClient,
     db_session: AsyncSession,
 ):
-    """
-    [E2E] Full System Flow Verification.
+    """[E2E] Full System Flow Verification.
 
     Validates:
     1. NAS Provisioning
@@ -26,7 +25,6 @@ async def test_full_user_flow_integration(
     3. RADIUS Stats Caching (uses Redis)
     4. CoA Triggering (uses RabbitMQ/Service)
     """
-
     # --------------------------------------------------------------------------
     # 1. Device Provisioning (NAS)
     # --------------------------------------------------------------------------

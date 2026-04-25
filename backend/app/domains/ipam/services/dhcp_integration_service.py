@@ -1,5 +1,4 @@
-"""
-DHCP Integration Service.
+"""DHCP Integration Service.
 
 [IPAM] Integrates with external DHCP servers (e.g., Kea, ISC) or parses lease files.
 """
@@ -26,8 +25,7 @@ class DHCPLease:
 
 
 class DHCPIntegrationService:
-    """
-    Service for interacting with DHCP infrastructure.
+    """Service for interacting with DHCP infrastructure.
 
     Currently supports:
     - ISC DHCPd Lease File Parsing
@@ -37,8 +35,7 @@ class DHCPIntegrationService:
         self.lease_file = settings.DHCP_LEASE_FILE
 
     def get_lease(self, ip_address: str) -> DHCPLease | None:
-        """
-        Get lease details for an IP by scanning the local lease file.
+        """Get lease details for an IP by scanning the local lease file.
         """
         leases = self._parse_lease_file()
         # Return the most recent active lease for this IP
@@ -48,8 +45,7 @@ class DHCPIntegrationService:
         return None
 
     def sync_leases(self) -> list[DHCPLease]:
-        """
-        Synchronize all active leases.
+        """Synchronize all active leases.
         """
         logger.info("ipam.dhcp.sync_start", source=self.lease_file)
         leases = self._parse_lease_file()
@@ -58,8 +54,7 @@ class DHCPIntegrationService:
         return active_leases
 
     def _parse_lease_file(self) -> list[DHCPLease]:
-        """
-        Parse standard ISC/Kea lease file format.
+        """Parse standard ISC/Kea lease file format.
         Gracefully handles missing files by returning empty list (No Mock Data).
         """
         lease_path = Path(self.lease_file)

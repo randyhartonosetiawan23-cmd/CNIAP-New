@@ -14,8 +14,7 @@ logger = get_logger("service.radius.dictionary")
 
 
 class RadiusDictionaryService:
-    """
-    [DICTIONARY] Manages RADIUS Attribute Definitions.
+    """[DICTIONARY] Manages RADIUS Attribute Definitions.
     Provides lookup, validation, and auto-completion for attributes.
     """
 
@@ -47,8 +46,7 @@ class RadiusDictionaryService:
         return list(res.scalars().all())
 
     async def seed_defaults(self, session: AsyncSession) -> None:
-        """
-        [SEED] Populate dictionary with common MikroTik & Standard attributes.
+        """[SEED] Populate dictionary with common MikroTik & Standard attributes.
         Idempotent: checks existence before inserting.
         """
         # 1. Standard

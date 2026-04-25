@@ -64,8 +64,7 @@ class PaymentMethodRead(PaymentMethodBase):
 
 
 class PaymentTransactionCreate(BaseModel):
-    """
-    Payload for initiating a payment (Checkout).
+    """Payload for initiating a payment (Checkout).
     Usually created by the backend automatically when a user buys a voucher,
     but this schema validates the internal service call.
     """
@@ -84,8 +83,7 @@ class PaymentTransactionCreate(BaseModel):
 
 
 class PaymentTransactionRead(BaseModel):
-    """
-    Response schema for Transaction History.
+    """Response schema for Transaction History.
     """
 
     id: int

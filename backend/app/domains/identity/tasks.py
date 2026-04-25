@@ -1,5 +1,4 @@
-"""
-Identity Domain Background Tasks.
+"""Identity Domain Background Tasks.
 Handles async notifications and side effects for security events.
 """
 
@@ -16,8 +15,7 @@ async def send_security_alert(
     event_type: str,
     context: dict | None = None,
 ) -> None:
-    """
-    Send a security alert email.
+    """Send a security alert email.
     If SMTP_HOST is configured, sends real email.
     Otherwise, logs as simulation for development.
     """

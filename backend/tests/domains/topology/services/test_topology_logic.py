@@ -1,5 +1,4 @@
-"""
-Topology Logic Tests.
+"""Topology Logic Tests.
 """
 
 from __future__ import annotations
@@ -142,7 +141,6 @@ class TestTopologyLogic:
     @pytest.mark.asyncio
     async def test_site_remove_dependency_error(self, db_session: AsyncSession) -> None:
         """Test error handling during dependency check."""
-
         # Mock session.scalar to raise SQLAlchemyError
         # We need to mock the session object passed to the service
 

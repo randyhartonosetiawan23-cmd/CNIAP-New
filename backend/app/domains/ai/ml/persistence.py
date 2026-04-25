@@ -1,5 +1,4 @@
-"""
-ML Model Persistence Manager.
+"""ML Model Persistence Manager.
 
 [ENTERPRISE] Handles model serialization, versioning, and registry integration.
 
@@ -51,8 +50,7 @@ def _sanitize_for_json(obj: Any) -> Any:
 
 
 class ModelPersistenceManager:
-    """
-    [ENTERPRISE] ML Model Persistence Manager.
+    """[ENTERPRISE] ML Model Persistence Manager.
 
     Manages the full lifecycle of ML models:
     save → register → promote → serve → retire → cleanup
@@ -111,6 +109,7 @@ class ModelPersistenceManager:
 
         Returns:
             File path of saved model
+
         """
         import joblib
 
@@ -137,6 +136,7 @@ class ModelPersistenceManager:
 
         Returns:
             Fitted sklearn model or None if not found
+
         """
         import joblib
 
@@ -174,6 +174,7 @@ class ModelPersistenceManager:
 
         Returns:
             File path of saved model
+
         """
         from app.domains.ai.ml.networks import is_torch_available
 
@@ -224,6 +225,7 @@ class ModelPersistenceManager:
 
         Returns:
             File path of saved ONNX model
+
         """
         from app.domains.ai.ml.networks import is_onnx_available, is_torch_available
 
@@ -281,6 +283,7 @@ class ModelPersistenceManager:
 
         Returns:
             (model, metadata) tuple or None if not found
+
         """
         from app.domains.ai.ml.networks import is_torch_available
 
@@ -322,6 +325,7 @@ class ModelPersistenceManager:
 
         Returns:
             onnxruntime.InferenceSession or None if not found
+
         """
         from app.domains.ai.ml.networks import is_onnx_available
 
@@ -420,6 +424,7 @@ class ModelPersistenceManager:
 
         Returns:
             Registry ID
+
         """
         from sqlmodel import select, update
 
@@ -502,6 +507,7 @@ class ModelPersistenceManager:
         Returns:
             Dict with model_name, version, file_path, parameters, training_metadata
             or None if no active model found
+
         """
         from sqlmodel import select
 
@@ -633,6 +639,7 @@ class ModelPersistenceManager:
 
         Returns:
             Number of files removed
+
         """
         cutoff = datetime.now(UTC) - timedelta(days=retention_days)
         removed = 0

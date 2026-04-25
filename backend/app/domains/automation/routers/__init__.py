@@ -1,5 +1,4 @@
-"""
-Automation Routers Module.
+"""Automation Routers Module.
 
 Exports all automation-related API routers.
 """

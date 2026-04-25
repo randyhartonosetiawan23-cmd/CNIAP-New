@@ -1,6 +1,5 @@
 # [CRITICAL] Do NOT use '' here.
-"""
-Password Security Models - CNIAP Enterprise v0.9
+"""Password Security Models - CNIAP Enterprise v0.9
 Standard: OWASP ASVS V2.1 (Password Security)
 Feature: Password history & policy enforcement
 """
@@ -24,8 +23,7 @@ def utcnow() -> datetime:
 
 
 class PasswordHistory(SQLModel, table=True):
-    """
-    [SECURITY] Password history to prevent reuse.
+    """[SECURITY] Password history to prevent reuse.
 
     OWASP ASVS V2.1.8: Password history of at least 24 previous passwords
     OWASP ASVS V2.1.12: No common passwords
@@ -99,8 +97,7 @@ class PasswordHistory(SQLModel, table=True):
 
 
 class PasswordResetToken(SQLModel, table=True):
-    """
-    [SECURITY] One-time password reset tokens.
+    """[SECURITY] One-time password reset tokens.
 
     OWASP ASVS V2.1.11: Forgotten password
 

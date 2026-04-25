@@ -1,5 +1,4 @@
-"""
-CNIAP Backend - The Symbolic Brain
+"""CNIAP Backend - The Symbolic Brain
 ----------------------------------
 ARCHITECTURE ROLE: "THE SYMBOLIC BRAIN" & "ORCHESTRATOR"
 
@@ -105,8 +104,7 @@ logger = structlog.get_logger()
 # ==============================================================================
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
-    """
-    Mengelola siklus hidup aplikasi (Startup & Shutdown).
+    """Mengelola siklus hidup aplikasi (Startup & Shutdown).
     - Init Redis (rate limiting)
     - Init TaskIQ broker (RabbitMQ)
     - Init System Scheduler (Maintenance)
@@ -237,11 +235,9 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
 
 
 def is_running_as_worker() -> bool:
-    """
-    [STABILITY] Detect if the current process is a TaskIQ worker.
+    """[STABILITY] Detect if the current process is a TaskIQ worker.
     Checked during early app initialization to prevent lifespan clashes.
     """
-
     # 1. Check explicit environment variable (Set in docker-compose)
     if os.environ.get("TASKIQ_WORKER") == "true":
         return True
@@ -391,8 +387,7 @@ app.include_router(
 # ==============================================================================
 @app.get("/health", tags=["System"])
 async def health_check() -> StandardJSONResponse:
-    """
-    Basic health check endpoint.
+    """Basic health check endpoint.
     Used by Kubernetes/Docker liveness probes.
     """
     from app.core.responses import StandardJSONResponse
@@ -412,8 +407,7 @@ async def health_check() -> StandardJSONResponse:
     dependencies=[Depends(verify_internal_api_key)],
 )
 async def engine_health_check() -> StandardJSONResponse:
-    """
-    Check health status of Go and Rust engines.
+    """Check health status of Go and Rust engines.
 
     Returns status of each engine and overall health.
     """
@@ -481,8 +475,7 @@ async def engine_health_check() -> StandardJSONResponse:
     dependencies=[Depends(verify_internal_api_key)],
 )
 async def deep_health_check() -> dict[str, Any]:
-    """
-    Deep health check - verifies all infrastructure dependencies.
+    """Deep health check - verifies all infrastructure dependencies.
 
     Checks:
     - PostgreSQL/TimescaleDB connection

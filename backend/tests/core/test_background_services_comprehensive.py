@@ -1,5 +1,4 @@
-"""
-Comprehensive tests for app/core/background_services.py.
+"""Comprehensive tests for app/core/background_services.py.
 """
 
 from __future__ import annotations

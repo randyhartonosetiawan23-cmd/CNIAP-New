@@ -1,5 +1,4 @@
-"""
-Audit Service - CNIAP Enterprise v0.9
+"""Audit Service - CNIAP Enterprise v0.9
 Purpose: Security logging, IP access control, audit trail management
 
 OWASP ASVS Compliance:
@@ -41,8 +40,7 @@ def utcnow() -> datetime:
 
 
 class AuditService:
-    """
-    Service untuk Security Logging & Audit Trail.
+    """Service untuk Security Logging & Audit Trail.
 
     Provides:
     - Generic action logging (AuditLog)
@@ -71,8 +69,7 @@ class AuditService:
         error_message: str | None = None,
         severity: str = "info",
     ) -> AuditLog:
-        """
-        Log a sensitive action to the audit trail.
+        """Log a sensitive action to the audit trail.
 
         Args:
             action: Action type (e.g., 'user.create', 'role.assign', 'nas.delete')
@@ -89,6 +86,7 @@ class AuditService:
 
         Returns:
             Created AuditLog record
+
         """
         # Sanitize sensitive data from details
         sanitized_details = self._sanitize_details(details or {})
@@ -135,8 +133,7 @@ class AuditService:
         start_date: datetime | None = None,
         end_date: datetime | None = None,
     ) -> list[AuditLog]:
-        """
-        Retrieve audit logs with optional filtering.
+        """Retrieve audit logs with optional filtering.
         """
         stmt = select(AuditLog).order_by(AuditLog.timestamp.desc())
 
@@ -214,8 +211,7 @@ class AuditService:
         ip_address: str,
         role: str | None = None,
     ) -> tuple[bool, str | None]:
-        """
-        Check if an IP is allowed to access based on whitelist/blacklist rules.
+        """Check if an IP is allowed to access based on whitelist/blacklist rules.
 
         Args:
             ip_address: IP to check
@@ -223,6 +219,7 @@ class AuditService:
 
         Returns:
             (is_allowed, reason)
+
         """
         try:
             client_ip = ipaddress.ip_address(ip_address)
@@ -291,8 +288,7 @@ class AuditService:
         applies_to_role: str | None = None,
         created_by: str | None = None,
     ) -> IPAccessControl:
-        """
-        Add a new IP access control rule.
+        """Add a new IP access control rule.
 
         Args:
             ip_address: IP or CIDR range
@@ -303,6 +299,7 @@ class AuditService:
 
         Returns:
             Created IPAccessControl record
+
         """
         if rule_type not in ("whitelist", "blacklist"):
             msg = "rule_type must be 'whitelist' or 'blacklist'"
@@ -395,8 +392,7 @@ class AuditService:
         risk_score: int = 0,
         risk_factors: dict[str, Any] | None = None,
     ) -> AuthAttempt:
-        """
-        Record a login attempt for security analysis.
+        """Record a login attempt for security analysis.
         """
         attempt = AuthAttempt(
             username=username,
@@ -426,8 +422,7 @@ class AuditService:
         ip_address: str | None = None,
         window_minutes: int = 15,
     ) -> int:
-        """
-        Count recent failed login attempts for rate limiting.
+        """Count recent failed login attempts for rate limiting.
 
         Args:
             username: Filter by username
@@ -436,6 +431,7 @@ class AuditService:
 
         Returns:
             Count of failed attempts
+
         """
         cutoff = utcnow() - timedelta(minutes=window_minutes)
 
@@ -458,8 +454,7 @@ class AuditService:
         username: str | None = None,
         ip_address: str | None = None,
     ) -> tuple[bool, str | None]:
-        """
-        Check if login should be rate limited.
+        """Check if login should be rate limited.
 
         Rules:
         - Max 5 failed attempts per username in 15 minutes
@@ -467,6 +462,7 @@ class AuditService:
 
         Returns:
             (is_limited, reason)
+
         """
         if username:
             user_attempts = await self.get_recent_failed_attempts(
@@ -497,8 +493,7 @@ class AuditService:
         retention_days: int = 365,
         batch_size: int = 1000,
     ) -> int:
-        """
-        Delete old audit logs for GDPR compliance.
+        """Delete old audit logs for GDPR compliance.
 
         Args:
             retention_days: Keep logs for this many days
@@ -506,6 +501,7 @@ class AuditService:
 
         Returns:
             Number of records deleted
+
         """
         cutoff = utcnow() - timedelta(days=retention_days)
 

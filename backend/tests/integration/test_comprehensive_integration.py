@@ -1,5 +1,4 @@
-"""
-Comprehensive Backend Integration Test Suite
+"""Comprehensive Backend Integration Test Suite
 Tests all critical API endpoints, database operations, engine connectivity, and authentication flows
 """
 
@@ -230,12 +229,10 @@ class TestRADIUSIntegration:
         assert response.status_code in [400, 422, 401, 403]
 
     async def test_simulate_nas_lifecycle(self, authenticated_client: AsyncClient):
-        """
-        [SIMULATION] Simulate NAS (Network Access Server) Lifecycle.
+        """[SIMULATION] Simulate NAS (Network Access Server) Lifecycle.
         This verifies that we can register a NAS device in the system,
         which is the prerequisite for checking connectivity.
         """
-
         # 1. Register NAS
         # Note: Depending on API, this might be /api/v1/radius/nas
         # We try to create it. If endpoint doesn't allow POST (often handled via config),

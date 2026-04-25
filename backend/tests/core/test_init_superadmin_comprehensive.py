@@ -1,5 +1,4 @@
-"""
-Comprehensive tests for app/core/init_superadmin.py
+"""Comprehensive tests for app/core/init_superadmin.py
 Covers ensure_superadmin_exists with all code paths.
 
 NOTE: conftest.py's autouse fixture patches 'ensure_superadmin_exists' at module

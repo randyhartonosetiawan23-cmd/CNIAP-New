@@ -34,8 +34,7 @@ class RoleService(CRUDBase[Role, RoleCreate, RoleUpdate]):
         return res.scalars().first()
 
     async def safe_delete(self, session: AsyncSession, role_id: Any) -> None:
-        """
-        Delete role with safeguards:
+        """Delete role with safeguards:
         - Cannot delete system roles.
         - Cannot delete roles currently assigned to users.
 
@@ -46,6 +45,7 @@ class RoleService(CRUDBase[Role, RoleCreate, RoleUpdate]):
         Raises:
             ValueError: If role is system or in use.
             RuntimeError: If database deletion fails.
+
         """
         role = await session.get(Role, role_id)
         if role is None:

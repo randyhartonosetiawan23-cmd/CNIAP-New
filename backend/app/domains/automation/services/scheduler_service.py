@@ -1,5 +1,4 @@
-"""
-Scheduler Service - Background Jobs for Automation
+"""Scheduler Service - Background Jobs for Automation
 
 Responsibilities:
 - Quota enforcement (check & disconnect exceeded users)
@@ -59,7 +58,6 @@ class SchedulerService:
 
     def _register_jobs(self) -> None:
         """Register all scheduled jobs."""
-
         # Job 1: Quota Enforcement (every 5 minutes)
         self.scheduler.add_job(
             self._job_quota_enforcement,
@@ -103,8 +101,7 @@ class SchedulerService:
     # =========================================================================
 
     async def _job_quota_enforcement(self) -> None:
-        """
-        Check active users against quotas and disconnect if exceeded.
+        """Check active users against quotas and disconnect if exceeded.
 
         Checks:
         - Daily time quota (Usage-Time-Daily)
@@ -128,8 +125,7 @@ class SchedulerService:
             logger.exception("scheduler.quota_enforcement.error")
 
     async def _job_nas_health_check(self) -> None:
-        """
-        Check health of all active NAS devices.
+        """Check health of all active NAS devices.
 
         Checks:
         - ICMP ping reachability
@@ -178,8 +174,7 @@ class SchedulerService:
             logger.exception("scheduler.nas_health_check.error")
 
     async def _job_cleanup_old_sessions(self) -> None:
-        """
-        Cleanup old accounting sessions (older than 90 days).
+        """Cleanup old accounting sessions (older than 90 days).
 
         Keeps database lean while maintaining compliance retention.
         """
@@ -214,8 +209,7 @@ class SchedulerService:
             logger.exception("scheduler.cleanup_sessions.error")
 
     async def _job_analytics_aggregation(self) -> None:
-        """
-        Aggregate hourly analytics data.
+        """Aggregate hourly analytics data.
 
         Aggregates:
         - Bandwidth per user per hour
@@ -260,8 +254,7 @@ class SchedulerService:
     # =========================================================================
 
     async def _ping_host(self, host: str, timeout: int = 2) -> bool:
-        """
-        Simple ICMP ping check.
+        """Simple ICMP ping check.
 
         Args:
             host: IP address or hostname
@@ -269,6 +262,7 @@ class SchedulerService:
 
         Returns:
             True if reachable, False otherwise
+
         """
         import asyncio
         import subprocess  # nosec B404

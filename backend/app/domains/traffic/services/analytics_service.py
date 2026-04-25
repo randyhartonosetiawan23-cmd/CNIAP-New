@@ -1,5 +1,4 @@
-"""
-Traffic Analytics Service.
+"""Traffic Analytics Service.
 
 [ENTERPRISE] Real traffic analytics from DNS and NetFlow data.
 Queries aggregated data from TimescaleDB.
@@ -27,8 +26,7 @@ logger = get_logger("traffic.analytics")
 
 
 class TrafficAnalyticsService:
-    """
-    [PRODUCTION] Traffic Analytics Service
+    """[PRODUCTION] Traffic Analytics Service
 
     Queries real data from:
     1. traffic_dns_hourly -> Top Domains
@@ -40,8 +38,7 @@ class TrafficAnalyticsService:
         session: AsyncSession,
         hours: int = 24,
     ) -> TrafficAnalyticsSummary:
-        """
-        Get traffic analytics summary.
+        """Get traffic analytics summary.
 
         Args:
             session: Database session
@@ -49,6 +46,7 @@ class TrafficAnalyticsService:
 
         Returns:
             TrafficAnalyticsSummary with real data
+
         """
         top_domains = await self.get_top_domains(session, hours)
         top_talkers = await self.get_top_talkers(session, hours)
@@ -70,8 +68,7 @@ class TrafficAnalyticsService:
         hours: int = 24,
         limit: int = 10,
     ) -> list[TopDomainMetric]:
-        """
-        Get top visited domains from aggregated DNS logs.
+        """Get top visited domains from aggregated DNS logs.
 
         Args:
             session: Database session
@@ -80,6 +77,7 @@ class TrafficAnalyticsService:
 
         Returns:
             List of TopDomainMetric
+
         """
         cutoff = datetime.now(UTC) - timedelta(hours=hours)
 
@@ -129,8 +127,7 @@ class TrafficAnalyticsService:
         hours: int = 24,
         limit: int = 10,
     ) -> list[TopTalkerMetric]:
-        """
-        Get top bandwidth consumers from RADIUS accounting.
+        """Get top bandwidth consumers from RADIUS accounting.
 
         Note: This queries RadAcct for real user traffic data.
 
@@ -141,6 +138,7 @@ class TrafficAnalyticsService:
 
         Returns:
             List of TopTalkerMetric
+
         """
         cutoff = datetime.now(UTC) - timedelta(hours=hours)
 
@@ -193,8 +191,7 @@ class TrafficAnalyticsService:
         session: AsyncSession,
         limit: int = 50,
     ) -> list[NetFlowLog]:
-        """
-        [VERIFICATION] Get recent NetFlow logs to verify ingestion.
+        """[VERIFICATION] Get recent NetFlow logs to verify ingestion.
         """
         try:
             result = await session.execute(
@@ -210,8 +207,7 @@ class TrafficAnalyticsService:
         session: AsyncSession,
         hours: int = 24,
     ) -> list[dict]:
-        """
-        Get time-series traffic data for charting.
+        """Get time-series traffic data for charting.
         Aggregates RadAcct data by hour.
         """
         cutoff = datetime.now(UTC) - timedelta(hours=hours)

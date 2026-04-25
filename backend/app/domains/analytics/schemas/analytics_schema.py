@@ -19,8 +19,7 @@ if TYPE_CHECKING:
 
 
 class UserSessionEventPublic(BaseModel):
-    """
-    Schema publik untuk Log Aktivitas & Telemetri.
+    """Schema publik untuk Log Aktivitas & Telemetri.
 
     Security Note:
     - Field 'details' disanitasi ulang di level ini (Defense in Depth)
@@ -95,8 +94,7 @@ class UserSessionEventPublic(BaseModel):
     @field_validator("details")
     @classmethod
     def sanitize_details(cls, v: dict[str, Any]) -> dict[str, Any]:
-        """
-        [DEFENSE IN DEPTH]
+        """[DEFENSE IN DEPTH]
         Memastikan tidak ada key sensitif yang bocor ke API response,
         terlepas dari status anonymized di DB.
         """

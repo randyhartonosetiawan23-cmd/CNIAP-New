@@ -14,13 +14,11 @@ logger = get_logger("analytics.traffic_aggregation")
 
 
 class TrafficAggregationService:
-    """
-    Service for aggregating raw RADIUS logs into long-term audit records.
+    """Service for aggregating raw RADIUS logs into long-term audit records.
     """
 
     async def aggregate_daily(self, session: AsyncSession, target_date: date) -> int:
-        """
-        Aggregate traffic per user for a specific day from RadAcct.
+        """Aggregate traffic per user for a specific day from RadAcct.
 
         Args:
             session: DB Session
@@ -28,6 +26,7 @@ class TrafficAggregationService:
 
         Returns:
             Number of user records created/updated.
+
         """
         # Define time range for usage_date (00:00 to 23:59 UTC)
         start_dt = datetime.combine(target_date, datetime.min.time(), tzinfo=UTC)

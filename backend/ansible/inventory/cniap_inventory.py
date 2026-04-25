@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
-"""
-CNIAP Dynamic Inventory for AWX/Ansible.
+"""CNIAP Dynamic Inventory for AWX/Ansible.
 
 Fetches network devices from CNIAP API and generates Ansible inventory.
 Groups devices by vendor and location.

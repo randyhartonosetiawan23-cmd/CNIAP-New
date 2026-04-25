@@ -1,5 +1,4 @@
-"""
-Ansible Runner Router - Local Playbook Execution API.
+"""Ansible Runner Router - Local Playbook Execution API.
 
 Provides REST endpoints for triggering Ansible playbooks locally,
 without requiring AWX. Falls back gracefully if ansible-runner
@@ -109,8 +108,7 @@ async def run_playbook(
     request: PlaybookRunRequest,
     current_user: deps.CurrentUserDep,
 ) -> JobResponse:
-    """
-    Run an arbitrary playbook.
+    """Run an arbitrary playbook.
 
     Requires DEVICE_CONFIG permission.
     """
@@ -145,8 +143,7 @@ async def backup_configs(
     request: BackupRequest,
     current_user: deps.CurrentUserDep,
 ) -> JobResponse:
-    """
-    Run config backup using Ansible playbook.
+    """Run config backup using Ansible playbook.
 
     This uses the backup_config.yml playbook which supports:
     - Cisco IOS/NX-OS
@@ -183,8 +180,7 @@ async def upgrade_firmware(
     request: UpgradeRequest,
     current_user: deps.CurrentUserDep,
 ) -> JobResponse:
-    """
-    Run firmware upgrade using Ansible playbook.
+    """Run firmware upgrade using Ansible playbook.
 
     Includes pre/post upgrade checks for safety.
     """
@@ -219,8 +215,7 @@ async def run_compliance(
     request: ComplianceRequest,
     current_user: deps.CurrentUserDep,
 ) -> JobResponse:
-    """
-    Run compliance audit using Ansible playbook.
+    """Run compliance audit using Ansible playbook.
 
     Checks devices against STIG/CIS benchmarks.
     """

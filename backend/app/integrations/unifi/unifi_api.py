@@ -1,5 +1,4 @@
-"""
-Ubiquiti UniFi Integration Module
+"""Ubiquiti UniFi Integration Module
 ---------------------------------
 API client for provisioning and managing UniFi Controllers.
 """
@@ -14,8 +13,7 @@ logger = get_logger("integrations.unifi")
 
 
 class UniFiControllerClient:
-    """
-    Client for interacting with the UniFi SDN Controller.
+    """Client for interacting with the UniFi SDN Controller.
     Requires Session-based REST API authentication.
     """
 

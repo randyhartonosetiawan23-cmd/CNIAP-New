@@ -1,5 +1,4 @@
-"""
-MikroTik RouterOS Firewall Template.
+"""MikroTik RouterOS Firewall Template.
 
 Generates firewall filter commands compatible with:
 - MikroTik RouterOS 6.x
@@ -25,8 +24,7 @@ class MikroTikTemplate(ACLTemplateBase):
     MAX_ACL_NAME_LENGTH = 64
 
     def generate_acl(self, policy: PolicyRule) -> list[str]:
-        """
-        Generate MikroTik firewall filter commands.
+        """Generate MikroTik firewall filter commands.
 
         Example output:
             /ip firewall filter add chain=forward \
@@ -75,8 +73,7 @@ class MikroTikTemplate(ACLTemplateBase):
         policy_id: int,
         acl_name: str | None = None,
     ) -> list[str]:
-        """
-        Generate commands to remove a MikroTik firewall rule.
+        """Generate commands to remove a MikroTik firewall rule.
 
         Uses comment matching for identification.
 
@@ -95,8 +92,7 @@ class MikroTikTemplate(ACLTemplateBase):
         addresses: list[str],
         timeout: str | None = None,
     ) -> list[str]:
-        """
-        Generate commands to create/update an address list.
+        """Generate commands to create/update an address list.
 
         Useful for dynamic blacklists/whitelists.
 
@@ -107,6 +103,7 @@ class MikroTikTemplate(ACLTemplateBase):
 
         Returns:
             List of commands
+
         """
         commands = []
 
@@ -124,14 +121,14 @@ class MikroTikTemplate(ACLTemplateBase):
         return commands
 
     def generate_api_commands(self, policy: PolicyRule) -> dict[str, str]:
-        """
-        Generate MikroTik API-compatible command structure.
+        """Generate MikroTik API-compatible command structure.
 
         For use with MikroTik REST API (RouterOS 7.1+) or
         routeros-api Python library.
 
         Returns:
             Dict suitable for API call
+
         """
         conditions = self.extract_conditions(policy)
         comment = self.sanitize_acl_name(policy.name, policy.id)

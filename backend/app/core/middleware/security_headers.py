@@ -12,8 +12,7 @@ logger = get_logger("core.middleware")
 
 
 class SecurityHeadersMiddleware(BaseHTTPMiddleware):
-    """
-    [OWASP ASVS V14.4] Secure Headers Implementation.
+    """[OWASP ASVS V14.4] Secure Headers Implementation.
 
     Hardens the application against:
     - Clickjacking (X-Frame-Options, CSP frame-ancestors)

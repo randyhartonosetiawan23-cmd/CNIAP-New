@@ -19,8 +19,7 @@ class DynamicNasService:
         ip_address: str,
         secret: str | None = None,
     ) -> Nas | None:
-        """
-        Attempt to auto-adopt a NAS if it matches allowed criteria.
+        """Attempt to auto-adopt a NAS if it matches allowed criteria.
         Criteria:
         - IP is in ALLOWED_IP_RANGES (Zero Trust config) or specific Auto-Adopt range.
         - NAS does not exist.

@@ -1,5 +1,4 @@
-"""
-ML Growth Prediction Tests.
+"""ML Growth Prediction Tests.
 
 Comprehensive tests for GrowthService.
 """

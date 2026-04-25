@@ -1,5 +1,4 @@
-"""
-Nornir Service Unit Tests.
+"""Nornir Service Unit Tests.
 
 Tests for network automation via Nornir service.
 """

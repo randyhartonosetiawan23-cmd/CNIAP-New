@@ -1,5 +1,4 @@
-"""
-Midtrans Payment Gateway - CNIAP Enterprise v0.9
+"""Midtrans Payment Gateway - CNIAP Enterprise v0.9
 
 Full integration with Midtrans payment gateway (Indonesia).
 Supports:
@@ -34,8 +33,7 @@ logger = get_logger("gateway.midtrans")
 
 
 class MidtransGateway(PaymentGateway):
-    """
-    Midtrans Payment Gateway Integration.
+    """Midtrans Payment Gateway Integration.
 
     Provides both Snap (redirect) and Core API methods.
     """
@@ -258,8 +256,7 @@ class MidtransGateway(PaymentGateway):
     # ==========================================================================
 
     async def create_snap_payment(self, request: PaymentRequest) -> PaymentResult:
-        """
-        Create payment via Snap (redirect to Midtrans payment page).
+        """Create payment via Snap (redirect to Midtrans payment page).
 
         Best for: Multiple payment options in one page.
         """
@@ -310,8 +307,7 @@ class MidtransGateway(PaymentGateway):
     # ==========================================================================
 
     async def create_payment(self, request: PaymentRequest) -> PaymentResult:
-        """
-        Create payment via Core API.
+        """Create payment via Core API.
 
         Returns payment instructions (VA number, QR code, etc.)
         """
@@ -412,8 +408,7 @@ class MidtransGateway(PaymentGateway):
         signature: str | None = None,
         headers: dict[str, str] | None = None,
     ) -> CallbackResult:
-        """
-        Verify Midtrans notification callback.
+        """Verify Midtrans notification callback.
 
         Midtrans uses SHA512 signature:
         SHA512(order_id + status_code + gross_amount + server_key)
@@ -547,8 +542,7 @@ class MidtransGateway(PaymentGateway):
         amount: int | None = None,
         reason: str | None = None,
     ) -> PaymentResult:
-        """
-        Refund a settled payment.
+        """Refund a settled payment.
 
         Note: Only works for credit card and certain e-wallet payments.
         """

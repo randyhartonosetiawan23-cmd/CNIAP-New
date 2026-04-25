@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
-"""
-Master Test Runner - CNIAP Enterprise
+"""Master Test Runner - CNIAP Enterprise
 ================================
 Runs all production validation tests in sequence.
 
@@ -52,7 +51,6 @@ def run_test_script(script_name: str) -> dict:
 
 def main():
     """Run all production tests."""
-
     # List of test scripts to run in order
     test_scripts = [
         "infrastructure_tests.py",

@@ -31,8 +31,7 @@ class AuthEventType(StrEnum):
 
 
 class AuthEvent(SQLModel, table=True):
-    """
-    [AUDIT] User-facing authentication and system events.
+    """[AUDIT] User-facing authentication and system events.
     Moved from hotspot to identity to support cross-domain usage (ZTP).
     """
 

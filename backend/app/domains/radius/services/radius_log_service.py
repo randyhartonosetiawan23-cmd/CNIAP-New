@@ -22,8 +22,7 @@ if TYPE_CHECKING:
 
 
 class RadiusLogService:
-    """
-    Service layer for FreeRADIUS logs (radacct, radpostauth, radippool).
+    """Service layer for FreeRADIUS logs (radacct, radpostauth, radippool).
 
     Features:
     - List accounting records (radacct) with filter & pagination.
@@ -33,6 +32,7 @@ class RadiusLogService:
     Notes:
     - All lists use COUNT(*) in DB for total, not python-side count.
     - Limit is normalized to prevent overly large queries.
+
     """
 
     DEFAULT_LIMIT: int = 50
@@ -63,8 +63,7 @@ class RadiusLogService:
         limit: int = 50,
         offset: int = 0,
     ) -> RadiusAccountingListResponse:
-        """
-        List radacct with optional filters:
+        """List radacct with optional filters:
 
         - username : filter per user
         - nas_ip   : filter per NAS (nasipaddress)
@@ -131,8 +130,7 @@ class RadiusLogService:
         limit: int = 50,
         offset: int = 0,
     ) -> RadiusAuthLogListResponse:
-        """
-        List radpostauth (auth results):
+        """List radpostauth (auth results):
 
         - username : filter per user
         - since    : only logs after specific time
@@ -189,8 +187,7 @@ class RadiusLogService:
         limit: int = 50,
         offset: int = 0,
     ) -> RadiusIPLeaseListResponse:
-        """
-        List radippool entries (IP lease).
+        """List radippool entries (IP lease).
 
         Filter:
         - username    : IPs ever used by this user

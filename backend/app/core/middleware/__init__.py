@@ -1,5 +1,4 @@
-"""
-Middleware Package - CNIAP Enterprise
+"""Middleware Package - CNIAP Enterprise
 ================================
 Re-exports all middleware components.
 """

@@ -1,5 +1,4 @@
-"""
-CNIAP - Python 3.14 Compatibility Patch
+"""CNIAP - Python 3.14 Compatibility Patch
 Version: 1.0.1 (2026-04-25)
 Standard: Engineering Integrity & Accuracy (Standard 2026)
 

@@ -1,5 +1,4 @@
-"""
-Cross-Engine Messaging Utilities - CNIAP Polyglot Architecture.
+"""Cross-Engine Messaging Utilities - CNIAP Polyglot Architecture.
 
 * Purpose: Unified messaging layer for Python ↔ Go ↔ Rust communication
 * Protocol: RabbitMQ with direct exchange routing
@@ -48,8 +47,7 @@ async def send_to_go_engine(
     message: BaseModel,
     correlation_id: str | None = None,
 ) -> str:
-    """
-    [PERF] Send message to Go Engine via RabbitMQ.
+    """[PERF] Send message to Go Engine via RabbitMQ.
 
     Args:
         queue: Target queue name (e.g., "go.coa.requests")
@@ -70,6 +68,7 @@ async def send_to_go_engine(
         ...     acct_session_id="abc123"
         ... )
         >>> await send_to_go_engine(queue="go.coa.requests", message=request)
+
     """
     return await _publish_message(
         queue=queue,
@@ -86,8 +85,7 @@ async def send_to_rust_engine(
     message: BaseModel,
     correlation_id: str | None = None,
 ) -> str:
-    """
-    [PERF] Send message to Rust Engine via RabbitMQ.
+    """[PERF] Send message to Rust Engine via RabbitMQ.
 
     Args:
         queue: Target queue name (e.g., "rust.flow.control")
@@ -96,6 +94,7 @@ async def send_to_rust_engine(
 
     Returns:
         message_id: UUID of sent message
+
     """
     return await _publish_message(
         queue=queue,
@@ -114,8 +113,7 @@ async def _publish_message(
     destination: str,
     correlation_id: str | None,
 ) -> str:
-    """
-    [SECURITY] Internal message publishing with envelope wrapping.
+    """[SECURITY] Internal message publishing with envelope wrapping.
 
     Uses orjson for fast JSON serialization.
     """
@@ -204,8 +202,7 @@ async def wait_for_result(
     result_queue: str,
     timeout: float = REQUEST_TIMEOUT,
 ) -> dict[str, Any] | None:
-    """
-    [PERF] Wait for response message dengan timeout.
+    """[PERF] Wait for response message dengan timeout.
 
     Args:
         task_id: Task ID to wait for
@@ -222,6 +219,7 @@ async def wait_for_result(
         ...     result_queue="go.coa.results",
         ...     timeout=10.0
         ... )
+
     """
     try:
         async with asyncio.timeout(timeout):
@@ -262,8 +260,7 @@ async def wait_for_result(
 
 
 def parse_message(envelope_data: dict[str, Any]) -> BaseModel | None:
-    """
-    [SECURITY] Parse and validate incoming message from envelope.
+    """[SECURITY] Parse and validate incoming message from envelope.
 
     Args:
         envelope_data: Raw envelope dict from queue
@@ -273,6 +270,7 @@ def parse_message(envelope_data: dict[str, Any]) -> BaseModel | None:
 
     Raises:
         ValueError: If message_type unknown or validation fails
+
     """
     try:
         # Validate envelope

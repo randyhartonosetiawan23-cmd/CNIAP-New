@@ -1,5 +1,4 @@
-"""
-AI Orchestrator Service
+"""AI Orchestrator Service
 =======================
 Central coordinator for all AI/ML capabilities.
 
@@ -141,8 +140,7 @@ class ComprehensiveAIReport:
 
 
 class AIOrchestrator:
-    """
-    Central AI Orchestration Service.
+    """Central AI Orchestration Service.
 
     Coordinates all AI/ML components to provide:
     - Unified analysis interface
@@ -205,8 +203,7 @@ class AIOrchestrator:
         )
 
     async def run_full_analysis(self) -> ComprehensiveAIReport:
-        """
-        Run comprehensive AI analysis across all components.
+        """Run comprehensive AI analysis across all components.
 
         This is the main entry point for dashboard/scheduled analysis.
         Results are cached to prevent excessive processing.
@@ -522,8 +519,7 @@ class AIOrchestrator:
         )
 
     async def get_quick_status(self) -> dict[str, Any]:
-        """
-        Get quick AI status for dashboard header.
+        """Get quick AI status for dashboard header.
         Lightweight check without full analysis.
         """
         status = await self.get_system_status()
@@ -550,8 +546,7 @@ class AIOrchestrator:
         }
 
     async def get_lstm_forecast(self) -> dict[str, Any] | None:
-        """
-        [TIER 3] Get traffic forecast from LSTM model.
+        """[TIER 3] Get traffic forecast from LSTM model.
 
         Returns LSTM-based predictions if model is available,
         otherwise returns None (caller should fallback to linear trend).

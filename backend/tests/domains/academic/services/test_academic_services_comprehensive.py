@@ -1,5 +1,4 @@
-"""
-Comprehensive tests for academic domain services:
+"""Comprehensive tests for academic domain services:
 - GraduateService (graduate_service.py)
 - ProfileService (profile_service.py)
 """

@@ -1,5 +1,4 @@
-"""
-AWX Router Unit Tests.
+"""AWX Router Unit Tests.
 
 Tests for AWX integration endpoints using mocked service.
 """

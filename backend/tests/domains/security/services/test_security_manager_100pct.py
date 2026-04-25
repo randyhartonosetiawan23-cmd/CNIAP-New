@@ -1,5 +1,4 @@
-"""
-Final test to achieve 100% coverage - testing hashlib.md4 success path (line 92)
+"""Final test to achieve 100% coverage - testing hashlib.md4 success path (line 92)
 
 This test mocks hashlib.new to simulate environments where MD4 is available,
 ensuring complete code coverage even though this path is unreachable in OpenSSL 3.x.

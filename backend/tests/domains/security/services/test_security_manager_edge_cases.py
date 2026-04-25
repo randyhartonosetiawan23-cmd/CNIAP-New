@@ -1,5 +1,4 @@
-"""
-Additional tests for 100% coverage of app/security/manager.py
+"""Additional tests for 100% coverage of app/security/manager.py
 
 These tests target the remaining uncovered lines:
 - Exception handling in password verification (lines 65-67)

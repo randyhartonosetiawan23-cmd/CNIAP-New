@@ -84,9 +84,8 @@ services:
       POSTGRES_EFFECTIVE_IO_CONCURRENCY: ${POSTGRES_EFFECTIVE_IO_CONCURRENCY:-200}
       POSTGRES_WORK_MEM: ${POSTGRES_WORK_MEM:-16MB}
     # [PERF 2026-03-01] Apply all tuning parameters via command line (-c flags)
-    # [FIX 2026-03-05] Hard-coded PG params: ${VAR} in command is substituted at
+    # [UPGRADED 2026-04-25] Hard-coded PG params: ${VAR} in command is substituted at
     # HOST shell parse time (not from env_file). Values aligned to 4GB container:
-    # shared_buffers=1GB (25%), effective_cache_size=3GB (75%), work_mem=16MB (safe for 300 conx)
     command: >-
       postgres -N 300 -c shared_buffers=1GB -c effective_cache_size=3GB -c work_mem=16_512kB -c maintenance_work_mem=256MB -c random_page_cost=1.1 -c effective_io_concurrency=200 -c checkpoint_completion_target=0.9 -c max_wal_size=2GB -c jit=off -c idle_in_transaction_session_timeout=300000 -c log_lock_waits=on -c log_min_duration_statement=500 -c log_checkpoints=on -c ssl=on -c ssl_cert_file=/etc/postgresql/certs/server.crt -c ssl_key_file=/etc/postgresql/certs/server.key -c ssl_ca_file=/etc/postgresql/certs/ca.crt -c shared_preload_libraries=pg_stat_statements,timescaledb
     deploy:
@@ -134,10 +133,10 @@ services:
       resources:
         limits:
           cpus: "0.5"
-          memory: 256M # [PROD] Production Redis allocation (Increased for analytics)
+          memory: 256M
       restart_policy:
         condition: on-failure
-        max_attempts: 3 # [OPTIMIZED] Reduced from 512M
+        max_attempts: 3
     networks:
       - nms_network_prod
 
@@ -156,7 +155,6 @@ services:
     env_file:
       - ./environments/shared/common.env
       - ./environments/prod/infrastructure.env
-    # NOTE: RabbitMQ 4.x deprecated env vars, using config file instead
     volumes:
       - rabbitmq_data_prod:/var/lib/rabbitmq
       - ./rabbitmq/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
@@ -166,7 +164,6 @@ services:
       - "127.0.0.1:15672:15672"
       - "127.0.0.1:5671:5671" # [SSL] AMQPS port
     healthcheck:
-      # [FIX] Use stricter port connectivity check to ensure AMQP is fully ready
       test: [ "CMD-SHELL", "rabbitmq-diagnostics -q check_port_connectivity || exit 1" ]
       interval: 10s
       timeout: 10s
@@ -206,7 +203,6 @@ services:
     init: true
     # [PERF] PostgreSQL 18.3 for Zabbix 7.4 compatibility
     image: postgres:18.3-alpine
-    # NOTE: Zabbix starts by default (no profile)
     container_name: cniap-v2-monitoring-db
     restart: always
     # [HARDENING] PostgreSQL needs these caps for initdb
@@ -433,7 +429,7 @@ services:
   # [BEST PRACTICE] Single ingress point; all other services internal
   # ==================================================================
   traefik:
-    image: traefik:v3.6.13
+    image: traefik:v3.6.12
     container_name: cniap-v2-proxy-traefik
     restart: always
     ports:

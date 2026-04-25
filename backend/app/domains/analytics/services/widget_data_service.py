@@ -1,5 +1,4 @@
-"""
-Dashboard Widget Data Service - Real-time Statistics.
+"""Dashboard Widget Data Service - Real-time Statistics.
 
 [PERF] Cached queries for dashboard performance.
 """
@@ -32,8 +31,7 @@ if TYPE_CHECKING:
 
 
 class WidgetDataService:
-    """
-    Dashboard widget data service.
+    """Dashboard widget data service.
 
     Provides real-time statistics for dashboard widgets.
     """
@@ -299,8 +297,7 @@ class WidgetDataService:
         self,
         session: AsyncSession,
     ) -> dict[str, Any]:
-        """
-        Get global CPU and Memory trends across all devices.
+        """Get global CPU and Memory trends across all devices.
         [PERF] Aggregated from last 24h of device_metrics.
         """
         from app.domains.observability.models.monitoring_model import DeviceMetrics
@@ -415,8 +412,7 @@ class WidgetDataService:
         return widget
 
     async def get_infrastructure_widget(self) -> DeepHealthWidget:
-        """
-        Get deep health status from infrastructure services.
+        """Get deep health status from infrastructure services.
 
         [NOTE] Frontend should preferably call /api/health/deep directly for live status.
         This method provides a cached view for dashboard aggregation purposes.
@@ -797,7 +793,6 @@ class WidgetDataService:
         session: AsyncSession,
     ) -> dict[str, Any]:
         """Get consolidated system health status."""
-
         now = datetime.now(UTC)
         systems = []
 
@@ -1066,8 +1061,7 @@ class WidgetDataService:
         self,
         session: AsyncSession,
     ) -> dict[str, Any]:
-        """
-        Get policy compliance status.
+        """Get policy compliance status.
         [STRICT] Policy engine integration required for full data.
         Returns structured empty state with clear status message.
         """

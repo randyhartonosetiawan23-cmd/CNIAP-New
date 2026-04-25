@@ -1,5 +1,4 @@
-"""
-[SECURITY] Token Schemas - CNIAP Enterprise v0.9
+"""[SECURITY] Token Schemas - CNIAP Enterprise v0.9
 [OWASP ASVS V3.5] Token-based session management.
 """
 
@@ -12,8 +11,7 @@ if TYPE_CHECKING:
 
 
 class Token(BaseModel):
-    """
-    [SECURITY] OAuth2-style token response.
+    """[SECURITY] OAuth2-style token response.
     Returned after successful authentication.
     """
 
@@ -33,8 +31,7 @@ class Token(BaseModel):
 
 
 class TokenPayload(BaseModel):
-    """
-    [SECURITY] Decoded JWT claims.
+    """[SECURITY] Decoded JWT claims.
     Used internally for authorization checks.
 
     [OWASP ASVS V3.5.2] JWT must contain:

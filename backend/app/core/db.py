@@ -1,5 +1,4 @@
-"""
-Database dependency proxy module.
+"""Database dependency proxy module.
 
 This module provides a consistent import path for database session dependencies
 used across the application. It re-exports utilities from app.db.session.

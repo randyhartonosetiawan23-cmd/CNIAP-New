@@ -1,5 +1,4 @@
-"""
-[SECURITY] Session Management Schemas - CNIAP Enterprise v0.9
+"""[SECURITY] Session Management Schemas - CNIAP Enterprise v0.9
 [OWASP ASVS V3.2] Session Binding & Management Requirements
 [ZERO-TRUST] Server-side session tracking with device binding
 """
@@ -22,8 +21,7 @@ if TYPE_CHECKING:
 
 
 class SessionRead(BaseModel):
-    """
-    [OWASP ASVS V3.2] Representasi sesi aktif user.
+    """[OWASP ASVS V3.2] Representasi sesi aktif user.
 
     Digunakan untuk:
     - Menampilkan daftar sesi aktif di UI (Security Dashboard)
@@ -74,8 +72,7 @@ class SessionRead(BaseModel):
 
 
 class SessionListResponse(BaseModel):
-    """
-    [OWASP ASVS V3.3] Response daftar sesi aktif user.
+    """[OWASP ASVS V3.3] Response daftar sesi aktif user.
 
     Digunakan untuk:
     - Security dashboard "Where you're logged in"
@@ -104,8 +101,7 @@ class SessionListResponse(BaseModel):
 
 
 class SessionRevokeRequest(BaseModel):
-    """
-    [OWASP ASVS V3.3] Request untuk me-revoke sesi spesifik.
+    """[OWASP ASVS V3.3] Request untuk me-revoke sesi spesifik.
 
     Security Features:
     - Bisa revoke by session ID atau token ID partial
@@ -154,8 +150,7 @@ class SessionRevokeResponse(BaseModel):
 
 
 class SessionStatsResponse(BaseModel):
-    """
-    [AUDIT] Statistik sesi untuk admin dashboard.
+    """[AUDIT] Statistik sesi untuk admin dashboard.
     """
 
     model_config = ConfigDict(from_attributes=True)

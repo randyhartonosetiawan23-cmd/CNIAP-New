@@ -1,5 +1,4 @@
-"""
-Session Management Service - CNIAP Enterprise v0.9
+"""Session Management Service - CNIAP Enterprise v0.9
 Standard: OWASP ASVS V3 (Session Management)
 Features: JWT tracking, device fingerprinting, session revocation
 """
@@ -29,8 +28,7 @@ def utcnow() -> datetime:
 
 
 class SessionService:
-    """
-    Service layer for AdminSession management.
+    """Service layer for AdminSession management.
 
     Responsibilities:
     - Create sessions on login
@@ -68,8 +66,7 @@ class SessionService:
         max_age_hours: int = 8,
         skip_trusted_check: bool = True,  # [PERF] Skip by default for faster login
     ) -> AdminSession:
-        """
-        Create new admin session.
+        """Create new admin session.
 
         Args:
             session: DB session
@@ -84,6 +81,7 @@ class SessionService:
 
         Returns:
             Created AdminSession with token_id for JWT jti
+
         """
         token_id = self.generate_token_id()
         now = utcnow()
@@ -150,8 +148,7 @@ class SessionService:
         user_id: int,
         device_fingerprint: str,
     ) -> bool:
-        """
-        Check if device fingerprint has successful session history.
+        """Check if device fingerprint has successful session history.
 
         Criteria: At least 3 successful logins from this device in past 30 days
         """
@@ -182,8 +179,7 @@ class SessionService:
         *,
         require_mfa: bool = False,
     ) -> AdminSession | None:
-        """
-        Validate session by token_id (JWT jti claim).
+        """Validate session by token_id (JWT jti claim).
 
         Args:
             session: DB session
@@ -198,6 +194,7 @@ class SessionService:
         - is_active = True
         - Not expired (absolute expiry)
         - MFA verified (if required)
+
         """
         stmt = select(AdminSession).where(AdminSession.token_id == token_id)
         result = await session.execute(stmt)
@@ -232,8 +229,7 @@ class SessionService:
         session: AsyncSession,
         admin_session: AdminSession,
     ) -> None:
-        """
-        Update last_activity_at timestamp.
+        """Update last_activity_at timestamp.
         Called on each authenticated API request to track idle time.
         """
         admin_session.last_activity_at = utcnow()
@@ -255,8 +251,7 @@ class SessionService:
         session_id: int,
         reason: str,
     ) -> AdminSession | None:
-        """
-        Revoke (logout) specific session.
+        """Revoke (logout) specific session.
 
         Args:
             session: DB session
@@ -265,6 +260,7 @@ class SessionService:
 
         Returns:
             Revoked session or None if not found
+
         """
         stmt = select(AdminSession).where(AdminSession.id == session_id)
         result = await session.execute(stmt)
@@ -308,8 +304,7 @@ class SessionService:
         *,
         exclude_session_id: int | None = None,
     ) -> int:
-        """
-        Revoke all active sessions for a user.
+        """Revoke all active sessions for a user.
 
         Use cases:
         - Password change (keep current session)
@@ -324,6 +319,7 @@ class SessionService:
 
         Returns:
             Number of sessions revoked
+
         """
         stmt = select(AdminSession).where(
             and_(
@@ -375,8 +371,7 @@ class SessionService:
         *,
         active_only: bool = False,
     ) -> list[AdminSession]:
-        """
-        Get all sessions for a user.
+        """Get all sessions for a user.
 
         Args:
             session: DB session
@@ -385,6 +380,7 @@ class SessionService:
 
         Returns:
             List of AdminSession
+
         """
         stmt = select(AdminSession).where(AdminSession.user_id == user_id)
 
@@ -400,13 +396,13 @@ class SessionService:
         self,
         session: AsyncSession,
     ) -> int:
-        """
-        Background job: Mark expired sessions as inactive.
+        """Background job: Mark expired sessions as inactive.
 
         Run this hourly via TaskIQ scheduler.
 
         Returns:
             Number of sessions marked as revoked
+
         """
         now = utcnow()
 

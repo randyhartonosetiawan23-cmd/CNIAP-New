@@ -1,5 +1,4 @@
-"""
-Device Profiling Service - LocalOutlierFactor Backend.
+"""Device Profiling Service - LocalOutlierFactor Backend.
 
 [HIERARCHY] This is a LOW-LEVEL ML backend for device-specific profiling.
 For high-level security anomaly detection with Rust Engine integration,
@@ -37,8 +36,7 @@ class ProfilingResult:
 
 
 class ProfilingService:
-    """
-    ML Service for Device Profiling.
+    """ML Service for Device Profiling.
 
     [UPGRADE] Changed from IsolationForest to LocalOutlierFactor.
     LOF is better for network traffic patterns where "normal" varies by context.
@@ -51,8 +49,7 @@ class ProfilingService:
         self._scaler_path = MODEL_CACHE_DIR / "profiling_scaler.pkl"
 
     def profile_devices(self, device_data: list[dict]) -> list[ProfilingResult]:
-        """
-        Profile devices based on traffic patterns.
+        """Profile devices based on traffic patterns.
 
         :param device_data: List of dicts with 'mac_address', 'avg_session_duration', 'total_traffic_mb', 'auth_failures'
         """

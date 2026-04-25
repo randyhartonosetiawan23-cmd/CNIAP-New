@@ -1,5 +1,4 @@
-"""
-Policy Service - CNIAP Enterprise v0.9
+"""Policy Service - CNIAP Enterprise v0.9
 Purpose: Zero Trust Policy Engine with dynamic condition evaluation
 
 Standards:
@@ -35,8 +34,7 @@ logger = get_logger("service.policy")
 
 
 class PolicyService(CRUDBase[PolicyRule, PolicyRuleCreate, PolicyRuleUpdate]):
-    """
-    Zero Trust Policy Engine.
+    """Zero Trust Policy Engine.
 
     Features:
     - Dynamic condition evaluation (AND/OR logic)
@@ -55,8 +53,7 @@ class PolicyService(CRUDBase[PolicyRule, PolicyRuleCreate, PolicyRuleUpdate]):
         session: AsyncSession,
         scope: PolicyScope,
     ) -> list[PolicyRule]:
-        """
-        Get all active rules for a scope, ordered by priority.
+        """Get all active rules for a scope, ordered by priority.
         Used by evaluation engine at runtime.
         """
         stmt = (
@@ -72,8 +69,7 @@ class PolicyService(CRUDBase[PolicyRule, PolicyRuleCreate, PolicyRuleUpdate]):
         return list(res.scalars().all())
 
     async def sync_all_active_policies(self, session: AsyncSession) -> int:
-        """
-        [SYNC] Force push all active rules to Rust Engine.
+        """[SYNC] Force push all active rules to Rust Engine.
         Returns count of synced rules.
         """
         try:
@@ -100,8 +96,7 @@ class PolicyService(CRUDBase[PolicyRule, PolicyRuleCreate, PolicyRuleUpdate]):
             raise
 
     async def _trigger_rust_sync(self, session: AsyncSession) -> None:
-        """
-        [SYNC] Helper to fetch all active rules and push to Rust Engine.
+        """[SYNC] Helper to fetch all active rules and push to Rust Engine.
         Swallows errors to protect the main transaction flow (Safe Fail).
         """
         try:
@@ -170,8 +165,7 @@ class PolicyService(CRUDBase[PolicyRule, PolicyRuleCreate, PolicyRuleUpdate]):
         scope: PolicyScope,
         context: dict[str, Any],
     ) -> dict[str, Any]:
-        """
-        Evaluate policy rules against request context.
+        """Evaluate policy rules against request context.
 
         Args:
             scope: Policy evaluation phase (Authorization, Accounting, etc.)
@@ -183,6 +177,7 @@ class PolicyService(CRUDBase[PolicyRule, PolicyRuleCreate, PolicyRuleUpdate]):
             - matched_rule: Rule that matched (if any)
             - actions: List of actions to execute
             - reason: Human-readable explanation
+
         """
         rules = await self.get_active_rules(session, scope)
 
@@ -382,8 +377,7 @@ class PolicyService(CRUDBase[PolicyRule, PolicyRuleCreate, PolicyRuleUpdate]):
         conditions: dict[str, Any],
         context: dict[str, Any],
     ) -> bool:
-        """
-        Recursively evaluate condition tree.
+        """Recursively evaluate condition tree.
 
         Condition structure:
         {
@@ -425,8 +419,7 @@ class PolicyService(CRUDBase[PolicyRule, PolicyRuleCreate, PolicyRuleUpdate]):
         condition: dict[str, Any],
         context: dict[str, Any],
     ) -> bool:
-        """
-        Evaluate a single condition against context.
+        """Evaluate a single condition against context.
 
         Condition:
         {"field": "User-Name", "op": "eq", "value": "admin"}
@@ -464,8 +457,7 @@ class PolicyService(CRUDBase[PolicyRule, PolicyRuleCreate, PolicyRuleUpdate]):
             return False
 
     def _compare(self, op: str, actual: Any, expected: Any) -> bool:
-        """
-        Perform comparison based on operator.
+        """Perform comparison based on operator.
         """
         # Normalize operator
         op = op.lower() if isinstance(op, str) else op
@@ -516,8 +508,7 @@ class PolicyService(CRUDBase[PolicyRule, PolicyRuleCreate, PolicyRuleUpdate]):
         actions: list[dict[str, Any]],
         context: dict[str, Any],
     ) -> list[dict[str, Any]]:
-        """
-        Prepare action list with variable substitution.
+        """Prepare action list with variable substitution.
 
         Supports {{variable}} syntax for dynamic values.
         """
@@ -545,8 +536,7 @@ class PolicyService(CRUDBase[PolicyRule, PolicyRuleCreate, PolicyRuleUpdate]):
         return prepared
 
     def _substitute_variables(self, template: str, context: dict[str, Any]) -> str:
-        """
-        Substitute {{variable}} with values from context.
+        """Substitute {{variable}} with values from context.
         """
         import re
 
@@ -565,11 +555,11 @@ class PolicyService(CRUDBase[PolicyRule, PolicyRuleCreate, PolicyRuleUpdate]):
         session: AsyncSession,
         context: dict[str, Any],
     ) -> dict[str, dict[str, Any]]:
-        """
-        Evaluate all policy scopes for a context.
+        """Evaluate all policy scopes for a context.
 
         Returns:
             Dict with results for each scope
+
         """
         results = {}
         for scope in PolicyScope:

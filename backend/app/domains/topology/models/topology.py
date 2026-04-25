@@ -1,5 +1,4 @@
-"""
-Topology Models - CNIAP Enterprise v0.9.
+"""Topology Models - CNIAP Enterprise v0.9.
 
 Standard: OWASP ASVS V4.1 (Access Control) + TIA-942 (Data Center).
 """
@@ -42,8 +41,7 @@ def utcnow() -> datetime:
 
 
 class SiteCategory(StrEnum):
-    """
-    Physical Location Category.
+    """Physical Location Category.
     Important for network segmentation strategy (VLAN Policy, QoS, etc.).
     """
 
@@ -80,8 +78,7 @@ class SiteCategory(StrEnum):
 
 
 class RoomFunction(StrEnum):
-    """
-    Room Function - affects monitoring priority & power backup strategy.
+    """Room Function - affects monitoring priority & power backup strategy.
     """
 
     # Critical Infrastructure
@@ -135,8 +132,7 @@ class OperationalStatus(StrEnum):
 
 
 class Site(SQLModel, VersionedModelMixin, table=True):
-    """
-    Physical Location Representation (Building/Area).
+    """Physical Location Representation (Building/Area).
     Used for mapping VLANs, Wi-Fi coverage, and device placement.
     """
 
@@ -298,8 +294,7 @@ class Site(SQLModel, VersionedModelMixin, table=True):
 
 
 class Room(SQLModel, VersionedModelMixin, table=True):
-    """
-    Room Detail within a Site.
+    """Room Detail within a Site.
     This level is critical for mapping cables, APs, racks, and CCTV.
     """
 
@@ -412,8 +407,7 @@ class Room(SQLModel, VersionedModelMixin, table=True):
 
 
 class Rack(SQLModel, VersionedModelMixin, table=True):
-    """
-    Physical Server Rack Representation with Dimensions & Power details.
+    """Physical Server Rack Representation with Dimensions & Power details.
     """
 
     __tablename__ = "racks"
@@ -569,8 +563,7 @@ class LinkType(StrEnum):
 
 
 class TopologyLink(SQLModel, VersionedModelMixin, table=True):
-    """
-    [TOPOLOGY] Physical/logical links between network devices.
+    """[TOPOLOGY] Physical/logical links between network devices.
 
     Use Cases:
     - Visualize network topology on dashboard

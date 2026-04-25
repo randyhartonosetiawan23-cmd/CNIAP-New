@@ -1,5 +1,4 @@
-"""
-LSTM/GRU Neural Networks for Network Traffic Prediction.
+"""LSTM/GRU Neural Networks for Network Traffic Prediction.
 
 [TIER 3] Deep Learning models optimized for CPU-only environments.
 
@@ -85,8 +84,7 @@ ONNX_AVAILABLE: bool = _onnx_available
 
 
 class TrafficLSTM(nn.Module if _torch_available else object):
-    """
-    [TIER 3] LSTM for multi-variate traffic volume forecasting.
+    """[TIER 3] LSTM for multi-variate traffic volume forecasting.
 
     Architecture:
         Input: (batch, seq_len, n_features)  e.g., (32, 30, 6)
@@ -148,6 +146,7 @@ class TrafficLSTM(nn.Module if _torch_available else object):
 
         Returns:
             Predictions tensor (batch, forecast_horizon)
+
         """
         # LSTM encoding
         lstm_out, _ = self.lstm(x)
@@ -166,8 +165,7 @@ class TrafficLSTM(nn.Module if _torch_available else object):
 
 
 class AnomalyAutoencoder(nn.Module if _torch_available else object):
-    """
-    [TIER 3] LSTM Autoencoder for anomaly detection.
+    """[TIER 3] LSTM Autoencoder for anomaly detection.
 
     Principle: Train to reconstruct normal traffic patterns.
     High reconstruction error → anomaly.
@@ -226,6 +224,7 @@ class AnomalyAutoencoder(nn.Module if _torch_available else object):
 
         Returns:
             Reconstruction (batch, seq_len, n_features)
+
         """
         _batch_size, seq_len, _ = x.shape
 
@@ -247,6 +246,7 @@ class AnomalyAutoencoder(nn.Module if _torch_available else object):
 
         Returns:
             Anomaly scores (batch,) — higher = more anomalous
+
         """
         with torch.no_grad():
             reconstruction = self.forward(x)
@@ -260,8 +260,7 @@ class AnomalyAutoencoder(nn.Module if _torch_available else object):
 
 
 class TimeSeriesDataset:
-    """
-    Sliding-window dataset for time-series training.
+    """Sliding-window dataset for time-series training.
 
     Converts flat feature arrays into (input_seq, target) pairs.
     Compatible with both LSTM forecast and autoencoder training.
@@ -274,12 +273,12 @@ class TimeSeriesDataset:
         forecast_horizon: int = 7,
         mode: str = "forecast",
     ) -> None:
-        """
-        Args:
-            data: Shape (n_samples, n_features) — must be chronologically ordered
-            sequence_length: Number of past timesteps for input
-            forecast_horizon: Number of future timesteps to predict
-            mode: "forecast" or "autoencoder"
+        """Args:
+        data: Shape (n_samples, n_features) — must be chronologically ordered
+        sequence_length: Number of past timesteps for input
+        forecast_horizon: Number of future timesteps to predict
+        mode: "forecast" or "autoencoder"
+
         """
         self.data = data.astype(np.float32)
         self.sequence_length = sequence_length
@@ -314,6 +313,7 @@ class TimeSeriesDataset:
         Returns:
             input_seqs: (batch, seq_len, n_features)
             targets: forecast=(batch, horizon) or autoencoder=(batch, seq_len, n_features)
+
         """
         input_seqs = []
         targets = []
@@ -345,6 +345,7 @@ class TimeSeriesDataset:
 
         Yields:
             (input_batch, target_batch) numpy arrays
+
         """
         indices = list(range(self.n_samples))
         if shuffle:
@@ -356,8 +357,7 @@ class TimeSeriesDataset:
 
 
 class FeatureScaler:
-    """
-    MinMax scaler for time-series features.
+    """MinMax scaler for time-series features.
 
     Stores per-feature min/max for reproducible inference.
     Serializable as dict for model registry metadata.

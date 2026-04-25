@@ -1,5 +1,4 @@
-"""
-Tests for identity/services/saml_service.py
+"""Tests for identity/services/saml_service.py
 Covers: SAML request preparation, Response validation (signatures/assertions).
 """
 

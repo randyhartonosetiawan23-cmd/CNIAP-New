@@ -20,8 +20,7 @@ if TYPE_CHECKING:
 
 
 def _normalize_permission_list(values: Iterable[Permission | str]) -> list[str]:
-    """
-    Normalisasi input permissions:
+    """Normalisasi input permissions:
     1. Konversi Enum -> String value.
     2. Validasi apakah string terdaftar di Enum Permission.
     3. Deduplikasi & Sorting (Deterministic behavior).
@@ -46,8 +45,7 @@ def _normalize_permission_list(values: Iterable[Permission | str]) -> list[str]:
 
 
 class RoleBase(BaseModel):
-    """
-    Schema dasar Role untuk API.
+    """Schema dasar Role untuk API.
 
     Security Note:
     - Input dibersihkan otomatis (trim whitespace).
@@ -88,8 +86,7 @@ class RoleBase(BaseModel):
     @field_validator("permissions", mode="before")
     @classmethod
     def validate_permissions(cls, v: object) -> list[str]:
-        """
-        Validator pre-parsing untuk memastikan input berupa list valid
+        """Validator pre-parsing untuk memastikan input berupa list valid
         dan berisi kode permission yang terdaftar di sistem.
         """
         if v is None:
@@ -108,8 +105,7 @@ class RoleBase(BaseModel):
 
 
 class RoleCreate(RoleBase):
-    """
-    Payload for creating a new Role.
+    """Payload for creating a new Role.
 
     Validation:
     - Slug must be unique, URL-safe, and lowercase.
@@ -133,8 +129,7 @@ class RoleCreate(RoleBase):
 
 
 class RoleUpdate(BaseModel):
-    """
-    Payload update Role (PATCH).
+    """Payload update Role (PATCH).
     Semua field opsional.
 
     Catatan:
@@ -173,8 +168,7 @@ class RoleUpdate(BaseModel):
 
 
 class RolePublic(RoleBase):
-    """
-    Representasi Role yang aman dikembalikan ke client.
+    """Representasi Role yang aman dikembalikan ke client.
     Mengandung properti terkomputasi untuk memudahkan frontend.
     """
 
@@ -198,16 +192,14 @@ class RolePublic(RoleBase):
     @computed_field(description="Daftar permission sebagai Enum (untuk logic FE).")
     @property
     def permissions_enum(self) -> list[Permission]:
-        """
-        Mengembalikan list Enum Permission yang valid.
+        """Mengembalikan list Enum Permission yang valid.
         """
         return sorted(parse_permission_codes(self.permissions), key=lambda p: p.value)
 
     @computed_field(description="List permission yang tergolong berbahaya/kritis.")
     @property
     def critical_permissions(self) -> list[str]:
-        """
-        Subset permission yang termasuk kategori 'critical'.
+        """Subset permission yang termasuk kategori 'critical'.
         Berguna untuk menampilkan warning di UI ("Role ini memiliki akses berbahaya").
         """
         perms_enum = parse_permission_codes(self.permissions)
@@ -222,8 +214,7 @@ class RolePublic(RoleBase):
 
 
 class RoleListItem(RolePublic):
-    """
-    Versi ringkas untuk tampilan tabel/list.
+    """Versi ringkas untuk tampilan tabel/list.
     Bisa ditambahkan field agregat seperti jumlah user.
     """
 

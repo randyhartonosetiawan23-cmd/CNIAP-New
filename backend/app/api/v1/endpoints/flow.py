@@ -1,5 +1,4 @@
-"""
-Flow Analytics API Endpoints.
+"""Flow Analytics API Endpoints.
 
 [OWASP A09] All requests logged for audit.
 Provides cached flow stats from Rust Engine for dashboard widgets.
@@ -21,8 +20,7 @@ router = APIRouter(prefix="/flow", tags=["Flow Analytics"])
 
 @router.get("/stats")
 async def get_flow_stats(current_user: CurrentUserDep) -> dict[str, Any]:
-    """
-    Get cached flow statistics from Rust Engine.
+    """Get cached flow statistics from Rust Engine.
 
     Returns real-time metrics cached in Redis:
     - flows_per_second
@@ -36,8 +34,7 @@ async def get_flow_stats(current_user: CurrentUserDep) -> dict[str, Any]:
 
 @router.get("/toptalkers")
 async def get_top_talkers(current_user: CurrentUserDep) -> dict[str, Any]:
-    """
-    Get cached top talkers from Rust Engine.
+    """Get cached top talkers from Rust Engine.
 
     Returns top N IP addresses by traffic volume.
     """
@@ -53,11 +50,11 @@ async def start_collectors(
     current_user: CurrentUserDep,
     collector: str = "all",
 ) -> dict[str, Any]:
-    """
-    Send start command to Rust Engine collectors.
+    """Send start command to Rust Engine collectors.
 
     Args:
         collector: "netflow", "sflow", "ipfix", or "all"
+
     """
     try:
         logger.info("flow.control.start", collector=collector)
@@ -79,8 +76,7 @@ async def stop_collectors(
     current_user: CurrentUserDep,
     collector: str = "all",
 ) -> dict[str, Any]:
-    """
-    Send stop command to Rust Engine collectors.
+    """Send stop command to Rust Engine collectors.
     """
     try:
         logger.info("flow.control.stop", collector=collector)

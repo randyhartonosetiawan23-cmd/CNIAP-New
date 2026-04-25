@@ -1,5 +1,4 @@
-"""
-Comprehensive tests for app/security/manager.py
+"""Comprehensive tests for app/security/manager.py
 
 Coverage targets:
 - JWT token creation (access & refresh)

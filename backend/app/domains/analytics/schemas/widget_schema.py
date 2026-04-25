@@ -1,5 +1,4 @@
-"""
-Widget Engine Schemas - CNIAP Enterprise Enterprise
+"""Widget Engine Schemas - CNIAP Enterprise Enterprise
 Purpose: Defines the structure for dynamic widgets, data contracts, and dashboard layouts.
 """
 
@@ -49,8 +48,7 @@ class DataSourceConfig(BaseModel):
 
 
 class TransformRule(BaseModel):
-    """
-    Logic to transform raw data into displayable value.
+    """Logic to transform raw data into displayable value.
     Simple expression engine or extraction logic.
     """
 
@@ -78,8 +76,7 @@ class ActionType(StrEnum):
 
 
 class WidgetAction(BaseModel):
-    """
-    Interactive capabilities for the widget.
+    """Interactive capabilities for the widget.
     """
 
     trigger: ActionTrigger
@@ -93,8 +90,7 @@ class WidgetAction(BaseModel):
 
 
 class WidgetDefinition(BaseModel):
-    """
-    The Blueprint for a generic widget.
+    """The Blueprint for a generic widget.
     Frontend uses this to know HOW to render data.
     """
 

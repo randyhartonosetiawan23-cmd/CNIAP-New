@@ -1,5 +1,4 @@
-"""
-Unit tests for nornir_service.py.
+"""Unit tests for nornir_service.py.
 
 Tests:
 - Service initialization

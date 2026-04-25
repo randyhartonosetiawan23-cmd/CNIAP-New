@@ -1,5 +1,4 @@
-"""
-Ruijie Integration Module
+"""Ruijie Integration Module
 -------------------------
 API client for provisioning and managing Ruijie / Reyee network devices.
 """
@@ -14,8 +13,7 @@ logger = get_logger("integrations.ruijie")
 
 
 class RuijieClient:
-    """
-    Client for interacting with Ruijie devices via Cloud API or local Web CLI REST interface.
+    """Client for interacting with Ruijie devices via Cloud API or local Web CLI REST interface.
     """
 
     def __init__(

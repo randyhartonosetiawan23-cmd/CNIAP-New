@@ -1,5 +1,4 @@
-"""
-Service Integration Tests
+"""Service Integration Tests
 CNIAP Enterprise v0.9
 
 Tests service-to-service communication:

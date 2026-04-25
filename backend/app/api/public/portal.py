@@ -1,5 +1,4 @@
-"""
-Captive Portal Endpoints - CNIAP
+"""Captive Portal Endpoints - CNIAP
 Purpose: Public endpoints for MikroTik Captive Portal integration
 Security: Rate limited, no auth required, audit logged
 
@@ -53,8 +52,7 @@ logger = structlog.get_logger()
 
 
 def verify_radius_password(stored_value: str, password: str, op: str) -> bool:
-    """
-    Verify password against RadCheck stored value.
+    """Verify password against RadCheck stored value.
 
     Supports:
     - Cleartext-Password (op: ':=', '=')
@@ -116,8 +114,7 @@ async def portal_login(
     data: PortalLoginRequest,
     session: SessionDep,
 ) -> PortalLoginResponse:
-    """
-    Handle login from MikroTik Captive Portal.
+    """Handle login from MikroTik Captive Portal.
 
     Flow:
     1. Validate credentials against RadCheck
@@ -224,8 +221,7 @@ async def portal_logout(
     data: PortalLogoutRequest,
     session: SessionDep,
 ) -> dict:
-    """
-    Handle logout/session end from MikroTik.
+    """Handle logout/session end from MikroTik.
 
     Logs session statistics and marks device as offline.
     """
@@ -275,8 +271,7 @@ async def portal_status(
         Query(max_length=45, pattern=r"^[\d.:a-fA-F]+$"),
     ] = None,
 ) -> PortalStatusResponse:
-    """
-    Check if MAC is registered for auto-login (bypass captive portal).
+    """Check if MAC is registered for auto-login (bypass captive portal).
 
     Used by MikroTik to determine if user should see login page.
     """
@@ -320,8 +315,7 @@ async def portal_status(
     description="Return Terms of Service for captive portal",
 )
 async def portal_terms() -> dict:
-    """
-    Return Terms of Service content.
+    """Return Terms of Service content.
 
     Can be displayed in captive portal login page.
     """
@@ -356,8 +350,7 @@ async def guest_register(
     session: SessionDep,
     data: GuestRegisterRequest,
 ) -> GuestRegisterResponse:
-    """
-    Guest self-registration endpoint.
+    """Guest self-registration endpoint.
 
     Security:
     - Rate limited (10 per hour per IP)
@@ -490,8 +483,7 @@ async def password_reset_request(
     data: PasswordResetRequest,
     session: SessionDep,
 ) -> PasswordResetResponse:
-    """
-    Request password reset link.
+    """Request password reset link.
 
     Flow:
     1. Verify email exists in RadCheck/Hotspot.
@@ -572,8 +564,7 @@ async def password_reset_confirm(
     data: PasswordResetConfirm,
     session: SessionDep,
 ) -> PasswordResetResponse:
-    """
-    Reset password using token.
+    """Reset password using token.
     """
     from app.domains.hotspot.models.hotspot_models import HotspotPasswordResetToken
     from app.domains.radius.services.radius_service import RadiusService
@@ -648,8 +639,7 @@ async def portal_password_change(
     data: PasswordChangeRequest,
     session: SessionDep,
 ) -> PasswordChangeResponse:
-    """
-    Change RADIUS user password.
+    """Change RADIUS user password.
     Specifically for users with expired passwords or self-service change.
     """
     from app.domains.radius.services.radius_service import RadiusService

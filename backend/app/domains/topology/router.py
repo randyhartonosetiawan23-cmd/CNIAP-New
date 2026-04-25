@@ -320,8 +320,7 @@ async def delete_rack(
 async def get_topology_graph(
     session: deps.SessionDep,
 ) -> TopologyGraph:
-    """
-    Get full topology graph (Nodes & Edges) for visualization.
+    """Get full topology graph (Nodes & Edges) for visualization.
     """
     return await topology_visual_service.get_graph(session)
 
@@ -334,8 +333,7 @@ async def get_topology_graph(
 async def get_enhanced_topology_graph(
     session: deps.SessionDep,
 ) -> TopologyGraph:
-    """
-    Get enriched topology graph with:
+    """Get enriched topology graph with:
     - Zabbix Real-time Status
     - AI Risk Scores
     - Asset Inventory
@@ -354,8 +352,7 @@ async def get_enhanced_topology_graph(
 async def get_location_dashboard(
     session: deps.SessionDep,
 ) -> dict:
-    """
-    Get aggregated location statistics for dashboard.
+    """Get aggregated location statistics for dashboard.
     - Active Users per Site
     - Top Rooms by Occupancy
     """
@@ -408,8 +405,7 @@ async def start_discovery_scan(
     session: deps.SessionDep,
     scan_request: DiscoveryScanRequest,
 ) -> DiscoveryScanResponse:
-    """
-    Start a network discovery scan using SNMP.
+    """Start a network discovery scan using SNMP.
 
     The scan is processed asynchronously by the Go Engine.
     Use the returned request_id to check scan progress.
@@ -443,8 +439,7 @@ async def start_discovery_scan(
 async def get_discovery_scan_result(
     request_id: str,
 ) -> DiscoveryScanResult:
-    """
-    Get the results of a discovery scan.
+    """Get the results of a discovery scan.
 
     Returns the scan status and discovered devices with SNMP information.
     """
@@ -491,8 +486,7 @@ async def promote_device_to_nas(
     promote_request: DevicePromoteRequest,
     current_user: deps.CurrentUserDep,
 ) -> dict:
-    """
-    Promote a discovered device to a RADIUS NAS (Network Access Server).
+    """Promote a discovered device to a RADIUS NAS (Network Access Server).
 
     This adds the device to the radnas table for RADIUS authentication.
     """
@@ -598,8 +592,7 @@ async def delete_credential(
 async def list_device_groups(
     session: deps.SessionDep,
 ) -> dict[str, Any]:
-    """
-    List active device groups (logical grouping).
+    """List active device groups (logical grouping).
     """
     from sqlalchemy import select
 
@@ -625,8 +618,7 @@ async def list_device_groups(
 async def get_discovery_stats(
     session: deps.SessionDep,
 ) -> dict[str, Any]:
-    """
-    Get network discovery statistics: total devices, sites, racks,
+    """Get network discovery statistics: total devices, sites, racks,
     rooms, and last scan info.
     """
     from sqlalchemy import func, select
@@ -670,8 +662,7 @@ async def list_discovered_devices(
     skip: int = 0,
     limit: int = 100,
 ) -> list[dict[str, Any]]:
-    """
-    List all network devices (sourced from NAS / managed devices table).
+    """List all network devices (sourced from NAS / managed devices table).
 
     Maps NAS table entries to DiscoveredDevice schema for the discovery UI.
     """
@@ -746,8 +737,7 @@ async def get_discovered_device(
     device_id: int,
     session: deps.SessionDep,
 ) -> dict[str, Any]:
-    """
-    Get details of a specific network device by ID.
+    """Get details of a specific network device by ID.
     """
     from datetime import UTC, datetime
 
@@ -803,8 +793,7 @@ async def delete_discovered_device(
     device_id: int,
     session: deps.SessionDep,
 ) -> None:
-    """
-    Soft-delete a device from the discovered devices list.
+    """Soft-delete a device from the discovered devices list.
     """
     from sqlalchemy import select
 
@@ -831,8 +820,7 @@ async def promote_existing_device_to_nas(
     device_id: int,
     session: deps.SessionDep,
 ) -> dict[str, Any]:
-    """
-    Promote a discovered device to a fully managed NAS device.
+    """Promote a discovered device to a fully managed NAS device.
 
     Device is already in NAS table — marks it as fully managed
     by confirming its presence in the managed inventory.

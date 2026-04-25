@@ -1,5 +1,4 @@
-"""
-Tests for identity/services/session_service.py — AdminSession lifecycle.
+"""Tests for identity/services/session_service.py — AdminSession lifecycle.
 Covers: create_session, validate_session, revoke_session, revoke_all_user_sessions,
         get_user_sessions, cleanup_expired_sessions, update_activity.
 """

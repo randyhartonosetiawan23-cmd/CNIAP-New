@@ -1,5 +1,4 @@
-"""
-Policy Engine Prometheus Metrics.
+"""Policy Engine Prometheus Metrics.
 
 Provides observability for:
 - Policy evaluations (count, latency, decisions)
@@ -272,13 +271,13 @@ def record_taskiq_execution(
     status: str,
     duration: float,
 ) -> None:
-    """
-    Record a TaskIQ task execution.
+    """Record a TaskIQ task execution.
 
     Args:
         task_name: Name of the task
         status: One of "success", "failure", "skipped"
         duration: Execution time in seconds
+
     """
     TASKIQ_TASKS_TOTAL.labels(task_name=task_name, status=status).inc()
     TASKIQ_TASK_DURATION.labels(task_name=task_name).observe(duration)

@@ -18,8 +18,7 @@ class QuotaService:
         session: AsyncSession,
         threshold_percent: int = 80,
     ) -> int:
-        """
-        Check all users for usage > threshold and trigger alert.
+        """Check all users for usage > threshold and trigger alert.
         Returns number of alerts triggered.
         """
         # 1. Get users with limits (Max-Octets or Max-Daily-Octets)
@@ -82,8 +81,7 @@ class QuotaService:
         return alerts_sent
 
     async def reset_quotas(self, session: AsyncSession, period: str = "monthly") -> int:
-        """
-        Reset quota counters (if we stored them explicitly).
+        """Reset quota counters (if we stored them explicitly).
         For standard SQL accounting, this might just mean logging a reset event or archiving old logs.
         """
         logger.info("quota.reset.start", period=period)

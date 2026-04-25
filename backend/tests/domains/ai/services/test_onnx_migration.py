@@ -25,8 +25,7 @@ from app.domains.ai.ml.networks import (
     reason="Torch or ONNX not available",
 )
 def test_onnx_export_and_inference_consistency(tmp_path):
-    """
-    Test that models can be exported to ONNX and produce consistent results with PyTorch.
+    """Test that models can be exported to ONNX and produce consistent results with PyTorch.
     """
     # 0. Setup local persistence for test to avoid /app permission issues
     test_model_dir = tmp_path / "models"
@@ -118,8 +117,7 @@ def test_onnx_export_and_inference_consistency(tmp_path):
 
 @pytest.mark.skipif(not _TORCH_AVAILABLE, reason="PyTorch not installed")
 def test_inference_service_fallback():
-    """
-    Test that MLInferenceService correctly falls back to PyTorch if ONNX is missing.
+    """Test that MLInferenceService correctly falls back to PyTorch if ONNX is missing.
     """
     inference_service = MLInferenceService()
 

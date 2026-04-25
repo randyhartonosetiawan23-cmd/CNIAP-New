@@ -1,5 +1,4 @@
-"""
-Compliance API Router.
+"""Compliance API Router.
 
 REST endpoints for configuration compliance checking.
 """
@@ -72,8 +71,7 @@ async def get_compliance_rules(
     current_user: Annotated[User, Depends(get_current_user)],
     vendor: str | None = None,
 ) -> ComplianceRulesResponse:
-    """
-    Get available compliance rules.
+    """Get available compliance rules.
 
     Filter by vendor if specified.
     """
@@ -98,8 +96,7 @@ async def run_compliance_check(
     session: Annotated[AsyncSession, Depends(get_db)],
     current_user: Annotated[User, Depends(get_current_user)],
 ) -> ComplianceCheckResult:
-    """
-    Run compliance check on device configuration.
+    """Run compliance check on device configuration.
 
     Returns score, violations, and remediation suggestions.
     """
@@ -130,8 +127,7 @@ async def check_config_drift(
     session: Annotated[AsyncSession, Depends(get_db)],
     current_user: Annotated[User, Depends(get_current_user)],
 ) -> dict:
-    """
-    Check for configuration drift from golden config.
+    """Check for configuration drift from golden config.
 
     Returns added and removed lines.
     """
@@ -153,8 +149,7 @@ async def get_compliance_summary(
     session: Annotated[AsyncSession, Depends(get_db)],
     current_user: Annotated[User, Depends(get_current_user)],
 ) -> ComplianceSummary:
-    """
-    Get overall compliance summary.
+    """Get overall compliance summary.
 
     Returns device counts, average score, and violation counts.
     """
@@ -178,8 +173,7 @@ async def get_compliance_status(
     session: Annotated[AsyncSession, Depends(get_db)],
     current_user: Annotated[User, Depends(get_current_user)],
 ) -> dict:
-    """
-    Return per-device compliance status for the compliance page.
+    """Return per-device compliance status for the compliance page.
     Shape: { devices: DeviceCompliance[], summary: ComplianceSummary }
 
     Currently returns stub data — actual compliance results are stored

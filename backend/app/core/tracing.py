@@ -1,5 +1,4 @@
-"""
-OpenTelemetry Distributed Tracing Configuration
+"""OpenTelemetry Distributed Tracing Configuration
 Initialize OpenTelemetry for backend API with Jaeger/Tempo export
 """
 
@@ -26,7 +25,6 @@ logger = logging.getLogger(__name__)
 
 def init_tracing(app: FastAPI) -> None:
     """Initialize OpenTelemetry tracing for the FastAPI application."""
-
     if not settings.OTEL_ENABLED:
         logger.info("OpenTelemetry tracing disabled")
         return

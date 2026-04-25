@@ -13,8 +13,7 @@ class GraduateRuleStatus(StrEnum):
 
 
 class GraduateRule(SQLModel, table=True):
-    """
-    [GRADUATE] Configuration for auto-deactivating graduates.
+    """[GRADUATE] Configuration for auto-deactivating graduates.
     """
 
     __tablename__ = "academic_graduate_rules"

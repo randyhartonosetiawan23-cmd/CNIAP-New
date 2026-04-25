@@ -1,5 +1,4 @@
-"""
-[SECURITY] Authentication Flow Schemas - CNIAP Enterprise v0.9
+"""[SECURITY] Authentication Flow Schemas - CNIAP Enterprise v0.9
 [OWASP ASVS V2] Authentication Verification Requirements
 [ZERO-TRUST] Device fingerprinting and session binding
 """
@@ -26,8 +25,7 @@ if TYPE_CHECKING:
 
 
 class LoginRequest(BaseModel):
-    """
-    [OWASP ASVS V2.1] Schema untuk request login.
+    """[OWASP ASVS V2.1] Schema untuk request login.
 
     Security Features:
     - Password menggunakan SecretStr (tidak bocor ke logs/traceback)
@@ -100,8 +98,7 @@ class LoginRequest(BaseModel):
     @field_validator("username")
     @classmethod
     def sanitize_username(cls, v: str) -> str:
-        """
-        [SECURITY] Sanitize username input:
+        """[SECURITY] Sanitize username input:
         - Prevent log injection via newlines
         - Normalize whitespace
         """
@@ -112,8 +109,7 @@ class LoginRequest(BaseModel):
 
 
 class LoginWithMFARequest(LoginRequest):
-    """
-    [OWASP ASVS V2.8] Extended login for mandatory MFA flows.
+    """[OWASP ASVS V2.8] Extended login for mandatory MFA flows.
     Used when user has MFA enabled and OTP is required.
     """
 
@@ -131,8 +127,7 @@ class LoginWithMFARequest(LoginRequest):
 
 
 class LoginResponse(BaseModel):
-    """
-    [OWASP ASVS V3.2] Response login sukses dengan session binding.
+    """[OWASP ASVS V3.2] Response login sukses dengan session binding.
 
     Mengembalikan:
     - Access Token (JWT)
@@ -168,8 +163,7 @@ class LoginResponse(BaseModel):
 
 
 class MFARequiredResponse(BaseModel):
-    """
-    [OWASP ASVS V2.8] Response ketika MFA diperlukan.
+    """[OWASP ASVS V2.8] Response ketika MFA diperlukan.
 
     Digunakan untuk 2-step login flow:
     1. User submit username/password → Server return MFARequiredResponse
@@ -194,8 +188,7 @@ class MFARequiredResponse(BaseModel):
 
 
 class MFAVerifyRequest(BaseModel):
-    """
-    [OWASP ASVS V2.8] Request verifikasi MFA (step 2 of 2-step login).
+    """[OWASP ASVS V2.8] Request verifikasi MFA (step 2 of 2-step login).
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -226,8 +219,7 @@ class MFAVerifyRequest(BaseModel):
 
 
 class LogoutRequest(BaseModel):
-    """
-    [OWASP ASVS V3.3] Request logout dengan opsi revoke semua sesi.
+    """[OWASP ASVS V3.3] Request logout dengan opsi revoke semua sesi.
     """
 
     model_config = ConfigDict(extra="forbid")

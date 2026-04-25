@@ -1,5 +1,4 @@
-"""
-Global Exception Handlers & Domain Exceptions.
+"""Global Exception Handlers & Domain Exceptions.
 
 Standardizes error responses across the API.
 Features:
@@ -74,8 +73,7 @@ class EntityNotFoundError(DomainError):
 
 
 async def http_exception_handler(request: Request, exc: HTTPException) -> JSONResponse:
-    """
-    Standardize HTTP exceptions for the API.
+    """Standardize HTTP exceptions for the API.
     """
     return StandardJSONResponse(
         status_code=exc.status_code,
@@ -91,8 +89,7 @@ async def validation_exception_handler(
     request: Request,
     exc: RequestValidationError,
 ) -> JSONResponse:
-    """
-    Standardize validation errors (422) for the API.
+    """Standardize validation errors (422) for the API.
     """
     return StandardJSONResponse(
         status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
@@ -144,8 +141,7 @@ async def domain_error_handler(request: Request, exc: DomainError) -> JSONRespon
 
 
 async def global_exception_handler(request: Request, exc: Exception) -> JSONResponse:
-    """
-    Catch-all for unhandled exceptions (500).
+    """Catch-all for unhandled exceptions (500).
     Masks details in production to prevent information leakage.
     """
     # Unique ID for correlation (if request_id middleware adds it, use it)

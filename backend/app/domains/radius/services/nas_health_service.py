@@ -1,5 +1,4 @@
-"""
-NAS Health Check Service - Network Device Status Monitoring.
+"""NAS Health Check Service - Network Device Status Monitoring.
 
 [MONITORING] Ping-based health check for NAS devices.
 [AUDIT] Status changes logged.
@@ -65,8 +64,7 @@ class NasHealthSummary(BaseModel):
 
 
 class NasHealthService:
-    """
-    NAS health monitoring service.
+    """NAS health monitoring service.
 
     Uses ICMP ping to check device reachability.
     """
@@ -77,11 +75,11 @@ class NasHealthService:
         timeout: int = 2,
         count: int = 1,
     ) -> tuple[bool, float | None]:
-        """
-        Ping a host and return status and latency.
+        """Ping a host and return status and latency.
 
         Returns:
             Tuple of (is_reachable, latency_ms)
+
         """
         try:
             # Use subprocess for ping (platform-independent)
@@ -135,8 +133,7 @@ class NasHealthService:
         *,
         concurrent_limit: int = 10,
     ) -> NasHealthSummary:
-        """
-        Check health of all active NAS devices.
+        """Check health of all active NAS devices.
 
         Args:
             session: Database session
@@ -144,6 +141,7 @@ class NasHealthService:
 
         Returns:
             NasHealthSummary with all results
+
         """
         logger.info("nas_health.check_all.start")
 

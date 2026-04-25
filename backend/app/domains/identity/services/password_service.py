@@ -1,5 +1,4 @@
-"""
-Password Security Service - CNIAP Enterprise v0.9
+"""Password Security Service - CNIAP Enterprise v0.9
 Standard: OWASP ASVS V2.1 (Password Security)
 Features: Password history, strength validation, secure reset tokens
 """
@@ -42,8 +41,7 @@ class PasswordReuseError(ValueError):
 
 
 class PasswordService:
-    """
-    Service layer for password management.
+    """Service layer for password management.
 
     Responsibilities:
     - Password strength validation (ASVS V2.1.1)
@@ -76,8 +74,7 @@ class PasswordService:
 
     @classmethod
     def validate_password_strength(cls, password: str) -> None:
-        """
-        Validate password meets strength requirements.
+        """Validate password meets strength requirements.
 
         OWASP ASVS V2.1.1: Password strength meter
         OWASP ASVS V2.1.7: Minimum length 12 characters
@@ -87,6 +84,7 @@ class PasswordService:
 
         Raises:
             PasswordStrengthError: If password doesn't meet requirements
+
         """
         errors: list[str] = []
 
@@ -139,8 +137,7 @@ class PasswordService:
         user_id: int,
         new_password: str,
     ) -> bool:
-        """
-        Check if password was used before (last 24 passwords).
+        """Check if password was used before (last 24 passwords).
 
         OWASP ASVS V2.1.8: Password history of at least 24 previous passwords
 
@@ -151,6 +148,7 @@ class PasswordService:
 
         Returns:
             True if password was used before, False otherwise
+
         """
         # Get last 24 password hashes
         stmt = (
@@ -184,8 +182,7 @@ class PasswordService:
         changed_by: str = "admin_self",
         changed_from_ip: str | None = None,
     ) -> None:
-        """
-        Change user password with history tracking.
+        """Change user password with history tracking.
 
         Flow:
         1. Validate password strength
@@ -205,6 +202,7 @@ class PasswordService:
         Raises:
             PasswordStrengthError: If password doesn't meet requirements
             PasswordReuseError: If password was previously used
+
         """
         # 1. Validate strength
         self.validate_password_strength(new_password)
@@ -259,14 +257,14 @@ class PasswordService:
         self,
         session: AsyncSession,
     ) -> int:
-        """
-        Background job: Remove password history entries beyond retention limit.
+        """Background job: Remove password history entries beyond retention limit.
 
         For each user, keep only last 24 passwords.
         Run daily via TaskIQ scheduler.
 
         Returns:
             Number of history entries deleted
+
         """
         # Get all users with password history
         stmt = select(AdminUser.id)
@@ -313,8 +311,7 @@ class PasswordService:
         *,
         requested_from_ip: str | None = None,
     ) -> PasswordResetToken:
-        """
-        Generate password reset token.
+        """Generate password reset token.
 
         OWASP ASVS V2.1.11: Forgotten password without knowledge questions
 
@@ -325,6 +322,7 @@ class PasswordService:
 
         Returns:
             PasswordResetToken with cryptographically random token
+
         """
         # Revoke any existing unused tokens for this user
         await self._revoke_pending_reset_tokens(session, user.id)
@@ -392,8 +390,7 @@ class PasswordService:
         session: AsyncSession,
         token: str,
     ) -> PasswordResetToken | None:
-        """
-        Validate password reset token.
+        """Validate password reset token.
 
         Args:
             session: DB session
@@ -401,6 +398,7 @@ class PasswordService:
 
         Returns:
             PasswordResetToken if valid, None otherwise
+
         """
         stmt = select(PasswordResetToken).where(PasswordResetToken.token == token)
         result = await session.execute(stmt)
@@ -429,8 +427,7 @@ class PasswordService:
         *,
         used_from_ip: str | None = None,
     ) -> AdminUser:
-        """
-        Reset password using valid reset token.
+        """Reset password using valid reset token.
 
         Args:
             session: DB session
@@ -445,6 +442,7 @@ class PasswordService:
             ValueError: If token invalid
             PasswordStrengthError: If password doesn't meet requirements
             PasswordReuseError: If password was previously used
+
         """
         # Validate token
         reset_token = await self.validate_reset_token(session, token)

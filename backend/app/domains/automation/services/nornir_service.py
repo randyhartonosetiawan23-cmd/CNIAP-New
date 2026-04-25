@@ -1,5 +1,4 @@
-"""
-Nornir Automation Service.
+"""Nornir Automation Service.
 
 Main orchestrator for network automation operations:
 - Config backup (from devices)
@@ -73,8 +72,7 @@ CONNECTION_TIMEOUT = 10
 
 
 class NornirService:
-    """
-    Main automation orchestrator using Nornir framework.
+    """Main automation orchestrator using Nornir framework.
 
     Features:
     - Async-compatible (runs Nornir in thread pool)
@@ -124,14 +122,14 @@ class NornirService:
     # =========================================================================
 
     async def backup_device(self, device_name: str) -> dict[str, Any]:
-        """
-        Backup config from a single device.
+        """Backup config from a single device.
 
         Args:
             device_name: NAS shortname/name
 
         Returns:
             Dict with config, status, and metadata
+
         """
         await self.initialize()
 
@@ -159,8 +157,7 @@ class NornirService:
         group: str | None = None,
         vendor: str | None = None,
     ) -> dict[str, Any]:
-        """
-        Backup config from multiple devices.
+        """Backup config from multiple devices.
 
         Args:
             group: Optional group filter (switches, routers, etc.)
@@ -168,6 +165,7 @@ class NornirService:
 
         Returns:
             Dict with results per device
+
         """
         await self.initialize()
 
@@ -332,8 +330,7 @@ class NornirService:
         device_name: str,
         command: str,
     ) -> dict[str, Any]:
-        """
-        Run ad-hoc command on device.
+        """Run ad-hoc command on device.
 
         Args:
             device_name: Device name
@@ -341,6 +338,7 @@ class NornirService:
 
         Returns:
             Command output
+
         """
         await self.initialize()
 
@@ -398,8 +396,7 @@ class NornirService:
         config: str,
         dry_run: bool = True,
     ) -> dict[str, Any]:
-        """
-        Push configuration to device.
+        """Push configuration to device.
 
         Args:
             device_name: Device name
@@ -408,6 +405,7 @@ class NornirService:
 
         Returns:
             Result with diff and status
+
         """
         await self.initialize()
 
@@ -503,8 +501,7 @@ class NornirService:
         vendor: str,
         mac: str,
     ) -> dict[str, Any]:
-        """
-        Dynamically provision a new device discovered via ZTP.
+        """Dynamically provision a new device discovered via ZTP.
 
         Since this device is not yet in the DB inventory, we create a
         temporary host in the Nornir inventory to run initial config.

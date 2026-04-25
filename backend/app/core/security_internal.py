@@ -1,5 +1,4 @@
-"""
-Internal Security Utilities - CNIAP Enterprise
+"""Internal Security Utilities - CNIAP Enterprise
 Zero Trust & Service-to-Service Authentication Helpers.
 
 SECURITY BEHAVIOR:
@@ -22,8 +21,7 @@ api_key_header = APIKeyHeader(name=settings.API_KEY_HEADER, auto_error=False)
 async def verify_internal_api_key(
     api_key: str = Security(api_key_header),
 ) -> str:
-    """
-    Dependency to verify the Internal API Key for service-to-service communication.
+    """Dependency to verify the Internal API Key for service-to-service communication.
 
     Usage:
         @app.get("/sensitive", dependencies=[Depends(verify_internal_api_key)])
@@ -31,6 +29,7 @@ async def verify_internal_api_key(
 
     Raises:
         HTTPException: If key is missing, invalid, or not configured.
+
     """
     if not settings.INTERNAL_API_KEY:
         # INTERNAL_API_KEY must be configured for secure operation

@@ -1,5 +1,4 @@
-"""
-Security Middleware - Request ID Correlation & Response Compression.
+"""Security Middleware - Request ID Correlation & Response Compression.
 
 [ZERO-TRUST] Request tracing for distributed debugging.
 [PERF] Response compression for bandwidth optimization.
@@ -26,8 +25,7 @@ logger = get_logger("middleware.security")
 
 
 class RequestIDMiddleware(BaseHTTPMiddleware):
-    """
-    [ZERO-TRUST] Request ID correlation middleware.
+    """[ZERO-TRUST] Request ID correlation middleware.
 
     Adds a unique X-Request-ID header to all requests for:
     - Distributed tracing across services
@@ -40,11 +38,11 @@ class RequestIDMiddleware(BaseHTTPMiddleware):
     """
 
     def __init__(self, app: ASGIApp) -> None:
-        """
-        Initialize the middleware.
+        """Initialize the middleware.
 
         Args:
             app (ASGIApp): The ASGI application instance.
+
         """
         super().__init__(app)
         self.header_name = settings.REQUEST_ID_HEADER
@@ -54,8 +52,7 @@ class RequestIDMiddleware(BaseHTTPMiddleware):
         request: Request,
         call_next: Callable[[Request], Awaitable[Response]],
     ) -> Response:
-        """
-        Process the request and attach a Request ID.
+        """Process the request and attach a Request ID.
 
         Args:
             request (Request): The incoming HTTP request.
@@ -63,6 +60,7 @@ class RequestIDMiddleware(BaseHTTPMiddleware):
 
         Returns:
             Response: The HTTP response with X-Request-ID header attached.
+
         """
         # Get existing request ID or generate new one
         request_id = request.headers.get(self.header_name)
@@ -87,8 +85,7 @@ class RequestIDMiddleware(BaseHTTPMiddleware):
 
 
 class MTLSMiddleware(BaseHTTPMiddleware):
-    """
-    [ZERO-TRUST] Mutual TLS Enforcement Middleware.
+    """[ZERO-TRUST] Mutual TLS Enforcement Middleware.
 
     Verifies that a valid client certificate was presented and verified
     by the reverse proxy (Nginx/Traefik) or TLS termination point.
@@ -145,8 +142,7 @@ class MTLSMiddleware(BaseHTTPMiddleware):
 
 
 def get_request_id(request: Request) -> str:
-    """
-    Helper to get Request ID from request state.
+    """Helper to get Request ID from request state.
 
     Usage in routes:
         request_id = get_request_id(request)

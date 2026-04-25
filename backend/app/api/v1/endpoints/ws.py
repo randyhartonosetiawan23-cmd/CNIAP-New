@@ -1,5 +1,4 @@
-"""
-═══════════════════════════════════════════════════════════════════════════════
+"""═══════════════════════════════════════════════════════════════════════════════
 CNIAP - WebSocket API Endpoints
 ═══════════════════════════════════════════════════════════════════════════════
 
@@ -30,8 +29,7 @@ async def get_current_user_ws(
     websocket: WebSocket,
     token: Annotated[str | None, Query(None)] = None,
 ) -> str | None:
-    """
-    Authenticate WebSocket connection via JWT token.
+    """Authenticate WebSocket connection via JWT token.
     Token can be passed as query param: ws://host/ws?token=xxx
     """
     from app.security.manager import TokenError, decode_token
@@ -61,8 +59,7 @@ async def websocket_endpoint(
     token: str | None = Query(None),
     rooms: str = Query("global", description="Comma-separated room names"),
 ) -> None:
-    """
-    Main WebSocket endpoint for real-time events.
+    """Main WebSocket endpoint for real-time events.
 
     Authentication:
         Pass JWT token as query param: ?token=<jwt>

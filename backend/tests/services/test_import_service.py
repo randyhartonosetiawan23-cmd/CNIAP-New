@@ -1,5 +1,4 @@
-"""
-Tests for identity/services/import_service.py
+"""Tests for identity/services/import_service.py
 Covers: CSV parsing, validation, duplicate detection, bulk insertion, password patterns.
 """
 

@@ -1,5 +1,4 @@
-"""
-Export API Endpoints - CSV/Excel Data Export.
+"""Export API Endpoints - CSV/Excel Data Export.
 
 [OWASP A01] All exports require authentication.
 [OWASP A09] All export requests logged.
@@ -61,8 +60,7 @@ async def export_users(
     ] = "csv",
     limit: Annotated[int, Query(ge=1, le=50000)] = 10000,
 ) -> StreamingResponse:
-    """
-    Export RADIUS users to CSV.
+    """Export RADIUS users to CSV.
 
     [SECURITY] Passwords are masked.
     """
@@ -98,8 +96,7 @@ async def export_sessions(
     ] = False,
     limit: Annotated[int, Query(ge=1, le=50000)] = 10000,
 ) -> StreamingResponse:
-    """
-    Export RADIUS accounting sessions to CSV.
+    """Export RADIUS accounting sessions to CSV.
     """
     logger.info(
         "export.sessions.request",
@@ -137,8 +134,7 @@ async def export_vouchers(
     ] = None,
     limit: Annotated[int, Query(ge=1, le=50000)] = 10000,
 ) -> StreamingResponse:
-    """
-    Export vouchers to CSV.
+    """Export vouchers to CSV.
 
     Can filter by batch or status.
     """
@@ -173,8 +169,7 @@ async def export_devices(
     format: Annotated[Literal["csv", "xlsx"], Query()] = "csv",
     limit: Annotated[int, Query(ge=1, le=10000)] = 1000,
 ) -> StreamingResponse:
-    """
-    Export NAS devices to CSV.
+    """Export NAS devices to CSV.
 
     [SECURITY] Secrets/communities are masked.
     """

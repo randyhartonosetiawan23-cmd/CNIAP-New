@@ -16,8 +16,7 @@ logger = get_logger("app.cache")
 
 
 class Cache:
-    """
-    [PERF] Async Redis cache manager.
+    """[PERF] Async Redis cache manager.
 
     Features:
     - Automatic JSON serialization
@@ -30,8 +29,7 @@ class Cache:
         self.redis: redis.Redis | None = None
 
     async def init_cache(self) -> None:
-        """
-        [OWASP] Initialize Redis connection with secure configuration.
+        """[OWASP] Initialize Redis connection with secure configuration.
 
         Uses:
         - redis_uri property (N802 compliance)
@@ -125,14 +123,14 @@ class Cache:
             logger.info("cache.redis.closed")
 
     async def get(self, key: str) -> Any:
-        """
-        [PERF] Get value from cache with JSON deserialization.
+        """[PERF] Get value from cache with JSON deserialization.
 
         Args:
             key: Cache key.
 
         Returns:
             Any: Deserialized value or None if not found.
+
         """
         if not self.redis:
             return None
@@ -150,13 +148,13 @@ class Cache:
         value: Any,
         ttl: int = 300,
     ) -> None:
-        """
-        [PERF] Set value in cache with JSON serialization.
+        """[PERF] Set value in cache with JSON serialization.
 
         Args:
             key: Cache key.
             value: Value to store (JSON-serializable).
             ttl: Time-to-live in seconds (default: 300s/5min).
+
         """
         if not self.redis:
             return
@@ -167,11 +165,11 @@ class Cache:
             logger.exception("cache.set.failed", key=key, error=str(e))
 
     async def delete(self, key: str) -> None:
-        """
-        [AUDIT] Delete key from cache.
+        """[AUDIT] Delete key from cache.
 
         Args:
             key: Cache key to delete.
+
         """
         if not self.redis:
             return
@@ -181,14 +179,14 @@ class Cache:
             logger.exception("cache.delete.failed", key=key, error=str(e))
 
     async def exists(self, key: str) -> bool:
-        """
-        [PERF] Check if key exists in cache.
+        """[PERF] Check if key exists in cache.
 
         Args:
             key: Cache key to check.
 
         Returns:
             bool: True if key exists, False otherwise.
+
         """
         if not self.redis:
             return False
@@ -199,14 +197,14 @@ class Cache:
             return False
 
     async def clear_pattern(self, pattern: str) -> int:
-        """
-        [AUDIT] Clear all keys matching pattern.
+        """[AUDIT] Clear all keys matching pattern.
 
         Args:
             pattern: Pattern to match keys (e.g., "user:*").
 
         Returns:
             int: Number of keys deleted.
+
         """
         if not self.redis:
             return 0
@@ -234,8 +232,7 @@ class Cache:
         blocking: bool = False,
         blocking_timeout: float = 10.0,
     ) -> bool:
-        """
-        [CRITICAL] Acquire a distributed lock using Redis SETNX.
+        """[CRITICAL] Acquire a distributed lock using Redis SETNX.
 
         This prevents duplicate execution of scheduled tasks across multiple
         worker instances in a Kubernetes/Docker Swarm deployment.
@@ -255,6 +252,7 @@ class Cache:
                     await run_backup()
                 finally:
                     await cache.release_lock("lock:daily_backup")
+
         """
         if not self.redis:
             logger.warning("cache.lock.no_redis", lock_name=lock_name)
@@ -306,14 +304,14 @@ class Cache:
             return False
 
     async def release_lock(self, lock_name: str) -> bool:
-        """
-        [CRITICAL] Release a distributed lock.
+        """[CRITICAL] Release a distributed lock.
 
         Args:
             lock_name: Lock identifier to release
 
         Returns:
             bool: True if released successfully
+
         """
         if not self.redis:
             return True
@@ -339,8 +337,7 @@ class Cache:
         blocking: bool = True,
         blocking_timeout: float = 10.0,
     ) -> AsyncIterator[bool]:
-        """
-        [CRITICAL] Context manager for distributed locking.
+        """[CRITICAL] Context manager for distributed locking.
 
         Ensures lock is released even if task fails.
 
@@ -359,6 +356,7 @@ class Cache:
                     await run_backup()
                 else:
                     logger.info("Another instance is running the backup")
+
         """
         acquired = await self.acquire_lock(lock_name, ttl, blocking, blocking_timeout)
         try:

@@ -17,8 +17,7 @@ if TYPE_CHECKING:
 async def test_proxy_check_superuser_access(
     auth_async_client: AsyncClient,
 ) -> None:
-    """
-    Test that a Superuser gets authorized.
+    """Test that a Superuser gets authorized.
     Uses auth_async_client which is pre-authenticated as superuser.
     """
     response = await auth_async_client.get(
@@ -39,8 +38,7 @@ async def test_proxy_check_normal_user_denied(
     async_client: AsyncClient,
     db_session: AsyncSession,
 ) -> None:
-    """
-    Test that a Normal User is DENIED access.
+    """Test that a Normal User is DENIED access.
     OWASP A01: Broken Access Control - Verified Mitigation.
     """
     # 1. Create Normal User
@@ -90,8 +88,7 @@ async def test_proxy_check_normal_user_denied(
 async def test_proxy_check_unauthenticated_denied(
     async_client: AsyncClient,
 ) -> None:
-    """
-    Test that an Unauthenticated User is DENIED access.
+    """Test that an Unauthenticated User is DENIED access.
     """
     response = await async_client.get(
         f"{settings.API_V1_STR}/proxy/check",

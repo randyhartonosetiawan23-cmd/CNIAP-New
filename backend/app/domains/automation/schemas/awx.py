@@ -1,5 +1,4 @@
-"""
-AWX/Ansible Tower Schemas.
+"""AWX/Ansible Tower Schemas.
 
 Pydantic models for AWX integration API.
 """
@@ -142,8 +141,7 @@ class AWXJobHistoryResponse(BaseModel):
 
 
 class AWXCallbackPayload(BaseModel):
-    """
-    Payload received from AWX webhook callback.
+    """Payload received from AWX webhook callback.
 
     AWX sends this when a job completes.
     """

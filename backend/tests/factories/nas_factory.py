@@ -1,5 +1,4 @@
-"""
-NAS Factory - Test Data Generation
+"""NAS Factory - Test Data Generation
 """
 
 from app.domains.radius.models import Nas

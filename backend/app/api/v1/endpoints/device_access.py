@@ -1,5 +1,4 @@
-"""
-Device Access Control Router - IP/MAC Blacklist Management.
+"""Device Access Control Router - IP/MAC Blacklist Management.
 
 [SECURITY] OWASP ASVS V2.8 - Zero Trust Access Control
 [AUTH] Requires ADMIN permission
@@ -96,8 +95,7 @@ async def create_ip_rule(
     current_user: deps.CurrentUserDep,
     rule_in: IPRuleCreate,
 ) -> IPRuleRead:
-    """
-    Create IP access rule.
+    """Create IP access rule.
 
     - **blacklist**: Block access from this IP
     - **whitelist**: Allow access only from whitelisted IPs
@@ -235,8 +233,7 @@ async def create_mac_rule(
     current_user: deps.CurrentUserDep,
     rule_in: MACRuleCreate,
 ) -> MACRuleRead:
-    """
-    Create MAC access rule.
+    """Create MAC access rule.
 
     - **blacklist**: Block device with this MAC
     - **whitelist**: Allow only whitelisted devices
@@ -295,12 +292,12 @@ async def check_mac_access(
     session: deps.SessionDep,
     mac_address: str,
 ) -> dict:
-    """
-    Check if a MAC address is allowed.
+    """Check if a MAC address is allowed.
 
     Returns:
     - allowed: True if device can access
     - reason: Reason if blocked
+
     """
     allowed, reason = await device_access_service.check_mac_allowed(
         session,

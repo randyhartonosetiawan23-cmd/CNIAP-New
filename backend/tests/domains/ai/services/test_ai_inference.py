@@ -1,5 +1,4 @@
-"""
-AI Inference Unit Tests.
+"""AI Inference Unit Tests.
 
 Tests for anomaly detection and forecasting services.
 Uses actual service methods that exist in the codebase.
@@ -13,8 +12,7 @@ from app.domains.ai.services.anomaly_service import AnomalyDetectionService
 
 @pytest.mark.asyncio
 async def test_detect_traffic_anomalies():
-    """
-    Test that the anomaly service can detect traffic anomalies.
+    """Test that the anomaly service can detect traffic anomalies.
     Uses the actual method: detect_traffic_anomalies
     """
     service = AnomalyDetectionService()

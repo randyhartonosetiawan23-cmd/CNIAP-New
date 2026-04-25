@@ -1,5 +1,4 @@
-"""
-Core Validators Module
+"""Core Validators Module
 ======================
 Consolidated validation for MAC addresses, IP addresses, and network data.
 
@@ -25,8 +24,7 @@ MAC_PATTERN = re.compile(r"^([0-9A-Fa-f]{2}[:\-]?){5}[0-9A-Fa-f]{2}$|^[0-9A-Fa-f
 
 
 def normalize_mac(mac: str | None) -> str | None:
-    """
-    Normalize MAC address to uppercase colon-separated format (XX:XX:XX:XX:XX:XX).
+    """Normalize MAC address to uppercase colon-separated format (XX:XX:XX:XX:XX:XX).
 
     Handles various input formats:
     - aa:bb:cc:dd:ee:ff -> AA:BB:CC:DD:EE:FF
@@ -39,6 +37,7 @@ def normalize_mac(mac: str | None) -> str | None:
 
     Returns:
         Normalized MAC address or None if invalid
+
     """
     if not mac:
         return None
@@ -59,27 +58,27 @@ def normalize_mac(mac: str | None) -> str | None:
 
 
 def is_valid_mac(mac: str | None) -> bool:
-    """
-    Check if a MAC address is valid.
+    """Check if a MAC address is valid.
 
     Args:
         mac: MAC address string to validate
 
     Returns:
         True if valid MAC address, False otherwise
+
     """
     return normalize_mac(mac) is not None
 
 
 def mac_to_vendor_prefix(mac: str) -> str | None:
-    """
-    Extract OUI (Organizationally Unique Identifier) from MAC address.
+    """Extract OUI (Organizationally Unique Identifier) from MAC address.
 
     Args:
         mac: MAC address
 
     Returns:
         First 6 hex characters (OUI) or None if invalid
+
     """
     normalized = normalize_mac(mac)
     if not normalized:
@@ -93,14 +92,14 @@ def mac_to_vendor_prefix(mac: str) -> str | None:
 
 
 def validate_ipv4(ip: str | None) -> bool:
-    """
-    Validate IPv4 address.
+    """Validate IPv4 address.
 
     Args:
         ip: IP address string
 
     Returns:
         True if valid IPv4, False otherwise
+
     """
     if not ip:
         return False
@@ -112,14 +111,14 @@ def validate_ipv4(ip: str | None) -> bool:
 
 
 def validate_ipv6(ip: str | None) -> bool:
-    """
-    Validate IPv6 address.
+    """Validate IPv6 address.
 
     Args:
         ip: IP address string
 
     Returns:
         True if valid IPv6, False otherwise
+
     """
     if not ip:
         return False
@@ -131,14 +130,14 @@ def validate_ipv6(ip: str | None) -> bool:
 
 
 def validate_ip(ip: str | None) -> bool:
-    """
-    Validate IP address (IPv4 or IPv6).
+    """Validate IP address (IPv4 or IPv6).
 
     Args:
         ip: IP address string
 
     Returns:
         True if valid IP (v4 or v6), False otherwise
+
     """
     if not ip:
         return False
@@ -150,14 +149,14 @@ def validate_ip(ip: str | None) -> bool:
 
 
 def is_valid_cidr(cidr: str | None) -> bool:
-    """
-    Validate CIDR notation (e.g., 192.168.1.0/24).
+    """Validate CIDR notation (e.g., 192.168.1.0/24).
 
     Args:
         cidr: Network in CIDR notation
 
     Returns:
         True if valid CIDR, False otherwise
+
     """
     if not cidr:
         return False
@@ -169,8 +168,7 @@ def is_valid_cidr(cidr: str | None) -> bool:
 
 
 def ip_in_network(ip: str, network: str) -> bool:
-    """
-    Check if an IP address is within a network range.
+    """Check if an IP address is within a network range.
 
     Args:
         ip: IP address to check
@@ -178,6 +176,7 @@ def ip_in_network(ip: str, network: str) -> bool:
 
     Returns:
         True if IP is in network, False otherwise
+
     """
     try:
         addr = ipaddress.ip_address(ip)
@@ -188,14 +187,14 @@ def ip_in_network(ip: str, network: str) -> bool:
 
 
 def is_private_ip(ip: str) -> bool:
-    """
-    Check if IP address is in private range (RFC 1918 / RFC 4193).
+    """Check if IP address is in private range (RFC 1918 / RFC 4193).
 
     Args:
         ip: IP address string
 
     Returns:
         True if private IP, False otherwise
+
     """
     try:
         addr = ipaddress.ip_address(ip)
@@ -205,14 +204,14 @@ def is_private_ip(ip: str) -> bool:
 
 
 def is_loopback_ip(ip: str) -> bool:
-    """
-    Check if IP address is loopback.
+    """Check if IP address is loopback.
 
     Args:
         ip: IP address string
 
     Returns:
         True if loopback, False otherwise
+
     """
     try:
         addr = ipaddress.ip_address(ip)
@@ -222,14 +221,14 @@ def is_loopback_ip(ip: str) -> bool:
 
 
 def get_network_info(cidr: str) -> dict[str, Any] | None:
-    """
-    Get detailed information about a network.
+    """Get detailed information about a network.
 
     Args:
         cidr: Network in CIDR notation
 
     Returns:
         Dictionary with network details or None if invalid
+
     """
     try:
         net = ipaddress.ip_network(cidr, strict=False)
@@ -258,14 +257,14 @@ def get_network_info(cidr: str) -> dict[str, Any] | None:
 
 
 def validate_port(port: int | str | None) -> bool:
-    """
-    Validate TCP/UDP port number (1-65535).
+    """Validate TCP/UDP port number (1-65535).
 
     Args:
         port: Port number
 
     Returns:
         True if valid port, False otherwise
+
     """
     if port is None:
         return False
@@ -277,14 +276,14 @@ def validate_port(port: int | str | None) -> bool:
 
 
 def validate_port_range(port_range: str) -> bool:
-    """
-    Validate port range (e.g., "80-443").
+    """Validate port range (e.g., "80-443").
 
     Args:
         port_range: Port range string
 
     Returns:
         True if valid range, False otherwise
+
     """
     if not port_range or "-" not in port_range:
         return validate_port(port_range)
@@ -314,14 +313,14 @@ DOMAIN_PATTERN = re.compile(
 
 
 def is_valid_hostname(hostname: str | None) -> bool:
-    """
-    Validate hostname (single label, no dots).
+    """Validate hostname (single label, no dots).
 
     Args:
         hostname: Hostname string
 
     Returns:
         True if valid hostname, False otherwise
+
     """
     if not hostname or len(hostname) > 63:
         return False
@@ -329,14 +328,14 @@ def is_valid_hostname(hostname: str | None) -> bool:
 
 
 def is_valid_fqdn(fqdn: str | None) -> bool:
-    """
-    Validate fully qualified domain name.
+    """Validate fully qualified domain name.
 
     Args:
         fqdn: FQDN string
 
     Returns:
         True if valid FQDN, False otherwise
+
     """
     if not fqdn or len(fqdn) > 253:
         return False
@@ -349,14 +348,14 @@ def is_valid_fqdn(fqdn: str | None) -> bool:
 
 
 def validate_vlan_id(vlan_id: int | str | None) -> bool:
-    """
-    Validate VLAN ID (1-4094).
+    """Validate VLAN ID (1-4094).
 
     Args:
         vlan_id: VLAN identifier
 
     Returns:
         True if valid VLAN ID, False otherwise
+
     """
     if vlan_id is None:
         return False

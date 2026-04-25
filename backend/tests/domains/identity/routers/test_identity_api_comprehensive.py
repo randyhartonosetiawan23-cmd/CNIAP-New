@@ -1,5 +1,4 @@
-"""
-Refined Unit Tests for Identity Domain API Endpoints.
+"""Refined Unit Tests for Identity Domain API Endpoints.
 Ensuring correct return value assertions and async behavior.
 """
 

@@ -1,5 +1,4 @@
-"""
-Enterprise Forensic Intelligence Engine
+"""Enterprise Forensic Intelligence Engine
 =======================================
 Refactored logic_reporter with enterprise-grade architecture.
 
@@ -121,8 +120,7 @@ class SeverityFactor:
 
 @dataclass(frozen=True, slots=True)
 class SeverityResult:
-    """
-    Explainable severity result with full trace.
+    """Explainable severity result with full trace.
 
     This makes the system defensible during incident review.
     """
@@ -164,8 +162,7 @@ class ResponseAction:
 
 @dataclass(slots=True)
 class ForensicContext:
-    """
-    Enhanced anomaly context with timezone-aware timestamps and UUID.
+    """Enhanced anomaly context with timezone-aware timestamps and UUID.
 
     Improvements over original AnomalyContext:
     - UUID-based incident ID (traceable across systems)
@@ -223,8 +220,7 @@ class ForensicContext:
 
 @dataclass
 class StructuredReport:
-    """
-    Structured forensic report for multi-channel output.
+    """Structured forensic report for multi-channel output.
 
     Can be rendered to:
     - Human-readable narrative (Markdown)
@@ -303,8 +299,7 @@ class ActionRule:
 
 
 class RuleRegistry:
-    """
-    Centralized rule registry for extensible policy management.
+    """Centralized rule registry for extensible policy management.
 
     Benefits:
     - SOC can add rules without touching core code
@@ -580,8 +575,7 @@ rule_registry = RuleRegistry()
 
 
 class PolicyEngine:
-    """
-    Deterministic severity calculation with full explainability.
+    """Deterministic severity calculation with full explainability.
 
     Every severity decision includes:
     - The final level (CRITICAL, HIGH, etc.)
@@ -596,8 +590,7 @@ class PolicyEngine:
         self._registry = registry or rule_registry
 
     def calculate_severity(self, ctx: ForensicContext) -> SeverityResult:
-        """
-        Calculate severity with full trace of contributing factors.
+        """Calculate severity with full trace of contributing factors.
 
         Performance: O(n) where n = number of rules (typically < 20)
         """
@@ -669,8 +662,7 @@ class PolicyEngine:
 
 
 class ResponseEngine:
-    """
-    Generates appropriate response actions based on context and severity.
+    """Generates appropriate response actions based on context and severity.
 
     Separates:
     - Automated actions (already executed)
@@ -747,8 +739,7 @@ class ResponseEngine:
 
 
 class NarrativeEngine:
-    """
-    Generates human-readable forensic reports.
+    """Generates human-readable forensic reports.
 
     Responsibilities:
     - 5W1H structured narrative
@@ -977,8 +968,7 @@ class NarrativeEngine:
 
 
 class ForensicIntelligenceEngine:
-    """
-    Unified facade for the forensic intelligence system.
+    """Unified facade for the forensic intelligence system.
 
     Combines:
     - PolicyEngine (severity calculation)
@@ -1020,8 +1010,7 @@ class ForensicIntelligenceEngine:
         return self._narrative_engine
 
     def analyze(self, ctx: ForensicContext) -> StructuredReport:
-        """
-        Perform complete forensic analysis.
+        """Perform complete forensic analysis.
 
         Returns a StructuredReport suitable for:
         - API responses (JSON)
@@ -1088,8 +1077,7 @@ class ForensicIntelligenceEngine:
         return report
 
     def get_severity_only(self, ctx: ForensicContext) -> SeverityResult:
-        """
-        Quick severity check without full analysis.
+        """Quick severity check without full analysis.
 
         Use this for:
         - Real-time alerting

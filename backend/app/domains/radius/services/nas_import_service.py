@@ -1,5 +1,4 @@
-"""
-NAS Bulk Import Service - CSV Device Import.
+"""NAS Bulk Import Service - CSV Device Import.
 
 [OWASP A01] Import requires authentication and authorization.
 [OWASP A09] All imports logged for audit.
@@ -52,8 +51,7 @@ class NasImportResult(BaseModel):
 
 
 class NasImportService:
-    """
-    Bulk import service for NAS devices.
+    """Bulk import service for NAS devices.
 
     [SECURITY] All imports are authenticated and logged.
     """
@@ -81,8 +79,7 @@ class NasImportService:
         skip_duplicates: bool = True,
         created_by: str,
     ) -> NasImportResult:
-        """
-        Import NAS devices from CSV content.
+        """Import NAS devices from CSV content.
 
         CSV Format:
         nasname,shortname,type,description,secret
@@ -97,6 +94,7 @@ class NasImportService:
 
         Returns:
             NasImportResult with counts and error details
+
         """
         logger.info(
             "nas_import.start",

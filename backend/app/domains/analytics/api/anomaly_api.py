@@ -1,5 +1,4 @@
-"""
-Anomaly Detection API - CNIAP Enterprise v0.9
+"""Anomaly Detection API - CNIAP Enterprise v0.9
 [DOMAIN] Network Analytics
 [LAYER] API Router
 [STATUS] Standardized (2026-01-25)
@@ -27,8 +26,7 @@ async def get_anomaly_summary(
     db: deps.SessionDep,
     current_user: deps.CurrentUserDep,
 ) -> StandardJSONResponse:
-    """
-    Get summary of recent network anomalies.
+    """Get summary of recent network anomalies.
     """
     from app.domains.ai.services.anomaly_service import (
         ai_anomaly_service as anomaly_service,
@@ -52,8 +50,7 @@ async def list_traffic_anomalies(
     current_user: deps.CurrentUserDep,
     window_days: Annotated[int, Query(title="Analysis Window (Days)")] = 7,
 ) -> StandardJSONResponse:
-    """
-    List detailed traffic anomalies.
+    """List detailed traffic anomalies.
     """
     from app.domains.ai.services.anomaly_service import (
         ai_anomaly_service as anomaly_service,

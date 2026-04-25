@@ -1,5 +1,4 @@
-"""
-Email Notification Tasks for TaskIQ.
+"""Email Notification Tasks for TaskIQ.
 
 [OWASP A09] All email operations logged.
 [ASYNC] Non-blocking email sending via worker.
@@ -24,8 +23,7 @@ async def send_email_task(
     cc: list[str] | None = None,
     bcc: list[str] | None = None,
 ) -> dict[str, Any]:
-    """
-    [ASYNC] Send email in background worker.
+    """[ASYNC] Send email in background worker.
 
     Usage:
         await send_email_task.kiq(
@@ -60,8 +58,7 @@ async def send_alert_email_task(
     host: str,
     details: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """
-    [ASYNC] Send Zabbix/monitoring alert email.
+    """[ASYNC] Send Zabbix/monitoring alert email.
 
     Usage (from monitoring_service or zabbix webhook):
         await send_alert_email_task.kiq(
@@ -103,8 +100,7 @@ async def send_batch_emails_task(
     body: str,
     html: str | None = None,
 ) -> dict[str, Any]:
-    """
-    [ASYNC] Send same email to multiple recipients (individually).
+    """[ASYNC] Send same email to multiple recipients (individually).
 
     For GDPR compliance, each recipient gets their own email.
     """
@@ -147,8 +143,7 @@ async def send_telegram_task(
     chat_id: str | None = None,
     parse_mode: str = "HTML",
 ) -> dict[str, Any]:
-    """
-    [ASYNC] Send Telegram message in background worker.
+    """[ASYNC] Send Telegram message in background worker.
 
     Usage:
         await send_telegram_task.kiq(
@@ -177,8 +172,7 @@ async def send_telegram_alert_task(
     details: dict[str, Any] | None = None,
     chat_id: str | None = None,
 ) -> dict[str, Any]:
-    """
-    [ASYNC] Send formatted Telegram alert.
+    """[ASYNC] Send formatted Telegram alert.
 
     Usage:
         await send_telegram_alert_task.kiq(
@@ -216,8 +210,7 @@ async def send_quota_warning_task(
     percent: float,
     channels: list[str] | None = None,
 ) -> dict[str, Any]:
-    """
-    [ASYNC] Send quota warning via multiple channels.
+    """[ASYNC] Send quota warning via multiple channels.
 
     Channels: ["email", "telegram"]
     """

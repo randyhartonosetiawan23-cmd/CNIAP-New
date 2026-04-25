@@ -1,5 +1,4 @@
-"""
-Monitoring Service Tests.
+"""Monitoring Service Tests.
 """
 
 from __future__ import annotations

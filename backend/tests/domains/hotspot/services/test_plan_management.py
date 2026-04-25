@@ -32,13 +32,11 @@ async def test_create_and_list_voucher_plans(
     admin_token_headers,
     db_session: AsyncSession,
 ):
-    """
-    Test the full lifecycle of a voucher plan:
+    """Test the full lifecycle of a voucher plan:
     1. Create a new plan (VoucherTemplate) via POST /hotspot/templates
     2. List all plans via GET /hotspot/templates
     3. Verify the created plan exists in the list
     """
-
     # 0. ENABLE FEATURE FLAG (Prerequisite)
     # -------------------------------------------------------------------------
     # The endpoint is protected by FeatureGuard("voucher").

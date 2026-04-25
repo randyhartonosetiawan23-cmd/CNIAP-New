@@ -1,6 +1,5 @@
 # [CRITICAL] Do NOT use '' here.
-"""
-Authentication Types - CNIAP Enterprise v0.9
+"""Authentication Types - CNIAP Enterprise v0.9
 Standard: Zero Trust RBAC (Granular Permissions).
 Enhanced: OWASP ASVS V4 Compliance + Audit Trail.
 """
@@ -21,8 +20,7 @@ logger = get_logger(__name__)
 
 
 class Permission(StrEnum):
-    """
-    Daftar izin atomik (granular permissions) untuk CNIAP Enterprise.
+    """Daftar izin atomik (granular permissions) untuk CNIAP Enterprise.
 
     Prinsip Desain (Zero Trust):
     - **Explicit Trust**: Hanya string yang terdaftar di sini yang valid.

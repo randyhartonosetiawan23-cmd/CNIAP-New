@@ -1,5 +1,4 @@
-"""
-Policy Validation Schemas
+"""Policy Validation Schemas
 OWASP ASVS V5.1.3: Input Validation
 """
 
@@ -16,8 +15,7 @@ from pydantic import (
 
 
 class PolicyCondition(BaseModel):
-    """
-    Validation schema for policy conditions.
+    """Validation schema for policy conditions.
 
     Ensures that policy conditions follow strict schema to prevent:
     - SQL/NoSQL injection
@@ -63,8 +61,7 @@ class PolicyCondition(BaseModel):
     @field_validator("field")
     @classmethod
     def validate_field_name(cls, v: str) -> str:
-        """
-        Validate field name against whitelist.
+        """Validate field name against whitelist.
 
         Prevents injection attacks by limiting to known-safe fields.
 
@@ -127,8 +124,7 @@ class PolicyCondition(BaseModel):
     @field_validator("value")
     @classmethod
     def validate_value_type(cls, v: object, info: ValidationInfo) -> object:
-        """
-        Validate value type matches comparison operator.
+        """Validate value type matches comparison operator.
 
         OWASP ASVS V5.1.4: Type validation
         """
@@ -153,8 +149,7 @@ class PolicyCondition(BaseModel):
 
     @model_validator(mode="after")
     def validate_logical_consistency(self) -> PolicyCondition:
-        """
-        Validate that nested conditions are logically consistent.
+        """Validate that nested conditions are logically consistent.
 
         OWASP ASVS V5.1.5: Schema validation
         """
@@ -169,8 +164,7 @@ class PolicyCondition(BaseModel):
 
 
 class PolicyAction(BaseModel):
-    """
-    Validation schema for policy actions.
+    """Validation schema for policy actions.
 
     Ensures actions are properly formatted and parameters validated.
 
@@ -189,8 +183,7 @@ class PolicyAction(BaseModel):
 
     @model_validator(mode="after")
     def validate_parameters(self) -> PolicyAction:
-        """
-        Validate parameters based on action type.
+        """Validate parameters based on action type.
 
         Each action type has required/optional parameters.
 
@@ -254,8 +247,7 @@ class PolicyAction(BaseModel):
 
 
 class PolicyValidation(BaseModel):
-    """
-    Complete policy validation.
+    """Complete policy validation.
 
     Validates both conditions and actions together.
     """
@@ -265,8 +257,7 @@ class PolicyValidation(BaseModel):
 
     @model_validator(mode="after")
     def validate_policy_safety(self) -> PolicyValidation:
-        """
-        Additional safety checks for dangerous combinations.
+        """Additional safety checks for dangerous combinations.
 
         OWASP ASVS V5.1.5: Business logic validation
         """
@@ -283,14 +274,14 @@ class PolicyValidation(BaseModel):
 
 # Helper functions
 def validate_policy_conditions(conditions: dict[str, Any]) -> tuple[bool, list[str]]:
-    """
-    Validate policy conditions against schema.
+    """Validate policy conditions against schema.
 
     Args:
         conditions: Conditions dictionary
 
     Returns:
         (is_valid, errors)
+
     """
     errors: list[str] = []
 
@@ -303,14 +294,14 @@ def validate_policy_conditions(conditions: dict[str, Any]) -> tuple[bool, list[s
 
 
 def validate_policy_actions(actions: list[dict[str, Any]]) -> tuple[bool, list[str]]:
-    """
-    Validate policy actions against schema.
+    """Validate policy actions against schema.
 
     Args:
         actions: List of action dictionaries
 
     Returns:
         (is_valid, errors)
+
     """
     errors: list[str] = []
 
@@ -327,8 +318,7 @@ def validate_complete_policy(
     conditions: dict[str, Any],
     actions: list[dict[str, Any]],
 ) -> tuple[bool, list[str]]:
-    """
-    Validate complete policy (conditions + actions).
+    """Validate complete policy (conditions + actions).
 
     Args:
         conditions: Conditions dictionary
@@ -336,6 +326,7 @@ def validate_complete_policy(
 
     Returns:
         (is_valid, errors)
+
     """
     errors: list[str] = []
 

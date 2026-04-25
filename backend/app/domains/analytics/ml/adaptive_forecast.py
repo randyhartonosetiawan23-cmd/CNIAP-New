@@ -109,12 +109,12 @@ class AdaptiveForecaster:
         series: list[float],
         n_preds: int = 1,
     ) -> tuple[list[float], list[float]]:
-        """
-        Train on series and predict n_preds future steps.
+        """Train on series and predict n_preds future steps.
 
         Returns:
             (predictions, lower_bound, upper_bound)
             Note: Simplified confidence interval based on standard deviation of residuals.
+
         """
         # Feature: If data is too short for Holt-Winters, fallback to simple Exponential Smoothing
         if len(series) < (self.season_length * 2):

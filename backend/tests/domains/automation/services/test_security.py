@@ -1,5 +1,4 @@
-"""
-Unit tests for security.py.
+"""Unit tests for security.py.
 
 Tests:
 - Device name validation

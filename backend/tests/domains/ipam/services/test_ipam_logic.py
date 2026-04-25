@@ -2,8 +2,7 @@ from ipaddress import ip_address, ip_network
 
 
 def test_ipam_subnet_overlap_logic():
-    """
-    Test logic for detecting subnet overlaps.
+    """Test logic for detecting subnet overlaps.
 
     Scenario:
     - Net A: 192.168.1.0/24

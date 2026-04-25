@@ -4,8 +4,7 @@ from pydantic import BaseModel, Field
 
 
 class LoginRequest(BaseModel):
-    """
-    [SECURITY] Login Request Payload (JSON).
+    """[SECURITY] Login Request Payload (JSON).
     Standardizes login input for API consumers (Frontend/Mobile).
     """
 
@@ -18,8 +17,7 @@ class LoginRequest(BaseModel):
 
 
 class MFAResponse(BaseModel):
-    """
-    [SECURITY] MFA Challenge Response.
+    """[SECURITY] MFA Challenge Response.
     Returned when user credentials are valid but MFA is required.
     """
 

@@ -1,5 +1,4 @@
-"""
-OWASP Compliance Audit Module - CNIAP Enterprise
+"""OWASP Compliance Audit Module - CNIAP Enterprise
 
 Self-assessment tool for OWASP ASVS Level 2 compliance.
 Run periodically to verify security controls are in place.
@@ -8,6 +7,7 @@ References:
 - OWASP ASVS 4.0.3
 - OWASP Top 10 2021
 - NIST SP 800-53
+
 """
 
 from __future__ import annotations
@@ -54,8 +54,7 @@ class ControlResult:
 
 
 class OWASPComplianceAudit:
-    """
-    OWASP ASVS Compliance Self-Audit.
+    """OWASP ASVS Compliance Self-Audit.
 
     Checks configuration and runtime settings against OWASP requirements.
     """
@@ -102,7 +101,6 @@ class OWASPComplianceAudit:
 
     def _audit_authentication(self) -> None:
         """V2 - Authentication Verification Requirements."""
-
         # V2.1.1: Password minimum length
         min_length = getattr(settings, "PASSWORD_MIN_LENGTH", 8)
         self.results.append(
@@ -179,7 +177,6 @@ class OWASPComplianceAudit:
 
     def _audit_session_management(self) -> None:
         """V3 - Session Management Verification Requirements."""
-
         # V3.2.1: Session timeout
         access_expire = settings.ACCESS_TOKEN_EXPIRE_MINUTES
         self.results.append(
@@ -225,7 +222,6 @@ class OWASPComplianceAudit:
 
     def _audit_access_control(self) -> None:
         """V4 - Access Control Verification Requirements."""
-
         # V4.1.1: Server-side access control
         self.results.append(
             ControlResult(
@@ -268,7 +264,6 @@ class OWASPComplianceAudit:
 
     def _audit_input_validation(self) -> None:
         """V5 - Validation, Sanitization and Encoding."""
-
         # V5.1.1: Input validation
         self.results.append(
             ControlResult(
@@ -311,7 +306,6 @@ class OWASPComplianceAudit:
 
     def _audit_cryptography(self) -> None:
         """V6 - Stored Cryptography Verification Requirements."""
-
         # V6.2.1: Strong algorithm for passwords
         self.results.append(
             ControlResult(
@@ -359,7 +353,6 @@ class OWASPComplianceAudit:
 
     def _audit_logging(self) -> None:
         """V7 - Error Handling and Logging."""
-
         # V7.1.1: Audit log
         self.results.append(
             ControlResult(
@@ -390,7 +383,6 @@ class OWASPComplianceAudit:
 
     def _audit_data_protection(self) -> None:
         """V8 - Data Protection."""
-
         # V8.2.2: Data classification
         self.results.append(
             ControlResult(
@@ -421,7 +413,6 @@ class OWASPComplianceAudit:
 
     def _audit_api_security(self) -> None:
         """V13 - API and Web Service Security."""
-
         # V13.1.1: Same origin CORS
         self.results.append(
             ControlResult(
@@ -453,7 +444,6 @@ class OWASPComplianceAudit:
 
     def _audit_configuration(self) -> None:
         """V14 - Configuration Security."""
-
         # V14.1.1: Secure headers
         security_headers_enabled = getattr(settings, "SECURITY_HEADERS_ENABLED", True)
         self.results.append(

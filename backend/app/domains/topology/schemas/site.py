@@ -14,8 +14,7 @@ if TYPE_CHECKING:
 
 
 class SiteBase(BaseModel):
-    """
-    Representasi lokasi fisik (Gedung/Area) di level API.
+    """Representasi lokasi fisik (Gedung/Area) di level API.
 
     Security Note:
     - Input 'code' divalidasi dengan whitelist regex.
@@ -103,8 +102,7 @@ class SiteBase(BaseModel):
     @field_validator("code")
     @classmethod
     def validate_code(cls, v: str) -> str:
-        """
-        Hardening kode lokasi:
+        """Hardening kode lokasi:
         - Uppercase
         - Whitelist: A-Z, 0-9, -
         """
@@ -172,8 +170,7 @@ class SiteBase(BaseModel):
 
 
 class SiteCreate(SiteBase):
-    """
-    Payload pembuatan entri Site baru.
+    """Payload pembuatan entri Site baru.
     """
 
 
@@ -183,8 +180,7 @@ class SiteCreate(SiteBase):
 
 
 class SiteUpdate(BaseModel):
-    """
-    Partial update (PATCH) untuk Site.
+    """Partial update (PATCH) untuk Site.
     Semua field opsional.
     """
 

@@ -1,5 +1,4 @@
-"""
-Request Validation Middleware - CNIAP Enterprise
+"""Request Validation Middleware - CNIAP Enterprise
 
 [OWASP A03:2021] Injection Prevention at Edge
 [Zero Trust] Validate all incoming requests
@@ -29,8 +28,7 @@ logger = get_logger("middleware.request_validation")
 
 
 class RequestValidationMiddleware(BaseHTTPMiddleware):
-    """
-    [Zero Trust] Validate all incoming requests.
+    """[Zero Trust] Validate all incoming requests.
 
     Security Features:
     - Request size limiting (DDoS protection)
@@ -54,12 +52,12 @@ class RequestValidationMiddleware(BaseHTTPMiddleware):
         request: Request,
         call_next: Callable,
     ) -> Response:
-        """
-        Process request with validation checks.
+        """Process request with validation checks.
 
         Args:
             request: The incoming request.
             call_next: The next middleware/endpoint.
+
         """
         # ======================================================================
         # 1. REQUEST ID (Tracing)
@@ -158,8 +156,7 @@ class RequestValidationMiddleware(BaseHTTPMiddleware):
 
 
 class ClientIPMiddleware(BaseHTTPMiddleware):
-    """
-    [Zero Trust] Extract real client IP from proxy headers.
+    """[Zero Trust] Extract real client IP from proxy headers.
 
     Handles:
     - X-Forwarded-For (standard)

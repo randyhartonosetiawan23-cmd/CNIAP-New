@@ -1,5 +1,4 @@
-"""
-AI Recommendation Engine
+"""AI Recommendation Engine
 ========================
 Generates actionable recommendations based on multi-source correlation.
 
@@ -128,8 +127,7 @@ class RecommendationContext:
 
 
 class RecommendationEngine:
-    """
-    AI Recommendation Engine.
+    """AI Recommendation Engine.
 
     Generates context-aware, actionable recommendations by analyzing
     data from multiple sources and applying rule-based intelligence
@@ -225,14 +223,14 @@ class RecommendationEngine:
         self,
         context: RecommendationContext,
     ) -> list[Recommendation]:
-        """
-        Generate recommendations based on current context.
+        """Generate recommendations based on current context.
 
         Args:
             context: Current system state and recent events
 
         Returns:
             List of prioritized recommendations
+
         """
         recommendations: list[Recommendation] = []
 
@@ -752,8 +750,7 @@ class RecommendationEngine:
         status: RecommendationStatus | None = None,
         limit: int | None = None,
     ) -> list[Recommendation]:
-        """
-        Get recommendations with optional filtering.
+        """Get recommendations with optional filtering.
 
         Args:
             category: Filter by category
@@ -763,6 +760,7 @@ class RecommendationEngine:
 
         Returns:
             Filtered list of recommendations
+
         """
         recs_dict = await self._load_from_redis()
         recs = list(recs_dict.values())

@@ -129,8 +129,7 @@ class VoucherService:
         created_by: str = "system",
         batch_id: str | None = None,
     ) -> str:
-        """
-        Generate bulk vouchers based on template.
+        """Generate bulk vouchers based on template.
         Returns: batch_id
         """
         logger.info(
@@ -478,8 +477,7 @@ class VoucherService:
         session: AsyncSession,
         batch_id: str,
     ) -> dict[str, Any]:
-        """
-        Forcefully disconnect all active sessions from a specific batch.
+        """Forcefully disconnect all active sessions from a specific batch.
         """
         logger.info("voucher.force_disconnect_batch.start", batch_id=batch_id)
 
@@ -526,8 +524,7 @@ class VoucherService:
         }
 
     async def get_batch_pdf(self, session: AsyncSession, batch_id: str) -> bytes:
-        """
-        Generate PDF for a batch of vouchers using WeasyPrint.
+        """Generate PDF for a batch of vouchers using WeasyPrint.
         """
         # Lazy import
         try:
@@ -591,8 +588,7 @@ class VoucherService:
         code: str,
         mac_address: str,
     ) -> HotspotVoucher:
-        """
-        Redeem a voucher code.
+        """Redeem a voucher code.
         """
         stmt = select(HotspotVoucher).where(HotspotVoucher.code == code)
         voucher = (await session.execute(stmt)).scalar_one_or_none()
@@ -634,8 +630,7 @@ class VoucherService:
         limit: int = 20,
         offset: int = 0,
     ) -> list[dict]:
-        """
-        List generated voucher batches.
+        """List generated voucher batches.
         """
         from sqlalchemy import func
 

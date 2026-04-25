@@ -1,5 +1,4 @@
-"""
-Hotspot Platform Schemas - CNIAP Enterprise v0.9
+"""Hotspot Platform Schemas - CNIAP Enterprise v0.9
 Standard: OWASP ASVS + GDPR Compliance + Zero Trust
 Matches: models/hotspot.py
 """

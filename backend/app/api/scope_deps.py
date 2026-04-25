@@ -12,8 +12,7 @@ ScopeType = Literal["global", "site", "building", "floor", "device", "user"]
 
 
 class ScopeGuard:
-    """
-    [ZERO TRUST] Scope Access Validator.
+    """[ZERO TRUST] Scope Access Validator.
 
     Ensures that the authenticated user has permission to access the requested
     topological scope (Site, Building, Device, etc.).

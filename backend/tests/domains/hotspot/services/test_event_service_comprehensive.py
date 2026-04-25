@@ -1,5 +1,4 @@
-"""
-Comprehensive tests for app/domains/hotspot/services/event_service.py
+"""Comprehensive tests for app/domains/hotspot/services/event_service.py
 Covers import_guests_from_csv and generate_vouchers_for_guests.
 """
 

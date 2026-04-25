@@ -10,8 +10,7 @@ logger = get_logger("app.taskiq.middleware")
 
 
 class PersistentDLQMiddleware(TaskiqMiddleware):
-    """
-    [STABILITY] TaskIQ Middleware for persistent Dead Letter Queue.
+    """[STABILITY] TaskIQ Middleware for persistent Dead Letter Queue.
 
     Captures task failures and persists them to PostgreSQL for auditing
     and manual remediation.
@@ -23,13 +22,13 @@ class PersistentDLQMiddleware(TaskiqMiddleware):
         result: TaskiqResult,
         exception: BaseException,
     ) -> None:
-        """
-        Handle task failure by logging it to the database.
+        """Handle task failure by logging it to the database.
 
         Args:
             message: The task message.
             result: The task result (contains execution info).
             exception: The raised exception.
+
         """
         # Only persist if it's NOT a retry (last attempt failed)
         # Note: In TaskIQ, if retries are enabled, on_error is called for EACH failure.

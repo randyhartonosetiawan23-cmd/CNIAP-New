@@ -1,5 +1,4 @@
-"""
-Database Backup Service
+"""Database Backup Service
 =======================
 PostgreSQL database backup using pg_dump.
 
@@ -32,8 +31,7 @@ BACKUP_DIR = (
 
 
 class DatabaseBackupService:
-    """
-    PostgreSQL Database Backup Service.
+    """PostgreSQL Database Backup Service.
 
     Handles pg_dump based database snapshots for disaster recovery.
     """
@@ -42,8 +40,7 @@ class DatabaseBackupService:
         BACKUP_DIR.mkdir(parents=True, exist_ok=True)
 
     async def create_db_snapshot(self) -> dict[str, Any]:
-        """
-        Create a PostgreSQL database snapshot using pg_dump.
+        """Create a PostgreSQL database snapshot using pg_dump.
         """
         timestamp = datetime.now(tz=UTC).strftime("%Y%m%d_%H%M%S")
         filename = f"backup_{settings.POSTGRES_DB}_{timestamp}.sql"

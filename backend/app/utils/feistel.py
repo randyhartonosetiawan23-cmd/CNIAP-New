@@ -3,8 +3,7 @@ import struct
 
 
 class FeistelCipher:
-    """
-    Simple Feistel Cipher implementation for generating unique random IDs
+    """Simple Feistel Cipher implementation for generating unique random IDs
     from sequential integers (1, 2, 3...) without database lookups.
 
     Ideal for bulk generation of Voucher Codes or User IDs.
@@ -28,8 +27,7 @@ class FeistelCipher:
         return int(result)
 
     def encrypt(self, val: int, bits: int = 32) -> int:
-        """
-        Encrypt integer `val` menjadi integer acak lain dalam range `bits`.
+        """Encrypt integer `val` menjadi integer acak lain dalam range `bits`.
         """
         mask = (1 << (bits // 2)) - 1
         left = (val >> (bits // 2)) & mask
@@ -43,8 +41,7 @@ class FeistelCipher:
         return (left << (bits // 2)) | right
 
     def decrypt(self, val: int, bits: int = 32) -> int:
-        """
-        Decrypt back to original integer (for verification if needed).
+        """Decrypt back to original integer (for verification if needed).
         """
         mask = (1 << (bits // 2)) - 1
         left = (val >> (bits // 2)) & mask
@@ -58,8 +55,7 @@ class FeistelCipher:
         return (left << (bits // 2)) | right
 
     def generate_code(self, sequence_id: int, prefix: str = "") -> str:
-        """
-        Generate alphanumeric code from sequence ID.
+        """Generate alphanumeric code from sequence ID.
         Example: generate_code(1) -> "ABC-7X9Z"
         """
         # Encrypt sequence ID (e.g., 1) into a large random number (e.g., 2841905)

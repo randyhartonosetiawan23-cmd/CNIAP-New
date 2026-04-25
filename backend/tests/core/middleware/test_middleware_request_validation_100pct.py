@@ -1,5 +1,4 @@
-"""
-Test to achieve 100% coverage - Branch 197→201 (empty ips list)
+"""Test to achieve 100% coverage - Branch 197→201 (empty ips list)
 
 The missing branch is when X-Forwarded-For header exists but results
 in an empty/fal sy list after split(), triggering the fallback path.

@@ -1,5 +1,4 @@
-"""
-Device Classifier Service - CNIAP Enterprise v0.9.
+"""Device Classifier Service - CNIAP Enterprise v0.9.
 
 Classifies devices based on MAC OUI (Organizationally Unique Identifier).
 Provides device type hints (Mobile, Desktop, IoT, Network) for policy evaluation.
@@ -748,8 +747,7 @@ class DeviceClassifier:
 
     @staticmethod
     def normalize_mac(mac: str) -> str:
-        """
-        Normalize MAC address to XX:XX:XX format (uppercase).
+        """Normalize MAC address to XX:XX:XX format (uppercase).
 
         Handles formats: AA:BB:CC:DD:EE:FF, AA-BB-CC-DD-EE-FF, AABBCCDDEEFF
         """
@@ -763,14 +761,14 @@ class DeviceClassifier:
         return f"{clean[0:2]}:{clean[2:4]}:{clean[4:6]}"
 
     def classify(self, mac_address: str) -> DeviceInfo:
-        """
-        Classify a device based on its MAC address.
+        """Classify a device based on its MAC address.
 
         Args:
             mac_address: MAC address in any common format
 
         Returns:
             DeviceInfo with type, vendor, and confidence
+
         """
         oui = self.normalize_mac(mac_address)
 
@@ -849,8 +847,7 @@ def get_device_vendor(mac: str) -> str:
 
 
 def inject_device_context(context: dict[str, Any]) -> dict[str, Any]:
-    """
-    Inject Device-Type and Device-Vendor into policy context.
+    """Inject Device-Type and Device-Vendor into policy context.
 
     Looks for MAC in common RADIUS attributes:
     - Calling-Station-Id (client MAC)

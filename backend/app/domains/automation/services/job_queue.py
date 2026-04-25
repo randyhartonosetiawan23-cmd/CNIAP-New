@@ -1,5 +1,4 @@
-"""
-Job Queue with Rate Limiting for Network Automation.
+"""Job Queue with Rate Limiting for Network Automation.
 
 Features:
 - Concurrent job limit
@@ -149,8 +148,7 @@ class AutomationJob:
 
 
 class JobQueue:
-    """
-    Async job queue with rate limiting.
+    """Async job queue with rate limiting.
 
     Usage:
         queue = JobQueue()
@@ -246,8 +244,7 @@ class JobQueue:
         priority: JobPriority = JobPriority.NORMAL,
         **kwargs: Any,
     ) -> AutomationJob:
-        """
-        Submit a job to the queue.
+        """Submit a job to the queue.
 
         Args:
             name: Job name/description
@@ -258,6 +255,7 @@ class JobQueue:
 
         Returns:
             AutomationJob with pending status
+
         """
         async with self._lock:
             # Check queue size

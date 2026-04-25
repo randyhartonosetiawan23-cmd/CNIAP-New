@@ -1,5 +1,4 @@
-"""
-Unit tests for app/main.py
+"""Unit tests for app/main.py
 Targeting health endpoints and lifespan logic for coverage.
 """
 

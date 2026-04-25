@@ -15,8 +15,7 @@ if TYPE_CHECKING:
 
 
 class CalendarService:
-    """
-    Service for managing Academic Calendar Events.
+    """Service for managing Academic Calendar Events.
     """
 
     def __init__(self, session: AsyncSession) -> None:
@@ -45,8 +44,7 @@ class CalendarService:
         return list(result.scalars().all())
 
     async def get_active_event(self, target_date: date) -> AcademicCalendarEvent | None:
-        """
-        Get the specific event happening on a target date.
+        """Get the specific event happening on a target date.
         Priority: Exam > Holiday > Special > Class
         """
         statement = select(AcademicCalendarEvent).where(

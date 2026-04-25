@@ -14,8 +14,7 @@ router = APIRouter()
 
 @router.get("/telemetry")
 async def get_public_telemetry(session: deps.SessionDep) -> dict[str, Any]:
-    """
-    Public telemetry for Login Page visualization.
+    """Public telemetry for Login Page visualization.
     Only returns high-level safe metrics (no sensitive details).
     """
     # 1. Active Assets Count

@@ -6,8 +6,7 @@ from sqlmodel import Field, SQLModel
 
 
 class TaskDeadLetter(SQLModel, table=True):
-    """
-    [STABILITY] Persistent Dead Letter Queue for TaskIQ.
+    """[STABILITY] Persistent Dead Letter Queue for TaskIQ.
 
     Stores tasks that have failed all retry attempts.
     """

@@ -27,8 +27,7 @@ if TYPE_CHECKING:
 
 
 class PolicyConditionRule(BaseModel):
-    """
-    Leaf node dari logika kebijakan.
+    """Leaf node dari logika kebijakan.
     Contoh: "radius.User-Name" == "guest"
     """
 
@@ -49,8 +48,7 @@ class PolicyConditionRule(BaseModel):
 
 
 class PolicyConditionGroup(BaseModel):
-    """
-    Node logika (AND/OR) yang bisa bersarang (Recursive).
+    """Node logika (AND/OR) yang bisa bersarang (Recursive).
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -67,8 +65,7 @@ class PolicyConditionGroup(BaseModel):
 
 
 class PolicyAction(BaseModel):
-    """
-    Action definition when policy matches.
+    """Action definition when policy matches.
     """
 
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
@@ -91,8 +88,7 @@ class PolicyAction(BaseModel):
 
     @model_validator(mode="after")
     def validate_action_consistency(self) -> PolicyAction:
-        """
-        Validate action integrity based on its type.
+        """Validate action integrity based on its type.
         """
         # If action is RADIUS reply/check, attribute and value are required
         if self.type in (ActionType.RADIUS_REPLY, ActionType.RADIUS_CHECK) and (
@@ -115,8 +111,7 @@ class PolicyAction(BaseModel):
 
 
 class PolicyRuleBase(BaseModel):
-    """
-    Base Schema untuk Policy Rule.
+    """Base Schema untuk Policy Rule.
 
     Security Note:
     - Input 'slug' divalidasi ketat.
@@ -185,8 +180,7 @@ class PolicyRuleCreate(PolicyRuleBase):
 
 
 class PolicyRuleUpdate(BaseModel):
-    """
-    Payload update (PATCH). Semua field opsional.
+    """Payload update (PATCH). Semua field opsional.
     """
 
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
@@ -223,8 +217,7 @@ class PolicyRuleUpdate(BaseModel):
 
 
 class PolicyRulePublic(PolicyRuleBase):
-    """
-    Response Schema.
+    """Response Schema.
     Mengandung metadata audit dan tracking.
     """
 

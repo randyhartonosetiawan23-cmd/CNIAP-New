@@ -17,8 +17,7 @@ class GraduateService:
         session: AsyncSession,
         batch_year: int,
     ) -> dict:
-        """
-        Preview how many users would be affected by this batch year.
+        """Preview how many users would be affected by this batch year.
         """
         stmt = select(func.count(AcademicProfile.username)).where(
             AcademicProfile.batch_year == batch_year,
@@ -36,8 +35,7 @@ class GraduateService:
         return {"affected_count": count, "sample_users": [u.username for u in users]}
 
     async def execute_rule(self, session: AsyncSession, rule_id: str) -> dict:
-        """
-        Execute the deactivation rule.
+        """Execute the deactivation rule.
         Set 'Simultaneous-Use' := 0 for all users in the batch.
         """
         rule = await session.get(GraduateRule, rule_id)

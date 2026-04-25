@@ -1,5 +1,4 @@
-"""
-Rogue Device Detection Service.
+"""Rogue Device Detection Service.
 
 [SECURITY] Identifies potential rogue devices by comparing:
 - Discovered devices (via SNMP/Arp)
@@ -32,8 +31,7 @@ class RogueAlert:
 
 
 class RogueService:
-    """
-    Security Service for Rogue Device Detection.
+    """Security Service for Rogue Device Detection.
     """
 
     async def detect_rogues(
@@ -41,8 +39,7 @@ class RogueService:
         session: AsyncSession,
         discovered_devices: list[dict],
     ) -> list[RogueAlert]:
-        """
-        Compare discovered devices against authorized NAS list.
+        """Compare discovered devices against authorized NAS list.
 
         :param discovered_devices: List of dicts with 'mac', 'ip', 'switch_ip', 'vlan'
                                    (Typically populated by a Discovery Service scan)

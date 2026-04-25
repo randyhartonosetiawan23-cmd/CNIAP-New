@@ -22,8 +22,7 @@ if TYPE_CHECKING:
 
 
 class UserBase(BaseModel):
-    """
-    Representasi dasar Admin User untuk API.
+    """Representasi dasar Admin User untuk API.
 
     Security Note:
     - Input username divalidasi dengan whitelist regex (OWASP Input Validation).
@@ -80,8 +79,7 @@ class UserBase(BaseModel):
 class PasswordValidationMixin:
     @classmethod
     def validate_strong_password(cls, v: SecretStr) -> SecretStr:
-        """
-        [OWASP ASVS 2.1.1] Verify that user set passwords are:
+        """[OWASP ASVS 2.1.1] Verify that user set passwords are:
         - At least 12 characters in length (Modern standard).
         - Contain mixed case, numbers, and special characters.
         """
@@ -115,8 +113,7 @@ class PasswordValidationMixin:
 
 
 class UserCreate(UserBase, PasswordValidationMixin):
-    """
-    Payload for creating a new user.
+    """Payload for creating a new user.
     Password is required and must be strong.
     """
 
@@ -140,8 +137,7 @@ class UserCreate(UserBase, PasswordValidationMixin):
 
 
 class UserUpdate(BaseModel, PasswordValidationMixin):
-    """
-    Payload update user. Semua field opsional.
+    """Payload update user. Semua field opsional.
     """
 
     username: str | None = Field(
@@ -193,8 +189,7 @@ class UserUpdate(BaseModel, PasswordValidationMixin):
 
 
 class UserPublic(UserBase):
-    """
-    Response aman untuk admin user.
+    """Response aman untuk admin user.
 
     [ZERO TRUST]:
     - `public_id` (UUID) digunakan untuk referensi eksternal/API.
@@ -242,8 +237,7 @@ class UserPublic(UserBase):
 
 
 class UserWithPermissions(UserPublic):
-    """
-    Response lengkap dengan snapshot permission.
+    """Response lengkap dengan snapshot permission.
     Digunakan saat login/me endpoint untuk konfigurasi UI Frontend.
     """
 
@@ -255,8 +249,7 @@ class UserWithPermissions(UserPublic):
     @field_validator("permissions", mode="before")
     @classmethod
     def normalize_permissions(cls, v: object) -> list[str]:
-        """
-        Validasi dan normalisasi permission list.
+        """Validasi dan normalisasi permission list.
         Memastikan output selalu berupa list of strings yang valid.
         """
         if v is None:

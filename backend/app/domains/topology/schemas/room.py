@@ -14,8 +14,7 @@ if TYPE_CHECKING:
 
 
 class RoomBase(BaseModel):
-    """
-    Representasi ruangan di dalam satu Site/Gedung.
+    """Representasi ruangan di dalam satu Site/Gedung.
 
     Security Note:
     - Input 'name' divalidasi dengan whitelist regex (mencegah XSS/Injection).
@@ -78,8 +77,7 @@ class RoomBase(BaseModel):
     @field_validator("name")
     @classmethod
     def validate_name(cls, v: str) -> str:
-        """
-        Hardening Nama Ruangan:
+        """Hardening Nama Ruangan:
         1. Normalisasi spasi (double space -> single space).
         2. Whitelist karakter: Alphanumeric, spasi, tanda baca umum (., - _ / ()).
         """
@@ -118,8 +116,7 @@ class RoomBase(BaseModel):
     @field_validator("map_image_url")
     @classmethod
     def validate_map_url(cls, v: str | None) -> str | None:
-        """
-        Validasi URL Gambar:
+        """Validasi URL Gambar:
         - Mencegah skema berbahaya (javascript:, vbscript:, data:).
         - Hanya izinkan http, https, atau relative path (/).
         """
@@ -149,8 +146,7 @@ class RoomBase(BaseModel):
 
 
 class RoomCreate(RoomBase):
-    """
-    Payload for creating a new room.
+    """Payload for creating a new room.
     site_id is required.
     """
 
@@ -166,8 +162,7 @@ class RoomCreate(RoomBase):
 
 
 class RoomUpdate(BaseModel):
-    """
-    Partial update (PATCH) untuk ruangan.
+    """Partial update (PATCH) untuk ruangan.
     Semua field opsional.
     """
 
@@ -223,8 +218,7 @@ class RoomUpdate(BaseModel):
 
 
 class RoomRead(RoomBase):
-    """
-    Response schema untuk Ruangan.
+    """Response schema untuk Ruangan.
     Menyertakan ID dan audit trail.
     """
 

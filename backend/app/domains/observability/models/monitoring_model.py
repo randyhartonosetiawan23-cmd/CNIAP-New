@@ -1,5 +1,4 @@
-"""
-Monitoring Alert Models.
+"""Monitoring Alert Models.
 
 Stores alerts from Zabbix and internal monitoring systems.
 """
@@ -46,8 +45,7 @@ class AlertSource(StrEnum):
 
 
 class MonitoringAlert(SQLModel, table=True):
-    """
-    Monitoring alert from Zabbix or internal systems.
+    """Monitoring alert from Zabbix or internal systems.
 
     Stores all alerts in a unified format for dashboard display.
     """
@@ -179,8 +177,7 @@ class MonitoringAlert(SQLModel, table=True):
 
 
 class DeviceStatus(SQLModel, table=True):
-    """
-    Cached device status from Zabbix/SNMP.
+    """Cached device status from Zabbix/SNMP.
 
     Updated periodically by Go Engine.
     """
@@ -247,8 +244,7 @@ class PeriodType(StrEnum):
 
 
 class DeviceMetrics(SQLModel, table=True):
-    """
-    Time-series device metrics.
+    """Time-series device metrics.
 
     Stores raw metrics every 5 minutes for detailed analysis.
     [PERF] Use TimescaleDB hypertable for time-series optimization.
@@ -314,8 +310,7 @@ class DeviceMetrics(SQLModel, table=True):
 
 
 class MetricsAggregate(SQLModel, table=True):
-    """
-    Aggregated metrics by time period.
+    """Aggregated metrics by time period.
 
     Stores min/max/avg statistics for hour, day, week, month, year.
     [ANALYTICS] Used for peak speed tracking and bandwidth analysis.

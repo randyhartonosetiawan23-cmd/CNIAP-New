@@ -10,8 +10,7 @@ if TYPE_CHECKING:
 
 
 class ModelMetricsHistory(SQLModel, table=True):
-    """
-    Time-series record of ML model evaluation metrics per training run.
+    """Time-series record of ML model evaluation metrics per training run.
     Enables model drift detection and performance tracking over time.
     """
 
@@ -57,8 +56,7 @@ class ModelMetricsHistory(SQLModel, table=True):
 
 
 class AnomalyEvent(SQLModel, table=True):
-    """
-    Persisted anomaly event from Rust Engine or AI Analysis.
+    """Persisted anomaly event from Rust Engine or AI Analysis.
     """
 
     __tablename__ = "anomaly_events"

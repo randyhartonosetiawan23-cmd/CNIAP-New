@@ -1,5 +1,4 @@
-"""
-Hotspot Service - CNIAP Enterprise v0.9
+"""Hotspot Service - CNIAP Enterprise v0.9
 Purpose: OAuth identity management, device registration, auth event logging
 
 OWASP ASVS Compliance:
@@ -52,8 +51,7 @@ def normalize_mac(mac: str) -> str:
 
 
 class HotspotService:
-    """
-    Service untuk Hotspot Platform.
+    """Service untuk Hotspot Platform.
 
     Provides:
     - OAuth identity management (link/unlink, CRUD)
@@ -123,8 +121,7 @@ class HotspotService:
         token_expires_at: datetime | None = None,
         login_ip: str | None = None,
     ) -> UserOAuthIdentity:
-        """
-        Create a new OAuth identity.
+        """Create a new OAuth identity.
 
         Username is auto-generated from provider and email domain.
         """
@@ -232,8 +229,7 @@ class HotspotService:
         auto_login_days: int = 30,
         device_limit: int | None = None,
     ) -> AccessDevice:
-        """
-        Register a new device for an OAuth identity.
+        """Register a new device for an OAuth identity.
 
         Args:
             oauth_identity_id: Owner's OAuth identity ID
@@ -249,6 +245,7 @@ class HotspotService:
 
         Raises:
             ValueError: If device limit exceeded or invalid MAC
+
         """
         limit = device_limit or self.DEFAULT_DEVICE_LIMIT
 
@@ -364,8 +361,7 @@ class HotspotService:
         device_id: int,
         oauth_identity_id: int | None = None,
     ) -> bool:
-        """
-        Remove a device (soft delete by setting status to BLOCKED).
+        """Remove a device (soft delete by setting status to BLOCKED).
 
         Args:
             device_id: Device to remove
@@ -373,6 +369,7 @@ class HotspotService:
 
         Returns:
             True if device was removed
+
         """
         device = await session.get(AccessDevice, device_id)
         if not device:
@@ -437,8 +434,7 @@ class HotspotService:
         oauth_provider: OAuthProvider | None = None,
         extra_data: dict[str, Any] | None = None,
     ) -> AuthEvent:
-        """
-        Log an authentication event for user-facing audit.
+        """Log an authentication event for user-facing audit.
         """
         # Normalize MAC if provided
         normalized_mac = None
@@ -510,11 +506,11 @@ class HotspotService:
         session: AsyncSession,
         oauth_identity_id: int,
     ) -> dict[str, int]:
-        """
-        Delete all user data (GDPR Right to Erasure).
+        """Delete all user data (GDPR Right to Erasure).
 
         Returns:
             Dict with counts of deleted records
+
         """
         # Get identity
         identity = await session.get(UserOAuthIdentity, oauth_identity_id)

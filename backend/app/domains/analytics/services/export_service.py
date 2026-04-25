@@ -1,5 +1,4 @@
-"""
-Export Service - CSV/Excel Data Export.
+"""Export Service - CSV/Excel Data Export.
 
 [OWASP A01] Export requires authentication.
 [OWASP A09] All exports logged for audit.
@@ -27,8 +26,7 @@ logger = get_logger("service.export")
 
 
 class ExportService:
-    """
-    Data export service for CSV/Excel formats.
+    """Data export service for CSV/Excel formats.
 
     [SECURITY] All exports are authenticated and logged.
     [PERF] Uses streaming for large datasets.
@@ -131,8 +129,7 @@ class ExportService:
         limit: int = 10000,
         format: Literal["csv", "xlsx"] = "csv",
     ) -> str | bytes:
-        """
-        Export RADIUS users to CSV.
+        """Export RADIUS users to CSV.
 
         Returns CSV string with username, attribute, value.
         """
@@ -169,8 +166,7 @@ class ExportService:
         limit: int = 10000,
         format: Literal["csv", "xlsx"] = "csv",
     ) -> str | bytes:
-        """
-        Export RADIUS accounting sessions to CSV.
+        """Export RADIUS accounting sessions to CSV.
         """
         stmt = select(RadAcct).order_by(RadAcct.acctstarttime.desc()).limit(limit)
 
@@ -227,8 +223,7 @@ class ExportService:
         limit: int = 10000,
         format: Literal["csv", "xlsx"] = "csv",
     ) -> str | bytes:
-        """
-        Export vouchers to CSV.
+        """Export vouchers to CSV.
 
         Can filter by batch or status.
         """
@@ -287,8 +282,7 @@ class ExportService:
         limit: int = 1000,
         format: Literal["csv", "xlsx"] = "csv",
     ) -> str | bytes:
-        """
-        Export NAS devices to CSV.
+        """Export NAS devices to CSV.
 
         [SECURITY] Secrets are masked.
         """

@@ -1,5 +1,4 @@
-"""
-Config Search Service.
+"""Config Search Service.
 
 [CONFIG] Full-text search for device configurations.
 """
@@ -19,8 +18,7 @@ logger = get_logger("config.search")
 
 
 class ConfigSearchService:
-    """
-    Service to search within device configurations.
+    """Service to search within device configurations.
     """
 
     async def search(
@@ -30,8 +28,7 @@ class ConfigSearchService:
         *,
         limit: int = 50,
     ) -> list[dict[str, Any]]:
-        """
-        Search for text patterns in latest device configs.
+        """Search for text patterns in latest device configs.
         Examples: "vlan 10", "interface GigabitEthernet1/0/1", "ip address 192.168"
 
         Args:
@@ -41,6 +38,7 @@ class ConfigSearchService:
 
         Returns:
             List of matching config entries with context
+
         """
         if not query or len(query) < 3:
             logger.warning("config.search.query_too_short", query=query)
@@ -101,8 +99,7 @@ class ConfigSearchService:
         query: str,
         context_lines: int = 2,
     ) -> str:
-        """
-        Extract lines around the match for context preview.
+        """Extract lines around the match for context preview.
         """
         lines = content.split("\n")
         query_lower = query.lower()
@@ -123,8 +120,7 @@ class ConfigSearchService:
         *,
         limit: int = 50,
     ) -> list[dict[str, Any]]:
-        """
-        Search configs using regex pattern.
+        """Search configs using regex pattern.
         Useful for complex patterns like IP addresses, interface names.
         """
         try:

@@ -1,5 +1,4 @@
-"""
-Analytics Aggregation API - CNIAP Enterprise v0.9
+"""Analytics Aggregation API - CNIAP Enterprise v0.9
 [DOMAIN] Network Analytics
 [LAYER] API Router
 [STATUS] Standardized (2026-01-25)
@@ -27,15 +26,17 @@ async def get_hourly_stats(
         Query(ge=1, le=168, description="Number of hours to retrieve"),
     ] = 24,
 ) -> StandardJSONResponse:
-    """
-    Get hourly bandwidth and session statistics.
+    """Get hourly bandwidth and session statistics.
 
-    Parameters:
+    Parameters
+    ----------
     - hours: Number of hours to retrieve (1-168, default 24)
 
-    Returns:
+    Returns
+    -------
     - List of hourly statistics with period_start, period_end, session_count,
       unique_users, total_bandwidth, and top_talkers
+
     """
     aggregation_service = AggregationService()
     stats = await aggregation_service.get_hourly_stats(session, hours=hours)
@@ -51,15 +52,17 @@ async def get_daily_summary(
         Query(description="Date in YYYY-MM-DD format (defaults to today)"),
     ] = None,
 ) -> StandardJSONResponse:
-    """
-    Get comprehensive daily summary statistics.
+    """Get comprehensive daily summary statistics.
 
-    Parameters:
+    Parameters
+    ----------
     - target_date: Date in YYYY-MM-DD format (optional, defaults to today)
 
-    Returns:
+    Returns
+    -------
     - Daily summary with total_sessions, unique_users, total_bandwidth_bytes,
       avg_session_time_seconds, peak_hour, and peak_sessions
+
     """
     aggregation_service = AggregationService()
 
@@ -95,16 +98,18 @@ async def get_top_talkers(
         Query(ge=1, le=100, description="Number of top talkers to retrieve"),
     ] = 10,
 ) -> list[dict]:
-    """
-    Get top bandwidth consumers in a time range.
+    """Get top bandwidth consumers in a time range.
 
-    Parameters:
+    Parameters
+    ----------
     - start_time: Start time in ISO format (e.g., 2024-01-01T00:00:00Z)
     - end_time: End time in ISO format
     - limit: Number of top talkers (1-100, default 10)
 
-    Returns:
+    Returns
+    -------
     - List of top talkers with rank, username, and total_bytes
+
     """
     aggregation_service = AggregationService()
 
@@ -133,15 +138,17 @@ async def get_bandwidth_by_user(
     start_time: Annotated[str, Query(description="Start time in ISO format")],
     end_time: Annotated[str, Query(description="End time in ISO format")],
 ) -> list[dict]:
-    """
-    Get bandwidth breakdown by user for a time range.
+    """Get bandwidth breakdown by user for a time range.
 
-    Parameters:
+    Parameters
+    ----------
     - start_time: Start time in ISO format
     - end_time: End time in ISO format
 
-    Returns:
+    Returns
+    -------
     - List of users with username, input_bytes, output_bytes, and total_bytes
+
     """
     from app.domains.radius.models import RadAcct
     from sqlmodel import func, select

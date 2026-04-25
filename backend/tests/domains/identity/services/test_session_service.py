@@ -1,5 +1,4 @@
-"""
-Comprehensive Tests for Session Service - 100% Coverage Target
+"""Comprehensive Tests for Session Service - 100% Coverage Target
 """
 
 from datetime import UTC, datetime, timedelta

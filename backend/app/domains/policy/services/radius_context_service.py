@@ -1,5 +1,4 @@
-"""
-RADIUS User Context Service - CNIAP Policy Engine.
+"""RADIUS User Context Service - CNIAP Policy Engine.
 
 Enriches policy evaluation context with RADIUS user attributes.
 Provides domain, group, and session information for fine-grained access control.
@@ -25,8 +24,7 @@ logger = get_logger("service.radius_context")
 
 
 class RadiusContextService:
-    """
-    Service for injecting RADIUS user-related context into policy evaluation.
+    """Service for injecting RADIUS user-related context into policy evaluation.
 
     This enables policies like:
     - "Block guest users after midnight"
@@ -36,13 +34,13 @@ class RadiusContextService:
 
     @staticmethod
     def extract_domain(username: str) -> str:
-        """
-        Extract domain from User-Name attribute.
+        """Extract domain from User-Name attribute.
 
         Examples:
         - "john@university.ac.id" -> "university.ac.id"
         - "student\\john" -> "student"  (NT-Domain format)
         - "john" -> "local"
+
         """
         if not username:
             return "unknown"
@@ -62,8 +60,7 @@ class RadiusContextService:
 
     @staticmethod
     def extract_username_part(username: str) -> str:
-        """
-        Extract just the username part (without domain).
+        """Extract just the username part (without domain).
         """
         if not username:
             return "unknown"
@@ -79,8 +76,7 @@ class RadiusContextService:
 
     @staticmethod
     def detect_user_type(username: str) -> str:
-        """
-        Heuristically detect user type based on username pattern.
+        """Heuristically detect user type based on username pattern.
 
         Returns: 'student', 'staff', 'guest', 'admin', 'service', 'unknown'
         """
@@ -157,8 +153,7 @@ class RadiusContextService:
         session: AsyncSession,
         username: str,
     ) -> int:
-        """
-        Count active RADIUS sessions for a user.
+        """Count active RADIUS sessions for a user.
 
         Used to detect session sharing/abuse.
         """
@@ -188,8 +183,7 @@ class RadiusContextService:
         session: AsyncSession,
         username: str,
     ) -> str:
-        """
-        Get user account status from internal database.
+        """Get user account status from internal database.
 
         Returns: 'active', 'suspended', 'expired', 'unknown'
         """
@@ -249,8 +243,7 @@ class RadiusContextService:
         session: AsyncSession,
         username: str,
     ) -> str:
-        """
-        Get user's RADIUS group membership.
+        """Get user's RADIUS group membership.
 
         Priority: Cache -> RadUserGroup table
         """
@@ -293,8 +286,7 @@ async def inject_radius_user_context(
     context: dict[str, Any],
     session: AsyncSession | None = None,
 ) -> dict[str, Any]:
-    """
-    Inject RADIUS user context into policy evaluation context.
+    """Inject RADIUS user context into policy evaluation context.
 
     Injected keys:
     - User-Domain: Extracted domain from User-Name

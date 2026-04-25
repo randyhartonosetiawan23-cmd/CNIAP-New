@@ -5,15 +5,13 @@ from sqlalchemy import select
 
 @pytest.mark.asyncio
 async def test_user_creation_populates_radcheck(db_session):
-    """
-    Verify that creating a User (in a real scenario via Service) would populate RadCheck.
+    """Verify that creating a User (in a real scenario via Service) would populate RadCheck.
     Since we don't have the full service stack in this test without complex fixtures,
     we test the Model/DB relationship directly or verify the signal handler if one exists.
 
     If the app uses manual sync, we test the Sync Service.
     Assumption: There is a service method `RadiusService.create_radius_user(username, password)`.
     """
-
     # 1. Simulate creating a Radius User entry explicitly (as Service would)
     username = "test_radius_user"
     password = "SuperSecurePassword"

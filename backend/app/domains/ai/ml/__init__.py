@@ -1,5 +1,4 @@
-"""
-AI/ML Deep Learning Module
+"""AI/ML Deep Learning Module
 ===========================
 LSTM/GRU neural network models for network intelligence.
 

@@ -1,5 +1,4 @@
-"""
-Metrics API Endpoints.
+"""Metrics API Endpoints.
 
 Provides time-series metrics with aggregation by period (hour/day/week/month/year).
 """
@@ -90,8 +89,7 @@ async def get_monitored_devices(
     session: SessionDep,
     current_user: CurrentUserDep,
 ) -> dict[str, Any]:
-    """
-    Get list of monitored devices with basic metrics info.
+    """Get list of monitored devices with basic metrics info.
 
     Returns: List of devices with IDs, names, and basic stats.
     """
@@ -127,11 +125,11 @@ async def get_monitored_devices(
         {
             "device_id": r.device_id,
             "device_name": (
-                nas_map.get(r.device_id, None) and nas_map[r.device_id].shortname
+                nas_map.get(r.device_id) and nas_map[r.device_id].shortname
             )
             or f"Device-{r.device_id}",
             "device_ip": (
-                nas_map.get(r.device_id, None) and str(nas_map[r.device_id].nasname)
+                nas_map.get(r.device_id) and str(nas_map[r.device_id].nasname)
             )
             or None,
             "sample_count": r.sample_count,
@@ -154,8 +152,7 @@ async def get_metrics_aggregates(
     ] = "day",
     limit: Annotated[int, Query(ge=1, le=365)] = 30,
 ) -> dict[str, Any]:
-    """
-    Get aggregated metrics for a device.
+    """Get aggregated metrics for a device.
 
     Returns: min/max/avg speed, peak times, traffic totals.
     """
@@ -212,8 +209,7 @@ async def get_peak_speeds(
     period: Annotated[str, Query(enum=["hour", "day", "week", "month"])] = "day",
     limit: Annotated[int, Query(ge=1, le=90)] = 7,
 ) -> dict[str, Any]:
-    """
-    Get peak download/upload speeds for a device.
+    """Get peak download/upload speeds for a device.
 
     Returns: peak speeds with timestamps for each period.
     """
@@ -241,8 +237,7 @@ async def get_top_bandwidth_devices(
     period: Annotated[str, Query(enum=["hour", "day", "week", "month"])] = "day",
     limit: Annotated[int, Query(ge=1, le=100)] = 10,
 ) -> dict[str, Any]:
-    """
-    Get top devices by bandwidth usage.
+    """Get top devices by bandwidth usage.
 
     Returns: ranked list of devices with total bytes.
     """
@@ -289,10 +284,10 @@ async def get_top_bandwidth_devices(
         {
             "device_id": r.device_id,
             "device_name": (
-                nas_map.get(r.device_id, None) and nas_map[r.device_id].shortname
+                nas_map.get(r.device_id) and nas_map[r.device_id].shortname
             ),
             "device_ip": (
-                nas_map.get(r.device_id, None) and str(nas_map[r.device_id].nasname)
+                nas_map.get(r.device_id) and str(nas_map[r.device_id].nasname)
             ),
             "total_bytes": r.total_bytes,
             "total_gb": round(r.total_bytes / (1024**3), 2) if r.total_bytes else 0,
@@ -310,8 +305,7 @@ async def get_metrics_summary(
     session: SessionDep,
     current_user: CurrentUserDep,
 ) -> dict[str, Any]:
-    """
-    Get overall metrics summary.
+    """Get overall metrics summary.
 
     Returns: total bandwidth, device count, peak speeds across all devices.
     """

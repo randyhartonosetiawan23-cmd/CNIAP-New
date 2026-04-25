@@ -1,5 +1,4 @@
-"""
-Policy Logic Unit Tests.
+"""Policy Logic Unit Tests.
 
 Tests for policy rule logic and risk calculation.
 """

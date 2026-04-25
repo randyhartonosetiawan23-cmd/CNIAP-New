@@ -10,8 +10,7 @@ from app.domains.radius.models import SnmpVersion
 
 
 class ZabbixHostPayload(BaseModel):
-    """
-    Payload to sync a Host to Zabbix (handled by Go Engine).
+    """Payload to sync a Host to Zabbix (handled by Go Engine).
     Maps NMS `Nas` model to Zabbix Host API structure.
     """
 
@@ -45,8 +44,7 @@ class ZabbixHostPayload(BaseModel):
 
 
 class ZabbixEventPayload(BaseModel):
-    """
-    Payload received from Zabbix Webhook (via FastAPI).
+    """Payload received from Zabbix Webhook (via FastAPI).
     """
 
     model_config = ConfigDict(extra="ignore")

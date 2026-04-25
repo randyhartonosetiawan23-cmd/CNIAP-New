@@ -1,5 +1,4 @@
-"""
-Configuration Compliance Service.
+"""Configuration Compliance Service.
 
 Checks device configurations against golden config standards.
 
@@ -205,8 +204,7 @@ class ComplianceSummary(BaseModel):
 
 
 class ComplianceService:
-    """
-    Configuration compliance checking service.
+    """Configuration compliance checking service.
 
     Features:
     - Check config against security standards
@@ -230,8 +228,7 @@ class ComplianceService:
         vendor: str,
         config_content: str,
     ) -> ComplianceCheckResult:
-        """
-        Run compliance checks on a device configuration.
+        """Run compliance checks on a device configuration.
 
         Args:
             session: Database session
@@ -242,6 +239,7 @@ class ComplianceService:
 
         Returns:
             Compliance check result with violations
+
         """
         rules = self.get_rules_for_vendor(vendor)
         violations: list[ComplianceViolation] = []
@@ -306,8 +304,7 @@ class ComplianceService:
         current_config: str,
         golden_config: str,
     ) -> dict[str, Any]:
-        """
-        Detect configuration drift from golden config.
+        """Detect configuration drift from golden config.
 
         Args:
             session: Database session
@@ -318,6 +315,7 @@ class ComplianceService:
 
         Returns:
             Drift report with differences
+
         """
         # Simple line-by-line comparison
         current_lines = set(current_config.strip().split("\n"))

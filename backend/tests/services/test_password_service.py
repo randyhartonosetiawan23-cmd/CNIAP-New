@@ -1,5 +1,4 @@
-"""
-Tests for identity/services/password_service.py — OWASP ASVS V2.1 Compliance.
+"""Tests for identity/services/password_service.py — OWASP ASVS V2.1 Compliance.
 Covers: validate_password_strength, check_password_history, change_password,
         generate_reset_token, validate_reset_token, reset_password_with_token.
 """

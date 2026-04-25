@@ -59,8 +59,7 @@ RUST_ENGINE_URL = os.getenv("RUST_ENGINE_URL", "http://localhost:8090")
 
 
 class AnomalyDetectionService:
-    """
-    [ENTERPRISE] AI Anomaly Detection Service.
+    """[ENTERPRISE] AI Anomaly Detection Service.
 
     Enhanced to fetch real data from Rust Engine:
     - Traffic anomalies from NetFlow analysis
@@ -545,8 +544,7 @@ class AnomalyDetectionService:
         usage_data: list[dict[str, Any]],
         features: list[str] | None = None,
     ) -> list[Any]:
-        """
-        [UPGRADED] Anomaly detection using persistent ML models.
+        """[UPGRADED] Anomaly detection using persistent ML models.
 
         Priority:
             1. Persistent IsolationForest+LOF from MLInferenceService (Tier 2)

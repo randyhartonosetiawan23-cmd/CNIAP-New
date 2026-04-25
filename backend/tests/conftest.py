@@ -204,8 +204,7 @@ if TYPE_CHECKING:
 
 
 def pytest_sessionstart(session: Any) -> None:
-    """
-    [ROBUST FIX] Clean up stale DB initialization markers before starting.
+    """[ROBUST FIX] Clean up stale DB initialization markers before starting.
     Only runs on the master process (not on xdist workers).
     """
     if getattr(session.config, "workerinput", None) is None:
@@ -223,8 +222,7 @@ def pytest_sessionstart(session: Any) -> None:
 
 @pytest.fixture(autouse=True)
 def mock_startup_dependencies():
-    """
-    [CRITICAL] Mock external infrastructure startup to prevent connection errors.
+    """[CRITICAL] Mock external infrastructure startup to prevent connection errors.
     Mocking:
     - Taskiq Broker (RabbitMQ)
     - Redis Cache Init
@@ -265,8 +263,7 @@ def mock_startup_dependencies():
 
 @pytest_asyncio.fixture(autouse=True)
 async def reset_globals():
-    """
-    [ROBUST FIX] Reset global singletons between tests to prevent Loop Mismatches.
+    """[ROBUST FIX] Reset global singletons between tests to prevent Loop Mismatches.
     This ensures that tests running in different event loops don't accidentally
     reuse Redis/Cache objects created in a previous loop.
     """
@@ -299,8 +296,7 @@ _schema_initialized = False
 
 
 def preload_models():
-    """
-    Import all model modules to ensure SQLModel.metadata is fully populated
+    """Import all model modules to ensure SQLModel.metadata is fully populated
     before creating tables. This prevents 'UndefinedTableError'.
     """
     import importlib
@@ -333,8 +329,7 @@ def preload_models():
 
 
 async def _sync_pg_enum_values(conn: Any) -> None:
-    """
-    [FIX] Ensure PostgreSQL enum types have all values defined in Python StrEnum classes.
+    """[FIX] Ensure PostgreSQL enum types have all values defined in Python StrEnum classes.
 
     SQLAlchemy's `create_all` creates PG enum types using StrEnum `.name` attributes.
     If the type already existed (e.g., from a previous migration) with fewer values,
@@ -366,13 +361,11 @@ async def _sync_pg_enum_values(conn: Any) -> None:
 
 
 async def _ensure_identity_tables_exist(db_session: AsyncSession) -> None:
-    """
-    Ensure core identity tables exist before auth fixtures query them.
+    """Ensure core identity tables exist before auth fixtures query them.
 
     This is a safety net for intermittent runs where another process may have
     altered schema state while tests are executing.
     """
-
     missing_admin_users = await db_session.scalar(
         text("SELECT to_regclass('public.admin_users') IS NULL"),
     )
@@ -410,11 +403,9 @@ async def _execute_with_resilience(
     *,
     retries: int = 3,
 ) -> Any:
-    """
-    Execute DB statement with targeted retries for flaky test infrastructure
+    """Execute DB statement with targeted retries for flaky test infrastructure
     failures (deadlock / missing core tables).
     """
-
     for attempt in range(retries):
         try:
             return await db_session.execute(statement)
@@ -437,8 +428,7 @@ async def _execute_with_resilience(
 
 @pytest_asyncio.fixture(scope="function")
 async def db_engine() -> AsyncGenerator[AsyncEngine]:
-    """
-    Database engine for tests.
+    """Database engine for tests.
     [FIX 2026-02-24] Reads POSTGRES_SSL_MODE to conditionally disable SSL.
     When POSTGRES_SSL_MODE=disable, no SSL context is passed so PostgreSQL
     does not reject the connection — this resolves StopAsyncIteration cascade.
@@ -612,8 +602,7 @@ async def db_engine() -> AsyncGenerator[AsyncEngine]:
 
 @pytest_asyncio.fixture(scope="function")
 async def db_session(db_engine: AsyncEngine) -> AsyncGenerator[AsyncSession]:
-    """
-    Yields an async database session that supports NESTED transactions.
+    """Yields an async database session that supports NESTED transactions.
     This allows code to call 'commit()' while still rolling back everything
     at the end of the test.
     """
@@ -652,8 +641,7 @@ async def async_client(
     db_engine: AsyncEngine,
     db_session: AsyncSession,
 ) -> AsyncGenerator[AsyncClient]:
-    """
-    Yields an AsyncClient for testing API endpoints.
+    """Yields an AsyncClient for testing API endpoints.
     Provides a UNIQUE session per request while sharing the same transaction.
     This fixes 'Task is already executing' errors in concurrent tests.
     """
@@ -713,8 +701,7 @@ def sample_nas_data() -> dict[str, Any]:
 
 @pytest_asyncio.fixture(scope="function")
 async def superuser(db_session: AsyncSession) -> AdminUser:
-    """
-    Create a superuser for testing.
+    """Create a superuser for testing.
 
     NOTE: This creates user in test DB session. For API tests that need
     the user to be visible to the app, use the mock_superuser fixture instead.
@@ -780,8 +767,7 @@ async def superuser(db_session: AsyncSession) -> AdminUser:
 
 @pytest.fixture
 def mock_superuser() -> AdminUser:
-    """
-    Create a mock superuser without DB persistence.
+    """Create a mock superuser without DB persistence.
     Use this for API tests to avoid session isolation issues.
     """
     from uuid import uuid4
@@ -805,11 +791,9 @@ async def auth_async_client(
     superuser: AdminUser,
     db_session: AsyncSession,
 ) -> AsyncGenerator[AsyncClient]:
-    """
-    Yields an authenticated AsyncClient (as superuser).
+    """Yields an authenticated AsyncClient (as superuser).
     Uses direct JWT creation with real DB user AND explicitly creates a server-side session.
     """
-
     from app.domains.identity.services.session_service import session_service
     from app.security.manager import create_access_token
 

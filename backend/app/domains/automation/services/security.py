@@ -1,5 +1,4 @@
-"""
-Security Module for Network Automation.
+"""Security Module for Network Automation.
 
 Provides:
 - Command injection prevention (OWASP A03:2021)
@@ -89,14 +88,14 @@ SAFE_COMMAND_PATTERN = re.compile(r"^[a-zA-Z0-9\s\-_./:=,\[\]\"\']+$")
 
 
 def validate_device_name(name: str) -> tuple[bool, str]:
-    """
-    Validate device name format.
+    """Validate device name format.
 
     Args:
         name: Device name to validate
 
     Returns:
         Tuple of (is_valid, error_message)
+
     """
     if not name:
         return False, "Device name cannot be empty"
@@ -114,8 +113,7 @@ def validate_device_name(name: str) -> tuple[bool, str]:
 
 
 def validate_command(command: str) -> tuple[bool, str]:
-    """
-    Validate command for safety.
+    """Validate command for safety.
 
     Checks:
     - Length limits
@@ -127,6 +125,7 @@ def validate_command(command: str) -> tuple[bool, str]:
 
     Returns:
         Tuple of (is_valid, error_message)
+
     """
     if not command:
         return False, "Command cannot be empty"
@@ -149,14 +148,14 @@ def validate_command(command: str) -> tuple[bool, str]:
 
 
 def validate_config(config: str) -> tuple[bool, str]:
-    """
-    Validate configuration content.
+    """Validate configuration content.
 
     Args:
         config: Configuration to validate
 
     Returns:
         Tuple of (is_valid, error_message)
+
     """
     if not config:
         return False, "Configuration cannot be empty"
@@ -186,8 +185,7 @@ def validate_config(config: str) -> tuple[bool, str]:
 
 
 def sanitize_output(output: str, max_length: int = 10000) -> str:
-    """
-    Sanitize command output for safe return.
+    """Sanitize command output for safe return.
 
     - Truncate if too long
     - Remove control characters
@@ -246,8 +244,7 @@ def audit_log(
     details: dict[str, Any] | None = None,
     ip_address: str | None = None,
 ) -> None:
-    """
-    Log automation audit event.
+    """Log automation audit event.
 
     Logs are structured for SIEM integration (JSON format via structlog).
     """
@@ -341,8 +338,7 @@ class SecurePushRequest(BaseModel):
 
 
 def mask_credentials(data: dict[str, Any]) -> dict[str, Any]:
-    """
-    Mask sensitive credentials in dict for safe logging.
+    """Mask sensitive credentials in dict for safe logging.
 
     Replaces values for keys containing: password, secret, key, token
     (But not compound keys like 'credentials' which contain dicts)

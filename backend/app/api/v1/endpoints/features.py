@@ -1,6 +1,5 @@
 # Feature Flag API Endpoints
-"""
-API for managing feature toggles.
+"""API for managing feature toggles.
 Only SuperAdmin can toggle features.
 """
 
@@ -27,8 +26,7 @@ router = APIRouter()
 async def list_features(
     session: deps.SessionDep,
 ) -> FeatureFlagList:
-    """
-    List all feature flags.
+    """List all feature flags.
 
     Requires: SETTINGS_READ permission.
     """
@@ -51,8 +49,7 @@ async def get_feature(
     session: deps.SessionDep,
     _: deps.CurrentUserDep,  # Require auth
 ) -> FeatureFlagRead:
-    """
-    Get single feature flag status.
+    """Get single feature flag status.
     """
     feature = await feature_service.get_by_name(session, feature_name)
 
@@ -73,8 +70,7 @@ async def check_feature_status(
     session: deps.SessionDep,
     _: deps.CurrentUserDep,  # [SECURITY] Require auth — was unguarded
 ) -> FeatureStatusCheck:
-    """
-    Quick status check for a feature.
+    """Quick status check for a feature.
 
     [SECURITY] Now requires authentication (previously unguarded).
     """
@@ -105,8 +101,7 @@ async def toggle_feature(
     session: deps.SessionDep,
     current_user: deps.SuperUserDep,  # SuperAdmin only
 ) -> FeatureFlagRead:
-    """
-    Toggle feature on/off.
+    """Toggle feature on/off.
 
     [SECURITY] SuperAdmin only.
     [CONSTRAINT] Core features cannot be disabled.
@@ -133,8 +128,7 @@ async def toggle_feature(
 async def seed_features(
     session: deps.SessionDep,
 ) -> dict:
-    """
-    Seed initial feature flags from registry.
+    """Seed initial feature flags from registry.
 
     [SECURITY] SuperAdmin only.
     """

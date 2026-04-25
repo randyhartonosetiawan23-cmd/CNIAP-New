@@ -1,5 +1,4 @@
-"""
-HaveIBeenPwned Password Check Utility.
+"""HaveIBeenPwned Password Check Utility.
 Implements k-Anonymity model for secure password compromise checking.
 """
 
@@ -14,13 +13,13 @@ HIBP_API_URL = "https://api.pwnedpasswords.com/range/"
 
 
 async def is_password_pwned(password: str) -> bool:
-    """
-    Check if a password has been exposed in data breaches.
+    """Check if a password has been exposed in data breaches.
     Uses k-Anonymity (only sends first 5 chars of SHA1 hash).
 
     Returns:
         True if password is compromised (found in breach list).
         False if safe or if check fails (fail-open for UX).
+
     """
     if not password:
         return False

@@ -18,8 +18,7 @@ DimensionType = Literal["nas", "site", "room"]
 
 
 class DimensionUsageBucket(BaseModel):
-    """
-    Satu baris agregasi pemakaian untuk suatu DIMENSI + PERIODE waktu.
+    """Satu baris agregasi pemakaian untuk suatu DIMENSI + PERIODE waktu.
 
     Contoh dimensi:
     - NAS  : per nasipaddress / perangkat
@@ -106,8 +105,7 @@ class DimensionUsageBucket(BaseModel):
 
     @model_validator(mode="after")
     def validate_period_consistency(self) -> DimensionUsageBucket:
-        """
-        Validasi konsistensi waktu periode (End > Start).
+        """Validasi konsistensi waktu periode (End > Start).
         """
         if self.period_end <= self.period_start:
             msg = f"period_end ({self.period_end}) harus lebih besar dari period_start ({self.period_start})."
@@ -117,8 +115,7 @@ class DimensionUsageBucket(BaseModel):
     @field_validator("dimension_key")
     @classmethod
     def sanitize_key(cls, v: str) -> str:
-        """
-        Hardening key: whitelist karakter umum (alphanumeric, dot, dash, underscore, colon).
+        """Hardening key: whitelist karakter umum (alphanumeric, dot, dash, underscore, colon).
         """
         v = v.strip()
         if not re.match(r"^[a-zA-Z0-9.\-_:]+$", v):

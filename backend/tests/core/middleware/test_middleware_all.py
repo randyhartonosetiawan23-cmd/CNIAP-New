@@ -1,5 +1,4 @@
-"""
-Comprehensive tests for Feature Guard, Security Headers, and Rate Limit Middleware
+"""Comprehensive tests for Feature Guard, Security Headers, and Rate Limit Middleware
 100% Coverage target for all 3 middleware files
 """
 

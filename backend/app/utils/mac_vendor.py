@@ -1,5 +1,4 @@
-"""
-MAC Vendor Lookup Utility.
+"""MAC Vendor Lookup Utility.
 
 [PERF] Centralized vendor lookup using mac-vendor-lookup library.
 [FALLBACK] Returns "Unknown" if library unavailable or lookup fails.
@@ -85,8 +84,7 @@ _lookup = _MacVendorLookup()
 
 @lru_cache(maxsize=1024)
 def get_mac_vendor(mac_address: str) -> str:
-    """
-    Get vendor name for a MAC address.
+    """Get vendor name for a MAC address.
 
     [PERF] Results are cached (LRU, 1024 entries).
 
@@ -95,26 +93,26 @@ def get_mac_vendor(mac_address: str) -> str:
 
     Returns:
         Vendor name or "Unknown"
+
     """
     return _lookup.lookup(mac_address)
 
 
 def get_mac_vendor_with_confidence(mac_address: str) -> tuple[str, float]:
-    """
-    Get vendor name and confidence score.
+    """Get vendor name and confidence score.
 
     Args:
         mac_address: MAC address
 
     Returns:
         Tuple of (vendor_name, confidence: 0.0-1.0)
+
     """
     return _lookup.get_vendor_confidence(mac_address)
 
 
 def get_device_type_hint(vendor: str) -> str:
-    """
-    Infer device type from vendor name.
+    """Infer device type from vendor name.
 
     Returns standard device type string based on common vendor patterns.
     """

@@ -1,5 +1,4 @@
-"""
-Analytics Models - CNIAP Enterprise v0.9
+"""Analytics Models - CNIAP Enterprise v0.9
 -----------------------------------
 Purpose: Define Blueprints for TimescaleDB Continuous Aggregates.
          Upholds "Model is Truth" principle.
@@ -18,8 +17,7 @@ if TYPE_CHECKING:
 
 
 class AnalyticsHourlyUsage(SQLModel, table=True):
-    """
-    [VIEW] Hourly Aggregation of Usage Data (Warm Tier).
+    """[VIEW] Hourly Aggregation of Usage Data (Warm Tier).
     Maps to continuous aggregate: analytics_hourly_usage
     Created by app/db/timescale.py, NOT by Alembic.
     """
@@ -47,8 +45,7 @@ class AnalyticsHourlyUsage(SQLModel, table=True):
 
 
 class AnalyticsDailyUsage(SQLModel, table=True):
-    """
-    [VIEW] Daily Aggregation of Usage Data (Cold Tier).
+    """[VIEW] Daily Aggregation of Usage Data (Cold Tier).
     Maps to continuous aggregate: analytics_daily_usage
     Created by app/db/timescale.py, NOT by Alembic.
     """

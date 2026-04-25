@@ -1,5 +1,4 @@
-"""
-Traffic Aggregation Task.
+"""Traffic Aggregation Task.
 
 [AUDIT] Automates the daily summarization of user traffic.
 This ensures high-resolution logs (RadAcct) can be pruned while keeping
@@ -21,8 +20,7 @@ logger = get_logger("tasks.traffic_aggregation")
 
 @broker.task(schedule=[{"cron": "0 1 * * *"}])  # Runs daily at 01:00 UTC
 async def task_aggregate_daily_traffic() -> dict:
-    """
-    [AUDIT] Aggregate yesterday's user traffic into daily summaries.
+    """[AUDIT] Aggregate yesterday's user traffic into daily summaries.
 
     Use Case:
     - Long-term storage of user activity (Weekly/Monthly/Yearly reports).

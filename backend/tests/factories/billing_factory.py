@@ -1,5 +1,4 @@
-"""
-Billing Factory - Test Data Generation
+"""Billing Factory - Test Data Generation
 """
 
 import secrets

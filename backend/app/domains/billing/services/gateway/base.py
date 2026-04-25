@@ -1,5 +1,4 @@
-"""
-Payment Gateway Base - CNIAP Enterprise v0.9
+"""Payment Gateway Base - CNIAP Enterprise v0.9
 
 Abstract base class for payment gateway integrations.
 All gateway implementations must inherit from this.
@@ -142,8 +141,7 @@ class CallbackResult:
 
 
 class PaymentGateway(ABC):
-    """
-    Abstract base class for payment gateway integrations.
+    """Abstract base class for payment gateway integrations.
 
     All gateway implementations must:
     1. Implement create_payment() for initiating payments
@@ -158,13 +156,13 @@ class PaymentGateway(ABC):
         client_key: str | None = None,
         is_production: bool = False,
     ) -> None:
-        """
-        Initialize gateway with API credentials.
+        """Initialize gateway with API credentials.
 
         Args:
             server_key: Server/secret API key
             client_key: Client/public API key (optional)
             is_production: Use production environment
+
         """
         self.server_key = server_key
         self.client_key = client_key
@@ -177,8 +175,7 @@ class PaymentGateway(ABC):
 
     @property
     def supports_cancel(self) -> bool:
-        """
-        Whether this gateway supports payment cancellation.
+        """Whether this gateway supports payment cancellation.
 
         Override and return True in subclasses that implement cancel_payment().
         """
@@ -186,8 +183,7 @@ class PaymentGateway(ABC):
 
     @property
     def supports_refund(self) -> bool:
-        """
-        Whether this gateway supports payment refunds.
+        """Whether this gateway supports payment refunds.
 
         Override and return True in subclasses that implement refund_payment().
         """
@@ -200,8 +196,7 @@ class PaymentGateway(ABC):
 
     @abstractmethod
     async def create_payment(self, request: PaymentRequest) -> PaymentResult:
-        """
-        Create a new payment transaction.
+        """Create a new payment transaction.
 
         Args:
             request: Payment request details
@@ -211,6 +206,7 @@ class PaymentGateway(ABC):
 
         Raises:
             GatewayError: On gateway error
+
         """
 
     @abstractmethod
@@ -220,8 +216,7 @@ class PaymentGateway(ABC):
         signature: str | None = None,
         headers: dict[str, str] | None = None,
     ) -> CallbackResult:
-        """
-        Verify and parse callback/webhook from gateway.
+        """Verify and parse callback/webhook from gateway.
 
         Args:
             payload: Callback body data
@@ -233,23 +228,23 @@ class PaymentGateway(ABC):
 
         Raises:
             GatewayError: On verification failure
+
         """
 
     @abstractmethod
     async def check_status(self, order_id: str) -> PaymentResult:
-        """
-        Check payment status by order ID.
+        """Check payment status by order ID.
 
         Args:
             order_id: Our internal order ID
 
         Returns:
             PaymentResult with current status
+
         """
 
     async def cancel_payment(self, order_id: str) -> PaymentResult:
-        """
-        Cancel a pending payment.
+        """Cancel a pending payment.
 
         Override in subclass if gateway supports cancellation.
         """
@@ -262,8 +257,7 @@ class PaymentGateway(ABC):
         amount: int | None = None,
         reason: str | None = None,
     ) -> PaymentResult:
-        """
-        Refund a paid transaction.
+        """Refund a paid transaction.
 
         Override in subclass if gateway supports refunds.
         """

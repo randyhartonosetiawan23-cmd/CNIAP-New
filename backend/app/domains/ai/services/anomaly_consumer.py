@@ -22,8 +22,7 @@ logger = get_logger("ai.consumer")
 
 
 class AnomalyConsumer:
-    """
-    Consumes anomalies from RabbitMQ (pushed by Rust Engine)
+    """Consumes anomalies from RabbitMQ (pushed by Rust Engine)
     and processes them via Forensic Engine for persistence/action.
     """
 

@@ -1,5 +1,4 @@
-"""
-Configuration Module - CNIAP Enterprise v0.9
+"""Configuration Module - CNIAP Enterprise v0.9
 Standard: OWASP ASVS, Zero Trust Architecture
 Refactored for Ruff Compliance (ANN101, ANN102, N802, TRY003) & Strict Typing
 """
@@ -27,8 +26,7 @@ ENV_PATH = BASE_DIR / ".env"
 
 
 class Settings(BaseSettings):
-    """
-    Global Application Configuration (Single Source of Truth).
+    """Global Application Configuration (Single Source of Truth).
     Implements strict validation for Enterprise Security & Zero Trust Architecture.
     """
 
@@ -90,23 +88,23 @@ class Settings(BaseSettings):
     # [COMPUTED] Effective SSL settings based on SSL_ENABLED toggle
     @property
     def effective_ssl_redirect(self: Settings) -> bool:
-        """
-        Check if SSL redirect should be enabled.
+        """Check if SSL redirect should be enabled.
 
         Returns:
             bool: True if either SSL_ENABLED or SECURE_SSL_REDIRECT is True.
+
         """
         return self.SSL_ENABLED or self.SECURE_SSL_REDIRECT
 
     @property
     def effective_postgres_ssl(self: Settings) -> str:
-        """
-        Get the effective PostgreSQL SSL mode.
+        """Get the effective PostgreSQL SSL mode.
 
         Upgrades to 'require' if SSL_ENABLED is True and mode was 'disable'.
 
         Returns:
             str: The effective SSL mode string.
+
         """
         if self.SSL_ENABLED and self.POSTGRES_SSL_MODE == "disable":
             return "require"
@@ -243,8 +241,7 @@ class Settings(BaseSettings):
     @computed_field  # type: ignore[misc]
     @property
     def redis_url(self: Settings) -> str:
-        """
-        URL Redis valid (redis:// atau rediss://).
+        """URL Redis valid (redis:// atau rediss://).
         Supports redis+sentinel:// for clusters (Rust/Go Engine compatibility).
         """
         if self.REDIS_TYPE == "sentinel" and self.REDIS_SENTINELS:
@@ -925,8 +922,7 @@ class Settings(BaseSettings):
     # !! CRITICAL: Production security validator - ZERO errors/warnings allowed
     @model_validator(mode="after")
     def validate_production_security(self: Settings) -> Settings:
-        """
-        [ASVS] Production Safety Checks - Comprehensive validation.
+        """[ASVS] Production Safety Checks - Comprehensive validation.
         """
         if self.ENVIRONMENT == "production":
             # 1. [SECURITY] Debug mode validation

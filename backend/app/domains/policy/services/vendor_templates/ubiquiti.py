@@ -1,5 +1,4 @@
-"""
-Ubiquiti UniFi/EdgeRouter Firewall Template.
+"""Ubiquiti UniFi/EdgeRouter Firewall Template.
 
 Generates iptables-style firewall commands compatible with:
 - UniFi Security Gateway (USG)
@@ -25,8 +24,7 @@ class UbiquitiTemplate(ACLTemplateBase):
     MAX_ACL_NAME_LENGTH = 64
 
     def generate_acl(self, policy: PolicyRule) -> list[str]:
-        """
-        Generate iptables-style firewall commands.
+        """Generate iptables-style firewall commands.
 
         Example output:
             # CNIAP Policy 1: block_iot
@@ -77,8 +75,7 @@ class UbiquitiTemplate(ACLTemplateBase):
         policy_id: int,
         acl_name: str | None = None,
     ) -> list[str]:
-        """
-        Generate commands to remove iptables rules by comment.
+        """Generate commands to remove iptables rules by comment.
 
         Example output:
             iptables -D FORWARD -m comment --comment "CNIAP_1_*" -j DROP
@@ -91,8 +88,7 @@ class UbiquitiTemplate(ACLTemplateBase):
         ]
 
     def generate_edgeos_commands(self, policy: PolicyRule) -> list[str]:
-        """
-        Generate EdgeOS CLI commands (alternative to raw iptables).
+        """Generate EdgeOS CLI commands (alternative to raw iptables).
 
         For use with EdgeRouter via SSH.
 

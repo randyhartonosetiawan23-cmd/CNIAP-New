@@ -1,5 +1,4 @@
-"""
-DNS Analytics Aggregation Tasks.
+"""DNS Analytics Aggregation Tasks.
 
 [ANALYTICS] Aggregates raw DNS query logs into hourly summaries.
 Runs every hour to populate traffic_dns_hourly table.
@@ -18,8 +17,7 @@ logger = get_logger("task.dns_aggregation")
 
 @broker.task(schedule=[{"cron": "5 * * * *"}])  # Run at :05 every hour
 async def aggregate_dns_logs_hourly() -> dict:
-    """
-    Aggregate raw DNS logs from the last hour into hourly summary.
+    """Aggregate raw DNS logs from the last hour into hourly summary.
 
     This task:
     1. Reads from traffic_dns_logs (raw logs)
@@ -29,6 +27,7 @@ async def aggregate_dns_logs_hourly() -> dict:
 
     Returns:
         dict with aggregation stats
+
     """
     async with async_session_factory() as session:
         now = datetime.now(UTC)
@@ -90,8 +89,7 @@ async def aggregate_dns_logs_hourly() -> dict:
 
 @broker.task
 async def cleanup_old_dns_logs(days: int = 7) -> dict:
-    """
-    Remove raw DNS logs older than specified days.
+    """Remove raw DNS logs older than specified days.
 
     [PRIVACY] Raw logs are only kept for troubleshooting.
     Aggregated data in traffic_dns_hourly is kept longer.

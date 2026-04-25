@@ -1,5 +1,4 @@
-"""
-End-to-End User Journey Tests - CNIAP Enterprise.
+"""End-to-End User Journey Tests - CNIAP Enterprise.
 
 Tests complete user flows from start to finish:
 - Health check journey
@@ -91,8 +90,7 @@ def e2e_auth_token(e2e_admin_user: AdminUser) -> str:
 
 
 class TestHealthCheckJourney:
-    """
-    E2E Test: Verify all system components are healthy.
+    """E2E Test: Verify all system components are healthy.
 
     Steps:
     1. Check FastAPI health
@@ -125,8 +123,7 @@ class TestHealthCheckJourney:
 
 
 class TestAdminUserManagementJourney:
-    """
-    E2E Test: Admin logs in and verifies RADIUS endpoints.
+    """E2E Test: Admin logs in and verifies RADIUS endpoints.
     Uses created admin user with JWT token.
     """
 
@@ -155,8 +152,7 @@ class TestAdminUserManagementJourney:
 
 
 class TestSessionMonitoringJourney:
-    """
-    E2E Test: Admin monitors active RADIUS sessions.
+    """E2E Test: Admin monitors active RADIUS sessions.
     """
 
     @pytest.mark.asyncio

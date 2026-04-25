@@ -1,5 +1,4 @@
-"""
-Edge Cases & Robustness Tests
+"""Edge Cases & Robustness Tests
 CNIAP Enterprise v0.9
 
 Tests edge case handling and system robustness:

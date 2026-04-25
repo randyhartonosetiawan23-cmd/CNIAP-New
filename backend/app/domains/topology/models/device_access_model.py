@@ -1,5 +1,4 @@
-"""
-Device Access Control Models - MAC Address Blacklist.
+"""Device Access Control Models - MAC Address Blacklist.
 
 [SECURITY] OWASP ASVS V2.8 - Zero Trust Device Control
 """
@@ -16,8 +15,7 @@ def utcnow() -> datetime:
 
 
 class MACAccessControl(SQLModel, table=True):
-    """
-    [ZERO TRUST] MAC address-based access control.
+    """[ZERO TRUST] MAC address-based access control.
 
     Use Cases:
     - Blacklist stolen/compromised devices

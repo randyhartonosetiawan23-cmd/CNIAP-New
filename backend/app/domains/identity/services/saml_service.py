@@ -1,5 +1,4 @@
-"""
-SAML Service Layer.
+"""SAML Service Layer.
 Handles SAML 2.0 protocol interactions using python3-saml (OneLogin).
 
 [SECURITY] OWASP A07 - Identification and Authentication Failures
@@ -85,8 +84,7 @@ def _get_saml_auth(request: Request) -> Any:
 class SamlService:
     @staticmethod
     async def prepare_login_request(request: Request) -> str:
-        """
-        Prepare SAML AuthN Request URL.
+        """Prepare SAML AuthN Request URL.
         Returns the IdP SSO URL with signed AuthnRequest parameters.
         """
         auth = _get_saml_auth(request)
@@ -96,8 +94,7 @@ class SamlService:
 
     @staticmethod
     async def process_response(request: Request) -> dict[str, Any]:
-        """
-        Process and cryptographically validate the SAML Response from the IdP.
+        """Process and cryptographically validate the SAML Response from the IdP.
         Extracts user attributes after signature/assertion verification.
 
         Raises HTTPException on validation failure.

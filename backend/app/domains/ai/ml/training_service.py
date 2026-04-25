@@ -1,5 +1,4 @@
-"""
-ML Training Service — Deep Learning Pipeline.
+"""ML Training Service — Deep Learning Pipeline.
 
 [ENTERPRISE] Central service for training all ML models.
 
@@ -57,8 +56,7 @@ def _sanitize_metrics(d: dict[str, Any]) -> dict[str, Any]:
 
 
 class ResourceGuard:
-    """
-    System resource monitor for safe ML training.
+    """System resource monitor for safe ML training.
 
     Prevents training from consuming too much RAM/CPU,
     protecting the production backend service.
@@ -101,6 +99,7 @@ class ResourceGuard:
 
         Returns:
             (can_proceed, reason_message)
+
         """
         ram = ResourceGuard.get_available_ram_mb()
         cpu = ResourceGuard.get_cpu_percent()
@@ -138,8 +137,7 @@ class ResourceGuard:
 
 
 class MLTrainingService:
-    """
-    [ENTERPRISE] ML Training Pipeline Service.
+    """[ENTERPRISE] ML Training Pipeline Service.
 
     Orchestrates the full nightly training cycle:
     1. Resource validation
@@ -175,8 +173,7 @@ class MLTrainingService:
         training_metrics: dict[str, Any],
         training_job_id: Any = None,
     ) -> None:
-        """
-        Persist model evaluation metrics to model_metrics_history table.
+        """Persist model evaluation metrics to model_metrics_history table.
 
         Called after each training phase to enable drift detection and
         historical performance visualization.
@@ -235,6 +232,7 @@ class MLTrainingService:
         Returns:
             numpy array (n_days, n_features) or None if insufficient data
             Features: [bytes_total, session_count, unique_users, day_of_week_sin, day_of_week_cos, is_holiday]
+
         """
         from sqlmodel import text
 
@@ -366,6 +364,7 @@ class MLTrainingService:
         Returns:
             numpy array (n_days, n_features) or None if insufficient data.
             Features: [cpu_avg, cpu_max, mem_avg, mem_max, bytes_in_daily, bytes_out_daily, day_of_week_sin, day_of_week_cos]
+
         """
         from sqlmodel import text
 
@@ -602,6 +601,7 @@ class MLTrainingService:
 
         Returns:
             Training result dict with metrics
+
         """
         from app.domains.ai.ml.networks import (
             FeatureScaler,
@@ -1207,6 +1207,7 @@ class MLTrainingService:
 
         Returns:
             Pipeline result summary
+
         """
         from app.core.config import settings
         from app.db.session import session_scope

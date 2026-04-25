@@ -1,5 +1,4 @@
-"""
-Rollback API Router.
+"""Rollback API Router.
 
 REST endpoints for configuration rollback and snapshots.
 """
@@ -80,8 +79,7 @@ async def list_snapshots(
     device_id: int | None = None,
     limit: int = 50,
 ) -> dict:
-    """
-    List configuration snapshots.
+    """List configuration snapshots.
 
     Optionally filter by device.
     """
@@ -117,8 +115,7 @@ async def get_snapshot(
     session: Annotated[AsyncSession, Depends(get_db)],
     current_user: Annotated[User, Depends(get_current_user)],
 ) -> dict:
-    """
-    Get snapshot details including config content.
+    """Get snapshot details including config content.
     """
     snapshot = await rollback_service.get_snapshot_by_id(session, snapshot_id)
 
@@ -150,8 +147,7 @@ async def create_snapshot(
     session: Annotated[AsyncSession, Depends(get_db)],
     current_user: Annotated[User, Depends(get_current_user)],
 ) -> dict:
-    """
-    Create a manual configuration snapshot.
+    """Create a manual configuration snapshot.
     """
     snapshot = await rollback_service.create_snapshot(session, request)
 
@@ -178,8 +174,7 @@ async def execute_rollback(
     session: Annotated[AsyncSession, Depends(get_db)],
     current_user: Annotated[User, Depends(get_current_user)],
 ) -> dict:
-    """
-    Execute a rollback to a previous configuration.
+    """Execute a rollback to a previous configuration.
 
     This will push the snapshot config back to the device.
     """
@@ -221,8 +216,7 @@ async def get_rollback_history(
     device_id: int | None = None,
     limit: int = 50,
 ) -> dict:
-    """
-    Get rollback execution history.
+    """Get rollback execution history.
     """
     history = await rollback_service.get_rollback_history(
         session=session,

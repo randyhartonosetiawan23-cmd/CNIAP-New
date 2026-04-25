@@ -2,8 +2,7 @@ from pydantic import BaseModel, EmailStr, Field, field_validator
 
 
 class UserImportRow(BaseModel):
-    """
-    Schema untuk validasi baris CSV import user.
+    """Schema untuk validasi baris CSV import user.
     """
 
     username: str = Field(..., min_length=3, max_length=50)
@@ -28,8 +27,7 @@ class UserImportRow(BaseModel):
 
 
 class ImportSummary(BaseModel):
-    """
-    Response summary hasil import.
+    """Response summary hasil import.
     """
 
     total_rows: int

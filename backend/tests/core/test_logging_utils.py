@@ -1,5 +1,4 @@
-"""
-Logging Utils Unit Tests.
+"""Logging Utils Unit Tests.
 
 Tests for structlog configuration and IPAnonymizer class.
 """

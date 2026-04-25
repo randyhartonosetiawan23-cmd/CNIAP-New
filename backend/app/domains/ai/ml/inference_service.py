@@ -1,5 +1,4 @@
-"""
-ML Inference Service — Runtime Model Serving.
+"""ML Inference Service — Runtime Model Serving.
 
 [ENTERPRISE] Serves trained models for real-time prediction.
 
@@ -32,8 +31,7 @@ logger = get_logger("ai.ml.inference")
 
 
 class MLInferenceService:
-    """
-    [ENTERPRISE] Real-time ML Inference Service.
+    """[ENTERPRISE] Real-time ML Inference Service.
 
     Loads trained models and provides prediction APIs.
     Thread-safe, singleton instance.
@@ -73,6 +71,7 @@ class MLInferenceService:
 
         Returns:
             Dict of model_name → loaded (bool)
+
         """
         from app.domains.ai.ml.persistence import model_persistence
 
@@ -270,6 +269,7 @@ class MLInferenceService:
 
         Returns:
             List of dicts with: index, is_anomaly, if_score, lof_score, ensemble_score
+
         """
         results = []
 
@@ -354,6 +354,7 @@ class MLInferenceService:
 
         Returns:
             Dict with predictions and metadata, or None if model unavailable
+
         """
         if self._traffic_lstm is None:
             logger.debug("ai.ml.inference.lstm_not_loaded")
@@ -451,6 +452,7 @@ class MLInferenceService:
 
         Returns:
             Dict with anomaly_score, is_anomaly, threshold, or None if unavailable
+
         """
         if self._anomaly_autoencoder is None:
             return None

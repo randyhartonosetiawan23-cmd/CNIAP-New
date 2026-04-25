@@ -1,5 +1,4 @@
-"""
-Cisco IOS/IOS-XE ACL Template.
+"""Cisco IOS/IOS-XE ACL Template.
 
 Generates Extended ACL commands compatible with:
 - Cisco IOS (Catalyst series)
@@ -26,8 +25,7 @@ class CiscoIOSTemplate(ACLTemplateBase):
     MAX_ACL_NAME_LENGTH = 64
 
     def generate_acl(self, policy: PolicyRule) -> list[str]:
-        """
-        Generate Cisco IOS Extended ACL commands.
+        """Generate Cisco IOS Extended ACL commands.
 
         Example output:
             configure terminal
@@ -97,8 +95,7 @@ class CiscoIOSTemplate(ACLTemplateBase):
         policy_id: int,
         acl_name: str | None = None,
     ) -> list[str]:
-        """
-        Generate commands to remove a Cisco ACL.
+        """Generate commands to remove a Cisco ACL.
 
         Example output:
             configure terminal
@@ -122,8 +119,7 @@ class CiscoIOSTemplate(ACLTemplateBase):
         interface: str,
         direction: str = "in",
     ) -> list[str]:
-        """
-        Generate commands to apply ACL to an interface.
+        """Generate commands to apply ACL to an interface.
 
         Args:
             acl_name: Name of the ACL
@@ -132,6 +128,7 @@ class CiscoIOSTemplate(ACLTemplateBase):
 
         Returns:
             List of commands
+
         """
         return [
             "configure terminal",

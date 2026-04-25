@@ -1,5 +1,4 @@
-"""
-Tests for radius_qos.py — RadiusBandwidthProfile model.
+"""Tests for radius_qos.py — RadiusBandwidthProfile model.
 Covers get_mikrotik_rate_limit_string() in simple and advanced modes.
 """
 

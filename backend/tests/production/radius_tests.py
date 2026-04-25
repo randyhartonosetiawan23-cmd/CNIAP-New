@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
-"""
-FreeRADIUS Validation Tests - CNIAP Enterprise
+"""FreeRADIUS Validation Tests - CNIAP Enterprise
 ========================================
 Validates RADIUS authentication and accounting by executing `radtest`
 inside the FreeRADIUS container against the backend.

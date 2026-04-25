@@ -1,5 +1,4 @@
-"""
-Internal helper functions for API dependencies.
+"""Internal helper functions for API dependencies.
 
 These functions are extracted to reduce cyclomatic complexity
 of main dependency functions.
@@ -22,14 +21,14 @@ logger = get_logger("app.api.deps._helpers")
 
 
 def _check_ip_whitelist(client_ip: str) -> bool:
-    """
-    [INTERNAL] Check if IP is in whitelist.
+    """[INTERNAL] Check if IP is in whitelist.
 
     Returns:
         True if IP is allowed
 
     Raises:
         HTTPException: If IP is not whitelisted or invalid format
+
     """
     ip_allowed = False
     try:
@@ -62,11 +61,11 @@ def _check_ip_whitelist(client_ip: str) -> bool:
 
 
 def _check_ip_blacklist(client_ip: str) -> None:
-    """
-    [INTERNAL] Check if IP is in blacklist.
+    """[INTERNAL] Check if IP is in blacklist.
 
     Raises:
         HTTPException: If IP is blacklisted
+
     """
     try:
         client_ip_obj = ipaddress.ip_address(client_ip)
@@ -87,8 +86,7 @@ def _check_ip_blacklist(client_ip: str) -> None:
 
 
 def _validate_user_status(user: AdminUser, client_ip: str | None) -> None:
-    """
-    [INTERNAL] Validate user account status.
+    """[INTERNAL] Validate user account status.
 
     Args:
         user: AdminUser object to validate
@@ -96,6 +94,7 @@ def _validate_user_status(user: AdminUser, client_ip: str | None) -> None:
 
     Raises:
         HTTPException: If user is deleted, inactive, or locked
+
     """
     if user.is_deleted:
         logger.warning(

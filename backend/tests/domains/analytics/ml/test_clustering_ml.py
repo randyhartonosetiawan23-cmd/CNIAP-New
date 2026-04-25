@@ -1,5 +1,4 @@
-"""
-ML Clustering (User Segmentation) Tests.
+"""ML Clustering (User Segmentation) Tests.
 
 Comprehensive tests for ClusteringService with KMeans.
 """

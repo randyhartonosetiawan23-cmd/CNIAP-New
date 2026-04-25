@@ -36,7 +36,6 @@ async def get_mock_session():
 @pytest.fixture
 def mock_ai_services(monkeypatch):
     """Mock all AI services."""
-
     # 1. Orchestrator
     mock_orch = MagicMock()
     mock_orch.get_quick_status = AsyncMock(

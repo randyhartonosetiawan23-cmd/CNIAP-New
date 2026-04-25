@@ -1,5 +1,4 @@
-"""
-Device Configuration Backup Service
+"""Device Configuration Backup Service
 ====================================
 Pre-deployment backup and backup management for network devices.
 
@@ -73,8 +72,7 @@ class BackupBatchResult(BaseModel):
 
 
 class BackupService:
-    """
-    Configuration backup management.
+    """Configuration backup management.
 
     Features:
     - Pre-deployment automatic backup
@@ -91,8 +89,7 @@ class BackupService:
         current_config: str,
         deployment_job_id: UUID,
     ) -> UUID:
-        """
-        Create automatic backup before deployment.
+        """Create automatic backup before deployment.
 
         This is called by the deployment service before pushing changes.
 
@@ -105,6 +102,7 @@ class BackupService:
 
         Returns:
             Snapshot ID for rollback reference
+
         """
         request = CreateSnapshotRequest(
             device_id=device_id,
@@ -131,8 +129,7 @@ class BackupService:
         session: AsyncSession,
         request: BackupRequest,
     ) -> BackupResult:
-        """
-        Create a manual backup of device configuration.
+        """Create a manual backup of device configuration.
 
         Args:
             session: Database session
@@ -140,6 +137,7 @@ class BackupService:
 
         Returns:
             Backup result
+
         """
         try:
             # [ZERO TRUST] Fetch current config from device via Nornir
@@ -187,8 +185,7 @@ class BackupService:
         devices: list[dict[str, Any]],
         triggered_by: str = "batch",
     ) -> BackupBatchResult:
-        """
-        Backup multiple devices.
+        """Backup multiple devices.
 
         Args:
             session: Database session
@@ -197,6 +194,7 @@ class BackupService:
 
         Returns:
             Batch result
+
         """
         results: list[BackupResult] = []
 
@@ -233,8 +231,7 @@ class BackupService:
         device_name: str,
         config_type: str,
     ) -> str:
-        """
-        Fetch configuration from device using Nornir.
+        """Fetch configuration from device using Nornir.
         """
         from app.domains.automation.services.nornir_service import get_nornir_service
 

@@ -1,5 +1,4 @@
-"""
-CNIAP Rate Limiting Dependencies.
+"""CNIAP Rate Limiting Dependencies.
 
 Centralized rate limiting using pyrate-limiter (fastapi-limiter 0.2.0+).
 Provides reusable FastAPI Depends() callables for per-endpoint rate limiting.
@@ -68,13 +67,13 @@ else:
 
 
 def get_rate_limit_dependencies(tier: str = "global") -> list:
-    """
-    Get rate limit dependencies for a given tier.
+    """Get rate limit dependencies for a given tier.
 
     Returns empty list in testing/development environments.
 
     Args:
         tier: One of "global", "auth", "strict", "write", "public", "webhook"
+
     """
     if not _is_rate_limit_active():
         return []

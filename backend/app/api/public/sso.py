@@ -1,5 +1,4 @@
-"""
-OAuth SSO Endpoints - CNIAP
+"""OAuth SSO Endpoints - CNIAP
 Purpose: Public endpoints for Google/Microsoft OAuth authentication
 Security: CSRF protection via state, secure token handling
 
@@ -61,8 +60,7 @@ STATE_TOKEN_EXPIRY = 600  # 10 minutes
 
 
 def generate_state_token(client_ip: str) -> str:
-    """
-    Generate a secure state token for CSRF protection.
+    """Generate a secure state token for CSRF protection.
 
     Includes timestamp and IP binding for additional security.
     """
@@ -118,8 +116,7 @@ def verify_state_token(state: str, client_ip: str) -> bool:
 
 
 def generate_radius_username(provider: str, email: str) -> str:
-    """
-    Generate internal RADIUS username from OAuth identity.
+    """Generate internal RADIUS username from OAuth identity.
 
     Format: oauth_{provider_prefix}_{email_hash}@{domain}
     Example: oauth_g_a1b2c3d4@mhs.politala.ac.id
@@ -146,8 +143,7 @@ async def google_oauth_init(
     request: Request,
     redirect: Annotated[str | None, Query(max_length=2048)] = None,
 ) -> OAuthInitResponse:
-    """
-    Initialize Google OAuth flow.
+    """Initialize Google OAuth flow.
 
     Returns URL to redirect user to Google's consent page.
     """
@@ -194,8 +190,7 @@ async def google_oauth_init(
 async def google_oauth_init_redirect(
     request: Request,
 ) -> RedirectResponse:
-    """
-    Convenience endpoint that directly redirects to Google.
+    """Convenience endpoint that directly redirects to Google.
 
     Use this in captive portal "Login with Google" button.
     """
@@ -216,8 +211,7 @@ async def google_oauth_complete(
     error: Annotated[str | None, Query()] = None,
     error_description: Annotated[str | None, Query()] = None,
 ) -> OAuthCompleteResponse:
-    """
-    Handle Google OAuth callback.
+    """Handle Google OAuth callback.
 
     Flow:
     1. Verify state token (CSRF protection)

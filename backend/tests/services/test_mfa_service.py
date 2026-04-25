@@ -1,5 +1,4 @@
-"""
-Tests for identity/services/mfa_service.py — TOTP, Recovery Codes, Enable/Disable.
+"""Tests for identity/services/mfa_service.py — TOTP, Recovery Codes, Enable/Disable.
 Covers: generate_secret, get_provisioning_uri, enable_mfa, generate_recovery_codes,
         disable_mfa, verify_totp, verify_recovery_code.
 """

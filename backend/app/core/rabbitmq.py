@@ -1,5 +1,4 @@
-"""
-RabbitMQ Publisher Module
+"""RabbitMQ Publisher Module
 =========================
 Provides a generic asynchronous publisher for RabbitMQ.
 Used for sending raw messages to queues (e.g., Go Engine jobs) bypassing TaskIQ.
@@ -19,8 +18,7 @@ logger = get_logger("core.rabbitmq")
 
 
 def get_rabbitmq_ssl_context() -> ssl.SSLContext | None:
-    """
-    [SECURITY] Create SSL context for RabbitMQ connection.
+    """[SECURITY] Create SSL context for RabbitMQ connection.
     Enforces CA verification if configured.
     """
     if not settings.effective_rabbitmq_ssl:
@@ -69,8 +67,7 @@ def get_rabbitmq_ssl_context() -> ssl.SSLContext | None:
 
 
 class RabbitMQPublisher:
-    """
-    Generic RabbitMQ Publisher.
+    """Generic RabbitMQ Publisher.
     Maintains a robust connection and allows publishing to specific exchanges/keys.
     """
 
@@ -111,13 +108,13 @@ class RabbitMQPublisher:
         routing_key: str,
         exchange_name: str = "campus.events",
     ) -> None:
-        """
-        Publish a message to RabbitMQ.
+        """Publish a message to RabbitMQ.
 
         Args:
             message: Dictionary payload (will be JSON serialized)
             routing_key: Queue routing key
             exchange_name: Exchange name (default: campus.events)
+
         """
         try:
             channel = await self._get_channel()

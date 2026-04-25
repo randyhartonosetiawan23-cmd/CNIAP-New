@@ -1,5 +1,4 @@
-"""
-Tests for identity/services/user_service.py — AdminUser lifecycle and protection.
+"""Tests for identity/services/user_service.py — AdminUser lifecycle and protection.
 Covers: create, update, remove, get_by_username, get_by_email, rotate_token_version,
         and last_superuser_integrity protection.
 """

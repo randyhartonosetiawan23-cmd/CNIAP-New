@@ -1,5 +1,4 @@
-"""
-Cisco IOS Integration Module
+"""Cisco IOS Integration Module
 ----------------------------
 API client for provisioning and managing Cisco IOS/IOS-XE network devices.
 """
@@ -24,8 +23,7 @@ logger = get_logger("integrations.cisco_ios")
 
 
 class CiscoIOSClient:
-    """
-    Client for interacting with Cisco IOS devices.
+    """Client for interacting with Cisco IOS devices.
     Uses async wrappers around Netmiko.
     """
 

@@ -1,5 +1,4 @@
-"""
-API Dependencies Module - CNIAP Enterprise v0.9 (Security Enhanced)
+"""API Dependencies Module - CNIAP Enterprise v0.9 (Security Enhanced)
 
 [OWASP & ZERO TRUST] Comprehensive Authentication & Authorization Layer.
 
@@ -72,8 +71,7 @@ RequestDep = Annotated[Request, Depends()]
 
 
 async def validate_request_context(request: Request) -> dict[str, Any]:
-    """
-    [ZERO TRUST] Extract and validate request context.
+    """[ZERO TRUST] Extract and validate request context.
 
     Security Checks:
     - IP Whitelisting (if enabled)
@@ -85,6 +83,7 @@ async def validate_request_context(request: Request) -> dict[str, Any]:
 
     Raises:
         HTTPException: If IP is blacklisted or geo-blocked
+
     """
     client_ip = get_client_ip(request)
     user_agent = request.headers.get("User-Agent", "Unknown")
@@ -121,8 +120,7 @@ async def get_current_user(
     token: TokenDep,
     request_context: RequestContextDep,
 ) -> AdminUser:
-    """
-    [AUTH GATEKEEPER] Enhanced JWT Authentication with Zero Trust + Session Tracking.
+    """[AUTH GATEKEEPER] Enhanced JWT Authentication with Zero Trust + Session Tracking.
 
     Security Layers:
     1. JWT Signature & Expiration Validation
@@ -315,8 +313,7 @@ CurrentUserDep = Annotated[AdminUser, Depends(get_current_user)]
 async def get_current_active_superuser(
     current_user: CurrentUserDep,
 ) -> AdminUser:
-    """
-    [AUTHORIZATION] Superuser-only dependency.
+    """[AUTHORIZATION] Superuser-only dependency.
 
     Use for administrative endpoints that require highest privilege level.
 
@@ -344,8 +341,7 @@ SuperUserDep = Annotated[AdminUser, Depends(get_current_active_superuser)]
 
 
 class PermissionChecker:
-    """
-    [RBAC ENFORCER] Dynamic permission validation dependency.
+    """[RBAC ENFORCER] Dynamic permission validation dependency.
 
     Usage::
 
@@ -365,8 +361,7 @@ class PermissionChecker:
         self.required_permission = required_permission
 
     def __call__(self: PermissionChecker, current_user: CurrentUserDep) -> bool:
-        """
-        Validate user has required permission.
+        """Validate user has required permission.
 
         Superusers bypass all permission checks (Root Privilege).
         """
@@ -408,8 +403,7 @@ async def get_optional_user(
         ),
     ),
 ) -> AdminUser | None:
-    """
-    [OPTIONAL AUTH] Get current user if token present, None otherwise.
+    """[OPTIONAL AUTH] Get current user if token present, None otherwise.
 
     Use for endpoints that behave differently for authenticated users
     but are also accessible anonymously.
@@ -450,8 +444,7 @@ OptionalUserDep = Annotated[AdminUser | None, Depends(get_optional_user)]
 
 
 class ResourceOwnershipChecker:
-    """
-    [ZERO TRUST] Validate user owns the resource they're accessing.
+    """[ZERO TRUST] Validate user owns the resource they're accessing.
 
     Prevents horizontal privilege escalation (OWASP A01).
 
@@ -466,12 +459,12 @@ class ResourceOwnershipChecker:
         *,
         allow_superuser: bool = True,
     ) -> None:
-        """
-        Initialize ownership checker.
+        """Initialize ownership checker.
 
         Args:
             resource_user_id: ID of user who owns the resource
             allow_superuser: If True, superusers can access any resource
+
         """
         self.resource_user_id = resource_user_id
         self.allow_superuser = allow_superuser
@@ -517,8 +510,7 @@ class ResourceOwnershipChecker:
 
 
 def get_request_fingerprint(request: Request) -> str:
-    """
-    [FORENSICS] Generate unique fingerprint for request.
+    """[FORENSICS] Generate unique fingerprint for request.
 
     Useful for:
     - Session tracking

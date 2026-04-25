@@ -14,8 +14,7 @@ if TYPE_CHECKING:
 
 
 class EndpointBase(BaseModel):
-    """
-    Representasi endpoint non-user (CCTV, Printer, IoT) di level API.
+    """Representasi endpoint non-user (CCTV, Printer, IoT) di level API.
 
     Security Note:
     - Input divalidasi ketat (Whitelist Regex) untuk mencegah Injection.
@@ -90,8 +89,7 @@ class EndpointBase(BaseModel):
     @field_validator("mac_address")
     @classmethod
     def normalize_mac(cls, v: str) -> str:
-        """
-        Normalisasi MAC Address ke format standar IEEE 802 (AA:BB:CC:DD:EE:FF).
+        """Normalisasi MAC Address ke format standar IEEE 802 (AA:BB:CC:DD:EE:FF).
         Menerima input: aabbccddeeff, aa-bb-cc.., aa.bb.cc..
         """
         # Hapus separator umum
@@ -107,8 +105,7 @@ class EndpointBase(BaseModel):
     @field_validator("groupname")
     @classmethod
     def sanitize_groupname(cls, v: str | None) -> str | None:
-        """
-        Hardening nama group:
+        """Hardening nama group:
         - Whitelist: Alphanumeric, underscore, dash.
         - Mencegah injeksi spasi atau special char ke query RADIUS.
         """
@@ -127,8 +124,7 @@ class EndpointBase(BaseModel):
     @field_validator("hostname")
     @classmethod
     def validate_hostname(cls, v: str | None) -> str | None:
-        """
-        Validasi Hostname (RFC 1123 Subset):
+        """Validasi Hostname (RFC 1123 Subset):
         - Alphanumeric, dot, dash.
         - Mencegah XSS/HTML Injection via hostname.
         """
@@ -144,8 +140,7 @@ class EndpointBase(BaseModel):
     @field_validator("device_type")
     @classmethod
     def validate_device_type(cls, v: str | None) -> str | None:
-        """
-        Validasi tipe device (Labeling).
+        """Validasi tipe device (Labeling).
         Mencegah karakter aneh/kontrol.
         """
         if v is None:
@@ -164,8 +159,7 @@ class EndpointBase(BaseModel):
 
 
 class EndpointCreate(EndpointBase):
-    """
-    Payload untuk membuat endpoint baru.
+    """Payload untuk membuat endpoint baru.
     """
 
 
@@ -175,8 +169,7 @@ class EndpointCreate(EndpointBase):
 
 
 class EndpointUpdate(BaseModel):
-    """
-    Partial update untuk endpoint (PATCH/PUT).
+    """Partial update untuk endpoint (PATCH/PUT).
     Semua field opsional.
     """
 
@@ -230,8 +223,7 @@ class EndpointUpdate(BaseModel):
 
 
 class EndpointRead(EndpointBase):
-    """
-    Representasi endpoint ke client.
+    """Representasi endpoint ke client.
     """
 
     id: int

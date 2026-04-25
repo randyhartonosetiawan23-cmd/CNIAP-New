@@ -1,5 +1,4 @@
-"""
-API Validation & Error Handling Tests
+"""API Validation & Error Handling Tests
 CNIAP Enterprise v0.9
 
 Tests input validation and error response formats:

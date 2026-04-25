@@ -217,8 +217,7 @@ async def generate_vouchers(
     request: VoucherGenerateRequest,
     current_user: deps.CurrentUserDep,
 ) -> VoucherBatchPublic:
-    """
-    Generate batch of vouchers.
+    """Generate batch of vouchers.
     """
     batch = await voucher_service.generate_batch(
         session,
@@ -240,8 +239,7 @@ async def generate_bulk_vouchers(
     prefix: str = "V",
     current_user: deps.CurrentUserDep,
 ) -> dict:
-    """
-    Generate large batch of vouchers via background task.
+    """Generate large batch of vouchers via background task.
 
     - **plan_id**: Internet plan ID
     - **quantity**: Number of vouchers (up to 10,000)
@@ -293,8 +291,7 @@ async def list_vouchers(
     limit: int = 100,
     offset: int = 0,
 ) -> dict:
-    """
-    List vouchers with optional filters.
+    """List vouchers with optional filters.
 
     - **batch_id**: Filter by batch
     - **status**: Filter by status (generated, active, expired, blocked)
@@ -329,8 +326,7 @@ async def revoke_voucher(
     voucher_id: int,
     reason: str | None = None,
 ) -> dict:
-    """
-    Revoke/block a voucher.
+    """Revoke/block a voucher.
 
     The voucher will be blocked and cannot be used for login.
     """
@@ -360,8 +356,7 @@ async def reactivate_voucher(
     current_user: deps.CurrentUserDep,
     voucher_id: int,
 ) -> dict:
-    """
-    Reactivate a blocked voucher.
+    """Reactivate a blocked voucher.
 
     Restores the voucher to its previous status.
     """
@@ -398,14 +393,14 @@ async def check_voucher_quota(
     code: str,
     session: deps.SessionDep,
 ) -> dict[str, Any]:
-    """
-    Check quota status for a voucher.
+    """Check quota status for a voucher.
 
     Returns:
     - Data usage vs limit
     - Time usage vs limit
     - Daily usage vs limit
     - Expiration status
+
     """
     from app.domains.billing.services.quota_service import quota_service
 
@@ -425,8 +420,7 @@ async def get_user_usage(
     session: deps.SessionDep,
     days: int = 30,
 ) -> dict[str, Any]:
-    """
-    Get usage summary for a RADIUS user.
+    """Get usage summary for a RADIUS user.
 
     Returns total data transferred and session time for the specified period.
     """
@@ -454,8 +448,7 @@ async def get_voucher_qr(
     session: deps.SessionDep,
     size: int = 200,
 ) -> Any:
-    """
-    Generate QR code image for a voucher.
+    """Generate QR code image for a voucher.
 
     The QR code contains the voucher code for easy scanning.
 
@@ -521,8 +514,7 @@ async def get_voucher_qr_by_code(
     session: deps.SessionDep,
     size: int = 200,
 ) -> Any:
-    """
-    Generate QR code image for a voucher using voucher code.
+    """Generate QR code image for a voucher using voucher code.
 
     This is a public endpoint for printing vouchers.
 

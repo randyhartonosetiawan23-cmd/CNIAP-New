@@ -1,6 +1,5 @@
 # [CRITICAL] Do NOT use '' here.
-"""
-Hotspot Platform Models - CNIAP Enterprise v0.9
+"""Hotspot Platform Models - CNIAP Enterprise v0.9
 Standard: OWASP ASVS + GDPR Compliance + Zero Trust
 Features: OAuth Identity, Device Management, Auth Events
 """
@@ -66,8 +65,7 @@ class DeviceStatus(StrEnum):
 
 
 class UserOAuthIdentity(SQLModel, table=True):
-    """
-    [HOTSPOT] OAuth identity linked to a campus user.
+    """[HOTSPOT] OAuth identity linked to a campus user.
 
     Use Case:
     - Mahasiswa login via Google (@mhs.politala.ac.id)
@@ -211,8 +209,7 @@ class UserOAuthIdentity(SQLModel, table=True):
 
 
 class AccessDevice(SQLModel, table=True):
-    """
-    [HOTSPOT] User-registered devices (MAC addresses) for auto-login.
+    """[HOTSPOT] User-registered devices (MAC addresses) for auto-login.
 
     Use Case:
     - User registers device MAC via self-service portal
@@ -350,8 +347,7 @@ class AccessDevice(SQLModel, table=True):
 
 
 class HotspotPasswordResetToken(SQLModel, table=True):
-    """
-    [HOTSPOT] One-time password reset tokens for guests/vouchers.
+    """[HOTSPOT] One-time password reset tokens for guests/vouchers.
 
     Use Case:
     - User forgets password
@@ -415,8 +411,7 @@ class HotspotPasswordResetToken(SQLModel, table=True):
 
 
 class VoucherTemplate(SQLModel, table=True):
-    """
-    [HOTSPOT] Templates for generating bulk vouchers.
+    """[HOTSPOT] Templates for generating bulk vouchers.
     """
 
     __tablename__ = "voucher_templates"
@@ -458,8 +453,7 @@ class VoucherTemplate(SQLModel, table=True):
 
 
 class HotspotVoucher(SQLModel, table=True):
-    """
-    [HOTSPOT] Individual access vouchers.
+    """[HOTSPOT] Individual access vouchers.
     Technically a RADIUS user where username==code.
     """
 
@@ -520,8 +514,7 @@ class HotspotVoucher(SQLModel, table=True):
 
 
 class WifiEvent(SQLModel, table=True):
-    """
-    [HOTSPOT] Temporary Wi-Fi access for Events.
+    """[HOTSPOT] Temporary Wi-Fi access for Events.
     """
 
     __tablename__ = "wifi_events"
@@ -559,8 +552,7 @@ class WifiEvent(SQLModel, table=True):
 
 
 class EventGuest(SQLModel, table=True):
-    """
-    [HOTSPOT] Invited guest for an event.
+    """[HOTSPOT] Invited guest for an event.
     """
 
     __tablename__ = "event_guests"

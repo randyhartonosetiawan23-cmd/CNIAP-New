@@ -24,8 +24,7 @@ async def read_users(
     session: deps.SessionDep,
     params: Annotated[PageParams, Depends()],
 ) -> Any:
-    """
-    Retrieve users with standard pagination (page/size query params).
+    """Retrieve users with standard pagination (page/size query params).
     """
     users, total = await user_service.get_multi_with_total(
         session,
@@ -48,8 +47,7 @@ async def import_users_csv(
     file: Annotated[UploadFile, File()],
     password_pattern: Annotated[str | None, Form()] = None,
 ) -> Any:
-    """
-    Import users from CSV file.
+    """Import users from CSV file.
     Columns needed: username, email, (optional: password, full_name, department).
 
     password_pattern: Optional pattern for default password (e.g. "{username}123").
@@ -78,8 +76,7 @@ async def create_user(
     user_in: UserCreate,
     current_user: deps.CurrentUserDep,
 ) -> Any:
-    """
-    Create new user.
+    """Create new user.
     """
     existing = await user_service.get_by_email(session, email=user_in.email)
     if existing:
@@ -108,8 +105,7 @@ async def read_user_by_id(
     user_id: int,
     session: deps.SessionDep,
 ) -> Any:
-    """
-    Get a specific user by id.
+    """Get a specific user by id.
     """
     user = await user_service.get(session, id=user_id)
     if not user:
@@ -134,8 +130,7 @@ async def update_user(
     user_in: UserUpdate,
     current_user: deps.CurrentUserDep,
 ) -> Any:
-    """
-    Update a user.
+    """Update a user.
     """
     user = await user_service.get(session, id=user_id)
     if not user:
@@ -164,8 +159,7 @@ async def delete_user(
     session: deps.SessionDep,
     user_id: int,
 ) -> Any:
-    """
-    Delete a user.
+    """Delete a user.
     """
     user = await user_service.get(session, id=user_id)
     if not user:

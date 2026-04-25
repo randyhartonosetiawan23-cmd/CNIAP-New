@@ -1,5 +1,4 @@
-"""
-Ansible Local Runner Unit Tests.
+"""Ansible Local Runner Unit Tests.
 
 Tests for ansible_runner service.
 """

@@ -1,5 +1,4 @@
-"""
-Time-Based Policy Service.
+"""Time-Based Policy Service.
 
 Manages time-based access restrictions.
 [SECURITY] Used by RADIUS to determine access.
@@ -24,8 +23,7 @@ logger = get_logger("service.time_policy")
 
 
 class TimePolicyService:
-    """
-    Time-based policy management.
+    """Time-based policy management.
 
     Features:
     - Policy CRUD
@@ -146,8 +144,7 @@ class TimePolicyService:
         username: str,
         groups: list[str],
     ) -> dict[str, Any]:
-        """
-        Evaluate if user has access at current time.
+        """Evaluate if user has access at current time.
 
         Returns:
             {
@@ -156,6 +153,7 @@ class TimePolicyService:
                 "policy_id": int | None,
                 "bandwidth_limit": {"upload": int, "download": int} | None
             }
+
         """
         policies = await self.get_policies(session, active_only=True)
 
@@ -235,8 +233,7 @@ class TimePolicyService:
         self,
         session: AsyncSession,
     ) -> int:
-        """
-        Create default schedule templates if they don't exist.
+        """Create default schedule templates if they don't exist.
 
         Returns number of templates created.
         """

@@ -1,5 +1,4 @@
-"""
-Location Service
+"""Location Service
 Core Logic for Mobility Tracking & Roaming Analysis.
 """
 
@@ -25,8 +24,7 @@ def utcnow() -> datetime:
 
 
 def get_user_tracking_mode(session: Session, username: str) -> TrackingMode:
-    """
-    Resolve User Tracking Mode via Group Profile.
+    """Resolve User Tracking Mode via Group Profile.
     Default: COARSE.
     """
     # 1. Cari Group user dari radusergroup (Priority Highest)
@@ -49,8 +47,7 @@ def resolve_ap_location(
     session: Session,
     ap_name: str,
 ) -> tuple[Nas | None, Room | None, Site | None]:
-    """
-    Cari detail lokasi berdasarkan identitas AP (NAS-IP-Address atau NAS-Identifier).
+    """Cari detail lokasi berdasarkan identitas AP (NAS-IP-Address atau NAS-Identifier).
     Logic fallback: Nas.room -> Nas.rack.room -> Nas.site.
     """
     # Cari NAS
@@ -99,10 +96,8 @@ def process_location_update(
     session_id: str,
     rssi: int | None = None,
 ) -> None:
+    """Main Logic: Receive Accounting Packet -> Update Location.
     """
-    Main Logic: Receive Accounting Packet -> Update Location.
-    """
-
     # 1. Cek Tracking Mode
     mode = get_user_tracking_mode(session, username)
     if mode == TrackingMode.OFF:

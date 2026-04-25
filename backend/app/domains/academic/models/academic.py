@@ -3,14 +3,9 @@ from datetime import datetime
 
 # [SQLALCHEMY 2.x] List dan Optional wajib diimport eksplisit
 # karena digunakan dalam Mapped[List[...]] dan Mapped[Optional[...]] relationship annotations.
-from typing import TYPE_CHECKING
-
 from sqlalchemy import Column, DateTime, text
 from sqlalchemy.dialects.postgresql import ARRAY, UUID
 from sqlmodel import Field, Relationship, SQLModel
-
-if TYPE_CHECKING:
-    pass
 
 # ==============================================================================
 # ACADEMIC MODELS (SQLModel)

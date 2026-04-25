@@ -11,8 +11,7 @@ logger = get_logger("service.radius.qos")
 
 
 class RadiusQoSService:
-    """
-    [QoS] Logic for resolving Bandwidth Profiles into RADIUS Attributes.
+    """[QoS] Logic for resolving Bandwidth Profiles into RADIUS Attributes.
     """
 
     async def resolve_bandwidth_profile(
@@ -20,8 +19,7 @@ class RadiusQoSService:
         session: AsyncSession,
         profile_id: int,
     ) -> list[tuple[str, str, str]]:
-        """
-        Convert a BandwidthProfile ID into a LIST of (Attribute, Op, Value) tuples.
+        """Convert a BandwidthProfile ID into a LIST of (Attribute, Op, Value) tuples.
         Implements 'Broadcast Strategy': Sends attributes for multiple vendors simultaneously.
 
         Supported Vendors:

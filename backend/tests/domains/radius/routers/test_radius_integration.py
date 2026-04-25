@@ -20,8 +20,7 @@ def radius_service():
 
 @pytest.mark.asyncio
 async def test_radius_user_lifecycle(radius_service, db_session):
-    """
-    Test: RADIUS User Lifecycle (Create, Read, Update, Delete).
+    """Test: RADIUS User Lifecycle (Create, Read, Update, Delete).
     Ensures that NMS correctly configures FreeRADIUS DB.
     """
     # 1. Create
@@ -66,8 +65,7 @@ async def test_radius_user_lifecycle(radius_service, db_session):
 @pytest.mark.asyncio
 @patch("app.core.cache.cache")
 async def test_radius_bulk_fetch(mock_cache, radius_service, db_session):
-    """
-    Test: Bulk fetch performance/correctness.
+    """Test: Bulk fetch performance/correctness.
     """
     # [FIX] Make cache.delete() awaitable with AsyncMock
     mock_cache.delete = AsyncMock(return_value=None)

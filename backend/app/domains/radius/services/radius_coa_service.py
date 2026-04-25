@@ -17,8 +17,7 @@ logger = get_logger("service.radius_coa")
 
 
 class RadiusCoAService:
-    """
-    [MODERNIZED] Radius CoA Service (Python Brain -> Go Execution).
+    """[MODERNIZED] Radius CoA Service (Python Brain -> Go Execution).
 
     Architecture:
     1. Python validates usage/logic.
@@ -156,8 +155,7 @@ class RadiusCoAService:
         vendor: str = "mikrotik",  # mikrotik, unifi, etc
         session: AsyncSession | None = None,
     ) -> bool:
-        """
-        High-Level API to change bandwidth.
+        """High-Level API to change bandwidth.
         IMPLEMENTS THE "HARDCODED" LOGIC requested by User for stability.
         """
         task_id = str(uuid.uuid4())
@@ -249,8 +247,7 @@ class RadiusCoAService:
         )
 
     async def disconnect_user(self, session: Any, username: str) -> int:
-        """
-        Disconnect all active sessions for a user.
+        """Disconnect all active sessions for a user.
         Finds active sessions in RadAcct, resolves NAS secret, and sends disconnects.
 
         [PERF] Also invalidates session cache for consistency.

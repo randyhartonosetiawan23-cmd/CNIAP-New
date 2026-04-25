@@ -17,8 +17,7 @@ logger = get_logger("service.import")
 
 
 class ImportService:
-    """
-    Service for handling bulk operations (CSV Import).
+    """Service for handling bulk operations (CSV Import).
     """
 
     async def process_csv_import(

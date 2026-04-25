@@ -10,8 +10,7 @@ logger = logging.getLogger(__name__)
 
 
 class ForecastingService:
-    """
-    [ENTERPRISE] Long-term Forecasting Service
+    """[ENTERPRISE] Long-term Forecasting Service
 
     Analyzes historical data to predict:
     1. Trend Growth (Month-over-month)

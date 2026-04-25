@@ -1,5 +1,4 @@
-"""
-Tests for analytics/models/event_models.py — UserSessionEvent model.
+"""Tests for analytics/models/event_models.py — UserSessionEvent model.
 Covers anonymize() logic (HMAC username, IP masking, MAC removal, detail cleanup).
 """
 

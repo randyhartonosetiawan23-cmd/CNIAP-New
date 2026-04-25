@@ -14,8 +14,7 @@ if TYPE_CHECKING:
 
 
 def _validate_password_strength(secret: SecretStr) -> SecretStr:
-    """
-    RADIUS password policy (Relaxed for Enterprise Campus Use Case):
+    """RADIUS password policy (Relaxed for Enterprise Campus Use Case):
 
     - Minimum 4 characters
     - Allows numeric-only passwords (PINs)
@@ -35,8 +34,7 @@ def _validate_password_strength(secret: SecretStr) -> SecretStr:
 
 
 class RadiusUserBase(BaseModel):
-    """
-    Representasi user RADIUS di level API.
+    """Representasi user RADIUS di level API.
 
     Security Note:
     - Input username divalidasi dengan whitelist regex.
@@ -64,8 +62,7 @@ class RadiusUserBase(BaseModel):
     @field_validator("username")
     @classmethod
     def validate_username(cls, v: str) -> str:
-        """
-        Hardening username (Whitelist Regex):
+        """Hardening username (Whitelist Regex):
         Hanya huruf, angka, dan simbol aman: . _ - @
         """
         v = v.strip()
@@ -87,8 +84,7 @@ class RadiusUserBase(BaseModel):
 
 
 class RadiusUserCreate(RadiusUserBase):
-    """
-    Payload pembuatan user RADIUS baru.
+    """Payload pembuatan user RADIUS baru.
 
     Security Note:
     - Password menggunakan SecretStr agar tidak bocor di log.
@@ -120,8 +116,7 @@ class RadiusUserCreate(RadiusUserBase):
     @field_validator("groups")
     @classmethod
     def normalize_groups(cls, v: list[str]) -> list[str]:
-        """
-        Normalisasi daftar group:
+        """Normalisasi daftar group:
         - Trim whitespace
         - Buang string kosong
         - Validasi karakter aman (regex)
@@ -148,8 +143,7 @@ class RadiusUserCreate(RadiusUserBase):
 
 
 class RadiusUserUpdate(BaseModel):
-    """
-    Partial update (PATCH) untuk user RADIUS.
+    """Partial update (PATCH) untuk user RADIUS.
     """
 
     model_config = ConfigDict(
@@ -219,8 +213,7 @@ class RadiusUserUpdate(BaseModel):
 
 
 class RadiusUserRead(RadiusUserBase):
-    """
-    Representasi user RADIUS ke client.
+    """Representasi user RADIUS ke client.
 
     [ZERO TRUST]:
     - Password TIDAK PERNAH dikembalikan ke client.
@@ -260,8 +253,7 @@ class RadiusUserRead(RadiusUserBase):
 
 
 class RadiusUserBulkCreate(BaseModel):
-    """
-    Payload untuk impor massal user RADIUS.
+    """Payload untuk impor massal user RADIUS.
     Digunakan oleh fitur 'Import CSV' di dashboard.
     """
 

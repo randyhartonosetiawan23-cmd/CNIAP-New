@@ -20,8 +20,7 @@ class CoAStatus(StrEnum):
 
 
 class CoAAudit(SQLModel, table=True):
-    """
-    [AUDIT] Track CoA (Change of Authorization) requests and results.
+    """[AUDIT] Track CoA (Change of Authorization) requests and results.
     """
 
     __tablename__ = "coa_audit"

@@ -30,8 +30,7 @@ def create_netflow_v5_packet(
     src_ip: str,
     dst_ip: str = "10.0.0.2",
 ) -> bytes:
-    """
-    Constructs a valid NetFlow v5 UDP payload.
+    """Constructs a valid NetFlow v5 UDP payload.
     Header (24 bytes) + FlowRecords (48 bytes each)
     """
     version = 5

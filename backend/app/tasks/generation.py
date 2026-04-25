@@ -1,5 +1,4 @@
-"""
-Bulk Data Generation Tasks.
+"""Bulk Data Generation Tasks.
 
 Features:
 - High-volume Voucher Generation using Feistel Cipher.
@@ -34,8 +33,7 @@ async def generate_bulk_vouchers(
     prefix: str = "V",
     created_by: str = "system",
 ) -> int:
-    """
-    Generate vouchers in bulk (High Volume) in the background.
+    """Generate vouchers in bulk (High Volume) in the background.
 
     Uses Feistel Cipher to guarantee uniqueness without DB per-row lookup.
 
@@ -48,6 +46,7 @@ async def generate_bulk_vouchers(
 
     Returns:
         int: Total number of vouchers inserted.
+
     """
     logger.info("generation.voucher.start", batch_id=batch_id, quantity=quantity)
 

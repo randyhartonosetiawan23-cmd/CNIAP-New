@@ -1,5 +1,4 @@
-"""
-Policy Deployment Service - CNIAP.
+"""Policy Deployment Service - CNIAP.
 
 Orchestrates deployment of PolicyRules to enforcement engines:
 - Rust Engine: NetFlow filtering via RabbitMQ
@@ -51,8 +50,7 @@ class ACLUpdateJob(BaseModel):
 
 
 class PolicyDeploymentService:
-    """
-    Orchestrates the deployment of Policy Rules to enforcement engines.
+    """Orchestrates the deployment of Policy Rules to enforcement engines.
 
     Flow:
     1. Fetch all active policies from DB
@@ -64,11 +62,11 @@ class PolicyDeploymentService:
     _policy_version: int = 0  # Incremented on each deploy
 
     async def deploy_all(self, session: AsyncSession) -> dict[str, Any]:
-        """
-        Fetch all active policies and push them to Rust & Go engines.
+        """Fetch all active policies and push them to Rust & Go engines.
 
         Returns:
             Summary with deployment status and counts
+
         """
         # Fetch active policies
         stmt = (
@@ -179,8 +177,7 @@ class PolicyDeploymentService:
         policies: list[PolicyRule],
         version: int,
     ) -> PolicyUpdateMessage:
-        """
-        Convert policies to Rust-compatible JSON structure.
+        """Convert policies to Rust-compatible JSON structure.
 
         Focus on: src_ip, dst_ip, dst_port, protocol conditions.
         """
@@ -204,8 +201,7 @@ class PolicyDeploymentService:
         return PolicyUpdateMessage(policy_version=version, rules=rules)
 
     def _build_go_payload(self, policies: list[PolicyRule]) -> ACLUpdateJob:
-        """
-        Convert policies to Go-compatible structure for Device Config Push.
+        """Convert policies to Go-compatible structure for Device Config Push.
         """
         return ACLUpdateJob(
             policies=[

@@ -1,5 +1,4 @@
-"""
-Comprehensive Security Headers Middleware Tests - 100% Coverage
+"""Comprehensive Security Headers Middleware Tests - 100% Coverage
 Testing without patching Pydantic settings property
 """
 

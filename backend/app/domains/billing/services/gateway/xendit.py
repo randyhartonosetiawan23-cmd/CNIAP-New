@@ -1,5 +1,4 @@
-"""
-Xendit Payment Gateway - CNIAP Enterprise v0.9
+"""Xendit Payment Gateway - CNIAP Enterprise v0.9
 
 Full integration with Xendit payment gateway (Indonesia/SEA).
 Supports:
@@ -35,8 +34,7 @@ logger = get_logger("gateway.xendit")
 
 
 class XenditGateway(PaymentGateway):
-    """
-    Xendit Payment Gateway Integration.
+    """Xendit Payment Gateway Integration.
 
     Provides VA, E-Wallet, QRIS, and Retail payment methods.
     """
@@ -95,14 +93,14 @@ class XenditGateway(PaymentGateway):
         is_production: bool = False,
         webhook_token: str | None = None,
     ) -> None:
-        """
-        Initialize Xendit gateway.
+        """Initialize Xendit gateway.
 
         Args:
             server_key: Xendit API key (Secret Key)
             client_key: Not used for Xendit
             is_production: Production mode flag
             webhook_token: Webhook verification token
+
         """
         super().__init__(server_key, client_key, is_production)
         self.webhook_token = webhook_token
@@ -446,8 +444,7 @@ class XenditGateway(PaymentGateway):
     # ==========================================================================
 
     async def create_payment(self, request: PaymentRequest) -> PaymentResult:
-        """
-        Create payment based on payment method.
+        """Create payment based on payment method.
 
         Routes to appropriate method based on payment_method field.
         """
@@ -490,8 +487,7 @@ class XenditGateway(PaymentGateway):
         signature: str | None = None,
         headers: dict[str, str] | None = None,
     ) -> CallbackResult:
-        """
-        Verify Xendit webhook callback.
+        """Verify Xendit webhook callback.
 
         Xendit uses x-callback-token header for verification.
         """
@@ -611,8 +607,7 @@ class XenditGateway(PaymentGateway):
     # ==========================================================================
 
     async def check_status(self, order_id: str) -> PaymentResult:
-        """
-        Check payment status.
+        """Check payment status.
 
         Note: Xendit requires knowing the payment type to check status.
         This method tries multiple endpoints.
@@ -669,8 +664,7 @@ class XenditGateway(PaymentGateway):
     # ==========================================================================
 
     async def cancel_payment(self, order_id: str) -> PaymentResult:
-        """
-        Cancel a payment by expiring VA or voiding e-wallet charge.
+        """Cancel a payment by expiring VA or voiding e-wallet charge.
 
         Strategy:
         - Virtual Account: set expiration_date to now (immediately expires)
@@ -757,8 +751,7 @@ class XenditGateway(PaymentGateway):
         amount: int | None = None,
         reason: str | None = None,
     ) -> PaymentResult:
-        """
-        Refund a settled payment via Xendit /refunds API.
+        """Refund a settled payment via Xendit /refunds API.
 
         Supports: E-Wallets (OVO, Dana, ShopeePay, LinkAja), credit cards.
         Not supported: VA payments (Xendit does not offer VA refunds).

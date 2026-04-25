@@ -11,8 +11,7 @@ if TYPE_CHECKING:
 
 
 class RadiusDictionaryAttribute(SQLModel, VersionedModelMixin, table=True):
-    """
-    [DICTIONARY] Metadata for RADIUS Attributes.
+    """[DICTIONARY] Metadata for RADIUS Attributes.
     Used for UI auto-completion and validation.
     """
 
@@ -65,8 +64,7 @@ class RadiusDictionaryAttribute(SQLModel, VersionedModelMixin, table=True):
 
 
 class RadiusDictionaryValue(SQLModel, table=True):
-    """
-    [DICTIONARY] Predefined values for ENUM attributes.
+    """[DICTIONARY] Predefined values for ENUM attributes.
     Example: Service-Type = Framed-User, Login-User, etc.
     """
 

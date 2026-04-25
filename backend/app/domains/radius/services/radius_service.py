@@ -44,8 +44,7 @@ UsageGranularity = Literal["hour", "day", "week", "month", "year"]
 
 
 class RadiusService:
-    """
-    Service specific for complex FreeRADIUS logic.
+    """Service specific for complex FreeRADIUS logic.
 
     Why not use CRUDBase?
     - A single "user" is scattered across multiple tables (radcheck, radreply, radusergroup).
@@ -58,8 +57,7 @@ class RadiusService:
         session: AsyncSession,
         username: str,
     ) -> list[RadCheck]:
-        """
-        Get all RadCheck entries for a specific username.
+        """Get all RadCheck entries for a specific username.
 
         Usually there is at least 1:
         - Cleartext-Password (primary)
@@ -70,8 +68,7 @@ class RadiusService:
         return list(res.scalars().all())
 
     async def user_exists(self, session: AsyncSession, username: str) -> bool:
-        """
-        Quick check if RADIUS user exists (based on Cleartext-Password).
+        """Quick check if RADIUS user exists (based on Cleartext-Password).
         """
         stmt = select(RadCheck).where(
             RadCheck.username == username,
@@ -89,8 +86,7 @@ class RadiusService:
         user_in: RadiusUserCreate,
         created_by: str,
     ) -> RadCheck:
-        """
-        [ATOMIC TRANSACTION]
+        """[ATOMIC TRANSACTION]
         Create Complete RADIUS User:
         1. RadCheck (Username & Password)
         2. RadUserGroup (Assign Profile)
@@ -213,8 +209,7 @@ class RadiusService:
         bulk_in: RadiusUserBulkCreate,
         created_by: str = "system",
     ) -> dict[str, Any]:
-        """
-        Create multiple RADIUS users in a single transaction.
+        """Create multiple RADIUS users in a single transaction.
         Ideal for CSV imports.
         """
         logger.info("radius.bulk_create.start", count=len(bulk_in.users))
@@ -332,8 +327,7 @@ class RadiusService:
         session: AsyncSession,
         username: str,
     ) -> RadiusUserRead | None:
-        """
-        Get full user data (Check, Reply, Group) for UI display.
+        """Get full user data (Check, Reply, Group) for UI display.
         Uses Redis Cache (TTL 5 mins).
         """
         from app.core.cache import cache
@@ -432,8 +426,7 @@ class RadiusService:
         session: AsyncSession,
         usernames: list[str],
     ) -> list[RadiusUserRead]:
-        """
-        Get details for multiple users at once (Bulk Fetch).
+        """Get details for multiple users at once (Bulk Fetch).
         Reduces N+1 Query issues when listing users.
         """
         if not usernames:
@@ -537,8 +530,7 @@ class RadiusService:
         user_in: RadiusUserUpdate,
         updated_by: str,
     ) -> RadCheck | None:
-        """
-        Update radius user.
+        """Update radius user.
         Since this is FreeRADIUS, update = overwrite specific record.
 
         - Password: update RadCheck attribute Cleartext-Password
@@ -654,8 +646,7 @@ class RadiusService:
         new_password: str,
         encryption: str = "nt-hash",
     ) -> bool:
-        """
-        Update user password specifically for Portal / Self-service.
+        """Update user password specifically for Portal / Self-service.
         Supports: 'cleartext', 'nt-hash'
         """
         from app.security.manager import get_radius_nt_hash
@@ -736,8 +727,7 @@ class RadiusService:
         session: AsyncSession,
         username: str,
     ) -> bool:
-        """
-        Delete RADIUS user from all related tables:
+        """Delete RADIUS user from all related tables:
         - radcheck, radreply, radusergroup
         """
         logger.info("radius.delete_user.start", username=username)
@@ -792,8 +782,7 @@ class RadiusService:
         granularity: UsageGranularity = "day",
         nas_ip: str | None = None,
     ) -> RadiusUsageSummary:
-        """
-        Get user usage (download/upload) in time-series format.
+        """Get user usage (download/upload) in time-series format.
 
         - Data fetched from radacct (acctinputoctets, acctoutputoctets)
         - Aggregated using date_trunc(granularity, acctstarttime)
@@ -802,6 +791,7 @@ class RadiusService:
         Notes:
         - Ensure index exists on (username, acctstarttime) in radacct table.
         - start & end expected in UTC (or consistent timezone).
+
         """
         if start >= end:
             msg = "Parameter start must be < end."
@@ -918,8 +908,7 @@ class RadiusService:
         end: datetime,
         nas_ip: str | None = None,
     ) -> dict[str, Any]:
-        """
-        User usage summary for a specific time range.
+        """User usage summary for a specific time range.
 
         Output suitable for dashboard card:
         - total_bytes_in / total_bytes_out / total_mib
@@ -1000,8 +989,7 @@ class RadiusService:
         granularity: UsageGranularity = "day",
         limit: int = 30,
     ) -> list[dict[str, Any]]:
-        """
-        Get network-wide usage trends for dashboard charts.
+        """Get network-wide usage trends for dashboard charts.
         Aggregates data from AnalyticsDailyUsage or AnalyticsHourlyUsage.
         """
         if granularity == "hour":
@@ -1052,13 +1040,13 @@ class RadiusService:
         ]
 
     async def get_radius_stats(self, session: AsyncSession) -> dict[str, int]:
-        """
-        Aggregate stats for dashboard cards.
+        """Aggregate stats for dashboard cards.
 
         Returns:
         - total_users: RADIUS users (based on Cleartext-Password entries)
         - active_sessions: radacct rows without acctstoptime
         - total_bandwidth_today: sum of upload+download for today (bytes)
+
         """
         today_start = datetime.now(UTC).replace(
             hour=0,
@@ -1110,8 +1098,7 @@ class RadiusService:
         session: AsyncSession,
         limit: int = 50,
     ) -> list[dict[str, Any]]:
-        """
-        Get recent failed login attempts from radpostauth.
+        """Get recent failed login attempts from radpostauth.
         """
         stmt = (
             select(RadPostAuth)

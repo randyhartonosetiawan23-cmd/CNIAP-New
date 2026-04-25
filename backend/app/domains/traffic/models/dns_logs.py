@@ -1,5 +1,4 @@
-"""
-DNS Logging & Analytics Models.
+"""DNS Logging & Analytics Models.
 """
 
 from datetime import datetime
@@ -25,8 +24,7 @@ def utcnow() -> datetime:
 
 
 class DNSQueryLog(SQLModel, table=True):
-    """
-    [RAW] Log Query DNS dari Syslog (MikroTik/Pi-hole).
+    """[RAW] Log Query DNS dari Syslog (MikroTik/Pi-hole).
 
     Retention Policy: 7-14 hari (High Volume).
     Digunakan untuk troubleshooting dan deep dive analysis.
@@ -68,8 +66,7 @@ class DNSQueryLog(SQLModel, table=True):
 
 
 class DNSTopDomainsHourly(SQLModel, table=True):
-    """
-    [AGGREGATED] Statistik Top Domain per Jam.
+    """[AGGREGATED] Statistik Top Domain per Jam.
 
     Retention Policy: 1-2 tahun.
     Digunakan untuk dashboard jangka panjang.

@@ -1,5 +1,4 @@
-"""
-Reporting API - CNIAP Enterprise v0.9
+"""Reporting API - CNIAP Enterprise v0.9
 [DOMAIN] Network Analytics
 [LAYER] API Router
 [STATUS] Standardized (2026-01-25)
@@ -25,14 +24,14 @@ async def generate_report(
     current_user: deps.CurrentUserDep,
     request: ReportRequest,
 ) -> Response:
-    """
-    Generate a PDF/CSV report on demand.
+    """Generate a PDF/CSV report on demand.
 
     Args:
         request: Report parameters (type, date range, format)
 
     Returns:
         Binary file content with correct Content-Type (application/pdf or text/csv)
+
     """
     try:
         # Generate report content (bytes)
@@ -63,8 +62,7 @@ async def generate_report(
 
 @router.get("/types")
 async def get_report_types() -> StandardJSONResponse:
-    """
-    Get available report types for the UI selector.
+    """Get available report types for the UI selector.
     """
     return StandardJSONResponse(
         content=[

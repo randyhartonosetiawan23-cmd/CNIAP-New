@@ -14,8 +14,7 @@ if TYPE_CHECKING:
 
 
 class NasBase(BaseModel):
-    """
-    Data dasar NAS yang boleh keluar/masuk lewat API.
+    """Data dasar NAS yang boleh keluar/masuk lewat API.
 
     Catatan:
     - Shared secret TIDAK disimpan di sini (khusus di NasCreate / internal).
@@ -136,8 +135,7 @@ class NasBase(BaseModel):
     @field_validator("nasname")
     @classmethod
     def validate_nasname(cls, v: str) -> str:
-        """
-        Hardening input NAS Name:
+        """Hardening input NAS Name:
         - Whitelist karakter aman: a-z, 0-9, ., -
         - Mencegah injeksi spasi atau karakter kontrol.
         """
@@ -150,8 +148,7 @@ class NasBase(BaseModel):
     @field_validator("shortname")
     @classmethod
     def validate_shortname(cls, v: str | None) -> str | None:
-        """
-        Hardening shortname:
+        """Hardening shortname:
         - Whitelist: a-z, 0-9, ., -, _, spasi
         - Mencegah XSS (<, >)
         """
@@ -166,8 +163,7 @@ class NasBase(BaseModel):
     @field_validator("tags")
     @classmethod
     def normalize_tags(cls, v: list[str]) -> list[str]:
-        """
-        - Trim whitespace
+        """- Trim whitespace
         - buang string kosong
         - unique + sort untuk stabilitas.
         """
@@ -191,8 +187,7 @@ class NasBase(BaseModel):
     @field_validator("rack_face")
     @classmethod
     def normalize_rack_face(cls, v: str | None) -> str | None:
-        """
-        Normalisasi rack_face:
+        """Normalisasi rack_face:
         - lower-case
         - batasi ke nilai yang wajar (front/rear) untuk menghindari data liar.
         """
@@ -211,8 +206,7 @@ class NasBase(BaseModel):
 
 
 class NasCreate(NasBase):
-    """
-    Payload for creating a new NAS.
+    """Payload for creating a new NAS.
 
     Secure SDLC Notes:
     - Shared secret only appears here (create/rotate request),
@@ -231,8 +225,7 @@ class NasCreate(NasBase):
     @field_validator("secret")
     @classmethod
     def validate_secret(cls, v: SecretStr | None) -> SecretStr | None:
-        """
-        [SECURITY] Basic policy untuk shared secret:
+        """[SECURITY] Basic policy untuk shared secret:
         - minimal 8 karakter (dibatasi di Field)
         - harus mengandung huruf dan angka
         """
@@ -255,8 +248,7 @@ class NasCreate(NasBase):
 
 
 class NasUpdate(BaseModel):
-    """
-    Partial update (PATCH) untuk NAS.
+    """Partial update (PATCH) untuk NAS.
 
     Semua field optional; hanya yang dikirim yang diubah.
     """
@@ -322,8 +314,7 @@ class NasUpdate(BaseModel):
     @field_validator("shortname")
     @classmethod
     def validate_shortname(cls, v: str | None) -> str | None:
-        """
-        Hardening shortname:
+        """Hardening shortname:
         - Whitelist: a-z, 0-9, ., -, _, spasi
         - Mencegah XSS (<, >)
         """
@@ -387,8 +378,7 @@ class NasUpdate(BaseModel):
 
 
 class NasRead(NasBase):
-    """
-    Representasi NAS untuk response API.
+    """Representasi NAS untuk response API.
 
     Catatan:
     - Field `secret` HANYA berisi masking `"********"`, bukan nilai asli.
@@ -417,8 +407,7 @@ class NasRead(NasBase):
     @field_validator("secret", mode="before")
     @classmethod
     def mask_secret(cls, _v: object) -> str:
-        """
-        Apapun nilai `secret` dari ORM, selalu kembalikan '********'.
+        """Apapun nilai `secret` dari ORM, selalu kembalikan '********'.
         Ini mencegah kebocoran shared secret via API.
         """
         return "********"

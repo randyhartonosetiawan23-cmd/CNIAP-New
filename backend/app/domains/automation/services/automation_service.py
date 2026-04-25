@@ -33,8 +33,7 @@ logger = get_logger("service.automation")
 class ConfigTemplateService(
     CRUDBase[ConfigTemplate, ConfigTemplateCreate, ConfigTemplateUpdate],
 ):
-    """
-    Service for Configuration Template management (CRUD + Validation).
+    """Service for Configuration Template management (CRUD + Validation).
     """
 
     async def get_by_slug(
@@ -53,8 +52,7 @@ class ConfigTemplateService(
         obj_in: ConfigTemplateCreate,
         created_by: str | None = None,
     ) -> ConfigTemplate:
-        """
-        Create template with Jinja2 syntax validation.
+        """Create template with Jinja2 syntax validation.
         """
         # 1. Validate Jinja2 Syntax
         try:
@@ -74,8 +72,7 @@ class ConfigTemplateService(
         obj_in: ConfigTemplateUpdate | dict[str, Any],
         updated_by: str | None = None,
     ) -> ConfigTemplate:
-        """
-        Update template with Jinja2 syntax validation if content changes.
+        """Update template with Jinja2 syntax validation if content changes.
         """
         if isinstance(obj_in, dict):
             update_data = obj_in
@@ -104,8 +101,7 @@ class ConfigTemplateService(
 
 
 class ConfigDeploymentService:
-    """
-    Service for configuration deployment orchestration.
+    """Service for configuration deployment orchestration.
     Focus: Request validation, job persistence, and preparation for Worker.
     """
 
@@ -116,8 +112,7 @@ class ConfigDeploymentService:
         request: ConfigDeploymentRequest,
         executed_by: str,
     ) -> ConfigDeployment:
-        """
-        Prepare a new Deployment Job.
+        """Prepare a new Deployment Job.
 
         Steps:
         1. Validate Template & NAS existence.

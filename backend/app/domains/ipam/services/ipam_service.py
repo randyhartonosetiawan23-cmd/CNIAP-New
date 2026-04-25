@@ -26,8 +26,7 @@ def utcnow() -> datetime:
 
 
 class IPAMService(CRUDBase[Subnet, SubnetCreate, SubnetUpdate]):
-    """
-    Service Layer for IP Address Management (IPAM).
+    """Service Layer for IP Address Management (IPAM).
 
     Features:
     - Subnet CRUD with overlap detection
@@ -103,8 +102,7 @@ class IPAMService(CRUDBase[Subnet, SubnetCreate, SubnetUpdate]):
         tags: list[str] | None = None,
         created_by: str | None = None,
     ) -> Vlan:
-        """
-        Create a new VLAN.
+        """Create a new VLAN.
 
         Validates:
         - VID range (1-4094)
@@ -227,8 +225,7 @@ class IPAMService(CRUDBase[Subnet, SubnetCreate, SubnetUpdate]):
         obj_in: SubnetCreate,
         created_by: str | None = None,
     ) -> Subnet:
-        """
-        Create Subnet with overlap validation.
+        """Create Subnet with overlap validation.
         """
         # Validate CIDR format
         try:
@@ -286,8 +283,7 @@ class IPAMService(CRUDBase[Subnet, SubnetCreate, SubnetUpdate]):
         obj_in: IPAddressCreate,
         created_by: str | None = None,
     ) -> IPAddress:
-        """
-        Allocate new IP Address manually (Static).
+        """Allocate new IP Address manually (Static).
         """
         # 1. Check if Subnet Exists
         subnet = await session.get(Subnet, subnet_id)
@@ -358,8 +354,7 @@ class IPAMService(CRUDBase[Subnet, SubnetCreate, SubnetUpdate]):
         session: AsyncSession,
         subnet_id: int,
     ) -> str | None:
-        """
-        Find next available IP in subnet.
+        """Find next available IP in subnet.
         Strategy: Brute force scan subnet range vs allocated IPs.
         (Optimization: Use bitset/bitmap if scale is large).
         """

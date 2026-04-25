@@ -1,5 +1,4 @@
-"""
-Monitoring Service - Alert Management and Device Status.
+"""Monitoring Service - Alert Management and Device Status.
 
 Handles Zabbix webhook alerts and device status caching.
 """
@@ -31,8 +30,7 @@ def utcnow() -> datetime:
 
 
 class MonitoringService:
-    """
-    Service for monitoring alerts and device status.
+    """Service for monitoring alerts and device status.
     """
 
     # Zabbix severity mapping
@@ -194,8 +192,7 @@ class MonitoringService:
         event_time: str,
         recovery_time: str | None = None,
     ) -> MonitoringAlert:
-        """
-        Handle incoming Zabbix webhook.
+        """Handle incoming Zabbix webhook.
 
         Creates new alert for PROBLEM status, or resolves for OK status.
         """
@@ -430,8 +427,7 @@ class MonitoringService:
         session: AsyncSession,
         ip: str,
     ) -> dict[str, Any]:
-        """
-        [HARDWARE] Validasi kesehatan perangkat NAS (MikroTik/Radius) secara real-time.
+        """[HARDWARE] Validasi kesehatan perangkat NAS (MikroTik/Radius) secara real-time.
         Mengecek REST API (v7+) dan SNMP connectivity.
         """
         from app.domains.radius.models import Nas

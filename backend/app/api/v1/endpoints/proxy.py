@@ -1,5 +1,4 @@
-"""
-Identity-Aware Proxy (IAP) Authentication Endpoint.
+"""Identity-Aware Proxy (IAP) Authentication Endpoint.
 
 [OWASP A07] Identification and Authentication Failures - MITIGATED
 [ZERO TRUST] "Never Trust, Always Verify" for Infrastructure Access.
@@ -38,15 +37,13 @@ async def check_proxy_access(
     x_forwarded_uri: Annotated[str | None, Header(alias="X-Forwarded-Uri")] = None,
     x_forwarded_for: Annotated[str | None, Header(alias="X-Forwarded-For")] = None,
 ) -> Any:
-    """
-    [GATEKEEPER] Validate access for internal infrastructure tools.
+    """[GATEKEEPER] Validate access for internal infrastructure tools.
 
     This endpoint returns:
     - 200 OK: If user is authenticated AND is a Superuser.
     - 302 Redirect: To login page if authentication fails (browser requests).
     - 401/403: For API/CLI requests that fail validation.
     """
-
     # 1. [SECURITY] Extract Token from Header or Cookie
     # Traefik forwards these automatically
     token = None

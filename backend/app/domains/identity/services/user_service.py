@@ -17,12 +17,12 @@ logger = get_logger("service.user")
 
 
 class UserService(CRUDBase[AdminUser, UserCreate, UserUpdate]):
-    """
-    Service layer for AdminUser (NMS Admin Accounts).
+    """Service layer for AdminUser (NMS Admin Accounts).
 
     Notes:
     - This is *not* for RADIUS accounts, but internal IAM for NMS (RBAC/Zero Trust).
     - All DB operations use AsyncSession and safe commit/rollback patterns.
+
     """
 
     # Fields that should NOT be modified via generic update.
@@ -45,8 +45,7 @@ class UserService(CRUDBase[AdminUser, UserCreate, UserUpdate]):
         new_active_status: bool | None = None,
         new_role: str | None = None,
     ) -> None:
-        """
-        [PROTECTION] Ensure we don't end up with ZERO active Super Admins.
+        """[PROTECTION] Ensure we don't end up with ZERO active Super Admins.
 
         Rules:
         - If the target user is currently a Super Admin:
@@ -103,8 +102,7 @@ class UserService(CRUDBase[AdminUser, UserCreate, UserUpdate]):
         session: AsyncSession,
         username: str,
     ) -> AdminUser | None:
-        """
-        Find user by username (unique).
+        """Find user by username (unique).
 
         Username is assumed to be validated at schema layer.
 
@@ -114,6 +112,7 @@ class UserService(CRUDBase[AdminUser, UserCreate, UserUpdate]):
 
         Returns:
             AdminUser if found, None otherwise.
+
         """
         # [PERF] Direct DB query - caching disabled because cached Pydantic models
         # lack ORM state needed for verify_password and relationship access
@@ -133,8 +132,7 @@ class UserService(CRUDBase[AdminUser, UserCreate, UserUpdate]):
         session: AsyncSession,
         email: str,
     ) -> AdminUser | None:
-        """
-        Find user by email (unique).
+        """Find user by email (unique).
 
         Email should be normalized to lower-case in schema for consistency.
 
@@ -144,6 +142,7 @@ class UserService(CRUDBase[AdminUser, UserCreate, UserUpdate]):
 
         Returns:
             AdminUser if found, None otherwise.
+
         """
         # [PERF] Direct DB query - caching disabled (see above)
         stmt = select(AdminUser).where(AdminUser.email == email)
@@ -164,8 +163,7 @@ class UserService(CRUDBase[AdminUser, UserCreate, UserUpdate]):
         obj_in: UserCreate,
         created_by: str | None = None,
     ) -> AdminUser:
-        """
-        Create a new admin user.
+        """Create a new admin user.
 
         Process:
         - Extract plaintext password from payload.
@@ -179,6 +177,7 @@ class UserService(CRUDBase[AdminUser, UserCreate, UserUpdate]):
 
         Returns:
             Created AdminUser.
+
         """
         data = obj_in.model_dump(exclude_unset=True)
 
@@ -224,8 +223,7 @@ class UserService(CRUDBase[AdminUser, UserCreate, UserUpdate]):
         obj_in: UserUpdate | dict[str, Any],
         updated_by: str | None = None,
     ) -> AdminUser:
-        """
-        Update user fields (partial update).
+        """Update user fields (partial update).
 
         Rules:
         - If `password` is present, it is hashed and stored in hashed_password.
@@ -241,6 +239,7 @@ class UserService(CRUDBase[AdminUser, UserCreate, UserUpdate]):
 
         Returns:
             Updated AdminUser.
+
         """
         if isinstance(obj_in, dict):
             data: dict[str, Any] = obj_in
@@ -337,8 +336,7 @@ class UserService(CRUDBase[AdminUser, UserCreate, UserUpdate]):
         sso_provider: str = "saml",
         sso_id: str | None = None,
     ) -> AdminUser:
-        """
-        Create user from SSO (SAML/OAuth) with JIT Provisioning.
+        """Create user from SSO (SAML/OAuth) with JIT Provisioning.
 
         [ZERO TRUST] SSO users don't have local passwords.
         Authentication is delegated to the IdP.
@@ -355,6 +353,7 @@ class UserService(CRUDBase[AdminUser, UserCreate, UserUpdate]):
 
         Returns:
             Created AdminUser.
+
         """
         from app.domains.identity.services.role_service import role_service
 
@@ -401,8 +400,7 @@ class UserService(CRUDBase[AdminUser, UserCreate, UserUpdate]):
         session: AsyncSession,
         db_obj: AdminUser,
     ) -> AdminUser:
-        """
-        Force logout user by incrementing token version.
+        """Force logout user by incrementing token version.
         Useful for 'Logout All Devices' feature.
 
         Args:
@@ -411,6 +409,7 @@ class UserService(CRUDBase[AdminUser, UserCreate, UserUpdate]):
 
         Returns:
             Updated AdminUser with incremented token version.
+
         """
         db_obj.token_version += 1
         session.add(db_obj)
@@ -425,8 +424,7 @@ class UserService(CRUDBase[AdminUser, UserCreate, UserUpdate]):
         id: Any,
         hard_delete: bool = False,
     ) -> AdminUser | None:
-        """
-        Delete record with lockout protection.
+        """Delete record with lockout protection.
         """
         # [PROTECTION] Prevent Administrative Lockout
         await self._check_last_superuser_integrity(

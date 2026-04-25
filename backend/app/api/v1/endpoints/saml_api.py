@@ -1,5 +1,4 @@
-"""
-SAML 2.0 SSO API Endpoints.
+"""SAML 2.0 SSO API Endpoints.
 
 [SECURITY] OWASP A07 - Identification and Authentication Failures
 [ENTERPRISE] Supports IdP-initiated and SP-initiated SSO flows.
@@ -26,8 +25,7 @@ logger = get_logger("api.saml")
 
 @router.get("/login")
 async def saml_login(request: Request) -> Any:
-    """
-    Initiates SAML SSO Login. Code 302 Redirect to IdP.
+    """Initiates SAML SSO Login. Code 302 Redirect to IdP.
     """
     if not settings.SAML_ENABLED:
         raise HTTPException(
@@ -44,8 +42,7 @@ async def saml_callback(
     request: Request,
     session: deps.SessionDep,
 ) -> Token:
-    """
-    ACS (Assertion Consumer Service) Endpoint.
+    """ACS (Assertion Consumer Service) Endpoint.
     IdP POSTs the SAMLResponse here.
 
     [IMPLEMENTED] Complete SSO flow:
@@ -169,8 +166,7 @@ def _extract_attribute(
     key: str,
     multi: bool = False,
 ) -> str | list[str] | None:
-    """
-    Extract attribute from SAML response.
+    """Extract attribute from SAML response.
     SAML attributes are typically lists, so we extract first value or all.
     """
     value = attributes.get(key)
@@ -186,8 +182,7 @@ def _extract_attribute(
 
 
 def _map_groups_to_role(groups: list[str]) -> str:
-    """
-    Map SAML groups to application roles.
+    """Map SAML groups to application roles.
     Default: 'user' if no specific mapping found.
     """
     # Example mapping - customize based on IdP group names

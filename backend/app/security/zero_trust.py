@@ -1,5 +1,4 @@
-"""
-Zero Trust Input Validation Layer - CNIAP Enterprise
+"""Zero Trust Input Validation Layer - CNIAP Enterprise
 
 [OWASP A03:2021] Injection Prevention
 [OWASP ASVS V5] Input Validation Requirements
@@ -77,8 +76,7 @@ _CMD_REGEX = re.compile("|".join(COMMAND_INJECTION_PATTERNS))
 
 
 def sanitize_string(value: str, max_length: int = 255) -> str:
-    """
-    [Zero Trust] Sanitize string input.
+    """[Zero Trust] Sanitize string input.
 
     Args:
         value: Input string
@@ -86,6 +84,7 @@ def sanitize_string(value: str, max_length: int = 255) -> str:
 
     Returns:
         Sanitized string
+
     """
     if not isinstance(value, str):
         return ""
@@ -100,14 +99,14 @@ def sanitize_string(value: str, max_length: int = 255) -> str:
 
 
 def detect_sql_injection(value: str) -> bool:
-    """
-    [OWASP A03] Detect potential SQL injection.
+    """[OWASP A03] Detect potential SQL injection.
 
     Args:
         value: Input string to check
 
     Returns:
         True if potential injection detected
+
     """
     if not value:
         return False
@@ -115,14 +114,14 @@ def detect_sql_injection(value: str) -> bool:
 
 
 def detect_xss(value: str) -> bool:
-    """
-    [OWASP A03] Detect potential XSS attack.
+    """[OWASP A03] Detect potential XSS attack.
 
     Args:
         value: Input string to check
 
     Returns:
         True if potential XSS detected
+
     """
     if not value:
         return False
@@ -130,14 +129,14 @@ def detect_xss(value: str) -> bool:
 
 
 def detect_path_traversal(value: str) -> bool:
-    """
-    [OWASP A01] Detect potential path traversal.
+    """[OWASP A01] Detect potential path traversal.
 
     Args:
         value: Input string to check
 
     Returns:
         True if potential traversal detected
+
     """
     if not value:
         return False
@@ -145,14 +144,14 @@ def detect_path_traversal(value: str) -> bool:
 
 
 def detect_command_injection(value: str) -> bool:
-    """
-    [OWASP A03] Detect potential command injection.
+    """[OWASP A03] Detect potential command injection.
 
     Args:
         value: Input string to check
 
     Returns:
         True if potential injection detected
+
     """
     if not value:
         return False
@@ -165,8 +164,7 @@ def validate_input(
     max_length: int = 255,
     allow_html: bool = False,
 ) -> tuple[bool, str | None]:
-    """
-    [Zero Trust] Comprehensive input validation.
+    """[Zero Trust] Comprehensive input validation.
 
     Args:
         value: Input to validate
@@ -176,6 +174,7 @@ def validate_input(
 
     Returns:
         Tuple of (is_valid, error_message)
+
     """
     if not isinstance(value, str):
         return False, f"{field_name} must be a string"
@@ -225,14 +224,14 @@ def validate_input(
 
 
 def validate_ip_address(value: str) -> IPv4Address | IPv6Address | None:
-    """
-    [Zero Trust] Validate and parse IP address.
+    """[Zero Trust] Validate and parse IP address.
 
     Args:
         value: IP address string
 
     Returns:
         Parsed IP address or None if invalid
+
     """
     try:
         return ip_address(value)
@@ -242,22 +241,21 @@ def validate_ip_address(value: str) -> IPv4Address | IPv6Address | None:
 
 
 def validate_mac_address(value: str) -> bool:
-    """
-    [Zero Trust] Validate MAC address format.
+    """[Zero Trust] Validate MAC address format.
 
     Args:
         value: MAC address string
 
     Returns:
         True if valid MAC format
+
     """
     mac_pattern = re.compile(r"^([0-9A-Fa-f]{2}[:-]){5}([0-9A-Fa-f]{2})$")
     return bool(mac_pattern.match(value))
 
 
 def validate_username(value: str) -> tuple[bool, str | None]:
-    """
-    [Zero Trust] Validate username format.
+    """[Zero Trust] Validate username format.
 
     Args:
         value: Username to validate
@@ -269,6 +267,7 @@ def validate_username(value: str) -> tuple[bool, str | None]:
     - 3-64 characters
     - Alphanumeric, underscores, hyphens, dots, @
     - Must start with alphanumeric
+
     """
     if not value:
         return False, "Username is required"
@@ -293,14 +292,14 @@ def validate_username(value: str) -> tuple[bool, str | None]:
 
 
 def validate_email(value: str) -> tuple[bool, str | None]:
-    """
-    [Zero Trust] Validate email format.
+    """[Zero Trust] Validate email format.
 
     Args:
         value: Email to validate
 
     Returns:
         Tuple of (is_valid, error_message)
+
     """
     if not value:
         return False, "Email is required"
@@ -323,8 +322,7 @@ def validate_email(value: str) -> tuple[bool, str | None]:
 
 
 class SecureInputMixin(BaseModel):
-    """
-    [Zero Trust] Mixin for Pydantic models with secure input validation.
+    """[Zero Trust] Mixin for Pydantic models with secure input validation.
 
     Usage:
         class MySchema(SecureInputMixin):
@@ -339,8 +337,7 @@ class SecureInputMixin(BaseModel):
 
 
 def secure_string_validator(max_length: int = 255) -> Callable[[Any], str]:
-    """
-    [Zero Trust] Create a Pydantic field validator for secure strings.
+    """[Zero Trust] Create a Pydantic field validator for secure strings.
 
     Usage:
         class MySchema(BaseModel):

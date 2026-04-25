@@ -1,5 +1,4 @@
-"""
-Unit tests for inventory_plugin.py.
+"""Unit tests for inventory_plugin.py.
 
 Tests:
 - Vendor platform mapping

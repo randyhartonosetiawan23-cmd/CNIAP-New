@@ -1,5 +1,4 @@
-"""
-[REGRESSION GUARD] Model Import Smoke Test.
+"""[REGRESSION GUARD] Model Import Smoke Test.
 
 Ensures all SQLAlchemy/SQLModel table models can be imported and their
 mappers configured without raising InvalidRequestError (forward reference bug).
@@ -150,8 +149,7 @@ def test_ipam_model_import() -> None:
 
 
 def test_all_models_coexist_in_mapper_registry() -> None:
-    """
-    Import ALL models in the same test to simulate app startup.
+    """Import ALL models in the same test to simulate app startup.
 
     This catches cross-domain relationship conflicts that only emerge when
     the SQLAlchemy mapper registry is fully populated.

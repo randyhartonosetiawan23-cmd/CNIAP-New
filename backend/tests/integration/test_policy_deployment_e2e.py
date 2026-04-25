@@ -1,5 +1,4 @@
-"""
-Integration Tests for Policy Engine End-to-End Deployment.
+"""Integration Tests for Policy Engine End-to-End Deployment.
 
 Tests the complete flow:
 1. Create policy via API

@@ -33,8 +33,7 @@ class ExamService:
         self,
         location_id: UUID,
     ) -> ExamSchedule | None:  # Added async
-        """
-        Check if there is an active exam at this location.
+        """Check if there is an active exam at this location.
         Used by Policy Engine during authentication.
         """
         # Search for active (is_active=True) schedule that includes this location
@@ -51,8 +50,7 @@ class ExamService:
         schedule_id: UUID,
         enable: bool,
     ) -> bool:  # Added async
-        """
-        Activate or Deactivate an exam schedule.
+        """Activate or Deactivate an exam schedule.
         Triggers Mass COA to kick users in affected locations.
         """
         schedule = await self.db.get(ExamSchedule, schedule_id)  # Added await

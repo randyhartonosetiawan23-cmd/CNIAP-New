@@ -1,5 +1,4 @@
-"""
-Privacy Settings API Integration Tests.
+"""Privacy Settings API Integration Tests.
 
 Tests for the Privacy & Retention Settings endpoints.
 """

@@ -1,5 +1,4 @@
-"""
-AWX Callback Router.
+"""AWX Callback Router.
 
 Receives webhook notifications from AWX when jobs complete.
 Logs results to CNIAP audit trail.
@@ -37,8 +36,7 @@ async def awx_job_callback(
     session: Annotated[AsyncSession, Depends(get_db)],
     x_awx_webhook_signature: Annotated[str | None, Header()] = None,
 ) -> AWXCallbackResponse:
-    """
-    Handle AWX job completion callback.
+    """Handle AWX job completion callback.
 
     AWX sends this webhook when a job finishes.
     We verify the signature and log the result.
@@ -99,8 +97,7 @@ async def awx_job_callback(
     summary="AWX Integration Health Check",
 )
 async def awx_health_check() -> dict:
-    """
-    Check if AWX is reachable.
+    """Check if AWX is reachable.
 
     Used by monitoring to verify AWX connectivity.
     """

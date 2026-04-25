@@ -1,5 +1,4 @@
-"""
-Connection Pool for Network Automation.
+"""Connection Pool for Network Automation.
 
 Provides SSH connection reuse and management:
 - Lazy connection creation
@@ -101,8 +100,7 @@ class PooledConnection:
 
 
 class ConnectionPool:
-    """
-    Thread-safe SSH connection pool.
+    """Thread-safe SSH connection pool.
 
     Usage:
         pool = ConnectionPool()
@@ -153,8 +151,7 @@ class ConnectionPool:
         host: str,
         connect_func: Callable[[], Any],
     ) -> PooledConnection:
-        """
-        Get a connection from pool (synchronous).
+        """Get a connection from pool (synchronous).
 
         Args:
             host: Target host identifier
@@ -162,6 +159,7 @@ class ConnectionPool:
 
         Returns:
             PooledConnection wrapper
+
         """
         with self._lock:
             # Try to reuse existing idle connection
@@ -318,8 +316,7 @@ class CachedInventory:
 
 
 class InventoryCache:
-    """
-    Thread-safe inventory cache with TTL.
+    """Thread-safe inventory cache with TTL.
 
     Reduces database queries for inventory loading.
     """

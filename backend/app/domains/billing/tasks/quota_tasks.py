@@ -8,8 +8,7 @@ logger = get_logger("task.billing")
 
 @create_task(task_name="check_quota_alerts")
 async def check_quota_alerts_task() -> None:
-    """
-    Periodic task to check user quotas and send alerts.
+    """Periodic task to check user quotas and send alerts.
     """
     logger.info("task.quota_alerts.start")
     async with AsyncSessionLocal() as session:
@@ -25,8 +24,7 @@ async def check_quota_alerts_task() -> None:
 
 @create_task(task_name="reset_monthly_quotas")
 async def reset_monthly_quotas_task() -> None:
-    """
-    Task running on 1st of month to handle billing cycle reset.
+    """Task running on 1st of month to handle billing cycle reset.
     """
     logger.info("task.quota_reset.start")
     async with AsyncSessionLocal() as session:

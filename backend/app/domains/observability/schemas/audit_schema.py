@@ -1,5 +1,4 @@
-"""
-[SECURITY] Audit & Security Log Schemas - CNIAP Enterprise v0.9
+"""[SECURITY] Audit & Security Log Schemas - CNIAP Enterprise v0.9
 [OWASP ASVS V7.1] Security Logging Requirements
 [ZERO-TRUST] Comprehensive audit trail for compliance
 """
@@ -45,8 +44,7 @@ class IPAccessAction(StrEnum):
 
 
 class AuditLogRead(BaseModel):
-    """
-    [OWASP ASVS V7.1] Representasi log audit untuk API.
+    """[OWASP ASVS V7.1] Representasi log audit untuk API.
 
     Security Features:
     - PII di-mask sebelum dikembalikan (defense in depth)
@@ -140,8 +138,7 @@ class AuditLogListResponse(BaseModel):
 
 
 class LoginEventRead(BaseModel):
-    """
-    [OWASP ASVS V2.2] Representasi event login/logout.
+    """[OWASP ASVS V2.2] Representasi event login/logout.
 
     Digunakan untuk:
     - Login history di security dashboard
@@ -200,8 +197,7 @@ class LoginEventListResponse(BaseModel):
 
 
 class IPAccessRuleBase(BaseModel):
-    """
-    [ZERO-TRUST] Base schema untuk IP access control.
+    """[ZERO-TRUST] Base schema untuk IP access control.
 
     Digunakan untuk whitelist/blacklist IP di admin panel.
     """

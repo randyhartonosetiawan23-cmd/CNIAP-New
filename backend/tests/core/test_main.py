@@ -29,8 +29,7 @@ async def test_health_check(async_client):
 
 @pytest.mark.asyncio
 async def test_docs_redirect_in_test(async_client):
-    """
-    In development ENVIRONMENT, /docs is enabled.
+    """In development ENVIRONMENT, /docs is enabled.
     The async_client fixture runs with ENVIRONMENT=development.
     """
     response = await async_client.get("/docs")

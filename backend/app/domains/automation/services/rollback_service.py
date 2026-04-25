@@ -1,5 +1,4 @@
-"""
-Configuration Rollback Service.
+"""Configuration Rollback Service.
 
 Handles automated backup before deployment and rollback on failure.
 
@@ -71,8 +70,7 @@ class SnapshotInfo(BaseModel):
 
 
 class RollbackService:
-    """
-    Configuration rollback and snapshot management.
+    """Configuration rollback and snapshot management.
 
     Features:
     - Automatic pre-deployment snapshots
@@ -86,8 +84,7 @@ class RollbackService:
         session: AsyncSession,
         request: CreateSnapshotRequest,
     ) -> ConfigSnapshot:
-        """
-        Create a configuration snapshot before deployment.
+        """Create a configuration snapshot before deployment.
 
         Args:
             session: Database session
@@ -95,6 +92,7 @@ class RollbackService:
 
         Returns:
             Created snapshot
+
         """
         snapshot = ConfigSnapshot(
             id=uuid4(),
@@ -171,8 +169,7 @@ class RollbackService:
         session: AsyncSession,
         request: RollbackRequest,
     ) -> RollbackHistory:
-        """
-        Execute a rollback to a previous configuration.
+        """Execute a rollback to a previous configuration.
 
         Args:
             session: Database session
@@ -180,6 +177,7 @@ class RollbackService:
 
         Returns:
             Rollback history entry
+
         """
         # Get the snapshot
         snapshot = await self.get_snapshot_by_id(session, request.snapshot_id)

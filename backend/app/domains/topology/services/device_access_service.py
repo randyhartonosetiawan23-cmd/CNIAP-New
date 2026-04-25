@@ -1,5 +1,4 @@
-"""
-Device Access Control Service - IP/MAC Blacklist Management.
+"""Device Access Control Service - IP/MAC Blacklist Management.
 
 [SECURITY] OWASP ASVS V2.8 - Zero Trust Access Control
 [AUDIT] All changes logged.
@@ -122,8 +121,7 @@ class BlacklistStats(BaseModel):
 
 
 class DeviceAccessService:
-    """
-    [ZERO TRUST] Device access control service.
+    """[ZERO TRUST] Device access control service.
 
     Features:
     - IP blacklist/whitelist management
@@ -308,11 +306,11 @@ class DeviceAccessService:
         session: AsyncSession,
         mac_address: str,
     ) -> tuple[bool, str | None]:
-        """
-        Check if MAC address is allowed.
+        """Check if MAC address is allowed.
 
         Returns:
             Tuple of (is_allowed, reason)
+
         """
         # Normalize MAC
         mac = re.sub(r"[^a-fA-F0-9]", "", mac_address).upper()

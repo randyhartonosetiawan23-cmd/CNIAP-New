@@ -1,5 +1,4 @@
-"""
-Rust Engine Proxy Router
+"""Rust Engine Proxy Router
 ------------------------
 Acts as a Secure Gateway (BFF) to the high-performance Rust Engine.
 Enforces:
@@ -37,8 +36,7 @@ http_client = httpx.AsyncClient(
 
 
 async def proxy_request(method: str, path: str, request: Request | None = None) -> dict:
-    """
-    Generic proxy handler with error wrapping and trace context propagation.
+    """Generic proxy handler with error wrapping and trace context propagation.
     """
     # [OBSERVABILITY] Propagate Trace Context (OpenTelemetry / Request ID)
     headers = {}
@@ -94,8 +92,7 @@ async def get_collector_status(
     request: Request,
     current_user: Annotated[Any, Depends(deps.get_current_user)],
 ) -> dict:
-    """
-    Get status of Rust Engine listeners.
+    """Get status of Rust Engine listeners.
     Requires Authentication.
     """
     return await proxy_request("GET", "/api/v1/collectors/status", request)
@@ -106,8 +103,7 @@ async def get_cache_stats(
     request: Request,
     current_user: Annotated[Any, Depends(deps.get_current_user)],
 ) -> dict:
-    """
-    Get high-performance cache hitrates.
+    """Get high-performance cache hitrates.
     """
     return await proxy_request("GET", "/api/v1/cache/stats", request)
 
@@ -117,8 +113,7 @@ async def get_recent_flows(
     request: Request,
     current_user: Annotated[Any, Depends(deps.get_current_user)],
 ) -> Any:
-    """
-    Get recent Top N flows from memory.
+    """Get recent Top N flows from memory.
     """
     return await proxy_request("GET", "/api/v1/flows", request)
 
@@ -128,8 +123,7 @@ async def get_traffic_predictions(
     request: Request,
     current_user: Annotated[Any, Depends(deps.get_current_user)],
 ) -> dict:
-    """
-    Get Holt-Winters forecasts.
+    """Get Holt-Winters forecasts.
     """
     return await proxy_request("GET", "/api/v1/predictions", request)
 
@@ -139,7 +133,6 @@ async def get_recent_anomalies(
     request: Request,
     current_user: Annotated[Any, Depends(deps.get_current_user)],
 ) -> Any:
-    """
-    Get detected inline anomalies from shared state.
+    """Get detected inline anomalies from shared state.
     """
     return await proxy_request("GET", "/api/v1/anomalies/recent", request)

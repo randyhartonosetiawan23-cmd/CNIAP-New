@@ -1,5 +1,4 @@
-"""
-RADIUS User Factory - Test Data Generation
+"""RADIUS User Factory - Test Data Generation
 """
 
 from app.domains.radius.models import RadCheck

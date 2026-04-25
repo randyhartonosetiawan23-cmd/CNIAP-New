@@ -1,10 +1,9 @@
-"""
-Unit tests for the 5 new AI endpoints added in the March 2026 sprint:
-  - GET  /ai/anomalies/history
-  - PATCH /ai/anomalies/{anomaly_id}/resolve
-  - GET  /ai/models/status
-  - POST /ai/models/train
-  - POST /ai/reasoning/analyze
+"""Unit tests for the 5 new AI endpoints added in the March 2026 sprint:
+- GET  /ai/anomalies/history
+- PATCH /ai/anomalies/{anomaly_id}/resolve
+- GET  /ai/models/status
+- POST /ai/models/train
+- POST /ai/reasoning/analyze
 """
 
 from datetime import UTC, datetime
@@ -88,7 +87,7 @@ async def test_anomaly_history_respects_hours_param(client):
 
 @pytest.mark.asyncio
 async def test_anomaly_history_invalid_hours_rejected(client):
-    """hours > 168 should be rejected by Query validator."""
+    """Hours > 168 should be rejected by Query validator."""
     response = await client.get("/api/v1/ai/anomalies/history?hours=999")
     assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
 

@@ -1,5 +1,4 @@
-"""
-Tests for identity/services/auth_service.py
+"""Tests for identity/services/auth_service.py
 Covers: rate limiting, IP access control, authenticate_user flow, risk scoring,
         audit logging, IP range matching.
 """

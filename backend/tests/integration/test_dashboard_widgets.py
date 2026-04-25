@@ -9,8 +9,7 @@ if TYPE_CHECKING:
 
 @pytest.mark.asyncio
 async def test_get_executive_summary(auth_async_client: AsyncClient):
-    """
-    Test the executive summary endpoint.
+    """Test the executive summary endpoint.
     Should return standardized keys for the dashboard.
     """
     mock_data = {

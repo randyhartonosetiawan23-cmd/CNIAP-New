@@ -1,5 +1,4 @@
-"""
-Billing Service Unit Tests.
+"""Billing Service Unit Tests.
 
 Tests for:
 - Bandwidth Profile CRUD

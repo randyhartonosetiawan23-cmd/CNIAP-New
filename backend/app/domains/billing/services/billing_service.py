@@ -38,8 +38,7 @@ logger = get_logger("service.billing")
 class BandwidthProfileService(
     CRUDBase[BandwidthProfile, BandwidthProfileCreate, BandwidthProfileUpdate],
 ):
-    """
-    Service for Bandwidth Profile management (QoS).
+    """Service for Bandwidth Profile management (QoS).
     """
 
     async def get_by_name(
@@ -57,8 +56,7 @@ class BandwidthProfileService(
         *,
         id: int,
     ) -> BandwidthProfile | None:
-        """
-        Safe delete profile.
+        """Safe delete profile.
         Prevent deletion if still used by an InternetPlan.
         """
         # Check usage in InternetPlan
@@ -89,8 +87,7 @@ class BandwidthProfileService(
 class InternetPlanService(
     CRUDBase[InternetPlan, InternetPlanCreate, InternetPlanUpdate],
 ):
-    """
-    Service for Internet Product / Plan management.
+    """Service for Internet Product / Plan management.
     """
 
     async def get_by_slug(
@@ -108,8 +105,7 @@ class InternetPlanService(
         *,
         id: int,
     ) -> InternetPlan | None:
-        """
-        Soft delete Internet Plan.
+        """Soft delete Internet Plan.
         Plan must not be hard-deleted because Voucher references are critical.
         """
         plan = await session.get(InternetPlan, id)
@@ -135,8 +131,7 @@ class InternetPlanService(
 
 
 class VoucherService:
-    """
-    Service specifically for Voucher Lifecycle.
+    """Service specifically for Voucher Lifecycle.
     Does not use CRUDBase because generation & printing logic is very specific.
     """
 
@@ -186,8 +181,7 @@ class VoucherService:
         request: VoucherGenerateRequest,
         generated_by: str | None = None,
     ) -> VoucherBatch:
-        """
-        Generate vouchers in batch.
+        """Generate vouchers in batch.
         """
         # 1. Validate Plan
         plan = await session.get(InternetPlan, request.plan_id)
@@ -306,8 +300,7 @@ class VoucherService:
         reason: str | None = None,
         revoked_by: str | None = None,
     ) -> Voucher | None:
-        """
-        Revoke/block a voucher.
+        """Revoke/block a voucher.
 
         Args:
             voucher_id: Voucher ID to revoke
@@ -316,6 +309,7 @@ class VoucherService:
 
         Returns:
             Updated Voucher or None if not found
+
         """
         voucher = await session.get(Voucher, voucher_id)
         if not voucher:
@@ -358,11 +352,11 @@ class VoucherService:
         voucher_id: int,
         reactivated_by: str | None = None,
     ) -> Voucher | None:
-        """
-        Reactivate a blocked voucher.
+        """Reactivate a blocked voucher.
 
         Returns:
             Updated Voucher or None if not found
+
         """
         voucher = await session.get(Voucher, voucher_id)
         if not voucher:
@@ -411,8 +405,7 @@ class VoucherService:
         limit: int = 100,
         offset: int = 0,
     ) -> list[Voucher]:
-        """
-        List vouchers with optional filters.
+        """List vouchers with optional filters.
         """
         stmt = select(Voucher)
 

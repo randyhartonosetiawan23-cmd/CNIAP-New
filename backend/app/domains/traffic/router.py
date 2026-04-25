@@ -1,5 +1,4 @@
-"""
-Traffic Analytics API Router.
+"""Traffic Analytics API Router.
 
 [NETWORK INTELLIGENCE] Provides endpoints for traffic analysis,
 top domains, and bandwidth consumers.
@@ -30,8 +29,7 @@ async def get_traffic_summary(
         Query(ge=1, le=168, description="Time range in hours (max 7 days)"),
     ] = 24,
 ) -> TrafficAnalyticsSummary:
-    """
-    Get aggregated traffic analytics.
+    """Get aggregated traffic analytics.
 
     Returns:
     - **total_traffic_bytes**: Total bytes transferred
@@ -41,6 +39,7 @@ async def get_traffic_summary(
 
     Note: Data is aggregated hourly. Recent queries may take up to
     1 hour to appear in results.
+
     """
     return await traffic_service.get_summary(session, hours)
 
@@ -51,8 +50,7 @@ async def get_top_domains(
     hours: Annotated[int, Query(ge=1, le=168)] = 24,
     limit: Annotated[int, Query(ge=1, le=100)] = 10,
 ) -> list[dict]:
-    """
-    Get top visited domains from DNS logs.
+    """Get top visited domains from DNS logs.
 
     Requires dns_analytics feature to be enabled.
     """
@@ -65,8 +63,7 @@ async def get_top_talkers(
     hours: Annotated[int, Query(ge=1, le=168)] = 24,
     limit: Annotated[int, Query(ge=1, le=100)] = 10,
 ) -> list[dict]:
-    """
-    Get top bandwidth consumers from RADIUS accounting.
+    """Get top bandwidth consumers from RADIUS accounting.
     """
     return await traffic_service.get_top_talkers(session, hours, limit)
 
@@ -76,8 +73,7 @@ async def get_recent_netflow_logs(
     session: Annotated[AsyncSession, Depends(get_session)],
     limit: Annotated[int, Query(ge=1, le=1000)] = 50,
 ) -> list[dict]:
-    """
-    [VERIFICATION] Get recent NetFlow logs.
+    """[VERIFICATION] Get recent NetFlow logs.
     """
     return await traffic_service.get_recent_flows(session, limit)
 
@@ -87,8 +83,7 @@ async def get_traffic_chart(
     session: Annotated[AsyncSession, Depends(get_session)],
     hours: Annotated[int, Query(ge=1, le=168)] = 24,
 ) -> list[dict]:
-    """
-    Get traffic chart data (aggregated by hour).
+    """Get traffic chart data (aggregated by hour).
     Returns list of {time: "HH:MM", in: bytes, out: bytes}.
     """
     return await traffic_service.get_traffic_chart(session, hours)
@@ -100,8 +95,7 @@ async def get_bandwidth_trends(
     period: Annotated[str, Query(description="Time range: 1h, 6h, 24h, 7d")] = "24h",
     interval: Annotated[str, Query(description="Bucket size: 1m, 5m, 15m, 1h")] = "1h",
 ) -> list[dict]:
-    """
-    Get bandwidth time-series trends.
+    """Get bandwidth time-series trends.
 
     Returns list of {timestamp, bytes_in, bytes_out, flows} bucketed by interval.
     Data sourced from radacct accounting sessions.
@@ -174,8 +168,7 @@ async def get_traffic_anomalies(
     ] = None,
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
 ) -> list[dict]:
-    """
-    Get traffic anomaly alerts.
+    """Get traffic anomaly alerts.
 
     Returns recent anomaly detections from AI domain ordered by detection time.
     If the AI anomaly service is unavailable, returns empty list gracefully.

@@ -1,5 +1,4 @@
-"""
-Widget Data Resolver Service
+"""Widget Data Resolver Service
 Purpose: Resolves data for widgets by routing requests to appropriate backends (DB, Zabbix, etc.).
 """
 
@@ -63,8 +62,7 @@ class WidgetDataResolver:
         session: Any | None = None,
         transform_rules: list | None = None,
     ) -> Any:
-        """
-        Main entry point to resolve data based on config.
+        """Main entry point to resolve data based on config.
         session: Database session (AsyncSession) required for DB queries.
         """
         # [PERFORMANCE] Cache Integration
@@ -125,8 +123,7 @@ class WidgetDataResolver:
             return {"error": "Failed to fetch data", "details": str(e)}
 
     def _apply_transforms(self, data: Any, rules: list[Any]) -> Any:
-        """
-        Apply simple transformations using Python's eval (SAFETY: Ensure rules are trusted).
+        """Apply simple transformations using Python's eval (SAFETY: Ensure rules are trusted).
         For Enterprise Safe-Mode, we should use simple_eval or fixed logic.
 
         Supported expressions:

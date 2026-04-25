@@ -1,5 +1,4 @@
-"""
-Widget Registry Service
+"""Widget Registry Service
 Purpose: Central repository for all available widgets in the Enterprise NMS.
 """
 
@@ -13,8 +12,7 @@ from app.domains.analytics.schemas.widget_schema import (
 
 
 class WidgetRegistry:
-    """
-    In-Memory Registry for Core Widgets.
+    """In-Memory Registry for Core Widgets.
     Future: Load from Database or YAML plugins.
     """
 
@@ -24,7 +22,6 @@ class WidgetRegistry:
 
     def _bootstrap_core_widgets(self) -> None:
         """Register the built-in enterprise widgets."""
-
         # 1. KPI: Active Sessions
         self.register(
             WidgetDefinition(

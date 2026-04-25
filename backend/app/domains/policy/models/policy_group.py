@@ -1,6 +1,5 @@
 # NOTE: strictly no '' for SQLModel compatibility
-"""
-Policy Group Model - CNIAP Enterprise v0.9.
+"""Policy Group Model - CNIAP Enterprise v0.9.
 
 Hierarchical policy organization for Campus → Faculty → Department structure.
 Supports policy inheritance and overrides.
@@ -53,8 +52,7 @@ class GroupType(StrEnum):
 
 
 class PolicyGroup(SQLModel, table=True):
-    """
-    Hierarchical policy group for organizational structure.
+    """Hierarchical policy group for organizational structure.
 
     Supports tree structure: Campus → Faculty → Department → Unit
     Policies can be inherited or overridden at each level.
@@ -214,8 +212,7 @@ class PolicyGroup(SQLModel, table=True):
 
 
 class PolicyGroupMembership(SQLModel, table=True):
-    """
-    Explicit user membership in policy groups.
+    """Explicit user membership in policy groups.
 
     Used when automatic matching via target_criteria is not sufficient.
     """

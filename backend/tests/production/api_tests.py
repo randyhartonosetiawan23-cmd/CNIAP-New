@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
-"""
-API Endpoint Validation Tests - CNIAP Enterprise
+"""API Endpoint Validation Tests - CNIAP Enterprise
 ============================================
 Validates all API endpoints are functional and respond correctly.
 
@@ -387,7 +386,6 @@ def test_b7_5_health_check():
 
 def run_all_tests():
     """Run all API tests."""
-
     # First, get authentication token
     test_b1_1_login_valid()
     test_b1_2_login_invalid()

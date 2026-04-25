@@ -1,5 +1,4 @@
-"""
-Integration tests for Analytics API endpoints.
+"""Integration tests for Analytics API endpoints.
 
 Tests the /api/v1/analytics/usage/* endpoints which provide
 traffic statistics and top user data.
@@ -53,8 +52,7 @@ def override_auth(mock_superuser):
 
 @pytest.mark.asyncio
 async def test_analytics_usage_trends(override_auth):
-    """
-    Test usage trends endpoint.
+    """Test usage trends endpoint.
     Should return time-series data.
     """
     # Mock data matching UsageTrendResponse schema
@@ -101,8 +99,7 @@ async def test_analytics_usage_trends(override_auth):
 
 @pytest.mark.asyncio
 async def test_analytics_top_users(override_auth):
-    """
-    Test top users endpoint.
+    """Test top users endpoint.
     """
     # Mock data matching TopUserResponse schema
     mock_data = [

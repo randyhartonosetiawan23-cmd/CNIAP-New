@@ -1,5 +1,4 @@
-"""
-Dead Letter Queue Handler for Policy Engine.
+"""Dead Letter Queue Handler for Policy Engine.
 
 Handles failed messages that couldn't be processed by engines:
 - Captures failed policy updates
@@ -68,8 +67,7 @@ class DeadLetterMessage(BaseModel):
 
 
 class DeadLetterStorage:
-    """
-    In-memory storage for dead letters.
+    """In-memory storage for dead letters.
 
     Production: Use actual RabbitMQ DLX or database table.
     """
@@ -173,8 +171,7 @@ class DeadLetterStorage:
 
 
 class DeadLetterQueueService:
-    """
-    Service for managing dead letter queue.
+    """Service for managing dead letter queue.
     """
 
     def __init__(self) -> None:
@@ -188,8 +185,7 @@ class DeadLetterQueueService:
         reason: FailureReason,
         error: str | None = None,
     ) -> DeadLetterMessage:
-        """
-        Capture a failed message.
+        """Capture a failed message.
 
         Args:
             message_id: Original message ID
@@ -200,6 +196,7 @@ class DeadLetterQueueService:
 
         Returns:
             Created DeadLetterMessage
+
         """
         dlm = DeadLetterMessage(
             id=message_id,
@@ -215,14 +212,14 @@ class DeadLetterQueueService:
         self,
         message_id: str,
     ) -> dict[str, Any]:
-        """
-        Retry a dead letter message.
+        """Retry a dead letter message.
 
         Args:
             message_id: ID of message to retry
 
         Returns:
             Retry result
+
         """
         message = self.storage.get(message_id)
         if not message:
@@ -296,8 +293,7 @@ class DeadLetterQueueService:
             }
 
     def acknowledge(self, message_id: str) -> bool:
-        """
-        Manually acknowledge a dead letter (remove without retry).
+        """Manually acknowledge a dead letter (remove without retry).
 
         Use when the message is no longer relevant.
         """

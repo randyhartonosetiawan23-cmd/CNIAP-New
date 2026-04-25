@@ -1,5 +1,4 @@
-"""
-Public Portal Schemas - CNIAP
+"""Public Portal Schemas - CNIAP
 Purpose: Request/Response schemas for Captive Portal and OAuth
 Security: Input validation, no sensitive data exposure
 """
@@ -30,8 +29,7 @@ class AuthStatus(StrEnum):
 
 
 class PortalLoginRequest(BaseModel):
-    """
-    Request from MikroTik Captive Portal.
+    """Request from MikroTik Captive Portal.
 
     MikroTik sends these fields via HTTP POST when user submits login form.
     """
@@ -148,8 +146,7 @@ class PortalStatusResponse(BaseModel):
 
 
 class GuestRegisterRequest(BaseModel):
-    """
-    Guest self-registration request.
+    """Guest self-registration request.
 
     Security:
     - Email validated for allowed domains
@@ -226,8 +223,7 @@ class OAuthInitResponse(BaseModel):
 
 
 class OAuthCompleteRequest(BaseModel):
-    """
-    Query parameters from OAuth callback.
+    """Query parameters from OAuth callback.
 
     Note: This is parsed from URL query params, not POST body.
     """
@@ -269,8 +265,7 @@ class OAuthCompleteResponse(BaseModel):
 
 
 class PasswordResetRequest(BaseModel):
-    """
-    Request to initiate password reset.
+    """Request to initiate password reset.
     """
 
     email: str = Field(
@@ -296,8 +291,7 @@ class PasswordResetRequest(BaseModel):
 
 
 class PasswordResetConfirm(BaseModel):
-    """
-    Request to complete password reset using a token.
+    """Request to complete password reset using a token.
 
     [SECURITY] Token must be alphanumeric + URL-safe chars only
     to prevent SQL injection and path traversal attacks.
@@ -337,8 +331,7 @@ class PasswordChangeResponse(BaseModel):
 
 
 class PasswordChangeRequest(BaseModel):
-    """
-    Request for changing an expired password (RADIUS user).
+    """Request for changing an expired password (RADIUS user).
     Requires knowledge of the current (expired) password.
     """
 

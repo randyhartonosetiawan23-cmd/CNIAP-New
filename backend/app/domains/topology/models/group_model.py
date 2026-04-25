@@ -6,8 +6,7 @@ from sqlmodel import Field, SQLModel
 
 
 class DeviceGroup(SQLModel, table=True):
-    """
-    Logical grouping of NAS devices.
+    """Logical grouping of NAS devices.
     """
 
     __tablename__ = "device_groups"

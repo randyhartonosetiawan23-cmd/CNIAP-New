@@ -1,5 +1,4 @@
-"""
-ML Training Scheduler Task.
+"""ML Training Scheduler Task.
 
 [PERF] Nightly ML model training via TaskIQ scheduler.
 
@@ -32,14 +31,14 @@ logger = get_logger("tasks.ml_training")
     priority=3,  # Lower priority than real-time tasks
 )
 async def task_ml_nightly_training() -> dict:
-    """
-    [ENTERPRISE] Nightly ML Training Pipeline.
+    """[ENTERPRISE] Nightly ML Training Pipeline.
 
     Trains all ML models (Tier 2 + Tier 3) during off-peak hours.
     Resource-guarded: Will defer if system is under load.
 
     Returns:
         Training pipeline result summary
+
     """
     from app.core.config import settings
 
@@ -78,13 +77,13 @@ async def task_ml_nightly_training() -> dict:
     priority=4,
 )
 async def task_ml_train_single(model_type: str = "isolation_forest") -> dict:
-    """
-    [ON-DEMAND] Train a specific ML model.
+    """[ON-DEMAND] Train a specific ML model.
 
     Callable from admin API for manual retraining.
 
     Args:
         model_type: One of "isolation_forest", "traffic_lstm", "anomaly_autoencoder"
+
     """
     from app.db.session import session_scope
     from app.domains.ai.ml.training_service import ml_training_service

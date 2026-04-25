@@ -1,5 +1,4 @@
-"""
-AI & Automation Router
+"""AI & Automation Router
 ======================
 Comprehensive AI/ML endpoints for network intelligence.
 
@@ -46,8 +45,7 @@ router = APIRouter(prefix="/ai", tags=["AI & Automation"])
     dependencies=[Depends(deps.PermissionChecker(Permission.ANALYTICS_READ))],
 )
 async def get_ai_status() -> dict[str, Any]:
-    """
-    Get quick AI system status for dashboard header.
+    """Get quick AI system status for dashboard header.
 
     Returns:
     - ai_active: Whether AI services are operational
@@ -55,6 +53,7 @@ async def get_ai_status() -> dict[str, Any]:
     - active_anomalies: Number of active anomalies detected
     - pending_actions: Number of pending recommendations
     - risk_score: Current overall risk score (0-100)
+
     """
     try:
         return await ai_orchestrator.get_quick_status()
@@ -75,8 +74,7 @@ async def get_ai_status() -> dict[str, Any]:
     dependencies=[Depends(deps.PermissionChecker(Permission.REPORT_READ))],
 )
 async def get_full_analysis() -> dict[str, Any]:
-    """
-    Run comprehensive AI analysis across all components.
+    """Run comprehensive AI analysis across all components.
 
     This endpoint triggers a full analysis including:
     - Security posture analysis
@@ -108,8 +106,7 @@ async def get_full_analysis() -> dict[str, Any]:
     dependencies=[Depends(deps.PermissionChecker(Permission.SECURITY_READ))],
 )
 async def get_security_warnings(session: deps.SessionDep) -> SecurityEarlyWarning:
-    """
-    Get AI-detected early warnings:
+    """Get AI-detected early warnings:
     - Port scans
     - Traffic spikes
     - Auth failures
@@ -128,8 +125,7 @@ async def get_security_warnings(session: deps.SessionDep) -> SecurityEarlyWarnin
     dependencies=[Depends(deps.PermissionChecker(Permission.REPORT_READ))],
 )
 async def get_growth_forecast() -> list[ForecastMetric]:
-    """
-    Get long-term growth trends and baseline deviations.
+    """Get long-term growth trends and baseline deviations.
     """
     try:
         return await forecasting_service.get_growth_forecast()
@@ -173,8 +169,7 @@ async def get_forecasts_alias() -> list[ForecastMetric]:
     dependencies=[Depends(deps.PermissionChecker(Permission.REPORT_READ))],
 )
 async def get_ai_insights(session: deps.SessionDep) -> list[AIInsight]:
-    """
-    Get AI-generated insights combining anomalies and forecasts.
+    """Get AI-generated insights combining anomalies and forecasts.
 
     Returns actionable insights for:
     - Detected anomalies requiring attention
@@ -304,8 +299,7 @@ async def get_recommendations(
         Query(ge=1, le=100, description="Maximum number of results"),
     ] = 20,
 ) -> list[dict[str, Any]]:
-    """
-    Get AI-generated recommendations.
+    """Get AI-generated recommendations.
 
     Recommendations include actionable steps for:
     - Security improvements
@@ -331,8 +325,7 @@ async def get_recommendations(
     dependencies=[Depends(deps.PermissionChecker(Permission.SECURITY_READ))],
 )
 async def generate_recommendations(session: deps.SessionDep) -> dict[str, Any]:
-    """
-    Manually trigger recommendation generation.
+    """Manually trigger recommendation generation.
 
     This analyzes current system state and generates new recommendations.
     Normally recommendations are generated automatically during full analysis.
@@ -392,8 +385,7 @@ async def update_recommendation_status(
     status: RecommendationStatus,
     current_user: deps.CurrentUserDep,
 ) -> dict[str, Any]:
-    """
-    Update the status of a recommendation.
+    """Update the status of a recommendation.
 
     Valid transitions:
     - new → acknowledged, in_progress, dismissed
@@ -429,8 +421,7 @@ async def update_recommendation_status(
     dependencies=[Depends(deps.PermissionChecker(Permission.ANALYTICS_READ))],
 )
 async def get_recommendations_summary() -> dict[str, Any]:
-    """
-    Get a summary of recommendations by category and priority.
+    """Get a summary of recommendations by category and priority.
 
     Useful for dashboard widgets showing recommendation counts.
     """
@@ -482,8 +473,7 @@ async def get_recommendations_summary() -> dict[str, Any]:
     dependencies=[Depends(deps.PermissionChecker(Permission.SYSTEM_READ))],
 )
 async def get_performance_stats() -> dict[str, Any]:
-    """
-    Get AI system performance statistics.
+    """Get AI system performance statistics.
 
     Returns latency percentiles and throughput metrics for:
     - Overall analysis pipeline
@@ -548,8 +538,7 @@ async def get_anomaly_history(
         Query(ge=1, le=200, description="Maximum number of events"),
     ] = 50,
 ) -> dict[str, Any]:
-    """
-    Get historical anomaly events persisted by the RabbitMQ consumer.
+    """Get historical anomaly events persisted by the RabbitMQ consumer.
 
     Events are enriched by the ForensicIntelligenceEngine with:
     - Narrative explanations
@@ -616,8 +605,7 @@ async def resolve_anomaly(
     session: deps.SessionDep,
     current_user: deps.CurrentUserDep,
 ) -> dict[str, Any]:
-    """
-    Mark a persisted anomaly as resolved.
+    """Mark a persisted anomaly as resolved.
 
     Resolved anomalies are excluded from active_threats count
     and future action_required calculations.
@@ -678,13 +666,13 @@ async def resolve_anomaly(
     ],
 )
 async def get_model_status() -> dict[str, Any]:
-    """
-    Get status of ML models (IsolationForest, LOF, LSTM, Autoencoder).
+    """Get status of ML models (IsolationForest, LOF, LSTM, Autoencoder).
 
     Returns:
     - Whether persistent models are trained and available
     - Model version and loading metadata per model type
     - Tier 1 (stateless fallback) vs Tier 2/3 (persistent models) status
+
     """
     try:
         from app.domains.ai.ml.inference_service import ml_inference_service
@@ -714,8 +702,7 @@ async def get_model_status() -> dict[str, Any]:
     ],
 )
 async def trigger_model_training() -> dict[str, Any]:
-    """
-    Trigger ML model retraining pipeline.
+    """Trigger ML model retraining pipeline.
 
     Training phases:
     1. Tier 2: IsolationForest + LOF (from recent sessions)
@@ -776,8 +763,7 @@ async def trigger_model_training() -> dict[str, Any]:
 async def run_reasoning_analysis(
     signals: list[dict[str, Any]],
 ) -> dict[str, Any]:
-    """
-    Run the hybrid Reasoning Engine on a set of signals.
+    """Run the hybrid Reasoning Engine on a set of signals.
 
     Accepts signals from any source (RADIUS, Zabbix, Syslog) and returns
     correlated hypotheses with confidence scores and recommended actions.
@@ -876,8 +862,7 @@ async def get_recent_anomalies(
     session: deps.SessionDep,
     limit: Annotated[int, Query(ge=1, le=50, description="Max alerts to return")] = 10,
 ) -> dict[str, Any]:
-    """
-    Widget-compatible endpoint for AnomalyAlertWidget.
+    """Widget-compatible endpoint for AnomalyAlertWidget.
     Returns `{ alerts: [...] }` shape from the last 24 hours of anomaly_events.
     """
     try:
@@ -946,8 +931,7 @@ async def get_recent_anomalies(
     },
 )
 async def get_predictions_trend() -> dict[str, Any]:
-    """
-    Widget-compatible endpoint for TrendForecastWidget.
+    """Widget-compatible endpoint for TrendForecastWidget.
     Returns `{ forecasts: [...] }` with camelCase fields and trend direction.
     Sourced from forecasting_service.get_growth_forecast().
     """

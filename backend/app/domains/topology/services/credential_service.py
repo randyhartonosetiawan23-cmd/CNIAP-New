@@ -1,5 +1,4 @@
-"""
-Device Credential Management Service.
+"""Device Credential Management Service.
 
 [OWASP ASVS V6.2] Implements secure credential storage with:
 - AES-256-GCM encryption for secrets at rest (via Fernet)
@@ -31,8 +30,7 @@ logger = get_logger("topology.credential_service")
 
 
 class CredentialService:
-    """
-    [SECURE SDLC] Service for managing device credentials.
+    """[SECURE SDLC] Service for managing device credentials.
 
     All sensitive fields (passwords, keys, secrets) are encrypted using
     AES-256 (Fernet) before storage. Decryption happens transparently
@@ -45,8 +43,7 @@ class CredentialService:
         obj_in: DeviceCredentialCreate,
         created_by: str,
     ) -> DeviceCredential:
-        """
-        Create a new device credential with encrypted secrets.
+        """Create a new device credential with encrypted secrets.
 
         [OWASP A02] All sensitive fields are encrypted using AES-256-GCM
         via the FieldEncryption service before database storage.
@@ -108,8 +105,7 @@ class CredentialService:
         db_obj: DeviceCredential,
         obj_in: DeviceCredentialUpdate,
     ) -> DeviceCredential:
-        """
-        Update an existing device credential.
+        """Update an existing device credential.
 
         [OWASP A02] Sensitive fields are re-encrypted if modified.
         """

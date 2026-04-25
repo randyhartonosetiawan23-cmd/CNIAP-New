@@ -1,5 +1,4 @@
-"""
-Automation Tasks - TaskIQ Scheduled Jobs.
+"""Automation Tasks - TaskIQ Scheduled Jobs.
 
 Scheduled tasks for network automation:
 - Daily config backup
@@ -52,8 +51,7 @@ logger = get_logger("tasks.automation")
     ],
 )
 async def scheduled_backup_task() -> dict[str, Any]:
-    """
-    Daily scheduled backup of all network device configurations.
+    """Daily scheduled backup of all network device configurations.
 
     This task:
     1. [C02-FIX] Acquires distributed lock to prevent duplicate runs
@@ -63,6 +61,7 @@ async def scheduled_backup_task() -> dict[str, Any]:
 
     Returns:
         Task result summary
+
     """
     # [C02-FIX] Distributed lock prevents duplicate execution across workers
     async with cache.distributed_lock(
@@ -138,8 +137,7 @@ async def scheduled_backup_task() -> dict[str, Any]:
     ],
 )
 async def scheduled_compliance_task() -> dict[str, Any]:
-    """
-    Weekly compliance audit of all network devices.
+    """Weekly compliance audit of all network devices.
 
     This task:
     1. [C02-FIX] Acquires distributed lock to prevent duplicate runs
@@ -150,6 +148,7 @@ async def scheduled_compliance_task() -> dict[str, Any]:
 
     Returns:
         Compliance summary
+
     """
     # [C02-FIX] Distributed lock prevents duplicate execution across workers
     async with cache.distributed_lock(
@@ -216,8 +215,7 @@ async def backup_single_device_task(
     device_name: str,
     triggered_by: str = "manual",
 ) -> dict[str, Any]:
-    """
-    Backup a single device configuration.
+    """Backup a single device configuration.
 
     Args:
         device_id: Device identifier
@@ -226,6 +224,7 @@ async def backup_single_device_task(
 
     Returns:
         Backup result
+
     """
     logger.info(
         "automation.backup_device.started",
@@ -272,8 +271,7 @@ async def check_compliance_single_task(
     vendor: str,
     config_content: str,
 ) -> dict[str, Any]:
-    """
-    Run compliance check on a single device.
+    """Run compliance check on a single device.
 
     Args:
         device_id: Device identifier
@@ -283,6 +281,7 @@ async def check_compliance_single_task(
 
     Returns:
         Compliance check result
+
     """
     logger.info(
         "automation.compliance_check.started",
@@ -325,8 +324,7 @@ async def check_compliance_single_task(
 async def deploy_config_task(
     job_uid: str,
 ) -> dict[str, Any]:
-    """
-    Execute a text-based configuration deployment job.
+    """Execute a text-based configuration deployment job.
 
     [C07-FIX] Added device-level distributed locking to prevent race conditions
     when multiple config deployments target the same device.
@@ -336,6 +334,7 @@ async def deploy_config_task(
 
     Returns:
         Job execution result
+
     """
     from app.domains.automation.models.automation_model import (
         ConfigJobStatus,

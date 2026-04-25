@@ -1,5 +1,4 @@
-"""
-AI Services Package
+"""AI Services Package
 ==================
 Central AI/ML services for network intelligence.
 

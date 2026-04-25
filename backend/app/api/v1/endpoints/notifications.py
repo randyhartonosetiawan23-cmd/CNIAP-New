@@ -1,5 +1,4 @@
-"""
-Notifications API Endpoint
+"""Notifications API Endpoint
 """
 
 from typing import TYPE_CHECKING, Annotated, Any
@@ -39,8 +38,7 @@ async def get_notifications(
     current_user: CurrentUserDep,
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
 ) -> Any:
-    """
-    Get recent notifications for the current user.
+    """Get recent notifications for the current user.
     """
     notifications = await notification_service.get_recent_notifications(
         session,

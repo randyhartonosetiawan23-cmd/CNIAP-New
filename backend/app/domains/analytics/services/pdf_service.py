@@ -1,5 +1,4 @@
-"""
-PDF Reporting Service - CNIAP Enterprise v0.9
+"""PDF Reporting Service - CNIAP Enterprise v0.9
 -----------------------------------------
 Purpose: Generate professional PDF reports for network analytics.
 Features:
@@ -221,8 +220,7 @@ class PDFService:
         end_date: datetime,
         generated_by: str,
     ) -> bytes:
-        """
-        Generate User Activity Report PDF.
+        """Generate User Activity Report PDF.
         """
         template = self.env.from_string(USER_ACTIVITY_TEMPLATE)
         html_content = template.render(
@@ -237,8 +235,7 @@ class PDFService:
         return self._render_pdf(html_content)
 
     async def generate_executive_report(self, data: dict[str, Any]) -> bytes:
-        """
-        Generate comprehensive Executive Summary Report.
+        """Generate comprehensive Executive Summary Report.
         """
         template = self.env.from_string(EXECUTIVE_REPORT_TEMPLATE)
         html_content = template.render(

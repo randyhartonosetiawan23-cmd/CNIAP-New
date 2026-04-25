@@ -1,5 +1,4 @@
-"""
-Comprehensive tests for app/core/validators.py
+"""Comprehensive tests for app/core/validators.py
 Targets 100% coverage of all validator functions.
 """
 

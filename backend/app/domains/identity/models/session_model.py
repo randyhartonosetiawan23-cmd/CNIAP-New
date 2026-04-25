@@ -1,5 +1,4 @@
-"""
-Session Management Models - CNIAP Enterprise v0.9
+"""Session Management Models - CNIAP Enterprise v0.9
 Standard: OWASP ASVS V3 (Session Management)
 Feature: Server-side session tracking with JWT validation
 """
@@ -27,8 +26,7 @@ def utcnow() -> datetime:
 
 
 class AdminSession(SQLModel, VersionedModelMixin, table=True):
-    """
-    [SECURITY] Admin session tracking for Zero Trust monitoring.
+    """[SECURITY] Admin session tracking for Zero Trust monitoring.
     Complements JWT tokens with server-side validation & revocation.
 
     OWASP ASVS V3.2: Session binding & invalidation
@@ -165,11 +163,11 @@ class AdminSession(SQLModel, VersionedModelMixin, table=True):
         return utcnow() > self.expires_at
 
     def is_idle_timeout(self, *, idle_minutes: int = 30) -> bool:
-        """
-        Check if session exceeded idle timeout.
+        """Check if session exceeded idle timeout.
 
         Args:
             idle_minutes: Maximum minutes of inactivity (keyword-only)
+
         """
         from datetime import timedelta
 
@@ -177,14 +175,14 @@ class AdminSession(SQLModel, VersionedModelMixin, table=True):
         return self.last_activity_at < idle_threshold
 
     def can_access(self, *, require_mfa: bool = False) -> bool:
-        """
-        Validate if session is usable.
+        """Validate if session is usable.
 
         Args:
             require_mfa: Whether to enforce MFA verification (keyword-only)
 
         Returns:
             True if session is active, not expired, and MFA satisfied
+
         """
         if not self.is_active:
             return False

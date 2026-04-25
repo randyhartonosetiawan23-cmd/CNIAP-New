@@ -20,8 +20,7 @@ NIGHT_SHIFT_END = time(5, 0)
 
 
 class TimeEngine:
-    """
-    The 'Clock of the Campus'.
+    """The 'Clock of the Campus'.
     Provides contextual time awareness for AI and Policies.
     """
 
@@ -30,8 +29,7 @@ class TimeEngine:
         self.tz = ZoneInfo(CAMPUS_TIMEZONE)
 
     async def get_context(self, timestamp: datetime | None = None) -> TimeContext:
-        """
-        Get the rich time context for a given timestamp (or now).
+        """Get the rich time context for a given timestamp (or now).
         """
         if timestamp is None:
             # Use current time in Campus Timezone

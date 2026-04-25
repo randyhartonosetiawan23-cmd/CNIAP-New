@@ -18,8 +18,7 @@ Granularity = Literal["hour", "day", "week", "month"]
 
 
 class RadiusUsageBucket(BaseModel):
-    """
-    Satu bucket pemakaian (per jam/hari/minggu/bulan) untuk user/entitas.
+    """Satu bucket pemakaian (per jam/hari/minggu/bulan) untuk user/entitas.
 
     Data ini biasanya hasil agregasi (GROUP BY) dari tabel radacct.
     """
@@ -51,8 +50,7 @@ class RadiusUsageBucket(BaseModel):
 
     @model_validator(mode="after")
     def validate_bucket_consistency(self) -> RadiusUsageBucket:
-        """
-        Validasi konsistensi waktu bucket.
+        """Validasi konsistensi waktu bucket.
         """
         if self.bucket_end and self.bucket_end <= self.bucket_start:
             msg = f"bucket_end ({self.bucket_end}) harus lebih besar dari bucket_start ({self.bucket_start})."
@@ -143,8 +141,7 @@ class RadiusUsageBucket(BaseModel):
 
 
 class RadiusUsageSummary(BaseModel):
-    """
-    Ringkasan pemakaian (Summary) untuk reporting/dashboard.
+    """Ringkasan pemakaian (Summary) untuk reporting/dashboard.
     """
 
     model_config = ConfigDict(
@@ -183,8 +180,7 @@ class RadiusUsageSummary(BaseModel):
     @field_validator("username")
     @classmethod
     def validate_username(cls, v: str) -> str:
-        """
-        Hardening username: Whitelist karakter aman.
+        """Hardening username: Whitelist karakter aman.
         Mencegah payload aneh masuk ke report generator.
         """
         v = v.strip()
@@ -195,8 +191,7 @@ class RadiusUsageSummary(BaseModel):
 
     @model_validator(mode="after")
     def validate_summary_consistency(self) -> RadiusUsageSummary:
-        """
-        Validasi konsistensi range waktu dan sorting bucket.
+        """Validasi konsistensi range waktu dan sorting bucket.
         """
         # 1. Validasi Range Global
         if self.end <= self.start:
@@ -253,8 +248,7 @@ class RadiusUsageSummary(BaseModel):
     @computed_field(description="Overall Throughput (Mbps) over full period.")
     @property
     def avg_mbps_overall(self) -> float | None:
-        """
-        Menghitung throughput rata-rata berdasarkan total durasi query (end - start).
+        """Menghitung throughput rata-rata berdasarkan total durasi query (end - start).
         """
         total_seconds = (self.end - self.start).total_seconds()
         if total_seconds <= 0 or self.total_bytes == 0:
@@ -266,8 +260,7 @@ class RadiusUsageSummary(BaseModel):
     @computed_field(description="Peak Throughput (Mbps) among buckets.")
     @property
     def peak_mbps(self) -> float | None:
-        """
-        Mencari throughput tertinggi di antara semua bucket.
+        """Mencari throughput tertinggi di antara semua bucket.
         Berguna untuk capacity planning.
         """
         mbps_values = [b.avg_mbps for b in self.buckets if b.avg_mbps is not None]

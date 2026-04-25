@@ -1,5 +1,4 @@
-"""
-Role Factory - Test Data Generation
+"""Role Factory - Test Data Generation
 """
 
 import uuid

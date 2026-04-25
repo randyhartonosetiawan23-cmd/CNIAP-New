@@ -1,5 +1,4 @@
-"""
-Policy Engine Tests
+"""Policy Engine Tests
 CNIAP Enterprise v0.9
 
 Tests policy evaluation and enforcement:

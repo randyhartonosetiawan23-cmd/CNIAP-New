@@ -1,5 +1,4 @@
-"""
-Metrics Aggregation Service.
+"""Metrics Aggregation Service.
 
 Aggregates device metrics for hour/day/week/month/year periods.
 Calculates min/max/avg statistics and peak times.
@@ -24,8 +23,7 @@ logger = get_logger("service.metrics_aggregation")
 
 
 class MetricsAggregationService:
-    """
-    Aggregates device metrics into statistical summaries.
+    """Aggregates device metrics into statistical summaries.
 
     [ANALYTICS] Provides min/max/avg and peak detection.
     [PERF] Runs as scheduled task, not on-demand.
@@ -47,8 +45,7 @@ class MetricsAggregationService:
         period_type: PeriodType,
         period_start: datetime,
     ) -> MetricsAggregate | None:
-        """
-        Aggregate metrics for a specific device and period.
+        """Aggregate metrics for a specific device and period.
 
         Returns the created/updated MetricsAggregate or None if no data.
         """
@@ -185,8 +182,7 @@ class MetricsAggregationService:
         session: AsyncSession,
         target_hour: datetime | None = None,
     ) -> int:
-        """
-        Aggregate metrics for the previous hour.
+        """Aggregate metrics for the previous hour.
 
         [TASK] Run every hour at :05.
         """
@@ -219,8 +215,7 @@ class MetricsAggregationService:
         session: AsyncSession,
         target_date: datetime | None = None,
     ) -> int:
-        """
-        Aggregate metrics for the previous day.
+        """Aggregate metrics for the previous day.
 
         [TASK] Run once daily at 00:15.
         """

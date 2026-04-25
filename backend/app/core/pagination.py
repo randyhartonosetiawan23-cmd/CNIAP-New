@@ -1,5 +1,4 @@
-"""
-Pagination utilities for CNIAP API.
+"""Pagination utilities for CNIAP API.
 
 Provides a standard `PageParams` FastAPI dependency and `paginate()` helper
 that wrap items + total into the canonical `PaginatedResponse[T]` shape.
@@ -95,6 +94,7 @@ def paginate(
     Returns:
         A fully-populated :class:`PaginatedResponse` ready to return from
         a FastAPI route.
+
     """
     if schema_class is not None:
         validated = [schema_class.model_validate(i) for i in items]

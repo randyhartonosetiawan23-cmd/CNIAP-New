@@ -1,5 +1,4 @@
-"""
-Compliance Router Unit Tests.
+"""Compliance Router Unit Tests.
 
 Tests for compliance checking using mocked service.
 """

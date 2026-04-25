@@ -1,5 +1,4 @@
-"""
-RADIUS Session Cache Service - CNIAP Enterprise v0.9
+"""RADIUS Session Cache Service - CNIAP Enterprise v0.9
 ===============================================
 
 [PERF] Redis-backed cache for RADIUS active sessions using Cache-Aside pattern.
@@ -34,8 +33,7 @@ logger = get_logger("radius.session_cache")
 
 
 class RadiusSessionCache:
-    """
-    [PERF] Redis cache layer for RADIUS session queries.
+    """[PERF] Redis cache layer for RADIUS session queries.
 
     Reduces database load by caching:
     - Active session lists per user
@@ -61,14 +59,14 @@ class RadiusSessionCache:
     # =========================================================================
 
     async def get_active_sessions(self, username: str) -> list[dict[str, Any]] | None:
-        """
-        Get active sessions for user from cache.
+        """Get active sessions for user from cache.
 
         Args:
             username: RADIUS username
 
         Returns:
             List of session dicts if cached, None if cache miss
+
         """
         if not cache.redis:
             return None
@@ -101,8 +99,7 @@ class RadiusSessionCache:
         username: str,
         sessions: list[dict[str, Any]],
     ) -> bool:
-        """
-        Cache active sessions for user.
+        """Cache active sessions for user.
 
         Args:
             username: RADIUS username
@@ -110,6 +107,7 @@ class RadiusSessionCache:
 
         Returns:
             True if cached successfully, False otherwise
+
         """
         if not cache.redis:
             return False
@@ -135,8 +133,7 @@ class RadiusSessionCache:
             return False
 
     async def invalidate_user_sessions(self, username: str) -> bool:
-        """
-        Invalidate all cached sessions for user.
+        """Invalidate all cached sessions for user.
 
         Called on:
         - User logout
@@ -149,6 +146,7 @@ class RadiusSessionCache:
 
         Returns:
             True if invalidated, False on error
+
         """
         if not cache.redis:
             return False
@@ -180,14 +178,14 @@ class RadiusSessionCache:
     # =========================================================================
 
     async def get_session_data(self, acctuniqueid: str) -> dict[str, Any] | None:
-        """
-        Get single session data from cache.
+        """Get single session data from cache.
 
         Args:
             acctuniqueid: RADIUS accounting unique ID
 
         Returns:
             Session dict if cached, None if miss
+
         """
         if not cache.redis:
             return None
@@ -208,8 +206,7 @@ class RadiusSessionCache:
         acctuniqueid: str,
         session_data: dict[str, Any],
     ) -> bool:
-        """
-        Cache single session data.
+        """Cache single session data.
 
         Args:
             acctuniqueid: RADIUS accounting unique ID
@@ -217,6 +214,7 @@ class RadiusSessionCache:
 
         Returns:
             True if cached, False on error
+
         """
         if not cache.redis:
             return False
@@ -234,8 +232,7 @@ class RadiusSessionCache:
             return False
 
     async def invalidate_session(self, acctuniqueid: str) -> bool:
-        """
-        Invalidate single session from cache.
+        """Invalidate single session from cache.
 
         Called when session ends (Stop packet or CoA).
 
@@ -244,6 +241,7 @@ class RadiusSessionCache:
 
         Returns:
             True if invalidated, False on error
+
         """
         if not cache.redis:
             return False
@@ -270,14 +268,14 @@ class RadiusSessionCache:
     # =========================================================================
 
     async def get_user_profile(self, username: str) -> dict[str, Any] | None:
-        """
-        Get user profile with groups from cache.
+        """Get user profile with groups from cache.
 
         Args:
             username: RADIUS username
 
         Returns:
             Profile dict with groups if cached, None if miss
+
         """
         if not cache.redis:
             return None
@@ -298,8 +296,7 @@ class RadiusSessionCache:
         username: str,
         profile: dict[str, Any],
     ) -> bool:
-        """
-        Cache user profile with groups.
+        """Cache user profile with groups.
 
         Args:
             username: RADIUS username
@@ -307,6 +304,7 @@ class RadiusSessionCache:
 
         Returns:
             True if cached, False on error
+
         """
         if not cache.redis:
             return False
@@ -328,13 +326,13 @@ class RadiusSessionCache:
     # =========================================================================
 
     async def invalidate_all_sessions(self) -> int:
-        """
-        Invalidate all cached sessions.
+        """Invalidate all cached sessions.
 
         Use sparingly - for maintenance/emergency only.
 
         Returns:
             Number of keys deleted
+
         """
         if not cache.redis:
             return 0
@@ -363,8 +361,7 @@ class RadiusSessionCache:
 
     @staticmethod
     def session_to_dict(session: RadAcct) -> dict[str, Any]:
-        """
-        Convert RadAcct model to cache-safe dict.
+        """Convert RadAcct model to cache-safe dict.
 
         [SECURITY] Only includes non-sensitive fields.
 
@@ -373,6 +370,7 @@ class RadiusSessionCache:
 
         Returns:
             Dict safe for caching/JSON serialization
+
         """
         return {
             "radacctid": session.radacctid,

@@ -1,5 +1,4 @@
-"""
-Backend Unit Tests for Core Functions.
+"""Backend Unit Tests for Core Functions.
 - CRUDBase operations
 - TimeEngine (working hours, holidays)
 - JWT Encoding/Decoding

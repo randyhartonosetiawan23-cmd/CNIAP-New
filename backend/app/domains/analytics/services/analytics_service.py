@@ -1,5 +1,4 @@
-"""
-Analytics Service - CNIAP Enterprise v0.9
+"""Analytics Service - CNIAP Enterprise v0.9
 Purpose: Dashboard analytics with real RADIUS data + sample data for demo
 
 Data Sources:
@@ -30,8 +29,7 @@ def utcnow() -> datetime:
 
 
 class AnalyticsService:
-    """
-    Service for Analytics & Dashboard Data.
+    """Service for Analytics & Dashboard Data.
 
     Provides:
     - Real-time usage statistics from radacct
@@ -167,8 +165,7 @@ class AnalyticsService:
         start_date: datetime | None = None,
         end_date: datetime | None = None,
     ) -> list[dict[str, Any]]:
-        """
-        Get bandwidth usage aggregated by site/building.
+        """Get bandwidth usage aggregated by site/building.
 
         Joins radacct with nas and sites tables.
         Falls back to sample data if no real data exists.
@@ -232,8 +229,7 @@ class AnalyticsService:
         period: str = "day",
         limit: int = 30,
     ) -> list[dict[str, Any]]:
-        """
-        Get usage trends over time (time series data).
+        """Get usage trends over time (time series data).
 
         [OPTIMATION] Uses TimescaleDB Continuous Aggregates when possible.
         - 'hour' -> AnalyticsHourlyUsage (Warm Store)
@@ -335,8 +331,7 @@ class AnalyticsService:
         start_date: datetime | None = None,
         end_date: datetime | None = None,
     ) -> list[dict[str, Any]]:
-        """
-        Get top bandwidth consumers (heavy hitters).
+        """Get top bandwidth consumers (heavy hitters).
         """
         if not end_date:
             end_date = utcnow()
@@ -396,11 +391,11 @@ class AnalyticsService:
         start_date: datetime | None = None,
         end_date: datetime | None = None,
     ) -> dict[str, Any]:
-        """
-        Get site-level usage with floor breakdown for drill-down.
+        """Get site-level usage with floor breakdown for drill-down.
 
         Returns:
             Site summary + list of floors with usage stats
+
         """
         if not end_date:
             end_date = utcnow()
@@ -492,11 +487,11 @@ class AnalyticsService:
         start_date: datetime | None = None,
         end_date: datetime | None = None,
     ) -> dict[str, Any]:
-        """
-        Get floor-level usage with room breakdown.
+        """Get floor-level usage with room breakdown.
 
         Returns:
             Floor summary + list of rooms with usage stats
+
         """
         if not end_date:
             end_date = utcnow()
@@ -579,11 +574,11 @@ class AnalyticsService:
         start_date: datetime | None = None,
         end_date: datetime | None = None,
     ) -> dict[str, Any]:
-        """
-        Get room-level usage with device breakdown.
+        """Get room-level usage with device breakdown.
 
         Returns:
             Room summary + list of devices (NAS/AP) with usage stats
+
         """
         if not end_date:
             end_date = utcnow()
@@ -680,8 +675,7 @@ class AnalyticsService:
         self,
         session: AsyncSession,
     ) -> dict[str, Any]:
-        """
-        Get comprehensive dashboard summary stats.
+        """Get comprehensive dashboard summary stats.
         """
         now = utcnow()
         today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
@@ -740,8 +734,7 @@ class AnalyticsService:
         session: AsyncSession,
         window_days: int = 7,
     ) -> list[dict[str, Any]]:
-        """
-        Trigger anomaly detection for traffic spikes.
+        """Trigger anomaly detection for traffic spikes.
         (Wrapper around AnomalyService)
         """
         from app.domains.ai.services.anomaly_service import (
@@ -763,8 +756,7 @@ class AnalyticsService:
         months_history: int = 3,
         capacity_limit_mb: int = 100000,  # 100GB daily forecast limit example
     ) -> dict[str, Any]:
-        """
-        Predict future bandwidth usage using Linear Regression.
+        """Predict future bandwidth usage using Linear Regression.
         """
         # 1. Fetch historical daily usage
         utcnow() - timedelta(days=months_history * 30)
@@ -845,8 +837,7 @@ class AnalyticsService:
     # ==========================================================================
 
     async def get_security_pulse(self, session: AsyncSession) -> dict[str, Any]:
-        """
-        Get real-time security pulse for AI Widget.
+        """Get real-time security pulse for AI Widget.
         Target: 'kpi_ai_threat_pulse'
         """
         # [INTEGRATION] Call AI Anomaly Service
@@ -893,8 +884,7 @@ class AnalyticsService:
             }
 
     async def get_engine_metrics(self, session: AsyncSession) -> dict[str, Any]:
-        """
-        Get Rust Engine performance metrics.
+        """Get Rust Engine performance metrics.
         Target: 'chart_rust_performance'
         """
         # [INTEGRATION] Real-time fetch from high-performance Rust data plane
@@ -958,8 +948,7 @@ class AnalyticsService:
         session: AsyncSession,
         limit: int = 5,
     ) -> list[dict[str, Any]]:
-        """
-        Get users with high risk scores based on AuthAttempts and Behavior.
+        """Get users with high risk scores based on AuthAttempts and Behavior.
         Target: 'list_user_risk_score'
         """
         try:
@@ -1059,8 +1048,7 @@ class AnalyticsService:
         self,
         session: AsyncSession,
     ) -> list[dict[str, Any]]:
-        """
-        Calculate health score (0-100) for all APs based on:
+        """Calculate health score (0-100) for all APs based on:
         - Session Load (30%): from radacct active sessions
         - Error Score (30%): reserved for Zabbix integration — returns 0 if no Zabbix
         - Uptime Score (40%): reserved for Zabbix uptime data — returns 0 if no Zabbix

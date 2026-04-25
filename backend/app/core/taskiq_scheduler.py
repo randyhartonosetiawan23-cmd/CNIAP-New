@@ -1,5 +1,4 @@
-"""
-TaskIQ Scheduler Module - Periodic Task Scheduling.
+"""TaskIQ Scheduler Module - Periodic Task Scheduling.
 
 This module creates a TaskiqScheduler instance for running periodic tasks.
 Imported by: taskiq scheduler app.core.taskiq_scheduler:scheduler

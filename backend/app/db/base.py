@@ -1,6 +1,5 @@
 # ruff: noqa: I001
-"""
-Unified Model Registry - CNIAP Backend
+"""Unified Model Registry - CNIAP Backend
 --------------------------------------
 Enforces loading of all SQLModel classes into the registry before
 any database initialization or mapper compilation occurs.

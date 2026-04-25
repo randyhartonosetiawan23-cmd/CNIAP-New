@@ -1,5 +1,4 @@
-"""
-Account Security Service - Login Protection & Lockout.
+"""Account Security Service - Login Protection & Lockout.
 
 [OWASP A07] Authentication Failures Protection.
 [SECURITY] Brute-force prevention with progressive delays.
@@ -39,8 +38,7 @@ class LoginAttempt:
 
 
 class AccountSecurityService:
-    """
-    Account security and lockout management.
+    """Account security and lockout management.
 
     [OWASP A07] Implements:
     - Failed attempt tracking
@@ -94,8 +92,7 @@ class AccountSecurityService:
         ip_address: str,
         reason: str = "invalid_credentials",
     ) -> dict[str, Any]:
-        """
-        Record a failed login attempt.
+        """Record a failed login attempt.
 
         Returns lockout status and remaining attempts.
         """
@@ -186,8 +183,7 @@ class AccountSecurityService:
         username: str,
         unlocked_by: str,
     ) -> bool:
-        """
-        Manually unlock an account (admin action).
+        """Manually unlock an account (admin action).
         """
         # 1. Clear in-memory state
         if username in self._attempts:

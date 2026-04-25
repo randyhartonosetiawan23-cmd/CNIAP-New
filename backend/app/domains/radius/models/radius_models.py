@@ -1,5 +1,4 @@
-"""
-Radius Models - CNIAP Enterprise v0.9
+"""Radius Models - CNIAP Enterprise v0.9
 ---------------------------------
 File: radius_models.py
 Purpose: Defines the database schema for FreeRADIUS integration and NMS enhancements.
@@ -90,8 +89,7 @@ class SnmpVersion(StrEnum):
 
 
 class TrackingMode(StrEnum):
-    """
-    User Location Tracking Mode (Privacy vs Visibility).
+    """User Location Tracking Mode (Privacy vs Visibility).
     """
 
     OFF = "off"  # Not tracked
@@ -105,8 +103,7 @@ class TrackingMode(StrEnum):
 
 
 class RadCheck(SQLModel, table=True):
-    """
-    [AUTH] User credentials & personal checks.
+    """[AUTH] User credentials & personal checks.
     Table: radcheck (FreeRADIUS Standard)
     """
 
@@ -164,47 +161,46 @@ class RadCheck(SQLModel, table=True):
     # --------------------------------------------------------------------------
 
     def is_sensitive_attribute(self) -> bool:
-        """
-        Check if this is a sensitive attribute (password/secret).
+        """Check if this is a sensitive attribute (password/secret).
 
         Returns:
             True if attribute contains sensitive data
 
         OWASP ASVS V8.2.2: Data classification
+
         """
         from app.domains.radius.security import requires_encryption
 
         return requires_encryption(self.attribute)
 
     def get_sensitivity_level(self) -> str:
-        """
-        Get security classification for this attribute.
+        """Get security classification for this attribute.
 
         Returns:
             Sensitivity level: public|internal|confidential|secret
 
         OWASP ASVS V8.2.2: Appropriate data classification
+
         """
         from app.domains.radius.security import get_attribute_sensitivity
 
         return get_attribute_sensitivity(self.attribute).value
 
     def get_required_permission(self) -> str:
-        """
-        Get minimum permission required to view/modify this attribute.
+        """Get minimum permission required to view/modify this attribute.
 
         Returns:
             Permission string
 
         OWASP ASVS V4.1.1: Access control enforcement
+
         """
         from app.domains.radius.security import get_required_permission
 
         return get_required_permission(self.attribute)
 
     def can_be_viewed_by(self, user_permissions: list[str]) -> bool:
-        """
-        Check if user has permission to view this attribute value.
+        """Check if user has permission to view this attribute value.
 
         Args:
             user_permissions: List of user's permissions
@@ -213,18 +209,19 @@ class RadCheck(SQLModel, table=True):
             True if user can view
 
         OWASP ASVS V4.1.2: Context-based access control
+
         """
         required_perm = self.get_required_permission()
         return required_perm in user_permissions
 
     def get_masked_value(self) -> str:
-        """
-        Get masked value for safe display/logging.
+        """Get masked value for safe display/logging.
 
         Returns:
             Original value or '******' if sensitive
 
         OWASP ASVS V7.1.3: Sensitive data not in logs
+
         """
         from app.domains.radius.security import mask_value_for_logging
 
@@ -232,8 +229,7 @@ class RadCheck(SQLModel, table=True):
 
 
 class RadReply(SQLModel, table=True):
-    """
-    [REPLY] User personal reply attributes (VLAN, Rate-Limit, etc).
+    """[REPLY] User personal reply attributes (VLAN, Rate-Limit, etc).
     Table: radreply (FreeRADIUS Standard)
     """
 
@@ -280,8 +276,7 @@ class RadReply(SQLModel, table=True):
 
 
 class RadiusProfile(SQLModel, VersionedModelMixin, table=True):
-    """
-    [NMS INTENT] Definitions of Profile/User Group.
+    """[NMS INTENT] Definitions of Profile/User Group.
     High-Level Abstraction to be synced to radusergroup/radgroupreply.
     Example: 'Student-Gold-20Mbps' -> translated to Mikrotik-Rate-Limit attributes.
     """
@@ -382,8 +377,7 @@ class RadiusProfile(SQLModel, VersionedModelMixin, table=True):
 
 
 class RadiusProfileAttribute(SQLModel, VersionedModelMixin, table=True):
-    """
-    [NMS INTENT] Configuration items within a profile.
+    """[NMS INTENT] Configuration items within a profile.
     """
 
     __tablename__ = "radius_profile_attributes"
@@ -423,8 +417,7 @@ class RadiusProfileAttribute(SQLModel, VersionedModelMixin, table=True):
 
 
 class RadUserGroup(SQLModel, table=True):
-    """
-    Table: radusergroup
+    """Table: radusergroup
     Mapping User to Group/Profile.
     """
 
@@ -487,8 +480,7 @@ class RadGroupReply(SQLModel, table=True):
 
 
 class RadAcct(SQLModel, table=True):
-    """
-    [ACCOUNTING] User Session Logs.
+    """[ACCOUNTING] User Session Logs.
     Table: radacct
 
     [RUST INTEGRATION]
@@ -589,8 +581,7 @@ class RadAcct(SQLModel, table=True):
 
 
 class RadPostAuth(SQLModel, table=True):
-    """
-    [LOGGING] Auth Results (Success/Reject).
+    """[LOGGING] Auth Results (Success/Reject).
     Table: radpostauth
     """
 
@@ -666,8 +657,7 @@ class RadIPPool(SQLModel, table=True):
 
 
 class Nas(SQLModel, VersionedModelMixin, table=True):
-    """
-    [INFRA] Network Access Server (Router/Switch/AP).
+    """[INFRA] Network Access Server (Router/Switch/AP).
     Table: nas
     """
 
@@ -852,8 +842,7 @@ class Nas(SQLModel, VersionedModelMixin, table=True):
 
 
 class NetworkEndpoint(SQLModel, VersionedModelMixin, table=True):
-    """
-    [IOT/BYPASS] Non-user Device (CCTV, Printer, Smart TV).
+    """[IOT/BYPASS] Non-user Device (CCTV, Printer, Smart TV).
     Functions as MAC Address Whitelist (MAB).
     """
 
@@ -921,8 +910,7 @@ class NetworkEndpoint(SQLModel, VersionedModelMixin, table=True):
     @field_validator("mac_address")
     @classmethod
     def validate_mac_address(cls: type[NetworkEndpoint], v: str) -> str:
-        """
-        Normalize MAC Address to standard IEEE 802 format (XX:XX:XX:XX:XX:XX).
+        """Normalize MAC Address to standard IEEE 802 format (XX:XX:XX:XX:XX:XX).
         Accepts input: AA-BB-CC..., aabbcc..., AA:BB:CC...
         """
         # Remove delimiters and whitespace
