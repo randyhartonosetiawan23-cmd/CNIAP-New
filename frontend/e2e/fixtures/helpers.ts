@@ -19,6 +19,7 @@ export const test = base.extend<TestFixtures>({
     authenticatedPage: async ({ page }, testFixture) => {
         const username = process.env.TEST_USER_USERNAME || 'admin_core';
         const password = process.env.TEST_USER_PASSWORD || 'DevAdmin@Cniap2025!';
+        const seededToken = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhZG1pbl9jb3JlIiwiZXhwIjo0MTAyNDQ0ODAwfQ.mock-signature';
 
         await page.route('**/api/v1/auth/login', async (route) => {
             const body = (route.request().postDataJSON?.() as { username?: string; password?: string } | undefined) ?? {};
@@ -38,7 +39,7 @@ export const test = base.extend<TestFixtures>({
                 status: 200,
                 contentType: 'application/json',
                 body: JSON.stringify({
-                    access_token: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhZG1pbl9jb3JlIiwiZXhwIjo0MTAyNDQ0ODAwfQ.mock-signature',
+                    access_token: seededToken,
                     user: {
                         id: 1,
                         username: loginUser,
@@ -72,13 +73,14 @@ export const test = base.extend<TestFixtures>({
             });
         });
 
-        console.info(`[E2E] Logging in as ${username}...`);
+        // Seed auth token directly for non-auth flow tests.
+        await page.addInitScript((token: string) => {
+            window.localStorage.setItem('campus_nms_token', token);
+        }, seededToken);
 
-        // Login as regular user
-        await page.goto('/cniap/login');
-        await page.fill('input[name="username"], input[type="text"], input[placeholder*="admin"]', username);
-        await page.fill('input[name="password"], input[type="password"]', password);
-        await page.click('button[type="submit"]');
+        console.info(`[E2E] Seeding session for ${username}...`);
+
+        await page.goto('/cniap/dashboard');
 
         // Wait for navigation to complete
         console.info('[E2E] Waiting for dashboard redirect...');
@@ -93,14 +95,14 @@ export const test = base.extend<TestFixtures>({
      */
     adminPage: async ({ page }, testFixture) => {
         const username = process.env.TEST_ADMIN_USERNAME || 'admin_core';
-        const password = process.env.TEST_ADMIN_PASSWORD || 'DevAdmin@Cniap2025!';
+        const seededToken = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhZG1pbl9jb3JlIiwiZXhwIjo0MTAyNDQ0ODAwfQ.mock-signature';
 
         await page.route('**/api/v1/auth/login', async (route) => {
             await route.fulfill({
                 status: 200,
                 contentType: 'application/json',
                 body: JSON.stringify({
-                    access_token: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhZG1pbl9jb3JlIiwiZXhwIjo0MTAyNDQ0ODAwfQ.mock-signature',
+                    access_token: seededToken,
                     user: {
                         id: 999,
                         username,
@@ -134,13 +136,13 @@ export const test = base.extend<TestFixtures>({
             });
         });
 
-        console.info(`[E2E] Logging in as Admin: ${username}...`);
+        await page.addInitScript((token: string) => {
+            window.localStorage.setItem('campus_nms_token', token);
+        }, seededToken);
 
-        // Login as admin
-        await page.goto('/cniap/login');
-        await page.fill('input[name="username"], input[type="text"], input[placeholder*="admin"]', username);
-        await page.fill('input[name="password"], input[type="password"]', password);
-        await page.click('button[type="submit"]');
+        console.info(`[E2E] Seeding admin session for ${username}...`);
+
+        await page.goto('/cniap/dashboard');
 
         // Wait for navigation to complete
         console.info('[E2E] Waiting for admin dashboard redirect...');
@@ -236,7 +238,10 @@ export async function expectLoadingState(page: Page) {
  * Helper to wait for loading to finish
  */
 export async function waitForLoadingToFinish(page: Page) {
-    await page.waitForLoadState('networkidle');
+    await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(async () => {
+        // Some pages keep live polling sockets open; fallback to a less strict readiness state.
+        await page.waitForLoadState('domcontentloaded');
+    });
     const loader = page.locator('[aria-label="Loading"], [role="progressbar"], .loading, [class*="loading"], [class*="spinner"]').first();
     await loader.waitFor({ state: 'hidden', timeout: 10000 }).catch(() => {
         // Ignore if loader doesn't exist

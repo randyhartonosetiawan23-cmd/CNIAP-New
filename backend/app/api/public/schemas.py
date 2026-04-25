@@ -323,6 +323,13 @@ class PasswordResetConfirm(BaseModel):
         return v
 
 
+class PasswordResetResponse(BaseModel):
+    """Response after password reset request or confirmation."""
+
+    status: AuthStatus
+    message: str
+
+
 class PasswordChangeResponse(BaseModel):
     """Response for password change operation."""
 

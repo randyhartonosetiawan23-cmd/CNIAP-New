@@ -15,6 +15,8 @@ DATA FLOW:
 """
 
 import logging as _logging
+import os
+import sys
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
@@ -64,7 +66,7 @@ try:
         )
 
     annotationlib.ForwardRef.__hash__ = _safe_fr_hash
-except (ImportError, AttributeError):
+except ImportError, AttributeError:
     pass
 
 try:
@@ -187,7 +189,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     import os as _os
 
     _is_pytest = _os.environ.get("CNIAP_PYTEST") == "1"
-    if not settings.is_test and not _is_pytest:
+    if not settings.is_test and not _is_pytest and not broker.is_worker_process:
         try:
             from app.core.init_seed_data import run_all_seeds
 
@@ -218,7 +220,12 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
 
     if not broker.is_worker_process:
         await broker.shutdown()
-        logger.info("shutdown.broker.closed")
+        logger.info("shutdown.broker.closed", is_worker=broker.is_worker_process)
+    else:
+        logger.info(
+            "shutdown.broker.skipped_in_worker",
+            is_worker=broker.is_worker_process,
+        )
 
     from app.core.cache import cache
 
@@ -229,16 +236,56 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
 # ==============================================================================
 # 2. APP SETUP
 # ==============================================================================
-# [PERF] Use FastAPI's built-in Pydantic serialization (faster than ORJSONResponse)
+
+
+def is_running_as_worker() -> bool:
+    """
+    [STABILITY] Detect if the current process is a TaskIQ worker.
+    Checked during early app initialization to prevent lifespan clashes.
+    """
+
+    # 1. Check explicit environment variable (Set in docker-compose)
+    if os.environ.get("TASKIQ_WORKER") == "true":
+        return True
+
+    # 2. Fallback: Check command line arguments
+    # taskiq worker ...
+    if any(arg == "worker" for arg in sys.argv) and any(
+        "taskiq" in arg for arg in sys.argv
+    ):
+        return True
+
+    return False
+
+
+def get_lifespan() -> Any:
+    """Determine lifespan based on process type."""
+    if is_running_as_worker():
+
+        @asynccontextmanager
+        async def worker_lifespan(_app: FastAPI) -> AsyncGenerator[None]:
+            import os
+
+            # [STABILITY] Workers handle their own resource lifecycle via TaskIQ.
+            # We provide a dummy lifespan to prevent FastAPI from trying to
+            # manage resources (like the broker) which would clash with TaskIQ's own lifecycle.
+            logger.info("worker.lifespan.started", pid=os.getpid())
+            yield
+            logger.info("worker.lifespan.stopped", pid=os.getpid())
+
+        return worker_lifespan
+    return lifespan
+
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
     version=settings.API_VERSION,
     description="CNIAP Enterprise API (Zero Trust)",
     openapi_url=f"{settings.API_V1_STR}/openapi.json",
-    lifespan=lifespan,
+    lifespan=get_lifespan(),
     docs_url="/docs" if not settings.is_prod else None,
     redoc_url=None,
+    default_response_class=StandardJSONResponse,
 )
 
 # [SECURITY] 3. Global Exception Handling (Secure SDLC)

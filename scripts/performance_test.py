@@ -111,8 +111,19 @@ async def test_coa_concurrency(count: int = 100):
     print(f"[+] CoA Concurrency Test: {success_count}/{count} succeeded in {elapsed:.2f}s")
     print(f"[+] Rate: {count/elapsed:.2f} req/s")
 
+async def refresh_views():
+    """Manual refresh of continuous aggregates for immediate test data."""
+    print("[*] Refreshing TimescaleDB Continuous Aggregates...")
+    async with AsyncSessionLocal() as session:
+        from sqlalchemy import text
+        await session.execute(text("CALL refresh_continuous_aggregate('radacct_hourly_usage', NULL, NULL);"))
+        await session.execute(text("CALL refresh_continuous_aggregate('radacct_daily_usage', NULL, NULL);"))
+        await session.commit()
+    print("[+] Views refreshed.")
+
 async def main():
     await seed_performance_data(1000)
+    await refresh_views()
     await test_quota_throughput()
     await test_coa_concurrency(500)
     

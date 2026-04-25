@@ -4,9 +4,9 @@ Welcome to the structured knowledge base for the **Campus Network Intelligence &
 
 > [!IMPORTANT]
 > **Status:** Production Ready (April 2026)  
-> **Version:** v0.9 (Pre-Release / Hardened)  
-> **Last Updated:** 2026-04-23  
-> **Audit Status:** Certified & Passed (148/148 RADIUS Integration Tests)
+> **Version:** v0.9.1 (Performance Optimized)  
+> **Last Updated:** 2026-04-25  
+> **Audit Status:** Certified & Passed (Zero-Gap Performance Baseline)
 
 ---
 

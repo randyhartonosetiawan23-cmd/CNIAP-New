@@ -197,6 +197,10 @@ Data berukuran besar dan berbasis waktu menggunakan **TimescaleDB Hypertables** 
 3.  **Retention Policy**: 
     *   Data mentah (raw logs) dihapus otomatis setelah **90 hari** untuk menjaga efisiensi disk.
     *   Rekap harian (Analytics) dipertahankan permanen untuk audit.
+4.  **Continuous Aggregates**:
+    *   `radacct_hourly_usage`: Pra-kalkulasi penggunaan bandwidth per jam per user. Digunakan untuk Quota Daily.
+    *   `radacct_daily_usage`: Pra-kalkulasi harian. Digunakan untuk Quota Monthly.
+    *   **Refresh Policy**: Otomatis setiap 1 jam untuk data terbaru (bucket 1 jam terakhir).
 
 ## 4. Strategi Indexing & JSONB
 

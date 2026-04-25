@@ -393,6 +393,7 @@ services:
     environment:
       NODE_ENV: development
       CI: "true"
+      NODE_OPTIONS: "--max-old-space-size=3072"
     user: root # [FIX] Run as root to avoid volume permission issues
     command: [ "sh", "-c", "corepack enable && pnpm install && pnpm run dev" ]
     volumes:
@@ -421,10 +422,10 @@ services:
     deploy:
       resources:
         limits:
-          cpus: "1.0" # Max 1 CPU core for dev
-          memory: 2G # [OPT] Was 4GB; actual 248MB (6%). 2GB safe for Next.js SSR dev mode
+          cpus: "2.0" # Increased for faster dev builds
+          memory: 4G # [OPT] Increased from 2G to 4G to prevent OOM in dev mode
         reservations:
-          memory: 256M
+          memory: 1G
 
   backend:
     <<: *backend_defaults
@@ -500,6 +501,7 @@ services:
       PYTHONUNBUFFERED: "1"
       TINI_SUBREAPER: "1"
       PYTHONWARNINGS: "ignore::SyntaxWarning:pyeapi"
+      TASKIQ_WORKER: "true"
     # [PERF] Optimized for dev: no --reload, limited workers
     # NOTE: Add --reload back when actively developing task functions
     command: [ "taskiq", "worker", "app.core.taskiq_broker:broker", "app.tasks.generation", "app.tasks.automation_tasks", "app.tasks.maintenance_tasks", "app.tasks.privacy_cleanup_task", "app.tasks.dns_aggregation", "app.tasks.backup_task", "app.tasks.anomaly_digest", "app.tasks.metrics_aggregation", "app.tasks.ml_training", "app.tasks.notifications", "app.tasks.radius_maintenance", "app.tasks.reports", "app.tasks.traffic_aggregation", "app.tasks.zabbix_sync", "app.tasks.academic_policy_task", "app.domains.analytics.tasks.report_tasks", "app.domains.billing.tasks.quota_tasks", "app.domains.identity.tasks", "--workers", "1", "--max-tasks-per-child", "100", "--no-configure-logging" ]
@@ -531,9 +533,9 @@ services:
       resources:
         limits:
           cpus: "1.0" # [OPT] Increased from 0.5 — taskiq worker processes CPU-bound tasks
-          memory: 1G # Actual 476MB (47%) — leave headroom for ML tasks
+          memory: 1.5G # [UPGRADED] Increased from 1G — extra headroom for AI/ML tasks
         reservations:
-          memory: 256M
+          memory: 512M # [UPGRADED] Increased from 256M
 
   taskiq_scheduler:
     <<: *backend_defaults
@@ -549,6 +551,7 @@ services:
       PYTHONUNBUFFERED: "1"
       TINI_SUBREAPER: "1"
       PYTHONWARNINGS: "ignore::SyntaxWarning:pyeapi"
+      TASKIQ_WORKER: "true"
     # [PERF] Scheduler doesn't need --reload, runs periodic tasks
     command: [ "taskiq", "scheduler", "app.core.taskiq_scheduler:scheduler", "app.tasks.dns_aggregation", "app.tasks.backup_task", "app.tasks.traffic_aggregation", "app.tasks.anomaly_digest", "app.tasks.ml_training", "app.tasks.maintenance_tasks", "app.tasks.privacy_cleanup_task", "app.tasks.automation_tasks", "app.tasks.radius_maintenance", "app.tasks.zabbix_sync", "app.tasks.academic_policy_task", "app.domains.analytics.tasks.report_tasks", "--no-configure-logging" ]
     depends_on:

@@ -16,7 +16,7 @@ import type {
 import { PolicyEffectBadge, PolicyStatusBadge } from "@/components/ui/PolicyChip";
 import { Badge } from "@/components/ui/Badge";
 import { HealthBadge } from "@/components/ui/SystemHealthIndicator";
-import { useToast } from "@/components/ui/Toast";
+import { useToast } from "@/context/ToastContext";
 import type { PolicyRule, PolicyStats } from "@/services/policyApi";
 import { policyApi } from "@/services/policyApi";
 import {
@@ -33,7 +33,7 @@ import {
 // import { useRouter } from "next/navigation"; // Removed unused
 
 export default function PolicyPage() {
-    const { success: toastSuccess, error: toastError } = useToast();
+    const { showSuccess, showError } = useToast();
     // const router = useRouter(); // Removed unused variable
 
     const [policies, setPolicies] = useState<PolicyRule[]>([]);
@@ -63,11 +63,11 @@ export default function PolicyPage() {
             setStats(statsData);
         } catch (error) {
             console.error("Failed to fetch policy data:", error);
-            toastError("Failed to load policy data", "Please check your network connection");
+            showError("Failed to load policy data", "Please check your network connection");
         } finally {
             setIsLoading(false);
         }
-    }, [toastError]);
+    }, [showError]);
 
     React.useEffect(() => {
         const initialTimer = setTimeout(() => {
@@ -108,7 +108,7 @@ export default function PolicyPage() {
             // Show confirmation modal directly (no preview endpoint in backend)
             setShowDeployModal(true);
         } catch {
-            toastError("Deploy Failed", "Could not prepare deployment.");
+            showError("Deploy Failed", "Could not prepare deployment.");
         } finally {
             setIsLoading(false);
         }
@@ -117,12 +117,12 @@ export default function PolicyPage() {
     const handleConfirmDeploy = async () => {
         try {
             const res = await policyApi.deployRules();
-            toastSuccess("Deployment Complete", `Deployed ${res.deployed_count} rules to RADIUS.`);
+            showSuccess("Deployment Complete", `Deployed ${res.deployed_count} rules to RADIUS.`);
             setShowDeployModal(false);
             setDeployPreview(null);
             fetchData(); // Refresh data
         } catch {
-            toastError("Deployment Failed", "Could not deploy policy rules.");
+            showError("Deployment Failed", "Could not deploy policy rules.");
         }
     };
 
@@ -235,9 +235,9 @@ export default function PolicyPage() {
                             onClick={async () => {
                                 try {
                                     const hist = await policyApi.getHistory();
-                                    toastSuccess("History Fetched", `${hist.count} versions available`);
+                                    showSuccess("History Fetched", `${hist.count} versions available`);
                                 } catch {
-                                    toastError("Failed", "Could not fetch history");
+                                    showError("Failed", "Could not fetch history");
                                 }
                             }}
                             size="sm"

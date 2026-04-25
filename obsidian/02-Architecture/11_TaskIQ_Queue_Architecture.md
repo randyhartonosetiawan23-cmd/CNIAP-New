@@ -44,3 +44,15 @@
 ### Automation (Future - Go Engine)
 - TaskIQ orchestrates, Go executes
 - `deploy_config(device_id, template_id)` → Go via RabbitMQ
+
+---
+
+## Process Lifecycle Isolation (2026 Resilience Fix)
+
+To prevent resource clashes during startup (specifically database seeding and broker initialization), CNIAP implements a process-aware `lifespan` in `main.py`:
+
+- **Detection**: Uses `TASKIQ_WORKER` env var or CLI arg detection.
+- **Worker Lifespan**: Skips expensive global resource initialization. Focuses only on worker-specific health checks and graceful shutdown.
+- **Server Lifespan**: Manages database migrations, extension verification, and broker connectivity gates.
+
+This isolation ensures that starting 4 worker threads doesn't trigger 4 parallel database migration attempts.
