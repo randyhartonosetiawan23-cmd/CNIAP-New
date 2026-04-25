@@ -10,11 +10,14 @@ Tests input validation and error response formats:
 
 from datetime import datetime, timedelta
 from secrets import token_urlsafe
+from typing import TYPE_CHECKING
 
 import pytest
 import pytest_asyncio
 from app.core.config import settings
-from httpx import AsyncClient
+
+if TYPE_CHECKING:
+    from httpx import AsyncClient
 
 
 class TestRequiredFieldValidation:

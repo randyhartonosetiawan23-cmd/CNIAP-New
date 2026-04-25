@@ -15,6 +15,7 @@ Jobs:
 - AI Analysis
 """
 
+import re
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -26,6 +27,16 @@ from app.core.db import get_async_session
 from app.core.taskiq_broker import broker
 
 logger = get_logger("tasks.maintenance")
+
+_IDENTIFIER_RE = re.compile(r"^[a-z_][a-z0-9_]*$")
+
+
+def _safe_identifier(name: str) -> str:
+    """Allowlist SQL identifier used for maintenance SQL."""
+    if not _IDENTIFIER_RE.fullmatch(name):
+        msg = f"Unsafe SQL identifier: {name!r}"
+        raise ValueError(msg)
+    return name
 
 
 # ==============================================================================
@@ -106,7 +117,8 @@ async def optimize_database_task() -> dict[str, Any]:
 
                 for table in tables:
                     try:
-                        await conn.exec_driver_sql(f"VACUUM ANALYZE {table}")
+                        safe_table = _safe_identifier(table)
+                        await conn.exec_driver_sql(f"VACUUM ANALYZE {safe_table}")
                         vacuumed.append(table)
                     except Exception as te:
                         logger.warning(

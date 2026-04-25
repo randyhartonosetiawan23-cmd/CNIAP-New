@@ -1,9 +1,12 @@
-from datetime import datetime
+from typing import TYPE_CHECKING
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.domains.radius.models import TrackingMode
 from app.domains.radius.schemas.radius_common import RadiusAttribute
+
+if TYPE_CHECKING:
+    from datetime import datetime
 
 # ============================================================================
 # PROFILE ATTRIBUTE SCHEMA

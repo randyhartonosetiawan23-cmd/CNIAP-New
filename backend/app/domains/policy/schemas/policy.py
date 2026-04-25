@@ -1,6 +1,5 @@
 import re
-from datetime import datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from pydantic import (
     BaseModel,
@@ -18,6 +17,9 @@ from app.domains.policy.models.policy import (
     PolicyObjectType,
     PolicyScope,
 )
+
+if TYPE_CHECKING:
+    from datetime import datetime
 
 # ==============================================================================
 # POLICY LOGIC STRUCTURES (Recursive & Strict)

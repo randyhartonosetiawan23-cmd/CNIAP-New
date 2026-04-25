@@ -1,8 +1,12 @@
+from typing import TYPE_CHECKING
+
 import pytest
 from app.domains.radius.models.radius_models import Nas
 from app.services.base import CRUDBase
 from pydantic import BaseModel
-from sqlalchemy.ext.asyncio import AsyncSession
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 
 # Simple schemas for testing CRUDBase with Nas model

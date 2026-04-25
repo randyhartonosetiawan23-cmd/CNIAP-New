@@ -1,5 +1,4 @@
-from datetime import datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from pydantic import (
     BaseModel,
@@ -9,7 +8,10 @@ from pydantic import (
     field_validator,
 )
 
-from app.domains.analytics.models.event_models import LogSeverity
+if TYPE_CHECKING:
+    from datetime import datetime
+
+    from app.domains.analytics.models.event_models import LogSeverity
 
 # ==============================================================================
 # USER SESSION EVENT SCHEMAS

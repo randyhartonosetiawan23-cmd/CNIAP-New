@@ -123,9 +123,8 @@ def test_b1_1_login_valid():
     if response.status_code == 200 and "access_token" in response.json():
         add_result("B1.1 Login Valid", "PASS")
         return True
-    else:
-        add_result("B1.1 Login Valid", "FAIL", f"HTTP {response.status_code}")
-        return False
+    add_result("B1.1 Login Valid", "FAIL", f"HTTP {response.status_code}")
+    return False
 
 
 def test_b1_2_login_invalid():
@@ -139,9 +138,8 @@ def test_b1_2_login_invalid():
     if response.status_code in [400, 401]:
         add_result("B1.2 Login Invalid", "PASS", "Correctly rejected")
         return True
-    else:
-        add_result("B1.2 Login Invalid", "FAIL", f"HTTP {response.status_code}")
-        return False
+    add_result("B1.2 Login Invalid", "FAIL", f"HTTP {response.status_code}")
+    return False
 
 
 def test_b1_4_jwt_validation():
@@ -151,9 +149,8 @@ def test_b1_4_jwt_validation():
     if status == 200 and "email" in data:
         add_result("B1.4 JWT Validation", "PASS")
         return True
-    else:
-        add_result("B1.4 JWT Validation", "FAIL", f"HTTP {status}")
-        return False
+    add_result("B1.4 JWT Validation", "FAIL", f"HTTP {status}")
+    return False
 
 
 def test_b1_5_jwt_expired():
@@ -165,9 +162,8 @@ def test_b1_5_jwt_expired():
     if response.status_code in [401, 403]:
         add_result("B1.5 JWT Expired/Invalid", "PASS", "Correctly rejected")
         return True
-    else:
-        add_result("B1.5 JWT Expired/Invalid", "FAIL", f"HTTP {response.status_code}")
-        return False
+    add_result("B1.5 JWT Expired/Invalid", "FAIL", f"HTTP {response.status_code}")
+    return False
 
 
 # ============================================================================
@@ -181,7 +177,7 @@ def test_b2_5_radius_users_list():
 
     if status == 200:
         # Should be a list or paginated response
-        if isinstance(data, list) or isinstance(data, dict):
+        if isinstance(data, (list, dict)):
             add_result("B2.5 RADIUS Users List", "PASS")
             return True
 
@@ -196,7 +192,7 @@ def test_b2_7_radius_profiles():
     if status == 200:
         add_result("B2.7 RADIUS Profiles", "PASS")
         return True
-    elif status == 404:
+    if status == 404:
         add_result("B2.7 RADIUS Profiles", "SKIP", "Endpoint not found")
         return True
 
@@ -211,7 +207,7 @@ def test_b2_8_nas_devices():
     if status == 200:
         add_result("B2.8 NAS Devices", "PASS")
         return True
-    elif status == 404:
+    if status == 404:
         add_result("B2.8 NAS Devices", "SKIP", "Endpoint not found")
         return True
 
@@ -243,7 +239,7 @@ def test_b3_7_billing_plans():
     if status == 200:
         add_result("B3.7 Billing Plans", "PASS")
         return True
-    elif status == 404:
+    if status == 404:
         add_result("B3.7 Billing Plans", "SKIP", "Endpoint not found")
         return True
 
@@ -263,7 +259,7 @@ def test_b5_1_realtime_stats():
     if status == 200:
         add_result("B5.1 Realtime Stats", "PASS")
         return True
-    elif status == 404:
+    if status == 404:
         add_result("B5.1 Realtime Stats", "SKIP", "Endpoint not found")
         return True
 
@@ -278,7 +274,7 @@ def test_b5_5_anomalies():
     if status == 200:
         add_result("B5.5 Anomalies", "PASS")
         return True
-    elif status == 404:
+    if status == 404:
         add_result("B5.5 Anomalies", "SKIP", "Endpoint not found")
         return True
 
@@ -298,7 +294,7 @@ def test_b6_1_sites():
     if status == 200:
         add_result("B6.1 Sites", "PASS")
         return True
-    elif status == 404:
+    if status == 404:
         add_result("B6.1 Sites", "SKIP", "Endpoint not found")
         return True
 
@@ -313,7 +309,7 @@ def test_b6_3_vlans():  # Renamed from subnets
     if status == 200:
         add_result("B6.3 VLANs (IPAM check)", "PASS")
         return True
-    elif status == 404:
+    if status == 404:
         add_result("B6.3 VLANs (IPAM check)", "SKIP", "Endpoint not found")
         return True
 
@@ -333,7 +329,7 @@ def test_b7_1_features():
     if status == 200:
         add_result("B7.1 Feature Flags", "PASS")
         return True
-    elif status == 404:
+    if status == 404:
         add_result("B7.1 Feature Flags", "SKIP", "Endpoint not found")
         return True
 
@@ -348,7 +344,7 @@ def test_b7_3_audit_logs():
     if status == 200:
         add_result("B7.3 Audit Logs", "PASS")
         return True
-    elif status == 404:
+    if status == 404:
         add_result("B7.3 Audit Logs", "SKIP", "Endpoint not found")
         return True
 
@@ -363,7 +359,7 @@ def test_b7_4_dashboard_metrics():
     if status == 200:
         add_result("B7.4 Dashboard Metrics", "PASS")
         return True
-    elif status == 404:
+    if status == 404:
         add_result("B7.4 Dashboard Metrics", "SKIP", "Endpoint not found")
         return True
 

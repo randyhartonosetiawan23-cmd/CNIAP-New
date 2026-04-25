@@ -4,12 +4,14 @@ AWX/Ansible Tower Schemas.
 Pydantic models for AWX integration API.
 """
 
-from datetime import datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.domains.automation.services.awx_service import AWXJobStatus
+if TYPE_CHECKING:
+    from datetime import datetime
+
+    from app.domains.automation.services.awx_service import AWXJobStatus
 
 # ==============================================================================
 # REQUEST SCHEMAS

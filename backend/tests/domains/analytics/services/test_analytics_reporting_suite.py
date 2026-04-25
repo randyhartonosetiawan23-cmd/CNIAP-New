@@ -27,7 +27,9 @@ class TestAnalyticsReports:
     @pytest.mark.asyncio
     async def test_generate_usage_csv_success(self, report_service, mock_session):
         with patch.object(
-            report_service, "_fetch_usage_data", new_callable=AsyncMock,
+            report_service,
+            "_fetch_usage_data",
+            new_callable=AsyncMock,
         ) as m:
             m.return_value = [{"username": "u1", "total_mb": 100}]
             req = ReportRequest(
@@ -53,7 +55,9 @@ class TestAnalyticsReports:
                 return_value={"availability": 99.9},
             )
             data = await report_service._fetch_sla_data(
-                mock_session, datetime.now(), datetime.now(),
+                mock_session,
+                datetime.now(),
+                datetime.now(),
             )
             assert data["uptime_percent"] == 99.9
 

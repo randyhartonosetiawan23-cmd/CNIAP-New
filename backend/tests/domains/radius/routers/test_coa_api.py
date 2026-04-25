@@ -11,7 +11,7 @@ from httpx import ASGITransport, AsyncClient
 
 # Mock User
 def get_mock_superuser():
-    user = AdminUser(
+    return AdminUser(
         id=1,
         username="test_super",
         email="super@test.com",
@@ -20,7 +20,6 @@ def get_mock_superuser():
         is_active=True,
         is_superuser=True,
     )
-    return user
 
 
 # Mock Session
@@ -134,7 +133,6 @@ async def test_disconnect_user_success(client_superuser, mock_messaging, monkeyp
     # Wait: The `client_superuser` fixture sets up `get_mock_session`.
     # But `get_mock_session` creates a NEW `AsyncMock` each time.
     # To control it, we should define the session mock outside.
-    pass
 
 
 @pytest.mark.asyncio

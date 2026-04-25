@@ -292,10 +292,10 @@ async def test_require_service_raises_503_when_unavailable():
     from app.core.upstream import require_service
 
     with patch(
-        "app.core.upstream._CHECKERS", {"zabbix": AsyncMock(return_value=False)},
-    ):
-        with pytest.raises(HTTPException) as exc_info:
-            await require_service("zabbix")
+        "app.core.upstream._CHECKERS",
+        {"zabbix": AsyncMock(return_value=False)},
+    ), pytest.raises(HTTPException) as exc_info:
+        await require_service("zabbix")
 
     assert exc_info.value.status_code == 503
     assert exc_info.value.detail["service"] == "zabbix"
@@ -353,7 +353,8 @@ async def test_get_services_status_handles_exceptions_gracefully():
     from app.core.upstream import get_services_status
 
     async def _raise():
-        raise RuntimeError("boom")
+        msg = "boom"
+        raise RuntimeError(msg)
 
     checkers = {
         "zabbix": _raise,

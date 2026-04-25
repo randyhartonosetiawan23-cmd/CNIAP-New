@@ -16,7 +16,7 @@ def get_mock_superuser():
     mock_role.permissions = ["*"]  # Grant all permissions
     mock_role._sa_instance_state = MagicMock()
 
-    user = AdminUser(
+    return AdminUser(
         id=1,
         username="admin",
         email="admin@test.com",
@@ -26,7 +26,6 @@ def get_mock_superuser():
         is_superuser=True,
         role_obj=mock_role,
     )
-    return user
 
 
 async def get_mock_session():
@@ -49,7 +48,9 @@ def mock_user_services(monkeypatch):
 
     monkeypatch.setattr(user_service, "get_multi", AsyncMock(return_value=[mock_user]))
     monkeypatch.setattr(
-        user_service, "get_multi_with_total", AsyncMock(return_value=([mock_user], 1)),
+        user_service,
+        "get_multi_with_total",
+        AsyncMock(return_value=([mock_user], 1)),
     )
     monkeypatch.setattr(user_service, "get", AsyncMock(return_value=mock_user))
     monkeypatch.setattr(user_service, "get_by_email", AsyncMock(return_value=None))

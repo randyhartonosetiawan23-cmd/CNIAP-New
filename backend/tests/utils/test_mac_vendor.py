@@ -17,7 +17,6 @@ def reset_singleton():
 
     # Clear lru_cache
     get_mac_vendor.cache_clear()
-    yield
 
 
 def test_fallback_when_vendor_unknown():

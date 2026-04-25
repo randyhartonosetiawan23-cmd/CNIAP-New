@@ -4,13 +4,16 @@
 
 import uuid
 from datetime import UTC, datetime, timedelta
+from typing import TYPE_CHECKING
 
 import pytest
 import pytest_asyncio
 from app.domains.identity.models.session_model import AdminSession
 from app.domains.identity.models.user_model import AdminRole, AdminUser
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.ext.asyncio import AsyncSession
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 
 @pytest_asyncio.fixture
@@ -51,7 +54,9 @@ class TestSessionConstraints:
 
     @pytest.mark.asyncio
     async def test_create_session_success(
-        self, db_session: AsyncSession, base_user: AdminUser,
+        self,
+        db_session: AsyncSession,
+        base_user: AdminUser,
     ) -> None:
         """Test: Successfully create a session with required fields."""
         token_id = str(uuid.uuid4())
@@ -76,7 +81,10 @@ class TestSessionConstraints:
 
     @pytest.mark.asyncio
     async def test_unique_token_id_constraint(
-        self, db_session: AsyncSession, base_user: AdminUser, base_session: AdminSession,
+        self,
+        db_session: AsyncSession,
+        base_user: AdminUser,
+        base_session: AdminSession,
     ) -> None:
         """Test: Database enforces unique token_id."""
         duplicate_session = AdminSession(

@@ -42,7 +42,10 @@ def test_onnx_export_and_inference_consistency(tmp_path):
     version = "test_v1"
 
     lstm_model = TrafficLSTM(
-        n_features=n_features, hidden_size=16, num_layers=1, forecast_horizon=horizon,
+        n_features=n_features,
+        hidden_size=16,
+        num_layers=1,
+        forecast_horizon=horizon,
     )
     ae_model = AnomalyAutoencoder(n_features=n_features, hidden_size=16, num_layers=1)
 
@@ -72,10 +75,14 @@ def test_onnx_export_and_inference_consistency(tmp_path):
 
     # 3. Load ONNX Sessions
     lstm_session = local_persistence.load_onnx_session(
-        "test_traffic_lstm", version, subdirectory="forecast",
+        "test_traffic_lstm",
+        version,
+        subdirectory="forecast",
     )
     ae_session = local_persistence.load_onnx_session(
-        "test_anomaly_autoencoder", version, subdirectory="anomaly",
+        "test_anomaly_autoencoder",
+        version,
+        subdirectory="anomaly",
     )
 
     assert lstm_session is not None
@@ -119,7 +126,10 @@ def test_inference_service_fallback():
     # Manually inject a PyTorch model but no ONNX session
     n_features = 6
     lstm_model = TrafficLSTM(
-        n_features=n_features, hidden_size=16, num_layers=1, forecast_horizon=7,
+        n_features=n_features,
+        hidden_size=16,
+        num_layers=1,
+        forecast_horizon=7,
     )
     inference_service._traffic_lstm = lstm_model
     inference_service._lstm_session = None  # Ensure no ONNX

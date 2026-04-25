@@ -70,7 +70,6 @@ async def test_create_user_duplicate_400(auth_async_client, mock_radius_deps_err
     mock_radius_deps_errors["radius"].create_user.side_effect = ValueError(
         "User already exists",
     )
-    pass
 
 
 @pytest.mark.asyncio

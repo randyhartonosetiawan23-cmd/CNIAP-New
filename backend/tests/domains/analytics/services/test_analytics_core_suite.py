@@ -35,7 +35,10 @@ class TestAnalyticsCoreEvents:
         ) as MockEvent:
             MockEvent.return_value.username = "test.user"
             event = await analytics_service.log_event(
-                mock_session, username="test.user", event_type="LOGIN", message="OK",
+                mock_session,
+                username="test.user",
+                event_type="LOGIN",
+                message="OK",
             )
             assert event.username == "test.user"
             mock_session.commit.assert_called_once()
@@ -76,7 +79,9 @@ class TestAnalyticsDashboard:
             mock_res.scalar_one_or_none.return_value = None
             mock_session.execute.return_value = mock_res
             dash = await dashboard_service.create_dashboard(
-                mock_session, user_id=1, name="My Dash",
+                mock_session,
+                user_id=1,
+                name="My Dash",
             )
             assert dash.name == "My Dash"
 

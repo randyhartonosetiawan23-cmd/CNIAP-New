@@ -4,6 +4,8 @@ from uuid import UUID, uuid4
 
 from sqlmodel import Field, SQLModel
 
+from app.core.models.base import VersionedModelMixin
+
 
 class ZtpStatus(StrEnum):
     PENDING = "pending"
@@ -34,7 +36,7 @@ class ZtpProfileBase(SQLModel):
     description: str | None = None
 
 
-class ZtpProfile(ZtpProfileBase, table=True):
+class ZtpProfile(ZtpProfileBase, VersionedModelMixin, table=True):
     __tablename__ = "automation_ztp_profile"
 
     id: UUID = Field(default_factory=uuid4, primary_key=True)

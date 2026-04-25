@@ -1,6 +1,6 @@
 import ipaddress
 import re
-from datetime import datetime
+from typing import TYPE_CHECKING
 
 from pydantic import (
     BaseModel,
@@ -16,6 +16,9 @@ from app.domains.ipam.models.ipam_models import (
     SecurityZone,
     VlanCategory,
 )
+
+if TYPE_CHECKING:
+    from datetime import datetime
 
 # ==============================================================================
 # VLAN SCHEMAS

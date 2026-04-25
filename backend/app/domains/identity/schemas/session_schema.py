@@ -4,7 +4,7 @@
 [ZERO-TRUST] Server-side session tracking with device binding
 """
 
-from datetime import datetime
+from typing import TYPE_CHECKING
 
 from pydantic import (
     BaseModel,
@@ -12,6 +12,9 @@ from pydantic import (
     Field,
     model_validator,
 )
+
+if TYPE_CHECKING:
+    from datetime import datetime
 
 # ==============================================================================
 # SESSION READ SCHEMAS

@@ -1,7 +1,8 @@
 import annotationlib
+import contextlib
 
 
-def test_hash():
+def test_hash() -> None:
     # Create a situation where a cell is involved
     def outer():
         def inner():
@@ -14,15 +15,11 @@ def test_hash():
     fr = f_inner()
 
     if hasattr(fr, "__cell__"):
-        try:
+        with contextlib.suppress(TypeError):
             hash(fr.__cell__)
-        except TypeError:
-            pass
 
-    try:
+    with contextlib.suppress(TypeError):
         hash(fr)
-    except TypeError:
-        pass
 
 
 if __name__ == "__main__":

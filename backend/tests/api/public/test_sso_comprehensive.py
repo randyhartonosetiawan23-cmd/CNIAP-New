@@ -61,7 +61,8 @@ async def test_sso_init_redirect(async_client):
         mock_settings.GOOGLE_REDIRECT_URI = "https://fake.uri"
         mock_settings.PORTAL_HMAC_SECRET.get_secret_value.return_value = "fake-secret"
         resp = await async_client.get(
-            "/api/public/portal/sso/google/init/redirect", follow_redirects=False,
+            "/api/public/portal/sso/google/init/redirect",
+            follow_redirects=False,
         )
         assert resp.status_code == 302
         assert "accounts.google.com" in resp.headers["location"]
@@ -101,7 +102,8 @@ async def test_sso_complete_token_failure(async_client):
     """Test failure during token exchange."""
     state = generate_state_token("127.0.0.1")
     respx.post("https://oauth2.googleapis.com/token").respond(
-        status_code=400, json={"error": "invalid_grant"},
+        status_code=400,
+        json={"error": "invalid_grant"},
     )
 
     resp = await async_client.get(

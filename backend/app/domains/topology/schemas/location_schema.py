@@ -3,9 +3,12 @@
 [PII] Contains sensitive location data - handle with care per GDPR/CCPA.
 """
 
-from datetime import datetime
+from typing import TYPE_CHECKING
 
 from pydantic import BaseModel, ConfigDict, Field
+
+if TYPE_CHECKING:
+    from datetime import datetime
 
 
 class UserLocationBase(BaseModel):

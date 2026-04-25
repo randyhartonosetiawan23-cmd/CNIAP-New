@@ -7,16 +7,19 @@ Covers: validate_password_strength, check_password_history, change_password,
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
+from typing import TYPE_CHECKING
 from unittest.mock import MagicMock, patch
 
 import pytest
-from app.domains.identity.models.user_model import AdminUser
 from app.domains.identity.services.password_service import (
     PasswordReuseError,
     PasswordService,
     PasswordStrengthError,
 )
-from sqlalchemy.ext.asyncio import AsyncSession
+
+if TYPE_CHECKING:
+    from app.domains.identity.models.user_model import AdminUser
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 # ==============================================================================
 # HELPERS
@@ -98,7 +101,8 @@ class TestPasswordStrength:
 class TestPasswordHistory:
     @pytest.mark.asyncio
     async def test_password_not_in_history_returns_false(
-        self, db_session: AsyncSession,
+        self,
+        db_session: AsyncSession,
     ):
         svc = PasswordService()
         user = make_mock_user(user_id=9001)
@@ -109,7 +113,9 @@ class TestPasswordHistory:
 
     @pytest.mark.asyncio
     async def test_previously_used_password_detected(
-        self, db_session: AsyncSession, superuser: AdminUser,
+        self,
+        db_session: AsyncSession,
+        superuser: AdminUser,
     ):
         """Create a user and password history, then check for reuse."""
         from app.domains.identity.models.password_model import PasswordHistory
@@ -125,7 +131,9 @@ class TestPasswordHistory:
 
         svc = PasswordService()
         reused = await svc.check_password_history(
-            db_session, superuser.id, old_password,
+            db_session,
+            superuser.id,
+            old_password,
         )
         assert reused is True
 
@@ -169,7 +177,9 @@ class TestChangePassword:
 
     @pytest.mark.asyncio
     async def test_change_password_reuse_fails(
-        self, db_session: AsyncSession, superuser: AdminUser,
+        self,
+        db_session: AsyncSession,
+        superuser: AdminUser,
     ):
         """Reusing a previously changed password should raise PasswordReuseError."""
         svc = PasswordService()
@@ -223,7 +233,9 @@ class TestChangePassword:
 
     @pytest.mark.asyncio
     async def test_change_password_db_error_rollback(
-        self, db_session: AsyncSession, superuser: AdminUser,
+        self,
+        db_session: AsyncSession,
+        superuser: AdminUser,
     ):
         svc = PasswordService()
         with patch.object(db_session, "commit", side_effect=Exception("DB FAIL")):
@@ -239,7 +251,9 @@ class TestChangePassword:
 class TestCleanupHistory:
     @pytest.mark.asyncio
     async def test_cleanup_old_history(
-        self, db_session: AsyncSession, superuser: AdminUser,
+        self,
+        db_session: AsyncSession,
+        superuser: AdminUser,
     ):
         from app.domains.identity.models.password_model import PasswordHistory
 
@@ -355,7 +369,8 @@ class TestResetToken:
 
     @pytest.mark.asyncio
     async def test_reset_password_with_invalid_token_returns_none(
-        self, db_session: AsyncSession,
+        self,
+        db_session: AsyncSession,
     ):
         svc = PasswordService()
         # Invalid token raises ValueError (expected) or returns None depending on implementation
@@ -371,7 +386,9 @@ class TestResetToken:
 
     @pytest.mark.asyncio
     async def test_generate_reset_token_db_error(
-        self, db_session: AsyncSession, superuser: AdminUser,
+        self,
+        db_session: AsyncSession,
+        superuser: AdminUser,
     ):
         svc = PasswordService()
         with patch.object(db_session, "commit", side_effect=Exception("DB FAIL")):
@@ -380,7 +397,9 @@ class TestResetToken:
 
     @pytest.mark.asyncio
     async def test_reset_password_token_invalid_logged(
-        self, db_session: AsyncSession, superuser: AdminUser,
+        self,
+        db_session: AsyncSession,
+        superuser: AdminUser,
     ):
         svc = PasswordService()
         # Create expired/used token
@@ -394,7 +413,9 @@ class TestResetToken:
 
     @pytest.mark.asyncio
     async def test_reset_password_with_token_user_not_found(
-        self, db_session: AsyncSession, superuser: AdminUser,
+        self,
+        db_session: AsyncSession,
+        superuser: AdminUser,
     ):
         svc = PasswordService()
         token = await svc.generate_reset_token(db_session, superuser)
@@ -418,12 +439,16 @@ class TestResetToken:
         with patch.object(db_session, "execute", side_effect=side_effect):
             with pytest.raises(ValueError, match="User not found"):
                 await svc.reset_password_with_token(
-                    db_session, token.token, "NewStrongPass123!",
+                    db_session,
+                    token.token,
+                    "NewStrongPass123!",
                 )
 
     @pytest.mark.asyncio
     async def test_reset_password_with_token_db_error(
-        self, db_session: AsyncSession, superuser: AdminUser,
+        self,
+        db_session: AsyncSession,
+        superuser: AdminUser,
     ):
         svc = PasswordService()
         token = await svc.generate_reset_token(db_session, superuser)
@@ -431,5 +456,7 @@ class TestResetToken:
         with patch.object(db_session, "commit", side_effect=Exception("DB FAIL")):
             with pytest.raises(Exception, match="DB FAIL"):
                 await svc.reset_password_with_token(
-                    db_session, token.token, "NewStrongPass123!",
+                    db_session,
+                    token.token,
+                    "NewStrongPass123!",
                 )

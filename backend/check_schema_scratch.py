@@ -4,7 +4,7 @@ from app.db.session import async_session_factory
 from sqlalchemy import text
 
 
-async def check_schema():
+async def check_schema() -> None:
     async with async_session_factory() as session:
         res = await session.execute(
             text(

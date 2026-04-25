@@ -1,10 +1,14 @@
+from typing import TYPE_CHECKING
+
 import pytest
 from app.domains.topology.schemas.credential import (
     DeviceCredentialCreate,
     DeviceCredentialUpdate,
 )
 from app.domains.topology.services.credential_service import credential_service
-from sqlalchemy.ext.asyncio import AsyncSession
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 
 @pytest.mark.asyncio

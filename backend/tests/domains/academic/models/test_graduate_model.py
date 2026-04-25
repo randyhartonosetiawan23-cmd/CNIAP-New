@@ -6,14 +6,17 @@
 
 import uuid
 from datetime import datetime, timedelta
+from typing import TYPE_CHECKING
 
 import pytest
 from app.domains.academic.models.graduate_model import (
     GraduateRule,
     GraduateRuleStatus,
 )
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 # ==============================================================================
 # Enum Tests
@@ -67,10 +70,14 @@ class TestGraduateRuleInstantiation:
 
     def test_uuid_unique_per_instance(self):
         r1 = GraduateRule(
-            name="R1", target_batch_year=2021, scheduled_date=datetime.now(),
+            name="R1",
+            target_batch_year=2021,
+            scheduled_date=datetime.now(),
         )
         r2 = GraduateRule(
-            name="R2", target_batch_year=2022, scheduled_date=datetime.now(),
+            name="R2",
+            target_batch_year=2022,
+            scheduled_date=datetime.now(),
         )
         assert r1.id != r2.id
 

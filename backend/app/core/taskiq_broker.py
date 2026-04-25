@@ -31,7 +31,7 @@
 from __future__ import annotations
 
 import ssl
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 import taskiq_fastapi
 from redis.asyncio.sentinel import SentinelConnectionPool
@@ -46,9 +46,6 @@ from app.core.rabbitmq import get_rabbitmq_ssl_context
 from app.core.taskiq_middleware import PersistentDLQMiddleware
 from app.db import base  # noqa: F401
 
-if TYPE_CHECKING:
-    from taskiq import TaskiqScheduler
-
 logger = get_logger("app.taskiq")
 
 # ==============================================================================
@@ -61,7 +58,6 @@ try:
     result_backend: RedisAsyncResultBackend[Any] | None = None
 
     if settings.REDIS_TYPE == "sentinel":
-
         sentinel_nodes = []
         for node in settings.REDIS_SENTINELS:
             host, port = node.split(":")
@@ -97,7 +93,6 @@ try:
         # [SECURITY] mTLS Configuration for Redis Result Backend
         ssl_params = {}
         if settings.REDIS_SSL:
-
             cert_dir = settings.REDIS_CERT_DIR
             ssl_params = {
                 "ssl_certfile": f"{cert_dir}/client.crt",
@@ -144,7 +139,6 @@ try:
     declare_queues_kwargs = {
         "durable": True,  # [RABBITMQ 4.x] Use durable queues (recommended)
     }
-
 
     ssl_context = get_rabbitmq_ssl_context()
 
@@ -200,7 +194,6 @@ except (ValueError, Exception) as e:
 # [ZERO-TRUST] Middleware for dependency injection in worker
 # * Allows FastAPI dependencies (DB session, auth, etc.) in task functions
 try:
-
     taskiq_fastapi.init(
         broker,
         "app.main:app",
@@ -283,16 +276,16 @@ def create_task(
 # ==============================================================================
 # [AUDIT] All task modules imported here for worker process discovery.
 # TaskIQ workers must import this module to find decorated tasks.
-import app.tasks.anomaly_digest  # Daily security digest (07:00 UTC)
-import app.tasks.automation_tasks  # Backup, compliance
-import app.tasks.dns_aggregation  # DNS hourly rollup
-import app.tasks.generation  # Voucher generation
-import app.tasks.maintenance_tasks  # DB cleanup, session pruning
-import app.tasks.metrics_aggregation  # Metrics rollup
-import app.tasks.ml_training  # ML nightly training (LSTM/IF)
-import app.tasks.notifications  # Email, push, webhook
-import app.tasks.privacy_cleanup_task  # PII retention cleanup
-import app.tasks.radius_maintenance  # Ghost session cleanup
-import app.tasks.reports  # Scheduled report generation
-import app.tasks.traffic_aggregation  # NetFlow aggregation
-import app.tasks.zabbix_sync  # noqa: F401  # Zabbix status sync
+import app.tasks.anomaly_digest  # noqa: E402 # Daily security digest (07:00 UTC)
+import app.tasks.automation_tasks  # noqa: E402 # Backup, compliance
+import app.tasks.dns_aggregation  # noqa: E402 # DNS hourly rollup
+import app.tasks.generation  # noqa: E402 # Voucher generation
+import app.tasks.maintenance_tasks  # noqa: E402 # DB cleanup, session pruning
+import app.tasks.metrics_aggregation  # noqa: E402 # Metrics rollup
+import app.tasks.ml_training  # noqa: E402 # ML nightly training (LSTM/IF)
+import app.tasks.notifications  # noqa: E402 # Email, push, webhook
+import app.tasks.privacy_cleanup_task  # noqa: E402 # PII retention cleanup
+import app.tasks.radius_maintenance  # noqa: E402 # Ghost session cleanup
+import app.tasks.reports  # noqa: E402 # Scheduled report generation
+import app.tasks.traffic_aggregation  # noqa: E402 # NetFlow aggregation
+import app.tasks.zabbix_sync  # noqa: F401, E402 # Zabbix status sync

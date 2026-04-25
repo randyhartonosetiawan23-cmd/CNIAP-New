@@ -9,7 +9,6 @@ Export Service - CSV/Excel Data Export.
 
 import csv
 import io
-from datetime import datetime
 from typing import TYPE_CHECKING, Any, Literal
 
 from sqlalchemy import select
@@ -20,6 +19,7 @@ from app.domains.radius.models import Nas, RadAcct, RadCheck
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
+    from datetime import datetime
 
     from sqlalchemy.ext.asyncio import AsyncSession
 

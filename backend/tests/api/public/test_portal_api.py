@@ -48,7 +48,6 @@ async def test_portal_login_success(async_client):
 
     # Let's try to simulate behavior by creating data in DB if possible?
     # No, let's use strict mocking of the DB session for speed and coverage control.
-    pass
 
 
 # We will use the 'session' fixture from conftest if available, but for precise logic paths,
@@ -224,7 +223,7 @@ async def test_portal_status_unauthorized(async_client):
 async def test_portal_terms(async_client):
     resp = await async_client.get("/api/public/portal/terms")
     assert resp.status_code == 200
-    assert "Terms of Service" == resp.json()["title"]
+    assert resp.json()["title"] == "Terms of Service"
 
 
 @pytest.mark.asyncio

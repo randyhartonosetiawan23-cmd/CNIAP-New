@@ -12,14 +12,14 @@
 //! - Rate limiting on incoming requests
 
 use actix_web::{Error, FromRequest, HttpRequest, dev::Payload};
+use rustls::server::WebPkiClientVerifier;
+use rustls::{RootCertStore, ServerConfig};
 use serde::{Deserialize, Serialize};
-use std::future::{Ready, ready};
-use tracing::{info, warn};
 use std::fs::File;
+use std::future::{Ready, ready};
 use std::io::BufReader;
 use std::path::Path;
-use rustls::{ServerConfig, RootCertStore};
-use rustls::server::WebPkiClientVerifier;
+use tracing::{info, warn};
 
 fn resolve_cert_path(candidates: &[&'static str]) -> Result<&'static str, String> {
     candidates
@@ -72,7 +72,7 @@ pub fn load_tls_config() -> Result<ServerConfig, String> {
     let keys = rustls_pemfile::pkcs8_private_keys(key_file)
         .collect::<Result<Vec<_>, _>>()
         .map_err(|e| format!("Failed to load keys: {}", e))?;
-    
+
     if keys.is_empty() {
         return Err(format!("No private keys found in {}", key_path));
     }
@@ -82,7 +82,7 @@ pub fn load_tls_config() -> Result<ServerConfig, String> {
     let ca_certs = rustls_pemfile::certs(ca_file)
         .collect::<Result<Vec<_>, _>>()
         .map_err(|e| format!("Failed to load CA certs: {}", e))?;
-    
+
     for cert in ca_certs {
         roots
             .add(cert)
@@ -95,7 +95,10 @@ pub fn load_tls_config() -> Result<ServerConfig, String> {
 
     ServerConfig::builder()
         .with_client_cert_verifier(verifier)
-        .with_single_cert(cert_chain, rustls::pki_types::PrivateKeyDer::Pkcs8(keys[0].clone_key()))
+        .with_single_cert(
+            cert_chain,
+            rustls::pki_types::PrivateKeyDer::Pkcs8(keys[0].clone_key()),
+        )
         .map_err(|e| format!("Failed to create TLS config: {}", e))
 }
 

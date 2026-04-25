@@ -1,7 +1,10 @@
+from typing import TYPE_CHECKING
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from httpx import AsyncClient
+
+if TYPE_CHECKING:
+    from httpx import AsyncClient
 
 pytestmark = pytest.mark.asyncio
 
@@ -244,7 +247,7 @@ async def test_create_radius_user(
     payload = {"username": "bob", "password": "Password123!", "groups": []}
     resp = await auth_async_client.post("/api/v1/radius/users", json=payload)
     # The router uses StandardJSONResponse which defaults to 200 if not specified
-    assert resp.status_code == 200 or resp.status_code == 201
+    assert resp.status_code in {200, 201}
 
 
 async def test_update_radius_user(

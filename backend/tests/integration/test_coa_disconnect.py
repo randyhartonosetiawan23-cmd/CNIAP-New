@@ -82,15 +82,14 @@ async def test_coa_disconnect_success(override_auth):
         mock_audit.return_value = None
 
         # Use lifespan context to ensure startup/shutdown events are triggered
-        async with app.router.lifespan_context(app):
-            async with AsyncClient(
-                transport=transport,
-                base_url="http://localhost",
-            ) as client:
-                response = await client.post(
-                    f"{settings.API_V1_STR}/radius/sessions/disconnect",
-                    json=payload,
-                )
+        async with app.router.lifespan_context(app), AsyncClient(
+            transport=transport,
+            base_url="http://localhost",
+        ) as client:
+            response = await client.post(
+                f"{settings.API_V1_STR}/radius/sessions/disconnect",
+                json=payload,
+            )
 
         # The endpoint should return success
         assert response.status_code == 200
@@ -129,15 +128,14 @@ async def test_coa_disconnect_with_secret(override_auth):
         mock_disconnect.return_value = True
         mock_audit.return_value = None
 
-        async with app.router.lifespan_context(app):
-            async with AsyncClient(
-                transport=transport,
-                base_url="http://localhost",
-            ) as client:
-                response = await client.post(
-                    f"{settings.API_V1_STR}/radius/sessions/disconnect",
-                    json=payload,
-                )
+        async with app.router.lifespan_context(app), AsyncClient(
+            transport=transport,
+            base_url="http://localhost",
+        ) as client:
+            response = await client.post(
+                f"{settings.API_V1_STR}/radius/sessions/disconnect",
+                json=payload,
+            )
 
         assert response.status_code == 200
         mock_disconnect.assert_called_once()
@@ -156,15 +154,14 @@ async def test_coa_disconnect_no_auth():
 
     transport = ASGITransport(app=app)
 
-    async with app.router.lifespan_context(app):
-        async with AsyncClient(
-            transport=transport,
-            base_url="http://localhost",
-        ) as client:
-            response = await client.post(
-                f"{settings.API_V1_STR}/radius/sessions/disconnect",
-                json=payload,
-            )
+    async with app.router.lifespan_context(app), AsyncClient(
+        transport=transport,
+        base_url="http://localhost",
+    ) as client:
+        response = await client.post(
+            f"{settings.API_V1_STR}/radius/sessions/disconnect",
+            json=payload,
+        )
 
     # Should reject unauthenticated request
     assert response.status_code == 401, (

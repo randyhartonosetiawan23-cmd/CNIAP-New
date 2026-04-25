@@ -148,7 +148,7 @@ class NasHealthService:
         logger.info("nas_health.check_all.start")
 
         # Fetch active NAS devices
-        stmt = select(Nas).where(not Nas.is_deleted)
+        stmt = select(Nas).where(Nas.is_deleted.is_(False))
         result = await session.execute(stmt)
         nas_list = list(result.scalars().all())
 

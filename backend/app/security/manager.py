@@ -258,13 +258,22 @@ def decode_token(token: str, verify_type: TokenType | None = None) -> dict[str, 
     }
 
     try:
-        payload = jwt.decode(token, _get_secret_key(), **decode_kwargs)
+        payload: dict[str, Any] = jwt.decode(token, _get_secret_key(), **decode_kwargs)
     except ExpiredSignatureError as exc:
+        logger.warning("security.jwt_expired", error=str(exc))
         raise TokenExpiredError from exc
     except InvalidTokenError as exc:
+        # [DEBUG] Log more details about why it's invalid
+        logger.warning(
+            "security.jwt_invalid",
+            error=str(exc),
+            issuer=JWT_ISSUER,
+            audience=JWT_AUDIENCE,
+            algorithm=settings.ALGORITHM,
+        )
         raise TokenInvalidError from exc
     except Exception as exc:
-        logger.warning("security.jwt_decode_unknown_error", error=str(exc))
+        logger.warning("security.jwt_decode_unknown_error", error=str(exc), type=type(exc).__name__)
         raise TokenUnknownError from exc
 
     # [ZERO TRUST] Validasi Tipe Token Eksplisit

@@ -1,3 +1,4 @@
+from typing import TYPE_CHECKING
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -12,7 +13,9 @@ from app.domains.topology.services.visual_service import (
     _calculate_device_risk,
     topology_visual_service,
 )
-from sqlalchemy.ext.asyncio import AsyncSession
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 
 @pytest.mark.asyncio

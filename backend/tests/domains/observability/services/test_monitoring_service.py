@@ -4,6 +4,8 @@ Monitoring Service Tests.
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 import pytest
 from app.domains.observability.models.monitoring_model import (
     AlertSeverity,
@@ -11,7 +13,9 @@ from app.domains.observability.models.monitoring_model import (
     AlertStatus,
 )
 from app.domains.observability.services.monitoring_service import monitoring_service
-from sqlalchemy.ext.asyncio import AsyncSession
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 
 class TestMonitoringService:

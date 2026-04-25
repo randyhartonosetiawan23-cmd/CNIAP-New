@@ -1,7 +1,6 @@
 from datetime import UTC, datetime
-from uuid import UUID
+from typing import TYPE_CHECKING
 
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
 
 from app.core.cache import cache
@@ -11,6 +10,11 @@ from app.domains.automation.models.ztp_model import (
     ZtpProfileUpdate,
     ZtpStatus,
 )
+
+if TYPE_CHECKING:
+    from uuid import UUID
+
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 
 class ZtpService:

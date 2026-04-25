@@ -54,7 +54,9 @@ class TestIdentityAccountProtection:
             # Record 5 failures
             for _ in range(5):
                 res = await account_security.record_failed_attempt(
-                    mock_session, "target", "1.2.3.4",
+                    mock_session,
+                    "target",
+                    "1.2.3.4",
                 )
 
             assert res["locked"] is True
@@ -73,7 +75,9 @@ class TestIdentityAccountProtection:
         )
 
         await account_security.unlock_account(
-            mock_session, username="locked_user", unlocked_by="admin",
+            mock_session,
+            username="locked_user",
+            unlocked_by="admin",
         )
         assert "locked_user" not in account_security._attempts
 
@@ -91,8 +95,9 @@ class TestIdentitySafeguards:
             user_service,
             "_check_last_superuser_integrity",
             side_effect=ValueError("Cannot delete last superuser"),
-        ):
-            with pytest.raises(ValueError, match="last superuser"):
-                await user_service._check_last_superuser_integrity(
-                    mock_session, target_user_id=1, is_removal=True,
-                )
+        ), pytest.raises(ValueError, match="last superuser"):
+            await user_service._check_last_superuser_integrity(
+                mock_session,
+                target_user_id=1,
+                is_removal=True,
+            )

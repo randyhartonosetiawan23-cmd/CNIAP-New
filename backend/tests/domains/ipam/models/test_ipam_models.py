@@ -5,6 +5,7 @@
 # ==============================================================================
 
 import ipaddress
+from typing import TYPE_CHECKING
 
 import pytest
 import pytest_asyncio
@@ -18,8 +19,10 @@ from app.domains.ipam.models.ipam_models import (
     Vlan,
     VlanCategory,
 )
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 # ==============================================================================
 # Enum Tests
@@ -316,7 +319,9 @@ class TestIPAddressCRUD:
 
     @pytest_asyncio.fixture
     async def parent_subnet(
-        self, db_session: AsyncSession, parent_vlan_for_ip: Vlan,
+        self,
+        db_session: AsyncSession,
+        parent_vlan_for_ip: Vlan,
     ) -> Subnet:
         subnet = Subnet(
             cidr="10.60.0.0/24",
@@ -344,7 +349,9 @@ class TestIPAddressCRUD:
 
     @pytest.mark.asyncio
     async def test_query_available_ips(
-        self, db_session: AsyncSession, parent_subnet: Subnet,
+        self,
+        db_session: AsyncSession,
+        parent_subnet: Subnet,
     ):
         db_session.add(
             IPAddress(

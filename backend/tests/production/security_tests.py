@@ -80,7 +80,7 @@ def test_sql_injection():
                     "A03:2021",
                 )
                 return False
-            elif response.status_code == 200:
+            if response.status_code == 200:
                 vulnerable = True
                 add_result(
                     "E1 SQL Injection",
@@ -102,6 +102,7 @@ def test_sql_injection():
             "A03:2021",
         )
         return True
+    return None
 
 
 # ============================================================================
@@ -137,14 +138,13 @@ def test_xss_prevention():
         if "application/json" in content_type:
             add_result("E2 XSS Prevention", "PASS", "JSON Content-Type set", "A03:2021")
             return True
-        else:
-            add_result(
-                "E2 XSS Prevention",
-                "WARN",
-                f"Content-Type: {content_type}",
-                "A03:2021",
-            )
-            return True
+        add_result(
+            "E2 XSS Prevention",
+            "WARN",
+            f"Content-Type: {content_type}",
+            "A03:2021",
+        )
+        return True
 
     except Exception as e:
         add_result("E2 XSS Prevention", "FAIL", str(e), "A03:2021")
@@ -170,7 +170,7 @@ def test_idor():
                 "A01:2021",
             )
             return True
-        elif response.status_code == 200:
+        if response.status_code == 200:
             add_result(
                 "E5 IDOR Prevention",
                 "FAIL",
@@ -178,14 +178,13 @@ def test_idor():
                 "A01:2021",
             )
             return False
-        else:
-            add_result(
-                "E5 IDOR Prevention",
-                "PASS",
-                f"HTTP {response.status_code}",
-                "A01:2021",
-            )
-            return True
+        add_result(
+            "E5 IDOR Prevention",
+            "PASS",
+            f"HTTP {response.status_code}",
+            "A01:2021",
+        )
+        return True
 
     except Exception as e:
         add_result("E5 IDOR Prevention", "FAIL", str(e), "A01:2021")
@@ -239,14 +238,13 @@ def test_security_headers():
                 "Best Practice",
             )
             return True
-        else:
-            add_result(
-                "E6 Security Headers",
-                "WARN",
-                f"Missing: {', '.join(missing[:3])}",
-                "Best Practice",
-            )
-            return True
+        add_result(
+            "E6 Security Headers",
+            "WARN",
+            f"Missing: {', '.join(missing[:3])}",
+            "Best Practice",
+        )
+        return True
 
     except Exception as e:
         add_result("E6 Security Headers", "FAIL", str(e), "Best Practice")
@@ -322,14 +320,13 @@ def test_secrets_exposure():
                 "A02:2021",
             )
             return False
-        else:
-            add_result(
-                "E10 Secrets Exposure",
-                "PASS",
-                "No secrets detected in response",
-                "A02:2021",
-            )
-            return True
+        add_result(
+            "E10 Secrets Exposure",
+            "PASS",
+            "No secrets detected in response",
+            "A02:2021",
+        )
+        return True
 
     except Exception as e:
         add_result("E10 Secrets Exposure", "FAIL", str(e), "A02:2021")
@@ -362,7 +359,7 @@ def test_cors_configuration():
                 "Best Practice",
             )
             return True
-        elif evil_origin in allow_origin:
+        if evil_origin in allow_origin:
             add_result(
                 "E11 CORS Configuration",
                 "FAIL",
@@ -370,14 +367,13 @@ def test_cors_configuration():
                 "Best Practice",
             )
             return False
-        else:
-            add_result(
-                "E11 CORS Configuration",
-                "PASS",
-                "CORS properly restricted",
-                "Best Practice",
-            )
-            return True
+        add_result(
+            "E11 CORS Configuration",
+            "PASS",
+            "CORS properly restricted",
+            "Best Practice",
+        )
+        return True
 
     except Exception:
         add_result("E11 CORS Configuration", "PASS", "CORS check N/A", "Best Practice")
@@ -408,7 +404,7 @@ def test_password_policy():
             # Weak password should be rejected (400/422) or require auth (401)
             if response.status_code in [400, 401, 422]:
                 continue
-            elif response.status_code == 200 or response.status_code == 201:
+            if response.status_code in {200, 201}:
                 add_result(
                     "E8 Password Policy",
                     "FAIL",

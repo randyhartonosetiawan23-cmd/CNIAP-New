@@ -1,3 +1,4 @@
+from typing import TYPE_CHECKING
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -7,7 +8,9 @@ from app.core.config import settings
 from app.domains.analytics.services.email_service import email_service
 from app.domains.system.services.feature_service import feature_service
 from app.services.backup_service import backup_service
-from sqlalchemy.ext.asyncio import AsyncSession
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 # ==============================================================================
 # BACKUP SERVICE TESTS

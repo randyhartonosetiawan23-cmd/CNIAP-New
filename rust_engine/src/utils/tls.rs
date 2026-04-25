@@ -5,7 +5,8 @@ use std::io::BufReader;
 
 /// Load certificates from PEM file
 pub fn load_certs(path: &str) -> Result<Vec<CertificateDer<'static>>> {
-    let file = File::open(path).with_context(|| format!("Failed to open certificate file: {}", path))?;
+    let file =
+        File::open(path).with_context(|| format!("Failed to open certificate file: {}", path))?;
     let mut reader = BufReader::new(file);
     let certs = rustls_pemfile::certs(&mut reader)
         .collect::<Result<Vec<_>, _>>()
@@ -17,7 +18,7 @@ pub fn load_certs(path: &str) -> Result<Vec<CertificateDer<'static>>> {
 pub fn load_private_key(path: &str) -> Result<PrivateKeyDer<'static>> {
     let file = File::open(path).with_context(|| format!("Failed to open key file: {}", path))?;
     let mut reader = BufReader::new(file);
-    
+
     // Try different key formats
     loop {
         match rustls_pemfile::read_one(&mut reader).context("Failed to parse private key")? {
@@ -28,6 +29,6 @@ pub fn load_private_key(path: &str) -> Result<PrivateKeyDer<'static>> {
             _ => continue,
         }
     }
-    
+
     Err(anyhow::anyhow!("No valid private key found in {}", path))
 }

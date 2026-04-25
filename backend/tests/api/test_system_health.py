@@ -1,6 +1,10 @@
+from typing import TYPE_CHECKING
+
 import pytest
 from app.core.config import settings
-from httpx import AsyncClient
+
+if TYPE_CHECKING:
+    from httpx import AsyncClient
 
 
 @pytest.mark.asyncio

@@ -1,15 +1,19 @@
 import logging
-from datetime import datetime
-from uuid import UUID
+from typing import TYPE_CHECKING
 
 from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.cache import cache
 from app.domains.academic.models.academic import AcademicYear, ExamSchedule, Semester
 from app.domains.policy.services.policy_service import PolicyService
 from app.domains.radius.models import Nas
 from app.domains.radius.services.radius_coa_service import RadiusCoAService
+
+if TYPE_CHECKING:
+    from datetime import datetime
+    from uuid import UUID
+
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = logging.getLogger(__name__)
 

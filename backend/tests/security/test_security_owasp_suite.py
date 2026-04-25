@@ -1,11 +1,14 @@
 from datetime import UTC, datetime, timedelta
+from typing import TYPE_CHECKING
 from unittest.mock import patch
 
 import jwt
 import pytest
 from app.core.config import settings
 from app.security.owasp_audit import OWASPComplianceAudit
-from httpx import AsyncClient
+
+if TYPE_CHECKING:
+    from httpx import AsyncClient
 
 
 @pytest.fixture

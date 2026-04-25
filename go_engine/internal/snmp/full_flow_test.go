@@ -33,7 +33,7 @@ func (m *MockClient) GetBulk(targets []string, oids []string) map[string][]Resul
 func TestHandler_FullFlow(t *testing.T) {
 	// 1. Setup Mock
 	mockClient := new(MockClient)
-	
+
 	// Expectation: Walk called on target IP with specific OID
 	mockClient.On("Walk", "192.168.1.1", "1.3.6.1.2.1.1.1.0").Return([]Result{
 		{

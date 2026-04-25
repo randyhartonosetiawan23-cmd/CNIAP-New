@@ -1,10 +1,13 @@
+from typing import TYPE_CHECKING
 from unittest import mock
 
 import pytest
 from app.core.cache import cache
 from app.domains.radius.services.radius_stats_service import radius_stats_service
-from httpx import AsyncClient
-from sqlalchemy.ext.asyncio import AsyncSession
+
+if TYPE_CHECKING:
+    from httpx import AsyncClient
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 # Mark as integration test
 pytestmark = pytest.mark.asyncio

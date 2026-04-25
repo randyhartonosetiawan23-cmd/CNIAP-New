@@ -107,21 +107,21 @@ export default function HotspotDashboard() {
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
                 <MetricCard 
                     title="Live Sessions" 
-                    value={stats?.active_sessions.toLocaleString() || '0'} 
+                    value={stats?.active_sessions?.toLocaleString() || '0'} 
                     icon={<Users className="w-5 h-5 text-primary" />} 
                     trend={{ value: 12, isPositive: true }}
                     loading={isLoading}
                 />
                 <MetricCard 
                     title="Vouchers Today" 
-                    value={stats?.vouchers_used_today.toLocaleString() || '0'} 
+                    value={stats?.vouchers_used_today?.toLocaleString() || '0'} 
                     icon={<Ticket className="w-5 h-5 text-emerald-400" />} 
                     trend={{ value: 8, isPositive: true }}
                     loading={isLoading}
                 />
                 <MetricCard 
                     title="Unique Devices" 
-                    value={stats?.unique_devices.toLocaleString() || '0'} 
+                    value={stats?.unique_devices?.toLocaleString() || '0'} 
                     icon={<Activity className="w-5 h-5 text-amber-400" />} 
                     loading={isLoading}
                 />

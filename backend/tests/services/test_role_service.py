@@ -1,10 +1,13 @@
 import uuid
+from typing import TYPE_CHECKING
 
 import pytest
 from app.domains.identity.models.user_model import AdminUser
 from app.domains.identity.schemas.role_schema import RoleCreate
 from app.domains.identity.services.role_service import role_service
-from sqlalchemy.ext.asyncio import AsyncSession
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 
 @pytest.mark.asyncio

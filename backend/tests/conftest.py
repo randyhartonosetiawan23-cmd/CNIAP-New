@@ -20,7 +20,7 @@ sys.modules["aiosmtplib"] = mock.Mock()
 
 # [MOCK] Globally mock fastapi_limiter with PROPER SIGNATURE for FastAPI Dependency Injection
 # A generic MagicMock causes FastAPI to interpret *args/**kwargs as query parameters, failing validation.
-from typing import Any  # noqa: E402
+from typing import TYPE_CHECKING, Any  # noqa: E402
 
 
 class MockRateLimiter:
@@ -173,7 +173,8 @@ os.environ["RATE_LIMIT_ENABLED"] = "False"  # Disable for tests to prevent 429 f
 # ==============================================================================
 # Standard Imports
 # ==============================================================================
-from collections.abc import AsyncGenerator  # noqa: E402
+
+import contextlib
 
 import pytest  # noqa: E402
 import pytest_asyncio  # noqa: E402
@@ -194,6 +195,9 @@ from sqlalchemy.orm import sessionmaker  # noqa: E402
 from sqlmodel import SQLModel  # noqa: E402
 from sqlmodel.ext.asyncio.session import AsyncSession  # noqa: E402
 
+if TYPE_CHECKING:
+    from collections.abc import AsyncGenerator
+
 # ==============================================================================
 # Global Hooks
 # ==============================================================================
@@ -208,10 +212,8 @@ def pytest_sessionstart(session: Any) -> None:
         # We are the main process (master)
         marker_path = Path("/tmp/cniap_pytest_db_initialized.marker")  # noqa: S108
         if marker_path.exists():
-            try:
+            with contextlib.suppress(OSError):
                 marker_path.unlink()
-            except OSError:
-                pass
 
 
 # ==============================================================================
@@ -430,6 +432,7 @@ async def _execute_with_resilience(
                 continue
 
             raise
+    return None
 
 
 @pytest_asyncio.fixture(scope="function")
@@ -783,7 +786,7 @@ def mock_superuser() -> AdminUser:
     """
     from uuid import uuid4
 
-    user = AdminUser(
+    return AdminUser(
         id=None,  # No DB id to avoid FK violations in audit logs
         public_id=uuid4(),
         username="mock_superuser",
@@ -794,7 +797,6 @@ def mock_superuser() -> AdminUser:
         is_active=True,
         role_id=None,
     )
-    return user
 
 
 @pytest_asyncio.fixture(scope="function")

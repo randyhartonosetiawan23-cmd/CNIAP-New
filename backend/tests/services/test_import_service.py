@@ -4,13 +4,16 @@ Covers: CSV parsing, validation, duplicate detection, bulk insertion, password p
 """
 
 import secrets
+from typing import TYPE_CHECKING
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from app.domains.identity.models.user_model import AdminUser
 from app.domains.identity.services.import_service import ImportService
 from fastapi import UploadFile
-from sqlalchemy.ext.asyncio import AsyncSession
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 # ==============================================================================
 # HELPERS
@@ -153,7 +156,8 @@ class TestImportService:
         u1 = unique_str("user11")
         csv1 = f"username,email,full_name,password\n{u1},{u1}@ex.com,U1,ManualPass!\n"
         summary1 = await svc.process_csv_import(
-            db_session, create_mock_upload_file(csv1),
+            db_session,
+            create_mock_upload_file(csv1),
         )
         assert summary1.success_count == 1
 
@@ -172,6 +176,7 @@ class TestImportService:
         csv3 = f"username,email,full_name\n{u3},{u3}@ex.com,U3\n"
         with patch("secrets.token_urlsafe", return_value="random_safe_pw"):
             summary3 = await svc.process_csv_import(
-                db_session, create_mock_upload_file(csv3),
+                db_session,
+                create_mock_upload_file(csv3),
             )
             assert summary3.success_count == 1

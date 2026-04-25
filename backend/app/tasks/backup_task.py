@@ -79,20 +79,19 @@ async def run_daily_backup() -> dict:
                 stdout_tail=stdout_tail,
             )
             return {"success": True, "exit_code": exit_code, "stdout_tail": stdout_tail}
-        else:
-            logger.error(
-                "backup.failed",
-                env=env,
-                exit_code=exit_code,
-                stdout_tail=stdout_tail,
-                stderr_tail=stderr_tail,
-            )
-            return {
-                "success": False,
-                "exit_code": exit_code,
-                "stdout_tail": stdout_tail,
-                "stderr_tail": stderr_tail,
-            }
+        logger.error(
+            "backup.failed",
+            env=env,
+            exit_code=exit_code,
+            stdout_tail=stdout_tail,
+            stderr_tail=stderr_tail,
+        )
+        return {
+            "success": False,
+            "exit_code": exit_code,
+            "stdout_tail": stdout_tail,
+            "stderr_tail": stderr_tail,
+        }
 
     except TimeoutError:
         logger.exception("backup.timeout", env=env, timeout_seconds=1800)

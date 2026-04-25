@@ -1,8 +1,11 @@
+from typing import TYPE_CHECKING
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from httpx import AsyncClient
 from sqlalchemy.exc import SQLAlchemyError
+
+if TYPE_CHECKING:
+    from httpx import AsyncClient
 
 pytestmark = pytest.mark.asyncio
 
@@ -78,7 +81,6 @@ async def test_get_dashboard_summary(
     await auth_async_client.get("/api/v1/analytics/dashboard/summary")
     # Note: Requires ml_traffic feature guard, which is mocked in tests or bypassed
     # if it fails with 403, we mock feature guard
-    pass
 
 
 async def test_get_executive_dashboard_summary(
@@ -89,7 +91,6 @@ async def test_get_executive_dashboard_summary(
     # Due to feature guard it might return 403 in the pure test environment without mocks,
     # but since auth is bypassed or feature guard skips, we just check logic execution.
     # if it doesn't fail, we test it.
-    pass
 
 
 async def test_get_usage_by_site(
@@ -158,7 +159,6 @@ async def test_get_traffic_flow_success(auth_async_client: AsyncClient):
 
         # We need to test the response logic, 403 could be returned due to FeatureGuard
         # But if it reaches the logic it will be 200
-        pass
 
 
 async def test_get_traffic_flow_db_error(auth_async_client: AsyncClient):
@@ -202,7 +202,6 @@ async def test_get_performance_metrics_success(auth_async_client: AsyncClient):
 
         # We need to test the logic, the HTTP status could be 403 from feature guard
         # if the feature guard passes, it will execute logic and give 200
-        pass
 
 
 async def test_get_performance_metrics_empty(auth_async_client: AsyncClient):

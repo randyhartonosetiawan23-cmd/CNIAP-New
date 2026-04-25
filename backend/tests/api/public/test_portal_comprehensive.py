@@ -114,7 +114,8 @@ async def test_guest_register_success_path_logging(async_client):
                     "accept_terms": True,
                 }
                 resp = await async_client.post(
-                    "/api/public/portal/register", json=payload,
+                    "/api/public/portal/register",
+                    json=payload,
                 )
                 assert resp.status_code == 200
                 assert resp.json()["status"] == "success"
@@ -251,7 +252,8 @@ async def test_guest_register_value_error(async_client):
                     "accept_terms": True,
                 }
                 resp = await async_client.post(
-                    "/api/public/portal/register", json=payload,
+                    "/api/public/portal/register",
+                    json=payload,
                 )
                 assert resp.json()["status"] == "failed"
                 assert "Invalid profile" in resp.json()["message"]
@@ -283,7 +285,8 @@ async def test_guest_register_generic_exception(async_client):
                     "accept_terms": True,
                 }
                 resp = await async_client.post(
-                    "/api/public/portal/register", json=payload,
+                    "/api/public/portal/register",
+                    json=payload,
                 )
                 assert resp.json()["status"] == "failed"
                 assert "Registration failed" in resp.json()["message"]
@@ -323,7 +326,9 @@ async def test_password_reset_request_exception(async_client):
     app.dependency_overrides[get_session] = lambda: mock_session
 
     with patch.object(
-        RadiusService, "user_exists", AsyncMock(side_effect=Exception("Timeout")),
+        RadiusService,
+        "user_exists",
+        AsyncMock(side_effect=Exception("Timeout")),
     ):
         try:
             resp = await async_client.post(

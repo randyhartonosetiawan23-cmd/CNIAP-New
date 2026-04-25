@@ -105,7 +105,8 @@ class CiscoIOSClient:
 
             def _get_ints() -> Any:
                 return self.net_connect.send_command(
-                    "show ip interface brief", use_textfsm=True,
+                    "show ip interface brief",
+                    use_textfsm=True,
                 )
 
             output = await asyncio.to_thread(_get_ints)

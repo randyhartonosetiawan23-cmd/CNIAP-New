@@ -10,7 +10,7 @@ Standard: OWASP ASVS V8 (Data Protection) + Double-Entry Accounting Principles.
 from datetime import UTC, datetime
 from decimal import Decimal
 from enum import StrEnum
-from typing import Any, List, Optional
+from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import (
     BigInteger,
@@ -26,8 +26,12 @@ from sqlalchemy import (
     Enum as SaEnum,
 )
 from sqlalchemy.dialects.postgresql import JSONB
-from sqlalchemy.orm import Mapped
 from sqlmodel import Field, Relationship, SQLModel
+
+from app.core.models.base import VersionedModelMixin
+
+if TYPE_CHECKING:
+    pass
 
 
 def utcnow() -> datetime:
@@ -63,7 +67,7 @@ class VoucherStatus(StrEnum):
 # ==============================================================================
 
 
-class BandwidthProfile(SQLModel, table=True):
+class BandwidthProfile(SQLModel, VersionedModelMixin, table=True):
     """
     [TEMPLATE] Profil Kecepatan (QoS).
     """
@@ -103,11 +107,6 @@ class BandwidthProfile(SQLModel, table=True):
 
     description: str | None = Field(default=None, max_length=255)
 
-    # [ENTERPRISE] Optimistic Locking & Audit
-    version: int = Field(
-        default=1,
-        sa_column=Column(Integer, nullable=False, server_default=text("1")),
-    )
     created_by: str | None = Field(default=None, max_length=64)
     updated_by: str | None = Field(default=None, max_length=64)
     created_at: datetime = Field(
@@ -125,7 +124,7 @@ class BandwidthProfile(SQLModel, table=True):
 
     # Relasi
     # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
-    plans: Mapped[List["InternetPlan"]] = Relationship(
+    plans: list[InternetPlan] = Relationship(
         back_populates="bandwidth_profile",
         sa_relationship_kwargs={"passive_deletes": False, "lazy": "selectin"},
     )
@@ -137,7 +136,7 @@ class BandwidthProfile(SQLModel, table=True):
         )
 
 
-class InternetPlan(SQLModel, table=True):
+class InternetPlan(SQLModel, VersionedModelMixin, table=True):
     """
     [PRODUCT] Paket Internet yang dijual.
     """
@@ -215,13 +214,13 @@ class InternetPlan(SQLModel, table=True):
     )
     # String forward ref
     # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
-    bandwidth_profile: Mapped[Optional["BandwidthProfile"]] = Relationship(
+    bandwidth_profile: BandwidthProfile = Relationship(
         back_populates="plans",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
 
     # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
-    vouchers: Mapped[List["Voucher"]] = Relationship(
+    vouchers: list[Voucher] = Relationship(
         back_populates="plan",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
@@ -229,10 +228,6 @@ class InternetPlan(SQLModel, table=True):
     is_active: bool = Field(default=True)
     is_deleted: bool = Field(default=False, index=True)
 
-    version: int = Field(
-        default=1,
-        sa_column=Column(Integer, nullable=False, server_default=text("1")),
-    )
     created_by: str | None = Field(default=None, max_length=64)
     updated_by: str | None = Field(default=None, max_length=64)
 
@@ -259,7 +254,7 @@ class InternetPlan(SQLModel, table=True):
 # ==============================================================================
 
 
-class VoucherBatch(SQLModel, table=True):
+class VoucherBatch(SQLModel, VersionedModelMixin, table=True):
     """
     [AUDIT] Batch Generasi Voucher.
     """
@@ -292,7 +287,7 @@ class VoucherBatch(SQLModel, table=True):
     )
 
     # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
-    vouchers: Mapped[List["Voucher"]] = Relationship(
+    vouchers: list[Voucher] = Relationship(
         back_populates="batch",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
@@ -304,7 +299,7 @@ class VoucherBatch(SQLModel, table=True):
         )
 
 
-class Voucher(SQLModel, table=True):
+class Voucher(SQLModel, VersionedModelMixin, table=True):
     """
     [CORE] Entitas Voucher / Tiket Internet.
     """
@@ -355,7 +350,7 @@ class Voucher(SQLModel, table=True):
         ),
     )
     # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
-    plan: Mapped[Optional["InternetPlan"]] = Relationship(
+    plan: InternetPlan = Relationship(
         back_populates="vouchers",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
@@ -368,7 +363,7 @@ class Voucher(SQLModel, table=True):
         ),
     )
     # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
-    batch: Mapped[Optional["VoucherBatch"]] = Relationship(
+    batch: VoucherBatch = Relationship(
         back_populates="vouchers",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
@@ -386,11 +381,6 @@ class Voucher(SQLModel, table=True):
     total_download_bytes: int = Field(
         default=0,
         sa_column=Column(BigInteger, default=0),
-    )
-
-    lock_version: int = Field(
-        default=1,
-        sa_column=Column(Integer, nullable=False, server_default=text("1")),
     )
 
     extra_data: dict[str, Any] = Field(
@@ -432,7 +422,7 @@ class InvoiceStatus(StrEnum):
     CANCELLED = "cancelled"
 
 
-class Invoice(SQLModel, table=True):
+class Invoice(SQLModel, VersionedModelMixin, table=True):
     """
     [BILLING] Invoice records for postpaid billing.
     """
@@ -530,11 +520,6 @@ class Invoice(SQLModel, table=True):
     notes: str | None = Field(
         default=None,
         max_length=500,
-    )
-
-    version: int = Field(
-        default=1,
-        sa_column=Column(Integer, nullable=False, server_default=text("1")),
     )
 
     created_at: datetime = Field(

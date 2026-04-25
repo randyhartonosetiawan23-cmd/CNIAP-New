@@ -9,10 +9,14 @@ Tests for:
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 import pytest
 from app.domains.ipam.models.ipam_models import VlanCategory
 from app.domains.ipam.services.ipam_service import ipam_service
-from sqlalchemy.ext.asyncio import AsyncSession
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 # =============================================================================
 # VLAN CRUD TESTS

@@ -100,7 +100,9 @@ class MLInferenceService:
                 result["isolation_forest"] = False
         except Exception as e:
             logger.warning(
-                "ai.ml.inference.load_failed", model="isolation_forest", error=str(e),
+                "ai.ml.inference.load_failed",
+                model="isolation_forest",
+                error=str(e),
             )
             result["isolation_forest"] = False
 
@@ -233,7 +235,9 @@ class MLInferenceService:
                 result["anomaly_autoencoder"] = False
         except Exception as e:
             logger.warning(
-                "ai.ml.inference.load_failed", model="autoencoder", error=str(e),
+                "ai.ml.inference.load_failed",
+                model="autoencoder",
+                error=str(e),
             )
             result["anomaly_autoencoder"] = False
 
@@ -480,7 +484,8 @@ class MLInferenceService:
                     mse = np.mean((x_np - recontruction) ** 2, axis=(1, 2))
                     score = float(mse[0])
                     logger.debug(
-                        "ai.ml.inference.onnx_executed", model="anomaly_autoencoder",
+                        "ai.ml.inference.onnx_executed",
+                        model="anomaly_autoencoder",
                     )
                 except Exception as e:
                     logger.warning(
@@ -497,7 +502,8 @@ class MLInferenceService:
                 x_torch = torch.from_numpy(x_np)
                 score = float(self._anomaly_autoencoder.anomaly_score(x_torch).item())
                 logger.debug(
-                    "ai.ml.inference.pytorch_executed", model="anomaly_autoencoder",
+                    "ai.ml.inference.pytorch_executed",
+                    model="anomaly_autoencoder",
                 )
 
             if score is None:

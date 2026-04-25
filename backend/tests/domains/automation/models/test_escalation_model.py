@@ -5,6 +5,7 @@
 # ==============================================================================
 
 from datetime import datetime
+from typing import TYPE_CHECKING
 
 import pytest
 from app.domains.automation.models.escalation_model import (
@@ -12,8 +13,10 @@ from app.domains.automation.models.escalation_model import (
     EscalationLevel,
     EscalationRule,
 )
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 # ==============================================================================
 # Enum Tests

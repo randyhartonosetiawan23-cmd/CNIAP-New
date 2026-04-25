@@ -149,7 +149,8 @@ class TestBatchProcessor:
     async def test_handles_errors_gracefully(self):
         async def failing_handler(item):
             if item == 3:
-                raise ValueError("Test error")
+                msg = "Test error"
+                raise ValueError(msg)
             return item
 
         processor = BatchProcessor(failing_handler, max_concurrency=2)

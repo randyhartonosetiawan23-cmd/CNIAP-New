@@ -5,20 +5,22 @@ Standard: OWASP ASVS V7 (Security Logging) + Zero Trust.
 """
 
 # [CRITICAL] Do NOT use '' here.
-import uuid
 
 # We explicitly use typing.Optional, typing.List, typing.Dict to ensure
 # compatibility with SQLModel/Pydantic runtime evaluation without future annotations.
 # Therefore, we suppress Ruff warnings about "modern" type hinting style.
 from datetime import UTC, datetime
 from enum import StrEnum
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import Column, DateTime, ForeignKey, Index, Integer, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlmodel import Field, SQLModel
 
 from app.utils.identifiers import uuid7
+
+if TYPE_CHECKING:
+    import uuid
 
 
 def utcnow() -> datetime:

@@ -310,7 +310,6 @@ class PaymentService:
         # Update status
         transaction.status = PaymentStatus.PAID
         transaction.paid_at = utcnow()
-        transaction.version += 1  # Optimistic lock increment
 
         if external_id:
             transaction.external_id = external_id
@@ -347,7 +346,6 @@ class PaymentService:
             return transaction
 
         transaction.status = PaymentStatus.FAILED
-        transaction.version += 1
         if gateway_response:
             transaction.gateway_response = gateway_response
 
@@ -376,7 +374,6 @@ class PaymentService:
             )
 
         transaction.status = PaymentStatus.CANCELLED
-        transaction.version += 1
         transaction.gateway_response["cancelled_by"] = cancelled_by
         transaction.gateway_response["cancelled_at"] = utcnow().isoformat()
 
@@ -412,7 +409,6 @@ class PaymentService:
         count = 0
         for trx in transactions:
             trx.status = PaymentStatus.EXPIRED
-            trx.version += 1
             session.add(trx)
             count += 1
 

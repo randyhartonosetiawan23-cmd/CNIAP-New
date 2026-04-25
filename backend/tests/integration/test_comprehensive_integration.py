@@ -3,10 +3,14 @@ Comprehensive Backend Integration Test Suite
 Tests all critical API endpoints, database operations, engine connectivity, and authentication flows
 """
 
+from typing import TYPE_CHECKING
+
 import pytest
-from httpx import AsyncClient
 from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncSession
+
+if TYPE_CHECKING:
+    from httpx import AsyncClient
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 # Test categories:
 # 1. Authentication & Authorization
@@ -251,7 +255,7 @@ class TestRADIUSIntegration:
                 data = json_resp.get("data", json_resp)
 
             # We assume it returns a list
-            assert isinstance(data, list) or isinstance(data, dict)
+            assert isinstance(data, (list, dict))
             # This confirms the "NAS Management" capability is active
 
 
@@ -316,7 +320,7 @@ async def authenticated_client(async_client: AsyncClient, superuser):
     if token:
         async_client.headers.update({"Authorization": f"Bearer {token}"})
 
-    yield async_client
+    return async_client
 
 
 # Note: 'db_session' and 'async_client' are already provided by conftest.py

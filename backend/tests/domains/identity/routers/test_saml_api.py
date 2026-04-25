@@ -30,18 +30,17 @@ async def test_saml_login_disabled(client_saml):
 
 @pytest.mark.asyncio
 async def test_saml_login_enabled(client_saml):
-    with patch("app.core.config.settings.SAML_ENABLED", True):
-        with patch(
-            "app.domains.identity.services.saml_service.SamlService.prepare_login_request",
-            new_callable=AsyncMock,
-        ) as mock_prep:
-            mock_prep.return_value = "http://idp.example.com/login"
-            response = await client_saml.get(
-                "/api/v1/auth/saml/login",
-                follow_redirects=False,
-            )
-            assert response.status_code == status.HTTP_307_TEMPORARY_REDIRECT
-            assert response.headers["location"] == "http://idp.example.com/login"
+    with patch("app.core.config.settings.SAML_ENABLED", True), patch(
+        "app.domains.identity.services.saml_service.SamlService.prepare_login_request",
+        new_callable=AsyncMock,
+    ) as mock_prep:
+        mock_prep.return_value = "http://idp.example.com/login"
+        response = await client_saml.get(
+            "/api/v1/auth/saml/login",
+            follow_redirects=False,
+        )
+        assert response.status_code == status.HTTP_307_TEMPORARY_REDIRECT
+        assert response.headers["location"] == "http://idp.example.com/login"
 
 
 @pytest.mark.asyncio
@@ -139,50 +138,47 @@ async def test_saml_callback_success_jit_provisioning(client_saml):
 
 @pytest.mark.asyncio
 async def test_saml_callback_missing_email(client_saml):
-    with patch("app.core.config.settings.SAML_ENABLED", True):
-        with patch(
-            "app.domains.identity.services.saml_service.SamlService.process_response",
-            new_callable=AsyncMock,
-        ) as mock_process:
-            mock_process.return_value = {
-                "attributes": {},  # No email
-                "name_id": None,
-            }
-            response = await client_saml.post("/api/v1/auth/saml/callback")
-            assert response.status_code == status.HTTP_400_BAD_REQUEST
-            assert "missing email" in response.json()["message"]
+    with patch("app.core.config.settings.SAML_ENABLED", True), patch(
+        "app.domains.identity.services.saml_service.SamlService.process_response",
+        new_callable=AsyncMock,
+    ) as mock_process:
+        mock_process.return_value = {
+            "attributes": {},  # No email
+            "name_id": None,
+        }
+        response = await client_saml.post("/api/v1/auth/saml/callback")
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert "missing email" in response.json()["message"]
 
 
 @pytest.mark.asyncio
 async def test_saml_callback_inactive_user(client_saml):
-    with patch("app.core.config.settings.SAML_ENABLED", True):
+    with patch("app.core.config.settings.SAML_ENABLED", True), patch(
+        "app.domains.identity.services.saml_service.SamlService.process_response",
+        new_callable=AsyncMock,
+    ) as mock_process:
+        mock_process.return_value = {
+            "attributes": {"email": ["banned@test.com"]},
+            "name_id": "banned",
+        }
         with patch(
-            "app.domains.identity.services.saml_service.SamlService.process_response",
+            "app.domains.identity.services.user_service.user_service.get_by_email",
             new_callable=AsyncMock,
-        ) as mock_process:
-            mock_process.return_value = {
-                "attributes": {"email": ["banned@test.com"]},
-                "name_id": "banned",
-            }
-            with patch(
-                "app.domains.identity.services.user_service.user_service.get_by_email",
-                new_callable=AsyncMock,
-            ) as mock_get:
-                mock_user = MagicMock()
-                mock_user.is_active = False  # Banned
-                mock_get.return_value = mock_user
+        ) as mock_get:
+            mock_user = MagicMock()
+            mock_user.is_active = False  # Banned
+            mock_get.return_value = mock_user
 
-                response = await client_saml.post("/api/v1/auth/saml/callback")
-                assert response.status_code == status.HTTP_403_FORBIDDEN
+            response = await client_saml.post("/api/v1/auth/saml/callback")
+            assert response.status_code == status.HTTP_403_FORBIDDEN
 
 
 @pytest.mark.asyncio
 async def test_saml_callback_processing_error(client_saml):
-    with patch("app.core.config.settings.SAML_ENABLED", True):
-        with patch(
-            "app.domains.identity.services.saml_service.SamlService.process_response",
-            side_effect=Exception("SAML Invalid"),
-        ):
-            response = await client_saml.post("/api/v1/auth/saml/callback")
-            assert response.status_code == status.HTTP_400_BAD_REQUEST
-            assert "SAML Invalid" in response.json()["message"]
+    with patch("app.core.config.settings.SAML_ENABLED", True), patch(
+        "app.domains.identity.services.saml_service.SamlService.process_response",
+        side_effect=Exception("SAML Invalid"),
+    ):
+        response = await client_saml.post("/api/v1/auth/saml/callback")
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert "SAML Invalid" in response.json()["message"]

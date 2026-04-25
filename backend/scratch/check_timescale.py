@@ -5,7 +5,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import create_async_engine
 
 
-async def main():
+async def main() -> None:
     engine = create_async_engine(str(settings.sqlalchemy_database_uri))
     async with engine.connect() as conn:
         result = await conn.execute(

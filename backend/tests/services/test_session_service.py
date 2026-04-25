@@ -7,15 +7,18 @@ Covers: create_session, validate_session, revoke_session, revoke_all_user_sessio
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
+from typing import TYPE_CHECKING
 
 import pytest
 from app.domains.identity.models.session_model import AdminSession
-from app.domains.identity.models.user_model import AdminUser
 from app.domains.identity.services.session_service import (
     SessionService,
     session_service,
 )
-from sqlalchemy.ext.asyncio import AsyncSession
+
+if TYPE_CHECKING:
+    from app.domains.identity.models.user_model import AdminUser
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 # ==============================================================================
 # HELPERS
@@ -70,7 +73,9 @@ class TestGenerateTokenId:
 class TestCreateSession:
     @pytest.mark.asyncio
     async def test_create_basic_session(
-        self, db_session: AsyncSession, superuser: AdminUser,
+        self,
+        db_session: AsyncSession,
+        superuser: AdminUser,
     ):
         svc = SessionService()
 
@@ -88,7 +93,9 @@ class TestCreateSession:
 
     @pytest.mark.asyncio
     async def test_create_session_with_device(
-        self, db_session: AsyncSession, superuser: AdminUser,
+        self,
+        db_session: AsyncSession,
+        superuser: AdminUser,
     ):
         svc = SessionService()
 
@@ -107,7 +114,9 @@ class TestCreateSession:
 
     @pytest.mark.asyncio
     async def test_create_session_with_mfa_verified(
-        self, db_session: AsyncSession, superuser: AdminUser,
+        self,
+        db_session: AsyncSession,
+        superuser: AdminUser,
     ):
         svc = SessionService()
 
@@ -123,7 +132,9 @@ class TestCreateSession:
 
     @pytest.mark.asyncio
     async def test_create_session_custom_max_age(
-        self, db_session: AsyncSession, superuser: AdminUser,
+        self,
+        db_session: AsyncSession,
+        superuser: AdminUser,
     ):
         svc = SessionService()
 
@@ -147,7 +158,9 @@ class TestCreateSession:
 class TestValidateSession:
     @pytest.mark.asyncio
     async def test_validate_active_session(
-        self, db_session: AsyncSession, superuser: AdminUser,
+        self,
+        db_session: AsyncSession,
+        superuser: AdminUser,
     ):
         svc = SessionService()
         admin_session = await create_test_session(db_session, superuser)
@@ -158,7 +171,9 @@ class TestValidateSession:
 
     @pytest.mark.asyncio
     async def test_validate_expired_session_returns_none(
-        self, db_session: AsyncSession, superuser: AdminUser,
+        self,
+        db_session: AsyncSession,
+        superuser: AdminUser,
     ):
         svc = SessionService()
         admin_session = await create_test_session(
@@ -172,11 +187,15 @@ class TestValidateSession:
 
     @pytest.mark.asyncio
     async def test_validate_revoked_session_returns_none(
-        self, db_session: AsyncSession, superuser: AdminUser,
+        self,
+        db_session: AsyncSession,
+        superuser: AdminUser,
     ):
         svc = SessionService()
         admin_session = await create_test_session(
-            db_session, superuser, is_active=False,
+            db_session,
+            superuser,
+            is_active=False,
         )
 
         result = await svc.validate_session(db_session, admin_session.token_id)
@@ -184,7 +203,8 @@ class TestValidateSession:
 
     @pytest.mark.asyncio
     async def test_validate_nonexistent_token_returns_none(
-        self, db_session: AsyncSession,
+        self,
+        db_session: AsyncSession,
     ):
         svc = SessionService()
         result = await svc.validate_session(db_session, "nonexistent-token-id")
@@ -192,7 +212,9 @@ class TestValidateSession:
 
     @pytest.mark.asyncio
     async def test_validate_session_requires_mfa(
-        self, db_session: AsyncSession, superuser: AdminUser,
+        self,
+        db_session: AsyncSession,
+        superuser: AdminUser,
     ):
         svc = SessionService()
         # Session WITHOUT mfa_verified
@@ -214,7 +236,9 @@ class TestValidateSession:
 class TestRevokeSession:
     @pytest.mark.asyncio
     async def test_revoke_session_by_id(
-        self, db_session: AsyncSession, superuser: AdminUser,
+        self,
+        db_session: AsyncSession,
+        superuser: AdminUser,
     ):
         svc = SessionService()
         admin_session = await create_test_session(db_session, superuser)
@@ -228,7 +252,8 @@ class TestRevokeSession:
 
     @pytest.mark.asyncio
     async def test_revoke_nonexistent_session_returns_none(
-        self, db_session: AsyncSession,
+        self,
+        db_session: AsyncSession,
     ):
         svc = SessionService()
         result = await svc.revoke_session(db_session, 999999, "logout")
@@ -236,7 +261,9 @@ class TestRevokeSession:
 
     @pytest.mark.asyncio
     async def test_revoke_all_user_sessions(
-        self, db_session: AsyncSession, superuser: AdminUser,
+        self,
+        db_session: AsyncSession,
+        superuser: AdminUser,
     ):
         svc = SessionService()
 
@@ -255,7 +282,9 @@ class TestRevokeSession:
 
     @pytest.mark.asyncio
     async def test_revoke_all_excludes_current_session(
-        self, db_session: AsyncSession, superuser: AdminUser,
+        self,
+        db_session: AsyncSession,
+        superuser: AdminUser,
     ):
         svc = SessionService()
 
@@ -285,7 +314,9 @@ class TestRevokeSession:
 class TestGetUserSessions:
     @pytest.mark.asyncio
     async def test_get_all_sessions(
-        self, db_session: AsyncSession, superuser: AdminUser,
+        self,
+        db_session: AsyncSession,
+        superuser: AdminUser,
     ):
         svc = SessionService()
 
@@ -297,7 +328,9 @@ class TestGetUserSessions:
 
     @pytest.mark.asyncio
     async def test_get_active_sessions_only(
-        self, db_session: AsyncSession, superuser: AdminUser,
+        self,
+        db_session: AsyncSession,
+        superuser: AdminUser,
     ):
         svc = SessionService()
 
@@ -305,7 +338,9 @@ class TestGetUserSessions:
         revoked = await create_test_session(db_session, superuser, is_active=False)
 
         sessions = await svc.get_user_sessions(
-            db_session, superuser.id, active_only=True,
+            db_session,
+            superuser.id,
+            active_only=True,
         )
         active_ids = [s.id for s in sessions]
         assert revoked.id not in active_ids
@@ -320,7 +355,9 @@ class TestGetUserSessions:
 class TestUpdateActivity:
     @pytest.mark.asyncio
     async def test_update_activity_refreshes_timestamp(
-        self, db_session: AsyncSession, superuser: AdminUser,
+        self,
+        db_session: AsyncSession,
+        superuser: AdminUser,
     ):
         svc = SessionService()
         admin_session = await create_test_session(db_session, superuser)
@@ -345,16 +382,22 @@ class TestUpdateActivity:
 class TestCleanupExpiredSessions:
     @pytest.mark.asyncio
     async def test_cleanup_marks_expired_as_inactive(
-        self, db_session: AsyncSession, superuser: AdminUser,
+        self,
+        db_session: AsyncSession,
+        superuser: AdminUser,
     ):
         svc = SessionService()
 
         # Create an expired session
         expired = await create_test_session(
-            db_session, superuser, expires_offset_hours=-2,
+            db_session,
+            superuser,
+            expires_offset_hours=-2,
         )
         active = await create_test_session(
-            db_session, superuser, expires_offset_hours=8,
+            db_session,
+            superuser,
+            expires_offset_hours=8,
         )
 
         count = await svc.cleanup_expired_sessions(db_session)

@@ -119,28 +119,25 @@ async def test_lifespan():
     mock_app = MagicMock()
 
     # We need to patch the broker directly in app.core.taskiq_broker
-    with patch("app.core.config.settings.ENVIRONMENT", "production"):
-        with patch(
-            "app.core.cache.cache.init_cache",
-            new_callable=AsyncMock,
-        ) as mock_init:
-            with patch(
-                "app.core.cache.cache.close",
-                new_callable=AsyncMock,
-            ) as mock_close:
-                # Use standard mock instead of AsyncMock for startup/shutdown
-                from app.main import broker
+    with patch("app.core.config.settings.ENVIRONMENT", "production"), patch(
+        "app.core.cache.cache.init_cache",
+        new_callable=AsyncMock,
+    ) as mock_init, patch(
+        "app.core.cache.cache.close",
+        new_callable=AsyncMock,
+    ) as mock_close:
+        # Use standard mock instead of AsyncMock for startup/shutdown
+        from app.main import broker
 
-                with patch.object(
-                    broker,
-                    "startup",
-                ) as mock_startup:
-                    with patch.object(
-                        broker,
-                        "shutdown",
-                    ) as mock_shutdown:
-                        async with lifespan(mock_app):
-                            pass
+        with patch.object(
+            broker,
+            "startup",
+        ) as mock_startup, patch.object(
+            broker,
+            "shutdown",
+        ) as mock_shutdown:
+            async with lifespan(mock_app):
+                pass
 
     mock_init.assert_called_once()
     mock_startup.assert_called_once()

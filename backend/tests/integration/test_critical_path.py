@@ -1,6 +1,10 @@
+from typing import TYPE_CHECKING
+
 import pytest
 from app.core.config import settings
-from httpx import AsyncClient
+
+if TYPE_CHECKING:
+    from httpx import AsyncClient
 
 # Integration tests use conftest.py fixtures which properly set up test DB.
 # Tests run against the shared test database session with auto-rollback.

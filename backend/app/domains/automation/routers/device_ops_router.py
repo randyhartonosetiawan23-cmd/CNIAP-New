@@ -103,7 +103,7 @@ async def backup_batch(
 ) -> AutomationResponse:
     """Backup running config from multiple devices (Snapshotted)."""
     # 1. Select Candidates from Inventory
-    query = select(Nas).where(not Nas.is_deleted)
+    query = select(Nas).where(Nas.is_deleted.is_(False))
 
     if request.vendor:
         query = query.where(Nas.type_ == request.vendor.lower())

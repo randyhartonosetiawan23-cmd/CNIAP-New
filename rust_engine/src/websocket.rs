@@ -276,7 +276,13 @@ pub async fn ws_stats(hub: web::Data<Arc<WebSocketHub>>) -> HttpResponse {
 
 /// Broadcast anomaly from detector service
 #[allow(dead_code)]
-pub fn broadcast_anomaly(hub: &Arc<WebSocketHub>, id: &str, severity: &str, source_ip: &str, description: &str) {
+pub fn broadcast_anomaly(
+    hub: &Arc<WebSocketHub>,
+    id: &str,
+    severity: &str,
+    source_ip: &str,
+    description: &str,
+) {
     hub.broadcast(WebSocketEvent::Anomaly {
         id: id.to_string(),
         severity: severity.to_string(),
@@ -306,7 +312,13 @@ pub fn broadcast_flow_stats(
 
 /// Broadcast policy hit
 #[allow(dead_code)]
-pub fn broadcast_policy_hit(hub: &Arc<WebSocketHub>, rule_id: &str, rule_name: &str, source_ip: &str, action: &str) {
+pub fn broadcast_policy_hit(
+    hub: &Arc<WebSocketHub>,
+    rule_id: &str,
+    rule_name: &str,
+    source_ip: &str,
+    action: &str,
+) {
     hub.broadcast(WebSocketEvent::PolicyHit {
         rule_id: rule_id.to_string(),
         rule_name: rule_name.to_string(),

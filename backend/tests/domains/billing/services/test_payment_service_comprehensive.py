@@ -18,8 +18,7 @@ def service():
 
 @pytest.fixture
 def mock_session():
-    session = AsyncMock()
-    return session
+    return AsyncMock()
 
 
 def make_scalar_result(value):
@@ -45,8 +44,8 @@ def make_method(code="BANK_TRANSFER", name="Bank Transfer"):
     method.code = code
     method.name = name
     method.is_active = True
-    method.fee_flat = Decimal("0")
-    method.fee_percent = Decimal("0")
+    method.fee_flat = Decimal(0)
+    method.fee_percent = Decimal(0)
     return method
 
 
@@ -258,7 +257,7 @@ class TestGetDailySummary:
         mock_session.execute = AsyncMock(
             side_effect=[
                 make_scalar_result(100),  # total transactions
-                make_scalar_result(Decimal("5000")),  # total revenue
+                make_scalar_result(Decimal(5000)),  # total revenue
                 make_scalar_result(90),  # paid count
                 make_scalar_result(5),  # failed
                 make_scalar_result(5),  # pending

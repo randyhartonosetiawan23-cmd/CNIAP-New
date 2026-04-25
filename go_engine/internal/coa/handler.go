@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"log"
 	"log/slog"
-
 )
 
 // Publisher defines the interface for sending results to the queue.

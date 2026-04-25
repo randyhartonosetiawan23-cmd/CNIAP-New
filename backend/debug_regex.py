@@ -24,7 +24,7 @@ COMMAND_INJECTION_PATTERNS = [
 _CMD_REGEX = re.compile("|".join(COMMAND_INJECTION_PATTERNS))
 
 
-def test(name, regex, value):
+def test(name, regex, value) -> None:
     regex.search(value)
 
 

@@ -16,8 +16,20 @@ This is the HIGHEST privilege operation - handle with extreme caution.
 import os
 import secrets
 import string
+import sys
 from datetime import UTC, datetime
 from uuid import uuid4
+
+# [PATCH] Python 3.14 Compatibility
+try:
+    import app.patch_314
+except ImportError:
+    # If not in path, try to find backend root
+    sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
+    try:
+        import app.patch_314
+    except ImportError:
+        pass
 
 import structlog
 from sqlmodel import func, select

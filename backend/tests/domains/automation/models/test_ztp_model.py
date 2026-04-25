@@ -5,6 +5,7 @@
 # ==============================================================================
 
 from datetime import datetime
+from typing import TYPE_CHECKING
 from uuid import UUID
 
 import pytest
@@ -17,8 +18,10 @@ from app.domains.automation.models.ztp_model import (
     ZtpStatus,
     ZtpVendor,
 )
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 # ==============================================================================
 # Enum Tests
@@ -191,7 +194,9 @@ class TestZtpProfileCRUD:
     @pytest.mark.asyncio
     async def test_update_status_and_log(self, db_session: AsyncSession, ztp_template):
         profile = ZtpProfile(
-            name="Prov", mac_address="BB0000000001", template_id=ztp_template.id,
+            name="Prov",
+            mac_address="BB0000000001",
+            template_id=ztp_template.id,
         )
         db_session.add(profile)
         await db_session.commit()

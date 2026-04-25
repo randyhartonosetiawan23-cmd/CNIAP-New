@@ -1349,7 +1349,9 @@ class ZabbixIntegrationService:
             except Exception as e:
                 results["errors"] += 1
                 logger.exception(
-                    "zabbix.infra.registration_failed", host=item["host"], error=str(e),
+                    "zabbix.infra.registration_failed",
+                    host=item["host"],
+                    error=str(e),
                 )
 
         return results

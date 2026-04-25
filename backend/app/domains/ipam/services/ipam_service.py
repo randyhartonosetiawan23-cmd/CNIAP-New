@@ -177,7 +177,6 @@ class IPAMService(CRUDBase[Subnet, SubnetCreate, SubnetUpdate]):
             vlan.is_active = is_active
 
         vlan.updated_by = updated_by
-        vlan.version += 1
 
         session.add(vlan)
         await session.commit()

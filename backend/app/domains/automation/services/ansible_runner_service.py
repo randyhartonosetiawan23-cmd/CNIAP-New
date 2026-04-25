@@ -45,7 +45,7 @@ class AnsibleJobResult:
         rc: int,
         stdout: str = "",
         stderr: str = "",
-        stats: dict | None = None,
+        stats: dict[str, Any] | None = None,
     ) -> None:
         self.job_id = job_id
         self.status = status  # "successful", "failed", "canceled"
@@ -166,7 +166,7 @@ class AnsibleRunnerService:
         self,
         job_id: str,
         playbook_path: Path,
-        extra_vars: dict,
+        extra_vars: dict[str, Any],
         limit: str | None,
         tags: list[str],
         check_mode: bool,

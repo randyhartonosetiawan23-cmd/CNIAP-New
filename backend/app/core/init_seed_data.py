@@ -9,11 +9,15 @@ Covers: Roles, FeatureFlags, SystemSettings, RADIUS Dictionary,
 Called from app/main.py lifespan after superadmin creation.
 """
 
+from typing import TYPE_CHECKING
+
 import structlog
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
 
 from app.db.session import async_session_factory
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = structlog.get_logger(__name__)
 
@@ -569,7 +573,9 @@ async def seed_radius_dictionary(session: AsyncSession) -> dict[str, int]:
         parent = result.scalars().first()
         if not parent:
             logger.warning(
-                "seed.dict_value.parent_missing", vendor=vendor, name=attr_name,
+                "seed.dict_value.parent_missing",
+                vendor=vendor,
+                name=attr_name,
             )
             continue
 

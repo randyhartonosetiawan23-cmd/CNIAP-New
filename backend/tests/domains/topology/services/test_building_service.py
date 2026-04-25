@@ -4,10 +4,14 @@ Building Service Tests.
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 import pytest
 from app.domains.topology.models.topology import Room, Site
 from app.domains.topology.services.building_service import building_service
-from sqlalchemy.ext.asyncio import AsyncSession
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 
 class TestBuildingService:

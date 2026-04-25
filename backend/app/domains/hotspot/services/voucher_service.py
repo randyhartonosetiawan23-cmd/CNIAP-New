@@ -2,13 +2,11 @@ import base64
 import io
 import secrets
 import uuid
-from datetime import datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import qrcode
 from jinja2 import BaseLoader, Environment
 from sqlalchemy import func, select
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 from sqlmodel import delete
 from structlog import get_logger
@@ -21,6 +19,11 @@ from app.domains.hotspot.models.hotspot_models import (
 )
 from app.domains.radius.models import RadAcct, RadCheck, RadReply, RadUserGroup
 from app.domains.radius.services.radius_coa_service import radius_coa_service
+
+if TYPE_CHECKING:
+    from datetime import datetime
+
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger("service.voucher")
 
@@ -131,7 +134,10 @@ class VoucherService:
         Returns: batch_id
         """
         logger.info(
-            "voucher.generate", template_id=template_id, count=count, batch_id=batch_id,
+            "voucher.generate",
+            template_id=template_id,
+            count=count,
+            batch_id=batch_id,
         )
 
         # [IDEMPOTENCY] Check if batch already exists
@@ -498,7 +504,8 @@ class VoucherService:
             try:
                 # Disconnect all sessions for this user
                 disconnected = await radius_coa_service.disconnect_user(
-                    session, username,
+                    session,
+                    username,
                 )
                 count += disconnected
             except Exception:

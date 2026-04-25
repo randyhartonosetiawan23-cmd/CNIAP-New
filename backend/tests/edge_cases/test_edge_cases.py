@@ -11,10 +11,13 @@ Tests edge case handling and system robustness:
 
 import asyncio
 from secrets import randbelow, token_urlsafe
+from typing import TYPE_CHECKING
 
 import pytest
 from app.core.config import settings
-from httpx import AsyncClient
+
+if TYPE_CHECKING:
+    from httpx import AsyncClient
 
 
 class TestBoundaryConditions:

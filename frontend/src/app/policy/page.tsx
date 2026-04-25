@@ -174,7 +174,7 @@ export default function PolicyPage() {
             sortable: true,
             cell: (p: PolicyRule) => (
                 <span className="font-mono text-sm text-foreground">
-                    {p.hit_count.toLocaleString()}
+                    {p.hit_count?.toLocaleString() || 0}
                 </span>
             )
         },
@@ -216,7 +216,7 @@ export default function PolicyPage() {
                 title="Policy Engine"
                 subtitle={
                     <span className="flex items-center gap-2">
-                        Zero Trust access control • {stats.active_rules} active rules • {stats.total_hits.toLocaleString()} hits today
+                        Zero Trust access control • {stats.active_rules} active rules • {stats.total_hits?.toLocaleString() || 0} hits today
                         <HealthBadge status={engineHealth} />
                     </span>
                 }
@@ -271,7 +271,7 @@ export default function PolicyPage() {
                 />
                 <MetricCard
                     title="Total Hits"
-                    value={stats.total_hits.toLocaleString()}
+                    value={stats.total_hits?.toLocaleString() || 0}
                     icon={<Zap className="h-5 w-5 text-warning" />}
                     trend={{ value: 12, isPositive: true, label: "vs yesterday" }}
                     className="bg-surface/50"

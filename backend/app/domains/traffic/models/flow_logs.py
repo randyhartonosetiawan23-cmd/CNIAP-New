@@ -2,7 +2,7 @@
 NetFlow/IPFIX Logging Models.
 """
 
-from datetime import datetime
+from typing import TYPE_CHECKING
 
 from sqlalchemy import (
     BigInteger,
@@ -13,6 +13,9 @@ from sqlalchemy import (
     String,
 )
 from sqlmodel import Field, SQLModel
+
+if TYPE_CHECKING:
+    from datetime import datetime
 
 
 class NetFlowLog(SQLModel, table=True):

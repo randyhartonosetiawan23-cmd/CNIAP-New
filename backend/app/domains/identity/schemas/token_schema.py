@@ -3,9 +3,12 @@
 [OWASP ASVS V3.5] Token-based session management.
 """
 
-from datetime import datetime
+from typing import TYPE_CHECKING
 
 from pydantic import BaseModel, ConfigDict, Field
+
+if TYPE_CHECKING:
+    from datetime import datetime
 
 
 class Token(BaseModel):

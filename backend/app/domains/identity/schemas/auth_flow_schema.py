@@ -5,7 +5,7 @@
 """
 
 import re
-from datetime import datetime
+from typing import TYPE_CHECKING
 
 from pydantic import (
     BaseModel,
@@ -15,7 +15,10 @@ from pydantic import (
     field_validator,
 )
 
-from app.domains.identity.schemas.user_schema import UserWithPermissions
+if TYPE_CHECKING:
+    from datetime import datetime
+
+    from app.domains.identity.schemas.user_schema import UserWithPermissions
 
 # ==============================================================================
 # LOGIN REQUEST SCHEMAS

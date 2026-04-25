@@ -1,15 +1,17 @@
 import uuid
 from datetime import UTC, datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from pydantic import SecretStr
 from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
 from structlog import get_logger
 
 from app.common.schemas.messages_schema import CoAGenericRequest
 from app.core.rabbitmq import rabbitmq_publisher
 from app.domains.radius.models.coa_audit import CoAAudit, CoAStatus
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger("service.radius_coa")
 
@@ -123,7 +125,9 @@ class RadiusCoAService:
         audit = (await session.execute(stmt)).scalars().first()
         if audit is None:
             logger.warning(
-                "radius.coa.audit_not_found", request_id=request_id, outcome=outcome,
+                "radius.coa.audit_not_found",
+                request_id=request_id,
+                outcome=outcome,
             )
             return False
 

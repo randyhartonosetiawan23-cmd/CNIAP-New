@@ -31,9 +31,7 @@ def test_policy_is_currently_valid_logic():
     def is_valid():
         if rule.valid_from and datetime.now(UTC) < rule.valid_from:
             return False
-        if rule.valid_until and datetime.now(UTC) > rule.valid_until:
-            return False
-        return True
+        return not (rule.valid_until and datetime.now(UTC) > rule.valid_until)
 
     assert is_valid() is True
 
@@ -48,9 +46,7 @@ def test_policy_is_currently_valid_future_logic():
     mock_rule.valid_until = None
 
     def is_valid():
-        if mock_rule.valid_from and datetime.now(UTC) < mock_rule.valid_from:
-            return False
-        return True
+        return not (mock_rule.valid_from and datetime.now(UTC) < mock_rule.valid_from)
 
     assert is_valid() is False
 

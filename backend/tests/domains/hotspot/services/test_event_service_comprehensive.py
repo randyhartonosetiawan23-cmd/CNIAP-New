@@ -18,8 +18,7 @@ def service():
 
 @pytest.fixture
 def mock_session():
-    session = AsyncMock()
-    return session
+    return AsyncMock()
 
 
 def make_event(event_id=1, name="Test Event"):

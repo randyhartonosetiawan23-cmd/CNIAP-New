@@ -172,7 +172,7 @@ export default function AIPage() {
                         <TrendingUp className="h-4 w-4 text-blue-400 group-hover:scale-110 transition-transform" />
                     </div>
                     <div className="text-4xl font-black text-white mb-2">
-                        {predictionStats.peak.toLocaleString()}
+                        {predictionStats.peak?.toLocaleString() || 0}
                     </div>
                     <p className="text-[10px] font-medium text-gray-500 uppercase tracking-tight">at {predictionStats.peakHour}:00</p>
                 </Card>
@@ -241,7 +241,7 @@ export default function AIPage() {
                 </div>
 
                 <div className="flex justify-between mt-6 text-[10px] font-black text-gray-500 uppercase tracking-widest relative z-10">
-                    <span>Avg: {predictionStats.avg.toLocaleString()} flows/hr</span>
+                    <span>Avg: {predictionStats.avg?.toLocaleString() || 0} flows/hr</span>
                     <div className="flex gap-6">
                         <span className="flex items-center gap-2">
                             <div className="w-2.5 h-2.5 rounded-full bg-blue-500 shadow-[0_0_8px_rgba(59,130,246,0.5)]" /> High confidence

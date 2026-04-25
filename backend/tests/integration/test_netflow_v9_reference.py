@@ -50,7 +50,7 @@ class TestNetFlowV9Parsing:
         """Verify DataRecord parsing respects template definition."""
         # Test that DataRecord.parse expects a template
         # This validates the API contract
-        pass  # Actual test runs in Rust
+        # Actual test runs in Rust
 
 
 class TestNetFlowV5Compatibility:

@@ -1,5 +1,4 @@
-from datetime import datetime
-from typing import Annotated, Any
+from typing import TYPE_CHECKING, Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
@@ -11,6 +10,9 @@ from app.domains.observability.schemas.audit_schema import (
     AuditLogRead,
 )
 from app.domains.observability.services.audit_service import audit_service
+
+if TYPE_CHECKING:
+    from datetime import datetime
 
 """
 Audit Endpoints - CNIAP Enterprise v0.9

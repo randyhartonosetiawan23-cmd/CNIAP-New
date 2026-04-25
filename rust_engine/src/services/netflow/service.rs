@@ -12,8 +12,8 @@ use crate::models::ParsedFlow;
 use crate::queue::QueueClient;
 use crate::services::netflow::models::NetFlowLog;
 use chrono::Utc;
-use netflow_parser::variable_versions::ipfix::lookup::{IANAIPFixField, IPFixField};
 use netflow_parser::variable_versions::field_value::{DataNumber, FieldValue};
+use netflow_parser::variable_versions::ipfix::lookup::{IANAIPFixField, IPFixField};
 use netflow_parser::variable_versions::ttl::TtlConfig;
 use netflow_parser::{NetflowPacket, NetflowParser, V9Field};
 use sqlx::{PgPool, QueryBuilder, query_builder::Separated};
@@ -110,7 +110,7 @@ impl NetflowService {
             aggregator.run(flow_rx).await;
         });
 
-        // [OPTIMIZATION 2026] 
+        // [OPTIMIZATION 2026]
         // Menonaktifkan raw NetFlow batch insert (high-cardinality) ke dalam `traffic_netflow_logs`.
         // Persistensi kini didelegasikan penuh ke `FlowAggregator` untuk menjaga kinerja CPU & storage TimescaleDB.
 

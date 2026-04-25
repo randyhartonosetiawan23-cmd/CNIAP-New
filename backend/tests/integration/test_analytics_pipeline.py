@@ -1,4 +1,5 @@
 from datetime import UTC, date, datetime, timedelta
+from typing import TYPE_CHECKING
 
 import pytest
 from app.domains.analytics.models.analytics_meta_model import AnalyticsUserDailyUsage
@@ -6,8 +7,10 @@ from app.domains.analytics.services.traffic_aggregation_service import (
     traffic_aggregation_service,
 )
 from app.domains.radius.models.radius_models import RadAcct
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 
 @pytest.mark.asyncio
@@ -22,7 +25,6 @@ class TestAnalyticsPipeline:
         # Cleanup previous run remnants
         # (Assuming integration DB might be reused, usually transaction rollback handles this but explicit delete is safer for pipeline logic verification)
         # Note: In pytest-asyncio with transaction fixture, cleanup is automatic.
-        pass
 
         # 2. Seed Raw Data (RadAcct)
         # User 1: 2 sessions, total 1GB up, 2GB down

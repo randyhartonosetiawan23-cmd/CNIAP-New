@@ -16,7 +16,6 @@ import structlog
 from fastapi import APIRouter, Depends, Query, Request
 from sqlmodel import select
 
-from app.api.deps import SessionDep
 from app.api.public.schemas import (
     AuthStatus,
     GuestRegisterRequest,
@@ -42,7 +41,7 @@ from app.domains.hotspot.models import (
 from app.domains.radius.models import RadCheck
 
 if TYPE_CHECKING:
-    pass
+    from app.api.deps import SessionDep
 
 router = APIRouter()
 logger = structlog.get_logger()
@@ -72,10 +71,7 @@ def verify_radius_password(stored_value: str, password: str, op: str) -> bool:
 
     # 2. NT-Hash Check (Case insensitive compare)
     nt_hash = get_radius_nt_hash(password)
-    if stored_value.upper() == nt_hash.upper():
-        return True
-
-    return False
+    return stored_value.upper() == nt_hash.upper()
 
 
 async def log_auth_event(
@@ -680,7 +676,11 @@ async def portal_password_change(
             )
 
         # 2. Verify current password
-        if not verify_radius_password(radcheck.value, data.current_password, radcheck.op):
+        if not verify_radius_password(
+            radcheck.value,
+            data.current_password,
+            radcheck.op,
+        ):
             logger.warning("portal.change.invalid_old_pass username=%s", data.username)
             return PasswordChangeResponse(
                 status=AuthStatus.FAILED,

@@ -22,8 +22,7 @@ def service():
 
 @pytest.fixture
 def mock_session():
-    session = AsyncMock()
-    return session
+    return AsyncMock()
 
 
 def make_setting(key="smtp_host", value="localhost", group="smtp", type_="string"):

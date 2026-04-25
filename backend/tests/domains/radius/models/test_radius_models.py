@@ -2,6 +2,8 @@
 # Tests: RADIUS Domain Models - CNIAP Enterprise v0.9
 # ==============================================================================
 
+from typing import TYPE_CHECKING
+
 import pytest
 from app.domains.radius.models.radius_models import (
     Nas,
@@ -11,7 +13,9 @@ from app.domains.radius.models.radius_models import (
 )
 from pydantic import ValidationError
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.ext.asyncio import AsyncSession
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 
 class TestRadiusCoreModels:
@@ -19,7 +23,8 @@ class TestRadiusCoreModels:
 
     @pytest.mark.asyncio
     async def test_radcheck_create_and_unique_constraint(
-        self, db_session: AsyncSession,
+        self,
+        db_session: AsyncSession,
     ) -> None:
         """Test: RadCheck creation and (username, attribute, op) uniqueness."""
         rc1 = RadCheck(
@@ -50,7 +55,8 @@ class TestRadiusCoreModels:
 
     @pytest.mark.asyncio
     async def test_radreply_create_and_unique_constraint(
-        self, db_session: AsyncSession,
+        self,
+        db_session: AsyncSession,
     ) -> None:
         """Test: RadReply creation and uniqueness."""
         rr1 = RadReply(

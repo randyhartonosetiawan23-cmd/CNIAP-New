@@ -10,7 +10,7 @@ Standard: Infrastructure as Code (IaC) + Secure Configuration Management.
 import re
 from datetime import UTC, datetime
 from enum import StrEnum
-from typing import TYPE_CHECKING, Any, List, Optional
+from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import (
     BigInteger,
@@ -26,10 +26,12 @@ from sqlalchemy import (
     Enum as SaEnum,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
-from sqlalchemy.orm import Mapped
 from sqlmodel import Field, Relationship, SQLModel
 
+from app.core.models.base import VersionedModelMixin
+
 if TYPE_CHECKING:
+
     from app.domains.radius.models import Nas
 
 
@@ -119,7 +121,7 @@ class NasVendor(StrEnum):
 # ==============================================================================
 
 
-class ConfigTemplate(SQLModel, table=True):
+class ConfigTemplate(SQLModel, VersionedModelMixin, table=True):
     """
     [CMDB] Configuration Template (Jinja2).
 
@@ -178,9 +180,9 @@ class ConfigTemplate(SQLModel, table=True):
         ),
     )
 
-    version: int = Field(
+    revision: int = Field(
         default=1,
-        description="Template Version (Business Version). Increments on approval.",
+        description="Template Revision (Business Version). Increments on approval.",
     )
     status: TemplateStatus = Field(
         default=TemplateStatus.DRAFT,
@@ -201,13 +203,6 @@ class ConfigTemplate(SQLModel, table=True):
     )
 
     is_deleted: bool = Field(default=False, index=True)
-    lock_version: int = Field(
-        default=1,
-        sa_column=Column(Integer, nullable=False, server_default=text("1")),
-        description=(
-            "Optimistic locking version to prevent race conditions during edit."
-        ),
-    )
 
     # Audit Trail
     created_at: datetime = Field(
@@ -227,14 +222,18 @@ class ConfigTemplate(SQLModel, table=True):
 
     # Relationships - use string forward reference for classes defined below
     # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
-    deployments: Mapped[List["ConfigDeployment"]] = Relationship(back_populates="template")
+    deployments: list[ConfigDeployment] = Relationship(
+        back_populates="template",
+    )
     # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
-    versions: Mapped[List["ConfigTemplateVersion"]] = Relationship(back_populates="template")
+    versions: list[ConfigTemplateVersion] = Relationship(
+        back_populates="template",
+    )
 
     def __repr__(self) -> str:
         return (
             f"<ConfigTemplate(name='{self.name}', vendor={self.vendor}, "
-            f"status={self.status}, v={self.version})>"
+            f"status={self.status}, v={self.revision})>"
         )
 
 
@@ -306,7 +305,7 @@ class ConfigTemplateVersion(SQLModel, table=True):
 # ==============================================================================
 
 
-class ConfigDeployment(SQLModel, table=True):
+class ConfigDeployment(SQLModel, VersionedModelMixin, table=True):
     """
     [AUDIT] Configuration Execution Record (Push Config).
     Equipped with automatic Redaction to prevent password leakage in logs.
@@ -336,12 +335,14 @@ class ConfigDeployment(SQLModel, table=True):
     )
     # Relationship - ConfigTemplate is already defined above
     # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
-    template: Mapped[Optional["ConfigTemplate"]] = Relationship(back_populates="deployments")
+    template: ConfigTemplate = Relationship(
+        back_populates="deployments",
+    )
 
     target_nas_id: int = Field(foreign_key="nas.id", nullable=False)
     # Nas is imported globally at module top
     # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
-    target_nas: Mapped[Optional["Nas"]] = Relationship()
+    target_nas: Nas = Relationship()
 
     # Input Variables (Sanitized)
     input_vars: dict[str, Any] = Field(
@@ -467,7 +468,7 @@ class ConfigDeployment(SQLModel, table=True):
 # ==============================================================================
 
 
-class ConfigBackup(SQLModel, table=True):
+class ConfigBackup(SQLModel, VersionedModelMixin, table=True):
     """
     [CMDB] Configuration Backup (Running Config).
     Result of pull from device via SSH/Napalm.
@@ -481,7 +482,7 @@ class ConfigBackup(SQLModel, table=True):
     nas_id: int = Field(foreign_key="nas.id", nullable=False)
     # Nas is imported globally at module top
     # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
-    nas: Mapped[Optional["Nas"]] = Relationship()
+    nas: Nas = Relationship()
 
     # Content (Full Text)
     content: str = Field(
@@ -495,7 +496,7 @@ class ConfigBackup(SQLModel, table=True):
         max_length=50,
         description="Platform driver (e.g. ios, ros).",
     )
-    version: str | None = Field(
+    os_version: str | None = Field(
         default=None,
         max_length=100,
         description="OS Version detected.",

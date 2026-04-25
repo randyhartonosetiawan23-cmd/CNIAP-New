@@ -22,7 +22,7 @@ from app.main import app
 from fastapi.openapi.utils import get_openapi
 
 
-def inspect_models():
+def inspect_models() -> None:
     # We want to find which model has an unhashable annotation
     for route in app.routes:
         if hasattr(route, "endpoint"):

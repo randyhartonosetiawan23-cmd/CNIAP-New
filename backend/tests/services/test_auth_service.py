@@ -7,11 +7,11 @@ Covers: rate limiting, IP access control, authenticate_user flow, risk scoring,
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
+from typing import TYPE_CHECKING
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from app.core.exceptions import AuthenticationError
-from app.domains.identity.models import AdminUser
 from app.domains.identity.services.auth_service import (
     AuthService,
     IPBlockedError,
@@ -19,6 +19,9 @@ from app.domains.identity.services.auth_service import (
 )
 from app.security import manager as security
 from sqlalchemy.ext.asyncio import AsyncSession
+
+if TYPE_CHECKING:
+    from app.domains.identity.models import AdminUser
 
 # ==============================================================================
 # HELPERS
@@ -439,7 +442,9 @@ class TestAuthenticateUser:
 
     @pytest.mark.asyncio
     async def test_auth_invalid_credentials(
-        self, db_session: AsyncSession, superuser: AdminUser,
+        self,
+        db_session: AsyncSession,
+        superuser: AdminUser,
     ):
         svc = AuthService()
         with pytest.raises(AuthenticationError):
@@ -463,7 +468,9 @@ class TestAuthenticateUser:
 
     @pytest.mark.asyncio
     async def test_auth_inactive_user(
-        self, db_session: AsyncSession, superuser: AdminUser,
+        self,
+        db_session: AsyncSession,
+        superuser: AdminUser,
     ):
         svc = AuthService()
         superuser.is_active = False
@@ -482,7 +489,9 @@ class TestAuthenticateUser:
 
     @pytest.mark.asyncio
     async def test_auth_locked_user(
-        self, db_session: AsyncSession, superuser: AdminUser,
+        self,
+        db_session: AsyncSession,
+        superuser: AdminUser,
     ):
         svc = AuthService()
         from app.domains.identity.services.auth_service import utcnow

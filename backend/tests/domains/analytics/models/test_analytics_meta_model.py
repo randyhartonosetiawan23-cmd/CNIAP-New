@@ -3,6 +3,7 @@
 # ==============================================================================
 
 from datetime import UTC, datetime
+from typing import TYPE_CHECKING
 
 import pytest
 from app.domains.analytics.models.analytics_meta_model import (
@@ -11,7 +12,9 @@ from app.domains.analytics.models.analytics_meta_model import (
     ModelType,
 )
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.ext.asyncio import AsyncSession
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 
 class TestAnalyticsModelRegistry:
@@ -19,7 +22,8 @@ class TestAnalyticsModelRegistry:
 
     @pytest.mark.asyncio
     async def test_create_model_registry_success(
-        self, db_session: AsyncSession,
+        self,
+        db_session: AsyncSession,
     ) -> None:
         """Test: Successfully register an ML model in the registry."""
         registry = AnalyticsModelRegistry(

@@ -9,7 +9,7 @@ Standard: OWASP ASVS V2 (Authentication) + V4 (Access Control).
 
 import uuid
 from datetime import UTC, datetime, timedelta
-from typing import TYPE_CHECKING, Any, List, Optional
+from typing import TYPE_CHECKING, Any, Optional
 
 from sqlalchemy import (
     Column,
@@ -23,9 +23,11 @@ from sqlalchemy import (
     Enum as SaEnum,
 )
 from sqlalchemy.dialects.postgresql import JSONB
-from sqlalchemy.orm import Mapped
 from sqlmodel import Field, Relationship, SQLModel
 
+from app.core.datetime_utils import utcnow
+from app.core.models.base import VersionedModelMixin
+from app.security.encryption import EncryptedString
 from app.utils.identifiers import uuid7
 
 if TYPE_CHECKING:
@@ -45,7 +47,7 @@ def utcnow() -> datetime:
 # ==============================================================================
 
 
-class AdminUser(SQLModel, table=True):
+class AdminUser(SQLModel, VersionedModelMixin, table=True):
     """
     [IAM] Administrator NMS / Radius Management.
 
@@ -133,7 +135,7 @@ class AdminUser(SQLModel, table=True):
     )
     mfa_secret: str | None = Field(
         default=None,
-        max_length=32,
+        sa_column=Column(EncryptedString(128), nullable=True),
         description="Encrypted TOTP Secret (Base32). Never expose via API.",
     )
     token_version: int = Field(
@@ -167,17 +169,15 @@ class AdminUser(SQLModel, table=True):
         index=True,
         description="Relation to dynamic Role.",
     )
-    # String forward ref to Role (Mapped[...] required by SQLAlchemy 2.x)
-    # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
-    role_obj: Mapped[Optional["Role"]] = Relationship(
+    # String forward ref to Role
+    role_obj: Optional["Role"] = Relationship(  # noqa: UP037 UP045
         back_populates="users",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
 
     # Session tracking (bi-directional relationship)
     # String forward ref to AdminSession
-    # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
-    sessions: Mapped[List["AdminSession"]] = Relationship(
+    sessions: list["AdminSession"] = Relationship(  # noqa: UP037
         back_populates="user",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
@@ -247,12 +247,6 @@ class AdminUser(SQLModel, table=True):
         sa_column=Column(DateTime(timezone=True), nullable=True),
     )
 
-    # [ENTERPRISE] Optimistic Locking
-    version: int = Field(
-        default=1,
-        sa_column=Column(Integer, nullable=False, server_default=text("1")),
-        description="Incremented on update. Prevents race conditions.",
-    )
 
     # User Preferences (JSONB): dark mode, language, notifications, etc.
     extra_data: dict[str, Any] = Field(

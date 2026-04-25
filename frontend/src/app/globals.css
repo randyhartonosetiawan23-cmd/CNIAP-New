@@ -1,4 +1,158 @@
-@import "tailwindcss";
+/* [FIX] Manually including Tailwind 4 layers to omit problematic Preflight text-size-adjust */
+@import "tailwindcss/theme";
+@import "tailwindcss/utilities";
+
+/* Custom Clean Preflight (Sanitized for Firefox 135+ / Desktop) */
+@layer base {
+  *, ::after, ::before, ::backdrop, ::file-selector-button {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    border: 0 solid;
+  }
+  html {
+    line-height: 1.5;
+    tab-size: 4;
+    font-family: var(--font-family-sans);
+    font-feature-settings: normal;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    margin: 0;
+    line-height: inherit;
+  }
+  hr {
+    height: 0;
+    color: inherit;
+    border-top-width: 1px;
+  }
+  abbr:where([title]) {
+    text-decoration: underline dotted;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    font-size: inherit;
+    font-weight: inherit;
+  }
+  a {
+    color: inherit;
+    text-decoration: inherit;
+  }
+  b, strong {
+    font-weight: bolder;
+  }
+  code, kb, samp, pre {
+    font-family: var(--font-family-mono);
+    font-size: 1em;
+  }
+  small {
+    font-size: 80%;
+  }
+  sub, sup {
+    font-size: 75%;
+    line-height: 0;
+    position: relative;
+    vertical-align: baseline;
+  }
+  sub {
+    bottom: -0.25em;
+  }
+  sup {
+    top: -0.5em;
+  }
+  table {
+    text-indent: 0;
+    border-color: inherit;
+    border-collapse: collapse;
+  }
+  button, input, optgroup, select, textarea {
+    font-family: inherit;
+    font-feature-settings: inherit;
+    font-variation-settings: inherit;
+    font-size: 100%;
+    font-weight: inherit;
+    line-height: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+    margin: 0;
+    padding: 0;
+  }
+  button, select {
+    text-transform: none;
+  }
+  button, [type=button], [type=reset], [type=submit] {
+    -webkit-appearance: button;
+    background-color: transparent;
+    background-image: none;
+  }
+  :-moz-focusring {
+    outline: auto;
+  }
+  :-moz-ui-invalid {
+    box-shadow: none;
+  }
+  progress {
+    vertical-align: baseline;
+  }
+  ::-webkit-inner-spin-button, ::-webkit-outer-spin-button {
+    height: auto;
+  }
+  [type=search] {
+    -webkit-appearance: textfield;
+    outline-offset: -2px;
+  }
+  ::-webkit-search-decoration {
+    -webkit-appearance: none;
+  }
+  ::-webkit-file-selector-button {
+    -webkit-appearance: button;
+    font: inherit;
+  }
+  summary {
+    display: list-item;
+  }
+  blockquote, dl, dd, h1, h2, h3, h4, h5, h6, hr, figure, p, pre {
+    margin: 0;
+  }
+  fieldset {
+    margin: 0;
+    padding: 0;
+  }
+  legend {
+    padding: 0;
+  }
+  ol, ul, menu {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  dialog {
+    padding: 0;
+  }
+  textarea {
+    resize: vertical;
+  }
+  input::placeholder, textarea::placeholder {
+    opacity: 1;
+    color: color-mix(in srgb, currentColor 50%, transparent);
+  }
+  button, [role=button] {
+    cursor: pointer;
+  }
+  :disabled {
+    cursor: default;
+  }
+  img, svg, video, canvas, audio, iframe, embed, object {
+    display: block;
+    vertical-align: middle;
+  }
+  img, video {
+    max-width: 100%;
+    height: auto;
+  }
+  [hidden] {
+    display: none;
+  }
+}
 
 /* 
   CNIAP ENTERPRISE DESIGN SYSTEM v3.0
@@ -171,6 +325,10 @@
   --radius-lg: var(--radius);
   --radius-md: calc(var(--radius) - 2px);
   --radius-sm: calc(var(--radius) - 4px);
+
+  /* [FIX] Direct mapping to Next.js font names to ensure preload usage */
+  --font-family-sans: "Space Grotesk", var(--font-sans), system-ui, sans-serif;
+  --font-family-mono: "IBM Plex Mono", var(--font-geist-mono), monospace;
 }
 
 @layer base {
@@ -187,15 +345,21 @@
   }
 
   body {
-    background-color: hsl(var(--background));
+    background-color: #020617; /* Hardcoded for immediate paint */
     color: hsl(var(--foreground));
-    font-family: var(--font-sans), system-ui, sans-serif;
+    font-family: var(--font-family-sans);
     font-feature-settings: "rlig" 1, "calt" 1;
     background-image:
       radial-gradient(circle at 10% 10%, rgba(34, 211, 238, 0.12), transparent 42%),
       radial-gradient(circle at 90% 0%, rgba(56, 189, 248, 0.1), transparent 38%),
       linear-gradient(to bottom, rgba(2, 6, 23, 0.65), rgba(2, 6, 23, 0.95));
     background-attachment: fixed;
+    animation: entrance 0.8s cubic-bezier(0.2, 0, 0.2, 1);
+  }
+
+  @keyframes entrance {
+    from { opacity: 0; filter: blur(10px); }
+    to { opacity: 1; filter: blur(0); }
   }
 
   *:focus-visible {
@@ -206,7 +370,17 @@
   code,
   pre,
   .font-mono {
-    font-family: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    font-family: var(--font-family-mono);
+  }
+
+  /* [UX] Autofill Fix - Prevent yellow background in dark mode */
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus,
+  input:-webkit-autofill:active {
+    -webkit-box-shadow: 0 0 0 1000px #020617 inset !important;
+    -webkit-text-fill-color: #f8fafc !important;
+    transition: background-color 5000s ease-in-out 0s;
   }
 }
 

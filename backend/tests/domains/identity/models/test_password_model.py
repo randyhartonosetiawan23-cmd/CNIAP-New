@@ -4,6 +4,7 @@
 
 import uuid
 from datetime import UTC, datetime, timedelta
+from typing import TYPE_CHECKING
 
 import pytest
 import pytest_asyncio
@@ -13,7 +14,9 @@ from app.domains.identity.models.password_model import (
 )
 from app.domains.identity.models.user_model import AdminRole, AdminUser
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.ext.asyncio import AsyncSession
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 
 @pytest_asyncio.fixture
@@ -38,7 +41,9 @@ class TestPasswordHistory:
 
     @pytest.mark.asyncio
     async def test_create_password_history(
-        self, db_session: AsyncSession, base_user_pw: AdminUser,
+        self,
+        db_session: AsyncSession,
+        base_user_pw: AdminUser,
     ) -> None:
         """Test: Successfully log a password change history."""
         history = PasswordHistory(
@@ -74,7 +79,9 @@ class TestPasswordResetToken:
 
     @pytest.mark.asyncio
     async def test_create_reset_token(
-        self, db_session: AsyncSession, base_user_pw: AdminUser,
+        self,
+        db_session: AsyncSession,
+        base_user_pw: AdminUser,
     ) -> None:
         """Test: Successfully create a password reset token."""
         token = PasswordResetToken(
@@ -95,7 +102,9 @@ class TestPasswordResetToken:
 
     @pytest.mark.asyncio
     async def test_unique_token_constraint(
-        self, db_session: AsyncSession, base_user_pw: AdminUser,
+        self,
+        db_session: AsyncSession,
+        base_user_pw: AdminUser,
     ) -> None:
         """Test: Database enforces unique token string."""
         token1 = PasswordResetToken(

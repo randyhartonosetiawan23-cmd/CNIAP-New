@@ -9,11 +9,13 @@ import hashlib
 import hmac
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
-from datetime import datetime
 from enum import StrEnum
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from structlog import get_logger
+
+if TYPE_CHECKING:
+    from datetime import datetime
 
 logger = get_logger("gateway.base")
 

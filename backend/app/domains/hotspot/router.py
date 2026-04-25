@@ -8,7 +8,7 @@ Purpose: Handle Hotspot/Voucher logic, device registration, and OAuth identity i
 """
 
 from datetime import UTC, datetime, timedelta
-from typing import Annotated, Any
+from typing import TYPE_CHECKING, Annotated, Any
 
 import structlog
 from fastapi import (
@@ -36,12 +36,6 @@ from app.domains.hotspot.models.hotspot_models import (
     VoucherTemplate,
     WifiEvent,
 )
-from app.domains.hotspot.schemas.hotspot import (
-    VoucherGenerateRequest,
-    VoucherTemplateCreate,
-    VoucherUpdate,
-    WifiEventCreate,
-)
 from app.domains.hotspot.services.event_service import event_service
 from app.domains.hotspot.services.hotspot_service import hotspot_service
 from app.domains.hotspot.services.routeros_service import routeros_service
@@ -50,6 +44,13 @@ from app.domains.identity.models.user_model import AdminRole
 from app.domains.observability.services.audit_service import audit_service
 from app.domains.radius.models import RadAcct
 
+if TYPE_CHECKING:
+    from app.domains.hotspot.schemas.hotspot import (
+        VoucherGenerateRequest,
+        VoucherTemplateCreate,
+        VoucherUpdate,
+        WifiEventCreate,
+    )
 logger = structlog.get_logger(__name__)
 
 router = APIRouter()

@@ -2,14 +2,17 @@
 Notification Model - CNIAP Enterprise v0.9.
 """
 
-import uuid
 from datetime import UTC, datetime
 from enum import StrEnum
+from typing import TYPE_CHECKING
 
 from sqlalchemy import Column, DateTime, Index, text
 from sqlmodel import Field, SQLModel
 
 from app.utils.identifiers import uuid7
+
+if TYPE_CHECKING:
+    import uuid
 
 
 def utcnow() -> datetime:

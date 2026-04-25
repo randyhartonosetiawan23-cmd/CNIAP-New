@@ -1,9 +1,9 @@
 use cniap_engine::services::netflow::service::NetflowService;
 use sqlx::postgres::PgPoolOptions;
+use std::env;
 use std::sync::Arc;
 use std::time::Duration;
 use tokio::net::UdpSocket;
-use std::env;
 
 #[tokio::test]
 async fn test_netflow_v9_templates_and_data() {
@@ -13,7 +13,7 @@ async fn test_netflow_v9_templates_and_data() {
         Err(_) => {
             println!("SKIPPING: DATABASE_URL not set");
             return;
-        }
+        },
     };
 
     let pool = PgPoolOptions::new()
@@ -22,7 +22,7 @@ async fn test_netflow_v9_templates_and_data() {
         .await
         .expect("Failed to connect to DB");
 
-    let test_port = 54322; 
+    let test_port = 54322;
     let service = Arc::new(NetflowService::new(pool.clone(), test_port));
     let service_clone = service.clone();
 
@@ -33,7 +33,10 @@ async fn test_netflow_v9_templates_and_data() {
     tokio::time::sleep(Duration::from_millis(500)).await;
 
     let client_sock = UdpSocket::bind("127.0.0.1:0").await.unwrap();
-    client_sock.connect(format!("127.0.0.1:{}", test_port)).await.unwrap();
+    client_sock
+        .connect(format!("127.0.0.1:{}", test_port))
+        .await
+        .unwrap();
 
     // 1. Send V9 Template
     let mut template_packet = Vec::new();
@@ -50,13 +53,18 @@ async fn test_netflow_v9_templates_and_data() {
     template_packet.extend_from_slice(&28u16.to_be_bytes()); // Length
     template_packet.extend_from_slice(&256u16.to_be_bytes()); // TemplateID 256
     template_packet.extend_from_slice(&5u16.to_be_bytes()); // Field Count (5)
-    
+
     // Fields: IPv4SrcAddr (8), IPv4DstAddr (12), L4SrcPort (7), L4DstPort (11), Protocol (4)
-    template_packet.extend_from_slice(&8u16.to_be_bytes()); template_packet.extend_from_slice(&4u16.to_be_bytes());
-    template_packet.extend_from_slice(&12u16.to_be_bytes()); template_packet.extend_from_slice(&4u16.to_be_bytes());
-    template_packet.extend_from_slice(&7u16.to_be_bytes()); template_packet.extend_from_slice(&2u16.to_be_bytes());
-    template_packet.extend_from_slice(&11u16.to_be_bytes()); template_packet.extend_from_slice(&2u16.to_be_bytes());
-    template_packet.extend_from_slice(&4u16.to_be_bytes()); template_packet.extend_from_slice(&1u16.to_be_bytes());
+    template_packet.extend_from_slice(&8u16.to_be_bytes());
+    template_packet.extend_from_slice(&4u16.to_be_bytes());
+    template_packet.extend_from_slice(&12u16.to_be_bytes());
+    template_packet.extend_from_slice(&4u16.to_be_bytes());
+    template_packet.extend_from_slice(&7u16.to_be_bytes());
+    template_packet.extend_from_slice(&2u16.to_be_bytes());
+    template_packet.extend_from_slice(&11u16.to_be_bytes());
+    template_packet.extend_from_slice(&2u16.to_be_bytes());
+    template_packet.extend_from_slice(&4u16.to_be_bytes());
+    template_packet.extend_from_slice(&1u16.to_be_bytes());
 
     client_sock.send(&template_packet).await.unwrap();
     tokio::time::sleep(Duration::from_millis(100)).await;

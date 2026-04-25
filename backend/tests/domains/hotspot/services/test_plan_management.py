@@ -1,9 +1,13 @@
+from typing import TYPE_CHECKING
+
 import pytest
 from app.core.config import settings
 from app.domains.system.models.feature_flag import FeatureFlag
-from httpx import AsyncClient
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
+
+if TYPE_CHECKING:
+    from httpx import AsyncClient
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 
 @pytest.fixture

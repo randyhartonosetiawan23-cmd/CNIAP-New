@@ -6,6 +6,7 @@
 # ==============================================================================
 
 from datetime import UTC, datetime, timedelta
+from typing import TYPE_CHECKING
 
 import pytest
 import pytest_asyncio
@@ -17,8 +18,10 @@ from app.domains.observability.models.monitoring_model import (
     PeriodType,
 )
 from app.domains.radius.models.radius_models import Nas, NasType
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 # ==============================================================================
 # Enum Tests
@@ -160,7 +163,9 @@ class TestMetricsAggregateCRUD:
 
     @pytest.mark.asyncio
     async def test_query_by_period_type(
-        self, db_session: AsyncSession, metrics_nas: Nas,
+        self,
+        db_session: AsyncSession,
+        metrics_nas: Nas,
     ):
         now = datetime.now(UTC)
         for pt in [PeriodType.HOUR, PeriodType.DAY, PeriodType.HOUR]:

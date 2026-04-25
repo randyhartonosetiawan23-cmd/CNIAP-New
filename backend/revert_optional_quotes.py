@@ -11,7 +11,9 @@ for root, _dirs, files in os.walk("app/domains"):
             # Revert Optional["Class"] to Optional[Class]
             if 'Optional["' in content:
                 content = re.sub(
-                    r'Optional\["([A-Za-z0-9_]+)"\]', r"\1 | None", content,
+                    r'Optional\["([A-Za-z0-9_]+)"\]',
+                    r"\1 | None",
+                    content,
                 )
                 with open(filepath, "w") as f:
                     f.write(content)

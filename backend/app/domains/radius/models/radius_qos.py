@@ -1,13 +1,14 @@
-from datetime import datetime
-from typing import TYPE_CHECKING, List, Optional
+from typing import TYPE_CHECKING
 
 from sqlalchemy import Column, DateTime, text
-from sqlalchemy.orm import Mapped
 from sqlmodel import Field, Relationship, SQLModel
 
+from app.core.models.base import VersionedModelMixin
 from app.domains.radius.models.radius_utils import utcnow
 
 if TYPE_CHECKING:
+    from datetime import datetime
+
     from app.domains.radius.models.radius_models import RadiusProfile
 
 
@@ -104,7 +105,7 @@ class RadiusBandwidthProfileRead(RadiusBandwidthProfileBase):
 # ==============================================================================
 
 
-class RadiusBandwidthProfile(RadiusBandwidthProfileBase, table=True):
+class RadiusBandwidthProfile(RadiusBandwidthProfileBase, VersionedModelMixin, table=True):
     """
     [QoS] Bandwidth Profile / Speed Limit.
     Equivalent to Mikrotik Simple Queue Rate Limits.
@@ -131,7 +132,7 @@ class RadiusBandwidthProfile(RadiusBandwidthProfileBase, table=True):
 
     # Relations
     # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
-    radius_profiles: Mapped[List["RadiusProfile"]] = Relationship(
+    radius_profiles: list[RadiusProfile] = Relationship(
         back_populates="bandwidth_profile",
     )
 

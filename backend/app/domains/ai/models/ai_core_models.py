@@ -1,10 +1,12 @@
 from datetime import datetime
+from typing import TYPE_CHECKING
 from uuid import UUID, uuid4
 
 import sqlalchemy as sa
 from sqlmodel import Field, SQLModel
 
-from app.domains.ai.schemas import AnomalySeverity
+if TYPE_CHECKING:
+    from app.domains.ai.schemas import AnomalySeverity
 
 
 class ModelMetricsHistory(SQLModel, table=True):
@@ -14,6 +16,10 @@ class ModelMetricsHistory(SQLModel, table=True):
     """
 
     __tablename__ = "model_metrics_history"
+    __table_args__ = (
+        sa.Index("ix_model_metrics_model_time", "model_name", sa.text("recorded_at DESC")),
+        sa.Index("ix_model_metrics_tier_time", "tier", sa.text("recorded_at DESC")),
+    )
 
     id: UUID = Field(default_factory=uuid4, primary_key=True)
     recorded_at: datetime = Field(

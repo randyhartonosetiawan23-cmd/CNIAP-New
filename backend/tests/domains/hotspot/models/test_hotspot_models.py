@@ -3,6 +3,7 @@
 # ==============================================================================
 
 import uuid
+from typing import TYPE_CHECKING
 
 import pytest
 import pytest_asyncio
@@ -16,7 +17,9 @@ from app.domains.hotspot.models.hotspot_models import (
     VoucherTemplate,
 )
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.ext.asyncio import AsyncSession
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 
 @pytest_asyncio.fixture
@@ -40,7 +43,9 @@ class TestAccessDeviceConstraints:
 
     @pytest.mark.asyncio
     async def test_create_device_success(
-        self, db_session: AsyncSession, base_oauth_user: UserOAuthIdentity,
+        self,
+        db_session: AsyncSession,
+        base_oauth_user: UserOAuthIdentity,
     ) -> None:
         """Test: Successfully register an access device."""
         device = AccessDevice(
@@ -60,7 +65,9 @@ class TestAccessDeviceConstraints:
 
     @pytest.mark.asyncio
     async def test_unique_mac_address(
-        self, db_session: AsyncSession, base_oauth_user: UserOAuthIdentity,
+        self,
+        db_session: AsyncSession,
+        base_oauth_user: UserOAuthIdentity,
     ) -> None:
         """Test: Enforce unique MAC address constraint."""
         device1 = AccessDevice(

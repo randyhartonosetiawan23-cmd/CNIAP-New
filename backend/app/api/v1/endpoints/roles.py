@@ -1,5 +1,4 @@
-from typing import Annotated
-from uuid import UUID
+from typing import TYPE_CHECKING, Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
 
@@ -9,6 +8,9 @@ from app.core.pagination import PageParams, paginate
 from app.domains.identity.models.auth_types_model import Permission
 from app.domains.identity.schemas.role_schema import RoleCreate, RolePublic, RoleUpdate
 from app.domains.identity.services.role_service import role_service
+
+if TYPE_CHECKING:
+    from uuid import UUID
 
 router = APIRouter()
 

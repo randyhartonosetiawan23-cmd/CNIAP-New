@@ -6,11 +6,14 @@
 
 import uuid
 from datetime import datetime
+from typing import TYPE_CHECKING
 
 import pytest
 from app.domains.security.models.consent_model import ConsentTracking
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 # ==============================================================================
 # Instantiation Tests

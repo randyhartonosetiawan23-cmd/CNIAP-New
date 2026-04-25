@@ -1,11 +1,14 @@
 from datetime import UTC, datetime, timedelta
+from typing import TYPE_CHECKING
 
 import pytest
 from app.domains.observability.services.audit_service import (
     AuditLog,
     audit_service,
 )
-from sqlmodel import Session
+
+if TYPE_CHECKING:
+    from sqlmodel import Session
 
 
 @pytest.mark.asyncio

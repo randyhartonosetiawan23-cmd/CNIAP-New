@@ -18,8 +18,7 @@ class UsageSummary(BaseModel):
 
 # Mock User
 def get_mock_user():
-    user = MagicMock(spec=AdminUser)
-    return user
+    return MagicMock(spec=AdminUser)
 
 
 async def get_mock_session():

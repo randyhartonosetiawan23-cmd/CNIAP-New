@@ -43,7 +43,9 @@ class UniFiControllerClient:
             verify.verify_mode = ssl.CERT_NONE
 
         self.client = httpx.AsyncClient(
-            base_url=self.base_url, verify=verify, timeout=10.0,
+            base_url=self.base_url,
+            verify=verify,
+            timeout=10.0,
         )
 
     async def connect(self) -> bool:
@@ -75,7 +77,9 @@ class UniFiControllerClient:
             }
         except httpx.HTTPError as e:
             logger.exception(
-                "unifi.get_system_info.error", host=self.host, error=str(e),
+                "unifi.get_system_info.error",
+                host=self.host,
+                error=str(e),
             )
             return {"vendor": "Ubiquiti", "controller_version": "Unknown"}
 
@@ -93,7 +97,8 @@ class UniFiControllerClient:
             resp.raise_for_status()
             profiles = resp.json().get("data", [])
             existing = next(
-                (p for p in profiles if p.get("name") == profile_name), None,
+                (p for p in profiles if p.get("name") == profile_name),
+                None,
             )
 
             payload = {
@@ -111,12 +116,14 @@ class UniFiControllerClient:
                 # Update
                 profile_id = existing["_id"]
                 await self.client.put(
-                    f"/api/s/{self.site}/rest/radiusprofile/{profile_id}", json=payload,
+                    f"/api/s/{self.site}/rest/radiusprofile/{profile_id}",
+                    json=payload,
                 )
             else:
                 # Create
                 await self.client.post(
-                    f"/api/s/{self.site}/rest/radiusprofile", json=payload,
+                    f"/api/s/{self.site}/rest/radiusprofile",
+                    json=payload,
                 )
             return True
         except httpx.HTTPError as e:

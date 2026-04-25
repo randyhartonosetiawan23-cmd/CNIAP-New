@@ -8,10 +8,13 @@ Tests the complete flow between services:
 """
 
 import unittest.mock
+from typing import TYPE_CHECKING
 from unittest.mock import AsyncMock
 
 from app.core.config import settings
-from httpx import AsyncClient
+
+if TYPE_CHECKING:
+    from httpx import AsyncClient
 
 
 def get_internal_api_headers() -> dict[str, str]:
@@ -328,7 +331,9 @@ class TestXDPIntegration:
         from app.common.schemas.messages_schema import XDPBlockIPRequest
 
         req = XDPBlockIPRequest(
-            ip="192.168.1.100", reason="test_block", duration_seconds=3600,
+            ip="192.168.1.100",
+            reason="test_block",
+            duration_seconds=3600,
         )
         assert req.ip == "192.168.1.100"
         assert req.duration_seconds == 3600
@@ -500,7 +505,11 @@ class TestGatewayImplementation:
 
         # Simulate VA found and patched successfully
         va_get_response = [
-            {"id": "va-123", "account_number": "1234567890", "external_id": "ORDER-001"},
+            {
+                "id": "va-123",
+                "account_number": "1234567890",
+                "external_id": "ORDER-001",
+            },
         ]
         va_patch_response = {
             "id": "va-123",
@@ -544,7 +553,11 @@ class TestGatewayImplementation:
         requested_endpoints = []
 
         async def mock_request(
-            method, endpoint, json_data=None, idempotency_key=None, **kwargs,
+            method,
+            endpoint,
+            json_data=None,
+            idempotency_key=None,
+            **kwargs,
         ):
             requested_endpoints.append((method, endpoint))
             if method == "GET" and "ewallets" in endpoint:
@@ -556,7 +569,9 @@ class TestGatewayImplementation:
 
         with patch.object(gw, "_request", side_effect=mock_request):
             result = await gw.refund_payment(
-                "ORDER-99", amount=50000, reason="customer request",
+                "ORDER-99",
+                amount=50000,
+                reason="customer request",
             )
 
         assert result.success is True

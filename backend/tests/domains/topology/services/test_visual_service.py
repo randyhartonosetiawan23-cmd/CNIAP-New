@@ -19,8 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 class TestVisualService:
     @pytest.fixture
     def mock_session(self):
-        session = AsyncMock(spec=AsyncSession)
-        return session
+        return AsyncMock(spec=AsyncSession)
 
     @pytest.mark.asyncio
     async def test_get_graph_basic_structure(self, mock_session):

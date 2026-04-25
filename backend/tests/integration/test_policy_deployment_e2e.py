@@ -32,8 +32,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 @pytest.fixture
 def mock_session():
     """Create a mock database session."""
-    session = AsyncMock(spec=AsyncSession)
-    return session
+    return AsyncMock(spec=AsyncSession)
 
 
 @pytest.fixture

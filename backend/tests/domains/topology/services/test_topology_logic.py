@@ -184,6 +184,5 @@ class TestTopologyLogic:
         with patch(
             "app.services.base.CRUDBase.remove",
             side_effect=SQLAlchemyError("Delete failed"),
-        ):
-            with pytest.raises(RuntimeError, match="Failed to delete Site"):
-                await site_service.remove(db_session, id=site.id)
+        ), pytest.raises(RuntimeError, match="Failed to delete Site"):
+            await site_service.remove(db_session, id=site.id)

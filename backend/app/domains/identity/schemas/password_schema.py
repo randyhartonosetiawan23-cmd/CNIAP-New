@@ -5,7 +5,7 @@
 """
 
 import re
-from datetime import datetime
+from typing import TYPE_CHECKING
 
 from pydantic import (
     BaseModel,
@@ -15,6 +15,9 @@ from pydantic import (
     field_validator,
     model_validator,
 )
+
+if TYPE_CHECKING:
+    from datetime import datetime
 
 # ==============================================================================
 # PASSWORD CHANGE SCHEMAS (Authenticated User)

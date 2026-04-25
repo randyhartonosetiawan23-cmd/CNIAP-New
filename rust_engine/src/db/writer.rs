@@ -83,8 +83,7 @@ impl FlowWriter {
                     // Self-heal after schema drift/test cleanup or stale relation references.
                     warn!(
                         "Flow write failed for {} ({}), reinitializing tables",
-                        table,
-                        e
+                        table, e
                     );
                     self.ensure_tables().await?;
                     written += self.insert_batch(table, chunk).await?;

@@ -7,11 +7,11 @@
 
 #![allow(dead_code)]
 
+use crate::utils::tls;
 use anyhow::Context as _;
 use dashmap::DashMap;
 use log::info;
 use redis::Client;
-use crate::utils::tls;
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -80,7 +80,7 @@ impl CacheClient {
 
         if url.starts_with("rediss://") {
             info!("[cache] Configuring Redis mTLS connection");
-            
+
             let cert_path = "/app/certs/redis/client.crt";
             let key_path = "/app/certs/redis/client.key";
             let ca_path = "/app/certs/redis/ca.crt";
@@ -88,7 +88,7 @@ impl CacheClient {
             // Load certificates using our TLS utils
             // Note: redis-rs 0.27 TlsConfig expects DER or PEM depending on the provider.
             // With tokio-rustls-comp, we can use rustls::ClientConfig or redis::TlsConfig.
-            
+
             // Re-using the same certificate loading logic but for Redis
             let ca_certs = tls::load_certs(ca_path)?;
             let client_certs = tls::load_certs(cert_path)?;
@@ -97,7 +97,9 @@ impl CacheClient {
             // Build rustls config
             let mut root_store = rustls::RootCertStore::empty();
             for cert in ca_certs {
-                root_store.add(cert).context("Failed to add CA certificate to Redis root store")?;
+                root_store
+                    .add(cert)
+                    .context("Failed to add CA certificate to Redis root store")?;
             }
 
             let _tls_config = rustls::ClientConfig::builder()
@@ -106,34 +108,33 @@ impl CacheClient {
                 .context("Failed to configure Redis client authentication")?;
 
             // Setup Redis connection with the custom TLS config
-            client = Client::open(
-                redis::ConnectionInfo {
-                    addr: redis::ConnectionAddr::TcpTls {
-                        host: url
-                            .split("://")
-                            .nth(1)
-                            .and_then(|s| s.split('@').next_back())
-                            .and_then(|s| s.split(':').next())
-                            .unwrap_or("redis")
-                            .to_string(),
-                        port: url
-                            .rsplit(':')
-                            .next()
-                            .and_then(|s| s.split('/').next())
-                            .and_then(|s| s.parse().ok())
-                            .unwrap_or(6379),
-                        insecure: false,
-                        tls_params: None, // Use default for now, then refine if needed
-                    },
-                    redis: ::redis::RedisConnectionInfo {
-                        db: 0,
-                        username: None,
-                        password: None,
-                        protocol: Default::default(),
-                    },
-                }
-            ).context("Failed to create Redis client with TLS")?;
-            
+            client = Client::open(redis::ConnectionInfo {
+                addr: redis::ConnectionAddr::TcpTls {
+                    host: url
+                        .split("://")
+                        .nth(1)
+                        .and_then(|s| s.split('@').next_back())
+                        .and_then(|s| s.split(':').next())
+                        .unwrap_or("redis")
+                        .to_string(),
+                    port: url
+                        .rsplit(':')
+                        .next()
+                        .and_then(|s| s.split('/').next())
+                        .and_then(|s| s.parse().ok())
+                        .unwrap_or(6379),
+                    insecure: false,
+                    tls_params: None, // Use default for now, then refine if needed
+                },
+                redis: ::redis::RedisConnectionInfo {
+                    db: 0,
+                    username: None,
+                    password: None,
+                    protocol: Default::default(),
+                },
+            })
+            .context("Failed to create Redis client with TLS")?;
+
             log::warn!("[cache] mTLS configured for Redis (Default TlsParams used)");
         }
 
@@ -142,7 +143,12 @@ impl CacheClient {
     }
 
     /// Set a value in cache with TTL
-    pub async fn set<T: Serialize>(&self, key: &str, value: &T, ttl_secs: usize) -> anyhow::Result<()> {
+    pub async fn set<T: Serialize>(
+        &self,
+        key: &str,
+        value: &T,
+        ttl_secs: usize,
+    ) -> anyhow::Result<()> {
         let mut conn = self
             .client
             .get_multiplexed_async_connection()

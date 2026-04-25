@@ -12,12 +12,13 @@ from sqlalchemy import (
     Column,
     DateTime,
     Index,
-    Integer,
     Numeric,
     text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlmodel import Field, SQLModel
+
+from app.core.models.base import VersionedModelMixin
 
 
 def utcnow() -> datetime:
@@ -57,7 +58,7 @@ class PaymentProvider(StrEnum):
 # ==============================================================================
 
 
-class PaymentMethod(SQLModel, table=True):
+class PaymentMethod(SQLModel, VersionedModelMixin, table=True):
     """
     [BILLING] Konfigurasi Metode Pembayaran.
     Misal: 'BCA Virtual Account', 'GoPay', 'Indomaret'.
@@ -101,11 +102,6 @@ class PaymentMethod(SQLModel, table=True):
     description: str | None = Field(default=None, max_length=255)
     min_amount: int = Field(default=0, description="Minimal nominal transaksi.")
 
-    # [ENTERPRISE] Audit
-    version: int = Field(
-        default=1,
-        sa_column=Column(Integer, nullable=False, server_default=text("1")),
-    )
     created_at: datetime = Field(
         default_factory=utcnow,
         sa_column=Column(
@@ -125,7 +121,7 @@ class PaymentMethod(SQLModel, table=True):
 # ==============================================================================
 
 
-class PaymentTransaction(SQLModel, table=True):
+class PaymentTransaction(SQLModel, VersionedModelMixin, table=True):
     """
     [BILLING] Transaksi Pembayaran (Ledger).
 
@@ -254,13 +250,6 @@ class PaymentTransaction(SQLModel, table=True):
     gateway_response: dict[str, Any] = Field(
         default_factory=dict,
         sa_column=Column(JSONB, nullable=False, server_default=text("'{}'::jsonb")),
-    )
-
-    # [ENTERPRISE] Concurrency Control
-    version: int = Field(
-        default=1,
-        sa_column=Column(Integer, nullable=False, server_default=text("1")),
-        description="Optimistic locking untuk mencegah double callback processing.",
     )
 
     # Timestamps

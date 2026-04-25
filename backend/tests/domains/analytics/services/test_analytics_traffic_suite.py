@@ -15,7 +15,8 @@ class TestAnalyticsFlows:
     async def test_start_collector_success(self, mock_send):
         mock_send.return_value = "msg-1"
         res = await flow_service.start_collector(
-            collector="netflow", correlation_id="c1",
+            collector="netflow",
+            correlation_id="c1",
         )
         assert res == "msg-1"
 
@@ -55,13 +56,19 @@ class TestAnalyticsTrafficAgg:
                 new_callable=AsyncMock,
             ) as m1,
             patch.object(
-                aggregation_service, "_count_sessions", new_callable=AsyncMock,
+                aggregation_service,
+                "_count_sessions",
+                new_callable=AsyncMock,
             ) as m2,
             patch.object(
-                aggregation_service, "_count_unique_users", new_callable=AsyncMock,
+                aggregation_service,
+                "_count_unique_users",
+                new_callable=AsyncMock,
             ) as m3,
             patch.object(
-                aggregation_service, "_get_top_talkers", new_callable=AsyncMock,
+                aggregation_service,
+                "_get_top_talkers",
+                new_callable=AsyncMock,
             ) as m4,
         ):
             m1.return_value = [{"username": "u1", "total_bytes": 5000}]
@@ -70,7 +77,9 @@ class TestAnalyticsTrafficAgg:
             m4.return_value = []
             # Fix: Pass required start/end arguments
             res = await aggregation_service.aggregate_hourly(
-                mock_session, start=start, end=end,
+                mock_session,
+                start=start,
+                end=end,
             )
             assert res["session_count"] == 10
             assert res["total_bandwidth"] == 5000

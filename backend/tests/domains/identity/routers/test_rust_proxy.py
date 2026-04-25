@@ -15,7 +15,7 @@ def get_mock_user():
     mock_role.permissions = ["*"]
     mock_role._sa_instance_state = MagicMock()
 
-    user = AdminUser(
+    return AdminUser(
         id=1,
         username="admin",
         email="admin@test.com",
@@ -24,7 +24,6 @@ def get_mock_user():
         is_superuser=True,
         role_obj=mock_role,
     )
-    return user
 
 
 @pytest.fixture
@@ -36,13 +35,13 @@ def mock_http_client(monkeypatch):
     async def mock_request(method, path, headers=None):
         if path == "/api/v1/collectors/status":
             return Response(200, json={"netflow": "running"})
-        elif path == "/api/v1/cache/stats":
+        if path == "/api/v1/cache/stats":
             return Response(200, json={"hits": 100})
-        elif path == "/api/v1/flows":
+        if path == "/api/v1/flows":
             return Response(200, json=[{"src": "1.1.1.1"}])
-        elif path == "/api/v1/predictions":
+        if path == "/api/v1/predictions":
             return Response(200, json={"forecast": []})
-        elif path == "/api/v1/anomalies/recent":
+        if path == "/api/v1/anomalies/recent":
             return Response(200, json=[{"type": "ddos"}])
         return Response(404, json={"error": "Not found"})
 
@@ -101,7 +100,6 @@ async def test_proxy_502_error(client_proxy):
     )  # Mock handles unknown as 404, need to update mock first
     # Wait, the mock in the file only handles specific paths.
     # I need to update the mock fixture inside the test file or override it.
-    pass
 
 
 # Better approach: Override the dependency or mock behavior within the test

@@ -147,7 +147,8 @@ async def test_maxmind_provider_delegation():
     mock_geoip_svc.lookup.return_value = mock_result
 
     with patch(
-        "app.domains.policy.services.geoip_service.geoip_service", mock_geoip_svc,
+        "app.domains.policy.services.geoip_service.geoip_service",
+        mock_geoip_svc,
     ):
         data = await provider.lookup("8.8.8.8")
         assert data.country_code == "US"

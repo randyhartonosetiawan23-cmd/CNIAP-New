@@ -10,7 +10,7 @@ from httpx import ASGITransport, AsyncClient
 
 # Mock User
 def get_mock_superuser():
-    user = AdminUser(
+    return AdminUser(
         id=1,
         username="test_super",
         email="super@test.com",
@@ -18,11 +18,10 @@ def get_mock_superuser():
         admin_role=AdminRole.SUPER_ADMIN,
         is_active=True,
     )
-    return user
 
 
 def get_mock_admin_user():
-    user = AdminUser(
+    return AdminUser(
         id=2,
         username="test_admin",
         email="admin@test.com",
@@ -30,7 +29,6 @@ def get_mock_admin_user():
         admin_role=AdminRole.NET_OPS,
         is_active=True,
     )
-    return user
 
 
 # Mock Session

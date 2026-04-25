@@ -1,5 +1,9 @@
+from typing import TYPE_CHECKING
+
 import pytest
-from httpx import AsyncClient
+
+if TYPE_CHECKING:
+    from httpx import AsyncClient
 
 # Tests for Category I: End-to-End User Journeys
 # Implements automated verification for manual tests I1, I2, I3

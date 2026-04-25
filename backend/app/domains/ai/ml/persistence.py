@@ -75,12 +75,19 @@ class ModelPersistenceManager:
                 (self.model_dir / subdir).mkdir(parents=True, exist_ok=True)
         except PermissionError:
             import tempfile
-            fallback_dir = Path(os.getenv("ML_MODEL_DIR_FALLBACK", f"{tempfile.gettempdir()}/cniap_models"))
+
+            fallback_dir = Path(
+                os.getenv(
+                    "ML_MODEL_DIR_FALLBACK",
+                    f"{tempfile.gettempdir()}/cniap_models",
+                ),
+            )
             self.model_dir = fallback_dir
             for subdir in ["anomaly", "forecast", "metadata"]:
                 (self.model_dir / subdir).mkdir(parents=True, exist_ok=True)
             logger.info(
-                "ai.ml.persistence.model_dir_fallback", model_dir=str(self.model_dir),
+                "ai.ml.persistence.model_dir_fallback",
+                model_dir=str(self.model_dir),
             )
 
     # ==========================================================================
@@ -171,7 +178,8 @@ class ModelPersistenceManager:
         from app.domains.ai.ml.networks import is_torch_available
 
         if not is_torch_available():
-            raise RuntimeError("PyTorch not available")
+            msg = "PyTorch not available"
+            raise RuntimeError(msg)
 
         import torch
 
@@ -220,7 +228,8 @@ class ModelPersistenceManager:
         from app.domains.ai.ml.networks import is_onnx_available, is_torch_available
 
         if not is_torch_available() or not is_onnx_available():
-            raise RuntimeError("Torch or ONNX not available")
+            msg = "Torch or ONNX not available"
+            raise RuntimeError(msg)
 
         import torch
 

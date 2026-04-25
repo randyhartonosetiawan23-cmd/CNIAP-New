@@ -256,21 +256,18 @@ class TestSecurityHeadersMiddleware:
         with patch(
             "app.core.middleware.security_headers.settings.SECURITY_HEADERS_ENABLED",
             True,
+        ), patch(
+            "app.core.middleware.security_headers.settings.CSP_POLICY",
+            "default-src 'self'",
+        ), patch(
+            "app.core.middleware.security_headers.settings.SSL_ENABLED",
+            False,
+        ), patch(
+            "app.core.middleware.security_headers.settings.SECURE_SSL_REDIRECT",
+            False,
         ):
-            with patch(
-                "app.core.middleware.security_headers.settings.CSP_POLICY",
-                "default-src 'self'",
-            ):
-                with patch(
-                    "app.core.middleware.security_headers.settings.SSL_ENABLED",
-                    False,
-                ):
-                    with patch(
-                        "app.core.middleware.security_headers.settings.SECURE_SSL_REDIRECT",
-                        False,
-                    ):
-                        response = await middleware.dispatch(request, call_next_mock)
-                        assert (
-                            response.headers["Content-Security-Policy"]
-                            == "default-src 'self'"
-                        )
+            response = await middleware.dispatch(request, call_next_mock)
+            assert (
+                response.headers["Content-Security-Policy"]
+                == "default-src 'self'"
+            )

@@ -6,7 +6,6 @@ from sqlalchemy import text
 
 async def fix() -> None:
     async with engine.begin() as conn:
-
         # radius_profiles
         await conn.execute(
             text(
@@ -41,10 +40,14 @@ async def fix() -> None:
             ),
         )
         await conn.execute(
-            text("ALTER TABLE radcheck ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ"),
+            text(
+                "ALTER TABLE radcheck ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ",
+            ),
         )
         await conn.execute(
-            text("ALTER TABLE radcheck ADD COLUMN IF NOT EXISTS created_by VARCHAR(64)"),
+            text(
+                "ALTER TABLE radcheck ADD COLUMN IF NOT EXISTS created_by VARCHAR(64)",
+            ),
         )
 
         # radreply
@@ -57,10 +60,14 @@ async def fix() -> None:
             ),
         )
         await conn.execute(
-            text("ALTER TABLE radreply ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ"),
+            text(
+                "ALTER TABLE radreply ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ",
+            ),
         )
         await conn.execute(
-            text("ALTER TABLE radreply ADD COLUMN IF NOT EXISTS created_by VARCHAR(64)"),
+            text(
+                "ALTER TABLE radreply ADD COLUMN IF NOT EXISTS created_by VARCHAR(64)",
+            ),
         )
 
         # radusergroup
@@ -88,7 +95,6 @@ async def fix() -> None:
                 "ALTER TABLE voucher_templates ADD COLUMN IF NOT EXISTS radius_profile_id INTEGER REFERENCES radius_profiles(id)",
             ),
         )
-
 
 
 if __name__ == "__main__":

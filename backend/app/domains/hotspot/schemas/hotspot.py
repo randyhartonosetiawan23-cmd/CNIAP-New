@@ -4,13 +4,15 @@ Standard: OWASP ASVS + GDPR Compliance + Zero Trust
 Matches: models/hotspot.py
 """
 
-from datetime import datetime
 from enum import StrEnum
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from app.domains.identity.models.auth_event import AuthEventType
+if TYPE_CHECKING:
+    from datetime import datetime
+
+    from app.domains.identity.models.auth_event import AuthEventType
 
 # ==============================================================================
 # ENUMS (Mirror from models)
@@ -226,7 +228,8 @@ class VoucherTemplateBase(BaseModel):
     max_data_mb: int = Field(default=0, ge=0)
     price: float = Field(default=0.0, ge=0)
     radius_profile_id: int | None = Field(
-        default=None, description="Linked technical profile",
+        default=None,
+        description="Linked technical profile",
     )
 
 

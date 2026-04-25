@@ -125,7 +125,7 @@ impl FlowAggregator {
     /// Process incoming flows
     pub async fn run(&mut self, mut flow_rx: mpsc::Receiver<Vec<ParsedFlow>>) {
         info!("Flow aggregator started wiht 30s and 300s windows");
-        
+
         // FIX: Menggunakan interval alih-alih membuat sleep future baru setiap iterasi loop
         let mut interval = tokio::time::interval(Duration::from_secs(1));
 
@@ -246,7 +246,11 @@ mod tests {
         bucket.add_flow(&flow_a);
         bucket.add_flow(&flow_b);
 
-        assert_eq!(bucket.flows.len(), 2, "Different 5-tuples must produce different keys");
+        assert_eq!(
+            bucket.flows.len(),
+            2,
+            "Different 5-tuples must produce different keys"
+        );
     }
 
     #[test]
@@ -283,7 +287,10 @@ mod tests {
         let bucket = TimeBucket::new(0);
         // Wait a tick so elapsed() > 0.
         std::thread::sleep(std::time::Duration::from_millis(10));
-        assert!(bucket.should_flush(), "0-second window should flush immediately");
+        assert!(
+            bucket.should_flush(),
+            "0-second window should flush immediately"
+        );
     }
 
     #[test]
@@ -317,8 +324,14 @@ mod tests {
         bucket.add_flow(&flow);
 
         let agg = bucket.flows.values().next().unwrap();
-        assert_eq!(agg.first_seen, 1_000, "first_seen must be earliest timestamp");
-        assert_eq!(agg.last_seen, 2_000, "last_seen must be updated to latest timestamp");
+        assert_eq!(
+            agg.first_seen, 1_000,
+            "first_seen must be earliest timestamp"
+        );
+        assert_eq!(
+            agg.last_seen, 2_000,
+            "last_seen must be updated to latest timestamp"
+        );
     }
 
     #[test]

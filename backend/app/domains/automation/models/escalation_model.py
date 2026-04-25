@@ -14,6 +14,8 @@ from sqlalchemy import String as SaString
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlmodel import Field, SQLModel
 
+from app.core.models.base import VersionedModelMixin
+
 
 def utcnow() -> datetime:
     return datetime.now(UTC)
@@ -28,7 +30,7 @@ class EscalationLevel(StrEnum):
     L4 = "l4"  # Critical - e.g., CTO/Director
 
 
-class EscalationRule(SQLModel, table=True):
+class EscalationRule(SQLModel, VersionedModelMixin, table=True):
     """
     Alert Escalation Rule Configuration.
 
@@ -116,7 +118,7 @@ class EscalationRule(SQLModel, table=True):
     created_by: str | None = Field(default=None, max_length=64)
 
 
-class AlertEscalation(SQLModel, table=True):
+class AlertEscalation(SQLModel, VersionedModelMixin, table=True):
     """
     Tracks escalation state for individual alerts.
     """

@@ -20,24 +20,21 @@ from __future__ import annotations
 import asyncio
 import sys
 from logging.config import fileConfig
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
+# [CRITICAL] Import ALL models untuk SQLModel.metadata
+# * Import ini triggers loading semua models ke metadata
+# * Required agar Alembic dapat detect schema changes
+import app.models  # noqa: F401
 from alembic import context
+from app.core.config import settings
+from app.core.models.base import Base
 from sqlalchemy import pool
 from sqlalchemy.engine import Connection
 from sqlalchemy.exc import DatabaseError, OperationalError, ProgrammingError
 from sqlalchemy.ext.asyncio import async_engine_from_config
 from sqlmodel import SQLModel
 from structlog import get_logger
-
-# [CRITICAL] Import ALL models untuk SQLModel.metadata
-# * Import ini triggers loading semua models ke metadata
-# * Required agar Alembic dapat detect schema changes
-import app.models  # noqa: F401
-from app.core.config import settings
-
-if TYPE_CHECKING:
-    pass
 
 logger = get_logger("alembic.env")
 
@@ -58,12 +55,13 @@ naming_convention = {
 }
 
 # [CRITICAL] Target metadata untuk migrations
-target_metadata = SQLModel.metadata
-target_metadata.naming_convention = naming_convention
+# Include SQLAlchemy Declarative Base metadata used by selected domains.
+SQLModel.metadata.naming_convention = naming_convention
+target_metadata = [SQLModel.metadata, Base.metadata]
 
 logger.debug(
     "alembic.metadata.loaded",
-    tables_count=len(target_metadata.tables),
+    tables_count=sum(len(metadata.tables) for metadata in target_metadata),
     naming_convention_enabled=True,
 )
 
@@ -117,11 +115,11 @@ except (
 
 
 def include_object(
-    _obj: Any,  # noqa: ANN401  # !! FIX ARG001: Prefix unused
+    obj: Any,
     name: str,
     type_: str,
-    _reflected: bool,  # noqa: FBT001  # !! FIX ARG001: Prefix unused, Alembic API requirement
-    _compare_to: Any,  # noqa: ANN401  # !! FIX ARG001: Prefix unused
+    reflected: bool,
+    compare_to: Any,
 ) -> bool:
     """
     [DATA INTEGRITY] Filter objects untuk migration.
@@ -157,6 +155,9 @@ def include_object(
             "timescaledb_information",
             # Alembic version table
             "alembic_version",
+            # Runtime-managed Timescale tables not represented in ORM metadata
+            "flow_stats_1min",
+            "flow_stats_5min",
         }
 
         # [DATA INTEGRITY] Ignore system tables
@@ -169,7 +170,48 @@ def include_object(
             logger.debug("alembic.table.ignored", table=name, reason="Partition table")
             return False
 
+    if type_ == "index" and name == "ix_radacct_unique_session":
+        logger.debug(
+            "alembic.index.ignored",
+            index=name,
+            reason="Runtime-managed index",
+        )
+        return False
+
+    if type_ == "index" and reflected and compare_to is None:
+        table_name = getattr(getattr(obj, "table", None), "name", None)
+        if table_name in {"flow_stats_1min", "flow_stats_5min"}:
+            logger.debug(
+                "alembic.index.ignored",
+                index=name,
+                table=table_name,
+                reason="Runtime-managed table",
+            )
+            return False
+
     return True
+
+
+def compare_type(
+    _context: Any,
+    inspected_column: Any,
+    metadata_column: Any,
+    inspected_type: Any,
+    metadata_type: Any,
+) -> bool | None:
+    """Suppress false-positive type diffs for custom SQLAlchemy wrappers."""
+    table_name = getattr(inspected_column.table, "name", "")
+    column_name = inspected_column.name
+
+    if table_name == "admin_users" and column_name == "mfa_secret":
+        if metadata_type.__class__.__name__ == "EncryptedString":
+            return False
+
+    if table_name == "monitoring_alerts" and column_name == "ai_insight":
+        if metadata_type.__class__.__name__ == "AutoString":
+            return False
+
+    return None
 
 
 # ==============================================================================
@@ -201,7 +243,7 @@ def run_migrations_offline() -> None:
             literal_binds=True,
             dialect_opts={"paramstyle": "named"},
             # [DATA INTEGRITY] Compare types and defaults
-            compare_type=True,
+            compare_type=compare_type,
             compare_server_default=True,
             # [SECURITY] Filter system tables
             include_object=include_object,
@@ -250,7 +292,7 @@ def do_run_migrations(connection: Connection) -> None:
             connection=connection,
             target_metadata=target_metadata,
             # [DATA INTEGRITY] Type and default comparison
-            compare_type=True,
+            compare_type=compare_type,
             compare_server_default=True,
             # [SECURITY] Filter system tables
             include_object=include_object,
@@ -299,27 +341,28 @@ async def run_migrations_online() -> None:
     connect_args = {
         "server_settings": {
             "statement_timeout": "300000",  # 5 minutes max per statement
-        }
+        },
     }
 
     # [SECURITY] Inject SSL Context if configured (Sync with session.py)
     if settings.POSTGRES_SSL_MODE != "disable":
         import ssl
+
         if settings.DB_SSL_ROOT_CERT:
-             ssl_context = ssl.create_default_context(
-                 purpose=ssl.Purpose.SERVER_AUTH,
-                 cafile=settings.DB_SSL_ROOT_CERT
-             )
-             # [SECURITY] Disable hostname check for dev aliases (critical for Docker)
-             ssl_context.check_hostname = False
-             if settings.DB_SSL_CERT and settings.DB_SSL_KEY:
-                 ssl_context.load_cert_chain(
-                     certfile=settings.DB_SSL_CERT,
-                     keyfile=settings.DB_SSL_KEY
-                 )
-             connect_args["ssl"] = ssl_context
+            ssl_context = ssl.create_default_context(
+                purpose=ssl.Purpose.SERVER_AUTH,
+                cafile=settings.DB_SSL_ROOT_CERT,
+            )
+            # [SECURITY] Disable hostname check for dev aliases (critical for Docker)
+            ssl_context.check_hostname = False
+            if settings.DB_SSL_CERT and settings.DB_SSL_KEY:
+                ssl_context.load_cert_chain(
+                    certfile=settings.DB_SSL_CERT,
+                    keyfile=settings.DB_SSL_KEY,
+                )
+            connect_args["ssl"] = ssl_context
         else:
-             connect_args["ssl"] = True
+            connect_args["ssl"] = True
 
     configuration["connect_args"] = connect_args
 

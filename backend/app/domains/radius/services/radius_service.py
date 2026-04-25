@@ -10,7 +10,13 @@ from app.domains.analytics.models.aggregation_models import (
     AnalyticsDailyUsage,
     AnalyticsHourlyUsage,
 )
-from app.domains.radius.models import RadAcct, RadCheck, RadPostAuth, RadReply, RadUserGroup
+from app.domains.radius.models import (
+    RadAcct,
+    RadCheck,
+    RadPostAuth,
+    RadReply,
+    RadUserGroup,
+)
 from app.domains.radius.schemas.radius_common import (
     RadiusAttribute,
     RadiusAttributeKind,
@@ -34,7 +40,7 @@ logger = get_logger("service.radius")
 # Constants to avoid typos & facilitate schema changes
 # NOTE: This is a RADIUS attribute name, not a secret password -> safe.
 RADCHECK_PASSWORD_ATTR = "NT-Password"  # [SECURITY] Use hashed password
-UsageGranularity = Literal["hour", "day", "week", "month"]
+UsageGranularity = Literal["hour", "day", "week", "month", "year"]
 
 
 class RadiusService:
@@ -121,6 +127,7 @@ class RadiusService:
 
             # 1. Primary Entry: Password (RadCheck)
             from app.security.manager import get_radius_nt_hash
+
             db_user = RadCheck(
                 username=user_in.username,
                 attribute=RADCHECK_PASSWORD_ATTR,
@@ -285,12 +292,14 @@ class RadiusService:
                 results["created"].append(user_in.username)
 
             except Exception as e:
-                logger.error(
+                logger.exception(
                     "radius.bulk_create.user_failed",
                     username=user_in.username,
                     error=str(e),
                 )
-                results["failed"].append({"username": user_in.username, "reason": str(e)})
+                results["failed"].append(
+                    {"username": user_in.username, "reason": str(e)},
+                )
 
         try:
             if results["created"]:
@@ -306,7 +315,10 @@ class RadiusService:
             await session.rollback()
             logger.exception("radius.bulk_create.commit_failed")
             results["failed"].extend(
-                [{"username": u, "reason": f"Commit failed: {e}"} for u in results["created"]],
+                [
+                    {"username": u, "reason": f"Commit failed: {e}"}
+                    for u in results["created"]
+                ],
             )
             results["created"] = []
 
@@ -550,6 +562,7 @@ class RadiusService:
             # 2. Update Password if provided
             if user_in.password and primary:
                 from app.security.manager import get_radius_nt_hash
+
                 primary.value = get_radius_nt_hash(user_in.password.get_secret_value())
                 primary.op = ":="  # Ensure op is set
                 session.add(primary)
@@ -647,7 +660,11 @@ class RadiusService:
         """
         from app.security.manager import get_radius_nt_hash
 
-        logger.info("radius.update_password.start", username=username, encryption=encryption)
+        logger.info(
+            "radius.update_password.start",
+            username=username,
+            encryption=encryption,
+        )
 
         # 1. Determine attribute and value based on encryption
         if encryption == "nt-hash":
@@ -660,7 +677,9 @@ class RadiusService:
         # 2. Get existing password entries
         stmt = select(RadCheck).where(
             RadCheck.username == username,
-            RadCheck.attribute.in_(["Cleartext-Password", "NT-Password", "User-Password"]),
+            RadCheck.attribute.in_(
+                ["Cleartext-Password", "NT-Password", "User-Password"],
+            ),
         )
         res = await session.execute(stmt)
         password_entries = res.scalars().all()
@@ -685,7 +704,9 @@ class RadiusService:
                 primary.attribute = target_attr
                 primary.value = target_value
                 primary.op = ":="
-                primary.comment = f"Updated via portal ({encryption}) at {datetime.now(UTC)}"
+                primary.comment = (
+                    f"Updated via portal ({encryption}) at {datetime.now(UTC)}"
+                )
                 session.add(primary)
 
                 # Delete redundant password attributes
@@ -1006,7 +1027,9 @@ class RadiusService:
                 func.sum(model.total_upload).label("upload"),
                 func.sum(model.total_download).label("download"),
                 func.sum(
-                    model.session_count if granularity == "hour" else model.total_sessions,
+                    model.session_count
+                    if granularity == "hour"
+                    else model.total_sessions,
                 ).label("sessions"),
             )
             .group_by(bucket_expr)
@@ -1059,7 +1082,9 @@ class RadiusService:
 
         try:
             total_users = (await session.execute(total_users_stmt)).scalar() or 0
-            active_sessions = (await session.execute(active_sessions_stmt)).scalar() or 0
+            active_sessions = (
+                await session.execute(active_sessions_stmt)
+            ).scalar() or 0
             bw_res = await session.execute(bandwidth_stmt)
             bytes_in, bytes_out = bw_res.one()
 
@@ -1079,8 +1104,6 @@ class RadiusService:
                 "today_bandwidth_bytes": 0,
                 "today_bandwidth_mib": 0,
             }
-
-
 
     async def get_failed_logins(
         self,

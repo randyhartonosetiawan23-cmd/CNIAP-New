@@ -62,7 +62,7 @@ type Config struct {
 
 	// XDP (eBPF) Settings
 	// [FIX] Allow disabling XDP for environments without BTF/Kernel support
-	XDPEnabled bool
+	XDPEnabled   bool
 	XDPInterface string
 
 	// Logging

@@ -60,8 +60,7 @@ def _check_endpoint(name, url, token):
             if isinstance(data, (dict, list)):
                 logger.info("PASS (%s) - %.2fs", name, duration)
                 return True, data
-            else:
-                logger.warning("FAIL (Invalid JSON type) - %s", response.text[:100])
+            logger.warning("FAIL (Invalid JSON type) - %s", response.text[:100])
         else:
             logger.warning("FAIL (%d) - %s", response.status_code, response.text[:100])
     except Exception:

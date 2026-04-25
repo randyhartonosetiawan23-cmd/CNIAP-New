@@ -4,6 +4,8 @@
 # Purpose: Verify end-to-end policy evaluation logic including side effects
 # ==============================================================================
 
+from typing import TYPE_CHECKING
+
 import pytest
 import pytest_asyncio
 from app.domains.policy.models.policy import (
@@ -14,8 +16,10 @@ from app.domains.policy.models.policy import (
     PolicyScope,
 )
 from app.domains.policy.services.policy_service import PolicyService
-from httpx import AsyncClient
-from sqlalchemy.ext.asyncio import AsyncSession
+
+if TYPE_CHECKING:
+    from httpx import AsyncClient
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 # NOTE: These tests use conftest.py fixtures (db_session, async_client)
 # which properly set up test database with schema creation.

@@ -1,10 +1,14 @@
+from typing import TYPE_CHECKING
+
 import pytest
 from app.core.config import settings
 from app.domains.identity.models.user_model import AdminRole, AdminUser
 from app.domains.identity.services.session_service import session_service
 from app.security.manager import create_access_token, get_password_hash
-from httpx import AsyncClient
-from sqlmodel.ext.asyncio.session import AsyncSession
+
+if TYPE_CHECKING:
+    from httpx import AsyncClient
+    from sqlmodel.ext.asyncio.session import AsyncSession
 
 # [ZERO TRUST] Strict verification of access control logic
 

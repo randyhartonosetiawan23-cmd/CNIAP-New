@@ -5,6 +5,8 @@
 # Coverage: Location hierarchy, device placement, network topology
 # ==============================================================================
 
+from typing import TYPE_CHECKING
+
 import pytest
 import pytest_asyncio
 from app.domains.topology.models.location_model import (
@@ -12,8 +14,10 @@ from app.domains.topology.models.location_model import (
     UserLocationHistory,
 )
 from app.domains.topology.models.topology import Rack, Room, Site, TopologyLink
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 # ==============================================================================
 # Fixtures

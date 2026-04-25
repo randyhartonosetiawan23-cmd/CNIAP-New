@@ -1,11 +1,14 @@
 from datetime import UTC, datetime
+from typing import TYPE_CHECKING
 
 import pytest
 from app.domains.traffic.models.dns_logs import DNSTopDomainsHourly
 from app.domains.traffic.models.flow_logs import NetFlowLog
 from app.domains.traffic.services.analytics_service import traffic_service
 from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncSession
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 
 @pytest.mark.asyncio

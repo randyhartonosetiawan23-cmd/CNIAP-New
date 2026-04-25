@@ -37,8 +37,8 @@ func TestWaitForTCP(t *testing.T) {
 
 func TestWaitForTCP_Timeout(t *testing.T) {
 	// Pick a port that is unlikely to be open (and don't listen on it)
-	// Note: In a real "wait" function, we can't easily test infinite blocking 
-    // without refactoring the function to have a hard timeout return.
-    // The current implementation loops forever.
-    // For test coverage, we primarily verify the success path.
+	// Note: In a real "wait" function, we can't easily test infinite blocking
+	// without refactoring the function to have a hard timeout return.
+	// The current implementation loops forever.
+	// For test coverage, we primarily verify the success path.
 }

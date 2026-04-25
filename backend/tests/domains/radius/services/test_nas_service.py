@@ -1,4 +1,5 @@
 import secrets
+from typing import TYPE_CHECKING
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -10,7 +11,9 @@ from app.domains.radius.services.nas_import_service import nas_import_service
 from app.domains.radius.services.nas_service import nas_service
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.ext.asyncio import AsyncSession
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 
 def get_random_ip():

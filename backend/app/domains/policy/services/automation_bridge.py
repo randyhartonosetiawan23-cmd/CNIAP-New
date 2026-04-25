@@ -168,7 +168,7 @@ class PolicyAutomationBridge:
             Aggregated results
         """
         # Build device query
-        stmt = select(NAS).where(not NAS.is_deleted)
+        stmt = select(NAS).where(NAS.is_deleted.is_(False))
 
         if device_ids:
             stmt = stmt.where(NAS.id.in_(device_ids))
@@ -239,7 +239,7 @@ class PolicyAutomationBridge:
         Returns:
             Removal results
         """
-        stmt = select(NAS).where(not NAS.is_deleted)
+        stmt = select(NAS).where(NAS.is_deleted.is_(False))
         if device_ids:
             stmt = stmt.where(NAS.id.in_(device_ids))
 

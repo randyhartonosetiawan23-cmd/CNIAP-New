@@ -35,7 +35,9 @@ class TestIdentityUserLifecycle:
             return_value="hashed",
         ):
             user = await user_service.create(
-                mock_session, obj_in=obj_in, created_by="admin",
+                mock_session,
+                obj_in=obj_in,
+                created_by="admin",
             )
             assert user.username == "new.user"
             assert user.hashed_password == "hashed"
@@ -46,7 +48,9 @@ class TestIdentityUserLifecycle:
         user = AdminUser(username="test", full_name="Old")
         obj_update = UserUpdate(full_name="New Name")
         updated = await user_service.update(
-            mock_session, db_obj=user, obj_in=obj_update,
+            mock_session,
+            db_obj=user,
+            obj_in=obj_update,
         )
         assert updated.full_name == "New Name"
 

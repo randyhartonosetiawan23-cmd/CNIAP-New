@@ -47,10 +47,10 @@ import (
 	"github.com/randyhartonosetiawan23-cmd/campus-nms-go-engine/internal/discovery"
 	"github.com/randyhartonosetiawan23-cmd/campus-nms-go-engine/internal/queue"
 	"github.com/randyhartonosetiawan23-cmd/campus-nms-go-engine/internal/snmp"
+	"github.com/randyhartonosetiawan23-cmd/campus-nms-go-engine/internal/utils/startup"
 	"github.com/randyhartonosetiawan23-cmd/campus-nms-go-engine/internal/xdp"
 	"github.com/randyhartonosetiawan23-cmd/campus-nms-go-engine/internal/zabbix"
 	"github.com/randyhartonosetiawan23-cmd/campus-nms-go-engine/internal/ztp"
-	"github.com/randyhartonosetiawan23-cmd/campus-nms-go-engine/internal/utils/startup"
 )
 
 const (

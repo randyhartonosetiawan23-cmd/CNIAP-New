@@ -833,7 +833,6 @@ async def get_academic_context(
             policy_recommendation = "relaxed"
     except Exception as e:
         logger.debug("analytics.suppressed_error", error=str(e))
-        pass
 
     # 3. Upcoming exams in next 7 days
     upcoming_exams = []
@@ -863,7 +862,6 @@ async def get_academic_context(
         ]
     except Exception as e:
         logger.debug("analytics.suppressed_error", error=str(e))
-        pass
 
     # 4. Current bandwidth vs historical average for this period type
     bandwidth_context: dict[str, Any] = {}
@@ -890,7 +888,6 @@ async def get_academic_context(
     except Exception as e:
         logger.debug("analytics.suppressed_error", error=str(e))
         logger.debug("analytics.academic.bw_context_failed", error=str(e))
-        pass
 
     # 5. Policy recommendation details
     policy_details = {

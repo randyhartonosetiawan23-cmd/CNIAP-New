@@ -1,10 +1,13 @@
 from datetime import UTC, datetime
+from typing import TYPE_CHECKING
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from app.domains.identity.models.session_model import AdminSession
 from app.domains.identity.models.user_model import AdminUser
-from httpx import AsyncClient
+
+if TYPE_CHECKING:
+    from httpx import AsyncClient
 
 pytestmark = pytest.mark.asyncio
 

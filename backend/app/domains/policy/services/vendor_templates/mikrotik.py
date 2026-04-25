@@ -123,7 +123,7 @@ class MikroTikTemplate(ACLTemplateBase):
 
         return commands
 
-    def generate_api_commands(self, policy: PolicyRule) -> dict:
+    def generate_api_commands(self, policy: PolicyRule) -> dict[str, str]:
         """
         Generate MikroTik API-compatible command structure.
 

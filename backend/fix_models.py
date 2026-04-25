@@ -12,7 +12,8 @@ for root, _dirs, files in os.walk("app/domains"):
                 # Add Optional to typing import if not there
                 if "Optional" not in content:
                     content = content.replace(
-                        "from typing import ", "from typing import Optional, ",
+                        "from typing import ",
+                        "from typing import Optional, ",
                     )
 
                 # Replace Union with Optional["Class"]

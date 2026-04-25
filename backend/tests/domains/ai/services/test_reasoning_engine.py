@@ -104,7 +104,7 @@ def test_analyze_with_ml_anomaly_detected(reasoning_engine, mock_anomaly_service
     h = hypotheses[0]
     assert h.root_cause_candidate == "anomaly_user"
     assert h.confidence_score >= 0.9  # Should be high for -0.25 score
-    assert h.risk_level == "high" or h.risk_level == "medium"
+    assert h.risk_level in {"high", "medium"}
 
 
 @pytest.mark.asyncio

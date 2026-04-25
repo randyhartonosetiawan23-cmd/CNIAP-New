@@ -4,9 +4,13 @@ Privacy Settings API Integration Tests.
 Tests for the Privacy & Retention Settings endpoints.
 """
 
+from typing import TYPE_CHECKING
+
 import pytest
 from app.core.config import settings
-from httpx import AsyncClient
+
+if TYPE_CHECKING:
+    from httpx import AsyncClient
 
 
 class TestPrivacySettingsAPI:

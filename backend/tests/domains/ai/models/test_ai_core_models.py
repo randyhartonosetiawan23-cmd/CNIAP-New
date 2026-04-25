@@ -4,13 +4,16 @@
 # Purpose: Test AnomalyEvent CRUD, defaults, enums
 # ==============================================================================
 
+from typing import TYPE_CHECKING
 from uuid import UUID
 
 import pytest
 from app.domains.ai.models.ai_core_models import AnomalyEvent
 from app.domains.ai.schemas import AnomalySeverity
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 # ==============================================================================
 # Enum Tests
@@ -77,10 +80,16 @@ class TestAnomalyEventInstantiation:
 
     def test_uuid_unique(self):
         e1 = AnomalyEvent(
-            type="a", severity=AnomalySeverity.LOW, description="d", affected_entity="x",
+            type="a",
+            severity=AnomalySeverity.LOW,
+            description="d",
+            affected_entity="x",
         )
         e2 = AnomalyEvent(
-            type="b", severity=AnomalySeverity.LOW, description="d", affected_entity="y",
+            type="b",
+            severity=AnomalySeverity.LOW,
+            description="d",
+            affected_entity="y",
         )
         assert e1.id != e2.id
 

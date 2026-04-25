@@ -26,7 +26,11 @@ from fastapi import HTTPException, Request  # noqa: E402
 
 
 def create_mock_request(
-    method="GET", scheme="https", host="localhost", path="/saml/acs", form_data=None,
+    method="GET",
+    scheme="https",
+    host="localhost",
+    path="/saml/acs",
+    form_data=None,
 ):
     request = MagicMock(spec=Request)
     request.method = method
@@ -102,7 +106,8 @@ class TestSamlService:
     @pytest.mark.asyncio
     async def test_process_response_not_authenticated(self):
         request = create_mock_request(
-            method="POST", form_data={"SAMLResponse": "valid_but_not_auth"},
+            method="POST",
+            form_data={"SAMLResponse": "valid_but_not_auth"},
         )
 
         mock_auth = MagicMock()

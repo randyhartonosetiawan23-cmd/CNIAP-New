@@ -10,18 +10,15 @@ Enforces:
 5. Zero Trust (Injects Internal API Key for engine communication)
 """
 
-from typing import TYPE_CHECKING, Any
+from typing import Annotated, Any
 
 import httpx
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from structlog import get_logger
 
 from app.api import deps
 from app.core.circuit_breaker import CircuitOpenError, rust_engine_breaker
 from app.core.config import settings
-
-if TYPE_CHECKING:
-    pass
 
 logger = get_logger("api.rust_proxy")
 
@@ -95,7 +92,7 @@ async def proxy_request(method: str, path: str, request: Request | None = None) 
 @router.get("/collectors/status", summary="Get NetFlow/sFlow collector status")
 async def get_collector_status(
     request: Request,
-    current_user: deps.CurrentUserDep,
+    current_user: Annotated[Any, Depends(deps.get_current_user)],
 ) -> dict:
     """
     Get status of Rust Engine listeners.
@@ -107,7 +104,7 @@ async def get_collector_status(
 @router.get("/cache/stats", summary="Get internal cache statistics")
 async def get_cache_stats(
     request: Request,
-    current_user: deps.CurrentUserDep,
+    current_user: Annotated[Any, Depends(deps.get_current_user)],
 ) -> dict:
     """
     Get high-performance cache hitrates.
@@ -118,7 +115,7 @@ async def get_cache_stats(
 @router.get("/flows", summary="Get recent flow samples")
 async def get_recent_flows(
     request: Request,
-    current_user: deps.CurrentUserDep,
+    current_user: Annotated[Any, Depends(deps.get_current_user)],
 ) -> Any:
     """
     Get recent Top N flows from memory.
@@ -129,7 +126,7 @@ async def get_recent_flows(
 @router.get("/predictions", summary="Get Traffic Predictions")
 async def get_traffic_predictions(
     request: Request,
-    current_user: deps.CurrentUserDep,
+    current_user: Annotated[Any, Depends(deps.get_current_user)],
 ) -> dict:
     """
     Get Holt-Winters forecasts.
@@ -140,7 +137,7 @@ async def get_traffic_predictions(
 @router.get("/anomalies/recent", summary="Get Live Anomalies")
 async def get_recent_anomalies(
     request: Request,
-    current_user: deps.CurrentUserDep,
+    current_user: Annotated[Any, Depends(deps.get_current_user)],
 ) -> Any:
     """
     Get detected inline anomalies from shared state.

@@ -291,9 +291,6 @@ class DashboardService:
         if is_default is not None:
             db_obj.is_default = is_default
 
-        # [FIX] Increment version for optimistic locking
-        db_obj.version += 1
-
         session.add(db_obj)
         await session.commit()
         await session.refresh(db_obj)

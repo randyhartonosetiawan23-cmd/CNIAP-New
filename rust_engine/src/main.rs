@@ -81,7 +81,6 @@ mod services;
 mod sflow;
 mod websocket;
 
-
 // Re-exports
 use crate::anomaly::FlowAnomalyDetector;
 use crate::prediction::PredictionService;
@@ -434,7 +433,8 @@ async fn main() -> std::io::Result<()> {
     // Block until essential services are reachable.
     {
         // Extract host/port from URL for RabbitMQ
-        let _rabbit_host = std::env::var("RABBITMQ_HOST").unwrap_or_else(|_| "rabbitmq".to_string());
+        let _rabbit_host =
+            std::env::var("RABBITMQ_HOST").unwrap_or_else(|_| "rabbitmq".to_string());
         let _rabbit_port = std::env::var("RABBITMQ_PORT")
             .ok()
             .and_then(|s| s.parse().ok())
@@ -528,7 +528,13 @@ async fn main() -> std::io::Result<()> {
         let url = &config.redis_url;
         let has_db_path = url
             .rfind('/')
-            .map(|pos| pos > url.find("://").map_or(0, |p| p + 2) && url[pos + 1..].chars().next().is_some_and(|c| c.is_ascii_digit()))
+            .map(|pos| {
+                pos > url.find("://").map_or(0, |p| p + 2)
+                    && url[pos + 1..]
+                        .chars()
+                        .next()
+                        .is_some_and(|c| c.is_ascii_digit())
+            })
             .unwrap_or(false);
         if has_db_path {
             url.clone()
@@ -825,7 +831,10 @@ async fn main() -> std::io::Result<()> {
         match security::load_tls_config() {
             Ok(tls_config) => {
                 info!("[security] mTLS enabled - Binding with strict certificate verification");
-                server.bind_rustls_0_23(("0.0.0.0", 8090), tls_config)?.run().await
+                server
+                    .bind_rustls_0_23(("0.0.0.0", 8090), tls_config)?
+                    .run()
+                    .await
             },
             Err(err) => {
                 log::error!("[security] TLS config failed: {}", err);

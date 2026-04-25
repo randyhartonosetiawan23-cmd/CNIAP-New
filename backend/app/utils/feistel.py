@@ -24,7 +24,8 @@ class FeistelCipher:
         data = struct.pack(">II", val, round_idx) + self.key
         hash_bytes = hashlib.sha256(data).digest()
         # Extract first 4 bytes as integer
-        return struct.unpack(">I", hash_bytes[:4])[0]
+        result = struct.unpack(">I", hash_bytes[:4])[0]
+        return int(result)
 
     def encrypt(self, val: int, bits: int = 32) -> int:
         """

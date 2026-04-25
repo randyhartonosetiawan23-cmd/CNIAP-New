@@ -71,7 +71,7 @@ async def test_policy_execution_priority(db_session):
             if action["type"] == "block":
                 final_decision = "block"
                 break  # Stop on first match (Highest priority)
-            elif action["type"] == "allow":
+            if action["type"] == "allow":
                 final_decision = "allow"
                 break
 

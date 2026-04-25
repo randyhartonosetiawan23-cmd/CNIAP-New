@@ -9,11 +9,11 @@
 
 #![allow(dead_code)]
 
-use anyhow::Context as _;
-use lapin::{Channel, Connection, ConnectionProperties, options::*, types::FieldTable};
-use async_rs::Runtime;
 use crate::utils::tls;
+use anyhow::Context as _;
+use async_rs::Runtime;
 use futures_util::stream::StreamExt;
+use lapin::{Channel, Connection, ConnectionProperties, options::*, types::FieldTable};
 use log::{error, info, warn};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
@@ -57,18 +57,18 @@ impl QueueClient {
     pub async fn connect(&self) -> anyhow::Result<()> {
         info!("[queue] Connecting to RabbitMQ...");
 
-        let make_props = || {
-            ConnectionProperties::default()
-        };
+        let make_props = || ConnectionProperties::default();
 
         let conn = if self.url.starts_with("amqps://") {
             info!("[queue] Using AMQPS mTLS connection");
 
             let amqps_result = async {
                 // Load Certificates
-                let pfx_der = tokio::fs::read("/app/certs/rabbitmq/client.p12").await
+                let pfx_der = tokio::fs::read("/app/certs/rabbitmq/client.p12")
+                    .await
                     .context("Failed to read RabbitMQ client PKCS12 certificate")?;
-                let ca_pem = tokio::fs::read_to_string("/app/certs/rabbitmq/ca.crt").await
+                let ca_pem = tokio::fs::read_to_string("/app/certs/rabbitmq/ca.crt")
+                    .await
                     .context("Failed to read RabbitMQ CA certificate")?;
 
                 let config = lapin::tcp::OwnedTLSConfig {
@@ -79,17 +79,22 @@ impl QueueClient {
                     cert_chain: Some(ca_pem),
                 };
 
-                Connection::connect_with_config(&self.url, make_props(), config, Runtime::tokio_current())
-                    .await
-                    .context("Failed to connect to RabbitMQ (mTLS)")
+                Connection::connect_with_config(
+                    &self.url,
+                    make_props(),
+                    config,
+                    Runtime::tokio_current(),
+                )
+                .await
+                .context("Failed to connect to RabbitMQ (mTLS)")
             }
             .await;
 
             match amqps_result {
                 Ok(conn) => conn,
                 Err(e) => {
-                    let env = std::env::var("ENVIRONMENT")
-                        .unwrap_or_else(|_| "development".to_string());
+                    let env =
+                        std::env::var("ENVIRONMENT").unwrap_or_else(|_| "development".to_string());
 
                     if env == "development" {
                         let fallback_url = self
@@ -150,7 +155,9 @@ impl QueueClient {
         let mut root_store = rustls::RootCertStore::empty();
         let ca_certs = tls::load_certs(ca_path)?;
         for cert in ca_certs {
-            root_store.add(cert).context("Failed to add CA certificate to root store")?;
+            root_store
+                .add(cert)
+                .context("Failed to add CA certificate to root store")?;
         }
 
         // 2. Load client certificate and private key

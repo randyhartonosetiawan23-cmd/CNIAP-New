@@ -11,7 +11,8 @@ _REAL_DAILY = _report_mod.generate_daily_report_task
 class TestTaskNotifications:
     async def test_send_email_task_success(self):
         with patch(
-            "app.tasks.notifications.email_service.send_email", new_callable=AsyncMock,
+            "app.tasks.notifications.email_service.send_email",
+            new_callable=AsyncMock,
         ) as mock_send:
             mock_send.return_value = True
             from app.tasks.notifications import send_email_task

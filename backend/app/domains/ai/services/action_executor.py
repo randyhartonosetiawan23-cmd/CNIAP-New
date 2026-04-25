@@ -102,7 +102,6 @@ class ActionExecutor:
                 return False
 
             # Execute Block
-            pass
 
             response = await xdp_service.block_ip(
                 ip_address=target_ip,

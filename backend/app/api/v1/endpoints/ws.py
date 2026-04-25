@@ -13,14 +13,12 @@ WebSocket endpoints for real-time communication:
 """
 
 import asyncio
-from typing import Any
+from typing import Annotated, Any
 
-import jwt
 import structlog
 from fastapi import APIRouter, Depends, Query, WebSocket, WebSocketDisconnect, status
 
 from app.api import deps
-from app.core.config import settings
 from app.core.websocket import ws_manager
 
 logger = structlog.get_logger()
@@ -30,27 +28,30 @@ router = APIRouter()
 
 async def get_current_user_ws(
     websocket: WebSocket,
-    token: str | None = Query(None),
+    token: Annotated[str | None, Query(None)] = None,
 ) -> str | None:
     """
     Authenticate WebSocket connection via JWT token.
     Token can be passed as query param: ws://host/ws?token=xxx
     """
+    from app.security.manager import TokenError, decode_token
+
     if not token:
-        # Try to get from first message (alternative auth method)
+        logger.warning("websocket.auth_missing_token")
         return None
 
     try:
-        payload = jwt.decode(
-            token,
-            settings.SECRET_KEY.get_secret_value(),
-            algorithms=[settings.ALGORITHM],
-        )
+        payload = decode_token(token)
         user_id: str | None = payload.get("sub")
         if user_id is None:
+            logger.warning("websocket.auth_invalid_payload", payload=payload)
             return None
         return user_id
-    except jwt.PyJWTError:
+    except TokenError as e:
+        logger.warning("websocket.auth_token_error", error=str(e))
+        return None
+    except Exception as e:
+        logger.exception("websocket.auth_unexpected_error", error=str(e))
         return None
 
 

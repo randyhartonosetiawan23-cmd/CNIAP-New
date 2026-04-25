@@ -10,16 +10,16 @@ Standard: RFC 1918 (Private IP) + Zero Trust Network Segmentation.
 import ipaddress
 from datetime import UTC, datetime
 from enum import StrEnum
+
 # [SQLALCHEMY 2.x] List dan Optional wajib diimport eksplisit
 # karena digunakan dalam Mapped[List[...]] dan Mapped[Optional[...]] relationship annotations.
-from typing import List, Optional
+from typing import TYPE_CHECKING
 
 from pydantic import model_validator
 from sqlalchemy import (
     Column,
     DateTime,
     Index,
-    Integer,
     String,
     UniqueConstraint,
     text,
@@ -28,9 +28,12 @@ from sqlalchemy import (
     Enum as SaEnum,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, CIDR, INET, JSONB
-from sqlalchemy.orm import Mapped
 from sqlmodel import Field, Relationship, SQLModel
 
+from app.core.models.base import VersionedModelMixin
+
+if TYPE_CHECKING:
+    pass
 
 def utcnow() -> datetime:
     """Helper timestamp UTC timezone-aware."""
@@ -75,7 +78,7 @@ class SecurityZone(StrEnum):
 # ==============================================================================
 
 
-class Vlan(SQLModel, table=True):
+class Vlan(SQLModel, VersionedModelMixin, table=True):
     """
     [IPAM] Virtual LAN. Segmentasi Layer 2.
     """
@@ -133,11 +136,6 @@ class Vlan(SQLModel, table=True):
         default=False,
         description="Soft delete flag untuk audit trail.",
     )
-    version: int = Field(
-        default=1,
-        sa_column=Column(Integer, nullable=False, server_default=text("1")),
-        description="Optimistic locking version.",
-    )
 
     # Audit Trail
     created_at: datetime = Field(
@@ -161,7 +159,7 @@ class Vlan(SQLModel, table=True):
     #     back_populates="vlans", sa_relationship_kwargs={"lazy": "selectin"}
     # )
     # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
-    subnets: Mapped[List["Subnet"]] = Relationship(
+    subnets: list[Subnet] = Relationship(
         back_populates="vlan",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
@@ -175,7 +173,7 @@ class Vlan(SQLModel, table=True):
 # ==============================================================================
 
 
-class Subnet(SQLModel, table=True):
+class Subnet(SQLModel, VersionedModelMixin, table=True):
     """
     [IPAM] IP Subnet. Segmentasi Layer 3.
 
@@ -224,15 +222,23 @@ class Subnet(SQLModel, table=True):
         description="Zona keamanan untuk generasi aturan firewall otomatis.",
     )
 
-    # VLAN Association
+    # VLAN Association (Indexed for L2/L3 mapping)
     vlan_id: int | None = Field(
         default=None,
         foreign_key="ipam_vlans.id",
         nullable=True,
+        index=True,
+        description="Associated Layer 2 segment",
     )
 
-    # Site Association (Bisa redundant dgn VLAN, tapi berguna untuk L3-only subnets)
-    site_id: int | None = Field(default=None, foreign_key="sites.id", nullable=True)
+    # Site Association (Indexed for geographic IPAM queries)
+    site_id: int | None = Field(
+        default=None,
+        foreign_key="sites.id",
+        nullable=True,
+        index=True,
+        description="Physical location owner of this subnet",
+    )
 
     # Metadata
     name: str = Field(max_length=64, nullable=False)
@@ -269,10 +275,6 @@ class Subnet(SQLModel, table=True):
         sa_column=Column(ARRAY(String), nullable=True),
     )
     is_deleted: bool = Field(default=False, index=True)
-    version: int = Field(
-        default=1,
-        sa_column=Column(Integer, nullable=False, server_default=text("1")),
-    )
 
     # Audit
     created_at: datetime = Field(
@@ -292,7 +294,7 @@ class Subnet(SQLModel, table=True):
 
     # Relationships
     # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
-    vlan: Mapped[Optional["Vlan"]] = Relationship(
+    vlan: Vlan = Relationship(
         back_populates="subnets",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
@@ -301,7 +303,7 @@ class Subnet(SQLModel, table=True):
     #     back_populates="subnets", sa_relationship_kwargs={"lazy": "selectin"}
     # )
     # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
-    ip_addresses: Mapped[List["IPAddress"]] = Relationship(
+    ip_addresses: list[IPAddress] = Relationship(
         back_populates="subnet",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
@@ -483,7 +485,7 @@ class IPAddress(SQLModel, table=True):
     )
 
     # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
-    subnet: Mapped[Optional["Subnet"]] = Relationship(
+    subnet: Subnet = Relationship(
         back_populates="ip_addresses",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
@@ -583,7 +585,7 @@ class IPRange(SQLModel, table=True):
 
     # Relationship
     # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
-    subnet: Mapped[Optional["Subnet"]] = Relationship(
+    subnet: Subnet = Relationship(
         sa_relationship_kwargs={"lazy": "selectin"},
     )
 

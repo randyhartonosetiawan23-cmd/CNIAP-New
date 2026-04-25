@@ -18,7 +18,7 @@ Convention: Better Comments (# [SECURITY], # [PERF], # [AUDIT], etc.)
 
 from datetime import UTC, datetime
 from enum import StrEnum
-from typing import Any, Optional, List
+from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import (
     BigInteger,
@@ -30,8 +30,10 @@ from sqlalchemy import (
     text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
-from sqlalchemy.orm import Mapped
 from sqlmodel import Field, Relationship, SQLModel
+
+if TYPE_CHECKING:
+    pass
 
 
 def utcnow() -> datetime:
@@ -196,9 +198,11 @@ class AnalyticsModelRegistry(SQLModel, table=True):
     created_by: str | None = Field(default=None, max_length=64)
 
     # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
-    anomalies: Mapped[List["AnalyticsUserAnomaly"]] = Relationship(back_populates="registry")
+    anomalies: list[AnalyticsUserAnomaly] = Relationship(
+        back_populates="registry",
+    )
     # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
-    forecasts: Mapped[List["AnalyticsCapacityForecast"]] = Relationship(
+    forecasts: list[AnalyticsCapacityForecast] = Relationship(
         back_populates="registry",
     )
 
@@ -391,7 +395,7 @@ class AnalyticsUserAnomaly(SQLModel, table=True):
         ),
     )
     # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
-    registry: Mapped[Optional["AnalyticsModelRegistry"]] = Relationship(
+    registry: AnalyticsModelRegistry = Relationship(
         back_populates="anomalies",
     )
 
@@ -1057,7 +1061,7 @@ class AnalyticsCapacityForecast(SQLModel, table=True):
         sa_column=Column(Integer, ForeignKey("analytics_model_registry.id")),
     )
     # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
-    registry: Mapped[Optional["AnalyticsModelRegistry"]] = Relationship(  # noqa: UP037 UP045
+    registry: "AnalyticsModelRegistry" = Relationship(  # noqa: UP037
         back_populates="forecasts",
     )
 

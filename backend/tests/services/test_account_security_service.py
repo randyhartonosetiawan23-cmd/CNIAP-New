@@ -7,15 +7,18 @@ from __future__ import annotations
 
 import asyncio
 from datetime import UTC, datetime, timedelta
+from typing import TYPE_CHECKING
 
 import pytest
-from app.domains.identity.models.user_model import AdminUser
 from app.domains.identity.services.account_security_service import (
     AccountSecurityService,
 )
 from app.domains.observability.models.audit_model import AuditLog
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
+
+if TYPE_CHECKING:
+    from app.domains.identity.models.user_model import AdminUser
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 # ==============================================================================
 # LOCKOUT LOGIC TESTS
@@ -29,7 +32,8 @@ class TestAccountLockout:
 
     @pytest.mark.asyncio
     async def test_record_failed_attempts_triggers_lockout(
-        self, db_session: AsyncSession,
+        self,
+        db_session: AsyncSession,
     ):
         svc = AccountSecurityService()
         # Assume threshold is 5 (default in settings)
@@ -71,7 +75,9 @@ class TestAccountLockout:
 
         future = datetime.now(UTC) + timedelta(minutes=10)
         svc._attempts["testuser"] = LoginAttempt(
-            "testuser", attempts=5, locked_until=future,
+            "testuser",
+            attempts=5,
+            locked_until=future,
         )
 
         remaining = svc.get_lockout_remaining("testuser")
@@ -102,7 +108,9 @@ class TestAccountSecuritySuccess:
 class TestAccountUnlock:
     @pytest.mark.asyncio
     async def test_unlock_account_clears_memory_and_db(
-        self, db_session: AsyncSession, superuser: AdminUser,
+        self,
+        db_session: AsyncSession,
+        superuser: AdminUser,
     ):
         svc = AccountSecurityService()
         username = superuser.email  # unlock_account uses email for lookup in its logic
@@ -111,7 +119,9 @@ class TestAccountUnlock:
         from app.domains.identity.services.account_security_service import LoginAttempt
 
         svc._attempts[username] = LoginAttempt(
-            username, attempts=10, locked_until=datetime.now(UTC),
+            username,
+            attempts=10,
+            locked_until=datetime.now(UTC),
         )
 
         # 2. Set bad state in DB
@@ -122,7 +132,9 @@ class TestAccountUnlock:
 
         # 3. Unlock
         result = await svc.unlock_account(
-            db_session, username, unlocked_by="admin_user",
+            db_session,
+            username,
+            unlocked_by="admin_user",
         )
 
         assert result is True
@@ -135,12 +147,15 @@ class TestAccountUnlock:
 
     @pytest.mark.asyncio
     async def test_unlock_nonexistent_user_completes_silently(
-        self, db_session: AsyncSession,
+        self,
+        db_session: AsyncSession,
     ):
         svc = AccountSecurityService()
         # Should not raise even if user doesn't exist
         result = await svc.unlock_account(
-            db_session, "missing@test.local", unlocked_by="admin",
+            db_session,
+            "missing@test.local",
+            unlocked_by="admin",
         )
         assert result is True
 
@@ -160,7 +175,8 @@ class TestAccountSecurityAudit:
 
         # Verify audit log exists
         stmt = select(AuditLog).where(
-            AuditLog.username == "audit_test", AuditLog.action == "account_locked",
+            AuditLog.username == "audit_test",
+            AuditLog.action == "account_locked",
         )
         res = await db_session.execute(stmt)
         log = res.scalars().first()

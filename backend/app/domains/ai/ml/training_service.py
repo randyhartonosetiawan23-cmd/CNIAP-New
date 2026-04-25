@@ -94,7 +94,8 @@ class ResourceGuard:
 
     @staticmethod
     def check_resources(
-        min_ram_mb: int = 1024, max_cpu: float = 70.0,
+        min_ram_mb: int = 1024,
+        max_cpu: float = 70.0,
     ) -> tuple[bool, str]:
         """Check if we have enough resources to train.
 
@@ -622,7 +623,7 @@ class MLTrainingService:
             return {"status": "skipped", "reason": msg}
 
         import torch
-        import torch.nn as nn
+        from torch import nn
 
         from app.core.config import settings
 
@@ -760,7 +761,9 @@ class MLTrainingService:
                 )
                 if not can_continue:
                     logger.warning(
-                        "ai.ml.lstm.resource_abort", epoch=epoch, reason=reason,
+                        "ai.ml.lstm.resource_abort",
+                        epoch=epoch,
+                        reason=reason,
                     )
                     break
 
@@ -768,7 +771,8 @@ class MLTrainingService:
             model.train()
             train_losses = []
             for batch_x, batch_y in train_dataset.iter_batches(
-                batch_size, shuffle=True,
+                batch_size,
+                shuffle=True,
             ):
                 x = torch.from_numpy(batch_x)
                 y = torch.from_numpy(batch_y)
@@ -791,7 +795,8 @@ class MLTrainingService:
             val_losses = []
             with torch.no_grad():
                 for batch_x, batch_y in val_dataset.iter_batches(
-                    batch_size, shuffle=False,
+                    batch_size,
+                    shuffle=False,
                 ):
                     x = torch.from_numpy(batch_x)
                     y = torch.from_numpy(batch_y)
@@ -886,7 +891,9 @@ class MLTrainingService:
             )
         except Exception as e:
             logger.warning(
-                "ai.ml.onnx.export_failed", model="traffic_lstm", error=str(e),
+                "ai.ml.onnx.export_failed",
+                model="traffic_lstm",
+                error=str(e),
             )
 
         # Save scaler separately for easy loading
@@ -981,7 +988,7 @@ class MLTrainingService:
             return {"status": "skipped", "reason": msg}
 
         import torch
-        import torch.nn as nn
+        from torch import nn
 
         start_time = time.time()
         ResourceGuard.set_pytorch_threads(2)
@@ -1124,7 +1131,9 @@ class MLTrainingService:
             )
         except Exception as e:
             logger.warning(
-                "ai.ml.onnx.export_failed", model="anomaly_autoencoder", error=str(e),
+                "ai.ml.onnx.export_failed",
+                model="anomaly_autoencoder",
+                error=str(e),
             )
 
         self.persistence.save_scaler(
@@ -1238,7 +1247,8 @@ class MLTrainingService:
                 # Phase 2: Tier 2 — IsolationForest + LOF
                 if self._check_deadline():
                     logger.info(
-                        "ai.ml.pipeline.phase2.start", phase="IsolationForest+LOF",
+                        "ai.ml.pipeline.phase2.start",
+                        phase="IsolationForest+LOF",
                     )
                     tier2_job_id = await self.persistence.create_training_job(
                         session,
@@ -1253,7 +1263,8 @@ class MLTrainingService:
                     await session.commit()
 
                     tier2_result = await self.train_isolation_forest(
-                        session, tier2_job_id,
+                        session,
+                        tier2_job_id,
                     )
                     results["phases"]["tier2_anomaly"] = tier2_result
                     await session.commit()

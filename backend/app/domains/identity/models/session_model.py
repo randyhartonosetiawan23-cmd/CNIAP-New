@@ -5,11 +5,12 @@ Feature: Server-side session tracking with JWT validation
 """
 
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING
 
 from sqlalchemy import Column, DateTime, Index, text
-from sqlalchemy.orm import Mapped
 from sqlmodel import Field, Relationship, SQLModel
+
+from app.core.models.base import VersionedModelMixin
 
 if TYPE_CHECKING:
     from app.domains.identity.models.user_model import AdminUser
@@ -25,7 +26,7 @@ def utcnow() -> datetime:
 # ==============================================================================
 
 
-class AdminSession(SQLModel, table=True):
+class AdminSession(SQLModel, VersionedModelMixin, table=True):
     """
     [SECURITY] Admin session tracking for Zero Trust monitoring.
     Complements JWT tokens with server-side validation & revocation.
@@ -154,9 +155,7 @@ class AdminSession(SQLModel, table=True):
     )
 
     # Relationship
-    # [FIX] Mapped[...] required by SQLAlchemy 2.x — AdminUser imported under TYPE_CHECKING only
-    # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
-    user: Mapped[Optional["AdminUser"]] = Relationship(  # noqa: UP045
+    user: AdminUser = Relationship(
         back_populates="sessions",
         sa_relationship_kwargs={"lazy": "selectin"},
     )

@@ -1,3 +1,4 @@
+from typing import TYPE_CHECKING
 from uuid import uuid4
 
 import pytest
@@ -6,8 +7,10 @@ from app.domains.academic.models.organization import Faculty
 from app.domains.identity.models.role_model import AdminRole
 from app.domains.identity.models.user_model import AdminUser
 from app.security.manager import create_access_token, get_password_hash
-from httpx import AsyncClient
-from sqlalchemy.ext.asyncio import AsyncSession
+
+if TYPE_CHECKING:
+    from httpx import AsyncClient
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 
 @pytest_asyncio.fixture

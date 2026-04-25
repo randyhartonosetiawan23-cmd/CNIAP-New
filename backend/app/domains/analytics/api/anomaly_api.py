@@ -7,7 +7,7 @@ Anomaly Detection API - CNIAP Enterprise v0.9
 Purpose: Exposes AI-driven anomaly detection capabilities.
 """
 
-from typing import TYPE_CHECKING, Annotated
+from typing import Annotated
 
 from app.api import deps
 from app.core.responses import StandardJSONResponse
@@ -17,9 +17,6 @@ from app.domains.analytics.schemas.analytics_schema import (
 )
 from app.domains.analytics.services.analytics_service import AnalyticsService
 from fastapi import APIRouter, Query
-
-if TYPE_CHECKING:
-    pass
 
 router = APIRouter()
 analytics_service = AnalyticsService()

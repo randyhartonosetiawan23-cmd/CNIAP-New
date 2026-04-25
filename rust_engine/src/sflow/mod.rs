@@ -228,7 +228,8 @@ impl SflowCollector {
                                             data[rec_offset + 5],
                                             data[rec_offset + 6],
                                             data[rec_offset + 7],
-                                        ]) as usize;
+                                        ])
+                                            as usize;
 
                                         let rec_data_start = rec_offset + 8;
                                         let rec_data_end = rec_data_start + rec_len;
@@ -262,7 +263,8 @@ impl SflowCollector {
                                                 data[rec_data_start + 13],
                                                 data[rec_data_start + 14],
                                                 data[rec_data_start + 15],
-                                            ]) as usize;
+                                            ])
+                                                as usize;
 
                                             let raw_hdr_start = rec_data_start + 16;
                                             let raw_hdr_end = raw_hdr_start + header_size;
@@ -311,17 +313,21 @@ impl SflowCollector {
                                             );
 
                                             // Port extraction for TCP(6)/UDP(17).
-                                            let (src_port, dst_port) =
-                                                if (ip_proto == 6 || ip_proto == 17)
-                                                    && ip_base + IP_HDR_LEN + 4 <= raw_hdr_end
-                                                {
-                                                    let tp = ip_base + IP_HDR_LEN;
-                                                    let sp = u16::from_be_bytes([data[tp], data[tp + 1]]);
-                                                    let dp = u16::from_be_bytes([data[tp + 2], data[tp + 3]]);
-                                                    (sp, dp)
-                                                } else {
-                                                    (0u16, 0u16)
-                                                };
+                                            let (src_port, dst_port) = if (ip_proto == 6
+                                                || ip_proto == 17)
+                                                && ip_base + IP_HDR_LEN + 4 <= raw_hdr_end
+                                            {
+                                                let tp = ip_base + IP_HDR_LEN;
+                                                let sp =
+                                                    u16::from_be_bytes([data[tp], data[tp + 1]]);
+                                                let dp = u16::from_be_bytes([
+                                                    data[tp + 2],
+                                                    data[tp + 3],
+                                                ]);
+                                                (sp, dp)
+                                            } else {
+                                                (0u16, 0u16)
+                                            };
 
                                             parsed_flows.push(ParsedFlow {
                                                 src_ip,
@@ -397,22 +403,34 @@ mod tests {
 
     #[test]
     fn test_sample_format_flow() {
-        assert!(matches!(SampleFormat::try_from(1).unwrap(), SampleFormat::Flow));
+        assert!(matches!(
+            SampleFormat::try_from(1).unwrap(),
+            SampleFormat::Flow
+        ));
     }
 
     #[test]
     fn test_sample_format_counter() {
-        assert!(matches!(SampleFormat::try_from(2).unwrap(), SampleFormat::Counter));
+        assert!(matches!(
+            SampleFormat::try_from(2).unwrap(),
+            SampleFormat::Counter
+        ));
     }
 
     #[test]
     fn test_sample_format_expanded_flow() {
-        assert!(matches!(SampleFormat::try_from(3).unwrap(), SampleFormat::ExpandedFlow));
+        assert!(matches!(
+            SampleFormat::try_from(3).unwrap(),
+            SampleFormat::ExpandedFlow
+        ));
     }
 
     #[test]
     fn test_sample_format_expanded_counter() {
-        assert!(matches!(SampleFormat::try_from(4).unwrap(), SampleFormat::ExpandedCounter));
+        assert!(matches!(
+            SampleFormat::try_from(4).unwrap(),
+            SampleFormat::ExpandedCounter
+        ));
     }
 
     #[test]
@@ -441,13 +459,13 @@ mod tests {
     #[test]
     fn test_sflow_v5_header_parsing() {
         let header: [u8; 28] = [
-            0, 0, 0, 5,       // version = 5
-            0, 0, 0, 1,       // agent address type = IPv4
-            192, 168, 1, 1,   // agent IP = 192.168.1.1
-            0, 0, 0, 0,       // sub-agent ID
-            0, 0, 0, 100,     // sequence = 100
-            0, 0, 3, 232,     // uptime = 1000
-            0, 0, 0, 2,       // num_samples = 2
+            0, 0, 0, 5, // version = 5
+            0, 0, 0, 1, // agent address type = IPv4
+            192, 168, 1, 1, // agent IP = 192.168.1.1
+            0, 0, 0, 0, // sub-agent ID
+            0, 0, 0, 100, // sequence = 100
+            0, 0, 3, 232, // uptime = 1000
+            0, 0, 0, 2, // num_samples = 2
         ];
 
         let version = u32::from_be_bytes([header[0], header[1], header[2], header[3]]);
@@ -502,10 +520,7 @@ mod tests {
     #[test]
     fn test_port_extraction_udp() {
         // src_port=12345, dst_port=53
-        let transport: [u8; 4] = [
-            (12345u16 >> 8) as u8, (12345u16 & 0xFF) as u8,
-            0, 53,
-        ];
+        let transport: [u8; 4] = [(12345u16 >> 8) as u8, (12345u16 & 0xFF) as u8, 0, 53];
         let src_port = u16::from_be_bytes([transport[0], transport[1]]);
         let dst_port = u16::from_be_bytes([transport[2], transport[3]]);
         assert_eq!(src_port, 12345);

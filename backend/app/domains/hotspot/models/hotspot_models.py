@@ -7,24 +7,26 @@ Features: OAuth Identity, Device Management, Auth Events
 
 # Use explicit typing.Optional, typing.List, typing.Dict for compatibility.
 
-from datetime import datetime
 from enum import StrEnum
-from typing import Any, List, Optional
+from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import (
     Column,
     DateTime,
     Index,
-    String,
     UniqueConstraint,
     text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
-from sqlalchemy.orm import Mapped
 from sqlmodel import Field, Relationship, SQLModel
 
 from app.core.datetime_utils import utcnow
-from app.domains.radius.models.radius_models import RadiusProfile
+from app.security.encryption import EncryptedString
+
+if TYPE_CHECKING:
+    from datetime import datetime
+
+    from app.domains.radius.models.radius_models import RadiusProfile
 
 # ==============================================================================
 # ENUMS
@@ -157,7 +159,7 @@ class UserOAuthIdentity(SQLModel, table=True):
     )
     refresh_token_encrypted: str | None = Field(
         default=None,
-        sa_column=Column(String(512)),
+        sa_column=Column(EncryptedString(512)),
         description="Encrypted refresh token (if offline access needed)",
     )
     token_expires_at: datetime | None = Field(
@@ -191,7 +193,7 @@ class UserOAuthIdentity(SQLModel, table=True):
 
     # Relationships (to be added when User model is ready)
     # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
-    devices: Mapped[List["AccessDevice"]] = Relationship(
+    devices: list[AccessDevice] = Relationship(
         back_populates="oauth_identity",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
@@ -443,13 +445,13 @@ class VoucherTemplate(SQLModel, table=True):
         description="Optional link to a RADIUS profile for QoS and policy enforcement",
     )
     # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
-    radius_profile: Mapped[Optional["RadiusProfile"]] = Relationship(
+    radius_profile: RadiusProfile = Relationship(
         sa_relationship_kwargs={"lazy": "selectin"},
     )
 
     # Relationships
     # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
-    vouchers: Mapped[List["HotspotVoucher"]] = Relationship(
+    vouchers: list[HotspotVoucher] = Relationship(
         back_populates="template",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
@@ -499,12 +501,14 @@ class HotspotVoucher(SQLModel, table=True):
 
     # Relationships
     # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
-    template: Mapped[Optional["VoucherTemplate"]] = Relationship(back_populates="vouchers")
+    template: VoucherTemplate = Relationship(
+        back_populates="vouchers",
+    )
 
     # Link to Event Guest (Optional)
     guest_id: int | None = Field(default=None, foreign_key="event_guests.id")
     # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
-    guest: Mapped[Optional["EventGuest"]] = Relationship(
+    guest: EventGuest = Relationship(
         back_populates="voucher",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
@@ -548,7 +552,7 @@ class WifiEvent(SQLModel, table=True):
 
     # Relationships
     # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
-    guests: Mapped[List["EventGuest"]] = Relationship(
+    guests: list[EventGuest] = Relationship(
         back_populates="event",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
@@ -580,9 +584,9 @@ class EventGuest(SQLModel, table=True):
 
     # Relationships
     # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
-    event: Mapped[Optional["WifiEvent"]] = Relationship(back_populates="guests")
+    event: WifiEvent = Relationship(back_populates="guests")
     # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
-    voucher: Mapped[Optional["HotspotVoucher"]] = Relationship(
+    voucher: HotspotVoucher = Relationship(
         back_populates="guest",
         sa_relationship_kwargs={"lazy": "selectin"},
     )

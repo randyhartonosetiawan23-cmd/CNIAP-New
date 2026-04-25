@@ -33,7 +33,8 @@ class TestDatabaseSession:
         """Verify database session has a timezone configured."""
         result = await db_session.execute(text("SHOW timezone"))
         tz = result.scalar()
-        assert tz is not None and len(tz) > 0
+        assert tz is not None
+        assert len(tz) > 0
 
     @pytest.mark.asyncio
     async def test_session_rollback_on_test_end(self, db_session: AsyncSession):
@@ -146,7 +147,8 @@ class TestDatabaseHealth:
         """Verify database accepts connections and responds."""
         result = await db_session.execute(text("SELECT current_database()"))
         db_name = result.scalar()
-        assert db_name is not None and len(db_name) > 0
+        assert db_name is not None
+        assert len(db_name) > 0
 
 
 # ==============================================================================

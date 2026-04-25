@@ -26,7 +26,6 @@ func (m *MockPublisher) PublishResult(ctx context.Context, resultQueue string, t
 	return nil
 }
 
-
 // MockCache implements a subset of internal/cache.Cache needed for testing
 type MockCache struct {
 	Data    map[string]string
@@ -41,7 +40,6 @@ func (m *MockCache) SetResult(taskID string, result any) error {
 	m.Data[taskID] = string(b)
 	return nil
 }
-
 
 func (m *MockCache) GetResult(taskID string, dest interface{}) error {
 	val, ok := m.Data[taskID]
@@ -80,7 +78,7 @@ func TestHandleCoAGeneric_Success(t *testing.T) {
 	// Setup handler
 	pub := &MockPublisher{}
 	cache := &MockCache{Data: make(map[string]string)}
-	
+
 	// Create a real client but pointed to our mock NAS
 	client := &Client{
 		timeout: 1 * time.Second,
@@ -95,8 +93,8 @@ func TestHandleCoAGeneric_Success(t *testing.T) {
 
 	ctx := context.Background()
 	body, _ := json.Marshal(GenericCoARequest{
-		TaskID: "test-req-1",
-		NASIP:  "127.0.0.1",
+		TaskID:  "test-req-1",
+		NASIP:   "127.0.0.1",
 		NASPort: nasPort,
 		Secret:  "secret",
 		Attributes: []RawAttribute{
@@ -279,6 +277,7 @@ func TestHandler_HandleDisconnect_Error(t *testing.T) {
 }
 
 type FailingPublisher struct{}
+
 func (f *FailingPublisher) PublishResult(ctx context.Context, q string, id string, s bool, d any, e string) error {
 	return fmt.Errorf("publish error")
 }
@@ -323,12 +322,12 @@ func TestClient_SendGenericCoA_Attributes_Detailed(t *testing.T) {
 			{ID: 100, Value: "unknown", DataType: "unknown"},
 		},
 	}
-	
+
 	// Create packet
 	_ = radius.New(radius.CodeCoARequest, []byte(req.Secret))
 	// Internal logic check: we don't need to send, just verify the SendGenericCoA doesn't crash on these
 	// But we need to hit the branches.
-	
+
 	// Mock NAS for NAK
 	addr, _ := net.ResolveUDPAddr("udp", "127.0.0.1:0")
 	conn, _ := net.ListenUDP("udp", addr)
@@ -344,7 +343,7 @@ func TestClient_SendGenericCoA_Attributes_Detailed(t *testing.T) {
 	}()
 	nasPort := conn.LocalAddr().(*net.UDPAddr).Port
 	req.NASPort = nasPort
-	
+
 	res, _ := c.SendGenericCoA(context.Background(), req)
 	if !res.Success && res.Error == "CoA rejected by NAS" {
 		// Pass
@@ -382,17 +381,16 @@ func TestClient_Disconnect_Timeout(t *testing.T) {
 
 func TestHandler_CacheNil(t *testing.T) {
 	pub := &MockPublisher{}
-	h := &Handler{client: NewClient().WithTimeout(10*time.Millisecond).WithRetries(0), publisher: pub, cache: nil}
-	
+	h := &Handler{client: NewClient().WithTimeout(10 * time.Millisecond).WithRetries(0), publisher: pub, cache: nil}
+
 	// Should not panic when cache is nil
 	body, _ := json.Marshal(DisconnectRequest{TaskID: "no-cache", NASIP: "1.1.1.1", Secret: "s"})
 	_ = h.HandleDisconnect(context.Background(), body)
 }
 
-
 func TestHandler_HandleCoAGeneric_ClientError(t *testing.T) {
 	pub := &MockPublisher{}
-	h := &Handler{client: NewClient().WithTimeout(1*time.Millisecond).WithRetries(0), publisher: pub}
+	h := &Handler{client: NewClient().WithTimeout(1 * time.Millisecond).WithRetries(0), publisher: pub}
 	// Missing mandatory fields or invalid IP to trigger client error
 	body, _ := json.Marshal(GenericCoARequest{TaskID: "err-gen-1", NASIP: "127.0.0.1", NASPort: 1, Secret: "s"})
 	_ = h.HandleCoAGeneric(context.Background(), body)
@@ -406,13 +404,15 @@ func TestExecuteMassDisconnect_PartialFailure(t *testing.T) {
 	addr, _ := net.ResolveUDPAddr("udp", "127.0.0.1:0")
 	conn, _ := net.ListenUDP("udp", addr)
 	defer func() { _ = conn.Close() }()
-	
+
 	go func() {
 		for i := 0; i < 5; i++ { // Listen for a few attempts
 			buf := make([]byte, 1024)
 			_ = conn.SetReadDeadline(time.Now().Add(200 * time.Millisecond))
 			n, r, err := conn.ReadFromUDP(buf)
-			if err != nil { return }
+			if err != nil {
+				return
+			}
 			p, _ := radius.Parse(buf[:n], []byte("secret"))
 			if p != nil {
 				user := rfc2865.UserName_GetString(p)
@@ -425,7 +425,7 @@ func TestExecuteMassDisconnect_PartialFailure(t *testing.T) {
 		}
 	}()
 	nasPort := conn.LocalAddr().(*net.UDPAddr).Port
-	
+
 	req := MassDisconnectRequest{
 		TaskID: "mass-err",
 		Sessions: []DisconnectRequest{
@@ -434,7 +434,7 @@ func TestExecuteMassDisconnect_PartialFailure(t *testing.T) {
 		},
 		BatchSize: 2,
 	}
-	
+
 	client := NewClient().WithTimeout(50 * time.Millisecond).WithRetries(1)
 	res, _ := client.ExecuteMassDisconnect(context.Background(), &req)
 	if res.Success < 1 {
@@ -452,8 +452,6 @@ func TestClient_SendPacket_Error(t *testing.T) {
 	}
 }
 
-
-
 func TestAddMessageAuthenticator_MalformedPacket(t *testing.T) {
 	c := NewClient()
 	// Code 255 is usually invalid/unassigned in RADIUS
@@ -467,17 +465,21 @@ func TestAddMessageAuthenticator_MalformedPacket(t *testing.T) {
 func TestClient_InvalidIPs(t *testing.T) {
 	c := NewClient()
 	_, err := c.Disconnect(context.Background(), &DisconnectRequest{NASIP: "invalid", Secret: "s"})
-	if err == nil { t.Error("Expected error for invalid IP in Disconnect") }
-	
+	if err == nil {
+		t.Error("Expected error for invalid IP in Disconnect")
+	}
+
 	_, err = c.SendGenericCoA(context.Background(), &GenericCoARequest{NASIP: "invalid", Secret: "s"})
-	if err == nil { t.Error("Expected error for invalid IP in SendGenericCoA") }
+	if err == nil {
+		t.Error("Expected error for invalid IP in SendGenericCoA")
+	}
 }
 
 func TestHandler_CacheWarning(t *testing.T) {
 	pub := &MockPublisher{}
 	cache := &MockCache{FailSet: true, Data: make(map[string]string)}
-	h := &Handler{client: NewClient().WithTimeout(1*time.Millisecond).WithRetries(0), publisher: pub, cache: cache}
-	
+	h := &Handler{client: NewClient().WithTimeout(1 * time.Millisecond).WithRetries(0), publisher: pub, cache: cache}
+
 	body, _ := json.Marshal(GenericCoARequest{TaskID: "fail-cache", NASIP: "1.2.3.4", Secret: "s"})
 	_ = h.HandleCoAGeneric(context.Background(), body)
 	// Should log warning and proceed
@@ -515,13 +517,11 @@ func TestHandleCoAGeneric_ValidationFailure(t *testing.T) {
 	}
 }
 
-
-
 func TestHandleCoAGeneric_Cachable(t *testing.T) {
 	pub := &MockPublisher{}
 	cache := &MockCache{Data: make(map[string]string)}
-	h := &Handler{client: NewClient().WithTimeout(10*time.Millisecond).WithRetries(0), publisher: pub, cache: cache}
-	
+	h := &Handler{client: NewClient().WithTimeout(10 * time.Millisecond).WithRetries(0), publisher: pub, cache: cache}
+
 	body, _ := json.Marshal(GenericCoARequest{TaskID: "cachable-1", NASIP: "1.1.1.1", Secret: "s"})
 	_ = h.HandleCoAGeneric(context.Background(), body)
 	if _, ok := cache.Data["cachable-1"]; !ok {
@@ -531,8 +531,8 @@ func TestHandleCoAGeneric_Cachable(t *testing.T) {
 
 func TestHandler_HandleDisconnect_NoTaskID(t *testing.T) {
 	pub := &MockPublisher{}
-	h := &Handler{client: NewClient().WithTimeout(1*time.Millisecond).WithRetries(0), publisher: pub}
-	
+	h := &Handler{client: NewClient().WithTimeout(1 * time.Millisecond).WithRetries(0), publisher: pub}
+
 	body, _ := json.Marshal(DisconnectRequest{NASIP: "1.2.3.4", Secret: "s"})
 	_ = h.HandleDisconnect(context.Background(), body)
 	if len(pub.PublishedMessages) == 0 {
@@ -542,14 +542,14 @@ func TestHandler_HandleDisconnect_NoTaskID(t *testing.T) {
 
 func TestHandler_PublishResult_Failure(t *testing.T) {
 	pub := &MockPublisher{Fail: true}
-	h := &Handler{client: NewClient().WithTimeout(1*time.Millisecond).WithRetries(0), publisher: pub}
-	
+	h := &Handler{client: NewClient().WithTimeout(1 * time.Millisecond).WithRetries(0), publisher: pub}
+
 	body, _ := json.Marshal(DisconnectRequest{NASIP: "1.1.1.1", Secret: "s"})
 	err := h.HandleDisconnect(context.Background(), body)
 	if err == nil {
 		t.Error("Expected error when publisher fails")
 	}
-	
+
 	bodyMass, _ := json.Marshal(MassDisconnectRequest{Sessions: []DisconnectRequest{{NASIP: "1.1.1.1", Secret: "s"}}})
 	err = h.HandleMassDisconnect(context.Background(), bodyMass)
 	if err == nil {
@@ -557,11 +557,10 @@ func TestHandler_PublishResult_Failure(t *testing.T) {
 	}
 }
 
-
 func TestHandler_HandleMassDisconnect_PublishError(t *testing.T) {
 	pub := &MockPublisher{Fail: true}
-	h := &Handler{client: NewClient().WithTimeout(1*time.Millisecond).WithRetries(0), publisher: pub}
-	
+	h := &Handler{client: NewClient().WithTimeout(1 * time.Millisecond).WithRetries(0), publisher: pub}
+
 	body := []byte(`{"sessions": [{"username": "u1", "nas_ip": "1.1.1.1", "secret": "s"}]}`)
 	err := h.HandleMassDisconnect(context.Background(), body)
 	if err == nil {
@@ -590,9 +589,9 @@ func TestClient_SendPacket_GarbageResponse(t *testing.T) {
 	addr, _ := net.ResolveUDPAddr("udp", "127.0.0.1:0")
 	conn, _ := net.ListenUDP("udp", addr)
 	defer func() { _ = conn.Close() }()
-	
+
 	port := conn.LocalAddr().(*net.UDPAddr).Port
-	
+
 	go func() {
 		buf := make([]byte, 1024)
 		_, r, _ := conn.ReadFromUDP(buf)
@@ -600,7 +599,7 @@ func TestClient_SendPacket_GarbageResponse(t *testing.T) {
 			_, _ = conn.WriteToUDP([]byte("NOT A RADIUS PACKET"), r)
 		}
 	}()
-	
+
 	c := NewClient().WithTimeout(100 * time.Millisecond)
 	packet := radius.New(radius.CodeDisconnectRequest, []byte("secret"))
 	_, err := c.sendPacket(context.Background(), packet, "127.0.0.1", port)
@@ -612,7 +611,7 @@ func TestClient_SendPacket_GarbageResponse(t *testing.T) {
 func TestClient_SendGenericCoA_IPError(t *testing.T) {
 	c := NewClient().WithTimeout(10 * time.Millisecond)
 	req := &GenericCoARequest{
-		NASIP: "127.0.0.1",
+		NASIP:  "127.0.0.1",
 		Secret: "s",
 		Attributes: []RawAttribute{
 			{ID: 1, Value: "invalid-ip", DataType: "ip"},
@@ -620,4 +619,3 @@ func TestClient_SendGenericCoA_IPError(t *testing.T) {
 	}
 	_, _ = c.SendGenericCoA(context.Background(), req)
 }
-

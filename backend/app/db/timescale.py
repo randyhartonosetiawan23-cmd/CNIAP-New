@@ -10,6 +10,7 @@ Logic: Idempotent Checks (IF NOT EXISTS).
 Target: 'radacct' (Hot/Warm/Cold Tiering).
 """
 
+import re
 from typing import TYPE_CHECKING
 
 from sqlalchemy import text
@@ -20,27 +21,38 @@ if TYPE_CHECKING:
 
 logger = get_logger("app.db.timescale")
 
+_IDENTIFIER_RE = re.compile(r"^[a-z_][a-z0-9_]*$")
+
+
+def _safe_identifier(name: str) -> str:
+    """Allowlist SQL identifier used for dynamic DDL fragments."""
+    if not _IDENTIFIER_RE.fullmatch(name):
+        msg = f"Unsafe SQL identifier: {name!r}"
+        raise ValueError(msg)
+    return name
+
 
 async def _drop_analytics_relation(session: AsyncSession, name: str) -> None:
     """Drop an analytics relation regardless of its type (table, materialized view, etc.)."""
+    safe_name = _safe_identifier(name)
     relkind_result = await session.execute(
         text("SELECT relkind FROM pg_class WHERE relname = :name"),
-        {"name": name},
+        {"name": safe_name},
     )
     relkind = relkind_result.scalar()
     if relkind is None:
         return  # Doesn't exist
     if relkind == "r":
-        await session.execute(text(f"DROP TABLE IF EXISTS {name} CASCADE"))
+        await session.execute(text(f"DROP TABLE IF EXISTS {safe_name} CASCADE"))
     elif relkind == "m":
         await session.execute(
-            text(f"DROP MATERIALIZED VIEW IF EXISTS {name} CASCADE"),
+            text(f"DROP MATERIALIZED VIEW IF EXISTS {safe_name} CASCADE"),
         )
     elif relkind == "v":
-        await session.execute(text(f"DROP VIEW IF EXISTS {name} CASCADE"))
+        await session.execute(text(f"DROP VIEW IF EXISTS {safe_name} CASCADE"))
     else:
         # Fallback: try table then view
-        await session.execute(text(f"DROP TABLE IF EXISTS {name} CASCADE"))
+        await session.execute(text(f"DROP TABLE IF EXISTS {safe_name} CASCADE"))
 
 
 async def _ensure_hypertable_user_session_events(session: AsyncSession) -> None:
@@ -413,9 +425,10 @@ async def _ensure_flow_stats_tables(session: AsyncSession) -> None:
         ("flow_stats_1min", "1 minute", "7 days"),
         ("flow_stats_5min", "5 minutes", "30 days"),
     ]:
+        safe_table = _safe_identifier(table_name)
         # Check if table already exists
         table_check = await session.execute(
-            text(f"SELECT to_regclass('public.{table_name}')"),
+            text(f"SELECT to_regclass('public.{safe_table}')"),
         )
         if table_check.scalar():
             logger.debug("timescaledb.%s.exists", table_name)
@@ -424,7 +437,7 @@ async def _ensure_flow_stats_tables(session: AsyncSession) -> None:
         logger.info("timescaledb.%s.creating", table_name)
         await session.execute(
             text(f"""
-                CREATE TABLE {table_name} (
+                CREATE TABLE {safe_table} (
                     time        TIMESTAMPTZ NOT NULL,
                     src_ip      INET NOT NULL,
                     dst_ip      INET NOT NULL,
@@ -440,14 +453,14 @@ async def _ensure_flow_stats_tables(session: AsyncSession) -> None:
         )
         await session.execute(
             text(
-                f"SELECT create_hypertable('{table_name}', 'time', "
+                f"SELECT create_hypertable('{safe_table}', 'time', "
                 f"chunk_time_interval => INTERVAL '{interval}')",
             ),
         )
         # Retention policy
         await session.execute(
             text(
-                f"SELECT add_retention_policy('{table_name}', INTERVAL '{retention}')",
+                f"SELECT add_retention_policy('{safe_table}', INTERVAL '{retention}')",
             ),
         )
         logger.info("timescaledb.%s.created", table_name)

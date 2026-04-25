@@ -10,11 +10,14 @@ Tests service-to-service communication:
 """
 
 from secrets import randbelow, token_urlsafe
+from typing import TYPE_CHECKING
 from unittest.mock import patch
 
 import pytest
 from app.core.config import settings
-from httpx import AsyncClient
+
+if TYPE_CHECKING:
+    from httpx import AsyncClient
 
 
 def get_internal_api_headers() -> dict[str, str]:
@@ -308,7 +311,8 @@ class TestExternalServiceTimeout:
             # Check for "engine" in name OR specific engine ports (locally)
             if ("engine" in url_str) or ("8090" in url_str) or ("8091" in url_str):
                 if "http" in url_str:
-                    raise httpx.TimeoutException("Connection timed out")
+                    msg = "Connection timed out"
+                    raise httpx.TimeoutException(msg)
             # Otherwise, let it through to the real handler (ASGITransport)
             return await original_get(instance, url, **kwargs)
 

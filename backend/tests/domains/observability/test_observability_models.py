@@ -14,6 +14,7 @@ import pytest_asyncio
 
 if TYPE_CHECKING:
     from app.domains.identity.models.user_model import AdminUser
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.observability.models.audit_model import (
     AdminLoginEvent,
@@ -27,7 +28,6 @@ from app.domains.observability.models.monitoring_model import (
     MonitoringAlert,
 )
 from app.domains.radius.models.radius_models import Nas, NasType
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
 
 # ==============================================================================

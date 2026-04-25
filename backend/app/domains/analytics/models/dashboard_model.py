@@ -7,9 +7,11 @@ Stores user dashboard layouts and widget configurations for Grafana-like customi
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import Column, DateTime, Integer, text
+from sqlalchemy import Column, DateTime, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlmodel import Field, SQLModel
+
+from app.core.models.base import VersionedModelMixin
 
 
 def utcnow() -> datetime:
@@ -17,7 +19,7 @@ def utcnow() -> datetime:
     return datetime.now(UTC)
 
 
-class DashboardConfig(SQLModel, table=True):
+class DashboardConfig(SQLModel, VersionedModelMixin, table=True):
     """
     User's custom dashboard configuration.
 
@@ -84,11 +86,6 @@ class DashboardConfig(SQLModel, table=True):
     # Soft delete
     is_deleted: bool = Field(default=False, index=True)
 
-    # Concurrency control
-    version: int = Field(
-        default=1,
-        sa_column=Column(Integer, nullable=False, server_default=text("1")),
-    )
 
     # Audit
     created_at: datetime = Field(

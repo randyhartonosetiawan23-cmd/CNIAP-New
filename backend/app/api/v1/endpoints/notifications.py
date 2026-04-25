@@ -2,14 +2,17 @@
 Notifications API Endpoint
 """
 
-import uuid
-from typing import Annotated, Any
+from typing import TYPE_CHECKING, Annotated, Any
 
 from fastapi import APIRouter, HTTPException, Query, status
 from pydantic import BaseModel
 
-from app.api.deps import CurrentUserDep, SessionDep
 from app.domains.observability.services.notification_service import notification_service
+
+if TYPE_CHECKING:
+    import uuid
+
+    from app.api.deps import CurrentUserDep, SessionDep
 
 router = APIRouter()
 

@@ -1,12 +1,15 @@
 import uuid
 from datetime import datetime
+
 # [SQLALCHEMY 2.x] List dan Optional wajib diimport eksplisit
 # karena digunakan dalam Mapped[List[...]] dan Mapped[Optional[...]] relationship annotations.
-from typing import List, Optional
+from typing import TYPE_CHECKING
 
 from sqlalchemy import Column, DateTime, text
-from sqlalchemy.orm import Mapped
 from sqlmodel import Field, Relationship, SQLModel
+
+if TYPE_CHECKING:
+    pass
 
 
 class Faculty(SQLModel, table=True):
@@ -27,7 +30,7 @@ class Faculty(SQLModel, table=True):
 
     # Relationships
     # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
-    departments: Mapped[List["Department"]] = Relationship(
+    departments: list[Department] = Relationship(
         back_populates="faculty",
         sa_relationship_kwargs={"cascade": "all, delete-orphan"},
     )
@@ -70,7 +73,7 @@ class Department(SQLModel, table=True):
     )
     # Recursive relationships
     # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
-    children: Mapped[List["Department"]] = Relationship(
+    children: list[Department] = Relationship(
         sa_relationship_kwargs={"cascade": "all", "remote_side": "Department.id"},
     )
 

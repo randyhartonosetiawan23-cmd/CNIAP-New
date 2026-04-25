@@ -31,7 +31,8 @@ class TestSecurityCrypto:
         with patch("app.security.pwned_check.httpx.AsyncClient.get") as mock_get:
             # HIBP returns suffix:count
             mock_get.return_value = MagicMock(
-                status_code=200, text="605701977F0025A511874DF6F4DD81B09D1:10",
+                status_code=200,
+                text="605701977F0025A511874DF6F4DD81B09D1:10",
             )
             # SHA1 of "password123" is 7C4A8D09CA3762AF61E59520943DC26494F8941B
             # Prefix: 7C4A8, Suffix: D09CA3762AF61E59520943DC26494F8941B
@@ -85,7 +86,8 @@ class TestSecurityZeroTrust:
         assert detect_sql_injection(payload) is True
 
     @pytest.mark.parametrize(
-        "payload", ["<script>alert(1)</script>", "javascript:alert(1)"],
+        "payload",
+        ["<script>alert(1)</script>", "javascript:alert(1)"],
     )
     def test_detect_xss(self, payload):
         assert detect_xss(payload) is True
@@ -95,7 +97,8 @@ class TestSecurityZeroTrust:
         assert detect_path_traversal(payload) is True
 
     @pytest.mark.parametrize(
-        "payload", ["; rm -rf /", "`id`", "&& ls", "$(whoami)", "${USER}"],
+        "payload",
+        ["; rm -rf /", "`id`", "&& ls", "$(whoami)", "${USER}"],
     )
     def test_detect_command_injection(self, payload):
         assert detect_command_injection(payload) is True

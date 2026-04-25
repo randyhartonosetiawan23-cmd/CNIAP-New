@@ -29,24 +29,23 @@ async def test_run_command_mock():
     mock_nr.inventory.hosts = {"switch-01": MagicMock()}
     service._nr = mock_nr
 
-    with patch.object(service, "initialize", new_callable=AsyncMock):
-        with patch.object(
-            service,
-            "_run_in_thread",
-            new_callable=AsyncMock,
-        ) as mock_run:
-            mock_run.return_value = {
-                "success": True,
-                "output": "Packet loss: 0%",
-            }
+    with patch.object(service, "initialize", new_callable=AsyncMock), patch.object(
+        service,
+        "_run_in_thread",
+        new_callable=AsyncMock,
+    ) as mock_run:
+        mock_run.return_value = {
+            "success": True,
+            "output": "Packet loss: 0%",
+        }
 
-            result = await service.run_command(
-                device_name="switch-01",
-                command="ping 8.8.8.8",
-            )
+        result = await service.run_command(
+            device_name="switch-01",
+            command="ping 8.8.8.8",
+        )
 
-            assert result["success"] is True
-            assert "Packet loss: 0%" in result["output"]
+        assert result["success"] is True
+        assert "Packet loss: 0%" in result["output"]
 
 
 @pytest.mark.asyncio
@@ -62,23 +61,22 @@ async def test_push_config_mock():
     mock_nr.inventory.hosts = {"router-01": MagicMock()}
     service._nr = mock_nr
 
-    with patch.object(service, "initialize", new_callable=AsyncMock):
-        with patch.object(
-            service,
-            "_run_in_thread",
-            new_callable=AsyncMock,
-        ) as mock_run:
-            mock_run.return_value = {
-                "success": True,
-                "message": "Config applied",
-            }
+    with patch.object(service, "initialize", new_callable=AsyncMock), patch.object(
+        service,
+        "_run_in_thread",
+        new_callable=AsyncMock,
+    ) as mock_run:
+        mock_run.return_value = {
+            "success": True,
+            "message": "Config applied",
+        }
 
-            result = await service.push_config(
-                device_name="router-01",
-                config="interface eth0\n ip address 10.0.0.1/24",
-            )
+        result = await service.push_config(
+            device_name="router-01",
+            config="interface eth0\n ip address 10.0.0.1/24",
+        )
 
-            assert result["success"] is True
+        assert result["success"] is True
 
 
 @pytest.mark.asyncio
@@ -94,20 +92,19 @@ async def test_backup_device_mock():
     mock_nr.inventory.hosts = {"switch-01": MagicMock()}
     service._nr = mock_nr
 
-    with patch.object(service, "initialize", new_callable=AsyncMock):
-        with patch.object(
-            service,
-            "_run_in_thread",
-            new_callable=AsyncMock,
-        ) as mock_run:
-            mock_run.return_value = {
-                "success": True,
-                "config": "running-config...",
-            }
+    with patch.object(service, "initialize", new_callable=AsyncMock), patch.object(
+        service,
+        "_run_in_thread",
+        new_callable=AsyncMock,
+    ) as mock_run:
+        mock_run.return_value = {
+            "success": True,
+            "config": "running-config...",
+        }
 
-            result = await service.backup_device(device_name="switch-01")
+        result = await service.backup_device(device_name="switch-01")
 
-            assert result["success"] is True
+        assert result["success"] is True
 
 
 @pytest.mark.asyncio

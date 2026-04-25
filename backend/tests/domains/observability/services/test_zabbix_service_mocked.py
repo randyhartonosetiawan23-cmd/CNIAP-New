@@ -154,7 +154,6 @@ async def test_create_host_snmp(mock_zabbix_settings, respx_mock):
 async def test_get_graph_data(mock_zabbix_settings, respx_mock):
     # Mock item.get
     # Mock history.get
-    pass
     # Logic in get_graph_data is complex transformation.
     # I'll just rely on _call mocks
 

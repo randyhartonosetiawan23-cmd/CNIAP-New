@@ -1,10 +1,10 @@
 use cniap_engine::services::netflow::service::NetflowService;
 use sqlx::postgres::PgPoolOptions;
 
+use std::env;
 use std::sync::Arc;
 use std::time::Duration;
 use tokio::net::UdpSocket;
-use std::env;
 
 #[tokio::test]
 async fn test_netflow_v5_ingestion() {
@@ -16,7 +16,7 @@ async fn test_netflow_v5_ingestion() {
         Err(_) => {
             println!("SKIPPING: DATABASE_URL not set");
             return;
-        }
+        },
     };
 
     let pool = PgPoolOptions::new()
@@ -31,7 +31,7 @@ async fn test_netflow_v5_ingestion() {
     // 2. Start Service on Ephemeral Port
     let service = Arc::new(NetflowService::new(pool.clone(), 0));
     let service_clone = service.clone();
-    
+
     // We need to know which port it bound to!
     // But `NetflowService::run` binds internally and doesn't expose the socket.
     // It prints "listening on UDP 0.0.0.0:PORT".
@@ -44,11 +44,11 @@ async fn test_netflow_v5_ingestion() {
     // If self.port is 0, bind("0.0.0.0:0") works, but we don't know which port it is!
     // `run` is async and returns `()`. It loops forever.
     // We can't access the socket to ask `local_addr()`.
-    
+
     // FIX: For testing, we must pick a random high port or modify Service to expose addr.
     // I'll pick a random port between 50000-60000 to avoid collision?
     // Or just guess one.
-    let test_port = 54321; 
+    let test_port = 54321;
 
     tokio::spawn(async move {
         service_clone.run().await;
@@ -97,7 +97,10 @@ async fn test_netflow_v5_ingestion() {
     packet.extend_from_slice(&0u16.to_be_bytes()); // Pad2
 
     let client_sock = UdpSocket::bind("127.0.0.1:0").await.unwrap();
-    client_sock.connect(format!("127.0.0.1:{}", test_port)).await.unwrap();
+    client_sock
+        .connect(format!("127.0.0.1:{}", test_port))
+        .await
+        .unwrap();
     client_sock.send(&packet).await.unwrap();
 
     // 4. Wait for Flush (1s interval + buffer)
@@ -112,10 +115,12 @@ async fn test_netflow_v5_ingestion() {
     .unwrap();
 
     assert!(count >= 1, "Expected at least 1 record in DB");
-    
+
     // Cleanup
-    sqlx::query("DELETE FROM traffic_netflow_logs WHERE src_ip = '192.0.2.1' AND dst_ip = '192.0.2.2'")
-        .execute(&pool)
-        .await
-        .unwrap();
+    sqlx::query(
+        "DELETE FROM traffic_netflow_logs WHERE src_ip = '192.0.2.1' AND dst_ip = '192.0.2.2'",
+    )
+    .execute(&pool)
+    .await
+    .unwrap();
 }

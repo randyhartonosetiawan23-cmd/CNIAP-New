@@ -16,13 +16,13 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+use async_rs::Runtime;
 use futures_util::StreamExt;
 use lapin::{
     Connection, ConnectionProperties,
     options::{BasicAckOptions, BasicConsumeOptions, QueueDeclareOptions},
     types::FieldTable,
 };
-use async_rs::Runtime;
 use tokio::sync::RwLock;
 use tracing::{error, info, warn};
 
@@ -169,9 +169,7 @@ impl PolicyConsumer {
         &self,
         url: &str,
     ) -> Result<Connection, Box<dyn std::error::Error + Send + Sync>> {
-        let make_props = || {
-            ConnectionProperties::default()
-        };
+        let make_props = || ConnectionProperties::default();
 
         if url.starts_with("amqps://") {
             info!("[policy_consumer] Using AMQPS mTLS connection");
@@ -187,11 +185,18 @@ impl PolicyConsumer {
                 cert_chain: Some(ca_pem),
             };
 
-            match Connection::connect_with_config(url, make_props(), config, Runtime::tokio_current()).await {
+            match Connection::connect_with_config(
+                url,
+                make_props(),
+                config,
+                Runtime::tokio_current(),
+            )
+            .await
+            {
                 Ok(conn) => return Ok(conn),
                 Err(e) => {
-                    let env = std::env::var("ENVIRONMENT")
-                        .unwrap_or_else(|_| "development".to_string());
+                    let env =
+                        std::env::var("ENVIRONMENT").unwrap_or_else(|_| "development".to_string());
 
                     if env == "development" {
                         let fallback_url = url

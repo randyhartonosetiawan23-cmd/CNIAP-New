@@ -202,11 +202,11 @@ export function ThreatIntelligenceWidget(props: BaseWidgetProps) {
                     
                     <div className="grid grid-cols-3 gap-2 text-center">
                         <div className="bg-slate-800/50 rounded-lg p-2">
-                            <div className="text-lg font-bold text-slate-200">{data?.totalThreats24h.toLocaleString() || 0}</div>
+                            <div className="text-lg font-bold text-slate-200">{data?.totalThreats24h?.toLocaleString() || 0}</div>
                             <div className="text-[10px] text-slate-500">Threats 24h</div>
                         </div>
                         <div className="bg-emerald-500/10 border border-emerald-500/20 rounded-lg p-2">
-                            <div className="text-lg font-bold text-emerald-400">{data?.blocked24h.toLocaleString() || 0}</div>
+                            <div className="text-lg font-bold text-emerald-400">{data?.blocked24h?.toLocaleString() || 0}</div>
                             <div className="text-[10px] text-emerald-500/70">Blocked</div>
                         </div>
                         <div className="bg-red-500/10 border border-red-500/20 rounded-lg p-2">

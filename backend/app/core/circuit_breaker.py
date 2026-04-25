@@ -38,7 +38,7 @@ Usage
 import asyncio
 import time
 from enum import StrEnum
-from typing import Any
+from typing import Any, Self
 
 import structlog
 
@@ -193,7 +193,7 @@ class CircuitBreaker:
     # Context manager interface
     # ------------------------------------------------------------------
 
-    async def __aenter__(self) -> CircuitBreaker:
+    async def __aenter__(self) -> Self:
         self.total_calls += 1
         await self._before_call()
         return self

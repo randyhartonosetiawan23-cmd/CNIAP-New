@@ -6,18 +6,23 @@ Extracted from academic_router.py to enforce service-layer separation.
 """
 
 import logging
-from datetime import datetime
-from uuid import UUID
+from typing import TYPE_CHECKING
 
 from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.academic.models.academic import AcademicHoliday, AcademicYear
 from app.domains.academic.models.graduate_model import GraduateRule
-from app.domains.academic.schemas import (
-    AcademicHolidayCreate,
-    AcademicHolidayUpdate,
-)
+
+if TYPE_CHECKING:
+    from datetime import datetime
+    from uuid import UUID
+
+    from sqlalchemy.ext.asyncio import AsyncSession
+
+    from app.domains.academic.schemas import (
+        AcademicHolidayCreate,
+        AcademicHolidayUpdate,
+    )
 
 logger = logging.getLogger(__name__)
 

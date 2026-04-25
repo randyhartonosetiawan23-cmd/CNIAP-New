@@ -140,6 +140,7 @@ func (c *Client) PollAlerts(ctx context.Context, interval time.Duration, alertsC
 		}
 	}
 }
+
 // fetchHostByTriggerID is a fallback that calls trigger.get to retrieve the
 // host name/ID for a trigger when tag-based lookup yields no result.
 // Returns ("", "") on any error or if no hosts are associated.

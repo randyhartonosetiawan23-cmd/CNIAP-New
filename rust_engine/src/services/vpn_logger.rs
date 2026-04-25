@@ -39,29 +39,28 @@ pub async fn ingest_vpn_logs(
 
     info!(
         "[VPN INGEST] Node '{}' (ID: {}) event='{}' at {}. Source: {}",
-        payload.node_name,
-        payload.node_id,
-        payload.event_type,
-        payload.timestamp,
-        payload.source
+        payload.node_name, payload.node_id, payload.event_type, payload.timestamp, payload.source
     );
 
     // Publish to RabbitMQ `vpn.audit.events` — non-fatal if unavailable
     if let Some(queue) = queue_data {
-        match queue.publish("vpn.audit.events", "VpnAuditEvent", &payload).await {
+        match queue
+            .publish("vpn.audit.events", "VpnAuditEvent", &payload)
+            .await
+        {
             Ok(_) => {
                 info!(
                     "[VPN INGEST] Published node '{}' event to vpn.audit.events",
                     payload.node_name
                 );
-            }
+            },
             Err(e) => {
                 // Non-fatal: HTTP still succeeds, event is logged locally
                 error!(
                     "[VPN INGEST] Failed to publish to RabbitMQ: {}. Event logged locally.",
                     e
                 );
-            }
+            },
         }
     } else {
         info!("[VPN INGEST] RabbitMQ not configured — event logged locally only");

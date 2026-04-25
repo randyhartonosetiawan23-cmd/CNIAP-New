@@ -4,9 +4,8 @@
 [ZERO-TRUST] Comprehensive audit trail for compliance
 """
 
-from datetime import datetime
 from enum import StrEnum
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from pydantic import (
     BaseModel,
@@ -14,6 +13,9 @@ from pydantic import (
     Field,
     field_validator,
 )
+
+if TYPE_CHECKING:
+    from datetime import datetime
 
 # ==============================================================================
 # ENUMS

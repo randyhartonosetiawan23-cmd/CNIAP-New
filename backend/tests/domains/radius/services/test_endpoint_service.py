@@ -154,22 +154,21 @@ async def test_update_endpoint_mac_change_success(endpoint_service, mock_session
     obj_in = EndpointUpdate(mac_address="11:22:33:44:55:66")
 
     # Mock no existing endpoint with new MAC
-    with patch.object(endpoint_service, "get_by_mac", return_value=None):
-        with patch(
-            "app.services.base.CRUDBase.update",
-            new_callable=AsyncMock,
-        ) as mock_base_update:
-            mock_updated = MagicMock(spec=NetworkEndpoint)
-            mock_updated.mac_address = "11:22:33:44:55:66"
-            mock_base_update.return_value = mock_updated
+    with patch.object(endpoint_service, "get_by_mac", return_value=None), patch(
+        "app.services.base.CRUDBase.update",
+        new_callable=AsyncMock,
+    ) as mock_base_update:
+        mock_updated = MagicMock(spec=NetworkEndpoint)
+        mock_updated.mac_address = "11:22:33:44:55:66"
+        mock_base_update.return_value = mock_updated
 
-            result = await endpoint_service.update(
-                mock_session,
-                db_obj=db_obj,
-                obj_in=obj_in,
-            )
+        result = await endpoint_service.update(
+            mock_session,
+            db_obj=db_obj,
+            obj_in=obj_in,
+        )
 
-            assert result.mac_address == "11:22:33:44:55:66"
+        assert result.mac_address == "11:22:33:44:55:66"
 
 
 @pytest.mark.asyncio
@@ -204,14 +203,13 @@ async def test_update_endpoint_mac_change_same_object(endpoint_service, mock_ses
     existing = MagicMock()
     existing.id = 1  # SAME ID
 
-    with patch.object(endpoint_service, "get_by_mac", return_value=existing):
-        with patch(
-            "app.services.base.CRUDBase.update",
-            new_callable=AsyncMock,
-        ) as mock_base_update:
-            mock_base_update.return_value = db_obj
+    with patch.object(endpoint_service, "get_by_mac", return_value=existing), patch(
+        "app.services.base.CRUDBase.update",
+        new_callable=AsyncMock,
+    ) as mock_base_update:
+        mock_base_update.return_value = db_obj
 
-            # Should NOT raise error
-            await endpoint_service.update(mock_session, db_obj=db_obj, obj_in=obj_in)
+        # Should NOT raise error
+        await endpoint_service.update(mock_session, db_obj=db_obj, obj_in=obj_in)
 
-            mock_base_update.assert_called_once()
+        mock_base_update.assert_called_once()

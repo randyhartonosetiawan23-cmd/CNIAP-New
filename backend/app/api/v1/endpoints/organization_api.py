@@ -1,5 +1,4 @@
-from typing import Any
-from uuid import UUID
+from typing import TYPE_CHECKING, Any
 
 import structlog
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -16,6 +15,9 @@ from app.domains.academic.services.organization_service import (
     faculty_service,
 )
 from app.domains.identity.models.auth_types_model import Permission
+
+if TYPE_CHECKING:
+    from uuid import UUID
 
 logger = structlog.get_logger("app.api.organization")
 

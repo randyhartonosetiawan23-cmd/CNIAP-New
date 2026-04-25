@@ -8,7 +8,7 @@ from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Any
 
-from sqlalchemy import Column, DateTime, Index, text
+from sqlalchemy import Column, DateTime, Index, Text, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlmodel import Field, SQLModel
 
@@ -110,6 +110,14 @@ class MonitoringAlert(SQLModel, table=True):
     # AI Analysis
     ai_insight: str | None = Field(
         default=None,
+        sa_column=Column(
+            Text,
+            nullable=True,
+            comment=(
+                "AI/ML-generated Root Cause Analysis or anomaly insight text, "
+                "populated by background workers (non-LLM). NULL = not yet analyzed."
+            ),
+        ),
         description="AI-generated Root Cause Analysis (RCA) insight for this alert.",
     )
 
@@ -247,7 +255,16 @@ class DeviceMetrics(SQLModel, table=True):
     """
 
     __tablename__ = "device_metrics"
-    __table_args__ = (Index("idx_device_metrics_device_time", "device_id", "time"),)
+    __table_args__ = (
+        Index("idx_device_metrics_device_time", "device_id", "time"),
+        Index("device_metrics_time_idx", text("time DESC")),
+        Index(
+            "idx_device_metrics_zabbix_source",
+            "extra",
+            postgresql_using="gin",
+            postgresql_where=text("extra->>'source' = 'zabbix_sync'"),
+        ),
+    )
 
     id: int | None = Field(default=None, primary_key=True)
 

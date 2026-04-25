@@ -1,3 +1,5 @@
+from typing import TYPE_CHECKING
+
 import pytest
 from app.domains.radius.models.radius_models import RadCheck, RadReply, RadUserGroup
 from app.domains.radius.schemas.radius_common import (
@@ -6,8 +8,10 @@ from app.domains.radius.schemas.radius_common import (
 )
 from app.domains.radius.schemas.radius_user import RadiusUserCreate, RadiusUserUpdate
 from app.domains.radius.services.radius_service import RadiusService
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 
 # Integration tests use real DB via db_session fixture

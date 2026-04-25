@@ -6,14 +6,13 @@ Standard: OWASP ASVS V4.1 (Access Control) + TIA-942 (Data Center).
 
 from datetime import UTC, datetime
 from enum import StrEnum
-from typing import TYPE_CHECKING, Any, List, Optional
+from typing import TYPE_CHECKING, Any
 
 from pydantic import field_validator
 from sqlalchemy import (
     Column,
     DateTime,
     Index,
-    Integer,
     String,
     UniqueConstraint,
     text,
@@ -22,11 +21,13 @@ from sqlalchemy import (
     Enum as SaEnum,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
-from sqlalchemy.orm import Mapped
 from sqlmodel import Field, Relationship, SQLModel
+
+from app.core.models.base import VersionedModelMixin
 
 # [CIRCULAR IMPORT HANDLER]
 if TYPE_CHECKING:
+
     from app.domains.radius.models import Nas, NetworkEndpoint
 
 
@@ -133,7 +134,7 @@ class OperationalStatus(StrEnum):
 # ==============================================================================
 
 
-class Site(SQLModel, table=True):
+class Site(SQLModel, VersionedModelMixin, table=True):
     """
     Physical Location Representation (Building/Area).
     Used for mapping VLANs, Wi-Fi coverage, and device placement.
@@ -222,11 +223,6 @@ class Site(SQLModel, table=True):
         index=True,
         description="Soft delete flag.",
     )
-    version: int = Field(
-        default=1,
-        sa_column=Column(Integer, nullable=False, server_default=text("1")),
-        description="Optimistic locking version.",
-    )
 
     # Audit Trail
     created_at: datetime = Field(
@@ -257,19 +253,19 @@ class Site(SQLModel, table=True):
 
     # --- RELATIONSHIPS ---
     # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
-    rooms: Mapped[List["Room"]] = Relationship(
+    rooms: list[Room] = Relationship(
         back_populates="site",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
 
     # Relations to Devices (NAS & IoT/Endpoints) - sync with models.radius
     # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
-    devices: Mapped[List["Nas"]] = Relationship(
+    devices: list[Nas] = Relationship(
         back_populates="site",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
     # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
-    endpoints: Mapped[List["NetworkEndpoint"]] = Relationship(
+    endpoints: list[NetworkEndpoint] = Relationship(
         back_populates="site",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
@@ -301,7 +297,7 @@ class Site(SQLModel, table=True):
 # ==============================================================================
 
 
-class Room(SQLModel, table=True):
+class Room(SQLModel, VersionedModelMixin, table=True):
     """
     Room Detail within a Site.
     This level is critical for mapping cables, APs, racks, and CCTV.
@@ -363,12 +359,7 @@ class Room(SQLModel, table=True):
     # Metadata & Audit
     comment: str | None = Field(default=None, max_length=200)
 
-    # [ENTERPRISE] Soft Delete & Concurrency
     is_deleted: bool = Field(default=False, index=True)
-    version: int = Field(
-        default=1,
-        sa_column=Column(Integer, nullable=False, server_default=text("1")),
-    )
 
     created_at: datetime = Field(
         default_factory=utcnow,
@@ -397,19 +388,19 @@ class Room(SQLModel, table=True):
 
     # --- RELATIONSHIPS ---
     # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
-    site: Mapped[Optional["Site"]] = Relationship(
+    site: Site = Relationship(
         back_populates="rooms",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
     # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
-    racks: Mapped[List["Rack"]] = Relationship(
+    racks: list[Rack] = Relationship(
         back_populates="room",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
 
     # [BI-DIRECTIONAL] NAS devices directly mapped to this room (e.g., AP on ceiling)
     # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
-    nas_devices: Mapped[List["Nas"]] = Relationship(
+    nas_devices: list[Nas] = Relationship(
         back_populates="room",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
@@ -420,7 +411,7 @@ class Room(SQLModel, table=True):
 # ==============================================================================
 
 
-class Rack(SQLModel, table=True):
+class Rack(SQLModel, VersionedModelMixin, table=True):
     """
     Physical Server Rack Representation with Dimensions & Power details.
     """
@@ -522,10 +513,6 @@ class Rack(SQLModel, table=True):
         sa_column=Column(ARRAY(String), nullable=True),
     )
     is_deleted: bool = Field(default=False, index=True)
-    version: int = Field(
-        default=1,
-        sa_column=Column(Integer, nullable=False, server_default=text("1")),
-    )
 
     created_at: datetime = Field(
         default_factory=utcnow,
@@ -554,14 +541,14 @@ class Rack(SQLModel, table=True):
 
     # --- RELATIONSHIPS ---
     # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
-    room: Mapped[Optional["Room"]] = Relationship(
+    room: Room = Relationship(
         back_populates="racks",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
 
     # Relations to Devices (NAS) installed in this Rack
     # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
-    devices: Mapped[List["Nas"]] = Relationship(
+    devices: list[Nas] = Relationship(
         back_populates="rack",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
@@ -581,7 +568,7 @@ class LinkType(StrEnum):
     VIRTUAL = "virtual"  # VLAN trunk, LAG, etc.
 
 
-class TopologyLink(SQLModel, table=True):
+class TopologyLink(SQLModel, VersionedModelMixin, table=True):
     """
     [TOPOLOGY] Physical/logical links between network devices.
 
@@ -656,12 +643,7 @@ class TopologyLink(SQLModel, table=True):
         description="Physical cable ID for tracking",
     )
 
-    # [ENTERPRISE] Soft Delete & Concurrency
     is_deleted: bool = Field(default=False, index=True)
-    version: int = Field(
-        default=1,
-        sa_column=Column(Integer, nullable=False, server_default=text("1")),
-    )
 
     # Audit
     created_at: datetime = Field(
@@ -680,14 +662,14 @@ class TopologyLink(SQLModel, table=True):
 
     # Relationships
     # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
-    source_nas: Mapped[Optional["Nas"]] = Relationship(
+    source_nas: Nas = Relationship(
         sa_relationship_kwargs={
             "foreign_keys": "[TopologyLink.source_nas_id]",
             "lazy": "selectin",
         },
     )
     # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
-    target_nas: Mapped[Optional["Nas"]] = Relationship(
+    target_nas: Nas = Relationship(
         sa_relationship_kwargs={
             "foreign_keys": "[TopologyLink.target_nas_id]",
             "lazy": "selectin",

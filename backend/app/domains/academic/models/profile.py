@@ -1,14 +1,16 @@
-import uuid
 from datetime import datetime
+
 # [SQLALCHEMY 2.x] List dan Optional wajib diimport eksplisit
 # karena digunakan dalam Mapped[List[...]] dan Mapped[Optional[...]] relationship annotations.
-from typing import List, Optional
+from typing import TYPE_CHECKING
 
 from sqlalchemy import Column, DateTime, text
-from sqlalchemy.orm import Mapped
 from sqlmodel import Field, Relationship, SQLModel
 
-from app.domains.academic.models.organization import Department
+if TYPE_CHECKING:
+    import uuid
+
+    from app.domains.academic.models.organization import Department
 
 
 class AcademicProfile(SQLModel, table=True):
@@ -75,7 +77,7 @@ class AcademicProfile(SQLModel, table=True):
 
     # Relationships
     # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
-    department: Mapped[Optional["Department"]] = Relationship()
+    department: Department = Relationship()
 
     # Audit
     created_at: datetime = Field(

@@ -5,6 +5,8 @@
 # ==============================================================================
 
 
+from typing import TYPE_CHECKING
+
 import pytest
 import pytest_asyncio
 from app.domains.analytics.models.dashboard_model import (
@@ -13,8 +15,10 @@ from app.domains.analytics.models.dashboard_model import (
     DashboardWidget,
 )
 from app.domains.identity.models.user_model import AdminRole, AdminUser
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 # ==============================================================================
 # Fixtures
@@ -136,7 +140,9 @@ class TestDashboardConfigCRUD:
 
     @pytest.mark.asyncio
     async def test_create_and_read(
-        self, db_session: AsyncSession, dashboard_owner: AdminUser,
+        self,
+        db_session: AsyncSession,
+        dashboard_owner: AdminUser,
     ):
         config = DashboardConfig(
             user_id=dashboard_owner.id,
@@ -153,7 +159,9 @@ class TestDashboardConfigCRUD:
 
     @pytest.mark.asyncio
     async def test_query_by_user(
-        self, db_session: AsyncSession, dashboard_owner: AdminUser,
+        self,
+        db_session: AsyncSession,
+        dashboard_owner: AdminUser,
     ):
         for i in range(3):
             db_session.add(
@@ -170,7 +178,9 @@ class TestDashboardConfigCRUD:
 
     @pytest.mark.asyncio
     async def test_soft_delete(
-        self, db_session: AsyncSession, dashboard_owner: AdminUser,
+        self,
+        db_session: AsyncSession,
+        dashboard_owner: AdminUser,
     ):
         config = DashboardConfig(user_id=dashboard_owner.id, name="To Soft Delete")
         db_session.add(config)
@@ -184,7 +194,9 @@ class TestDashboardConfigCRUD:
 
     @pytest.mark.asyncio
     async def test_update_layout(
-        self, db_session: AsyncSession, dashboard_owner: AdminUser,
+        self,
+        db_session: AsyncSession,
+        dashboard_owner: AdminUser,
     ):
         config = DashboardConfig(user_id=dashboard_owner.id, name="Layout Test")
         db_session.add(config)

@@ -1,4 +1,5 @@
 from datetime import UTC, datetime, timedelta
+from typing import TYPE_CHECKING
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -24,8 +25,10 @@ from app.domains.radius.services.radius_service import (
 from app.domains.radius.services.radius_stats_service import radius_stats_service
 from pydantic import SecretStr
 from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 
 @pytest.fixture
@@ -81,7 +84,9 @@ class TestRadiusUserManagement:
     @pytest.mark.asyncio
     async def test_get_user_details_db_flow(self, db_session: AsyncSession, mock_cache):
         user_in = RadiusUserCreate(
-            username="get.u", password=SecretStr("StrongPass123!"), groups=["g1"],
+            username="get.u",
+            password=SecretStr("StrongPass123!"),
+            groups=["g1"],
         )
         await radius_service.create_user(db_session, user_in, "admin")
 
@@ -92,15 +97,20 @@ class TestRadiusUserManagement:
 
     @pytest.mark.asyncio
     async def test_update_user_password_and_groups(
-        self, db_session: AsyncSession, mock_cache,
+        self,
+        db_session: AsyncSession,
+        mock_cache,
     ):
         user_in = RadiusUserCreate(
-            username="upd.u", password=SecretStr("StrongPass123!"), groups=["g1"],
+            username="upd.u",
+            password=SecretStr("StrongPass123!"),
+            groups=["g1"],
         )
         await radius_service.create_user(db_session, user_in, "admin")
 
         update_in = RadiusUserUpdate(
-            password=SecretStr("NewStrongPass123!"), groups=["g2"],
+            password=SecretStr("NewStrongPass123!"),
+            groups=["g2"],
         )
         await radius_service.update_user(db_session, "upd.u", update_in, "admin")
 
@@ -115,7 +125,8 @@ class TestRadiusUserManagement:
     @pytest.mark.asyncio
     async def test_delete_user_cascade(self, db_session: AsyncSession, mock_cache):
         user_in = RadiusUserCreate(
-            username="del.u", password=SecretStr("StrongPass123!"),
+            username="del.u",
+            password=SecretStr("StrongPass123!"),
         )
         await radius_service.create_user(db_session, user_in, "admin")
         await radius_service.delete_user(db_session, "del.u")
@@ -247,7 +258,8 @@ class TestRadiusAnalytics:
     async def test_radius_stats(self, db_session: AsyncSession):
         # Ensure at least one user exists
         user_in = RadiusUserCreate(
-            username="u.stat", password=SecretStr("StrongPass123!"),
+            username="u.stat",
+            password=SecretStr("StrongPass123!"),
         )
         await radius_service.create_user(db_session, user_in, "admin")
         stats = await radius_stats_service.get_session_stats(db_session)

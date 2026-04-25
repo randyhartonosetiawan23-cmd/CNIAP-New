@@ -20,8 +20,7 @@ from app.domains.academic.services.profile_service import ProfileService
 
 @pytest.fixture
 def mock_session():
-    session = AsyncMock()
-    return session
+    return AsyncMock()
 
 
 @pytest.fixture

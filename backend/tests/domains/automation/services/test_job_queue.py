@@ -79,7 +79,8 @@ async def test_job_execution_failure(job_queue):
     """Test job failure exception handling."""
 
     async def failing_work():
-        raise ValueError("Boom!")
+        msg = "Boom!"
+        raise ValueError(msg)
 
     job = await job_queue.submit(
         name="failing_job",

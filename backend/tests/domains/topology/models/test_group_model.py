@@ -4,10 +4,14 @@
 # Purpose: Test DeviceGroup CRUD, defaults, JSONB tags
 # ==============================================================================
 
+from typing import TYPE_CHECKING
+
 import pytest
 from app.domains.topology.models.group_model import DeviceGroup
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 # ==============================================================================
 # Instantiation Tests

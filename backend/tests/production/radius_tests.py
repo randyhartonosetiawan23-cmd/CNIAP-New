@@ -94,10 +94,7 @@ def create_test_user():
             headers=headers(),
             timeout=60,
         )
-        if resp.status_code in [200, 201]:
-            return True
-        else:
-            return False
+        return resp.status_code in [200, 201]
     except Exception:
         return False
 
@@ -145,12 +142,10 @@ def delete_test_user(silent=False):
             if del_resp.status_code in [200, 204]:
                 if not silent:
                     pass
-            else:
-                if not silent:
-                    pass
-        else:
-            if not silent:
+            elif not silent:
                 pass
+        elif not silent:
+            pass
 
     except Exception:
         if not silent:
@@ -185,10 +180,9 @@ def run_radtest(username, password, secret, expect_accept=True):
             if "Access-Accept" in output:
                 return True, output
             return False, output
-        else:
-            if "Access-Reject" in output:
-                return True, output
-            return False, output
+        if "Access-Reject" in output:
+            return True, output
+        return False, output
     except Exception as e:
         return False, str(e)
 

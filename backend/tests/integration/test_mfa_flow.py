@@ -1,8 +1,12 @@
+from typing import TYPE_CHECKING
+
 import pyotp
 import pytest
 from app.core.config import settings
-from app.domains.identity.models.user_model import AdminUser
-from httpx import AsyncClient
+
+if TYPE_CHECKING:
+    from app.domains.identity.models.user_model import AdminUser
+    from httpx import AsyncClient
 
 
 @pytest.mark.asyncio

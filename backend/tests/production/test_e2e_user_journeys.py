@@ -9,14 +9,18 @@ These tests are designed to validate real-world usage patterns.
 Uses FIRST_SUPERUSER credentials from settings for authentication.
 """
 
+from typing import TYPE_CHECKING
+
 import pytest
 import pytest_asyncio
 from app.core.config import settings
 from app.domains.identity.models.role_model import AdminRole
 from app.domains.identity.models.user_model import AdminUser
 from app.security.manager import create_access_token, get_password_hash
-from httpx import AsyncClient
-from sqlalchemy.ext.asyncio import AsyncSession
+
+if TYPE_CHECKING:
+    from httpx import AsyncClient
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 # ==============================================================================
 # FIXTURES

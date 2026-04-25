@@ -1,4 +1,5 @@
 from datetime import UTC, datetime, timedelta
+from typing import TYPE_CHECKING
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -6,8 +7,10 @@ from app.domains.radius.models import RadAcct
 from app.domains.radius.schemas.radius_profile import RadiusProfileCreate
 from app.domains.radius.services.quota_service import quota_service
 from app.domains.radius.services.radius_profile_service import profile_service
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 
 @pytest.fixture
@@ -16,7 +19,9 @@ async def setup_quota_data(db_session: AsyncSession):
     profile = await profile_service.create_profile(
         db_session,
         payload=RadiusProfileCreate(
-            name="quota_100mb", description="100MB Quota", simultaneous_use=1,
+            name="quota_100mb",
+            description="100MB Quota",
+            simultaneous_use=1,
         ),
         created_by="test",
     )
@@ -56,11 +61,14 @@ async def setup_quota_data(db_session: AsyncSession):
 class TestQuotaService:
     @pytest.mark.asyncio
     async def test_reconcile_stale_sessions(
-        self, db_session: AsyncSession, setup_quota_data,
+        self,
+        db_session: AsyncSession,
+        setup_quota_data,
     ):
         # Action: Cleanup sessions older than 60 minutes
         count = await quota_service.reconcile_stale_sessions(
-            db_session, stale_threshold_minutes=60,
+            db_session,
+            stale_threshold_minutes=60,
         )
 
         assert count >= 1
@@ -73,7 +81,9 @@ class TestQuotaService:
 
     @pytest.mark.asyncio
     async def test_enforce_quotas_logic(
-        self, db_session: AsyncSession, setup_quota_data,
+        self,
+        db_session: AsyncSession,
+        setup_quota_data,
     ):
         # This test checks if the enforcement logic runs without crashing
         # and returns a stats dict.

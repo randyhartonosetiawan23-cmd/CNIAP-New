@@ -10,7 +10,7 @@ from httpx import ASGITransport, AsyncClient
 
 # Mock User
 def get_mock_user():
-    user = AdminUser(
+    return AdminUser(
         id=1,
         username="test_admin",
         email="admin@test.com",
@@ -19,7 +19,6 @@ def get_mock_user():
         is_active=True,
         is_superuser=True,
     )
-    return user
 
 
 async def get_mock_session():

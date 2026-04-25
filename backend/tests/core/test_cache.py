@@ -13,8 +13,7 @@ def mock_redis():
     are dynamically created/wrapped, which can confuse AsyncMock when checking signatures
     or when used in 'await' expressions if not configured perfectly.
     """
-    mock_client = mock.AsyncMock()
-    return mock_client
+    return mock.AsyncMock()
 
 
 @pytest.fixture

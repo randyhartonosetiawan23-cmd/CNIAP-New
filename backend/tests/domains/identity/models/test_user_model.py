@@ -4,14 +4,17 @@
 
 import uuid
 from datetime import UTC, datetime, timedelta
+from typing import TYPE_CHECKING
 
 import pytest
 import pytest_asyncio
 from app.domains.identity.models.role_model import AdminRole
 from app.domains.identity.models.user_model import AdminUser
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 
 @pytest_asyncio.fixture
@@ -60,7 +63,9 @@ class TestAdminUserConstraints:
 
     @pytest.mark.asyncio
     async def test_unique_username_constraint(
-        self, db_session: AsyncSession, base_user: AdminUser,
+        self,
+        db_session: AsyncSession,
+        base_user: AdminUser,
     ) -> None:
         """Test: Database enforces unique username."""
         duplicate_user = AdminUser(
@@ -78,7 +83,9 @@ class TestAdminUserConstraints:
 
     @pytest.mark.asyncio
     async def test_unique_email_constraint(
-        self, db_session: AsyncSession, base_user: AdminUser,
+        self,
+        db_session: AsyncSession,
+        base_user: AdminUser,
     ) -> None:
         """Test: Database enforces unique email."""
         duplicate_user = AdminUser(
@@ -96,7 +103,9 @@ class TestAdminUserConstraints:
 
     @pytest.mark.asyncio
     async def test_soft_delete(
-        self, db_session: AsyncSession, base_user: AdminUser,
+        self,
+        db_session: AsyncSession,
+        base_user: AdminUser,
     ) -> None:
         """Test: Soft delete does not remove the record but sets is_deleted=True."""
         base_user.is_deleted = True
@@ -118,7 +127,9 @@ class TestAdminUserProperties:
     def test_is_superuser_property(self) -> None:
         """Test: is_superuser property logic."""
         super_admin = AdminUser(
-            username="super", email="s@a.c", admin_role=AdminRole.SUPER_ADMIN,
+            username="super",
+            email="s@a.c",
+            admin_role=AdminRole.SUPER_ADMIN,
         )
         admin = AdminUser(username="admin", email="a@a.c", admin_role=AdminRole.NET_OPS)
 
@@ -143,7 +154,10 @@ class TestAdminUserProperties:
     def test_can_login_property(self) -> None:
         """Test: can_login requires active and not locked and not deleted."""
         user = AdminUser(
-            username="user", email="u@a.c", is_active=True, is_deleted=False,
+            username="user",
+            email="u@a.c",
+            is_active=True,
+            is_deleted=False,
         )
         assert user.can_login() is True
 
@@ -161,7 +175,9 @@ class TestAdminUserProperties:
 
     @pytest.mark.asyncio
     async def test_register_login_failure(
-        self, db_session: AsyncSession, base_user: AdminUser,
+        self,
+        db_session: AsyncSession,
+        base_user: AdminUser,
     ) -> None:
         """Test: Domain logic for registering login failure and locking."""
         initial_count = base_user.failed_login_count
@@ -182,7 +198,9 @@ class TestAdminUserProperties:
 
     @pytest.mark.asyncio
     async def test_register_login_success(
-        self, db_session: AsyncSession, base_user: AdminUser,
+        self,
+        db_session: AsyncSession,
+        base_user: AdminUser,
     ) -> None:
         """Test: Domain logic for successful login resets counters."""
         base_user.failed_login_count = 5

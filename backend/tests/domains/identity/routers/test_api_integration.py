@@ -11,12 +11,14 @@ Tests authenticated API endpoints including:
 """
 
 import unittest.mock
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from unittest.mock import AsyncMock
 
 import pytest
 from app.core.config import settings
-from httpx import AsyncClient
+
+if TYPE_CHECKING:
+    from httpx import AsyncClient
 
 # ==============================================================================
 # FIXTURES

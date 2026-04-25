@@ -51,7 +51,10 @@ class TestIdentityAuthCore:
             mock_cache.get.return_value = None
 
             user = await auth_service.authenticate_user(
-                mock_session, "admin", "password", "1.2.3.4",
+                mock_session,
+                "admin",
+                "password",
+                "1.2.3.4",
             )
             assert user == mock_user
             mock_user.register_login_success.assert_called()
@@ -59,7 +62,8 @@ class TestIdentityAuthCore:
     @pytest.mark.asyncio
     async def test_rate_limit_blocking(self, auth_service):
         with patch(
-            "app.domains.identity.services.auth_service.cache", new_callable=AsyncMock,
+            "app.domains.identity.services.auth_service.cache",
+            new_callable=AsyncMock,
         ) as mock_cache:
             mock_cache.get.return_value = "5"  # Max attempts
             with pytest.raises(RateLimitError) as exc:

@@ -14,6 +14,7 @@ import asyncio
 import tempfile
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 from structlog import get_logger
 
@@ -40,7 +41,7 @@ class DatabaseBackupService:
     def __init__(self) -> None:
         BACKUP_DIR.mkdir(parents=True, exist_ok=True)
 
-    async def create_db_snapshot(self) -> dict:
+    async def create_db_snapshot(self) -> dict[str, Any]:
         """
         Create a PostgreSQL database snapshot using pg_dump.
         """
@@ -94,7 +95,7 @@ class DatabaseBackupService:
             logger.exception("Backup exception")
             return {"status": "error", "error": str(e)}
 
-    def list_backups(self) -> list[dict]:
+    def list_backups(self) -> list[dict[str, Any]]:
         """List available backups."""
         backups = []
         for f in BACKUP_DIR.glob("backup_*.sql"):

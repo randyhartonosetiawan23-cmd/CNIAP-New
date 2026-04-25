@@ -7,11 +7,14 @@ Purpose: Define Blueprints for TimescaleDB Continuous Aggregates.
 These models map to the Materialized Views created by app/db/timescale.py.
 """
 
-from datetime import datetime
+from typing import TYPE_CHECKING
 
 from pydantic import ConfigDict
 from sqlalchemy import Column, DateTime
 from sqlmodel import Field, SQLModel
+
+if TYPE_CHECKING:
+    from datetime import datetime
 
 
 class AnalyticsHourlyUsage(SQLModel, table=True):

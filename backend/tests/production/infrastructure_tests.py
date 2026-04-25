@@ -7,6 +7,7 @@ Validates all infrastructure components are healthy and connected.
 Run: python tests/production/infrastructure_tests.py
 """
 
+import contextlib
 import json
 import os
 import socket
@@ -72,10 +73,8 @@ def test_docker_containers():
         containers = []
         for line in result.stdout.strip().split("\n"):
             if line:
-                try:
+                with contextlib.suppress(json.JSONDecodeError):
                     containers.append(json.loads(line))
-                except json.JSONDecodeError:
-                    pass
 
         running = [c for c in containers if c.get("State") == "running"]
 
@@ -149,18 +148,16 @@ def test_port_connectivity(host: str, port: int, name: str, proto: str = "tcp") 
             )
             return True
 
-        else:
-            sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-            sock.settimeout(5)
-            result = sock.connect_ex((host, port))
-            sock.close()
+        sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        sock.settimeout(5)
+        result = sock.connect_ex((host, port))
+        sock.close()
 
-            if result == 0:
-                add_result(f"Port {port} ({name})", "PASS", f"{host}:{port} open")
-                return True
-            else:
-                add_result(f"Port {port} ({name})", "FAIL", f"{host}:{port} closed")
-                return False
+        if result == 0:
+            add_result(f"Port {port} ({name})", "PASS", f"{host}:{port} open")
+            return True
+        add_result(f"Port {port} ({name})", "FAIL", f"{host}:{port} closed")
+        return False
     except Exception as e:
         add_result(f"Port {port} ({name})", "FAIL", str(e))
         return False
@@ -264,9 +261,8 @@ def test_rabbitmq_connection():
             connection.close()
             add_result("RabbitMQ Connection", "PASS", "Connected")
             return True
-        else:
-            add_result("RabbitMQ Connection", "FAIL", "Connection not open")
-            return False
+        add_result("RabbitMQ Connection", "FAIL", "Connection not open")
+        return False
 
     except ImportError:
         add_result("RabbitMQ Connection", "SKIP", "pika not installed")
@@ -289,9 +285,8 @@ def test_api_health():
             status = data.get("status", "unknown")
             add_result("FastAPI Health", "PASS", f"Status: {status}")
             return True
-        else:
-            add_result("FastAPI Health", "FAIL", f"HTTP {response.status_code}")
-            return False
+        add_result("FastAPI Health", "FAIL", f"HTTP {response.status_code}")
+        return False
 
     except ImportError:
         add_result("FastAPI Health", "SKIP", "requests not installed")
@@ -313,9 +308,8 @@ def test_rust_engine_health():
             version = data.get("version", "unknown")
             add_result("Rust Engine Health", "PASS", f"Version: {version}")
             return True
-        else:
-            add_result("Rust Engine Health", "FAIL", f"HTTP {response.status_code}")
-            return False
+        add_result("Rust Engine Health", "FAIL", f"HTTP {response.status_code}")
+        return False
 
     except ImportError:
         add_result("Rust Engine Health", "SKIP", "requests not installed")
@@ -337,9 +331,8 @@ def test_go_engine_health():
             status = data.get("status", "unknown")
             add_result("Go Engine Health", "PASS", f"Status: {status}")
             return True
-        else:
-            add_result("Go Engine Health", "FAIL", f"HTTP {response.status_code}")
-            return False
+        add_result("Go Engine Health", "FAIL", f"HTTP {response.status_code}")
+        return False
 
     except ImportError:
         add_result("Go Engine Health", "SKIP", "requests not installed")
@@ -359,9 +352,8 @@ def test_frontend_health():
         if response.status_code == 200:
             add_result("Frontend Health", "PASS", "Next.js responding")
             return True
-        else:
-            add_result("Frontend Health", "FAIL", f"HTTP {response.status_code}")
-            return False
+        add_result("Frontend Health", "FAIL", f"HTTP {response.status_code}")
+        return False
 
     except ImportError:
         add_result("Frontend Health", "SKIP", "requests not installed")

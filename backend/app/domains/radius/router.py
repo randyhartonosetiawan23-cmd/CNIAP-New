@@ -35,21 +35,20 @@ from app.domains.radius.schemas.radius_profile import (
     RadiusProfileRead,
     RadiusProfileUpdate,
 )
-from app.domains.radius.schemas.radius_user import (
-    RadiusUserBulkCreate,
-    RadiusUserCreate,
-    RadiusUserRead,
-    RadiusUserUpdate,
-)
-from app.domains.radius.services.import_service import ImportResult
-from app.domains.radius.services.nas_import_service import NasImportResult
 from app.domains.radius.services.nas_service import nas_service
 from app.domains.radius.services.radius_coa_service import radius_coa_service
 from app.domains.radius.services.radius_profile_service import profile_service
 from app.domains.radius.services.radius_service import UsageGranularity, radius_service
 
 if TYPE_CHECKING:
-    pass
+    from app.domains.radius.schemas.radius_user import (
+        RadiusUserBulkCreate,
+        RadiusUserCreate,
+        RadiusUserRead,
+        RadiusUserUpdate,
+    )
+    from app.domains.radius.services.import_service import ImportResult
+    from app.domains.radius.services.nas_import_service import NasImportResult
 
 logger = structlog.get_logger(__name__)
 
@@ -138,17 +137,31 @@ async def read_nas_list(
     limit: int = 100,
 ) -> list[NasRead]:
     """Retrieve NAS devices."""
-    devices, total = await nas_service.get_multi_with_total(session, skip=skip, limit=limit)
-    
+    devices, total = await nas_service.get_multi_with_total(
+        session,
+        skip=skip,
+        limit=limit,
+    )
+
     # [DIAGNOSTIC] Log every device status
     for d in devices:
-        logger.info("nas.list.check", id=d.id, nasname=d.nasname, is_deleted=getattr(d, "is_deleted", "MISSING"))
-    
+        logger.info(
+            "nas.list.check",
+            id=d.id,
+            nasname=d.nasname,
+            is_deleted=getattr(d, "is_deleted", "MISSING"),
+        )
+
     # Aggressive filter
     filtered = [d for d in devices if getattr(d, "is_deleted", False) is False]
-    
-    logger.info("nas.list.filtered", count_before=len(devices), count_after=len(filtered), total_reported=total)
-    
+
+    logger.info(
+        "nas.list.filtered",
+        count_before=len(devices),
+        count_after=len(filtered),
+        total_reported=total,
+    )
+
     return [NasRead.model_validate(d) for d in filtered]
 
 
@@ -403,7 +416,6 @@ async def get_nas_import_template() -> Any:
 # =============================================================================
 # RADIUS PROFILES (Groups) - Full CRUD
 # =============================================================================
-
 
 
 @router.get(
@@ -1403,8 +1415,10 @@ async def reconcile_stale_sessions(
 
     count = await quota_service.reconcile_stale_sessions(session, threshold_minutes)
     return StandardJSONResponse(
-        message=f"Cleaned up {count} stale sessions", data={"count": count},
+        message=f"Cleaned up {count} stale sessions",
+        data={"count": count},
     )
+
 
 @router.get(
     "/stats/usage",
@@ -1422,6 +1436,7 @@ async def get_network_usage_trends(
         granularity=granularity,
         limit=limit,
     )
+
 
 @router.get(
     "/stats/failed-logins",

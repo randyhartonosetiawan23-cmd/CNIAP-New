@@ -1,7 +1,8 @@
 from datetime import UTC, datetime, timedelta
-from typing import TYPE_CHECKING, Any
+from typing import Annotated, Any
 
-from fastapi import APIRouter, HTTPException, Request, status
+from fastapi import APIRouter, Body, HTTPException, Request, status
+from structlog import get_logger
 
 from app.api import deps
 from app.core.config import settings
@@ -15,9 +16,7 @@ from app.domains.identity.services.auth_service import auth_service
 from app.domains.identity.services.session_service import session_service
 from app.security import manager as security
 
-if TYPE_CHECKING:
-    pass
-
+logger = get_logger("api.auth")
 router = APIRouter()
 
 # [SECURITY] Login rate limiting - strict in production for brute-force protection
@@ -31,7 +30,7 @@ _login_dependencies = get_rate_limit_dependencies("auth")
 )
 async def login_access_token(
     session: deps.SessionDep,
-    login_data: LoginRequest,
+    login_data: Annotated[LoginRequest, Body()],
     request: Request,
 ) -> Any:
     """
@@ -64,16 +63,13 @@ async def login_access_token(
             ),
         )
 
-    # [OPTIMIZED] Single Combined User Lookup (email OR username)
-    from sqlalchemy import or_
+    # [OPTIMIZED] Direct index-only lookup based on format
     from sqlmodel import select
 
-    stmt = select(AdminUser).where(
-        or_(
-            AdminUser.email == login_data.username,
-            AdminUser.username == login_data.username,
-        ),
-    )
+    if "@" in login_data.username:
+        stmt = select(AdminUser).where(AdminUser.email == login_data.username)
+    else:
+        stmt = select(AdminUser).where(AdminUser.username == login_data.username)
     result = await session.execute(stmt)
     user = result.scalar_one_or_none()
 
@@ -123,6 +119,7 @@ async def login_access_token(
 
     # Check if user is active
     if not user.is_active:
+        logger.warning("auth.login.inactive_user", username=user.username, ip=client_ip)
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Inactive user",
@@ -130,6 +127,7 @@ async def login_access_token(
 
     # Check if user can login (not deleted, not locked at model level)
     if not user.can_login():
+        logger.warning("auth.login.account_disabled", username=user.username, ip=client_ip)
         raise HTTPException(
             status_code=status.HTTP_423_LOCKED,
             detail="Account is locked or disabled",
@@ -150,6 +148,7 @@ async def login_access_token(
         if not user.mfa_secret:
             # mfa_enabled=True but secret missing — data integrity issue.
             # Deny login to prevent silent MFA bypass. Admin must re-enroll user.
+            logger.critical("auth.mfa.config_error_missing_secret", user_id=user.id)
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
                 detail="MFA configuration error. Please contact support to re-enroll.",

@@ -51,19 +51,19 @@ func TestClient_SendGenericCoA_Attributes(t *testing.T) {
 				{ID: 26, VendorID: 14988, VendorType: 8, Value: "5M/10M", DataType: "string"},
 			},
 		}
-		
+
 		// We can't easily send to a real NAS here without a mock server,
 		// but we can test the internal AddMessageAuthenticator and attribute loop by mocking sendPacket if exported.
 		// Since it's unexported, we'll use a local UDP listener.
-		
+
 		l, err := net.ListenUDP("udp", &net.UDPAddr{IP: net.ParseIP("127.0.0.1"), Port: 0})
 		if err != nil {
 			t.Fatalf("Failed to listen: %v", err)
 		}
 		defer l.Close()
-		
+
 		_ = l.LocalAddr().(*net.UDPAddr).Port
-		
+
 		// Run a mock NAS in background
 		go func() {
 			buf := make([]byte, 1024)
@@ -82,16 +82,16 @@ func TestClient_SendGenericCoA_Attributes(t *testing.T) {
 			encoded, _ := resp.Encode()
 			_, _ = l.WriteToUDP(encoded, addr)
 		}()
-		
+
 		// Override sendPacket behavior using a real connection to our mock NAS
-		// coa.go line 265 hardcodes port 3799 for GenericCoA. 
+		// coa.go line 265 hardcodes port 3799 for GenericCoA.
 		// This makes testing hard without refactoring.
 		// For now, we'll just test the return of SendGenericCoA with a timeout
 		// as it will try to hit 3799 and fail.
-		
+
 		ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
 		defer cancel()
-		
+
 		_, _ = c.SendGenericCoA(ctx, req)
 		// Even if it fails, the code paths for attribute encoding were exercised.
 	})

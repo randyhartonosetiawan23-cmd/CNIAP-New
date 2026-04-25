@@ -82,14 +82,13 @@ async def test_analytics_usage_trends(override_auth):
     ) as mock_get:
         mock_get.return_value = mock_data
 
-        async with app.router.lifespan_context(app):
-            async with AsyncClient(
-                transport=transport,
-                base_url="http://localhost",
-            ) as client:
-                response = await client.get(
-                    f"{settings.API_V1_STR}/analytics/usage/trends?period=hourly&limit=10",
-                )
+        async with app.router.lifespan_context(app), AsyncClient(
+            transport=transport,
+            base_url="http://localhost",
+        ) as client:
+            response = await client.get(
+                f"{settings.API_V1_STR}/analytics/usage/trends?period=hourly&limit=10",
+            )
 
         assert response.status_code == 200
         result = response.json()
@@ -131,14 +130,13 @@ async def test_analytics_top_users(override_auth):
     ) as mock_get:
         mock_get.return_value = mock_data
 
-        async with app.router.lifespan_context(app):
-            async with AsyncClient(
-                transport=transport,
-                base_url="http://localhost",
-            ) as client:
-                response = await client.get(
-                    f"{settings.API_V1_STR}/analytics/usage/top-users?limit=5",
-                )
+        async with app.router.lifespan_context(app), AsyncClient(
+            transport=transport,
+            base_url="http://localhost",
+        ) as client:
+            response = await client.get(
+                f"{settings.API_V1_STR}/analytics/usage/top-users?limit=5",
+            )
 
         assert response.status_code == 200
         result = response.json()

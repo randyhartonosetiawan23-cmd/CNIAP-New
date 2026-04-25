@@ -194,7 +194,9 @@ fn build_redis_url() -> String {
     let pass = env::var("REDIS_PASSWORD").unwrap_or_default();
     let db = env::var("REDIS_DB").unwrap_or_else(|_| "2".to_string());
 
-    let use_ssl = env::var("REDIS_SSL").map(|v| v == "true" || v == "1").unwrap_or(false);
+    let use_ssl = env::var("REDIS_SSL")
+        .map(|v| v == "true" || v == "1")
+        .unwrap_or(false);
     let scheme = if use_ssl { "rediss" } else { "redis" };
 
     if pass.is_empty() {

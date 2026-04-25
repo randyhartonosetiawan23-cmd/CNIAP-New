@@ -7,11 +7,10 @@ Enhanced: OWASP ASVS V4 + Audit Trail + Zero Trust.
 import uuid
 from datetime import UTC, datetime
 from enum import StrEnum
-from typing import TYPE_CHECKING, Any, List
+from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import Column, DateTime, Text, text
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
-from sqlalchemy.orm import Mapped
 from sqlmodel import Field, Relationship, SQLModel
 
 if TYPE_CHECKING:
@@ -151,8 +150,7 @@ class Role(RoleBase, table=True):
 
     # Relation to Users
     # [FIX] Quoted forward reference required — AdminUser imported under TYPE_CHECKING only
-    # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
-    users: Mapped[List["AdminUser"]] = Relationship(  # noqa: UP037
+    users: list[AdminUser] = Relationship(
         back_populates="role_obj",
         sa_relationship_kwargs={"lazy": "selectin"},
     )

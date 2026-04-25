@@ -10,8 +10,16 @@ This script handles database migrations safely for both:
 
 import asyncio
 import logging
+import os
 import subprocess
 import sys
+
+# [PATCH] Python 3.14 Compatibility
+sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+try:
+    import app.patch_314
+except ImportError:
+    pass
 
 from sqlalchemy import text
 from sqlalchemy.exc import OperationalError, ProgrammingError

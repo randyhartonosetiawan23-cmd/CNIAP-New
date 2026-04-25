@@ -1,10 +1,13 @@
-from collections.abc import AsyncGenerator
+from typing import TYPE_CHECKING
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from app.api.deps import get_current_user, get_session
 from app.core.config import settings
 from httpx import ASGITransport, AsyncClient
+
+if TYPE_CHECKING:
+    from collections.abc import AsyncGenerator
 
 # --- Isolated Fixtures ---
 

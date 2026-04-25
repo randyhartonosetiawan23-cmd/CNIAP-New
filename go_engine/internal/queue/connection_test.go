@@ -82,7 +82,7 @@ func TestConnection_Reconnect_Cancelled(t *testing.T) {
 
 func TestConnection_GetChannel_NilConn(t *testing.T) {
 	conn := NewConnection("amqp://localhost")
-	
+
 	// This will panic because conn.conn is nil and we call conn.conn.Channel()
 	defer func() {
 		if r := recover(); r == nil {

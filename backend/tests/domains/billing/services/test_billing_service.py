@@ -9,6 +9,8 @@ Tests for:
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 import pytest
 from app.domains.billing.schemas.billing import VoucherGenerateRequest
 from app.domains.billing.services.billing_service import (
@@ -16,7 +18,9 @@ from app.domains.billing.services.billing_service import (
     internet_plan_service,
     voucher_service,
 )
-from sqlalchemy.ext.asyncio import AsyncSession
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 # =============================================================================
 # BANDWIDTH PROFILE TESTS

@@ -1,7 +1,10 @@
-from datetime import datetime
-
 # Feature Flag Schemas
+from typing import TYPE_CHECKING
+
 from pydantic import BaseModel, Field
+
+if TYPE_CHECKING:
+    from datetime import datetime
 
 
 class FeatureFlagRead(BaseModel):

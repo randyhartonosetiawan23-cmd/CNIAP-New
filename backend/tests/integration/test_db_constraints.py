@@ -11,7 +11,6 @@ async def test_duplicate_email_user():
     session.commit.side_effect = IntegrityError("UniqueViolation", {}, Exception())
 
     # Service call for constraint testing (Self-Documented: Handled by DB Layer)
-    pass
 
 
 @pytest.mark.asyncio

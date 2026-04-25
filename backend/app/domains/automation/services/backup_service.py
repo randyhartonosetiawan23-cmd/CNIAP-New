@@ -15,17 +15,20 @@ Standards:
 - Multi-vendor support
 """
 
-from typing import Any
-from uuid import UUID
+from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel
-from sqlalchemy.ext.asyncio import AsyncSession
 from structlog import get_logger
 
 from app.domains.automation.services.rollback_service import (
     CreateSnapshotRequest,
     rollback_service,
 )
+
+if TYPE_CHECKING:
+    from uuid import UUID
+
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger("service.backup")
 

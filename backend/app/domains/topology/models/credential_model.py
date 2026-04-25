@@ -5,7 +5,10 @@ from sqlmodel import Field, SQLModel
 
 from app.core.datetime_utils import utcnow
 from app.security.encryption import EncryptedString
-from datetime import datetime
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from datetime import datetime
 
 
 # Models etc.

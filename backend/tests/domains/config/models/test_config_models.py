@@ -5,6 +5,7 @@
 # ==============================================================================
 
 import uuid
+from typing import TYPE_CHECKING
 
 import pytest
 from app.domains.config.models.config_models import (
@@ -12,8 +13,10 @@ from app.domains.config.models.config_models import (
     ConfigSnapshot,
     ConfigType,
 )
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 # ==============================================================================
 # Enum Tests

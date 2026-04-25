@@ -3,6 +3,7 @@
 # ==============================================================================
 
 import uuid
+from typing import TYPE_CHECKING
 
 import pytest
 import pytest_asyncio
@@ -10,9 +11,11 @@ from app.domains.identity.models.auth_types_model import Permission
 from app.domains.identity.models.role_model import DEFAULT_ROLES, Role
 from app.domains.identity.models.user_model import AdminRole, AdminUser
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 from sqlmodel import select
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 
 @pytest_asyncio.fixture
@@ -54,7 +57,9 @@ class TestRoleConstraints:
 
     @pytest.mark.asyncio
     async def test_unique_name_constraint(
-        self, db_session: AsyncSession, base_role: Role,
+        self,
+        db_session: AsyncSession,
+        base_role: Role,
     ) -> None:
         """Test: Database enforces unique role name."""
         duplicate_role = Role(
@@ -69,7 +74,9 @@ class TestRoleConstraints:
 
     @pytest.mark.asyncio
     async def test_unique_slug_constraint(
-        self, db_session: AsyncSession, base_role: Role,
+        self,
+        db_session: AsyncSession,
+        base_role: Role,
     ) -> None:
         """Test: Database enforces unique role slug."""
         duplicate_role = Role(
@@ -84,7 +91,9 @@ class TestRoleConstraints:
 
     @pytest.mark.asyncio
     async def test_user_relationship(
-        self, db_session: AsyncSession, base_role: Role,
+        self,
+        db_session: AsyncSession,
+        base_role: Role,
     ) -> None:
         """Test: Role can be attached to multiple AdminUsers (One-to-Many)."""
         user1 = AdminUser(
@@ -175,10 +184,16 @@ class TestRoleProperties:
     def test_can_be_deleted(self) -> None:
         """Test: System roles cannot be deleted."""
         custom_role = Role(
-            name="Custom", slug="custom", permissions=["iam:read"], is_system=False,
+            name="Custom",
+            slug="custom",
+            permissions=["iam:read"],
+            is_system=False,
         )
         system_role = Role(
-            name="System", slug="system", permissions=["iam:read"], is_system=True,
+            name="System",
+            slug="system",
+            permissions=["iam:read"],
+            is_system=True,
         )
 
         assert custom_role.can_be_deleted() is True

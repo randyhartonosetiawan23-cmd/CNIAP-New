@@ -236,7 +236,8 @@ class NetworkCorrelationService:
                 # Trigger XDP Block for the primary root cause IP
                 if correlation.root_cause and "Top source: " in correlation.root_cause:
                     ip_to_block = correlation.root_cause.replace(
-                        "Top source: ", "",
+                        "Top source: ",
+                        "",
                     ).split(" ")[0]
 
                     from app.domains.security.services.xdp_service import (

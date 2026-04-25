@@ -1,12 +1,14 @@
-from datetime import datetime
 from enum import StrEnum
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import Column, DateTime, Text, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlmodel import Field, SQLModel
 
 from app.domains.radius.models.radius_utils import utcnow
+
+if TYPE_CHECKING:
+    from datetime import datetime
 
 
 class CoAStatus(StrEnum):

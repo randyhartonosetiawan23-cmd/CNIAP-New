@@ -333,7 +333,8 @@ async def test_reasoning_analyze_returns_hypotheses(client):
         return_value=mock_engine_instance,
     ):
         response = await client.post(
-            "/api/v1/ai/reasoning/analyze", json=SAMPLE_SIGNALS,
+            "/api/v1/ai/reasoning/analyze",
+            json=SAMPLE_SIGNALS,
         )
 
     assert response.status_code == status.HTTP_200_OK

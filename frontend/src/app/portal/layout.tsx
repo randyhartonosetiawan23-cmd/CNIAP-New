@@ -6,7 +6,7 @@
 import "@/app/globals.css";
 import { Outfit } from "next/font/google";
 
-const outfit = Outfit({ subsets: ["latin"] });
+const outfit = Outfit({ subsets: ["latin"], preload: false, display: "swap" });
 
 export default function PortalLayout({
     children,

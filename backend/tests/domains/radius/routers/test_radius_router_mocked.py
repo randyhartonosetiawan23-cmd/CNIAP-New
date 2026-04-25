@@ -188,7 +188,7 @@ async def test_create_radius_user(auth_async_client, mock_radius_deps):
     )
     # If schema requires specific fields, check app/domains/radius/schemas/radius_user.py
     # But usually password is enough.
-    assert resp.status_code == 200 or resp.status_code == 422
+    assert resp.status_code in {200, 422}
     if resp.status_code == 200:
         mock_radius_deps["radius"].create_user.assert_awaited()
         mock_radius_deps["audit"].log_action.assert_awaited()

@@ -12,7 +12,6 @@ from structlog import get_logger
 
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
-    from sqlalchemy.sql.expression import Select
 
 # Generic Type Variables
 ModelType = TypeVar("ModelType", bound=SQLModel)
@@ -73,7 +72,7 @@ class CRUDBase[
 
         # [SECURE SDLC] Default hide soft-deleted items
         if hasattr(self.model, "is_deleted"):
-            stmt = stmt.where(self.model.is_deleted == False)
+            stmt = stmt.where(self.model.is_deleted.is_(False))
 
         stmt = stmt.offset(skip).limit(limit)
         result = await session.execute(stmt)
@@ -98,7 +97,7 @@ class CRUDBase[
 
         # [SECURE SDLC] Default hide soft-deleted items
         if filter_soft_deleted and hasattr(self.model, "is_deleted"):
-            stmt_base = stmt_base.where(self.model.is_deleted == False)
+            stmt_base = stmt_base.where(self.model.is_deleted.is_(False))
 
         # 1. Query Total (Count Optimized)
         stmt_count = select(func.count()).select_from(stmt_base.subquery())
@@ -141,7 +140,7 @@ class CRUDBase[
 
         # [AUDIT TRAIL] Inject creator username jika ada kolom created_by
         if created_by and hasattr(db_obj, "created_by"):
-            db_obj.created_by = created_by  # type: ignore[attr-defined]
+            db_obj.created_by = created_by
 
         session.add(db_obj)
 
@@ -212,10 +211,10 @@ class CRUDBase[
 
         # Audit ringan: updated_at & updated_by (kalau ada di model)
         if hasattr(db_obj, "updated_at"):
-            db_obj.updated_at = datetime.now(UTC)  # type: ignore[attr-defined]
+            db_obj.updated_at = datetime.now(UTC)
 
         if updated_by and hasattr(db_obj, "updated_by"):
-            db_obj.updated_by = updated_by  # type: ignore[attr-defined]
+            db_obj.updated_by = updated_by
 
         session.add(db_obj)
 
@@ -264,11 +263,11 @@ class CRUDBase[
         try:
             # [SECURE SDLC] Prefer Soft Delete untuk Audit Trail
             if not hard_delete and hasattr(obj, "is_deleted"):
-                obj.is_deleted = True  # type: ignore
+                obj.is_deleted = True
 
                 # Set deleted_at timestamp if exists
                 if hasattr(obj, "deleted_at"):
-                    obj.deleted_at = datetime.now(UTC)  # type: ignore
+                    obj.deleted_at = datetime.now(UTC)
 
                 # NOTE: Context passing via updated_by parameter in update() method
                 # For delete, use remove(..., deleted_by=username) if model supports it

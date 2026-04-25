@@ -1,4 +1,5 @@
 import annotationlib
+import contextlib
 
 # Test if we can put a ForwardRef in a set
 try:
@@ -21,7 +22,5 @@ def outer():
 
 f2_func = outer()
 f2 = f2_func()
-try:
+with contextlib.suppress(TypeError):
     s = {f2}
-except TypeError:
-    pass

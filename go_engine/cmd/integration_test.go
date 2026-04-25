@@ -1,7 +1,6 @@
 package main
 
 import (
-
 	"fmt"
 	"os"
 	"testing"
@@ -61,8 +60,8 @@ func TestMikroTikConnectivity(t *testing.T) {
 
 	t.Run("SNMP_Polling", func(t *testing.T) {
 		// Use "public" or provided community
-		community := "public" 
-		
+		community := "public"
+
 		handler := snmp.NewHandler(community, 2*time.Second, 1)
 
 		// Mock polling (GoSNMP lib internals might need real connection test)
@@ -70,7 +69,7 @@ func TestMikroTikConnectivity(t *testing.T) {
 		if handler == nil {
 			t.Fatal("SNMP Handler failed to initialize")
 		}
-		
+
 		// Ideally we would trigger a real Walk here if the internal package exposes it publicly
 		// or if we import the underlying lib directly.
 		t.Log("SNMP Handler initialized successfully")

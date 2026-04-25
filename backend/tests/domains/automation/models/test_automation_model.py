@@ -6,6 +6,7 @@
 # ==============================================================================
 
 from datetime import datetime
+from typing import TYPE_CHECKING
 
 import pytest
 import pytest_asyncio
@@ -20,8 +21,10 @@ from app.domains.automation.models.automation_model import (
     TemplateStatus,
 )
 from app.domains.radius.models import Nas, NasType
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 # ==============================================================================
 # Enum Tests
@@ -316,7 +319,9 @@ class TestConfigDeploymentCRUD:
 
     @pytest.mark.asyncio
     async def test_deployment_status_update(
-        self, db_session: AsyncSession, sample_nas: Nas,
+        self,
+        db_session: AsyncSession,
+        sample_nas: Nas,
     ):
         deploy = ConfigDeployment(
             job_uid="job-002",
@@ -357,7 +362,9 @@ class TestConfigBackupCRUD:
 
     @pytest.mark.asyncio
     async def test_query_latest_for_device(
-        self, db_session: AsyncSession, sample_nas: Nas,
+        self,
+        db_session: AsyncSession,
+        sample_nas: Nas,
     ):
         db_session.add(
             ConfigBackup(nas_id=sample_nas.id, content="old", is_latest=False),

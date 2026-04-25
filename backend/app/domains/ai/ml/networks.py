@@ -33,7 +33,7 @@ logger = get_logger("ai.ml.networks")
 _torch_available = False
 try:
     import torch
-    import torch.nn as nn
+    from torch import nn
 
     _torch_available = True
     logger.info("ai.ml.pytorch.available", version=torch.__version__)
@@ -112,7 +112,8 @@ class TrafficLSTM(nn.Module if _torch_available else object):
         forecast_horizon: int = 7,
     ) -> None:
         if not _torch_available:
-            raise RuntimeError("PyTorch not installed. Install with: pip install torch")
+            msg = "PyTorch not installed. Install with: pip install torch"
+            raise RuntimeError(msg)
         super().__init__()
 
         self.hidden_size = hidden_size
@@ -156,9 +157,7 @@ class TrafficLSTM(nn.Module if _torch_available else object):
 
         # Normalize + forecast
         normalized = self.layer_norm(last_hidden)
-        forecast = self.fc(normalized)
-
-        return forecast
+        return self.fc(normalized)
 
 
 # ==============================================================================
@@ -191,7 +190,8 @@ class AnomalyAutoencoder(nn.Module if _torch_available else object):
         dropout: float = 0.1,
     ) -> None:
         if not _torch_available:
-            raise RuntimeError("PyTorch not installed")
+            msg = "PyTorch not installed"
+            raise RuntimeError(msg)
         super().__init__()
 
         self.n_features = n_features
@@ -237,9 +237,7 @@ class AnomalyAutoencoder(nn.Module if _torch_available else object):
         decoder_out, _ = self.decoder(decoder_input, (hidden, cell))
 
         # Project back to feature space
-        reconstruction = self.output_layer(decoder_out)
-
-        return reconstruction
+        return self.output_layer(decoder_out)
 
     def anomaly_score(self, x: torch.Tensor) -> torch.Tensor:
         """Compute per-sample reconstruction error (anomaly score).
@@ -253,8 +251,7 @@ class AnomalyAutoencoder(nn.Module if _torch_available else object):
         with torch.no_grad():
             reconstruction = self.forward(x)
             # MSE per sample (mean over seq_len and features)
-            mse = torch.mean((x - reconstruction) ** 2, dim=(1, 2))
-        return mse
+            return torch.mean((x - reconstruction) ** 2, dim=(1, 2))
 
 
 # ==============================================================================
@@ -329,7 +326,8 @@ class TimeSeriesDataset:
                 # Target: next `forecast_horizon` days of a specific feature (e.g., bytes_total)
                 start = idx + self.sequence_length
                 t = self.data[
-                    start : start + self.forecast_horizon, 0,
+                    start : start + self.forecast_horizon,
+                    0,
                 ]  # Feature 0 = primary metric
                 targets.append(t)
             else:
@@ -386,13 +384,15 @@ class FeatureScaler:
     def transform(self, data: np.ndarray) -> np.ndarray:
         """Scale to [0, 1] range."""
         if not self.is_fitted:
-            raise RuntimeError("Scaler not fitted. Call fit() first.")
+            msg = "Scaler not fitted. Call fit() first."
+            raise RuntimeError(msg)
         return (data - self.min_vals) / (self.max_vals - self.min_vals)
 
     def inverse_transform(self, data: np.ndarray) -> np.ndarray:
         """Inverse scale from [0, 1] back to original range."""
         if not self.is_fitted:
-            raise RuntimeError("Scaler not fitted. Call fit() first.")
+            msg = "Scaler not fitted. Call fit() first."
+            raise RuntimeError(msg)
         return data * (self.max_vals - self.min_vals) + self.min_vals
 
     def to_dict(self) -> dict[str, Any]:

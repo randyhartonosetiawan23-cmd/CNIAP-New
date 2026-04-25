@@ -62,6 +62,7 @@ from app.domains.security.models import consent_model
 # System Domain
 from app.domains.system.models.feature_flag import FeatureFlag
 from app.domains.system.models.system_setting import SystemSetting
+from app.domains.system.models.taskiq_models import TaskDeadLetter
 
 # Topology Domain
 from app.domains.topology.models import (
@@ -94,6 +95,7 @@ __all__ = [
     "PolicyGroupMembership",
     "RollbackHistory",
     "SystemSetting",
+    "TaskDeadLetter",
     "ZtpProfile",
     "academic",
     "analytics_meta_model",

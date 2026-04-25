@@ -14,13 +14,27 @@ DATA FLOW:
 4. ACT: Triggers automation or alerts via `ForensicIntelligenceEngine`.
 """
 
-import logging as _logging
 import os
 import sys
-from collections.abc import AsyncGenerator
+
+# [PATCH] Python 3.14 / FastAPI Compatibility Fix
+# This MUST be at the very top, before any other app imports that might trigger
+# SQLAlchemy model loading or FastAPI router initialization.
+try:
+    import app.patch_314
+except ImportError:
+    # If app.patch_314 is not in path yet, we are likely running a script
+    # from the scripts/ directory.
+    sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+    try:
+        import app.patch_314
+    except ImportError:
+        pass
+
+import logging as _logging
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import structlog
 from fastapi import Depends, FastAPI, status
@@ -50,24 +64,8 @@ from app.core.security_middleware import RequestIDMiddleware
 from app.core.taskiq_broker import broker
 from app.db import base  # noqa: F401
 
-# [PATCH] Python 3.14 / FastAPI Compatibility Fix
-try:
-    import annotationlib
-
-    # Make ForwardRef hashable by using its forward argument.
-    # Python 3.14 ForwardRefs can capture closures (cells) which are unhashable,
-    # breaking FastAPI's internal type caching during OpenAPI generation.
-    def _safe_fr_hash(self: Any) -> int:
-        return hash(
-            (
-                getattr(self, "__forward_arg__", str(self)),
-                getattr(self, "__forward_module__", None),
-            ),
-        )
-
-    annotationlib.ForwardRef.__hash__ = _safe_fr_hash
-except ImportError, AttributeError:
-    pass
+if TYPE_CHECKING:
+    from collections.abc import AsyncGenerator
 
 try:
     # For Python 3.12+, use new_event_loop_policy() instead of install()
@@ -250,12 +248,10 @@ def is_running_as_worker() -> bool:
 
     # 2. Fallback: Check command line arguments
     # taskiq worker ...
-    if any(arg == "worker" for arg in sys.argv) and any(
-        "taskiq" in arg for arg in sys.argv
-    ):
-        return True
-
-    return False
+    return bool(
+        any(arg == "worker" for arg in sys.argv)
+        and any("taskiq" in arg for arg in sys.argv),
+    )
 
 
 def get_lifespan() -> Any:

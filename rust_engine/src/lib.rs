@@ -19,5 +19,5 @@ pub mod queue;
 pub mod security;
 pub mod services;
 pub mod sflow;
-pub mod websocket;
 pub mod utils;
+pub mod websocket;
