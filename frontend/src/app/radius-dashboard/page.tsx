@@ -8,16 +8,13 @@ import {
     Users, 
     Wifi, 
     Zap, 
-    AlertCircle, 
     TrendingUp, 
     ShieldAlert,
     ShieldCheck,
     Clock,
-    ArrowUpRight,
-    ArrowDownRight,
-    Search
+    ArrowUpRight
 } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import { MetricCard } from "@/components/ui/MetricCard";
 import { Card } from "@/components/ui/Card";
 import { 
@@ -32,8 +29,11 @@ import { format } from "date-fns";
 import { Spinner } from "@/components/ui/Spinner";
 import { Badge } from "@/components/ui/Badge";
 import { ScrollArea } from "@/components/ui/ScrollArea";
+import { Button } from "@/components/ui/Button";
+import { useRouter } from "next/navigation";
 
 export default function RadiusDashboardPage() {
+    const router = useRouter();
     const [granularity, setGranularity] = useState<"hour" | "day" | "week" | "month">("day");
     
     // Data Fetching
@@ -57,8 +57,10 @@ export default function RadiusDashboardPage() {
             borderWidth: 1,
             textStyle: { color: "#fff", fontSize: 12 },
             padding: [10, 15],
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
             formatter: (params: any) => {
                 let res = `<div style="font-weight: bold; margin-bottom: 5px; color: #9ca3af">${params[0].axisValue}</div>`;
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
                 params.forEach((item: any) => {
                     const value = item.seriesName === "Sessions" 
                         ? item.value 
@@ -219,7 +221,8 @@ export default function RadiusDashboardPage() {
         }
     };
 
-    const itemVariants = {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const itemVariants: any = {
         hidden: { opacity: 0, y: 20 },
         visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: "easeOut" } }
     };
@@ -242,7 +245,7 @@ export default function RadiusDashboardPage() {
                             {["hour", "day", "week", "month"].map((g) => (
                                 <button
                                     key={g}
-                                    onClick={() => setGranularity(g as any)}
+                                    onClick={() => setGranularity(g as "hour" | "day" | "week" | "month")}
                                     className={cn(
                                         "px-4 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all relative overflow-hidden",
                                         granularity === g 

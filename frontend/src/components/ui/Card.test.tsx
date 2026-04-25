@@ -30,7 +30,7 @@ describe('Card Components', () => {
 
         // Assert basic default classes for the wrapper Card
         const card = screen.getByTestId('card');
-        expect(card).toHaveClass('rounded-xl', 'border');
+        expect(card).toHaveClass('surface-panel', 'text-foreground');
     });
 
     it('allows custom classNames to be merged', () => {

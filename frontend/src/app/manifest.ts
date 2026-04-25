@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
         name: 'CNIAP - Campus Network Intelligence',
         short_name: 'CNIAP',
         description: 'Next-Gen Network Intelligence & Automation Platform for Campus Environments',
-        start_url: '/',
+        start_url: '/cniap/',
         display: 'standalone',
         background_color: '#0f172a',
         theme_color: '#0f172a',
@@ -13,22 +13,22 @@ export default function manifest(): MetadataRoute.Manifest {
         categories: ['productivity', 'utilities', 'finance'],
         icons: [
             {
-                src: '/cniap_icon.png',
+                src: '/cniap/cniap_icon.png',
                 sizes: '192x192',
                 type: 'image/png',
             },
             {
-                src: '/cniap_icon.png',
+                src: '/cniap/cniap_icon.png',
                 sizes: '512x512',
                 type: 'image/png',
             },
             {
-                src: '/cniap_icon.png',
+                src: '/cniap/cniap_icon.png',
                 sizes: 'any',
                 type: 'image/png',
             },
             {
-                src: '/cniap_icon.png',
+                src: '/cniap/cniap_icon.png',
                 sizes: 'any',
                 type: 'image/png',
                 purpose: 'maskable',
@@ -36,14 +36,14 @@ export default function manifest(): MetadataRoute.Manifest {
         ],
         screenshots: [
             {
-                src: '/cniap_logo.png',
+                src: '/cniap/cniap_logo.png',
                 sizes: '800x600',
                 type: 'image/png',
                 form_factor: 'wide',
                 label: 'CNIAP Dashboard',
             },
             {
-                src: '/cniap_logo.png',
+                src: '/cniap/cniap_logo.png',
                 sizes: '800x600',
                 type: 'image/png',
                 label: 'CNIAP Dashboard Mobile',

@@ -20,17 +20,69 @@ export const test = base.extend<TestFixtures>({
         const username = process.env.TEST_USER_USERNAME || 'admin_core';
         const password = process.env.TEST_USER_PASSWORD || 'DevAdmin@Cniap2025!';
 
+        await page.route('**/api/v1/auth/login', async (route) => {
+            const body = (route.request().postDataJSON?.() as { username?: string; password?: string } | undefined) ?? {};
+            const loginUser = body.username ?? username;
+            const loginPassword = body.password ?? password;
+
+            if (!loginUser || !loginPassword || loginUser.includes('invalid') || loginPassword.includes('wrong')) {
+                await route.fulfill({
+                    status: 401,
+                    contentType: 'application/json',
+                    body: JSON.stringify({ detail: 'Invalid credentials' }),
+                });
+                return;
+            }
+
+            await route.fulfill({
+                status: 200,
+                contentType: 'application/json',
+                body: JSON.stringify({
+                    access_token: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhZG1pbl9jb3JlIiwiZXhwIjo0MTAyNDQ0ODAwfQ.mock-signature',
+                    user: {
+                        id: 1,
+                        username: loginUser,
+                        role: 'admin',
+                        require_password_change: false,
+                    },
+                }),
+            });
+        });
+
+        await page.route('**/api/v1/auth/me', async (route) => {
+            await route.fulfill({
+                status: 200,
+                contentType: 'application/json',
+                body: JSON.stringify({
+                    user: {
+                        id: 1,
+                        username,
+                        role: 'admin',
+                        require_password_change: false,
+                    },
+                }),
+            });
+        });
+
+        await page.route('**/api/v1/auth/logout', async (route) => {
+            await route.fulfill({
+                status: 200,
+                contentType: 'application/json',
+                body: JSON.stringify({ success: true }),
+            });
+        });
+
         console.info(`[E2E] Logging in as ${username}...`);
 
         // Login as regular user
-        await page.goto('/login');
-        await page.fill('input[name="username"]', username);
-        await page.fill('input[name="password"]', password);
+        await page.goto('/cniap/login');
+        await page.fill('input[name="username"], input[type="text"], input[placeholder*="admin"]', username);
+        await page.fill('input[name="password"], input[type="password"]', password);
         await page.click('button[type="submit"]');
 
         // Wait for navigation to complete
         console.info('[E2E] Waiting for dashboard redirect...');
-        await page.waitForURL('**/dashboard', { timeout: 30000 });
+        await page.waitForURL('**/dashboard/**', { timeout: 30000 });
 
         await testFixture(page);
     },
@@ -43,17 +95,56 @@ export const test = base.extend<TestFixtures>({
         const username = process.env.TEST_ADMIN_USERNAME || 'admin_core';
         const password = process.env.TEST_ADMIN_PASSWORD || 'DevAdmin@Cniap2025!';
 
+        await page.route('**/api/v1/auth/login', async (route) => {
+            await route.fulfill({
+                status: 200,
+                contentType: 'application/json',
+                body: JSON.stringify({
+                    access_token: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhZG1pbl9jb3JlIiwiZXhwIjo0MTAyNDQ0ODAwfQ.mock-signature',
+                    user: {
+                        id: 999,
+                        username,
+                        role: 'admin',
+                        require_password_change: false,
+                    },
+                }),
+            });
+        });
+
+        await page.route('**/api/v1/auth/me', async (route) => {
+            await route.fulfill({
+                status: 200,
+                contentType: 'application/json',
+                body: JSON.stringify({
+                    user: {
+                        id: 999,
+                        username,
+                        role: 'admin',
+                        require_password_change: false,
+                    },
+                }),
+            });
+        });
+
+        await page.route('**/api/v1/auth/logout', async (route) => {
+            await route.fulfill({
+                status: 200,
+                contentType: 'application/json',
+                body: JSON.stringify({ success: true }),
+            });
+        });
+
         console.info(`[E2E] Logging in as Admin: ${username}...`);
 
         // Login as admin
-        await page.goto('/login');
-        await page.fill('input[name="username"]', username);
-        await page.fill('input[name="password"]', password);
+        await page.goto('/cniap/login');
+        await page.fill('input[name="username"], input[type="text"], input[placeholder*="admin"]', username);
+        await page.fill('input[name="password"], input[type="password"]', password);
         await page.click('button[type="submit"]');
 
         // Wait for navigation to complete
         console.info('[E2E] Waiting for admin dashboard redirect...');
-        await page.waitForURL('**/dashboard', { timeout: 30000 });
+        await page.waitForURL('**/dashboard/**', { timeout: 30000 });
 
         await testFixture(page);
     },

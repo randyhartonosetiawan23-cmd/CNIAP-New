@@ -1,6 +1,6 @@
 import React from "react";
 import { Card } from "@/components/ui/Card";
-import { EnhancedButton } from "@/components/ui/EnhancedButton";
+import { Button } from "@/components/ui/Button";
 import { Panel } from "reactflow";
 import { Filter, GitBranch, CheckCircle, XCircle, AlertTriangle } from "lucide-react";
 
@@ -20,56 +20,56 @@ export const FlowToolbar: React.FC<FlowToolbarProps> = ({
             <Card className="p-3 space-y-3">
                 <div className="text-xs font-medium text-gray-400 uppercase">Add Nodes</div>
                 <div className="flex flex-wrap gap-2">
-                    <EnhancedButton
+                    <Button
                         size="sm"
                         variant="secondary"
                         leftIcon={<Filter className="h-3 w-3" />}
                         onClick={onAddCondition}
                     >
                         Condition
-                    </EnhancedButton>
-                    <EnhancedButton
+                    </Button>
+                    <Button
                         size="sm"
                         variant="secondary"
                         leftIcon={<GitBranch className="h-3 w-3" />}
                         onClick={() => onAddLogic("AND")}
                     >
                         AND
-                    </EnhancedButton>
-                    <EnhancedButton
+                    </Button>
+                    <Button
                         size="sm"
                         variant="secondary"
                         leftIcon={<GitBranch className="h-3 w-3" />}
                         onClick={() => onAddLogic("OR")}
                     >
                         OR
-                    </EnhancedButton>
+                    </Button>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                    <EnhancedButton
+                    <Button
                         size="sm"
                         variant="secondary"
                         leftIcon={<CheckCircle className="h-3 w-3 text-green-400" />}
                         onClick={() => onAddAction("allow")}
                     >
                         Allow
-                    </EnhancedButton>
-                    <EnhancedButton
+                    </Button>
+                    <Button
                         size="sm"
                         variant="secondary"
                         leftIcon={<XCircle className="h-3 w-3 text-red-400" />}
                         onClick={() => onAddAction("deny")}
                     >
                         Deny
-                    </EnhancedButton>
-                    <EnhancedButton
+                    </Button>
+                    <Button
                         size="sm"
                         variant="secondary"
                         leftIcon={<AlertTriangle className="h-3 w-3 text-yellow-400" />}
                         onClick={() => onAddAction("log")}
                     >
                         Log
-                    </EnhancedButton>
+                    </Button>
                 </div>
             </Card>
         </Panel>

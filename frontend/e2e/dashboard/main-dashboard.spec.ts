@@ -2,7 +2,7 @@ import { test, expect, waitForLoadingToFinish } from '../fixtures/helpers';
 
 test.describe('Main Dashboard', () => {
     test.beforeEach(async ({ authenticatedPage: page }) => {
-        await page.goto('/dashboard');
+        await page.goto('/cniap/dashboard');
         await waitForLoadingToFinish(page);
     });
 
@@ -84,7 +84,7 @@ test.describe('Main Dashboard', () => {
             test.skip();
         }
 
-        await page.goto('/dashboard');
+        await page.goto('/cniap/dashboard');
         await waitForLoadingToFinish(page);
 
         // Sidebar might be collapsed on mobile
@@ -100,7 +100,7 @@ test.describe('Main Dashboard', () => {
 
 test.describe('Dashboard Widgets', () => {
     test('should render metric cards correctly', async ({ authenticatedPage: page }) => {
-        await page.goto('/dashboard');
+        await page.goto('/cniap/dashboard');
         await waitForLoadingToFinish(page);
 
         // Look for metric cards
@@ -119,7 +119,7 @@ test.describe('Dashboard Widgets', () => {
     });
 
     test('should display charts without errors', async ({ authenticatedPage: page }) => {
-        await page.goto('/dashboard');
+        await page.goto('/cniap/dashboard');
         await waitForLoadingToFinish(page);
 
         // Look for chart containers (common chart library classes)
@@ -131,7 +131,7 @@ test.describe('Dashboard Widgets', () => {
     });
 
     test('should handle empty state gracefully', async ({ authenticatedPage: page }) => {
-        await page.goto('/dashboard');
+        await page.goto('/cniap/dashboard');
         await waitForLoadingToFinish(page);
 
         // Look for empty states
@@ -145,7 +145,7 @@ test.describe('Dashboard Widgets', () => {
     });
 
     test('should handle error states properly', async ({ authenticatedPage: page }) => {
-        await page.goto('/dashboard');
+        await page.goto('/cniap/dashboard');
         await waitForLoadingToFinish(page);
 
         // Check for any error messages
@@ -162,7 +162,7 @@ test.describe('Dashboard Widgets', () => {
 
 test.describe('Dashboard Sessions Sub-page', () => {
     test('should navigate to sessions page from dashboard', async ({ authenticatedPage: page }) => {
-        await page.goto('/dashboard');
+        await page.goto('/cniap/dashboard');
 
         // Look for sessions link
         const sessionsLink = page.locator('a[href*="/sessions"], button:has-text("Sessions")').first();
@@ -175,7 +175,7 @@ test.describe('Dashboard Sessions Sub-page', () => {
     });
 
     test('should load dashboard sessions page', async ({ authenticatedPage: page }) => {
-        await page.goto('/dashboard/sessions');
+        await page.goto('/cniap/dashboard/sessions');
         await waitForLoadingToFinish(page);
 
         // Should load without errors
@@ -191,7 +191,7 @@ test.describe('Dashboard Sessions Sub-page', () => {
 
 test.describe('Executive Dashboard', () => {
     test('should load executive dashboard', async ({ adminPage: page }) => {
-        await page.goto('/executive');
+        await page.goto('/cniap/executive');
         await waitForLoadingToFinish(page);
 
         // Should load successfully
@@ -199,7 +199,7 @@ test.describe('Executive Dashboard', () => {
     });
 
     test('should show high-level metrics', async ({ adminPage: page }) => {
-        await page.goto('/executive');
+        await page.goto('/cniap/executive');
         await waitForLoadingToFinish(page);
 
         // Look for executive-level metrics
@@ -212,7 +212,7 @@ test.describe('Executive Dashboard', () => {
 
 test.describe('NOC Dashboard', () => {
     test('should load NOC dashboard', async ({ authenticatedPage: page }) => {
-        await page.goto('/noc');
+        await page.goto('/cniap/noc');
         await waitForLoadingToFinish(page);
 
         // Should load successfully
@@ -220,7 +220,7 @@ test.describe('NOC Dashboard', () => {
     });
 
     test('should load NOC wallboard', async ({ authenticatedPage: page }) => {
-        await page.goto('/noc/wallboard');
+        await page.goto('/cniap/noc/wallboard');
         await waitForLoadingToFinish(page);
 
         // Should load successfully
@@ -228,7 +228,7 @@ test.describe('NOC Dashboard', () => {
     });
 
     test('should display real-time information', async ({ authenticatedPage: page }) => {
-        await page.goto('/noc');
+        await page.goto('/cniap/noc');
         await waitForLoadingToFinish(page);
 
         // NOC typically shows real-time data

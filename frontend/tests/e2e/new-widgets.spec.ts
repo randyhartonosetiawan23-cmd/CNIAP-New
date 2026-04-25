@@ -2,7 +2,7 @@ import { test, expect, waitForLoadingToFinish } from '../../e2e/fixtures/helpers
 
 test.describe('Premium Dashboard Verification', () => {
     test.beforeEach(async ({ authenticatedPage: page }) => {
-        await page.goto('/dashboard');
+        await page.goto('/cniap/dashboard');
         await waitForLoadingToFinish(page);
     });
 

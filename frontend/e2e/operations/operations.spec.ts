@@ -2,7 +2,7 @@ import { test, expect, waitForLoadingToFinish } from '../fixtures/helpers';
 
 test.describe('Sessions Management', () => {
     test.beforeEach(async ({ authenticatedPage: page }) => {
-        await page.goto('/sessions');
+        await page.goto('/cniap/sessions');
         await waitForLoadingToFinish(page);
     });
 
@@ -71,7 +71,7 @@ test.describe('Sessions Management', () => {
 
 test.describe('Traffic Monitoring', () => {
     test.beforeEach(async ({ authenticatedPage: page }) => {
-        await page.goto('/monitoring');
+        await page.goto('/cniap/monitoring');
         await waitForLoadingToFinish(page);
     });
 
@@ -117,7 +117,7 @@ test.describe('Traffic Monitoring', () => {
 
 test.describe('Alerts Center', () => {
     test.beforeEach(async ({ authenticatedPage: page }) => {
-        await page.goto('/alerts');
+        await page.goto('/cniap/alerts');
         await waitForLoadingToFinish(page);
     });
 
@@ -184,7 +184,7 @@ test.describe('Alerts Center', () => {
 
 test.describe('Network Map', () => {
     test.beforeEach(async ({ authenticatedPage: page }) => {
-        await page.goto('/network-map');
+        await page.goto('/cniap/network-map');
         await waitForLoadingToFinish(page);
     });
 
@@ -237,7 +237,7 @@ test.describe('Network Map', () => {
 
 test.describe('Security Operations', () => {
     test.beforeEach(async ({ authenticatedPage: page }) => {
-        await page.goto('/security');
+        await page.goto('/cniap/security');
         await waitForLoadingToFinish(page);
     });
 

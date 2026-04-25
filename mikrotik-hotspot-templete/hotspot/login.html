@@ -70,13 +70,15 @@
         }
 
         .card {
-            background: var(--politala-white);
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
             border-radius: var(--border-radius-lg);
             padding: 2.5rem;
             max-width: 440px;
             width: 100%;
             text-align: center;
-            box-shadow: var(--shadow-xl);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15), 0 0 0 1px rgba(255, 255, 255, 0.5) inset;
             animation: fadeUp 0.7s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
             border-top: 4px solid var(--politala-blue-primary);
         }

@@ -17,7 +17,7 @@ test.describe('Hotspot Vouchers', () => {
             await route.fulfill({ json });
         });
 
-        await page.goto('/vouchers');
+        await page.goto('/cniap/vouchers');
     });
 
     test('should render the vouchers list page', async ({ authenticatedPage: page }) => {

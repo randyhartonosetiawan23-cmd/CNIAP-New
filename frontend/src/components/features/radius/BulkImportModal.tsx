@@ -3,12 +3,11 @@
 import React, { useState, useRef } from "react";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { useToast } from "@/context/ToastContext";
 import { bulkCreateRadiusUsers } from "@/services/radiusApi";
-import { Upload, X, FileText, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
-import { Badge } from "@/components/ui/Badge";
+import { Upload, X, FileText, CheckCircle2, AlertCircle, Loader2, ShieldAlert } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
 import { ScrollArea } from "@/components/ui/ScrollArea";
 import { cn } from "@/lib/utils";
 
@@ -48,10 +47,12 @@ export function BulkImportModal({ isOpen, onClose, onSuccess }: BulkImportModalP
         const lines = text.split(/\r?\n/);
         const headers = lines[0].split(",").map(h => h.trim().toLowerCase());
         
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const users: any[] = [];
         for (let i = 1; i < lines.length; i++) {
             if (!lines[i].trim()) continue;
             const values = lines[i].split(",").map(v => v.trim());
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
             const user: any = {};
             headers.forEach((header, index) => {
                 user[header] = values[index];
@@ -348,9 +349,6 @@ export function BulkImportModal({ isOpen, onClose, onSuccess }: BulkImportModalP
                     )}
                 </AnimatePresence>
             </div>
-        </Modal>
-    );
-}
         </Modal>
     );
 }

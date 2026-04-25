@@ -1,9 +1,10 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { AlertCircle, Database, RefreshCw, Wifi, WifiOff, Ticket } from 'lucide-react';
+import { AlertCircle, Database, Lightbulb, RefreshCw, Ticket, Wifi, WifiOff } from 'lucide-react';
 import React from 'react';
 import { Button } from './Button';
+import { cn } from '@/lib/utils';
 
 // =============================================================================
 // EMPTY STATE TYPES
@@ -157,6 +158,7 @@ export function EmptyState({
     const displayIcon = icon || config.icon;
     const displayAction = action || config.action;
     const isPositive = config.isPositive;
+    const isStatusState = type === 'loading-data' || type === 'connection-error' || type === 'awaiting-ingestion';
 
     const formatLastChecked = () => {
         if (!lastChecked) return null;
@@ -173,34 +175,39 @@ export function EmptyState({
         <motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            className={`flex flex-col items-center justify-center py-16 px-6 text-center ${className}`}
+            className={cn(
+                'surface-panel-soft flex flex-col items-center justify-center gap-2 px-6 py-14 text-center',
+                className
+            )}
+            role={isStatusState ? 'status' : undefined}
+            aria-live={isStatusState ? 'polite' : undefined}
         >
             {/* Icon */}
-            <div className={`mb-6 ${isPositive ? 'text-success/60' : 'text-foreground-muted/60'}`}>
+            <div className={cn('mb-4', isPositive ? 'text-success/70' : 'text-muted-foreground/70')}>
                 {displayIcon}
             </div>
 
             {/* Title */}
-            <h3 className={`text-lg font-semibold mb-2 ${isPositive ? 'text-success' : 'text-foreground'}`}>
+            <h3 className={cn('mb-1 text-lg font-semibold', isPositive ? 'text-success' : 'text-foreground')}>
                 {displayTitle}
             </h3>
 
             {/* Subtitle */}
-            <p className="text-sm text-foreground-muted max-w-md mb-3">
+            <p className="mb-2 max-w-md text-sm text-muted-foreground">
                 {displaySubtitle}
             </p>
 
             {/* Hint */}
             {displayHint && (
-                <p className="text-xs text-foreground-muted/80 max-w-sm flex items-center gap-2">
-                    <span className="text-accent">💡</span>
+                <p className="flex max-w-sm items-center gap-2 text-xs text-muted-foreground/90">
+                    <Lightbulb className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
                     {displayHint}
                 </p>
             )}
 
             {/* Last Checked */}
             {lastChecked && (
-                <p className="text-xs text-foreground-muted mt-3">
+                <p className="mt-2 text-xs text-muted-foreground">
                     Last checked: {formatLastChecked()}
                 </p>
             )}
@@ -211,7 +218,7 @@ export function EmptyState({
                     variant="default"
                     size="sm"
                     onClick={displayAction.onClick}
-                    className="mt-6 animate-pulse-subtle"
+                    className="mt-5"
                 >
                     {displayAction.label}
                 </Button>

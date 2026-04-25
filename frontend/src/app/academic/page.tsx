@@ -108,14 +108,14 @@ export default function AcademicPage() {
 
             {/* Tabs Container */}
             <div className="flex flex-col gap-6">
-                <div className="flex gap-1 p-1 rounded-xl w-fit bg-surface-1 border border-border">
+                <div className="flex gap-1 p-1 rounded-xl w-fit bg-surface-1/50 border border-white/5 backdrop-blur-md">
                     {["calendar", "exams", "semesters", "years"].map((tab) => (
                         <button
                             key={tab}
                             id={`tab-${tab}`}
                             onClick={() => setActiveTab(tab as typeof activeTab)}
-                            className={`px-6 py-2 rounded-lg text-sm font-bold uppercase tracking-wider transition-all ${activeTab === tab 
-                                ? "bg-surface-2 text-primary shadow-sm ring-1 ring-white/5" 
+                            className={`px-6 py-2 rounded-lg text-sm font-black uppercase tracking-widest transition-all duration-300 ${activeTab === tab 
+                                ? "bg-primary text-primary-foreground shadow-lg shadow-primary/20 scale-[1.02]" 
                                 : "text-foreground-muted hover:text-foreground hover:bg-white/5"
                                 }`}
                         >
@@ -227,7 +227,7 @@ export default function AcademicPage() {
                                                 initial={{ opacity: 0, scale: 0.95 }}
                                                 animate={{ opacity: 1, scale: 1 }}
                                                 transition={{ delay: idx * 0.03 }}
-                                                className="p-5 rounded-2xl border border-border bg-surface-1 hover:border-primary/30 transition-all group cursor-default"
+                                                className="p-5 rounded-2xl border border-white/5 bg-white/[0.03] backdrop-blur-md hover:bg-white/[0.05] hover:border-primary/30 transition-all group cursor-default"
                                             >
                                                 <div className="flex justify-between items-start mb-3">
                                                     <h3 className="font-bold text-foreground group-hover:text-primary transition-colors">{sem.name}</h3>
@@ -254,7 +254,7 @@ export default function AcademicPage() {
                                                 initial={{ opacity: 0, x: 20 }}
                                                 animate={{ opacity: 1, x: 0 }}
                                                 transition={{ delay: idx * 0.05 }}
-                                                className="p-4 rounded-xl border border-border bg-surface-1 flex justify-between items-center group hover:bg-white/5 transition-colors"
+                                                className="p-4 rounded-xl border border-white/5 bg-white/[0.03] backdrop-blur-md flex justify-between items-center group hover:bg-white/[0.05] hover:border-primary/30 transition-all"
                                             >
                                                 <div className="flex items-center gap-4">
                                                     <div className={`w-10 h-10 rounded-full flex items-center justify-center ${year.is_active ? 'bg-primary/20 text-primary' : 'bg-white/5 text-foreground-muted'}`}>

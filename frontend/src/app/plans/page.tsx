@@ -24,6 +24,7 @@ import { Badge } from '@/components/ui/Badge';
 import { PageContainer } from '@/components/ui/PageContainer';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Label } from '@/components/ui/Label';
+import { LayoutGrid } from 'lucide-react';
 import { Checkbox } from '@/components/ui/Checkbox';
 import type { BandwidthProfile, InternetPlan, InternetPlanCreate } from '@/types';
 import { PlanType } from '@/types';
@@ -193,18 +194,31 @@ export default function PlansPage() {
             <PageHeader
                 title="Internet Plans"
                 subtitle="Manage billing plans, pricing, and bandwidth profiles."
+                icon={LayoutGrid}
+                breadcrumbs={[{ label: 'Billing' }, { label: 'Plans' }]}
+                actions={
+                    <Button
+                        variant="default"
+                        onClick={openCreate}
+                        className="shadow-xl shadow-primary/20 font-black uppercase tracking-widest text-[10px]"
+                    >
+                        Create New Plan
+                    </Button>
+                }
             />
 
-            <DataTable
-                title="Internet Plans"
-                data={plans}
-                columns={columns}
-                loading={loading}
-                onRefresh={fetchData}
-                onCreate={openCreate}
-                onEdit={openEdit}
-                onDelete={handleDelete}
-            />
+            <div className="mt-6 glass-card border-white/5 overflow-hidden rounded-2xl">
+                <DataTable
+                    title="Active Internet Plans"
+                    data={plans}
+                    columns={columns}
+                    loading={loading}
+                    onRefresh={fetchData}
+                    onCreate={openCreate}
+                    onEdit={openEdit}
+                    onDelete={handleDelete}
+                />
+            </div>
 
             <Modal
                 isOpen={isModalOpen}

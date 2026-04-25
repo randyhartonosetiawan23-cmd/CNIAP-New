@@ -17,7 +17,7 @@ test.describe('Device Inventory', () => {
             await route.fulfill({ json });
         });
 
-        await page.goto('/infrastructure');
+        await page.goto('/cniap/infrastructure');
     });
 
     test('should render device inventory grid/table', async ({ authenticatedPage: page }) => {

@@ -30,7 +30,7 @@ describe('Button Component', () => {
         expect(screen.getByText('Outline')).toHaveClass('border');
 
         rerender(<Button variant="ghost">Ghost</Button>);
-        expect(screen.getByText('Ghost')).toHaveClass('hover:bg-primary/10');
+        expect(screen.getByText('Ghost')).toHaveClass('hover:bg-surface-highlight/80');
     });
 
     it('renders with different sizes', () => {

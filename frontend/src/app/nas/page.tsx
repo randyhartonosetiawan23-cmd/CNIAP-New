@@ -129,10 +129,32 @@ export default function NasPage() {
         setFormError('');
         try {
             if (editingNas) {
-                const payload: NasUpdate = { ...formData };
+                // Sanitize payload: only include fields allowed by NasUpdate schema
+                // This prevents 422 errors due to extra='forbid' in the backend
+                const allowedFields: (keyof NasUpdate)[] = [
+                    'nasname', 'shortname', 'type', 'secret', 'ports', 'server', 
+                    'community', 'snmp_version', 'snmp_port', 'zabbix_host_id', 
+                    'is_monitored', 'description', 'comment', 'tags', 'extra_data', 
+                    'site_id', 'rack_id', 'room_id', 'rack_position', 'rack_face'
+                ];
+                
+                const payloadRecord: Partial<Record<keyof NasUpdate, NasCreate[keyof NasCreate]>> = {};
+                allowedFields.forEach(field => {
+                    const value = formData[field as keyof NasCreate];
+                    if (value !== undefined) {
+                        payloadRecord[field] = value;
+                    }
+                });
+
+                const payload = payloadRecord as Partial<NasUpdate>;
+
                 if (!payload.secret) delete payload.secret;
-                await apiFetch(`/radius/nas/${editingNas.id}`, { method: 'PATCH', body: JSON.stringify(payload) });
-                showSuccess("Updated", `NAS ${formData.shortname} updated.`);
+                
+                await apiFetch(`/radius/nas/${editingNas.id}`, { 
+                    method: 'PATCH', 
+                    body: JSON.stringify(payload) 
+                });
+                showSuccess("Updated", `NAS ${formData.shortname || formData.nasname} updated.`);
             } else {
                 await apiFetch('/radius/nas', { method: 'POST', body: JSON.stringify(formData) });
                 showSuccess("Registered", `NAS ${formData.shortname} created.`);

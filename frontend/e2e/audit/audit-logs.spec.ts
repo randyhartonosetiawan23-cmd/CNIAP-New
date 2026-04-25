@@ -17,7 +17,7 @@ test.describe('Audit Logs Viewer', () => {
             await route.fulfill({ json });
         });
 
-        await page.goto('/audit');
+        await page.goto('/cniap/audit');
     });
 
     test('should display audit trail table', async ({ authenticatedPage: page }) => {

@@ -19,15 +19,16 @@
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
         html, body { height: 100%; }
         body {
-            font-family: var(--font); background: var(--off-white);
+            font-family: var(--font); background: linear-gradient(135deg, var(--blue-light) 0%, var(--white) 100%);
             color: var(--text-dark); display: flex; align-items: center;
             justify-content: center; padding: 1rem;
             -webkit-font-smoothing: antialiased;
         }
         .card {
-            background: var(--white); border-radius: var(--radius);
+            background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+            border-radius: var(--radius);
             padding: 2rem; max-width: 440px; width: 100%; text-align: center;
-            box-shadow: 0 10px 15px -3px rgba(0,0,0,.1), 0 4px 6px -4px rgba(0,0,0,.07);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15), 0 0 0 1px rgba(255, 255, 255, 0.5) inset;
             border-top: 4px solid var(--error-text);
             animation: fadeUp .6s cubic-bezier(.25,.46,.45,.94) forwards;
         }

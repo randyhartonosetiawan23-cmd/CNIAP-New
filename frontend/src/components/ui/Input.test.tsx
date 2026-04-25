@@ -23,7 +23,7 @@ describe('Input Component', () => {
         render(<Input data-testid="custom-input" className="custom-class-123" />);
         const inputElement = screen.getByTestId('custom-input');
         expect(inputElement).toHaveClass('custom-class-123');
-        expect(inputElement).toHaveClass('flex h-10 w-full rounded-md border'); // Default classes should remain
+        expect(inputElement).toHaveClass('flex', 'h-10', 'w-full', 'rounded-xl', 'border');
     });
 
     it('handles onChange events', () => {

@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { Badge } from "@/components/ui/Badge";
-import { EnhancedButton } from "@/components/ui/EnhancedButton";
+import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Tabs, TabPanel, useTabs } from "@/components/ui/Tabs";
 import {
@@ -91,12 +91,12 @@ export function PolicyEditor({ policyId, onClose }: PolicyEditorProps) {
                     </div>
                 </div>
                 <div className="flex items-center gap-2">
-                    <EnhancedButton variant="secondary" leftIcon={<Play className="h-4 w-4" />}>
+                    <Button variant="secondary" leftIcon={<Play className="h-4 w-4" />}>
                         Test Policy
-                    </EnhancedButton>
-                    <EnhancedButton variant="default" leftIcon={<Save className="h-4 w-4" />}>
+                    </Button>
+                    <Button variant="default" leftIcon={<Save className="h-4 w-4" />}>
                         Save Policy
-                    </EnhancedButton>
+                    </Button>
                 </div>
             </div>
 

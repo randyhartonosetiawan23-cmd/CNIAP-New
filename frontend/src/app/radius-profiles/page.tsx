@@ -243,8 +243,14 @@ export default function RadiusProfilesPage() {
                 <PageHeader
                     title="RADIUS Profiles"
                     subtitle="Enterprise user groups with integrated QoS, security policies, and vendor-specific attributes."
+                    icon={Layers}
+                    breadcrumbs={[{ label: 'RADIUS' }, { label: 'Profiles' }]}
                     actions={
-                        <Button variant="default" onClick={() => { setEditingProfile(null); setFormData(initialForm); setIsModalOpen(true); }}>
+                        <Button 
+                            variant="default" 
+                            onClick={() => { setEditingProfile(null); setFormData(initialForm); setIsModalOpen(true); }}
+                            className="shadow-xl shadow-primary/20 font-black uppercase tracking-widest text-[10px]"
+                        >
                             <Plus className="w-4 h-4 mr-2" /> New Profile
                         </Button>
                     }
@@ -255,29 +261,34 @@ export default function RadiusProfilesPage() {
                         title="Total Groups" 
                         value={metrics.total.toString()} 
                         icon={<Layers className="w-5 h-5 text-primary" />} 
+                        className="bg-white/[0.03] backdrop-blur-md border-white/5"
                     />
                     <MetricCard 
                         title="Policy Active" 
                         value={metrics.active.toString()} 
                         icon={<Activity className="w-5 h-5 text-success" />} 
+                        className="bg-white/[0.03] backdrop-blur-md border-white/5"
                     />
                     <MetricCard 
                         title="QoS Integrated" 
                         value={`${Math.round((metrics.withQos / metrics.total || 0) * 100)}%`} 
                         icon={<Zap className="w-5 h-5 text-warning" />} 
+                        className="bg-white/[0.03] backdrop-blur-md border-white/5"
                     />
                 </div>
 
-                <DataTable
-                    title="Policy Directory"
-                    data={profiles}
-                    columns={columns}
-                    loading={loading}
-                    onRefresh={fetchData}
-                    enableSearch
-                    onEdit={openEdit}
-                    onDelete={handleDelete}
-                />
+                <div className="glass-card border-white/5 overflow-hidden rounded-2xl">
+                    <DataTable
+                        title="Policy Directory"
+                        data={profiles}
+                        columns={columns}
+                        loading={loading}
+                        onRefresh={fetchData}
+                        enableSearch
+                        onEdit={openEdit}
+                        onDelete={handleDelete}
+                    />
+                </div>
             </motion.div>
 
             <Modal
@@ -362,18 +373,18 @@ export default function RadiusProfilesPage() {
                                 </div>
                             </div>
                             
-                            <div className="space-y-2">
-                                <label className="text-sm font-medium text-foreground block mb-2">Allowed Days</label>
+                            <div className="space-y-3">
+                                <label className="text-[10px] font-black text-primary uppercase tracking-widest block mb-2">Allowed Days</label>
                                 <div className="flex flex-wrap gap-2">
                                     {DAYS.map(day => (
                                         <button
                                             type="button"
                                             key={day}
                                             onClick={() => toggleDay(day)}
-                                            className={`w-9 h-9 rounded-lg border text-xs font-bold transition-all ${
+                                            className={`w-10 h-10 rounded-xl border text-xs font-black transition-all duration-300 ${
                                                 formData.schedule_days?.includes(day) 
-                                                    ? 'bg-success/20 border-success text-success' 
-                                                    : 'bg-surface border-border text-muted-foreground hover:bg-surface-highlight'
+                                                    ? 'bg-success/20 border-success/50 text-success shadow-[0_0_10px_rgba(34,197,94,0.2)]' 
+                                                    : 'bg-white/[0.03] border-white/10 text-gray-500 hover:border-white/20 hover:text-white'
                                             }`}
                                         >
                                             {day.substring(0, 1)}
@@ -428,15 +439,18 @@ export default function RadiusProfilesPage() {
                     </div>
 
                     {/* Footer Actions */}
-                    <div className="p-4 rounded-lg bg-surface border border-border">
-                        <p className="text-xs font-semibold text-muted-foreground mb-2">Policy Payload Preview</p>
-                        <div className="grid grid-cols-2 gap-2 text-xs font-mono">
+                    <div className="p-5 rounded-2xl bg-black/40 backdrop-blur-md border border-white/5 relative overflow-hidden">
+                        <div className="absolute top-0 right-0 p-4 opacity-5 pointer-events-none">
+                            <Cpu className="w-16 h-16 text-primary" />
+                        </div>
+                        <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-3 relative z-10">Policy Payload Preview</p>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-[11px] font-mono relative z-10">
                             {policyPreview.length > 0 ? policyPreview.map((item) => (
-                                <div key={item.key} className="flex justify-between gap-2 border-b border-border/50 py-1">
-                                    <span>{item.key}</span>
-                                    <span className="text-primary">{item.value}</span>
+                                <div key={item.key} className="flex justify-between gap-4 border-b border-white/5 py-1.5 group/attr">
+                                    <span className="text-gray-400 group-hover/attr:text-primary transition-colors">{item.key}</span>
+                                    <span className="text-primary font-black">{item.value}</span>
                                 </div>
-                            )) : <span className="text-muted-foreground">No derived attributes yet.</span>}
+                            )) : <span className="text-gray-600 italic">No derived attributes yet.</span>}
                         </div>
                     </div>
                     <div className="flex items-center justify-between pt-6 border-t border-border mt-4">

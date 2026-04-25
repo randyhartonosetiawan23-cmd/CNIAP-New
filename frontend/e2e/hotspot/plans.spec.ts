@@ -12,7 +12,7 @@ test.describe('Hotspot Plans', () => {
             await route.fulfill({ json });
         });
 
-        await page.goto('/plans');
+        await page.goto('/cniap/plans');
     });
 
     test('should display the available internet plans/packages', async ({ authenticatedPage: page }) => {

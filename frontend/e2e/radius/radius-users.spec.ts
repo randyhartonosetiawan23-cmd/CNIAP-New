@@ -22,7 +22,7 @@ test.describe('RADIUS Users Management', () => {
             await route.fulfill({ json: [{ id: 1, name: 'Std-10M' }, { id: 2, name: 'Staff-50M' }] });
         });
 
-        await page.goto('/radius-users');
+        await page.goto('/cniap/radius-users');
     });
 
     test('should display the RADIUS users data table correctly', async ({ authenticatedPage: page }) => {

@@ -17,7 +17,7 @@ test.describe('Policy Management', () => {
             await route.fulfill({ json });
         });
 
-        await page.goto('/policy');
+        await page.goto('/cniap/policy');
     });
 
     test('should display policy rules list', async ({ authenticatedPage: page }) => {

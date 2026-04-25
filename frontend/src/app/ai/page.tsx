@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
+import { motion } from "framer-motion";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button"; // Use standard Button
 import { Card } from "@/components/ui/Card";
@@ -20,6 +21,7 @@ import {
     CheckCircle,
     Play,
     XCircle,
+    LayoutGrid,
 } from "lucide-react";
 import type { PredictionResponse, SecurityPosture, AnomalyEvent, Recommendation, RecommendationSummary } from "@/services/aiApi";
 import aiService from "@/services/aiApi";
@@ -129,9 +131,10 @@ export default function AIPage() {
                         </span>
                         <Button
                             variant="secondary"
-                            leftIcon={<RefreshCw className="h-4 w-4" />}
+                            leftIcon={<RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />}
                             onClick={loadData}
                             isLoading={isLoading}
+                            className="bg-white/5 border-white/5 backdrop-blur-md hover:bg-white/10 transition-all duration-300"
                         >
                             Refresh
                         </Button>
@@ -141,99 +144,113 @@ export default function AIPage() {
 
             {/* Top Stats */}
             <div className="grid gap-4 md:grid-cols-4">
-                <Card className="p-4">
-                    <div className="flex items-center justify-between mb-2">
-                        <span className="text-sm text-gray-400">Risk Score</span>
-                        <Shield className={`h-4 w-4 ${riskLevel.color}`} />
+                <Card className="p-5 bg-white/[0.03] backdrop-blur-md border-white/5 hover:bg-white/[0.05] transition-all duration-300 group">
+                    <div className="flex items-center justify-between mb-3">
+                        <span className="text-[10px] font-black text-primary uppercase tracking-widest">Risk Score</span>
+                        <Shield className={`h-4 w-4 ${riskLevel.color} group-hover:scale-110 transition-transform`} />
                     </div>
-                    <div className={`text-3xl font-bold ${riskLevel.color}`}>
+                    <div className={`text-4xl font-black mb-2 ${riskLevel.color}`}>
                         {security?.risk_score ?? 0}
                     </div>
-                    <Badge variant={riskLevel.variant}>{riskLevel.label}</Badge>
+                    <Badge variant={riskLevel.variant} className="font-bold">{riskLevel.label}</Badge>
                 </Card>
 
-                <Card className="p-4">
-                    <div className="flex items-center justify-between mb-2">
-                        <span className="text-sm text-gray-400">Active Threats</span>
-                        <AlertTriangle className="h-4 w-4 text-orange-400" />
+                <Card className="p-5 bg-white/[0.03] backdrop-blur-md border-white/5 hover:bg-white/[0.05] transition-all duration-300 group">
+                    <div className="flex items-center justify-between mb-3">
+                        <span className="text-[10px] font-black text-orange-400 uppercase tracking-widest">Active Threats</span>
+                        <AlertTriangle className="h-4 w-4 text-orange-400 group-hover:scale-110 transition-transform" />
                     </div>
-                    <div className="text-3xl font-bold text-white">
+                    <div className="text-4xl font-black text-white mb-2">
                         {security?.active_threats ?? 0}
                     </div>
-                    <p className="text-xs text-gray-500">Requiring action</p>
+                    <p className="text-[10px] font-medium text-gray-500 uppercase">Requiring attention</p>
                 </Card>
 
-                <Card className="p-4">
-                    <div className="flex items-center justify-between mb-2">
-                        <span className="text-sm text-gray-400">Predicted Peak</span>
-                        <TrendingUp className="h-4 w-4 text-blue-400" />
+                <Card className="p-5 bg-white/[0.03] backdrop-blur-md border-white/5 hover:bg-white/[0.05] transition-all duration-300 group">
+                    <div className="flex items-center justify-between mb-3">
+                        <span className="text-[10px] font-black text-blue-400 uppercase tracking-widest">Predicted Peak</span>
+                        <TrendingUp className="h-4 w-4 text-blue-400 group-hover:scale-110 transition-transform" />
                     </div>
-                    <div className="text-3xl font-bold text-white">
+                    <div className="text-4xl font-black text-white mb-2">
                         {predictionStats.peak.toLocaleString()}
                     </div>
-                    <p className="text-xs text-gray-500">at {predictionStats.peakHour}:00</p>
+                    <p className="text-[10px] font-medium text-gray-500 uppercase tracking-tight">at {predictionStats.peakHour}:00</p>
                 </Card>
 
-                <Card className="p-4">
-                    <div className="flex items-center justify-between mb-2">
-                        <span className="text-sm text-gray-400">Model</span>
-                        <Zap className="h-4 w-4 text-yellow-400" />
+                <Card className="p-5 bg-white/[0.03] backdrop-blur-md border-white/5 hover:bg-white/[0.05] transition-all duration-300 group">
+                    <div className="flex items-center justify-between mb-3">
+                        <span className="text-[10px] font-black text-yellow-400 uppercase tracking-widest">Model</span>
+                        <Zap className="h-4 w-4 text-yellow-400 group-hover:scale-110 transition-transform" />
                     </div>
-                    <div className="text-xl font-bold text-white capitalize">
+                    <div className="text-2xl font-black text-white mb-2 capitalize truncate">
                         {predictions?.model?.replace('_', ' ') ?? 'Loading...'}
                     </div>
-                    <p className="text-xs text-gray-500">Rust Engine</p>
+                    <p className="text-[10px] font-medium text-gray-500 uppercase">Rust Engine Core</p>
                 </Card>
             </div>
 
             {/* Predictions Chart */}
-            <Card className="p-4">
-                <div className="flex items-center gap-3 mb-4">
-                    <LineChart className="h-5 w-5 text-blue-400" />
-                    <h3 className="text-lg font-semibold text-white">24-Hour Traffic Prediction</h3>
-                    <Badge variant="info">Holt-Winters</Badge>
+            <Card className="p-6 bg-white/[0.03] backdrop-blur-md border-white/5 overflow-hidden relative">
+                <div className="absolute top-0 right-0 p-8 opacity-[0.03] pointer-events-none">
+                    <LineChart className="w-64 h-64 text-primary" />
+                </div>
+                
+                <div className="flex items-center justify-between mb-6 relative z-10">
+                    <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-xl bg-blue-500/20 flex items-center justify-center border border-blue-500/20">
+                            <LineChart className="h-5 w-5 text-blue-400" />
+                        </div>
+                        <div>
+                            <h3 className="text-xl font-black text-white uppercase tracking-tight">24-Hour Traffic Prediction</h3>
+                            <p className="text-[10px] text-gray-500 uppercase font-black tracking-widest">ML-Model: Holt-Winters Seasonal</p>
+                        </div>
+                    </div>
+                    <Badge variant="info" className="px-3 py-1 font-black">PREDICTIVE MODE</Badge>
                 </div>
 
-                {/* Simple bar chart */}
-                <div className="flex items-end gap-1 h-48">
+                {/* Refined Bar Visualization */}
+                <div className="flex items-end gap-1.5 h-56 relative z-10 px-2">
                     {predictions?.predictions.map((pred, idx) => {
                         const maxFlow = predictionStats.peak || 1;
                         const height = (pred.predicted_flows / maxFlow) * 100;
                         const isCurrentHour = pred.hours_ahead === 0;
 
                         return (
-                            <div key={idx} className="flex-1 flex flex-col items-center gap-1">
-                                <div
-                                    className={`w-full rounded-t transition-all ${isCurrentHour
-                                        ? 'bg-purple-500'
-                                        : pred.confidence > 0.8
-                                            ? 'bg-blue-500'
-                                            : pred.confidence > 0.6
-                                                ? 'bg-blue-400'
-                                                : 'bg-blue-300'
-                                        }`}
-                                    style={{ height: `${height}%` }}
-                                    title={`${pred.target_hour}:00 - ${pred.predicted_flows.toLocaleString()} flows (${(pred.confidence * 100).toFixed(0)}% conf)`}
-                                />
+                            <div key={idx} className="flex-1 flex flex-col items-center gap-2 group/bar">
+                                <div className="relative w-full flex flex-col items-center justify-end h-full">
+                                    <motion.div
+                                        initial={{ height: 0 }}
+                                        animate={{ height: `${height}%` }}
+                                        transition={{ duration: 1, delay: idx * 0.02, ease: "circOut" }}
+                                        className={`w-full rounded-t-lg transition-all duration-500 relative overflow-hidden ${isCurrentHour
+                                            ? 'bg-gradient-to-t from-purple-600 to-purple-400 shadow-[0_0_15px_rgba(168,85,247,0.4)]'
+                                            : pred.confidence > 0.8
+                                                ? 'bg-gradient-to-t from-primary/80 to-primary/40 shadow-[0_0_10px_rgba(59,130,246,0.2)]'
+                                                : pred.confidence > 0.6
+                                                    ? 'bg-gradient-to-t from-blue-400/60 to-blue-400/30'
+                                                    : 'bg-gradient-to-t from-blue-300/40 to-blue-300/20'
+                                            } group-hover/bar:scale-x-110 group-hover/bar:brightness-125`}
+                                    />
+                                </div>
                                 {idx % 3 === 0 && (
-                                    <span className="text-xs text-gray-500">{pred.target_hour}h</span>
+                                    <span className="text-[10px] font-black text-gray-500 group-hover/bar:text-white transition-colors tracking-tighter">{pred.target_hour}h</span>
                                 )}
                             </div>
                         );
                     })}
                 </div>
 
-                <div className="flex justify-between mt-4 text-sm text-gray-400">
+                <div className="flex justify-between mt-6 text-[10px] font-black text-gray-500 uppercase tracking-widest relative z-10">
                     <span>Avg: {predictionStats.avg.toLocaleString()} flows/hr</span>
-                    <div className="flex gap-4">
-                        <span className="flex items-center gap-1">
-                            <div className="w-3 h-3 rounded bg-blue-500" /> High confidence
+                    <div className="flex gap-6">
+                        <span className="flex items-center gap-2">
+                            <div className="w-2.5 h-2.5 rounded-full bg-blue-500 shadow-[0_0_8px_rgba(59,130,246,0.5)]" /> High confidence
                         </span>
-                        <span className="flex items-center gap-1">
-                            <div className="w-3 h-3 rounded bg-blue-300" /> Lower confidence
+                        <span className="flex items-center gap-2">
+                            <div className="w-2.5 h-2.5 rounded-full bg-blue-300" /> Lower confidence
                         </span>
-                        <span className="flex items-center gap-1">
-                            <div className="w-3 h-3 rounded bg-purple-500" /> Current
+                        <span className="flex items-center gap-2">
+                            <div className="w-2.5 h-2.5 rounded-full bg-purple-500 shadow-[0_0_8px_rgba(168,85,247,0.5)]" /> Current
                         </span>
                     </div>
                 </div>
@@ -242,106 +259,148 @@ export default function AIPage() {
             {/* Two Column Layout */}
             <div className="grid gap-4 md:grid-cols-2">
                 {/* Anomalies */}
-                <Card className="p-4">
-                    <div className="flex items-center gap-3 mb-4">
-                        <AlertTriangle className="h-5 w-5 text-orange-400" />
-                        <h3 className="text-lg font-semibold text-white">Recent Anomalies</h3>
+                <Card className="p-6 bg-white/[0.03] backdrop-blur-md border-white/5 h-full">
+                    <div className="flex items-center gap-3 mb-6">
+                        <div className="w-10 h-10 rounded-xl bg-orange-500/20 flex items-center justify-center border border-orange-500/20">
+                            <AlertTriangle className="h-5 w-5 text-orange-400" />
+                        </div>
+                        <div>
+                            <h3 className="text-xl font-black text-white uppercase tracking-tight">Recent Anomalies</h3>
+                            <p className="text-[10px] text-gray-500 uppercase font-black tracking-widest">Real-time Z-Score Detection</p>
+                        </div>
                     </div>
 
-                    <div className="space-y-3 max-h-80 overflow-y-auto">
+                    <div className="space-y-4 max-h-[400px] overflow-y-auto pr-2 custom-scrollbar">
                         {security?.anomalies.length === 0 ? (
-                            <p className="text-gray-500 text-center py-4">No anomalies detected</p>
+                            <div className="flex flex-col items-center justify-center py-12 text-gray-500 opacity-50">
+                                <CheckCircle className="w-12 h-12 mb-3" />
+                                <p className="font-bold uppercase tracking-widest text-xs">No anomalies detected</p>
+                            </div>
                         ) : (
-                            security?.anomalies.map((anomaly: AnomalyEvent) => (
-                                <div
+                            security?.anomalies.map((anomaly: AnomalyEvent, idx: number) => (
+                                <motion.div
                                     key={anomaly.id}
-                                    className="p-3 rounded-lg bg-white/5 border-l-2"
-                                    style={{
-                                        borderColor: anomaly.severity === 'critical' ? '#ef4444'
-                                            : anomaly.severity === 'high' ? '#f97316'
-                                                : anomaly.severity === 'medium' ? '#eab308'
-                                                    : '#3b82f6'
-                                    }}
+                                    initial={{ opacity: 0, x: -10 }}
+                                    animate={{ opacity: 1, x: 0 }}
+                                    transition={{ delay: idx * 0.05 }}
+                                    className="p-4 rounded-xl bg-white/[0.02] border border-white/5 hover:bg-white/[0.05] transition-all duration-300 group/item relative overflow-hidden"
                                 >
-                                    <div className="flex items-start justify-between">
-                                        <div>
-                                            <div className="flex items-center gap-2">
-                                                <Badge variant={aiService.getSeverityVariant(anomaly.severity)}>
+                                    <div 
+                                        className="absolute left-0 top-0 bottom-0 w-1 shadow-[2px_0_10px_rgba(0,0,0,0.3)]" 
+                                        style={{
+                                            backgroundColor: anomaly.severity === 'critical' ? '#ef4444'
+                                                : anomaly.severity === 'high' ? '#f97316'
+                                                    : anomaly.severity === 'medium' ? '#eab308'
+                                                        : '#3b82f6'
+                                        }}
+                                    />
+                                    <div className="flex items-start justify-between relative z-10">
+                                        <div className="flex-1">
+                                            <div className="flex items-center gap-2 mb-2">
+                                                <Badge variant={aiService.getSeverityVariant(anomaly.severity)} className="font-black uppercase text-[9px] px-2">
                                                     {anomaly.severity}
                                                 </Badge>
-                                                <span className="text-sm text-white">{anomaly.type}</span>
+                                                <span className="text-xs font-black text-white uppercase tracking-wider">{anomaly.type}</span>
                                             </div>
-                                            <p className="text-sm text-gray-400 mt-1">{anomaly.description}</p>
-                                            <p className="text-xs text-gray-500 mt-1">
-                                                {anomaly.affected_entity}
-                                            </p>
+                                            <p className="text-sm text-gray-400 leading-relaxed font-medium">{anomaly.description}</p>
+                                            <div className="flex items-center gap-3 mt-3">
+                                                <div className="flex items-center gap-1.5 px-2 py-0.5 rounded bg-black/20 border border-white/5">
+                                                    <Target className="w-3 h-3 text-primary" />
+                                                    <span className="text-[10px] font-bold text-gray-300 uppercase">{anomaly.affected_entity}</span>
+                                                </div>
+                                            </div>
                                         </div>
-                                        <span className="text-xs text-gray-500">
-                                            {aiService.formatConfidence(anomaly.confidence_score)}
-                                        </span>
+                                        <div className="text-right">
+                                            <div className="text-[10px] font-black text-gray-500 uppercase mb-1">Confidence</div>
+                                            <div className="text-sm font-black text-white">
+                                                {aiService.formatConfidence(anomaly.confidence_score)}
+                                            </div>
+                                        </div>
                                     </div>
-                                </div>
+                                </motion.div>
                             ))
                         )}
                     </div>
                 </Card>
 
                 {/* Seasonal Factors */}
-                <Card className="p-4">
-                    <div className="flex items-center gap-3 mb-4">
-                        <Clock className="h-5 w-5 text-green-400" />
-                        <h3 className="text-lg font-semibold text-white">Hourly Traffic Pattern</h3>
+                <Card className="p-6 bg-white/[0.03] backdrop-blur-md border-white/5 h-full relative overflow-hidden">
+                    <div className="absolute top-0 right-0 p-8 opacity-[0.03] pointer-events-none">
+                        <LayoutGrid className="w-64 h-64 text-green-500" />
+                    </div>
+                    <div className="flex items-center gap-3 mb-6 relative z-10">
+                        <div className="w-10 h-10 rounded-xl bg-green-500/20 flex items-center justify-center border border-green-500/20">
+                            <Clock className="h-5 w-5 text-green-400" />
+                        </div>
+                        <div>
+                            <h3 className="text-xl font-black text-white uppercase tracking-tight">Hourly Traffic Pattern</h3>
+                            <p className="text-[10px] text-gray-500 uppercase font-black tracking-widest">Seasonal Component Analysis</p>
+                        </div>
                     </div>
 
-                    <div className="grid grid-cols-6 gap-2">
+                    <div className="grid grid-cols-8 sm:grid-cols-12 md:grid-cols-6 lg:grid-cols-8 gap-2 relative z-10">
                         {predictions?.seasonal_factors.map((factor, hour) => {
                             const intensity = Math.min(1, factor);
                             const bg = `rgba(59, 130, 246, ${intensity})`;
 
                             return (
-                                <div
+                                <motion.div
                                     key={hour}
-                                    className="aspect-square rounded flex items-center justify-center text-xs font-mono"
-                                    style={{ backgroundColor: bg }}
-                                    title={`${hour}:00 - ${(factor * 100).toFixed(0)}%`}
+                                    initial={{ opacity: 0, scale: 0.8 }}
+                                    animate={{ opacity: 1, scale: 1 }}
+                                    transition={{ delay: hour * 0.02 }}
+                                    className="aspect-square rounded-lg flex items-center justify-center text-[10px] font-black border border-white/5 transition-all hover:scale-110 hover:z-20 cursor-help group/cell"
+                                    style={{ 
+                                        backgroundColor: bg,
+                                        boxShadow: factor > 0.8 ? `0 0 10px ${bg}` : 'none'
+                                    }}
+                                    title={`${hour}:00 - ${(factor * 100).toFixed(0)}% intensity`}
                                 >
-                                    {hour}
-                                </div>
+                                    <span className={factor > 0.6 ? 'text-white' : 'text-white/40'}>{hour}</span>
+                                </motion.div>
                             );
                         })}
                     </div>
 
-                    <div className="flex justify-between mt-4 text-sm text-gray-400">
+                    <div className="flex justify-between mt-8 text-[10px] font-black text-gray-500 uppercase tracking-widest relative z-10">
                         <span className="flex items-center gap-2">
-                            <div className="w-4 h-4 rounded" style={{ backgroundColor: 'rgba(59, 130, 246, 0.2)' }} />
-                            Low
+                            <div className="w-2.5 h-2.5 rounded bg-blue-500/20 border border-white/5" /> Low
                         </span>
                         <span className="flex items-center gap-2">
-                            <div className="w-4 h-4 rounded" style={{ backgroundColor: 'rgba(59, 130, 246, 0.6)' }} />
-                            Medium
+                            <div className="w-2.5 h-2.5 rounded bg-blue-500/60" /> Medium
                         </span>
                         <span className="flex items-center gap-2">
-                            <div className="w-4 h-4 rounded" style={{ backgroundColor: 'rgba(59, 130, 246, 1)' }} />
-                            High
+                            <div className="w-2.5 h-2.5 rounded bg-blue-500 shadow-[0_0_8px_rgba(59,130,246,0.5)]" /> High
                         </span>
                     </div>
                 </Card>
             </div>
 
             {/* AI Recommendations */}
-            <Card className="p-4">
-                <div className="flex items-center justify-between mb-4">
+            <Card className="p-6 bg-white/[0.03] backdrop-blur-md border-white/5 relative overflow-hidden">
+                <div className="absolute top-0 right-0 p-8 opacity-[0.03] pointer-events-none">
+                    <Lightbulb className="w-64 h-64 text-amber-500" />
+                </div>
+                
+                <div className="flex items-center justify-between mb-6 relative z-10">
                     <div className="flex items-center gap-3">
-                        <Lightbulb className="h-5 w-5 text-amber-400" />
-                        <h3 className="text-lg font-semibold text-white">AI Recommendations</h3>
+                        <div className="w-10 h-10 rounded-xl bg-amber-500/20 flex items-center justify-center border border-amber-500/20">
+                            <Lightbulb className="h-5 w-5 text-amber-400" />
+                        </div>
+                        <div>
+                            <h3 className="text-xl font-black text-white uppercase tracking-tight">AI Recommendations</h3>
+                            <p className="text-[10px] text-gray-500 uppercase font-black tracking-widest">Intelligent Optimization Engine</p>
+                        </div>
                         {recSummary && recSummary.critical_count > 0 && (
-                            <Badge variant="destructive">{recSummary.critical_count} Critical</Badge>
+                            <Badge variant="destructive" className="animate-pulse px-3 py-1 font-black uppercase text-[10px] tracking-widest ml-2">
+                                {recSummary.critical_count} Critical
+                            </Badge>
                         )}
                     </div>
                     {recSummary && (
-                        <div className="flex gap-4 text-sm text-gray-400">
-                            <span>Total: <span className="text-white font-medium">{recSummary.total}</span></span>
-                            <span>Pending: <span className="text-amber-400 font-medium">{recSummary.pending_count}</span></span>
+                        <div className="flex gap-6 text-[10px] font-black text-gray-500 uppercase tracking-widest">
+                            <span>Total <span className="text-white ml-1">{recSummary.total}</span></span>
+                            <span>Pending <span className="text-amber-400 ml-1">{recSummary.pending_count}</span></span>
                         </div>
                     )}
                 </div>
@@ -364,56 +423,60 @@ export default function AIPage() {
                             >
                                 <div className="flex items-start justify-between gap-4">
                                     <div className="flex-1">
-                                        <div className="flex items-center gap-2 mb-1">
-                                            <Badge variant={aiService.getPriorityVariant(rec.priority)}>
+                                        <div className="flex items-center gap-3 mb-2">
+                                            <Badge variant={aiService.getPriorityVariant(rec.priority)} className="font-black uppercase text-[9px] px-2 tracking-widest">
                                                 {rec.priority}
                                             </Badge>
-                                            <Badge variant="muted" className="capitalize">
+                                            <Badge variant="muted" className="capitalize text-[10px] font-bold px-2 py-0.5 border border-white/5 bg-black/20 text-gray-300">
                                                 {rec.category}
                                             </Badge>
-                                            <span className="text-xs text-gray-500">
-                                                {aiService.formatStatus(rec.status)}
-                                            </span>
+                                            <div className="flex items-center gap-1.5 ml-auto">
+                                                <div className={`w-2 h-2 rounded-full ${rec.status === 'completed' ? 'bg-green-500' : 'bg-amber-500'}`} />
+                                                <span className="text-[10px] font-black text-gray-500 uppercase tracking-widest">
+                                                    {aiService.formatStatus(rec.status)}
+                                                </span>
+                                            </div>
                                         </div>
-                                        <h4 className="text-white font-medium">{rec.title}</h4>
-                                        <p className="text-sm text-gray-400 mt-1">{rec.description}</p>
+                                        <h4 className="text-white font-black text-lg leading-tight mb-2">{rec.title}</h4>
+                                        <p className="text-sm text-gray-400 leading-relaxed font-medium mb-3">{rec.description}</p>
 
                                         {rec.action_steps.length > 0 && (
-                                            <div className="mt-2 text-xs text-gray-500">
-                                                <span className="font-medium">Steps:</span> {rec.action_steps.length} action items
+                                            <div className="flex items-center gap-2 mt-4 text-[10px] font-black text-gray-500 uppercase tracking-widest">
+                                                <Play className="w-3 h-3 text-primary" />
+                                                {rec.action_steps.length} Action steps generated
                                             </div>
                                         )}
                                     </div>
 
-                                    <div className="flex flex-col gap-1">
+                                    <div className="flex flex-col gap-2 relative z-10 pl-4 border-l border-white/5">
                                         {rec.status === 'new' && (
                                             <Button
                                                 variant="ghost"
                                                 size="sm"
                                                 onClick={() => handleUpdateStatus(rec.id, 'acknowledged')}
-                                                title="Acknowledge"
+                                                className="hover:bg-blue-500/20 text-blue-400 px-3 h-9"
                                             >
-                                                <CheckCircle className="h-4 w-4 text-blue-400" />
+                                                <CheckCircle className="h-4 w-4 mr-2" /> Acknowledge
                                             </Button>
                                         )}
                                         {(rec.status === 'new' || rec.status === 'acknowledged') && (
                                             <Button
-                                                variant="ghost"
+                                                variant="default"
                                                 size="sm"
                                                 onClick={() => handleUpdateStatus(rec.id, 'in_progress')}
-                                                title="Start"
+                                                className="bg-green-600/20 border border-green-500/20 text-green-400 hover:bg-green-600 hover:text-white px-3 h-9"
                                             >
-                                                <Play className="h-4 w-4 text-green-400" />
+                                                <Play className="h-4 w-4 mr-2" /> Start Action
                                             </Button>
                                         )}
                                         {rec.status === 'in_progress' && (
                                             <Button
-                                                variant="ghost"
+                                                variant="default"
                                                 size="sm"
                                                 onClick={() => handleUpdateStatus(rec.id, 'completed')}
-                                                title="Mark Complete"
+                                                className="bg-emerald-600/20 border border-emerald-500/20 text-emerald-400 hover:bg-emerald-600 hover:text-white px-3 h-9"
                                             >
-                                                <CheckCircle className="h-4 w-4 text-emerald-400" />
+                                                <CheckCircle className="h-4 w-4 mr-2" /> Complete
                                             </Button>
                                         )}
                                         {rec.status !== 'completed' && rec.status !== 'dismissed' && (
@@ -421,9 +484,9 @@ export default function AIPage() {
                                                 variant="ghost"
                                                 size="sm"
                                                 onClick={() => handleUpdateStatus(rec.id, 'dismissed')}
-                                                title="Dismiss"
+                                                className="hover:bg-red-500/10 text-gray-500 hover:text-red-400 px-3 h-9"
                                             >
-                                                <XCircle className="h-4 w-4 text-gray-400" />
+                                                <XCircle className="h-4 w-4 mr-2" /> Dismiss
                                             </Button>
                                         )}
                                     </div>
@@ -435,31 +498,35 @@ export default function AIPage() {
             </Card>
 
             {/* System Status */}
-            <Card className="p-4">
-                <div className="flex items-center gap-3 mb-4">
-                    <Target className="h-5 w-5 text-purple-400" />
-                    <h3 className="text-lg font-semibold text-white">AI System Status</h3>
+            <Card className="p-6 bg-white/[0.03] backdrop-blur-md border-white/5">
+                <div className="flex items-center gap-3 mb-6">
+                    <div className="w-10 h-10 rounded-xl bg-purple-500/20 flex items-center justify-center border border-purple-500/20">
+                        <Target className="h-5 w-5 text-purple-400" />
+                    </div>
+                    <div>
+                        <h3 className="text-xl font-black text-white uppercase tracking-tight">AI System Status</h3>
+                        <p className="text-[10px] text-gray-500 uppercase font-black tracking-widest">Active Intelligence Pipelines</p>
+                    </div>
                 </div>
 
-                <div className="grid grid-cols-4 gap-4">
-                    <div className="p-3 rounded-lg bg-white/5 text-center">
-                        <div className="text-2xl font-bold text-green-400">✓</div>
-                        <p className="text-sm text-gray-400">EWMA Baseline</p>
-                    </div>
-                    <div className="p-3 rounded-lg bg-white/5 text-center">
-                        <div className="text-2xl font-bold text-green-400">✓</div>
-                        <p className="text-sm text-gray-400">Holt-Winters</p>
-                    </div>
-                    <div className="p-3 rounded-lg bg-white/5 text-center">
-                        <div className="text-2xl font-bold text-green-400">✓</div>
-                        <p className="text-sm text-gray-400">Z-Score Detection</p>
-                    </div>
-                    <div className="p-3 rounded-lg bg-white/5 text-center">
-                        <div className={`text-2xl font-bold ${predictions?.model === 'mock_fallback' ? 'text-blue-400' : 'text-green-400'}`}>
-                            {predictions?.model === 'mock_fallback' ? '⟳' : '✓'}
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    {[
+                        { label: 'EWMA Baseline', icon: '✓', status: 'active' },
+                        { label: 'Holt-Winters', icon: '✓', status: 'active' },
+                        { label: 'Z-Score Detection', icon: '✓', status: 'active' },
+                        { 
+                            label: predictions?.model === 'mock_fallback' ? 'Learning Mode' : 'Rust Engine', 
+                            icon: predictions?.model === 'mock_fallback' ? '⟳' : '✓',
+                            status: predictions?.model === 'mock_fallback' ? 'warning' : 'active'
+                        }
+                    ].map((item, idx) => (
+                        <div key={idx} className="p-4 rounded-xl bg-white/[0.02] border border-white/5 flex flex-col items-center justify-center text-center group hover:bg-white/[0.05] transition-all duration-300">
+                            <div className={`text-2xl font-black mb-1 ${item.status === 'warning' ? 'text-blue-400 animate-spin-slow' : 'text-green-400'}`}>
+                                {item.icon}
+                            </div>
+                            <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest group-hover:text-white transition-colors">{item.label}</p>
                         </div>
-                        <p className="text-sm text-gray-400">{predictions?.model === 'mock_fallback' ? 'Learning Mode' : 'Rust Engine'}</p>
-                    </div>
+                    ))}
                 </div>
             </Card>
         </PageContainer>

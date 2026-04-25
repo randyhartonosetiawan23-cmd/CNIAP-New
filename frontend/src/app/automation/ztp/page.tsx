@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { Plus, Trash2, RefreshCw, Server, Clock } from "lucide-react";
+import { motion } from "framer-motion";
 import { Button } from "@/components/ui/Button";
 import { PageContainer } from "@/components/ui/PageContainer";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -110,8 +111,9 @@ export default function ZtpPage() {
                     <div className="flex items-center gap-3">
                         <Button
                             variant="secondary"
-                            leftIcon={<RefreshCw className="h-4 w-4" />}
+                            leftIcon={<RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />}
                             onClick={loadData}
+                            className="bg-white/5 border-white/5 backdrop-blur-md"
                         >
                             Refresh
                         </Button>
@@ -119,6 +121,7 @@ export default function ZtpPage() {
                             variant="default"
                             leftIcon={<Plus className="h-4 w-4" />}
                             onClick={() => setShowAddForm(true)}
+                            className="shadow-xl shadow-primary/20 font-black uppercase tracking-widest text-[10px]"
                         >
                             Add Device
                         </Button>
@@ -128,75 +131,79 @@ export default function ZtpPage() {
 
             {/* Add Form Modal/Card */}
             {showAddForm && (
-                <Card className="p-6 border-blue-500/50">
-                    <h3 className="text-xl font-bold text-white mb-4">Add New ZTP Profile</h3>
-                    <form onSubmit={handleSubmit} className="space-y-4">
-                        <div className="grid grid-cols-2 gap-4">
-                            <div>
-                                <label className="block text-sm text-gray-400 mb-1">Device Name</label>
+                <Card className="p-8 border-primary/30 bg-primary/5 backdrop-blur-xl relative overflow-hidden">
+                    <div className="absolute top-0 right-0 p-8 opacity-10">
+                        <Server className="w-32 h-32 text-primary" />
+                    </div>
+                    <h3 className="text-2xl font-black text-white mb-6 uppercase tracking-tight">Add New ZTP Profile</h3>
+                    <form onSubmit={handleSubmit} className="space-y-6 relative z-10">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div className="space-y-2">
+                                <label className="block text-[10px] font-black text-primary uppercase tracking-widest">Device Name</label>
                                 <input
                                     type="text"
                                     required
-                                    className="w-full bg-white/5 border border-white/10 rounded px-3 py-2 text-white"
+                                    className="w-full bg-white/[0.05] border border-white/10 rounded-xl px-4 py-3 text-white focus:border-primary/50 transition-all outline-none"
+                                    placeholder="Branch-Router-01"
                                     value={formData.name}
                                     onChange={e => setFormData({ ...formData, name: e.target.value })}
                                 />
                             </div>
-                            <div>
-                                <label className="block text-sm text-gray-400 mb-1">MAC Address</label>
+                            <div className="space-y-2">
+                                <label className="block text-[10px] font-black text-primary uppercase tracking-widest">MAC Address</label>
                                 <input
                                     type="text"
                                     required
                                     placeholder="001122334455"
                                     pattern="[a-fA-F0-9]{12}"
                                     title="12 hex characters, no colons"
-                                    className="w-full bg-white/5 border border-white/10 rounded px-3 py-2 text-white font-mono"
+                                    className="w-full bg-white/[0.05] border border-white/10 rounded-xl px-4 py-3 text-white font-mono focus:border-primary/50 transition-all outline-none"
                                     value={formData.mac_address}
                                     onChange={e => setFormData({ ...formData, mac_address: e.target.value })}
                                 />
                             </div>
-                            <div>
-                                <label className="block text-sm text-gray-400 mb-1">Config Template</label>
+                            <div className="space-y-2">
+                                <label className="block text-[10px] font-black text-primary uppercase tracking-widest">Config Template</label>
                                 <select
                                     required
-                                    className="w-full bg-white/5 border border-white/10 rounded px-3 py-2 text-white"
+                                    className="w-full bg-white/[0.05] border border-white/10 rounded-xl px-4 py-3 text-white focus:border-primary/50 transition-all outline-none appearance-none"
                                     value={formData.template_id}
                                     onChange={e => setFormData({ ...formData, template_id: e.target.value })}
                                 >
-                                    <option value="">Select Template</option>
+                                    <option value="" className="bg-slate-900">Select Template</option>
                                     {templates.map(t => (
-                                        <option key={t.id} value={t.id}>{t.name} ({t.vendor})</option>
+                                        <option key={t.id} value={t.id} className="bg-slate-900">{t.name} ({t.vendor})</option>
                                     ))}
                                 </select>
                             </div>
-                            <div>
-                                <label className="block text-sm text-gray-400 mb-1">Target IP (Optional)</label>
+                            <div className="space-y-2">
+                                <label className="block text-[10px] font-black text-primary uppercase tracking-widest">Target IP (Optional)</label>
                                 <input
                                     type="text"
                                     placeholder="192.168.1.50"
-                                    className="w-full bg-white/5 border border-white/10 rounded px-3 py-2 text-white font-mono"
+                                    className="w-full bg-white/[0.05] border border-white/10 rounded-xl px-4 py-3 text-white font-mono focus:border-primary/50 transition-all outline-none"
                                     value={formData.target_ip}
                                     onChange={e => setFormData({ ...formData, target_ip: e.target.value })}
                                 />
                             </div>
-                            <div>
-                                <label className="block text-sm text-gray-400 mb-1">Vendor</label>
+                            <div className="space-y-2">
+                                <label className="block text-[10px] font-black text-primary uppercase tracking-widest">Vendor</label>
                                 <select
-                                    className="w-full bg-white/5 border border-white/10 rounded px-3 py-2 text-white"
+                                    className="w-full bg-white/[0.05] border border-white/10 rounded-xl px-4 py-3 text-white focus:border-primary/50 transition-all outline-none appearance-none"
                                     value={formData.vendor}
                                     onChange={e => setFormData({ ...formData, vendor: e.target.value })}
                                 >
-                                    <option value="netgear">Netgear (Switch)</option>
-                                    <option value="mikrotik">MikroTik (RouterOS)</option>
-                                    <option value="generic">Generic (PXE)</option>
+                                    <option value="netgear" className="bg-slate-900">Netgear (Switch)</option>
+                                    <option value="mikrotik" className="bg-slate-900">MikroTik (RouterOS)</option>
+                                    <option value="generic" className="bg-slate-900">Generic (PXE)</option>
                                 </select>
                             </div>
                         </div>
-                        <div className="flex justify-end gap-3 mt-4">
-                            <Button type="button" variant="ghost" onClick={() => setShowAddForm(false)}>
+                        <div className="flex justify-end gap-3 mt-6 pt-6 border-t border-white/5">
+                            <Button type="button" variant="ghost" onClick={() => setShowAddForm(false)} className="hover:bg-white/5 text-slate-400">
                                 Cancel
                             </Button>
-                            <Button type="submit" variant="default">
+                            <Button type="submit" variant="default" className="shadow-xl shadow-primary/30 px-8">
                                 Create Profile
                             </Button>
                         </div>
@@ -213,8 +220,14 @@ export default function ZtpPage() {
                         No ZTP profiles found. Create one to start provisioning.
                     </div>
                 ) : (
-                    profiles.map(profile => (
-                        <Card key={profile.id} className="p-4 flex items-center justify-between group">
+                    profiles.map((profile, idx) => (
+                        <motion.div
+                            key={profile.id}
+                            initial={{ opacity: 0, y: 10 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ delay: idx * 0.05 }}
+                        >
+                            <Card className="p-6 flex items-center justify-between group glass-card hover:bg-white/[0.04] transition-all border-white/5">
                             <div className="flex items-center gap-4">
                                 <div className={`p-3 rounded-full bg-white/5 ${profile.status === 'completed' ? 'text-green-400' :
                                     profile.status === 'failed' ? 'text-red-400' : 'text-blue-400'
@@ -247,18 +260,20 @@ export default function ZtpPage() {
                                 </div>
                             </div>
 
-                            <div className="flex items-center gap-3 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <div className="flex items-center gap-3 opacity-0 group-hover:opacity-100 transition-all duration-300 translate-x-2 group-hover:translate-x-0">
                                 <Button
                                     variant="destructive"
                                     size="sm"
                                     leftIcon={<Trash2 className="h-4 w-4" />}
                                     onClick={() => handleDelete(profile.id)}
+                                    className="bg-red-500/10 border-red-500/20 text-red-400 hover:bg-red-500 hover:text-white"
                                 >
                                     Delete
                                 </Button>
                             </div>
                         </Card>
-                    ))
+                    </motion.div>
+                ))
                 )}
             </div>
         </PageContainer>

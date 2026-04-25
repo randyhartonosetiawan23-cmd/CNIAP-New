@@ -34,7 +34,7 @@ function AppContent({ children }: { children: React.ReactNode }) {
         : (isSidebarCollapsed ? "lg:ml-[80px]" : "lg:ml-[280px]");
 
     return (
-        <div className="flex min-h-screen bg-background text-foreground font-sans relative overflow-hidden antialiased">
+        <div className="flex min-h-screen bg-background text-foreground font-sans relative overflow-hidden">
             {!isTheaterMode && <Sidebar />}
 
             <div

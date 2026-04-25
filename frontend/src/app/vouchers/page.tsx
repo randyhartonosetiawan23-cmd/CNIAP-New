@@ -18,6 +18,7 @@ import React from "react";
 import { PageContainer } from '@/components/ui/PageContainer';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { VoucherGenerator } from "@/components/features/vouchers/VoucherGenerator";
+import { Ticket } from "lucide-react";
 
 export default function VouchersPage() {
     return (
@@ -25,6 +26,8 @@ export default function VouchersPage() {
             <PageHeader
                 title="Voucher Manager"
                 subtitle="Design, generate, and print high-speed access vouchers."
+                icon={Ticket}
+                breadcrumbs={[{ label: 'Billing' }, { label: 'Vouchers' }]}
             />
             <VoucherGenerator />
         </PageContainer>

@@ -51,7 +51,10 @@ class AuditLogRead(BaseModel):
     - Details di-sanitasi dari key sensitif
     """
 
-    model_config = ConfigDict(from_attributes=True)
+    model_config = ConfigDict(
+        from_attributes=True,
+        populate_by_name=True,
+    )
 
     id: int
     timestamp: datetime = Field(..., description="Waktu kejadian (UTC).")
@@ -59,18 +62,25 @@ class AuditLogRead(BaseModel):
     # [AUDIT] Who
     actor_username: str | None = Field(
         default=None,
+        validation_alias="username",
         description="Username pelaku aksi.",
     )
-    actor_ip: str | None = Field(default=None, description="IP Address pelaku.")
+    actor_ip: str | None = Field(
+        default=None,
+        validation_alias="ip_address",
+        description="IP Address pelaku.",
+    )
 
     # [AUDIT] What
     action: str = Field(..., description="Kode aksi (mis. USER_CREATE, ROLE_UPDATE).")
     resource_type: str | None = Field(
         default=None,
+        validation_alias="entity_type",
         description="Tipe resource (mis. 'user', 'role', 'nas').",
     )
     resource_id: str | None = Field(
         default=None,
+        validation_alias="entity_id",
         description="ID resource yang terdampak.",
     )
 
@@ -79,7 +89,11 @@ class AuditLogRead(BaseModel):
         default=AuditSeverity.INFO,
         description="Tingkat keparahan.",
     )
-    message: str = Field(..., description="Deskripsi aksi.")
+    message: str | None = Field(
+        default=None,
+        validation_alias="action",
+        description="Deskripsi aksi.",
+    )
     details: dict[str, Any] = Field(
         default_factory=dict,
         description="Metadata tambahan (sudah di-sanitasi).",

@@ -17,7 +17,7 @@ test.describe('Network Access Servers (NAS) Management', () => {
             await route.fulfill({ json });
         });
 
-        await page.goto('/nas');
+        await page.goto('/cniap/nas');
     });
 
     test('should display the NAS inventory table', async ({ authenticatedPage: page }) => {

@@ -1,5 +1,10 @@
 import { defineConfig, devices } from '@playwright/test';
 
+const rawBaseUrl = process.env.PLAYWRIGHT_BASE_URL || 'http://localhost:3000';
+const normalizedBaseUrl = rawBaseUrl.includes('/cniap')
+    ? rawBaseUrl.replace(/\/$/, '')
+    : `${rawBaseUrl.replace(/\/$/, '')}/cniap`;
+
 /**
  * Playwright Configuration for CNIAP E2E Tests
  * See https://playwright.dev/docs/test-configuration
@@ -32,7 +37,7 @@ export default defineConfig({
     /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
     use: {
         /* Base URL to use in actions like `await page.goto('/')`. */
-        baseURL: process.env.PLAYWRIGHT_BASE_URL || 'http://localhost:3000',
+        baseURL: normalizedBaseUrl,
 
         /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
         trace: 'on-first-retry',
@@ -97,7 +102,7 @@ export default defineConfig({
     /* Run your local dev server before starting the tests */
     webServer: process.env.CI ? undefined : {
         command: 'pnpm dev',
-        url: 'http://localhost:3000',
+        url: `${normalizedBaseUrl}/login`,
         reuseExistingServer: !process.env.CI,
         timeout: 120000,
     },

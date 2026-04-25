@@ -17,7 +17,7 @@ test.describe('Network Discovery', () => {
             await route.fulfill({ json });
         });
 
-        await page.goto('/discovery');
+        await page.goto('/cniap/discovery');
     });
 
     test('should display recent discovery scans', async ({ authenticatedPage: page }) => {

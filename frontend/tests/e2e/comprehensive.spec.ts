@@ -6,7 +6,10 @@ import { test, expect, type Page } from '@playwright/test';
  */
 
 // Test Configuration
-const BASE_URL = process.env.PLAYWRIGHT_BASE_URL || 'http://localhost:3000';
+const BASE_URL = (() => {
+    const raw = process.env.PLAYWRIGHT_BASE_URL || 'http://localhost:3000';
+    return raw.includes('/cniap') ? raw.replace(/\/$/, '') : `${raw.replace(/\/$/, '')}/cniap`;
+})();
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 
 // Test Credentials

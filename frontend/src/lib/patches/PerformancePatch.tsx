@@ -2,6 +2,11 @@
 
 import { useEffect } from "react";
 
+type PatchedPerformance = Performance & {
+    __cniapMeasurePatched?: boolean;
+    __cniapOriginalMeasure?: Performance["measure"];
+};
+
 /**
  * PerformancePatch
  * 
@@ -12,24 +17,42 @@ import { useEffect } from "react";
 export function PerformancePatch() {
     useEffect(() => {
         if (typeof window !== "undefined" && window.performance) {
-            const originalMeasure = window.performance.measure;
+            const perf = window.performance as PatchedPerformance;
+            if (perf.__cniapMeasurePatched) return;
 
-            window.performance.measure = function (measureName, startMark, endMark) {
+            const originalMeasure = perf.measure.bind(perf);
+            perf.__cniapOriginalMeasure = originalMeasure;
+
+            const patchedMeasure: Performance["measure"] = (...args) => {
                 try {
                     // Attempt the original measure call
-                    return originalMeasure.call(this, measureName, startMark, endMark);
+                    return originalMeasure(...args);
                 } catch (error: unknown) {
-                    // Check if it's the specific "negative time stamp" error
-                    const errorMessage = error instanceof Error ? error.message : '';
-                    if (errorMessage.includes("negative time stamp")) {
-                        // Silently ignore this specific error to prevent app crash/overlay
-                        // We can optionally log a warning in development if needed,
-                        // but for now we keep it clean for the user.
+                    const errorMessage = error instanceof Error ? error.message : String(error);
+                    
+                    // Handle various forms of "negative timestamp" errors across different browsers/environments
+                    const isNegativeError = 
+                        errorMessage.toLowerCase().includes("negative") || 
+                        errorMessage.toLowerCase().includes("timestamp") ||
+                        errorMessage.toLowerCase().includes("time stamp");
+
+                    if (isNegativeError) {
+                        // Silently ignore to prevent app crash/overlay in development
                         return {} as PerformanceMeasure;
                     }
                     // Re-throw other errors
                     throw error;
                 }
+            };
+
+            perf.measure = patchedMeasure;
+            perf.__cniapMeasurePatched = true;
+
+            return () => {
+                if (perf.__cniapOriginalMeasure) {
+                    perf.measure = perf.__cniapOriginalMeasure;
+                }
+                perf.__cniapMeasurePatched = false;
             };
         }
     }, []);

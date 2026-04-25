@@ -190,7 +190,6 @@
     background-color: hsl(var(--background));
     color: hsl(var(--foreground));
     font-family: var(--font-sans), system-ui, sans-serif;
-    @apply antialiased;
     font-feature-settings: "rlig" 1, "calt" 1;
     background-image:
       radial-gradient(circle at 10% 10%, rgba(34, 211, 238, 0.12), transparent 42%),
@@ -212,6 +211,27 @@
 }
 
 @layer components {
+
+  /* Compatibility aliases for legacy page classes, mapped to canonical tokens. */
+  .bg-surface {
+    @apply bg-surface-1;
+  }
+
+  .bg-surface-subtle {
+    @apply bg-surface-2;
+  }
+
+  .text-foreground-muted {
+    @apply text-muted-foreground;
+  }
+
+  .surface-interactive {
+    @apply rounded-xl border border-border/60 bg-surface-1/70 transition-all duration-200 hover:bg-surface-highlight/70 hover:border-primary/30;
+  }
+
+  .focus-ring-enterprise {
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/80 focus-visible:ring-offset-2 focus-visible:ring-offset-surface-0;
+  }
 
   /* Glassmorphism Utility */
   .glass {

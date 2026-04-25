@@ -166,12 +166,12 @@ export default function AutomationPage() {
                     { label: "Automation" }
                 ]}
                 actions={
-                    <div className="flex gap-2">
+                    <div className="flex gap-3">
                         <Button
                             variant="secondary"
                             onClick={() => window.location.reload()}
                             size="sm"
-                            className="bg-white/5 border-white/10 hover:bg-white/10 text-slate-300"
+                            className="bg-white/5 border-white/5 backdrop-blur-md hover:bg-white/10 text-slate-300 transition-all duration-300"
                         >
                             <RefreshCw className="h-4 w-4 mr-2" /> Refresh
                         </Button>
@@ -181,7 +181,7 @@ export default function AutomationPage() {
                             disabled={isLoading}
                             isLoading={isLoading}
                             size="sm"
-                            className="shadow-lg shadow-primary/20"
+                            className="shadow-xl shadow-primary/20 font-black uppercase tracking-widest text-[10px]"
                         >
                             <Download className="h-4 w-4 mr-2" /> Backup All
                         </Button>
@@ -240,14 +240,14 @@ export default function AutomationPage() {
                         <p className="text-sm text-slate-500">Select a device to run commands</p>
                     </div>
                     <div className="p-4">
-                        <div className="relative">
+                        <div className="relative group">
                             <Input
                                 placeholder="Search devices..."
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
-                                className="pl-9 bg-slate-950/50 border-white/10"
+                                className="pl-9 bg-white/[0.03] border-white/5 focus:border-primary/50 transition-all duration-300"
                             />
-                            <Search className="h-4 w-4 absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-500" />
+                            <Search className="h-4 w-4 absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-500 group-focus-within:text-primary transition-colors" />
                         </div>
                     </div>
                     <div className="flex-1 overflow-y-auto max-h-[500px]">

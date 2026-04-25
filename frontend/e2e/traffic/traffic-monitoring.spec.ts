@@ -20,7 +20,7 @@ test.describe('Traffic Monitoring', () => {
             }
         });
 
-        await page.goto('/traffic');
+        await page.goto('/cniap/traffic');
     });
 
     test('should render traffic monitoring overview', async ({ authenticatedPage: page }) => {

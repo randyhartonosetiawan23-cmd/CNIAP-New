@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { Badge } from "@/components/ui/Badge";
-import { EnhancedButton } from "@/components/ui/EnhancedButton";
+import { Button } from "@/components/ui/Button";
 import { Plus, Trash2, GripVertical } from "lucide-react";
 
 // Types for condition tree
@@ -232,23 +232,23 @@ function ConditionGroupComponent({
             {/* Add Buttons */}
             {!readonly && (
                 <div className="flex gap-2 pt-2">
-                    <EnhancedButton
+                    <Button
                         variant="secondary"
                         size="sm"
                         leftIcon={<Plus className="h-4 w-4" />}
                         onClick={addCondition}
                     >
                         Add Condition
-                    </EnhancedButton>
+                    </Button>
                     {depth < 2 && (
-                        <EnhancedButton
+                        <Button
                             variant="ghost"
                             size="sm"
                             leftIcon={<Plus className="h-4 w-4" />}
                             onClick={addGroup}
                         >
                             Add Group
-                        </EnhancedButton>
+                        </Button>
                     )}
                 </div>
             )}

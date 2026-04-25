@@ -24,11 +24,11 @@ export const GlobalContextBar: React.FC<GlobalContextBarProps> = ({ scope, class
 
     return (
         <div className={cn(
-            "flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface/50 border border-white/10 backdrop-blur-sm",
+            "inline-flex items-center gap-2 rounded-full border border-border/60 bg-surface-1/70 px-3 py-1.5 backdrop-blur-sm",
             className
         )}>
-            <Icon className="w-3.5 h-3.5 text-indigo-400" />
-            <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">{scope.type}:</span>
+            <Icon className="h-3.5 w-3.5 text-primary" />
+            <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{scope.type}:</span>
             <span className="text-xs font-bold text-foreground">{scope.label}</span>
         </div>
     );

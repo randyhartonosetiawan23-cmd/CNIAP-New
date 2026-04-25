@@ -16,7 +16,7 @@
  * - Input sanitization before serialization
  */
 
-import { EnhancedButton } from "@/components/ui/EnhancedButton";
+import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Save, Trash2 } from "lucide-react";
 import { useCallback, useState } from "react";
@@ -211,7 +211,7 @@ export function FlowEditor({ onSave }: FlowEditorProps) {
                 {/* Actions Panel */}
                 <Panel position="top-right" className="space-y-2">
                     <Card className="p-3 space-y-2 !bg-gray-800/80 !backdrop-blur-md !border-gray-700/50">
-                        <EnhancedButton
+                        <Button
                             size="sm"
                             variant="default"
                             leftIcon={<Save className="h-3 w-3" />}
@@ -219,9 +219,9 @@ export function FlowEditor({ onSave }: FlowEditorProps) {
                             className="w-full"
                         >
                             Save Policy
-                        </EnhancedButton>
+                        </Button>
                         {selectedNode && (
-                            <EnhancedButton
+                            <Button
                                 size="sm"
                                 variant="destructive"
                                 leftIcon={<Trash2 className="h-3 w-3" />}
@@ -229,7 +229,7 @@ export function FlowEditor({ onSave }: FlowEditorProps) {
                                 className="w-full"
                             >
                                 Delete Selected
-                            </EnhancedButton>
+                            </Button>
                         )}
                     </Card>
                 </Panel>

@@ -200,6 +200,11 @@ export default function LoginPage() {
                                             </div>
                                             <div className="relative">
                                                 <Input
+                                                    id="login-username"
+                                                    name="username"
+                                                    type="text"
+                                                    autoComplete="username"
+                                                    data-testid="login-username"
                                                     value={username}
                                                     onChange={e => setUsername(e.target.value)}
                                                     className="bg-slate-950/50 border-slate-700/60 focus:border-cyan-500/50 focus:ring-2 focus:ring-cyan-500/10 h-11 pl-4 text-slate-200"
@@ -220,7 +225,11 @@ export default function LoginPage() {
                                             </div>
                                             <div className="relative">
                                                 <Input
+                                                    id="login-password"
+                                                    name="password"
                                                     type={showPassword ? "text" : "password"}
+                                                    autoComplete="current-password"
+                                                    data-testid="login-password"
                                                     value={password}
                                                     onChange={e => setPassword(e.target.value)}
                                                     className="bg-slate-950/50 border-slate-700/60 focus:border-cyan-500/50 focus:ring-2 focus:ring-cyan-500/10 h-11 pl-4 pr-10 text-slate-200"
@@ -241,6 +250,7 @@ export default function LoginPage() {
 
                                 <Button
                                     type="submit"
+                                    data-testid="login-submit"
                                     disabled={isSubmitting}
                                     className="w-full h-11 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white font-semibold rounded-lg shadow-lg shadow-cyan-900/20 transition-all active:scale-[0.98] border-0"
                                 >

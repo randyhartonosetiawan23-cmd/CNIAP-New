@@ -33,10 +33,10 @@ export const metadata: Metadata = {
   title: "CNIAP - Campus Network Intelligence & Automation Platform",
   description: "CNIAP — Intelligent Campus Network Orchestrator",
   icons: {
-    icon: "/logo-cniap-icon.svg",
-    apple: "/cniap_icon.png"
+    icon: "/cniap/logo-cniap-icon.svg",
+    apple: "/cniap/cniap_icon.png"
   },
-  manifest: "/manifest.json",
+  manifest: "/cniap/manifest.json",
 };
 
 export default function RootLayout({
@@ -45,8 +45,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`midnight antialiased ${spaceGrotesk.variable} ${ibmPlexMono.variable}`}>
-      <body className="antialiased custom-scrollbar" suppressHydrationWarning>
+    <html lang="en" className={`midnight ${spaceGrotesk.variable} ${ibmPlexMono.variable}`}>
+      <body className="custom-scrollbar" suppressHydrationWarning>
         <ClientRootLayout>{children}</ClientRootLayout>
       </body>
     </html>

@@ -125,10 +125,19 @@ export const VoucherGenerator = () => {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 h-full animate-fade-in">
             {/* Left: Configuration */}
             <div className="space-y-6">
-                <Card className="p-6 space-y-4">
-                    <div className="flex items-center gap-2 mb-4">
-                        <Ticket className="w-5 h-5 text-primary" />
-                        <h3 className="text-lg font-semibold">Generate Vouchers</h3>
+                <Card className="p-8 space-y-6 bg-white/[0.03] backdrop-blur-md border-white/5 relative overflow-hidden">
+                    <div className="absolute top-0 right-0 p-8 opacity-5 pointer-events-none">
+                        <Ticket className="w-32 h-32 text-primary" />
+                    </div>
+                    
+                    <div className="flex items-center gap-3 relative z-10">
+                        <div className="w-10 h-10 rounded-xl bg-primary/20 flex items-center justify-center border border-primary/20">
+                            <Ticket className="w-5 h-5 text-primary" />
+                        </div>
+                        <div>
+                            <h3 className="text-xl font-black text-white uppercase tracking-tight">Generate Vouchers</h3>
+                            <p className="text-[10px] text-gray-500 uppercase font-black tracking-widest">Batch Provisioning System</p>
+                        </div>
                     </div>
 
                     <div className="grid grid-cols-2 gap-4">
@@ -198,17 +207,23 @@ export const VoucherGenerator = () => {
                         )}
                     </div>
 
-                    <div className="space-y-2">
-                        <Label className="text-muted-foreground">Template Theme</Label>
-                        <div className="flex gap-2">
+                    <div className="space-y-3 relative z-10">
+                        <Label className="text-[10px] font-black text-primary uppercase tracking-widest">Template Theme</Label>
+                        <div className="flex gap-3">
                             {['var(--color-success)', 'var(--color-info)', 'var(--color-warning)', 'var(--color-danger)'].map(c => (
                                 <button
                                     key={c}
                                     onClick={() => setTemplate({ ...template, color: c })}
-                                    className={`w-8 h-8 rounded-full border-2 transition-transform ${template.color === c ? 'border-foreground scale-110' : 'border-transparent scale-100'}`}
+                                    className={`w-10 h-10 rounded-xl border-2 transition-all duration-300 relative overflow-hidden ${template.color === c ? 'border-primary scale-110 shadow-lg shadow-primary/20' : 'border-white/5 scale-100 hover:border-white/20'}`}
                                     style={{ backgroundColor: c }}
                                     aria-label={`Select color ${c}`}
-                                />
+                                >
+                                    {template.color === c && (
+                                        <div className="absolute inset-0 bg-white/20 flex items-center justify-center">
+                                            <Zap className="w-4 h-4 text-white" />
+                                        </div>
+                                    )}
+                                </button>
                             ))}
                         </div>
                     </div>
@@ -216,16 +231,16 @@ export const VoucherGenerator = () => {
                     <Button
                         variant="default"
                         size="lg"
-                        className="w-full mt-4"
+                        className="w-full mt-6 shadow-xl shadow-primary/30 font-black uppercase tracking-widest py-6 relative z-10"
                         onClick={handleGenerate}
                         disabled={loading || config.quantity < 1 || config.quantity > 100 || config.length < 4 || config.length > 12}
                     >
                         {loading ? (
-                            <Loader2 className="mr-2 w-4 h-4 animate-spin" />
+                            <Loader2 className="mr-2 w-5 h-5 animate-spin" />
                         ) : (
-                            <Zap className="mr-2 w-4 h-4" />
+                            <Zap className="mr-2 w-5 h-5 fill-current" />
                         )}
-                        {loading ? "Generating..." : `Generate ${config.quantity} Vouchers`}
+                        {loading ? "COMMITTING BATCH..." : `PROVISION ${config.quantity} VOUCHERS`}
                     </Button>
                 </Card>
             </div>
@@ -239,17 +254,23 @@ export const VoucherGenerator = () => {
                     </Button>
                 </div>
 
-                <div className="flex flex-col items-center justify-center p-10 bg-black/20 rounded-2xl border border-white/5 min-h-[400px]">
-                    <VoucherPreview
-                        template={template}
-                        code={`${config.prefix ? config.prefix + '-' : ''}X7K9-M2N4`}
-                        profile={config.profile || "Standard"}
-                        duration="One Time"
-                    />
-                    <p className="mt-8 text-sm text-muted-foreground text-center max-w-md">
-                        This is a preview of how the printed ticket will look.
-                        The QR code allows users to login immediately by scanning.
-                    </p>
+                <div className="flex flex-col items-center justify-center p-12 bg-white/[0.03] backdrop-blur-md rounded-3xl border border-white/5 min-h-[450px] relative overflow-hidden group">
+                    <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-purple-500/5 opacity-50" />
+                    <div className="relative z-10 flex flex-col items-center">
+                        <VoucherPreview
+                            template={template}
+                            code={`${config.prefix ? config.prefix + '-' : ''}X7K9-M2N4`}
+                            profile={config.profile || "Standard"}
+                            duration="One Time"
+                        />
+                        <div className="mt-10 p-4 rounded-xl bg-black/20 backdrop-blur-sm border border-white/5 max-w-sm text-center">
+                            <p className="text-xs text-gray-400 font-medium leading-relaxed">
+                                <span className="text-primary font-black uppercase tracking-widest block mb-1">Production Preview</span>
+                                This is a high-fidelity preview of the printed ticket.
+                                Scan the QR code for instant authentication on the captive portal.
+                            </p>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>

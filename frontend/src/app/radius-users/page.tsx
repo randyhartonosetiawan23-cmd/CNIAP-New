@@ -333,14 +333,17 @@ export default function RadiusUsersPage() {
                     className="flex items-center gap-3 cursor-pointer group"
                     onClick={() => router.push(`/radius-users/${u.username}`)}
                 >
-                    <div className="w-9 h-9 rounded-full bg-primary/20 flex items-center justify-center text-primary font-bold text-xs uppercase ring-1 ring-primary/20 group-hover:ring-primary/50 transition-all shadow-lg shadow-primary/5">
-                        {u.username.substring(0, 2)}
+                    <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary font-black text-xs uppercase border border-primary/20 group-hover:border-primary/50 group-hover:bg-primary/20 transition-all shadow-lg shadow-primary/5 relative overflow-hidden">
+                        <div className="absolute inset-0 bg-gradient-to-br from-primary/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+                        <span className="relative z-10">{u.username.substring(0, 2)}</span>
                     </div>
                     <div className="flex-1">
-                        <p className="font-medium text-foreground group-hover:text-primary transition-colors">{u.username}</p>
-                        <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Cleartext-Auth</p>
+                        <p className="font-black text-white group-hover:text-primary transition-colors text-sm uppercase tracking-tight">{u.username}</p>
+                        <p className="text-[9px] text-gray-500 uppercase font-black tracking-widest flex items-center gap-1">
+                            <Key className="w-2.5 h-2.5" /> Cleartext-Auth
+                        </p>
                     </div>
-                    <ChevronRight className="w-4 h-4 text-muted-foreground opacity-0 -translate-x-2 group-hover:translate-x-0 group-hover:opacity-100 transition-all duration-300" />
+                    <ChevronRight className="w-4 h-4 text-primary opacity-0 -translate-x-2 group-hover:translate-x-0 group-hover:opacity-100 transition-all duration-300" />
                 </div>
             )
         },
@@ -361,7 +364,7 @@ export default function RadiusUsersPage() {
                     status={u.is_active === false ? 'destructive' : 'success'}
                     label={u.is_active === false ? 'Disabled' : 'Active'}
                     pulse={u.is_active !== false}
-                    className={u.is_active !== false ? "shadow-[0_0_10px_-3px_rgba(var(--color-success),0.4)]" : ""}
+                    className={u.is_active !== false ? "shadow-[0_0_15px_rgba(34,197,94,0.3)] border-success/30 font-black uppercase text-[10px] tracking-widest" : "font-black uppercase text-[10px] tracking-widest opacity-50"}
                 />
             )
         },
@@ -417,6 +420,8 @@ export default function RadiusUsersPage() {
                 <PageHeader
                     title="RADIUS Users"
                     subtitle="Manage network authentication identities, PPPoE accounts, and Hotspot vouchers."
+                    icon={Users}
+                    breadcrumbs={[{ label: 'RADIUS' }, { label: 'Users' }]}
                     actions={
                         <div className="flex gap-2">
                             <Button
@@ -430,6 +435,7 @@ export default function RadiusUsersPage() {
                                         showError('Export Failed', 'Could not export user data.');
                                     }
                                 }}
+                                className="bg-white/[0.03] border-white/10 hover:bg-white/10 font-black uppercase tracking-widest text-[10px]"
                             >
                                 <Download className="w-4 h-4 mr-2" /> Export
                             </Button>
@@ -437,11 +443,11 @@ export default function RadiusUsersPage() {
                                 variant="outline"
                                 size="sm"
                                 onClick={() => setIsBulkModalOpen(true)}
-                                className="border-primary/20 text-primary hover:bg-primary/5"
+                                className="bg-primary/5 border-primary/20 text-primary hover:bg-primary/10 font-black uppercase tracking-widest text-[10px]"
                             >
                                 <Users className="w-4 h-4 mr-2" /> Bulk Import
                             </Button>
-                            <Button variant="default" size="sm" onClick={openCreate} className="shadow-lg shadow-primary/20">
+                            <Button variant="default" size="sm" onClick={openCreate} className="shadow-xl shadow-primary/20 font-black uppercase tracking-widest text-[10px]">
                                 <Plus className="w-4 h-4 mr-2" /> Add User
                             </Button>
                         </div>
@@ -457,10 +463,10 @@ export default function RadiusUsersPage() {
                         <MetricCard
                             title="Total Identities"
                             value={metrics.total.toString()}
-                            icon={<Users className="w-5 h-5" />}
+                            icon={<Users className="w-5 h-5 text-primary" />}
                             color="primary"
                             trend={{ value: 2.5, isPositive: true, label: "vs last week" }}
-                            className="bg-surface-subtle/30 backdrop-blur-xl border-white/5 hover:border-primary/30 transition-all shadow-xl shadow-black/5"
+                            className="bg-white/[0.03] backdrop-blur-md border-white/5 hover:border-primary/30 transition-all shadow-xl shadow-black/5"
                         />
                     </motion.div>
                     <motion.div variants={{
@@ -470,9 +476,9 @@ export default function RadiusUsersPage() {
                         <MetricCard
                             title="Active Accounts"
                             value={metrics.active.toString()}
-                            icon={<Activity className="w-5 h-5" />}
+                            icon={<Activity className="w-5 h-5 text-success" />}
                             color="success"
-                            className="bg-surface-subtle/30 backdrop-blur-xl border-white/5 hover:border-success/30 transition-all shadow-xl shadow-black/5"
+                            className="bg-white/[0.03] backdrop-blur-md border-white/5 hover:border-success/30 transition-all shadow-xl shadow-black/5"
                         />
                     </motion.div>
                     <motion.div variants={{
@@ -482,26 +488,28 @@ export default function RadiusUsersPage() {
                         <MetricCard
                             title="Policy Compliant"
                             value={`${Math.round((metrics.withGroups / metrics.total || 0) * 100)}%`}
-                            icon={<ShieldCheck className="w-5 h-5" />}
+                            icon={<ShieldCheck className="w-5 h-5 text-info" />}
                             color="info"
-                            className="bg-surface-subtle/30 backdrop-blur-xl border-white/5 hover:border-info/30 transition-all shadow-xl shadow-black/5"
+                            className="bg-white/[0.03] backdrop-blur-md border-white/5 hover:border-info/30 transition-all shadow-xl shadow-black/5"
                         />
                     </motion.div>
                 </div>
 
                 {/* Main Table */}
-                <DataTable
-                    title="User Directory"
-                    data={users}
-                    columns={columns}
-                    loading={loading}
-                    onRefresh={fetchUsers}
-                    enableSearch
-                    searchPlaceholder="Search by username or group..."
-                    onEdit={openEdit}
-                    onDelete={handleDelete}
-                    density="normal"
-                />
+                <div className="glass-card border-white/5 overflow-hidden rounded-2xl">
+                    <DataTable
+                        title="User Directory"
+                        data={users}
+                        columns={columns}
+                        loading={loading}
+                        onRefresh={fetchUsers}
+                        enableSearch
+                        searchPlaceholder="Search by username or group..."
+                        onEdit={openEdit}
+                        onDelete={handleDelete}
+                        density="normal"
+                    />
+                </div>
             </motion.div>
 
             {/* Edit/Create Modal */}
