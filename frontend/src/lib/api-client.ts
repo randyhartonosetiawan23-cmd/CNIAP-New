@@ -8,7 +8,9 @@
 const baseUrl = process.env.NEXT_PUBLIC_API_URL || "";
 const API_URL = baseUrl.endsWith("/api/v1")
   ? baseUrl
-  : baseUrl ? `${baseUrl}/api/v1` : "/api/v1";
+  : baseUrl 
+    ? `${baseUrl}/api/v1` 
+    : "/cniap/api/v1"; // [FIX] Include basePath so rewrites work correctly
 const TOKEN_KEY = "campus_nms_token";
 
 // ============================================================================

@@ -14,10 +14,12 @@ from pydantic import (
     field_validator,
 )
 
-if TYPE_CHECKING:
-    from datetime import datetime
+from datetime import datetime
 
-    from app.domains.identity.schemas.user_schema import UserWithPermissions
+if TYPE_CHECKING:
+    pass
+
+from app.domains.identity.schemas.user_schema import UserWithPermissions
 
 # ==============================================================================
 # LOGIN REQUEST SCHEMAS
@@ -312,3 +314,7 @@ class PasswordResetExpiredRequest(BaseModel):
             msg = "Password must contain at least one special character."
             raise ValueError(msg)
         return v
+
+
+# [SECURITY] Rebuild models for Pydantic V2 to resolve forward references
+LoginResponse.model_rebuild()

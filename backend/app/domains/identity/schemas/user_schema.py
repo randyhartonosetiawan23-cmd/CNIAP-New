@@ -12,9 +12,11 @@ from pydantic import (
 
 from app.domains.identity.models.auth_types_model import parse_permission_codes
 
+import uuid
+from datetime import datetime
+
 if TYPE_CHECKING:
-    import uuid
-    from datetime import datetime
+    pass
 
 # ============================================================================
 # BASE: Properti Bersama
@@ -261,3 +263,7 @@ class UserWithPermissions(UserPublic):
         # Reuse helper dari auth_types untuk parsing aman
         perms_enum = parse_permission_codes(v)  # type: ignore[arg-type]
         return sorted(p.value for p in perms_enum)
+
+
+# [SECURITY] Rebuild models for Pydantic V2 to resolve forward references
+UserWithPermissions.model_rebuild()

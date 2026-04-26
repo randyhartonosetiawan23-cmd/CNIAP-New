@@ -417,9 +417,9 @@ services:
       resources:
         limits:
           cpus: "2.0" # Increased for faster dev builds
-          memory: 4G # [OPT] Increased from 2G to 4G to prevent OOM in dev mode
+          memory: 6G # [UPGRADED] Increased from 4G to 6G to prevent OOM and speed up HMR
         reservations:
-          memory: 1G
+          memory: 2G # [UPGRADED] Increased from 1G
 
   backend:
     <<: *backend_defaults
@@ -474,9 +474,9 @@ services:
       resources:
         limits:
           cpus: "2.0" # [OPT] Increased from 1.0 — FastAPI with ML scoring + Argon2 needs burst CPU
-          memory: 3G # [OPT] Was 4GB; actual 1.45GB (36%). 3GB covers ML spikes + Argon2
+          memory: 4G # [UPGRADED] Increased from 3GB to 4GB
         reservations:
-          memory: 512M # Soft guarantee — backend must start even under memory pressure
+          memory: 1G # [UPGRADED] Increased from 512M
 
   # ==================================================================
   # 5. BACKGROUND WORKERS

@@ -40,4 +40,4 @@ echo "[start-dev] ✅ Super Admin Check Complete."
 # 3. Start Application
 echo "[start-dev] 📡 Starting Uvicorn Server..."
 # Using exec to replace shell with uvicorn process (signal handling)
-exec /app/.venv/bin/python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 4
+exec /app/.venv/bin/python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 1

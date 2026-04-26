@@ -244,26 +244,29 @@ async def get_current_user(
 
     # [PHASE 1] 5. Server-Side Session Validation
     from app.domains.identity.services.session_service import session_service
+    from sqlalchemy.orm import selectinload
 
     # Determine if MFA required based on user settings
     require_mfa = user.mfa_enabled
 
-    admin_session = await session_service.validate_session(
-        session,
-        jti,
-        require_mfa=require_mfa,
+    # [ZERO TRUST] Validate Session
+    # Explicitly load user to avoid lazy-load triggers during commit/flush
+    result = await session.execute(
+        select(AdminSession)
+        .where(AdminSession.token_id == jti)
+        .options(selectinload(AdminSession.user))
     )
+    admin_session = result.scalars().first()
 
-    if not admin_session:
+    if not admin_session or not admin_session.can_access(require_mfa=require_mfa):
         logger.warning(
             "auth.session_invalid",
-            user_id=str(user.id),
             jti=jti[:8],
-            client_ip=request_context.get("client_ip"),
+            user_id=user_id,
         )
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Session expired or invalid",
+            detail="Session invalid or expired",
             headers={"WWW-Authenticate": "Bearer"},
         )
 

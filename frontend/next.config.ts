@@ -34,7 +34,7 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["pino", "pino-pretty"],
   output: "standalone",
   basePath: "/cniap",
-  productionBrowserSourceMaps: true, // Enable for Zero-Warning standard and enterprise debugging
+  productionBrowserSourceMaps: false, // Disabled to prevent 404 map errors in production console
   trailingSlash: true,
   poweredByHeader: false,
 
@@ -191,12 +191,13 @@ const nextConfig: NextConfig = {
 
   // [ZERO-WARNING] Suppress source map warnings from third-party libraries (e.g. framer-motion)
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  webpack: (config: any) => {
+  webpack: (config: any, { dev }: { dev: boolean }) => {
     config.ignoreWarnings = [
       ...(config.ignoreWarnings || []),
       { module: /node_modules\/framer-motion/ },
       { message: /Failed to parse source map/ },
     ];
+
     return config;
   },
 };

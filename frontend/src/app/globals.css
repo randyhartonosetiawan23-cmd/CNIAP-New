@@ -16,6 +16,8 @@
     font-family: var(--font-family-sans);
     font-feature-settings: normal;
     -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: none; /* [FIX] Prevent browser console warnings */
+    text-size-adjust: none;
   }
   body {
     margin: 0;

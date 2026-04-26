@@ -82,13 +82,23 @@ except (ImportError, AttributeError):
 # 1.7. Patch SQLAlchemy specifically
 try:
     import sqlalchemy.orm.util
+    import sys
+    
     _orig_extract_mapped_subtype = sqlalchemy.orm.util._extract_mapped_subtype
 
     def _safe_extract_mapped_subtype(raw_annotation: Any, *args: Any, **kwargs: Any) -> Any:
         """Patch for SQLAlchemy to handle ForwardRefs in Python 3.14."""
         # The error happens in: if raiseerr and "Mapped[" in raw_annotation:
         if hasattr(raw_annotation, "__forward_arg__"):
-            # Wrap in a proxy that supports 'in' operator
+            # We must return something that SQLAlchemy can handle.
+            # Usually it just wants to check if "Mapped[" is in the string representation.
+            arg = getattr(raw_annotation, "__forward_arg__", "")
+            if "Mapped[" in arg:
+                # If it's a ForwardRef to a Mapped type, we might have issues.
+                # But usually, it's just checking for the string.
+                pass
+            
+            # Use a dummy proxy for the check
             class ForwardRefProxy:
                 def __init__(self, ref: Any) -> None:
                     self._ref = ref
@@ -98,19 +108,22 @@ try:
                     return getattr(self._ref, name)
                 def __repr__(self) -> str:
                     return repr(self._ref)
-                def __hash__(self) -> int:
-                    return hash(self._ref)
 
-            # Use the proxy for the call
             try:
                 return _orig_extract_mapped_subtype(ForwardRefProxy(raw_annotation), *args, **kwargs)
             except Exception:
-                # If proxy fails for some reason, try original and hope for the best
                 pass
 
         return _orig_extract_mapped_subtype(raw_annotation, *args, **kwargs)
 
+    # Patch in the main module
     sqlalchemy.orm.util._extract_mapped_subtype = _safe_extract_mapped_subtype
+    
+    # Patch in all OTHER already loaded modules to handle "from sqlalchemy.orm.util import ..."
+    for name, mod in list(sys.modules.items()):
+        if name.startswith("sqlalchemy."):
+            if hasattr(mod, "_extract_mapped_subtype") and getattr(mod, "_extract_mapped_subtype") is _orig_extract_mapped_subtype:
+                setattr(mod, "_extract_mapped_subtype", _safe_extract_mapped_subtype)
 except (ImportError, AttributeError):
     pass
 
@@ -135,19 +148,20 @@ def _safe_fr_contains(self: Any, key: Any) -> bool:
     return key in getattr(self, "__forward_arg__", "")
 
 # Apply to all possible ForwardRef implementations
-for module in [typing, annotationlib]:
-    if module and hasattr(module, "ForwardRef"):
-        ref_class = module.ForwardRef
-        try:
-            # Check if it already has the method
-            has_contains = hasattr(ref_class, "__contains__")
-
-            ref_class.__hash__ = _safe_fr_hash
-            ref_class.__contains__ = _safe_fr_contains
-
-            print(f"[PATCH] Applied ForwardRef patch to {module.__name__}.ForwardRef (ID: {id(ref_class)}, Had contains: {has_contains})")
-        except Exception as e:
-            print(f"[PATCH] Failed to patch {module.__name__}.ForwardRef: {e}")
+# [SECURITY] Disabled: Monkey-patching built-in ForwardRef can cause instability/crashes in Python 3.14 (Beta)
+# for module in [typing, annotationlib]:
+#     if module and hasattr(module, "ForwardRef"):
+#         ref_class = module.ForwardRef
+#         try:
+#             # Check if it already has the method
+#             has_contains = hasattr(ref_class, "__contains__")
+# 
+#             ref_class.__hash__ = _safe_fr_hash
+#             ref_class.__contains__ = _safe_fr_contains
+# 
+#             print(f"[PATCH] Applied ForwardRef patch to {module.__name__}.ForwardRef (ID: {id(ref_class)}, Had contains: {has_contains})")
+#         except Exception as e:
+#             print(f"[PATCH] Failed to patch {module.__name__}.ForwardRef: {e}")
 
 print("[PATCH] Python 3.14 Compatibility Module Loaded")
 

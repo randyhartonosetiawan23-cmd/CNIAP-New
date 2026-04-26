@@ -230,20 +230,29 @@ class SessionService:
         admin_session: AdminSession,
     ) -> None:
         """Update last_activity_at timestamp.
-        Called on each authenticated API request to track idle time.
+        Uses direct SQL for performance and to avoid ORM/Lazy-load issues.
         """
-        admin_session.last_activity_at = utcnow()
-        session.add(admin_session)
+        from sqlalchemy import update
+
+        now = utcnow()
+        admin_session.last_activity_at = now
 
         try:
+            # [PERF] Use direct update to avoid ORM overhead & lazy-load triggers
+            stmt = (
+                update(AdminSession)
+                .where(AdminSession.id == admin_session.id)
+                .values(last_activity_at=now)
+            )
+            await session.execute(stmt)
             await session.commit()
         except SQLAlchemyError:
             await session.rollback()
-            logger.exception(
+            logger.warning(
                 "session.update_activity.failed",
                 session_id=admin_session.id,
             )
-            # Non-critical error, don't raise
+            # Non-critical, ignore to keep user moving
 
     async def revoke_session(
         self,
