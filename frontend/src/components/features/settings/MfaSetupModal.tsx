@@ -200,7 +200,7 @@ export default function MfaSetupModal({ isOpen, onClose, onSuccess, mode = "setu
                                 <button
                                     onClick={handleVerifyPassword}
                                     disabled={!password || isLoading}
-                                    className="px-4 py-2 text-sm font-medium text-white bg-sky-600 hover:bg-sky-500 rounded-lg transition-colors shadow-lg shadow-[rgba(14,165,233,0.2)] disabled:opacity-[0.5] disabled:cursor-not-allowed flex items-center gap-2"
+                                    className="px-4 py-2 text-sm font-medium text-white bg-sky-600 hover:bg-sky-500 rounded-lg transition-colors shadow-lg shadow-[rgba(14,165,233,0.2)] disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
                                 >
                                     {isLoading && <RefreshCw className="w-4 h-4 animate-spin" />}
                                     Verify
@@ -244,7 +244,7 @@ export default function MfaSetupModal({ isOpen, onClose, onSuccess, mode = "setu
                                 <button
                                     onClick={handleVerify}
                                     disabled={otpCode.length !== 6 || isLoading}
-                                    className="px-4 py-2 text-sm font-medium text-white bg-sky-600 hover:bg-sky-500 rounded-lg transition-colors shadow-lg shadow-[rgba(14,165,233,0.2)] disabled:opacity-[0.5] disabled:cursor-not-allowed flex items-center gap-2"
+                                    className="px-4 py-2 text-sm font-medium text-white bg-sky-600 hover:bg-sky-500 rounded-lg transition-colors shadow-lg shadow-[rgba(14,165,233,0.2)] disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
                                 >
                                     {isLoading && <RefreshCw className="w-4 h-4 animate-spin" />}
                                     Scan the QR code &amp; Enable

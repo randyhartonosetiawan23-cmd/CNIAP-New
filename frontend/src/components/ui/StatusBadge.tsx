@@ -49,7 +49,7 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
                 {pulse && (
                     <span
                         className={cn(
-                            "absolute inline-flex h-full w-full animate-ping rounded-full opacity-[0.75]",
+                            "absolute inline-flex h-full w-full animate-ping rounded-full opacity-75",
                             variant === "success" && "bg-success",
                             variant === "warning" && "bg-warning",
                             variant === "danger" && "bg-danger",

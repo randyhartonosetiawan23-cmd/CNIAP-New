@@ -1,84 +1,118 @@
 /**
- * ╔══════════════════════════════════════════════════════════════════════════════╗
- * ║ CNIAP ENTERPRISE - GLOBAL DESIGN SYSTEM & TAILWIND v4 CORE                   ║
- * ║ Version: 2.3.1-PRODUCTION                                                      ║
- * ║                                                                                ║
- * ║ [CRITICAL: ENGINE STABILITY]                                                   ║
- * ║ 1. NO 'color/opacity' shorthand. Use explicit rgba() for browser compatibility.║
- * ║ 2. NO percentage opacities. Decimal values only via [0.XX].                    ║
- * ║ 3. Manual overrides at EOF resolve Tailwind v4 preflight parsing errors.       ║
- * ╚══════════════════════════════════════════════════════════════════════════════╝
+ * ============================================================================
+ * CNIAP ENTERPRISE - GLOBAL DESIGN SYSTEM & TAILWIND v4 CORE
+ * Version: 2.3.1-PRODUCTION
+ * 
+ * [CRITICAL: ENGINE STABILITY]
+ * 1. NO 'color/opacity' shorthand. Use explicit rgba() for browser compatibility.
+ * 2. NO percentage opacities. Decimal values only via [0.XX].
+ * 3. Manual overrides at EOF resolve Tailwind v4 preflight parsing errors.
+ * ============================================================================
  */
 
-/* [FIX] Manually including Tailwind 4 layers to omit problematic Preflight text-size-adjust */
-@import "tailwindcss/theme";
-@import "tailwindcss/utilities";
+@import "tailwindcss";
+@config "../../tailwind.config.ts";
+@source "../../src/app/**/*.{js,ts,jsx,tsx,mdx}";
 
 /* Custom Clean Preflight (Sanitized for Firefox 135+ / Desktop) */
 @layer base {
-  *, ::after, ::before, ::backdrop, ::file-selector-button {
+
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
     box-sizing: border-box;
     margin: 0;
     padding: 0;
     border: 0 solid;
   }
+
   html {
     line-height: 1.5;
     tab-size: 4;
     font-family: var(--font-family-sans);
     font-feature-settings: normal;
     -webkit-tap-highlight-color: transparent;
-    -webkit-text-size-adjust: none; /* [FIX] Prevent browser console warnings */
-    text-size-adjust: none;
+    -webkit-text-size-adjust: 100%;
+    /* [FIX] Prevent browser console warnings */
+    text-size-adjust: 100%;
   }
+
   body {
     margin: 0;
     line-height: inherit;
   }
+
   hr {
     height: 0;
     color: inherit;
     border-top-width: 1px;
   }
+
   abbr:where([title]) {
     text-decoration: underline dotted;
   }
-  h1, h2, h3, h4, h5, h6 {
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
     font-size: inherit;
     font-weight: inherit;
   }
+
   a {
     color: inherit;
     text-decoration: inherit;
   }
-  b, strong {
+
+  b,
+  strong {
     font-weight: bolder;
   }
-  code, kb, samp, pre {
+
+  code,
+  kb,
+  samp,
+  pre {
     font-family: var(--font-family-mono);
     font-size: 1em;
   }
+
   small {
     font-size: 80%;
   }
-  sub, sup {
+
+  sub,
+  sup {
     font-size: 75%;
     line-height: 0;
     position: relative;
     vertical-align: baseline;
   }
+
   sub {
     bottom: -0.25em;
   }
+
   sup {
     top: -0.5em;
   }
+
   table {
     text-indent: 0;
     border-color: inherit;
     border-collapse: collapse;
   }
-  button, input, optgroup, select, textarea {
+
+  button,
+  input,
+  optgroup,
+  select,
+  textarea {
     font-family: inherit;
     font-feature-settings: inherit;
     font-variation-settings: inherit;
@@ -90,80 +124,131 @@
     margin: 0;
     padding: 0;
   }
-  button, select {
+
+  button,
+  select {
     text-transform: none;
   }
-  button, [type=button], [type=reset], [type=submit] {
+
+  button,
+  [type=button],
+  [type=reset],
+  [type=submit] {
     appearance: button;
     -webkit-appearance: button;
     background-color: transparent;
     background-image: none;
   }
+
   :-moz-focusring {
     outline: auto;
   }
+
   :-moz-ui-invalid {
     box-shadow: none;
   }
+
   progress {
     vertical-align: baseline;
   }
-  ::-webkit-inner-spin-button, ::-webkit-outer-spin-button {
+
+  ::-webkit-inner-spin-button,
+  ::-webkit-outer-spin-button {
     height: auto;
   }
+
   [type=search] {
     appearance: textfield;
     -webkit-appearance: textfield;
     outline-offset: -2px;
   }
+
   ::-webkit-search-decoration {
     -webkit-appearance: none;
   }
+
   ::-webkit-file-selector-button {
     -webkit-appearance: button;
     font: inherit;
   }
+
   summary {
     display: list-item;
   }
-  blockquote, dl, dd, h1, h2, h3, h4, h5, h6, hr, figure, p, pre {
+
+  blockquote,
+  dl,
+  dd,
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6,
+  hr,
+  figure,
+  p,
+  pre {
     margin: 0;
   }
+
   fieldset {
     margin: 0;
     padding: 0;
   }
+
   legend {
     padding: 0;
   }
-  ol, ul, menu {
+
+  ol,
+  ul,
+  menu {
     list-style: none;
     margin: 0;
     padding: 0;
   }
+
   dialog {
     padding: 0;
   }
+
   textarea {
     resize: vertical;
   }
-  input::placeholder, textarea::placeholder {
+
+  input::placeholder,
+  textarea::placeholder {
     opacity: 1;
     color: #64748b;
   }
-  button, [role=button] {
+
+  button,
+  [role=button] {
     cursor: pointer;
   }
+
   :disabled {
     cursor: default;
   }
-  img, svg, video, canvas, audio, iframe, embed, object {
+
+  img,
+  svg,
+  video,
+  canvas,
+  audio,
+  iframe,
+  embed,
+  object {
     display: block;
   }
-  img, video {
+
+  img,
+  video {
     max-width: 100%;
     height: auto;
   }
+
   [hidden] {
     display: none;
   }
@@ -248,6 +333,23 @@
 
   --radius: 0.75rem;
   /* 12px for modern feel */
+
+  /* Missing Semantic Variables */
+  --foreground-muted: 215 20% 65%;
+  --accent-glow: 199 89% 48% / 0.3;
+  --success-glow: 160 84% 39% / 0.3;
+  --warning-glow: 38 92% 50% / 0.3;
+  --error-glow: 346 84% 61% / 0.3;
+  --info-glow: 199 89% 48% / 0.3;
+  --primary-glow: 194 86% 56% / 0.3;
+
+  /* Semantic Overlays */
+  --overlay-5: 222 47% 2% / 0.05;
+  --overlay-10: 222 47% 2% / 0.1;
+  --overlay-20: 222 47% 2% / 0.2;
+  --overlay-30: 222 47% 2% / 0.3;
+  --overlay-40: 222 47% 2% / 0.4;
+  --overlay-50: 222 47% 2% / 0.5;
 }
 
 /* 
@@ -297,6 +399,9 @@
   --border: 214 32% 91%;
   --input: 214 32% 91%;
   --ring: 221 83% 53%;
+
+  --foreground-muted: 215 16% 47%;
+  --accent-glow: 221 83% 53% / 0.2;
 }
 
 @theme {
@@ -337,35 +442,64 @@
   --color-surface-2: hsl(var(--surface-2));
   --color-surface-highlight: hsl(var(--surface-highlight));
 
+  --color-foreground-muted: hsl(var(--foreground-muted));
+  
+  /* Use explicit rgba for glow to avoid color-mix/percentage issues */
+  --color-accent-glow: rgba(6, 182, 212, 0.3);
+  --color-success-glow: rgba(16, 185, 129, 0.3);
+  --color-warning-glow: rgba(245, 158, 11, 0.3);
+  --color-error-glow: rgba(244, 63, 94, 0.3);
+  --color-info-glow: rgba(6, 182, 212, 0.3);
+  --color-primary-glow: rgba(34, 211, 238, 0.3);
+
+  /* Semantic Overlay Colors */
+  --color-overlay-5: hsl(var(--overlay-5));
+  --color-overlay-10: hsl(var(--overlay-10));
+  --color-overlay-20: hsl(var(--overlay-20));
+  --color-overlay-30: hsl(var(--overlay-30));
+  --color-overlay-40: hsl(var(--overlay-40));
+  --color-overlay-50: hsl(var(--overlay-50));
+
   --radius-lg: var(--radius);
   --radius-md: calc(var(--radius) - 2px);
   --radius-sm: calc(var(--radius) - 4px);
 
   /* [FIX] Force decimal opacities for all utilities to prevent browser parsing errors with percentages */
-  --opacity-[0.05]: 0.05;
-  --opacity-[0.1]: 0.1;
+  --opacity-5: 0.05;
+  --opacity-10: 0.1;
   --opacity-15: 0.15;
-  --opacity-[0.2]: 0.2;
-  --opacity-[0.25]: 0.25;
-  --opacity-[0.3]: 0.3;
+  --opacity-20: 0.2;
+  --opacity-25: 0.25;
+  --opacity-30: 0.3;
   --opacity-35: 0.35;
-  --opacity-[0.4]: 0.4;
+  --opacity-40: 0.4;
   --opacity-45: 0.45;
-  --opacity-[0.5]: 0.5;
+  --opacity-50: 0.5;
   --opacity-55: 0.55;
-  --opacity-[0.6]: 0.6;
+  --opacity-60: 0.6;
   --opacity-65: 0.65;
-  --opacity-[0.7]: 0.7;
-  --opacity-[0.75]: 0.75;
-  --opacity-[0.8]: 0.8;
+  --opacity-70: 0.7;
+  --opacity-75: 0.75;
+  --opacity-80: 0.8;
   --opacity-85: 0.85;
-  --opacity-[0.9]: 0.9;
-  --opacity-[0.95]: 0.95;
+  --opacity-90: 0.9;
+  --opacity-95: 0.95;
   --opacity-100: 1;
 
-  /* [FIX] Direct mapping to Next.js font names to ensure preload usage */
-  --font-family-sans: "Space Grotesk", var(--font-sans), system-ui, sans-serif;
-  --font-family-mono: "IBM Plex Mono", var(--font-geist-mono), monospace;
+  /* [FIX] Updated to match Inter and JetBrains Mono from layout.tsx */
+  --font-family-sans: var(--font-sans), "Inter", system-ui, sans-serif;
+  --font-family-mono: var(--font-mono), "JetBrains Mono", monospace;
+
+  /* Simple shadow definitions without complex var nesting if possible */
+  --shadow-glow-primary: 0 0 24px rgba(34, 211, 238, 0.15);
+  --shadow-glow-success: 0 0 24px rgba(16, 185, 129, 0.15);
+  --shadow-glow-warning: 0 0 24px rgba(245, 158, 11, 0.15);
+  --shadow-glow-error: 0 0 24px rgba(244, 63, 94, 0.15);
+  --shadow-glow-info: 0 0 24px rgba(6, 182, 212, 0.15);
+  --shadow-glow-accent: 0 0 24px rgba(6, 182, 212, 0.15);
+
+  --shadow-panel: 0 18px 45px rgba(2, 6, 23, 0.38);
+  --shadow-panel-soft: 0 10px 30px rgba(2, 6, 23, 0.25);
 }
 
 @layer base {
@@ -382,7 +516,8 @@
   }
 
   body {
-    background-color: #020617; /* Hardcoded for immediate paint */
+    background-color: #020617;
+    /* Hardcoded for immediate paint */
     color: hsl(var(--foreground));
     font-family: var(--font-family-sans);
     font-feature-settings: "rlig" 1, "calt" 1;
@@ -395,8 +530,15 @@
   }
 
   @keyframes entrance {
-    from { opacity: 0; filter: blur(10px); }
-    to { opacity: 1; filter: blur(0); }
+    from {
+      opacity: 0;
+      filter: blur(10px);
+    }
+
+    to {
+      opacity: 1;
+      filter: blur(0);
+    }
   }
 
   *:focus-visible {
@@ -437,36 +579,81 @@
   }
 
   .surface-interactive {
-    @apply rounded-xl border border-[rgba(255,255,255,0.1)] bg-[rgba(2,6,23,0.7)] transition-all duration-200 hover:bg-[rgba(2,6,23,0.7)] hover:border-[rgba(6,182,212,0.3)];
+    border-radius: 0.75rem;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background-color: rgba(15, 23, 42, 0.7);
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+
+    &:hover {
+      background-color: rgba(15, 23, 42, 0.8);
+      border-color: rgba(6, 182, 212, 0.3);
+    }
   }
 
   .focus-ring-enterprise {
-    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(6,182,212,0.8)] focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950;
+    outline: none;
+    --tw-ring-offset-shadow: var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);
+    --tw-ring-shadow: var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);
+    box-shadow: var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000);
+    --tw-ring-color: rgba(6, 182, 212, 0.8);
+    --tw-ring-offset-color: #020617;
   }
 
   /* Glassmorphism Utility */
   .glass {
-    @apply bg-[rgba(2,6,23,0.6)] backdrop-blur-xl border border-[rgba(255,255,255,0.1)] shadow-2xl;
+    background-color: rgba(2, 6, 23, 0.6);
+    backdrop-filter: blur(24px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
   }
 
   .glass-card {
-    @apply bg-[rgba(2,6,23,0.4)] backdrop-blur-md border border-[rgba(255,255,255,0.05)] shadow-sm transition-all duration-300;
+    background-color: rgba(15, 23, 42, 0.4);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   }
 
   .glass-card-interactive {
-    @apply bg-[rgba(2,6,23,0.4)] backdrop-blur-md border border-[rgba(255,255,255,0.05)] shadow-sm transition-all duration-300 hover:bg-[rgba(2,6,23,0.6)] hover:shadow-lg hover:border-[rgba(6,182,212,0.2)] hover:-translate-y-0.5 cursor-pointer;
+    background-color: rgba(15, 23, 42, 0.4);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    cursor: pointer;
+
+    &:hover {
+      background-color: rgba(15, 23, 42, 0.6);
+      box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+      border-color: rgba(6, 182, 212, 0.2);
+      transform: translateY(-2px);
+    }
   }
 
   .glass-panel {
-    @apply bg-surface-1/30 backdrop-blur-lg border border-[rgba(255,255,255,0.05)];
+    background-color: rgba(15, 23, 42, 0.3);
+    backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.05);
   }
 
   .surface-panel {
-    @apply rounded-2xl border border-[rgba(255,255,255,0.1)] bg-[rgba(2,6,23,0.8)] backdrop-blur-xl shadow-[0_18px_45px_rgba(2,6,23,0.38)];
+    border-radius: 1rem;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background-color: rgba(2, 6, 23, 0.8);
+    backdrop-filter: blur(24px);
+    box-shadow: var(--shadow-panel);
   }
 
   .surface-panel-soft {
-    @apply rounded-xl border border-[rgba(255,255,255,0.05)] bg-[rgba(2,6,23,0.7)] shadow-[0_10px_30px_rgba(2,6,23,0.25)];
+    @apply rounded-xl border border-white/5 bg-surface-0/70 shadow-panel-soft;
+  }
+
+  .surface-card-enhanced {
+    border-radius: 0.75rem;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    background-color: rgba(2, 6, 23, 0.7);
+    box-shadow: var(--shadow-panel-soft);
   }
 
   .enterprise-grid {
@@ -501,8 +688,9 @@
   /* NOC SPECIAL EFFECTS */
 
   .noc-critical-glow {
+    border-color: rgba(244, 63, 94, 0.3);
+    animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
     box-shadow: 0 0 20px rgba(244, 63, 94, 0.2);
-    @apply border-[rgba(244,63,94,0.3)] animate-pulse;
   }
 
   .noc-active-scan {
@@ -523,13 +711,23 @@
   }
 
   @keyframes scan {
-    0% { left: -100%; }
-    100% { left: 200%; }
+    0% {
+      left: -100%;
+    }
+
+    100% {
+      left: 200%;
+    }
   }
 
   @keyframes shimmer {
-    0% { transform: translateX(-100%); }
-    100% { transform: translateX(100%); }
+    0% {
+      transform: translateX(-100%);
+    }
+
+    100% {
+      transform: translateX(100%);
+    }
   }
 
   .animate-float-in {
@@ -537,29 +735,99 @@
   }
 
   @keyframes floatIn {
-    0% { opacity: 0; transform: translateY(10px); }
-    100% { opacity: 1; transform: translateY(0); }
+    0% {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+
+    100% {
+      opacity: 1;
+      transform: translateY(0);
+    }
   }
 }
+
 /* [FIX] Definitively override Tailwind v4 percentage opacities with decimal values to fix browser parsing errors */
-.opacity-0 { opacity: 0 !important; }
-.opacity-5 { opacity: 0.05 !important; }
-.opacity-10 { opacity: 0.1 !important; }
-.opacity-15 { opacity: 0.15 !important; }
-.opacity-20 { opacity: 0.2 !important; }
-.opacity-25 { opacity: 0.25 !important; }
-.opacity-30 { opacity: 0.3 !important; }
-.opacity-35 { opacity: 0.35 !important; }
-.opacity-40 { opacity: 0.4 !important; }
-.opacity-45 { opacity: 0.45 !important; }
-.opacity-50 { opacity: 0.5 !important; }
-.opacity-55 { opacity: 0.55 !important; }
-.opacity-60 { opacity: 0.6 !important; }
-.opacity-65 { opacity: 0.65 !important; }
-.opacity-70 { opacity: 0.7 !important; }
-.opacity-75 { opacity: 0.75 !important; }
-.opacity-80 { opacity: 0.8 !important; }
-.opacity-85 { opacity: 0.85 !important; }
-.opacity-90 { opacity: 0.9 !important; }
-.opacity-95 { opacity: 0.95 !important; }
-.opacity-100 { opacity: 1 !important; }
+.opacity-0 {
+  opacity: 0 !important;
+}
+
+.opacity-5 {
+  opacity: 0.05 !important;
+}
+
+.opacity-10 {
+  opacity: 0.1 !important;
+}
+
+.opacity-15 {
+  opacity: 0.15 !important;
+}
+
+.opacity-20 {
+  opacity: 0.2 !important;
+}
+
+.opacity-25 {
+  opacity: 0.25 !important;
+}
+
+.opacity-30 {
+  opacity: 0.3 !important;
+}
+
+.opacity-35 {
+  opacity: 0.35 !important;
+}
+
+.opacity-40 {
+  opacity: 0.4 !important;
+}
+
+.opacity-45 {
+  opacity: 0.45 !important;
+}
+
+.opacity-50 {
+  opacity: 0.5 !important;
+}
+
+.opacity-55 {
+  opacity: 0.55 !important;
+}
+
+.opacity-60 {
+  opacity: 0.6 !important;
+}
+
+.opacity-65 {
+  opacity: 0.65 !important;
+}
+
+.opacity-70 {
+  opacity: 0.7 !important;
+}
+
+.opacity-75 {
+  opacity: 0.75 !important;
+}
+
+.opacity-80 {
+  opacity: 0.8 !important;
+}
+
+.opacity-85 {
+  opacity: 0.85 !important;
+}
+
+.opacity-90 {
+  opacity: 0.9 !important;
+}
+
+.opacity-95 {
+  opacity: 0.95 !important;
+}
+
+.opacity-100 {
+  opacity: 1 !important;
+}

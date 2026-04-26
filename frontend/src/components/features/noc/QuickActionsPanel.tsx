@@ -206,7 +206,7 @@ export function QuickActionsPanel({
                                 whileTap={{ scale: 0.98 }}
                                 onClick={() => executeAction(action)}
                                 disabled={isExecuting || !!executingAction}
-                                className={`relative p-2.5 rounded-xl border transition-all text-left ${action.bgColor} ${executingAction && executingAction !== action.id ? 'opacity-[0.4] grayscale' : ''
+                                className={`relative p-2.5 rounded-xl border transition-all text-left ${action.bgColor} ${executingAction && executingAction !== action.id ? 'opacity-40 grayscale' : ''
                                     } group`}
                             >
                                 <div className="flex items-start gap-2.5">

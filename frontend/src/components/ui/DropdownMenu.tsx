@@ -34,7 +34,7 @@ const DropdownMenuSubTrigger = React.forwardRef<
         {...props}
     >
         {children}
-        <ChevronRight className="ml-auto h-4 w-4 opacity-[0.5]" />
+        <ChevronRight className="ml-auto h-4 w-4 opacity-50" />
     </DropdownMenuPrimitive.SubTrigger>
 ))
 DropdownMenuSubTrigger.displayName = DropdownMenuPrimitive.SubTrigger.displayName
@@ -95,7 +95,7 @@ const DropdownMenuItem = React.forwardRef<
         className={cn(
             "relative flex cursor-pointer select-none items-center gap-2 rounded-lg px-2.5 py-2 text-sm outline-none transition-colors",
             "text-slate-300 focus:bg-[rgba(255,255,255,0.05)] focus:text-white",
-            "data-[disabled]:pointer-events-none data-[disabled]:opacity-[0.4]",
+            "data-[disabled]:pointer-events-none data-[disabled]:opacity-40",
             inset && "pl-8",
             className
         )}
@@ -116,7 +116,7 @@ const DropdownMenuDestructiveItem = React.forwardRef<
         className={cn(
             "relative flex cursor-pointer select-none items-center gap-2 rounded-lg px-2.5 py-2 text-sm outline-none transition-colors",
             "text-red-400 focus:bg-red-500/10 focus:text-red-300",
-            "data-[disabled]:pointer-events-none data-[disabled]:opacity-[0.4]",
+            "data-[disabled]:pointer-events-none data-[disabled]:opacity-40",
             className
         )}
         {...props}
@@ -133,7 +133,7 @@ const DropdownMenuCheckboxItem = React.forwardRef<
         className={cn(
             "relative flex cursor-pointer select-none items-center rounded-lg px-2.5 py-2 text-sm outline-none transition-colors",
             "text-slate-300 focus:bg-[rgba(255,255,255,0.05)] focus:text-white",
-            "data-[disabled]:pointer-events-none data-[disabled]:opacity-[0.4]",
+            "data-[disabled]:pointer-events-none data-[disabled]:opacity-40",
             className
         )}
         checked={checked}
@@ -158,7 +158,7 @@ const DropdownMenuRadioItem = React.forwardRef<
         className={cn(
             "relative flex cursor-pointer select-none items-center rounded-lg px-2.5 py-2 text-sm outline-none transition-colors",
             "text-slate-300 focus:bg-[rgba(255,255,255,0.05)] focus:text-white",
-            "data-[disabled]:pointer-events-none data-[disabled]:opacity-[0.4]",
+            "data-[disabled]:pointer-events-none data-[disabled]:opacity-40",
             className
         )}
         {...props}

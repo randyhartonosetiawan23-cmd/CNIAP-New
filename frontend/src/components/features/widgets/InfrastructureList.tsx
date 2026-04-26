@@ -28,7 +28,7 @@ const InfraItemCard = memo(function InfraItemCard({ item }: { item: InfraItem })
             <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
                     <div className="relative flex items-center justify-center w-2 h-2">
-                        <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-[0.75] ${colors.ping}`} />
+                        <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${colors.ping}`} />
                         <span className={`relative inline-flex rounded-full h-2 w-2 ${colors.dot}`} />
                     </div>
                     <div>

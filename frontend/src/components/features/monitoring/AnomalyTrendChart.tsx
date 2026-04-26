@@ -115,7 +115,7 @@ export function AnomalyTrendChart({
                 </div>
                 <div style={{ height }} className="flex items-center justify-center border border-[rgba(255,255,255,0.05)] rounded-lg bg-[rgba(255,255,255,0.02)]">
                     <div className="text-center text-gray-500">
-                        <Activity className="w-8 h-8 mx-auto mb-2 opacity-[0.3]" />
+                        <Activity className="w-8 h-8 mx-auto mb-2 opacity-30" />
                         <p className="text-sm">No anomaly data available</p>
                         <p className="text-xs mt-1">ML engine may be initializing</p>
                     </div>

@@ -376,7 +376,7 @@ export const ConfirmActionModal: React.FC<ConfirmActionModalProps> = ({
                             <button
                                 onClick={handleClose}
                                 disabled={step === "executing"}
-                                className="p-1.5 rounded-lg hover:bg-[rgba(255,255,255,0.1)] text-gray-400 hover:text-white transition-colors disabled:opacity-[0.5]"
+                                className="p-1.5 rounded-lg hover:bg-[rgba(255,255,255,0.1)] text-gray-400 hover:text-white transition-colors disabled:opacity-50"
                             >
                                 <X className="w-5 h-5" />
                             </button>
@@ -477,7 +477,7 @@ export const ConfirmActionModal: React.FC<ConfirmActionModalProps> = ({
                                         onClick={handleConfirm}
                                         disabled={!isConfirmationValid}
                                         className={cn(
-                                            "flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold text-white transition-colors disabled:opacity-[0.5] disabled:cursor-not-allowed",
+                                            "flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed",
                                             severityConf.buttonColor
                                         )}
                                     >

@@ -368,7 +368,7 @@ export function MobileWidgetCard({
             <button
               onClick={handleRefresh}
               disabled={isRefreshing}
-              className="p-1.5 rounded-lg hover:bg-[rgba(255,255,255,0.1)] transition-colors disabled:opacity-[0.5]"
+              className="p-1.5 rounded-lg hover:bg-[rgba(255,255,255,0.1)] transition-colors disabled:opacity-50"
             >
               <RefreshCw className={cn('w-4 h-4', isRefreshing && 'animate-spin')} />
             </button>

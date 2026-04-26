@@ -1,13 +1,13 @@
 /**
- * ╔══════════════════════════════════════════════════════════════════════════════╗
- * ║ CNIAP ENTERPRISE - ROOT ARCHITECTURE LAYER                                   ║
- * ║ Version: 2.3.1                                                                 ║
- * ║ Standard: Enterprise Modern (April 2026)                                      ║
- * ║                                                                                ║
- * ║ [CORE ASSETS]                                                                  ║
- * ║ - Primary Typeface: Inter (Optimized for readability & security dashboards)    ║
- * ║ - Technical Typeface: JetBrains Mono (Mission-critical data clarity)           ║
- * ╚══════════════════════════════════════════════════════════════════════════════╝
+ * ============================================================================
+ * CNIAP ENTERPRISE - ROOT ARCHITECTURE LAYER
+ * Version: 2.3.1-PRODUCTION
+ * Standard: Enterprise Modern (April 2026)
+ * 
+ * [CORE ASSETS]
+ * - Primary Typeface: Inter (Optimized for readability & security dashboards)
+ * - Technical Typeface: JetBrains Mono (Mission-critical data clarity)
+ * ============================================================================
  */
 
 import type { Metadata, Viewport } from "next";

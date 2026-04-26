@@ -512,7 +512,7 @@ export default function ZabbixPage() {
                                             </td>
                                             <td className="py-3 px-4 align-top">
                                                 <span className="text-sm text-foreground font-medium block">{alert.title}</span>
-                                                {alert.description && <span className="text-xs text-muted-foreground truncate max-w-md block opacity-[0.7] mt-0.5">{alert.description}</span>}
+                                                {alert.description && <span className="text-xs text-muted-foreground truncate max-w-md block opacity-70 mt-0.5">{alert.description}</span>}
                                                 {alert.ai_insight && (
                                                     <div className="mt-2 p-2.5 rounded bg-[rgba(79,70,229,0.1)] border border-[rgba(79,70,229,0.2)] text-xs text-indigo-200">
                                                         <div className="flex items-center gap-1.5 font-bold text-indigo-400 mb-1">

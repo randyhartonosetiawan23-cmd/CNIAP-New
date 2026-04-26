@@ -117,7 +117,7 @@ export function CalendarPolicyView({ exams, onSelectExam }: CalendarPolicyViewPr
                             key={day.toISOString()}
                             className={cn(
                                 "border-r border-b border-border p-3 transition-colors flex flex-col gap-2 min-h-[120px]",
-                                !isCurrentMonth ? "bg-surface-highlight/30 opacity-[0.4]" : "bg-card hover:bg-primary/[0.01]"
+                                !isCurrentMonth ? "bg-surface-highlight/30 opacity-40" : "bg-card hover:bg-primary/[0.01]"
                             )}
                         >
                             <div className="flex justify-between items-start">

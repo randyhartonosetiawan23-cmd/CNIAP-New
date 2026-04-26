@@ -40,6 +40,7 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
 
   experimental: {
+    useLightningcss: false,
     optimizePackageImports: ["lucide-react", "lodash", "framer-motion"],
     serverActions: {
       // [SECURITY] Allowed origins for Server Actions

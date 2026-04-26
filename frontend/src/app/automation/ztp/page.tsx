@@ -132,7 +132,7 @@ export default function ZtpPage() {
             {/* Add Form Modal/Card */}
             {showAddForm && (
                 <Card className="p-8 border-[rgba(6,182,212,0.3)] bg-[rgba(6,182,212,0.05)] backdrop-blur-xl relative overflow-hidden">
-                    <div className="absolute top-0 right-0 p-8 opacity-[0.1]">
+                    <div className="absolute top-0 right-0 p-8 opacity-10">
                         <Server className="w-32 h-32 text-primary" />
                     </div>
                     <h3 className="text-2xl font-black text-white mb-6 uppercase tracking-tight">Add New ZTP Profile</h3>

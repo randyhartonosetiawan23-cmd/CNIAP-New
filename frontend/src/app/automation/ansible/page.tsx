@@ -65,7 +65,7 @@ export default function AnsiblePage() {
                                         </div>
                                         <div>
                                             <div className="font-semibold">Engine Status</div>
-                                            <div className="opacity-[0.8]">{status.message}</div>
+                                            <div className="opacity-80">{status.message}</div>
                                         </div>
                                     </div>
                                 )}

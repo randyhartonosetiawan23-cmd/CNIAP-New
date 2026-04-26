@@ -135,7 +135,7 @@ export function ProblemStatusWidget(props: BaseWidgetProps) {
             <div className="flex-1 overflow-auto custom-scrollbar">
                 {sortedData.length === 0 ? (
                     <div className="flex flex-col items-center justify-center h-full py-10 text-slate-500">
-                        <CheckCircle className="w-10 h-10 mb-2 text-emerald-500 opacity-[0.2]" />
+                        <CheckCircle className="w-10 h-10 mb-2 text-emerald-500 opacity-20" />
                         <p className="text-xs font-bold uppercase tracking-tighter">System All Clear</p>
                     </div>
                 ) : (
@@ -150,7 +150,7 @@ export function ProblemStatusWidget(props: BaseWidgetProps) {
                                         </div>
                                         <div className="flex-1 min-w-0">
                                             <p className="text-xs font-bold text-slate-200 line-clamp-2">{problem.name}</p>
-                                            <div className="flex items-center gap-2 mt-1 opacity-[0.6]">
+                                            <div className="flex items-center gap-2 mt-1 opacity-60">
                                                 <span className="text-[10px] font-mono">{problem.hosts?.[0]?.name || 'Unknown Host'}</span>
                                                 <span className="w-1 h-1 rounded-full bg-slate-600" />
                                                 <span className="text-[10px]">{new Date(parseInt(problem.clock) * 1000).toLocaleTimeString()}</span>
@@ -222,13 +222,13 @@ export function HostNavigator(props: BaseWidgetProps) {
                         className="flex items-center gap-3 p-3 rounded-xl bg-white/[0.03] border border-[rgba(255,255,255,0.05)] hover:border-[rgba(6,182,212,0.3)] hover:bg-[rgba(6,182,212,0.05)] transition-all group text-left"
                     >
                         <div className={host.available === '1' ? 'text-emerald-500' : 'text-rose-500'}>
-                            <Server className="w-5 h-5 opacity-[0.4] group-hover:opacity-100 transition-opacity" />
+                            <Server className="w-5 h-5 opacity-40 group-hover:opacity-100 transition-opacity" />
                         </div>
                         <div className="flex-1 min-w-0">
                             <p className="text-[11px] font-black text-slate-200 truncate uppercase tracking-wider">{host.name}</p>
                             <p className="text-[9px] text-slate-500 font-mono truncate">{host.host}</p>
                         </div>
-                        <div className={`w-1.5 h-1.5 rounded-full ${host.available === '1' ? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]' : 'bg-rose-500 opacity-[0.2] animate-pulse'}`} />
+                        <div className={`w-1.5 h-1.5 rounded-full ${host.available === '1' ? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]' : 'bg-rose-500 opacity-20 animate-pulse'}`} />
                     </button>
                 ))}
             </div>

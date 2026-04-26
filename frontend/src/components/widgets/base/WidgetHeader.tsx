@@ -99,7 +99,7 @@ export function WidgetHeader({
                         </Tooltip>
                     </div>
                     {(lastUpdated || (meta && meta.length > 0)) && (
-                        <div className="flex flex-wrap items-center gap-2 text-[10px] text-muted-foreground font-medium opacity-[0.8]">
+                        <div className="flex flex-wrap items-center gap-2 text-[10px] text-muted-foreground font-medium opacity-80">
                             {lastUpdated && (
                                 <span>
                                     Updated {lastUpdated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}

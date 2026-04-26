@@ -144,7 +144,7 @@ export default function SystemStatusPage() {
                     <button
                         onClick={() => fetchStatus(true)}
                         disabled={refreshing}
-                        className="flex items-center gap-2 px-4 py-2 bg-surface/60 hover:bg-surface border border-[rgba(255,255,255,0.1)] text-foreground rounded-lg transition disabled:opacity-[0.5]"
+                        className="flex items-center gap-2 px-4 py-2 bg-surface/60 hover:bg-surface border border-[rgba(255,255,255,0.1)] text-foreground rounded-lg transition disabled:opacity-50"
                     >
                         <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
                         Refresh
@@ -162,12 +162,12 @@ export default function SystemStatusPage() {
                                     <h2 className="text-lg font-semibold text-white">
                                         System Status: {data.overall.charAt(0).toUpperCase() + data.overall.slice(1)}
                                     </h2>
-                                    <p className="text-sm opacity-[0.7]">
+                                    <p className="text-sm opacity-70">
                                         {data.total_healthy} of {data.total_services} services healthy
                                     </p>
                                 </div>
                             </div>
-                            <div className="text-right text-sm opacity-[0.7]">
+                            <div className="text-right text-sm opacity-70">
                                 <p>Last updated</p>
                                 <p>{new Date(data.timestamp).toLocaleTimeString()}</p>
                             </div>
@@ -192,7 +192,7 @@ export default function SystemStatusPage() {
                                         <div>
                                             <h3 className="font-semibold text-white">{service.name}</h3>
                                             {service.version && (
-                                                <p className="text-xs opacity-[0.6]">v{service.version}</p>
+                                                <p className="text-xs opacity-60">v{service.version}</p>
                                             )}
                                         </div>
                                     </div>
@@ -202,13 +202,13 @@ export default function SystemStatusPage() {
                                 <div className="space-y-2 text-sm">
                                     {service.latency_ms !== null && (
                                         <div className="flex justify-between">
-                                            <span className="opacity-[0.6]">Latency</span>
+                                            <span className="opacity-60">Latency</span>
                                             <span className="font-mono">{service.latency_ms.toFixed(2)}ms</span>
                                         </div>
                                     )}
                                     {service.details && Object.entries(service.details).slice(0, 3).map(([k, v]) => (
                                         <div key={k} className="flex justify-between">
-                                            <span className="opacity-[0.6] capitalize">{k.replace(/_/g, ' ')}</span>
+                                            <span className="opacity-60 capitalize">{k.replace(/_/g, ' ')}</span>
                                             <span className="font-mono truncate max-w-[60%]">
                                                 {typeof v === 'object' ? JSON.stringify(v) : String(v)}
                                             </span>

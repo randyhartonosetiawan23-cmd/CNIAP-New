@@ -116,7 +116,7 @@ export default function PrivacySettings({ onSave }: PrivacySettingsProps) {
                         setConfig((c) => ({ ...c, retentionDays: Number(e.target.value) }))
                     }
                     disabled={!config.retentionEnabled}
-                    className="w-full p-3 bg-slate-900 border border-slate-600 rounded-lg text-white focus:ring-2 focus:ring-emerald-500 focus:border-transparent disabled:opacity-[0.5]"
+                    className="w-full p-3 bg-slate-900 border border-slate-600 rounded-lg text-white focus:ring-2 focus:ring-emerald-500 focus:border-transparent disabled:opacity-50"
                 >
                     {RETENTION_OPTIONS.map((opt) => (
                         <option key={opt.value} value={opt.value}>
@@ -159,11 +159,11 @@ export default function PrivacySettings({ onSave }: PrivacySettingsProps) {
                         className={`p-4 rounded-lg border text-left transition-all ${config.anonymizeAfterRetention
                             ? "bg-[rgba(16,185,129,0.2)] border-emerald-500 text-emerald-400"
                             : "bg-[rgba(2,6,23,0.5)] border-slate-600 text-slate-400 hover:border-slate-500"
-                            } disabled:opacity-[0.5]`}
+                            } disabled:opacity-50`}
                     >
                         <Shield className="w-5 h-5 mb-2" />
                         <p className="font-medium">Anonymize</p>
-                        <p className="text-xs opacity-[0.7]">
+                        <p className="text-xs opacity-70">
                             Hash IPs, remove MACs. Data structure preserved.
                         </p>
                     </button>
@@ -175,11 +175,11 @@ export default function PrivacySettings({ onSave }: PrivacySettingsProps) {
                         className={`p-4 rounded-lg border text-left transition-all ${!config.anonymizeAfterRetention
                             ? "bg-red-500/20 border-red-500 text-red-400"
                             : "bg-[rgba(2,6,23,0.5)] border-slate-600 text-slate-400 hover:border-slate-500"
-                            } disabled:opacity-[0.5]`}
+                            } disabled:opacity-50`}
                     >
                         <Trash2 className="w-5 h-5 mb-2" />
                         <p className="font-medium">Delete</p>
-                        <p className="text-xs opacity-[0.7]">
+                        <p className="text-xs opacity-70">
                             Permanently remove records. Cannot be undone.
                         </p>
                     </button>
@@ -203,7 +203,7 @@ export default function PrivacySettings({ onSave }: PrivacySettingsProps) {
             <button
                 onClick={handleSave}
                 disabled={isSaving}
-                className="w-full py-3 px-4 bg-emerald-500 hover:bg-emerald-600 text-white font-medium rounded-lg transition-colors disabled:opacity-[0.5]"
+                className="w-full py-3 px-4 bg-emerald-500 hover:bg-emerald-600 text-white font-medium rounded-lg transition-colors disabled:opacity-50"
             >
                 {isSaving ? "Saving..." : "Save Settings"}
             </button>

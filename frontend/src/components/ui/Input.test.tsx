@@ -43,6 +43,6 @@ describe('Input Component', () => {
         render(<Input data-testid="disabled-input" disabled />);
         const inputElement = screen.getByTestId('disabled-input');
         expect(inputElement).toBeDisabled();
-        expect(inputElement).toHaveClass('disabled:cursor-not-allowed', 'disabled:opacity-[0.5]');
+        expect(inputElement).toHaveClass('disabled:cursor-not-allowed', 'disabled:opacity-50');
     });
 });

@@ -131,11 +131,11 @@ export function NOCIntelligenceBar() {
 
                         <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-2 mb-0.5">
-                                <span className="text-[10px] uppercase font-black tracking-widest opacity-[0.6]">
+                                <span className="text-[10px] uppercase font-black tracking-widest opacity-60">
                                     Intel Pulse: {current.source}
                                 </span>
-                                <span className="w-1 h-1 rounded-full bg-current opacity-[0.3]" />
-                                <span className="text-[9px] font-mono opacity-[0.5]">
+                                <span className="w-1 h-1 rounded-full bg-current opacity-30" />
+                                <span className="text-[9px] font-mono opacity-50">
                                     {new Date(current.timestamp).toLocaleTimeString()}
                                 </span>
                             </div>
@@ -168,7 +168,7 @@ export function NOCIntelligenceBar() {
                         )}
                         <button
                             onClick={() => setIsVisible(false)}
-                            className="p-1 text-inherit opacity-[0.3] hover:opacity-100 transition-opacity"
+                            className="p-1 text-inherit opacity-30 hover:opacity-100 transition-opacity"
                         >
                             <ExternalLink className="w-3 h-3 rotate-45" />
                         </button>

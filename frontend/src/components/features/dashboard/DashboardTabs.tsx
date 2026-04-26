@@ -130,8 +130,8 @@ export function DashboardTabs() {
                                         </span>
                                         {dashboard.tags && dashboard.tags.length > 0 && (
                                             <div className="flex items-center gap-1 mt-0.5">
-                                                <Tag className="w-2 h-2 opacity-[0.5]" />
-                                                <span className="text-[9px] opacity-[0.7] uppercase tracking-widest truncate max-w-[80px]">
+                                                <Tag className="w-2 h-2 opacity-50" />
+                                                <span className="text-[9px] opacity-70 uppercase tracking-widest truncate max-w-[80px]">
                                                     {dashboard.tags[0]}
                                                 </span>
                                             </div>
@@ -142,7 +142,7 @@ export function DashboardTabs() {
                                 {isActive && (
                                     <motion.div
                                         layoutId="activeIndicator"
-                                        className={cn("absolute bottom-0 left-4 right-4 h-0.5 rounded-full bg-current opacity-[0.6]")}
+                                        className={cn("absolute bottom-0 left-4 right-4 h-0.5 rounded-full bg-current opacity-60")}
                                     />
                                 )}
                             </motion.div>

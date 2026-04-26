@@ -248,7 +248,7 @@ export default function GeneralSettingsPage() {
                                 />
                             ) : (
                                 <div className="text-center text-muted-foreground">
-                                    <span className="h-12 w-12 mx-auto mb-2 opacity-[0.3] block">📷</span>
+                                    <span className="h-12 w-12 mx-auto mb-2 opacity-30 block">📷</span>
                                     <p className="text-sm">Logo Preview</p>
                                 </div>
                             )}

@@ -78,7 +78,7 @@ export function TopTalkersWidget(props: TopTalkersWidgetProps) {
                 colorScheme: 'blue'
             }}
             action={
-                <div className="flex items-center gap-1 opacity-[0.5] text-[10px] uppercase font-bold tracking-wider">
+                <div className="flex items-center gap-1 opacity-50 text-[10px] uppercase font-bold tracking-wider">
                     <Users className="w-3 h-3" />
                     <span>Live Analysis</span>
                 </div>

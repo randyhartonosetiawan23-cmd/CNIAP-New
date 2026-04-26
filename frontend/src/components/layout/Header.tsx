@@ -74,8 +74,8 @@ export default function Header() {
                         size="icon"
                         onClick={toggleTheaterMode}
                         className={isTheaterMode
-                            ? "bg-primary hover:bg-[rgba(6,182,212,0.9)] text-primary-foreground shadow-lg shadow-[rgba(6,182,212,0.3)]"
-                            : "text-muted-foreground hover:text-primary hover:bg-[rgba(6,182,212,0.1)]"
+                            ? "bg-primary hover:bg-primary-hover text-primary-foreground shadow-lg shadow-primary-glow"
+                            : "text-muted-foreground hover:text-primary hover:bg-primary-glow/10"
                         }
                         title={isTheaterMode ? "Exit NOC Theater Mode" : "Enter NOC Theater Mode"}
                         aria-label={isTheaterMode ? "Exit NOC Theater Mode" : "Enter NOC Theater Mode"}

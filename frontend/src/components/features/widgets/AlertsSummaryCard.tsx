@@ -18,7 +18,7 @@ interface AlertsSummaryCardProps {
 export const AlertsSummaryCard: React.FC<AlertsSummaryCardProps> = ({ data, onViewAll }) => {
     return (
         <div className="p-5 rounded-2xl border border-[rgba(255,255,255,0.05)] bg-[rgba(255,255,255,0.05)] backdrop-blur-sm hover:bg-white/[0.07] transition-colors relative overflow-hidden">
-            <div className="absolute top-0 right-0 p-3 opacity-[0.05] pointer-events-none">
+            <div className="absolute top-0 right-0 p-3 opacity-5 pointer-events-none">
                 <AlertTriangle size={80} />
             </div>
             <SectionHeader

@@ -122,7 +122,7 @@ export function HoneycombWidget(props: BaseWidgetProps) {
                                                 getHexColor(node)
                                             )}
                                         >
-                                            <div className="text-[9px] font-black opacity-[0.8]">
+                                            <div className="text-[9px] font-black opacity-80">
                                                 {node.value ? node.value : <Activity className="w-4 h-4" />}
                                             </div>
                                             {/* Status Dot */}

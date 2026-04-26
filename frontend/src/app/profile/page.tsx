@@ -303,7 +303,7 @@ export default function ProfilePage() {
                                     <button
                                         type="submit"
                                         disabled={isChangingPassword}
-                                        className="w-full bg-primary-600 hover:bg-primary-500 text-white font-medium py-2 px-4 rounded-lg transition-colors disabled:opacity-[0.5] disabled:cursor-not-allowed"
+                                        className="w-full bg-primary-600 hover:bg-primary-500 text-white font-medium py-2 px-4 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                                     >
                                         {isChangingPassword ? "Updating..." : "Update Password"}
                                     </button>
@@ -366,7 +366,7 @@ export default function ProfilePage() {
                                                     <button
                                                         onClick={handleVerifyMfa}
                                                         disabled={mfaOtp.length < 6 || isSubmittingMfa}
-                                                        className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg font-medium disabled:opacity-[0.5] disabled:cursor-not-allowed"
+                                                        className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg font-medium disabled:opacity-50 disabled:cursor-not-allowed"
                                                     >
                                                         {isSubmittingMfa ? "..." : "Verify"}
                                                     </button>
@@ -415,7 +415,7 @@ export default function ProfilePage() {
                                                 <button
                                                     onClick={handleDisableMfa}
                                                     disabled={!disableMfaPassword || isSubmittingMfa}
-                                                    className="px-3 py-2 bg-red-600 hover:bg-red-500 text-white rounded-lg text-sm font-medium disabled:opacity-[0.5]"
+                                                    className="px-3 py-2 bg-red-600 hover:bg-red-500 text-white rounded-lg text-sm font-medium disabled:opacity-50"
                                                 >
                                                     {isSubmittingMfa ? "..." : "Disable"}
                                                 </button>

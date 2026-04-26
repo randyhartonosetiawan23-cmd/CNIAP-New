@@ -578,7 +578,7 @@ export default function DeviceAccessPage() {
                                             : "border-[rgba(255,255,255,0.05)] bg-white/[0.02] text-muted-foreground hover:border-[rgba(255,255,255,0.1)] hover:bg-white/[0.04]"
                                             }`}
                                     >
-                                        <opt.icon className={`w-6 h-6 ${IsSelected ? "text-primary" : "text-muted-foreground opacity-[0.5]"}`} />
+                                        <opt.icon className={`w-6 h-6 ${IsSelected ? "text-primary" : "text-muted-foreground opacity-50"}`} />
                                         <span className={`text-[10px] font-bold uppercase tracking-widest ${IsSelected ? "text-white" : ""}`}>{opt.label}</span>
                                     </button>
                                 );

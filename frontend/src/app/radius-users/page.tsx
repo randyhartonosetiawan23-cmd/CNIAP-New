@@ -353,7 +353,7 @@ export default function RadiusUsersPage() {
                 <div className="flex flex-wrap gap-1.5">
                     {u.groups.length > 0 ? u.groups.map(g => (
                         <StatusBadge key={g} status="info" label={g} size="sm" className="bg-info/10 text-info border-info/20" />
-                    )) : <span className="text-xs text-muted-foreground italic opacity-[0.5]">No Profile Assigned</span>}
+                    )) : <span className="text-xs text-muted-foreground italic opacity-50">No Profile Assigned</span>}
                 </div>
             )
         },
@@ -364,7 +364,7 @@ export default function RadiusUsersPage() {
                     status={u.is_active === false ? 'destructive' : 'success'}
                     label={u.is_active === false ? 'Disabled' : 'Active'}
                     pulse={u.is_active !== false}
-                    className={u.is_active !== false ? "shadow-[0_0_15px_rgba(34,197,94,0.3)] border-success/30 font-black uppercase text-[10px] tracking-widest" : "font-black uppercase text-[10px] tracking-widest opacity-[0.5]"}
+                    className={u.is_active !== false ? "shadow-[0_0_15px_rgba(34,197,94,0.3)] border-success/30 font-black uppercase text-[10px] tracking-widest" : "font-black uppercase text-[10px] tracking-widest opacity-50"}
                 />
             )
         },
@@ -602,7 +602,7 @@ export default function RadiusUsersPage() {
                                 </div>
                             ))}
                             {(!formData.groups || formData.groups.length === 0) && (
-                                <span className="text-foreground-muted text-xs italic opacity-[0.5] flex items-center h-full">No groups assigned</span>
+                                <span className="text-foreground-muted text-xs italic opacity-50 flex items-center h-full">No groups assigned</span>
                             )}
                         </div>
                     </div>

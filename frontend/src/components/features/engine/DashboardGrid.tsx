@@ -309,7 +309,7 @@ export function DashboardGrid({ title, subtitle }: DashboardGridProps) {
                                         )}
                                     >
                                         All
-                                        <span className="ml-2 text-[10px] opacity-[0.7]">{categorySummary.total}</span>
+                                        <span className="ml-2 text-[10px] opacity-70">{categorySummary.total}</span>
                                     </button>
                                     {categorySummary.categories.map((cat) => (
                                         <button
@@ -323,7 +323,7 @@ export function DashboardGrid({ title, subtitle }: DashboardGridProps) {
                                             )}
                                         >
                                             {cat}
-                                            <span className="ml-2 text-[10px] opacity-[0.7]">{categorySummary.counts[cat]}</span>
+                                            <span className="ml-2 text-[10px] opacity-70">{categorySummary.counts[cat]}</span>
                                         </button>
                                     ))}
                                 </div>
@@ -416,7 +416,7 @@ export function DashboardGrid({ title, subtitle }: DashboardGridProps) {
                         <div className="flex items-center justify-center w-6 h-6 rounded-full bg-[rgba(255,255,255,0.05)] group-hover:bg-[rgba(255,255,255,0.1)] transition-colors border border-[rgba(255,255,255,0.05)]">
                              <Minimize className="w-3 h-3 text-[rgba(255,255,255,0.7)] group-hover:text-white transition-colors" />
                         </div>
-                        <span className="text-xs font-medium tracking-widest opacity-[0.8] group-hover:opacity-100">EXIT VIEW</span>
+                        <span className="text-xs font-medium tracking-widest opacity-80 group-hover:opacity-100">EXIT VIEW</span>
                     </Button>
                 </div>
             )}

@@ -264,7 +264,7 @@ export default function PlansPage() {
 
             {!isLoading && templates.length === 0 && (
                 <div className="flex flex-col items-center justify-center h-64 border-2 border-dashed border-border/40 rounded-3xl bg-surface-1/50">
-                    <Layers className="w-12 h-12 text-muted-foreground mb-4 opacity-[0.2]" />
+                    <Layers className="w-12 h-12 text-muted-foreground mb-4 opacity-20" />
                     <p className="text-muted-foreground font-medium">No access plans detected in the hotspot engine.</p>
                     <Button variant="link" onClick={() => setIsCreateModalOpen(true)} className="mt-2">Create your first plan</Button>
                 </div>

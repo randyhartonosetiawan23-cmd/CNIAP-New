@@ -279,7 +279,7 @@ export default function PortalPage() {
             {/* MAC Address */}
             {macAddress && (
                 <p
-                    className="text-center text-[10px] mt-4 font-mono text-muted-foreground opacity-[0.5]"
+                    className="text-center text-[10px] mt-4 font-mono text-muted-foreground opacity-50"
                 >
                     Device Node: {macAddress}
                 </p>

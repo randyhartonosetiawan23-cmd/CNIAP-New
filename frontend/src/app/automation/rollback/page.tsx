@@ -124,7 +124,7 @@ export default function RollbackPage() {
                                 ))
                             ) : filteredSnapshots.length === 0 ? (
                                 <div className="text-center py-20 bg-[rgba(255,255,255,0.05)] rounded-[24px] border border-dashed border-[rgba(255,255,255,0.1)]">
-                                    <Database className="w-12 h-12 mx-auto text-muted-foreground mb-4 opacity-[0.2]" />
+                                    <Database className="w-12 h-12 mx-auto text-muted-foreground mb-4 opacity-20" />
                                     <p className="text-muted-foreground">No historical snapshots found</p>
                                 </div>
                             ) : (

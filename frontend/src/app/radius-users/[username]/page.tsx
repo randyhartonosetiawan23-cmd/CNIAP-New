@@ -311,7 +311,7 @@ export default function UserDetailPage() {
                             </div>
                         ) : (
                             <div className="text-center py-12 text-muted-foreground">
-                                <Clock className="w-8 h-8 mx-auto mb-3 opacity-[0.5]" />
+                                <Clock className="w-8 h-8 mx-auto mb-3 opacity-50" />
                                 <p>No active sessions for this user</p>
                             </div>
                         )}

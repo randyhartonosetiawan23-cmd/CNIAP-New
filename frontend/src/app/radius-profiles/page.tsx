@@ -440,7 +440,7 @@ export default function RadiusProfilesPage() {
 
                     {/* Footer Actions */}
                     <div className="p-5 rounded-2xl bg-[rgba(0,0,0,0.4)] backdrop-blur-md border border-[rgba(255,255,255,0.05)] relative overflow-hidden">
-                        <div className="absolute top-0 right-0 p-4 opacity-[0.05] pointer-events-none">
+                        <div className="absolute top-0 right-0 p-4 opacity-5 pointer-events-none">
                             <Cpu className="w-16 h-16 text-primary" />
                         </div>
                         <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-3 relative z-10">Policy Payload Preview</p>

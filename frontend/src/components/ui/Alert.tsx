@@ -51,7 +51,7 @@ const Alert = React.forwardRef<HTMLDivElement, AlertProps>(
                 {onClose && (
                     <button
                         onClick={onClose}
-                        className="absolute right-4 top-4 opacity-[0.7] hover:opacity-100 transition-opacity"
+                        className="absolute right-4 top-4 opacity-70 hover:opacity-100 transition-opacity"
                     >
                         <X className="h-4 w-4" />
                     </button>

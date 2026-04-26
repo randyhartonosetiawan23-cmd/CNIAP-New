@@ -70,7 +70,7 @@ export function DailySummaryWidget(props: DailySummaryWidgetProps) {
                 colorScheme: 'indigo'
             }}
             action={
-                <div className="flex items-center gap-1 text-[10px] uppercase font-bold tracking-wider opacity-[0.6]">
+                <div className="flex items-center gap-1 text-[10px] uppercase font-bold tracking-wider opacity-60">
                     <Calendar className="w-3 h-3" />
                     <span>{data?.date || 'Today'}</span>
                 </div>

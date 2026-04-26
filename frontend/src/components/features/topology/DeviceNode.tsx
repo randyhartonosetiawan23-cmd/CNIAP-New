@@ -27,13 +27,13 @@ const StatusRing = ({ status, riskScore }: { status: string; riskScore?: number 
     if (status === '1') {
         color = 'border-success';
         if (riskScore && riskScore < 70) {
-            pulse = 'animate-pulse shadow-[0_0_15px_var(--color-warning)] border-warning'; // High Risk
+            pulse = 'animate-pulse shadow-[0_0_15px_rgba(245,158,11,0.5)] border-warning'; // High Risk
         } else {
-            pulse = 'shadow-[0_0_10px_var(--color-success-dim)]';
+            pulse = 'shadow-[0_0_10px_rgba(16,185,129,0.5)]';
         }
     } else if (status === '2') {
         color = 'border-danger';
-        pulse = 'shadow-[0_0_15px_var(--color-danger-dim)]';
+        pulse = 'shadow-[0_0_15px_rgba(244,63,94,0.5)]';
     }
 
     return (

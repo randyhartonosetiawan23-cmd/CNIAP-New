@@ -48,7 +48,7 @@ export function StatusIndicator({
                 />
                 {showPulse && status === 'online' && (
                     <div
-                        className={cn("absolute inset-0 rounded-full animate-ping opacity-[0.75]", dotSizes[size], colorClass)}
+                        className={cn("absolute inset-0 rounded-full animate-ping opacity-75", dotSizes[size], colorClass)}
                     />
                 )}
             </div>

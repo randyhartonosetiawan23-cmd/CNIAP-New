@@ -264,7 +264,7 @@ export function EmptyState({
 
   return (
     <div className="flex flex-col items-center justify-center h-full py-12 px-6 text-center">
-      <div className={`mb-4 text-muted-foreground ${variant === 'success' ? '' : 'opacity-[0.2]'}`}>
+      <div className={`mb-4 text-muted-foreground ${variant === 'success' ? '' : 'opacity-20'}`}>
         {displayIcon}
       </div>
 

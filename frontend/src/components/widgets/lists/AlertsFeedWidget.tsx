@@ -98,7 +98,7 @@ function AlertItem({ alert, isNew }: { alert: Alert; isNew: boolean }) {
                 "hover:bg-[rgba(255,255,255,0.05)] cursor-pointer",
                 config.bgColor,
                 config.borderColor,
-                alert.acknowledged && "opacity-[0.6]"
+                alert.acknowledged && "opacity-60"
             )}
         >
             {/* Severity Icon with Pulse */}

@@ -1,13 +1,13 @@
 /**
- * ╔══════════════════════════════════════════════════════════════════════════════╗
- * ║ CNIAP ENTERPRISE - MISSION CRITICAL AUTHENTICATION GATEWAY                     ║
- * ║ Version: 2.3.1                                                                 ║
- * ║ Release Date: April 2026                                                       ║
- * ║                                                                                ║
- * ║ [MAINTENANCE NOTICE]                                                           ║
- * ║ This file uses explicit rgba() and decimal opacities for engine stability.     ║
- * ║ DO NOT revert to Tailwind shorthand (e.g. /50) to avoid color-mix errors.      ║
- * ╚══════════════════════════════════════════════════════════════════════════════╝
+ * ============================================================================
+ * CNIAP ENTERPRISE - MISSION CRITICAL AUTHENTICATION GATEWAY
+ * Version: 2.3.1-PRODUCTION
+ * Release Date: April 2026
+ * 
+ * [MAINTENANCE NOTICE]
+ * This file uses explicit rgba() and decimal opacities for engine stability.
+ * DO NOT revert to Tailwind shorthand (e.g. /50) to avoid color-mix errors.
+ * ============================================================================
  */
 
 "use client";

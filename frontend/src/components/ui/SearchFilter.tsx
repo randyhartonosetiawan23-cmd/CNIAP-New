@@ -256,7 +256,7 @@ export function StatusPills({ options, value, onChange }: StatusPillsProps) {
                 >
                     {option.label}
                     {option.count !== undefined && (
-                        <span className="ml-1.5 opacity-[0.6]">({option.count})</span>
+                        <span className="ml-1.5 opacity-60">({option.count})</span>
                     )}
                 </button>
             ))}

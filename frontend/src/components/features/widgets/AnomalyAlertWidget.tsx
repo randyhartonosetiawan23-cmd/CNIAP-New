@@ -81,7 +81,7 @@ export function AnomalyAlertWidget(props: AnomalyAlertWidgetProps) {
                                 "px-3 py-2 rounded-lg border",
                                 config.bg,
                                 config.border,
-                                alert.acknowledged && "opacity-[0.6]"
+                                alert.acknowledged && "opacity-60"
                             )}
                         >
                             <div className="flex items-start gap-2">

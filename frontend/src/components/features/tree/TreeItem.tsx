@@ -64,7 +64,7 @@ export function TreeItem({ node, level = 0, onSelect, selectedId }: TreeItemProp
                 }}
             >
                 {/* Expand Toggle */}
-                <div className="w-4 h-4 mr-1 flex items-center justify-center opacity-[0.7] hover:opacity-100">
+                <div className="w-4 h-4 mr-1 flex items-center justify-center opacity-70 hover:opacity-100">
                     {hasChildren && (
                         isOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />
                     )}

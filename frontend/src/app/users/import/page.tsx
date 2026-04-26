@@ -128,7 +128,7 @@ export default function ImportUsersPage() {
                                         <FileText className="w-8 h-8" />
                                     </div>
                                     <h3 className="text-lg font-bold mb-1">{file.name}</h3>
-                                    <p className="text-sm opacity-[0.6] mb-6">{(file.size / 1024).toFixed(2)} KB</p>
+                                    <p className="text-sm opacity-60 mb-6">{(file.size / 1024).toFixed(2)} KB</p>
 
                                     <button
                                         onClick={(e) => { e.stopPropagation(); setFile(null); }}
@@ -148,7 +148,7 @@ export default function ImportUsersPage() {
                                         <Upload className="w-8 h-8" />
                                     </div>
                                     <p className="text-sm text-gray-400">Drag &amp; Drop CSV File</p>
-                                    <p className="text-sm opacity-[0.6] max-w-xs mx-auto">
+                                    <p className="text-sm opacity-60 max-w-xs mx-auto">
                                         Or click to browse. File must contain headers:
                                         <code className="bg-[rgba(255,255,255,0.1)] px-1 py-0.5 rounded mx-1 text-xs">username</code>,
                                         <code className="bg-[rgba(255,255,255,0.1)] px-1 py-0.5 rounded mx-1 text-xs">email</code>
@@ -172,7 +172,7 @@ export default function ImportUsersPage() {
                                         className="flex-1 bg-[rgba(0,0,0,0.2)] border border-[rgba(255,255,255,0.1)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-primary"
                                         placeholder="{username}123!"
                                     />
-                                    <div className="text-xs opacity-[0.5] flex items-center gap-2">
+                                    <div className="text-xs opacity-50 flex items-center gap-2">
                                         <span>Use:</span>
                                         <code className="bg-[rgba(255,255,255,0.1)] px-1 rounded">{`{username}`}</code>
                                         <code className="bg-[rgba(255,255,255,0.1)] px-1 rounded">{`{email}`}</code>
@@ -184,7 +184,7 @@ export default function ImportUsersPage() {
                                 <button
                                     onClick={handleUpload}
                                     disabled={isUploading}
-                                    className="bg-primary hover:bg-primary-dark disabled:opacity-[0.5] disabled:cursor-not-allowed text-white px-8 py-3 rounded-xl font-bold flex items-center gap-2 transition-all shadow-lg hover:shadow-[rgba(6,182,212,0.25)]"
+                                    className="bg-primary hover:bg-primary-dark disabled:opacity-50 disabled:cursor-not-allowed text-white px-8 py-3 rounded-xl font-bold flex items-center gap-2 transition-all shadow-lg hover:shadow-[rgba(6,182,212,0.25)]"
                                     style={{ background: "var(--gradient-primary)" }}
                                 >
                                     {isUploading ? (
@@ -208,17 +208,17 @@ export default function ImportUsersPage() {
                         <div className="p-6 rounded-2xl bg-green-500/10 border border-green-500/20 text-center">
                             <h3 className="text-green-500 font-bold mb-1">Success</h3>
                             <p className="text-4xl font-bold">{result.success_count}</p>
-                            <p className="text-sm opacity-[0.6]">Created</p>
+                            <p className="text-sm opacity-60">Created</p>
                         </div>
                         <div className="p-6 rounded-2xl bg-yellow-500/10 border border-yellow-500/20 text-center">
                             <h3 className="text-yellow-500 font-bold mb-1">Skipped</h3>
                             <p className="text-4xl font-bold">{result.skipped_count}</p>
-                            <p className="text-sm opacity-[0.6]">Duplicates</p>
+                            <p className="text-sm opacity-60">Duplicates</p>
                         </div>
                         <div className="p-6 rounded-2xl bg-red-500/10 border border-red-500/20 text-center">
                             <h3 className="text-red-500 font-bold mb-1">Failed</h3>
                             <p className="text-4xl font-bold">{result.failed_count}</p>
-                            <p className="text-sm opacity-[0.6]">Errors</p>
+                            <p className="text-sm opacity-60">Errors</p>
                         </div>
                     </div>
 
@@ -231,7 +231,7 @@ export default function ImportUsersPage() {
                             <div className="max-h-75 overflow-y-auto p-4 space-y-2">
                                 {result.errors.map((err, idx) => (
                                     <div key={idx} className="flex gap-4 p-3 rounded bg-[rgba(255,255,255,0.05)] text-sm font-mono">
-                                        <span className="opacity-[0.5] w-16">Row {err.row}</span>
+                                        <span className="opacity-50 w-16">Row {err.row}</span>
                                         <span className="text-red-400">{err.error}</span>
                                     </div>
                                 ))}

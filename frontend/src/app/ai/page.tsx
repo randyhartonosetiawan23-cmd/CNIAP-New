@@ -191,7 +191,7 @@ export default function AIPage() {
 
             {/* Predictions Chart */}
             <Card className="p-6 bg-white/[0.03] backdrop-blur-md border-[rgba(255,255,255,0.05)] overflow-hidden relative">
-                <div className="absolute top-0 right-0 p-8 opacity-[0.03] pointer-events-none">
+                <div className="absolute top-0 right-0 p-8 opacity-3 pointer-events-none">
                     <LineChart className="w-64 h-64 text-primary" />
                 </div>
                 
@@ -272,7 +272,7 @@ export default function AIPage() {
 
                     <div className="space-y-4 max-h-[400px] overflow-y-auto pr-2 custom-scrollbar">
                         {security?.anomalies.length === 0 ? (
-                            <div className="flex flex-col items-center justify-center py-12 text-gray-500 opacity-[0.5]">
+                            <div className="flex flex-col items-center justify-center py-12 text-gray-500 opacity-50">
                                 <CheckCircle className="w-12 h-12 mb-3" />
                                 <p className="font-bold uppercase tracking-widest text-xs">No anomalies detected</p>
                             </div>
@@ -325,7 +325,7 @@ export default function AIPage() {
 
                 {/* Seasonal Factors */}
                 <Card className="p-6 bg-white/[0.03] backdrop-blur-md border-[rgba(255,255,255,0.05)] h-full relative overflow-hidden">
-                    <div className="absolute top-0 right-0 p-8 opacity-[0.03] pointer-events-none">
+                    <div className="absolute top-0 right-0 p-8 opacity-3 pointer-events-none">
                         <LayoutGrid className="w-64 h-64 text-green-500" />
                     </div>
                     <div className="flex items-center gap-3 mb-6 relative z-10">
@@ -378,7 +378,7 @@ export default function AIPage() {
 
             {/* AI Recommendations */}
             <Card className="p-6 bg-white/[0.03] backdrop-blur-md border-[rgba(255,255,255,0.05)] relative overflow-hidden">
-                <div className="absolute top-0 right-0 p-8 opacity-[0.03] pointer-events-none">
+                <div className="absolute top-0 right-0 p-8 opacity-3 pointer-events-none">
                     <Lightbulb className="w-64 h-64 text-amber-500" />
                 </div>
                 
@@ -408,7 +408,7 @@ export default function AIPage() {
                 <div className="space-y-3 max-h-96 overflow-y-auto pr-1">
                     {recommendations.length === 0 ? (
                         <div className="text-center py-8 text-gray-500">
-                            <Lightbulb className="h-10 w-10 mx-auto mb-2 opacity-[0.3]" />
+                            <Lightbulb className="h-10 w-10 mx-auto mb-2 opacity-30" />
                             <p>No active recommendations</p>
                             <p className="text-xs">AI will generate recommendations based on system analysis</p>
                         </div>

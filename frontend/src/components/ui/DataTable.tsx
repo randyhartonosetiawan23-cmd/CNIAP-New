@@ -160,7 +160,7 @@ export function DataTable<T extends { id: number | string }>({
                             checked={row.getIsSelected()}
                             disabled={!row.getCanSelect()}
                             onChange={row.getToggleSelectedHandler()}
-                            className="appearance-none w-4 h-4 rounded border border-(--color-border) bg-(--color-input) checked:bg-(--color-primary) checked:border-(--color-primary) focus:ring-1 focus:ring-(--color-primary)/50 transition-all cursor-pointer disabled:opacity-[0.5]"
+                            className="appearance-none w-4 h-4 rounded border border-(--color-border) bg-(--color-input) checked:bg-(--color-primary) checked:border-(--color-primary) focus:ring-1 focus:ring-(--color-primary)/50 transition-all cursor-pointer disabled:opacity-50"
                         />
                     </div>
                 ),
@@ -181,7 +181,7 @@ export function DataTable<T extends { id: number | string }>({
                     >
                         {col.header}
                         {col.sortable && (
-                            <ArrowUpDown className={`w-3 h-3 transition-opacity ${column.getIsSorted() ? 'opacity-100 text-primary' : 'opacity-[0.2] group-hover:opacity-[0.5]'}`} />
+                            <ArrowUpDown className={`w-3 h-3 transition-opacity ${column.getIsSorted() ? 'opacity-100 text-primary' : 'opacity-20 group-hover:opacity-50'}`} />
                         )}
                     </div>
                 );
@@ -401,7 +401,7 @@ export function DataTable<T extends { id: number | string }>({
                             ) : table.getRowModel().rows.length === 0 ? (
                                 <tr>
                                     <td colSpan={tableColumns.length} className="px-6 py-24 text-center">
-                                            <div className="flex flex-col items-center gap-3 opacity-[0.7]">
+                                            <div className="flex flex-col items-center gap-3 opacity-70">
                                             <div className="p-4 rounded-full bg-surface-2/80 text-muted-foreground">
                                                 {emptyIcon || <FileX2 className="w-8 h-8" />}
                                             </div>

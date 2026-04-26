@@ -126,7 +126,7 @@ export const VoucherGenerator = () => {
             {/* Left: Configuration */}
             <div className="space-y-6">
                 <Card className="p-8 space-y-6 bg-white/[0.03] backdrop-blur-md border-[rgba(255,255,255,0.05)] relative overflow-hidden">
-                    <div className="absolute top-0 right-0 p-8 opacity-[0.05] pointer-events-none">
+                    <div className="absolute top-0 right-0 p-8 opacity-5 pointer-events-none">
                         <Ticket className="w-32 h-32 text-primary" />
                     </div>
                     
@@ -255,7 +255,7 @@ export const VoucherGenerator = () => {
                 </div>
 
                 <div className="flex flex-col items-center justify-center p-12 bg-white/[0.03] backdrop-blur-md rounded-3xl border border-[rgba(255,255,255,0.05)] min-h-[450px] relative overflow-hidden group">
-                    <div className="absolute inset-0 bg-gradient-to-br from-[rgba(6,182,212,0.05)] via-transparent to-purple-500/5 opacity-[0.5]" />
+                    <div className="absolute inset-0 bg-gradient-to-br from-[rgba(6,182,212,0.05)] via-transparent to-purple-500/5 opacity-50" />
                     <div className="relative z-10 flex flex-col items-center">
                         <VoucherPreview
                             template={template}

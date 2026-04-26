@@ -55,7 +55,7 @@ export function ZabbixMapWidget(props: BaseWidgetProps) {
                 {/* Abstract Topology Grid - In a real app we'd use Canvas/SVG with real coords */}
                 <div className="relative w-full h-full p-8 flex items-center justify-center">
                     {/* Visual Background Pattern */}
-                    <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,#3b82f610_0%,transparent_70%)] opacity-[0.5]" />
+                    <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,#3b82f610_0%,transparent_70%)] opacity-50" />
 
                     {!data ? null : (
                         <div className="relative w-full h-full max-w-2xl max-h-96">
@@ -80,7 +80,7 @@ export function ZabbixMapWidget(props: BaseWidgetProps) {
                             ))}
 
                             {/* SVG Layer for Links */}
-                            <svg className="absolute inset-0 w-full h-full pointer-events-none opacity-[0.2]">
+                            <svg className="absolute inset-0 w-full h-full pointer-events-none opacity-20">
                                 {data.links.map(link => {
                                     const e1 = data.selements.find(s => s.selementid === link.selementid1);
                                     const e2 = data.selements.find(s => s.selementid === link.selementid2);

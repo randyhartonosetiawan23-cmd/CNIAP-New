@@ -62,7 +62,7 @@ export default function RollbackManager() {
                 {!isLoading && snapshots.length === 0 && (
                     <div className="text-slate-500 text-center py-8 border border-dashed border-[rgba(255,255,255,0.05)] rounded-2xl">
                         <p className="text-sm">No checkpoints found</p>
-                        <p className="text-[10px] opacity-[0.5] mt-1">Snapshots are created during device backups</p>
+                        <p className="text-[10px] opacity-50 mt-1">Snapshots are created during device backups</p>
                     </div>
                 )}
 

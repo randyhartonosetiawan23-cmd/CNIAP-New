@@ -46,12 +46,12 @@ const MiniSparkline = ({ data, color }: { data: number[]; color: string }) => {
                 strokeWidth="2"
                 strokeLinecap="round"
                 strokeLinejoin="round"
-                className="opacity-[0.8]"
+                className="opacity-80"
             />
             <path
                 d={`M${points.join(" L")} L${width},${height} L0,${height} Z`}
                 fill={color}
-                className="opacity-[0.2]"
+                className="opacity-20"
             />
         </svg>
     );
@@ -146,7 +146,7 @@ export const MetricCard: React.FC<MetricCardProps> = ({
                 </div>
 
                 {/* Background Glow */}
-                <div className={cn("absolute -top-10 -right-10 w-32 h-32 rounded-full opacity-[0.1] blur-3xl", colorStyles[color].split(' ')[1])} />
+                <div className={cn("absolute -top-10 -right-10 w-32 h-32 rounded-full opacity-10 blur-3xl", colorStyles[color].split(' ')[1])} />
             </Card>
         );
     }
@@ -183,7 +183,7 @@ export const MetricCard: React.FC<MetricCardProps> = ({
                     )}>
                         {trendObj.isPositive ? <ArrowUpRight className="h-3.5 w-3.5 mr-1" /> : <ArrowDownRight className="h-3.5 w-3.5 mr-1" />}
                         <span>{trendObj.value}%</span>
-                        {trendObj.label && <span className="ml-1.5 opacity-[0.6] font-medium border-l border-current pl-1.5">{trendObj.label}</span>}
+                        {trendObj.label && <span className="ml-1.5 opacity-60 font-medium border-l border-current pl-1.5">{trendObj.label}</span>}
                     </div>
                 ) : (
                     <div />
@@ -196,7 +196,7 @@ export const MetricCard: React.FC<MetricCardProps> = ({
                     </div>
                 )}
                 {sparkline && !sparklineData && (
-                    <div className="h-10 w-24 opacity-[0.6] contrast-125 grayscale group-hover:grayscale-0 transition-all duration-500">
+                    <div className="h-10 w-24 opacity-60 contrast-125 grayscale group-hover:grayscale-0 transition-all duration-500">
                         {sparkline}
                     </div>
                 )}
@@ -211,7 +211,7 @@ export const MetricCard: React.FC<MetricCardProps> = ({
             )}
 
             {/* Background Decor */}
-            <div className="absolute top-0 right-0 p-4 opacity-[0.02] group-hover:opacity-[0.05] transition-opacity duration-500 pointer-events-none">
+            <div className="absolute top-0 right-0 p-4 opacity-2 group-hover:opacity-5 transition-opacity duration-500 pointer-events-none">
                 <Activity size={140} />
             </div>
         </Card>

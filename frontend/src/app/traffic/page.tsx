@@ -142,7 +142,7 @@ export default function TrafficPage() {
             {/* Middle Section: Performance & Intelligence */}
             <div className="grid gap-6 grid-cols-1 lg:grid-cols-3">
                 <Card className="lg:col-span-2 p-6 bg-surface-1/50 border-border/50 relative overflow-hidden group">
-                    <div className="absolute top-0 right-0 p-4 opacity-[0.05] group-hover:opacity-[0.1] transition-opacity">
+                    <div className="absolute top-0 right-0 p-4 opacity-5 group-hover:opacity-10 transition-opacity">
                         <Cpu className="w-32 h-32" />
                     </div>
                     
@@ -295,7 +295,7 @@ export default function TrafficPage() {
                                         <motion.div 
                                             initial={{ width: 0 }}
                                             animate={{ width: `${proto.value}%` }}
-                                            className={`h-full ${proto.color} rounded-full opacity-[0.8] group-hover:opacity-100 transition-opacity`}
+                                            className={`h-full ${proto.color} rounded-full opacity-80 group-hover:opacity-100 transition-opacity`}
                                         />
                                     </div>
                                 </div>

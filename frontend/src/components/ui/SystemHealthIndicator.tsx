@@ -155,7 +155,7 @@ export const HealthBadge: React.FC<HealthBadgeProps> = ({
                 {pulse && status !== "operational" && (
                     <span
                         className={cn(
-                            "absolute inset-0 animate-ping rounded-full opacity-[0.75]",
+                            "absolute inset-0 animate-ping rounded-full opacity-75",
                             config.color.replace("text-", "bg-")
                         )}
                     />

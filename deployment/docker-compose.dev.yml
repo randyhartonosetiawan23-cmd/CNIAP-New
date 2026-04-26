@@ -387,12 +387,15 @@ services:
     environment:
       NODE_ENV: development
       CI: "true"
-      NODE_OPTIONS: "--max-old-space-size=3072"
+      NODE_OPTIONS: "--max-old-space-size=4096"
+      NODE_NO_WARNINGS: "1"
+      NEXT_TELEMETRY_DISABLED: "1"
     user: root # [FIX] Run as root to avoid volume permission issues
     command: [ "sh", "-c", "corepack enable && pnpm install && pnpm run dev" ]
     volumes:
       - ../frontend:/app
       - frontend_node_modules_dev:/app/node_modules
+      - frontend_next_cache_dev:/app/.next
     depends_on:
       backend:
         condition: service_started
@@ -417,9 +420,9 @@ services:
       resources:
         limits:
           cpus: "2.0" # Increased for faster dev builds
-          memory: 6G # [UPGRADED] Increased from 4G to 6G to prevent OOM and speed up HMR
+          memory: 8G # [UPGRADED] Increased from 6G to 8G to prevent OOM and speed up HMR
         reservations:
-          memory: 2G # [UPGRADED] Increased from 1G
+          memory: 4G # [UPGRADED] Increased from 2G
 
   backend:
     <<: *backend_defaults
@@ -623,6 +626,7 @@ volumes:
   pgadmin_data_dev:
   zabbix_db_data_dev:
   frontend_node_modules_dev:
+  frontend_next_cache_dev:
 
 
 networks:

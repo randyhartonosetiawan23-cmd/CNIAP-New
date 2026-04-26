@@ -37,7 +37,7 @@ const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
                 className={cn(
                     "inline-flex items-start cursor-pointer select-none",
                     config.gap,
-                    disabled && "opacity-[0.5] cursor-not-allowed",
+                    disabled && "opacity-50 cursor-not-allowed",
                     className
                 )}
             >
@@ -57,7 +57,7 @@ const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
                             "rounded border-2 transition-all duration-200",
                             "border-border bg-background",
                             "peer-checked:border-primary peer-checked:bg-primary",
-                            "peer-focus-visible:ring-2 peer-focus-visible:ring-[rgba(6,182,212,0.5)]",
+                            "peer-focus-visible:ring-2 peer-focus-visible:ring-primary/50",
                             "flex items-center justify-center"
                         )}
                         whileTap={{ scale: 0.95 }}
@@ -74,7 +74,7 @@ const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
                         </motion.div>
                     </motion.div>
                     {checked && (
-                        <div className="absolute inset-0 rounded shadow-[0_0_8px_var(--color-accent-glow)] pointer-events-none" />
+                        <div className="absolute inset-0 rounded shadow-glow-accent pointer-events-none" />
                     )}
                 </div>
 

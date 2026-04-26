@@ -169,7 +169,7 @@ function SystemCard({ system, index }: { system: SystemStatus; index: number }) 
             {/* Pulse indicator for non-healthy */}
             {config.pulse && (
                 <div className={cn("absolute top-2 right-2 w-2 h-2 rounded-full", config.bg)}>
-                    <span className={cn("absolute inset-0 rounded-full animate-ping", config.bg, "opacity-[0.75]")} />
+                    <span className={cn("absolute inset-0 rounded-full animate-ping", config.bg, "opacity-75")} />
                 </div>
             )}
             

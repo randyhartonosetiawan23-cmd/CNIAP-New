@@ -46,7 +46,7 @@ describe('Checkbox Component', () => {
         expect(inputElement).toBeDisabled();
 
         const labelElement = screen.getByText('Disabled option').closest('label');
-        expect(labelElement).toHaveClass('opacity-[0.5]', 'cursor-not-allowed');
+        expect(labelElement).toHaveClass('opacity-50', 'cursor-not-allowed');
     });
 
     it('applies sizings correctly', () => {

@@ -127,7 +127,7 @@ function XDPBlockControl() {
                         exit={{ opacity: 0, scale: 0.95 }}
                         className="p-4 bg-surface-2 rounded-xl border border-border/50 text-[11px] font-mono relative overflow-hidden"
                     >
-                        <div className="absolute top-0 right-0 p-2 opacity-[0.1]">
+                        <div className="absolute top-0 right-0 p-2 opacity-10">
                             <Shield className="w-8 h-8" />
                         </div>
                         <div className={lastAction.success ? "text-emerald-400 font-bold" : "text-destructive font-bold"}>
@@ -204,7 +204,7 @@ function SpoofingScanner() {
                     ))}
                     {!isScanning && alerts.length === 0 && (
                         <div className="flex flex-col items-center justify-center py-12 text-foreground-muted">
-                            <ShieldCheck className="w-12 h-12 mb-3 opacity-[0.2]" />
+                            <ShieldCheck className="w-12 h-12 mb-3 opacity-20" />
                             <p className="text-xs font-bold uppercase tracking-widest">Zero Threats Detected</p>
                         </div>
                     )}

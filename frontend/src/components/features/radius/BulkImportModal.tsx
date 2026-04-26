@@ -279,7 +279,7 @@ export function BulkImportModal({ isOpen, onClose, onSuccess }: BulkImportModalP
                         >
                             <div className="grid grid-cols-2 gap-4">
                                 <div className="p-6 bg-success/[0.03] border border-success/10 rounded-[1.5rem] flex flex-col items-center justify-center relative overflow-hidden group">
-                                    <div className="absolute top-0 right-0 p-3 opacity-[0.1] group-hover:opacity-[0.2] transition-opacity">
+                                    <div className="absolute top-0 right-0 p-3 opacity-10 group-hover:opacity-20 transition-opacity">
                                         <CheckCircle2 className="w-12 h-12 text-success" />
                                     </div>
                                     <p className="text-4xl font-black text-success tracking-tighter">{result.created.length}</p>
@@ -287,9 +287,9 @@ export function BulkImportModal({ isOpen, onClose, onSuccess }: BulkImportModalP
                                 </div>
                                 <div className={cn(
                                     "p-6 border rounded-[1.5rem] flex flex-col items-center justify-center relative overflow-hidden group transition-all",
-                                    result.failed.length > 0 ? "bg-destructive/[0.03] border-destructive/10" : "bg-surface-subtle border-[rgba(255,255,255,0.05)] opacity-[0.5]"
+                                    result.failed.length > 0 ? "bg-destructive/[0.03] border-destructive/10" : "bg-surface-subtle border-[rgba(255,255,255,0.05)] opacity-50"
                                 )}>
-                                    <div className="absolute top-0 right-0 p-3 opacity-[0.1]">
+                                    <div className="absolute top-0 right-0 p-3 opacity-10">
                                         <AlertCircle className="w-12 h-12 text-destructive" />
                                     </div>
                                     <p className={cn("text-4xl font-black tracking-tighter", result.failed.length > 0 ? "text-destructive" : "text-muted-foreground")}>

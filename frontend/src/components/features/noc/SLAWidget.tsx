@@ -122,7 +122,7 @@ export function SLAWidget({
                         <span className={`text-3xl font-black ${config.color}`}>
                             {current.toFixed(1)}%
                         </span>
-                        <span className="text-[10px] text-gray-500 uppercase tracking-widest font-semibold opacity-[0.7]">
+                        <span className="text-[10px] text-gray-500 uppercase tracking-widest font-semibold opacity-70">
                             Target: {target}%
                         </span>
                     </div>

@@ -176,7 +176,7 @@ export const EnhancedKPICard = memo(function EnhancedKPICard({
       >
         {/* Background gradient */}
         <div
-          className="absolute inset-0 opacity-[0.1]"
+          className="absolute inset-0 opacity-10"
           style={{
             background: `linear-gradient(135deg, ${colorScheme} 0%, transparent 100%)`,
           }}
@@ -349,7 +349,7 @@ export const EnhancedKPICard = memo(function EnhancedKPICard({
     >
       {/* Background accent */}
       <div
-        className="absolute top-0 right-0 w-32 h-32 rounded-full blur-3xl opacity-[0.2]"
+        className="absolute top-0 right-0 w-32 h-32 rounded-full blur-3xl opacity-20"
         style={{ backgroundColor: colorScheme }}
       />
 
@@ -360,7 +360,7 @@ export const EnhancedKPICard = memo(function EnhancedKPICard({
             {label}
           </p>
           {showIcon && Icon && (
-            <Icon className="w-5 h-5 opacity-[0.6]" style={{ color: colorScheme }} />
+            <Icon className="w-5 h-5 opacity-60" style={{ color: colorScheme }} />
           )}
         </div>
 

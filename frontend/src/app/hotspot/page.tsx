@@ -147,7 +147,7 @@ export default function HotspotDashboard() {
                     
                     {/* Visual representation of throughput */}
                     <div className="h-[250px] w-full flex flex-col items-center justify-center border border-border/40 rounded-2xl bg-[rgba(0,0,0,0.2)] relative overflow-hidden">
-                        <div className="absolute inset-0 noc-active-scan opacity-[0.2]" />
+                        <div className="absolute inset-0 noc-active-scan opacity-20" />
                         <div className="z-10 flex flex-col items-center gap-4">
                             <div className="flex items-baseline gap-2">
                                 <span className="text-4xl font-black text-white tracking-tighter">167.3</span>
@@ -157,7 +157,7 @@ export default function HotspotDashboard() {
                         </div>
                         
                         {/* Animated Waveform Placeholder */}
-                        <div className="absolute bottom-0 left-0 right-0 h-24 flex items-end gap-1 px-4 opacity-[0.3]">
+                        <div className="absolute bottom-0 left-0 right-0 h-24 flex items-end gap-1 px-4 opacity-30">
                             {Array.from({ length: 40 }).map((_, i) => (
                                 <motion.div 
                                     key={i}

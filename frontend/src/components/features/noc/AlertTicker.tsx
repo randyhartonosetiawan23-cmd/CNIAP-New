@@ -133,7 +133,7 @@ export function AlertTicker({ speed = 50, className = '' }: AlertTickerProps) {
                                     {alert.name}
                                 </span>
                             </div>
-                            <div className="flex flex-col items-end text-xs opacity-[0.75] ml-2">
+                            <div className="flex flex-col items-end text-xs opacity-75 ml-2">
                                 <span className="font-mono">{alert.host}</span>
                                 <span>{alert.timestamp}</span>
                             </div>

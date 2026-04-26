@@ -241,7 +241,7 @@ export function WidgetConfigPanel({
                     className={cn(
                       'flex items-center gap-2 px-4 py-3 text-sm font-medium transition-all relative rounded-t-lg',
                       activeTab === tab.id
-                        ? 'text-white bg-[rgba(255,255,255,0.05)] shadow-[0_12px_32px_-24px_var(--tab-accent)] border border-[rgba(255,255,255,0.05)]'
+                        ? 'text-white bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.05)] shadow-[0_12px_32px_-24px_var(--tab-accent)]'
                         : 'text-muted-foreground hover:text-foreground hover:bg-[rgba(255,255,255,0.05)]'
                     )}
                   >

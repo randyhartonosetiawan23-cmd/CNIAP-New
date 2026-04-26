@@ -106,7 +106,7 @@ function MiniSparkline({ data, color }: { data: number[]; color: string }) {
                 strokeWidth="1.5"
                 strokeLinecap="round"
                 strokeLinejoin="round"
-                className="opacity-[0.7]"
+                className="opacity-70"
             />
         </svg>
     );
@@ -129,7 +129,7 @@ function StatItem({ stat }: { stat: QuickStat }) {
             {/* Ambient Glow */}
             <div
                 className={cn(
-                    "absolute -right-4 -bottom-4 w-20 h-20 rounded-full blur-2xl opacity-0 group-hover:opacity-[0.2] transition-opacity pointer-events-none",
+                    "absolute -right-4 -bottom-4 w-20 h-20 rounded-full blur-2xl opacity-0 group-hover:opacity-20 transition-opacity pointer-events-none",
                     colors.bg
                 )}
             />
@@ -146,7 +146,7 @@ function StatItem({ stat }: { stat: QuickStat }) {
                     <span className={cn("text-2xl font-black tracking-tighter tabular-nums", colors.text)}>{stat.value}</span>
 
                     {stat.sparkline && stat.sparkline.length > 0 && (
-                        <div className="opacity-[0.5] group-hover:opacity-100 transition-opacity">
+                        <div className="opacity-50 group-hover:opacity-100 transition-opacity">
                             <MiniSparkline data={stat.sparkline} color="currentColor" />
                         </div>
                     )}

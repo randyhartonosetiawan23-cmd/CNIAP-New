@@ -92,7 +92,7 @@ export default function RouterBandwidthPage() {
     return (
         <div className="space-y-6 animate-in fade-in duration-500">
             {/* Header Section */}
-            <div className={`p-6 rounded-xl border border-[rgba(2,6,23,0.5)] bg-[rgba(2,6,23,0.5)] backdrop-blur-md shadow-lg flex flex-col md:flex-row md:items-center justify-between gap-4`}>
+            <div className={`p-6 rounded-xl border border-overlay-50 bg-overlay-50 backdrop-blur-md shadow-lg flex flex-col md:flex-row md:items-center justify-between gap-4`}>
                 <div>
                     <h1 className="text-2xl font-bold text-white flex items-center gap-3">
                         <Server className="w-7 h-7 text-blue-400" />
@@ -103,7 +103,7 @@ export default function RouterBandwidthPage() {
                     </p>
                 </div>
 
-                <div className="flex bg-[rgba(2,6,23,0.5)] p-1 rounded-lg border border-[rgba(2,6,23,0.5)]">
+                <div className="flex bg-overlay-50 p-1 rounded-lg border border-overlay-50">
                     {[
                         { id: "1h", label: "1 Hour", icon: Clock },
                         { id: "24h", label: "24 Hours", icon: Clock },
@@ -118,7 +118,7 @@ export default function RouterBandwidthPage() {
                                 onClick={() => setPeriod(p.id as "1h" | "24h" | "7d" | "30d" | "365d")}
                                 className={`flex items-center gap-2 px-4 py-2 rounded-md text-sm transition-all duration-200 ${period === p.id
                                     ? "bg-blue-600/20 text-blue-400 border border-blue-500/30 shadow-inner"
-                                    : "text-gray-400 hover:text-gray-200 hover:bg-[rgba(2,6,23,0.5)] border border-transparent"
+                                    : "text-gray-400 hover:text-gray-200 hover:bg-overlay-50 border border-transparent"
                                     }`}
                             >
                                 <Icon className="w-4 h-4" />
@@ -135,20 +135,20 @@ export default function RouterBandwidthPage() {
                     <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
                     <div>
                         <h3 className="font-semibold text-red-300">Analytics Error</h3>
-                        <p className="text-sm opacity-[0.9]">{error}</p>
+                        <p className="text-sm opacity-90">{error}</p>
                     </div>
                 </div>
             )}
 
             {/* Main Content */}
-            <div className={`rounded-xl border border-[rgba(2,6,23,0.5)] bg-[rgba(2,6,23,0.5)] backdrop-blur-md shadow-lg overflow-hidden flex flex-col`}>
+            <div className={`rounded-xl border border-overlay-50 bg-overlay-50 backdrop-blur-md shadow-lg overflow-hidden flex flex-col`}>
                 {/* Tabs */}
-                <div className="flex border-b border-[rgba(2,6,23,0.5)] bg-[rgba(2,6,23,0.4)] px-2 pt-2">
+                <div className="flex border-b border-overlay-50 bg-overlay-40 px-2 pt-2">
                     <button
                         onClick={() => setActiveTab("physical")}
                         className={`px-6 py-3 text-sm font-medium border-b-2 transition-colors ${activeTab === "physical"
                             ? "border-blue-500 text-blue-400 bg-blue-500/5"
-                            : "border-transparent text-gray-400 hover:text-gray-200 hover:bg-[rgba(255,255,255,0.05)]"
+                            : "border-transparent text-gray-400 hover:text-gray-200 hover:bg-white/5"
                             } rounded-t-lg`}
                     >
                         Physical Interfaces
@@ -158,7 +158,7 @@ export default function RouterBandwidthPage() {
                         onClick={() => setActiveTab("vlan")}
                         className={`px-6 py-3 text-sm font-medium border-b-2 transition-colors ${activeTab === "vlan"
                             ? "border-purple-500 text-purple-400 bg-purple-500/5"
-                            : "border-transparent text-gray-400 hover:text-gray-200 hover:bg-[rgba(255,255,255,0.05)]"
+                            : "border-transparent text-gray-400 hover:text-gray-200 hover:bg-white/5"
                             } rounded-t-lg`}
                     >
                         VLAN Interfaces
@@ -169,7 +169,7 @@ export default function RouterBandwidthPage() {
                 {/* Content Area */}
                 <div className="p-6 min-h-[500px] relative">
                     {loading && (
-                        <div className="absolute inset-0 z-10 bg-[rgba(2,6,23,0.5)] backdrop-blur-sm flex items-center justify-center rounded-b-xl flex-col gap-3">
+                        <div className="absolute inset-0 z-10 bg-overlay-50 backdrop-blur-sm flex items-center justify-center rounded-b-xl flex-col gap-3">
                             <RefreshCw className="w-8 h-8 text-blue-400 animate-spin" />
                             <span className="text-gray-300 font-medium">Aggregating Zabbix data...</span>
                         </div>
@@ -186,7 +186,7 @@ export default function RouterBandwidthPage() {
                                     </div>
                                 ) : (
                                     <div className="flex flex-col items-center justify-center py-20 text-gray-400 text-center">
-                                        <Activity className="w-12 h-12 mb-4 opacity-[0.5]" />
+                                        <Activity className="w-12 h-12 mb-4 opacity-50" />
                                         <p className="text-lg">No physical interface data available for this period</p>
                                     </div>
                                 )
@@ -199,7 +199,7 @@ export default function RouterBandwidthPage() {
                                     </div>
                                 ) : (
                                     <div className="flex flex-col items-center justify-center py-20 text-gray-400 text-center">
-                                        <Activity className="w-12 h-12 mb-4 opacity-[0.5]" />
+                                        <Activity className="w-12 h-12 mb-4 opacity-50" />
                                         <p className="text-lg">No VLAN data available for this period</p>
                                     </div>
                                 )

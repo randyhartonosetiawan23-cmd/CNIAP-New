@@ -175,7 +175,7 @@ function ToastItem({ toast, onDismiss }: { toast: Toast; onDismiss: () => void }
                 </p>
                 {toast.message && (
                     <p
-                        className="text-xs mt-1 opacity-[0.8]"
+                        className="text-xs mt-1 opacity-80"
                         style={{ color: "var(--color-foreground-muted)" }}
                     >
                         {toast.message}
@@ -183,7 +183,7 @@ function ToastItem({ toast, onDismiss }: { toast: Toast; onDismiss: () => void }
                 )}
                 {toast.requestId && (
                     <p
-                        className="text-[10px] mt-2 font-mono opacity-[0.6] uppercase tracking-wider"
+                        className="text-[10px] mt-2 font-mono opacity-60 uppercase tracking-wider"
                         style={{ color: "var(--color-foreground-muted)" }}
                     >
                         REQ: {toast.requestId}

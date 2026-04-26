@@ -92,7 +92,7 @@ export function TrendForecastWidget(props: TrendForecastWidgetProps) {
                                     <span className="text-lg font-bold text-foreground tabular-nums">
                                         {formatValue(forecast.currentValue, forecast.metric)}
                                     </span>
-                                    <ArrowRight className="w-3 h-3 text-muted-foreground opacity-[0.5]" />
+                                    <ArrowRight className="w-3 h-3 text-muted-foreground opacity-50" />
                                     <span className={cn(
                                         "text-sm font-semibold tabular-nums",
                                         forecast.trend === 'increasing' ? "text-emerald-400" :

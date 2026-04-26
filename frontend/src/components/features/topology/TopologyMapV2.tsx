@@ -163,9 +163,9 @@ export default function TopologyMapV2() {
                 onConnect={onConnect}
                 nodeTypes={nodeTypes}
                 fitView
-                className="bg-[url('https://grainy-gradients.vercel.app/noise.svg')] bg-opacity-[0.05]"
+                className="bg-[url('https://grainy-gradients.vercel.app/noise.svg')] bg-opacity-5"
             >
-                <Background gap={20} size={1} color="var(--color-border)" className="opacity-[0.2]" />
+                <Background gap={20} size={1} color="var(--color-border)" className="opacity-20" />
                 <Controls className="bg-surface border-border fill-foreground" />
 
                 <Panel position="top-right" className="bg-surface/80 p-2 rounded-lg border border-border flex gap-2 backdrop-blur-md">
@@ -188,7 +188,7 @@ export default function TopologyMapV2() {
 
                         <div className="flex items-center gap-2">
                             <span className="relative flex h-2 w-2">
-                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-success opacity-[0.75]"></span>
+                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-success opacity-75"></span>
                                 <span className="relative inline-flex rounded-full h-2 w-2 bg-success"></span>
                             </span>
                             <span>Online</span>

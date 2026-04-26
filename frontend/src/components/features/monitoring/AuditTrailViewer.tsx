@@ -409,7 +409,7 @@ export const AuditTrailViewer: React.FC<AuditTrailViewerProps> = ({
                     <button
                         onClick={onLoadMore}
                         disabled={loading}
-                        className="w-full py-2 rounded-lg text-sm text-gray-400 hover:text-white hover:bg-[rgba(255,255,255,0.05)] transition-colors disabled:opacity-[0.5]"
+                        className="w-full py-2 rounded-lg text-sm text-gray-400 hover:text-white hover:bg-[rgba(255,255,255,0.05)] transition-colors disabled:opacity-50"
                     >
                         {loading ? "Loading..." : "Load More"}
                     </button>

@@ -408,7 +408,7 @@ export const UnifiedTimeline: React.FC<UnifiedTimelineProps> = ({
             <div className="p-4">
                 {filteredEvents.length === 0 ? (
                     <div className="flex flex-col items-center py-8 text-gray-500">
-                        <Activity className="w-12 h-12 mb-3 opacity-[0.5]" />
+                        <Activity className="w-12 h-12 mb-3 opacity-50" />
                         <p className="text-sm">No events to display</p>
                         <p className="text-xs mt-1">Try adjusting your filters</p>
                     </div>

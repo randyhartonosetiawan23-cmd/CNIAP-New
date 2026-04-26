@@ -36,7 +36,7 @@ export const Radio = forwardRef<HTMLInputElement, RadioProps>(
                 className={cn(
                     'inline-flex items-start cursor-pointer select-none',
                     config.gap,
-                    disabled && 'opacity-[0.5] cursor-not-allowed',
+                    disabled && 'opacity-50 cursor-not-allowed',
                     className
                 )}
             >
@@ -75,7 +75,7 @@ export const Radio = forwardRef<HTMLInputElement, RadioProps>(
                         />
                     </motion.div>
                     {checked && (
-                        <div className="absolute inset-0 rounded-full shadow-[0_0_8px_var(--color-primary-glow)] pointer-events-none" />
+                        <div className="absolute inset-0 rounded-full shadow-[0_0_8px_rgba(6,182,212,0.3)] pointer-events-none" />
                     )}
                 </div>
 
