@@ -51,7 +51,7 @@ export default function DeviceNode({ data }: { data: { zabbix_status: string; ri
             <Card className="p-3 !bg-surface/90 !backdrop-blur-md">
                 {/* Header */}
                 <div className="flex items-center gap-3 mb-2">
-                    <div className="bg-surface-highlight p-2 rounded-lg border border-white/5">
+                    <div className="bg-surface-highlight p-2 rounded-lg border border-[rgba(255,255,255,0.05)]">
                         <DeviceIcon type={data.type || 'server'} />
                     </div>
                     <div className="overflow-hidden">
@@ -80,13 +80,13 @@ export default function DeviceNode({ data }: { data: { zabbix_status: string; ri
                 {/* Metrics */}
                 {isOnline && (
                     <div className="grid grid-cols-2 gap-2 mt-3 mb-1">
-                        <div className="bg-surface-highlight/50 rounded-md px-2 py-1 flex justify-between items-center border border-white/5">
+                        <div className="bg-surface-highlight/50 rounded-md px-2 py-1 flex justify-between items-center border border-[rgba(255,255,255,0.05)]">
                             <span className="text-[9px] text-foreground-muted font-bold">CPU</span>
                             <span className={cn("text-[10px] font-mono", (data.metrics?.cpu || 0) > 80 ? "text-danger" : "text-success")}>
                                 {data.metrics?.cpu || 0}%
                             </span>
                         </div>
-                        <div className="bg-surface-highlight/50 rounded-md px-2 py-1 flex justify-between items-center border border-white/5">
+                        <div className="bg-surface-highlight/50 rounded-md px-2 py-1 flex justify-between items-center border border-[rgba(255,255,255,0.05)]">
                             <span className="text-[9px] text-foreground-muted font-bold">PING</span>
                             <span className="text-[10px] font-mono text-info">
                                 {data.metrics?.latency || '<1'}ms

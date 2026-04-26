@@ -110,7 +110,7 @@ export function BaseWidget({
         )} style={cardStyle}>
 
             {/* Ambient Background Gradient (Subtle) */}
-            <div className="absolute inset-0 bg-gradient-to-br from-white/5 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none" />
+            <div className="absolute inset-0 bg-gradient-to-br from-[rgba(255,255,255,0.05)] via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none" />
             {/* Accent line — animates when loading */}
             <div className="absolute inset-x-0 top-0 h-[2px] z-10 overflow-hidden" style={{ background: `linear-gradient(90deg, ${palette.primary}, transparent)` }}>
                 {state.status === 'loading' && (
@@ -129,7 +129,7 @@ export function BaseWidget({
                     lastUpdated={state.lastUpdated}
                     onRefresh={onRefresh}
                     onConfigure={onConfigure}
-                    className={cn("border-b bg-white/5", headerClassName)}
+                    className={cn("border-b bg-[rgba(255,255,255,0.05)]", headerClassName)}
                     style={{ background: `linear-gradient(90deg, ${palette.soft}, transparent)`, borderColor: palette.soft }}
                     action={config.action || action}
                     meta={meta}
@@ -146,7 +146,7 @@ export function BaseWidget({
             </WidgetContent>
 
             {config.showFooter && (
-                <div className="px-3 py-1.5 border-t border-white/5 bg-black/20 text-[10px] text-muted-foreground uppercase tracking-widest font-bold flex justify-between items-center">
+                <div className="px-3 py-1.5 border-t border-[rgba(255,255,255,0.05)] bg-[rgba(0,0,0,0.2)] text-[10px] text-muted-foreground uppercase tracking-widest font-bold flex justify-between items-center">
                     <span>CNIAP INTELLIGENCE</span>
                     <span className={cn("w-1.5 h-1.5 rounded-full", state.status === 'idle' ? "bg-emerald-500 shadow-[0_0_5px_rgba(16,185,129,0.5)]" : "bg-zinc-700")} />
                 </div>

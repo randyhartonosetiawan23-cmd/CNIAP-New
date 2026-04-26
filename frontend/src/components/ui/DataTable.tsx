@@ -160,7 +160,7 @@ export function DataTable<T extends { id: number | string }>({
                             checked={row.getIsSelected()}
                             disabled={!row.getCanSelect()}
                             onChange={row.getToggleSelectedHandler()}
-                            className="appearance-none w-4 h-4 rounded border border-(--color-border) bg-(--color-input) checked:bg-(--color-primary) checked:border-(--color-primary) focus:ring-1 focus:ring-(--color-primary)/50 transition-all cursor-pointer disabled:opacity-50"
+                            className="appearance-none w-4 h-4 rounded border border-(--color-border) bg-(--color-input) checked:bg-(--color-primary) checked:border-(--color-primary) focus:ring-1 focus:ring-(--color-primary)/50 transition-all cursor-pointer disabled:opacity-[0.5]"
                         />
                     </div>
                 ),
@@ -181,7 +181,7 @@ export function DataTable<T extends { id: number | string }>({
                     >
                         {col.header}
                         {col.sortable && (
-                            <ArrowUpDown className={`w-3 h-3 transition-opacity ${column.getIsSorted() ? 'opacity-100 text-primary' : 'opacity-20 group-hover:opacity-50'}`} />
+                            <ArrowUpDown className={`w-3 h-3 transition-opacity ${column.getIsSorted() ? 'opacity-100 text-primary' : 'opacity-[0.2] group-hover:opacity-[0.5]'}`} />
                         )}
                     </div>
                 );
@@ -207,7 +207,7 @@ export function DataTable<T extends { id: number | string }>({
                             <DropdownMenuTrigger asChild>
                                 <button
                                     onClick={(e) => e.stopPropagation()}
-                                    className="p-1.5 rounded-lg text-slate-500 hover:text-slate-200 hover:bg-white/8 opacity-0 group-hover:opacity-100 focus:opacity-100 transition-all focus:outline-none focus-visible:ring-1 focus-visible:ring-cyan-500/50"
+                                    className="p-1.5 rounded-lg text-slate-500 hover:text-slate-200 hover:bg-[rgba(255,255,255,0.08)] opacity-0 group-hover:opacity-100 focus:opacity-100 transition-all focus:outline-none focus-visible:ring-1 focus-visible:ring-[rgba(6,182,212,0.5)]"
                                     aria-label="Row actions"
                                 >
                                     <MoreVertical className="w-4 h-4" />
@@ -309,7 +309,7 @@ export function DataTable<T extends { id: number | string }>({
                 <div className="flex items-center gap-2 w-full sm:w-auto">
                     {/* Bulk Actions Placeholder if selected */}
                     {Object.keys(rowSelection).length > 0 && (
-                        <div className="mr-2 px-3 py-1.5 rounded-lg bg-primary/10 border border-primary/25 text-xs font-medium text-primary flex items-center gap-2">
+                        <div className="mr-2 px-3 py-1.5 rounded-lg bg-[rgba(6,182,212,0.1)] border border-[rgba(6,182,212,0.25)] text-xs font-medium text-primary flex items-center gap-2">
                             <span>{Object.keys(rowSelection).length} Selected</span>
                         </div>
                     )}
@@ -388,7 +388,7 @@ export function DataTable<T extends { id: number | string }>({
                                         {tableColumns.map((_, colIdx) => (
                                             <td key={`skeleton-${rowIdx}-${colIdx}`} className="px-4 py-3">
                                                 <div
-                                                    className="h-4 rounded-md bg-linear-to-r from-white/5 via-white/10 to-white/5 animate-shimmer"
+                                                    className="h-4 rounded-md bg-linear-to-r from-[rgba(255,255,255,0.05)] via-[rgba(255,255,255,0.1)] to-[rgba(255,255,255,0.05)] animate-shimmer"
                                                     style={{
                                                         width: colIdx === 0 ? '70%' : colIdx === tableColumns.length - 1 ? '50%' : '85%',
                                                         animationDelay: `${rowIdx * 100}ms`
@@ -401,7 +401,7 @@ export function DataTable<T extends { id: number | string }>({
                             ) : table.getRowModel().rows.length === 0 ? (
                                 <tr>
                                     <td colSpan={tableColumns.length} className="px-6 py-24 text-center">
-                                            <div className="flex flex-col items-center gap-3 opacity-70">
+                                            <div className="flex flex-col items-center gap-3 opacity-[0.7]">
                                             <div className="p-4 rounded-full bg-surface-2/80 text-muted-foreground">
                                                 {emptyIcon || <FileX2 className="w-8 h-8" />}
                                             </div>
@@ -416,7 +416,7 @@ export function DataTable<T extends { id: number | string }>({
                                 table.getRowModel().rows.map(row => (
                                     <tr
                                         key={row.id}
-                                        className={`group hover:bg-surface-highlight/50 transition-colors border-b border-border/60 last:border-0 ${row.getIsSelected() ? 'bg-primary/10' : ''}`}
+                                        className={`group hover:bg-surface-highlight/50 transition-colors border-b border-border/60 last:border-0 ${row.getIsSelected() ? 'bg-[rgba(6,182,212,0.1)]' : ''}`}
                                     >
                                         {row.getVisibleCells().map(cell => (
                                             <td key={cell.id} className={`

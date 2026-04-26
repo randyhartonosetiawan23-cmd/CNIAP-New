@@ -69,14 +69,14 @@ function ConditionRow({
     readonly?: boolean;
 }) {
     return (
-        <div className="flex items-center gap-2 p-3 rounded-lg bg-white/5 border border-white/10 group hover:border-white/20 transition-colors">
+        <div className="flex items-center gap-2 p-3 rounded-lg bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.1)] group hover:border-[rgba(255,255,255,0.2)] transition-colors">
             <GripVertical className="h-4 w-4 text-gray-500 cursor-grab shrink-0" />
 
             <select
                 value={condition.field}
                 onChange={(e: React.ChangeEvent<HTMLSelectElement>) => onUpdate({ ...condition, field: e.target.value })}
                 disabled={readonly}
-                className="bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white w-44 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="bg-[rgba(0,0,0,0.3)] border border-[rgba(255,255,255,0.1)] rounded-lg px-3 py-2 text-sm text-white w-44 focus:outline-none focus:ring-2 focus:ring-indigo-500"
             >
                 <option value="">Select field...</option>
                 {CONDITION_FIELDS.map((field) => (
@@ -90,7 +90,7 @@ function ConditionRow({
                 value={condition.op}
                 onChange={(e: React.ChangeEvent<HTMLSelectElement>) => onUpdate({ ...condition, op: e.target.value })}
                 disabled={readonly}
-                className="bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white w-36 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="bg-[rgba(0,0,0,0.3)] border border-[rgba(255,255,255,0.1)] rounded-lg px-3 py-2 text-sm text-white w-36 focus:outline-none focus:ring-2 focus:ring-indigo-500"
             >
                 <option value="">Operator...</option>
                 {OPERATORS.map((op) => (
@@ -104,7 +104,7 @@ function ConditionRow({
                 value={condition.val}
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => onUpdate({ ...condition, val: e.target.value })}
                 placeholder="Value"
-                className="flex-1 bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="flex-1 bg-[rgba(0,0,0,0.3)] border border-[rgba(255,255,255,0.1)] rounded-lg px-3 py-2 text-sm text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 disabled={readonly}
             />
 
@@ -171,11 +171,11 @@ function ConditionGroupComponent({
         onUpdate({ ...group, op: group.op === "AND" ? "OR" : "AND" });
     };
 
-    const borderColors = ["border-indigo-500/30", "border-blue-400/30", "border-purple-400/30"];
+    const borderColors = ["border-[rgba(79,70,229,0.3)]", "border-blue-400/30", "border-purple-400/30"];
     const borderColor = borderColors[Math.min(depth, borderColors.length - 1)];
 
     return (
-        <div className={`border-2 ${borderColor} rounded-xl p-4 space-y-3 bg-black/20`}>
+        <div className={`border-2 ${borderColor} rounded-xl p-4 space-y-3 bg-[rgba(0,0,0,0.2)]`}>
             {/* Header */}
             <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">

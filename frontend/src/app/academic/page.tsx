@@ -108,15 +108,15 @@ export default function AcademicPage() {
 
             {/* Tabs Container */}
             <div className="flex flex-col gap-6">
-                <div className="flex gap-1 p-1 rounded-xl w-fit bg-surface-1/50 border border-white/5 backdrop-blur-md">
+                <div className="flex gap-1 p-1 rounded-xl w-fit bg-surface-1/50 border border-[rgba(255,255,255,0.05)] backdrop-blur-md">
                     {["calendar", "exams", "semesters", "years"].map((tab) => (
                         <button
                             key={tab}
                             id={`tab-${tab}`}
                             onClick={() => setActiveTab(tab as typeof activeTab)}
                             className={`px-6 py-2 rounded-lg text-sm font-black uppercase tracking-widest transition-all duration-300 ${activeTab === tab 
-                                ? "bg-primary text-primary-foreground shadow-lg shadow-primary/20 scale-[1.02]" 
-                                : "text-foreground-muted hover:text-foreground hover:bg-white/5"
+                                ? "bg-primary text-primary-foreground shadow-lg shadow-[rgba(6,182,212,0.2)] scale-[1.02]" 
+                                : "text-foreground-muted hover:text-foreground hover:bg-[rgba(255,255,255,0.05)]"
                                 }`}
                         >
                             {tab}
@@ -172,7 +172,7 @@ export default function AcademicPage() {
                                                 animate={{ opacity: 1, x: 0 }}
                                                 transition={{ delay: idx * 0.05 }}
                                                 className={`p-6 rounded-2xl border flex flex-col md:flex-row gap-6 items-start md:items-center justify-between transition-all group glass-card-interactive ${
-                                                    exam.is_active ? "border-primary/40 ring-1 ring-primary/20 bg-primary/5" : ""
+                                                    exam.is_active ? "border-[rgba(6,182,212,0.4)] ring-1 ring-[rgba(6,182,212,0.2)] bg-[rgba(6,182,212,0.05)]" : ""
                                                 }`}
                                             >
                                                 <div className="space-y-3">
@@ -187,15 +187,15 @@ export default function AcademicPage() {
                                                         )}
                                                     </div>
                                                     <div className="flex flex-wrap gap-x-6 gap-y-2 text-xs font-medium text-foreground-muted">
-                                                        <div className="flex items-center gap-1.5 bg-black/20 px-2 py-1 rounded-md border border-white/5">
+                                                        <div className="flex items-center gap-1.5 bg-[rgba(0,0,0,0.2)] px-2 py-1 rounded-md border border-[rgba(255,255,255,0.05)]">
                                                             <Calendar className="w-3.5 h-3.5 text-blue-400" />
                                                             {format(new Date(exam.start_time), "MMM d, HH:mm")} — {format(new Date(exam.end_time), "HH:mm")}
                                                         </div>
-                                                        <div className="flex items-center gap-1.5 bg-black/20 px-2 py-1 rounded-md border border-white/5">
+                                                        <div className="flex items-center gap-1.5 bg-[rgba(0,0,0,0.2)] px-2 py-1 rounded-md border border-[rgba(255,255,255,0.05)]">
                                                             <Monitor className="w-3.5 h-3.5 text-indigo-400" />
                                                             {exam.location_ids.length} Active Nodes
                                                         </div>
-                                                        <div className="flex items-center gap-1.5 bg-black/20 px-2 py-1 rounded-md border border-white/5">
+                                                        <div className="flex items-center gap-1.5 bg-[rgba(0,0,0,0.2)] px-2 py-1 rounded-md border border-[rgba(255,255,255,0.05)]">
                                                             <Shield className="w-3.5 h-3.5 text-emerald-400" />
                                                             Policy: {exam.policy_id || "Default"}
                                                         </div>
@@ -227,7 +227,7 @@ export default function AcademicPage() {
                                                 initial={{ opacity: 0, scale: 0.95 }}
                                                 animate={{ opacity: 1, scale: 1 }}
                                                 transition={{ delay: idx * 0.03 }}
-                                                className="p-5 rounded-2xl border border-white/5 bg-white/[0.03] backdrop-blur-md hover:bg-white/[0.05] hover:border-primary/30 transition-all group cursor-default"
+                                                className="p-5 rounded-2xl border border-[rgba(255,255,255,0.05)] bg-white/[0.03] backdrop-blur-md hover:bg-white/[0.05] hover:border-[rgba(6,182,212,0.3)] transition-all group cursor-default"
                                             >
                                                 <div className="flex justify-between items-start mb-3">
                                                     <h3 className="font-bold text-foreground group-hover:text-primary transition-colors">{sem.name}</h3>
@@ -238,7 +238,7 @@ export default function AcademicPage() {
                                                 <p className="text-xs text-foreground-muted mb-4">
                                                     Academic Year: <span className="text-foreground">{sem.academic_year?.name || sem.academic_year_id}</span>
                                                 </p>
-                                                <div className="w-full h-1 bg-white/5 rounded-full overflow-hidden">
+                                                <div className="w-full h-1 bg-[rgba(255,255,255,0.05)] rounded-full overflow-hidden">
                                                     <div className={`h-full ${sem.is_active ? 'bg-primary' : 'bg-foreground-muted/20'}`} style={{ width: sem.is_active ? '65%' : '100%' }} />
                                                 </div>
                                             </motion.div>
@@ -254,10 +254,10 @@ export default function AcademicPage() {
                                                 initial={{ opacity: 0, x: 20 }}
                                                 animate={{ opacity: 1, x: 0 }}
                                                 transition={{ delay: idx * 0.05 }}
-                                                className="p-4 rounded-xl border border-white/5 bg-white/[0.03] backdrop-blur-md flex justify-between items-center group hover:bg-white/[0.05] hover:border-primary/30 transition-all"
+                                                className="p-4 rounded-xl border border-[rgba(255,255,255,0.05)] bg-white/[0.03] backdrop-blur-md flex justify-between items-center group hover:bg-white/[0.05] hover:border-[rgba(6,182,212,0.3)] transition-all"
                                             >
                                                 <div className="flex items-center gap-4">
-                                                    <div className={`w-10 h-10 rounded-full flex items-center justify-center ${year.is_active ? 'bg-primary/20 text-primary' : 'bg-white/5 text-foreground-muted'}`}>
+                                                    <div className={`w-10 h-10 rounded-full flex items-center justify-center ${year.is_active ? 'bg-[rgba(6,182,212,0.2)] text-primary' : 'bg-[rgba(255,255,255,0.05)] text-foreground-muted'}`}>
                                                         <Calendar className="w-5 h-5" />
                                                     </div>
                                                     <div>

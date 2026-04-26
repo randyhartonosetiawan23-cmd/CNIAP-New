@@ -56,8 +56,8 @@ export function ThemeSwitcher() {
                                         key={theme.id}
                                         onClick={() => handleThemeChange(theme.id)}
                                         className={`w-full p-3 rounded-lg border-2 transition-all text-left ${isActive
-                                            ? 'border-primary bg-primary/10'
-                                            : 'border-border hover:border-primary/50 bg-surface/30'
+                                            ? 'border-primary bg-[rgba(6,182,212,0.1)]'
+                                            : 'border-border hover:border-[rgba(6,182,212,0.5)] bg-surface/30'
                                             }`}
                                     >
                                         <div className="flex items-center justify-between mb-2">
@@ -79,12 +79,12 @@ export function ThemeSwitcher() {
                                         {/* Color Preview */}
                                         <div className="flex gap-2">
                                             <div
-                                                className="w-12 h-6 rounded border border-white/20"
+                                                className="w-12 h-6 rounded border border-[rgba(255,255,255,0.2)]"
                                                 style={{ backgroundColor: theme.colors.bg }}
                                                 title="Background"
                                             />
                                             <div
-                                                className="w-12 h-6 rounded border border-white/20"
+                                                className="w-12 h-6 rounded border border-[rgba(255,255,255,0.2)]"
                                                 style={{ backgroundColor: theme.colors.accent }}
                                                 title="Accent"
                                             />

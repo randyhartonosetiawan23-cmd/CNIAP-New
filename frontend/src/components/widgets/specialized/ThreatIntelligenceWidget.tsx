@@ -141,7 +141,7 @@ function ThreatItem({ threat, index }: { threat: ThreatEvent; index: number }) {
                     <div className="flex items-center gap-2">
                         <span className="text-xs font-semibold text-slate-200">{threat.type}</span>
                         {threat.blocked && (
-                            <span className="flex items-center gap-0.5 text-[9px] text-emerald-400 bg-emerald-500/20 px-1.5 py-0.5 rounded-full">
+                            <span className="flex items-center gap-0.5 text-[9px] text-emerald-400 bg-[rgba(16,185,129,0.2)] px-1.5 py-0.5 rounded-full">
                                 <Ban className="w-2.5 h-2.5" /> Blocked
                             </span>
                         )}
@@ -171,7 +171,7 @@ function CountryStat({ country, index }: { country: ThreatData["topCountries"][0
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ delay: index * 0.1 }}
-            className="flex items-center gap-2 bg-slate-800/30 rounded-lg px-2 py-1.5"
+            className="flex items-center gap-2 bg-[rgba(2,6,23,0.3)] rounded-lg px-2 py-1.5"
         >
             <Globe className="w-3.5 h-3.5 text-slate-500" />
             <span className="text-xs text-slate-300">{country.code}</span>
@@ -193,7 +193,7 @@ export function ThreatIntelligenceWidget(props: BaseWidgetProps) {
             title={props.config?.title || "Threat Intelligence"}
             state={state}
             onRefresh={refresh}
-            contentClassName="bg-gradient-to-b from-slate-900/50 to-red-950/10"
+            contentClassName="bg-gradient-to-b from-[rgba(2,6,23,0.5)] to-red-950/10"
         >
             <div className="flex flex-col h-full gap-3 p-1">
                 {/* Header Stats */}
@@ -201,13 +201,13 @@ export function ThreatIntelligenceWidget(props: BaseWidgetProps) {
                     <RiskScoreGauge score={data?.riskScore || 0} />
                     
                     <div className="grid grid-cols-3 gap-2 text-center">
-                        <div className="bg-slate-800/50 rounded-lg p-2">
+                        <div className="bg-[rgba(2,6,23,0.5)] rounded-lg p-2">
                             <div className="text-lg font-bold text-slate-200">{data?.totalThreats24h?.toLocaleString() || 0}</div>
                             <div className="text-[10px] text-slate-500">Threats 24h</div>
                         </div>
-                        <div className="bg-emerald-500/10 border border-emerald-500/20 rounded-lg p-2">
+                        <div className="bg-[rgba(16,185,129,0.1)] border border-[rgba(16,185,129,0.2)] rounded-lg p-2">
                             <div className="text-lg font-bold text-emerald-400">{data?.blocked24h?.toLocaleString() || 0}</div>
-                            <div className="text-[10px] text-emerald-500/70">Blocked</div>
+                            <div className="text-[10px] text-[rgba(16,185,129,0.7)]">Blocked</div>
                         </div>
                         <div className="bg-red-500/10 border border-red-500/20 rounded-lg p-2">
                             <div className="text-lg font-bold text-red-400">{data?.activeIncidents || 0}</div>
@@ -217,7 +217,7 @@ export function ThreatIntelligenceWidget(props: BaseWidgetProps) {
                 </div>
 
                 {/* Threat Types Bar */}
-                <div className="bg-slate-800/30 rounded-lg p-2">
+                <div className="bg-[rgba(2,6,23,0.3)] rounded-lg p-2">
                     <div className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider mb-2">
                         Attack Distribution
                     </div>

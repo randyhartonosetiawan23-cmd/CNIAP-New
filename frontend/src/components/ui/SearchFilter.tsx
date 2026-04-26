@@ -126,7 +126,7 @@ export function SearchFilter({
                 {localSearch && (
                     <button
                         onClick={() => setLocalSearch("")}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-md hover:bg-white/10 transition-colors"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-md hover:bg-[rgba(255,255,255,0.1)] transition-colors"
                     >
                         <X className="w-3 h-3" style={{ color: "var(--color-foreground-muted)" }} />
                     </button>
@@ -180,7 +180,7 @@ export function SearchFilter({
                                                     onFilterChange?.(filter.key, "");
                                                     setOpenDropdown(null);
                                                 }}
-                                                className="w-full px-3 py-2 text-left text-sm hover:bg-white/5 transition-colors flex items-center gap-2"
+                                                className="w-full px-3 py-2 text-left text-sm hover:bg-[rgba(255,255,255,0.05)] transition-colors flex items-center gap-2"
                                                 style={{ color: "var(--color-danger)" }}
                                             >
                                                 <X className="w-3 h-3" />
@@ -194,7 +194,7 @@ export function SearchFilter({
                                                     onFilterChange?.(filter.key, option.value);
                                                     setOpenDropdown(null);
                                                 }}
-                                                className={`w-full px-3 py-2 text-left text-sm hover:bg-white/5 transition-colors ${currentValue === option.value ? "bg-white/10" : ""
+                                                className={`w-full px-3 py-2 text-left text-sm hover:bg-[rgba(255,255,255,0.05)] transition-colors ${currentValue === option.value ? "bg-[rgba(255,255,255,0.1)]" : ""
                                                     }`}
                                                 style={{ color: "var(--color-foreground)" }}
                                             >
@@ -213,7 +213,7 @@ export function SearchFilter({
             {hasActiveFilters && (
                 <button
                     onClick={handleClearAll}
-                    className="flex items-center gap-1.5 px-3 py-2 text-sm rounded-xl transition-colors hover:bg-white/5"
+                    className="flex items-center gap-1.5 px-3 py-2 text-sm rounded-xl transition-colors hover:bg-[rgba(255,255,255,0.05)]"
                     style={{ color: "var(--color-foreground-muted)" }}
                 >
                     <X className="w-3.5 h-3.5" />
@@ -256,7 +256,7 @@ export function StatusPills({ options, value, onChange }: StatusPillsProps) {
                 >
                     {option.label}
                     {option.count !== undefined && (
-                        <span className="ml-1.5 opacity-60">({option.count})</span>
+                        <span className="ml-1.5 opacity-[0.6]">({option.count})</span>
                     )}
                 </button>
             ))}

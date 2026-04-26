@@ -104,9 +104,9 @@ export default function ConfigDemoPage() {
       />
 
       {/* Info Card */}
-      <Card className="p-6 bg-gradient-to-br from-primary/10 to-primary/5 border-primary/20">
+      <Card className="p-6 bg-gradient-to-br from-[rgba(6,182,212,0.1)] to-[rgba(6,182,212,0.05)] border-[rgba(6,182,212,0.2)]">
         <div className="flex items-start gap-4">
-          <div className="p-3 rounded-xl bg-primary/20">
+          <div className="p-3 rounded-xl bg-[rgba(6,182,212,0.2)]">
             <Settings className="w-6 h-6 text-primary" />
           </div>
           <div className="flex-1">
@@ -141,7 +141,7 @@ export default function ConfigDemoPage() {
                 Advanced parameters
               </li>
             </ul>
-            <div className="mt-4 p-3 rounded-lg bg-black/20 border border-white/10">
+            <div className="mt-4 p-3 rounded-lg bg-[rgba(0,0,0,0.2)] border border-[rgba(255,255,255,0.1)]">
               <p className="text-xs text-muted-foreground">
                 💡 <strong>Settings are persisted</strong> in localStorage. Refresh the page to see your configurations restored!
               </p>
@@ -286,7 +286,7 @@ export default function ConfigDemoPage() {
         </h3>
         <div className="space-y-3 text-sm text-muted-foreground">
           <div className="flex gap-3">
-            <span className="flex-shrink-0 w-6 h-6 rounded-full bg-primary/20 text-primary flex items-center justify-center text-xs font-bold">
+            <span className="flex-shrink-0 w-6 h-6 rounded-full bg-[rgba(6,182,212,0.2)] text-primary flex items-center justify-center text-xs font-bold">
               1
             </span>
             <p>
@@ -294,7 +294,7 @@ export default function ConfigDemoPage() {
             </p>
           </div>
           <div className="flex gap-3">
-            <span className="flex-shrink-0 w-6 h-6 rounded-full bg-primary/20 text-primary flex items-center justify-center text-xs font-bold">
+            <span className="flex-shrink-0 w-6 h-6 rounded-full bg-[rgba(6,182,212,0.2)] text-primary flex items-center justify-center text-xs font-bold">
               2
             </span>
             <p>
@@ -302,7 +302,7 @@ export default function ConfigDemoPage() {
             </p>
           </div>
           <div className="flex gap-3">
-            <span className="flex-shrink-0 w-6 h-6 rounded-full bg-primary/20 text-primary flex items-center justify-center text-xs font-bold">
+            <span className="flex-shrink-0 w-6 h-6 rounded-full bg-[rgba(6,182,212,0.2)] text-primary flex items-center justify-center text-xs font-bold">
               3
             </span>
             <p>
@@ -310,7 +310,7 @@ export default function ConfigDemoPage() {
             </p>
           </div>
           <div className="flex gap-3">
-            <span className="flex-shrink-0 w-6 h-6 rounded-full bg-primary/20 text-primary flex items-center justify-center text-xs font-bold">
+            <span className="flex-shrink-0 w-6 h-6 rounded-full bg-[rgba(6,182,212,0.2)] text-primary flex items-center justify-center text-xs font-bold">
               4
             </span>
             <p>
@@ -318,7 +318,7 @@ export default function ConfigDemoPage() {
             </p>
           </div>
           <div className="flex gap-3">
-            <span className="flex-shrink-0 w-6 h-6 rounded-full bg-primary/20 text-primary flex items-center justify-center text-xs font-bold">
+            <span className="flex-shrink-0 w-6 h-6 rounded-full bg-[rgba(6,182,212,0.2)] text-primary flex items-center justify-center text-xs font-bold">
               5
             </span>
             <p>

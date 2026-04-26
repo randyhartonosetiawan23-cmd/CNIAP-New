@@ -166,7 +166,7 @@ function SitesTab() {
                             <input
                                 type="text"
                                 required
-                                className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-white placeholder:text-gray-500 focus:outline-none focus:border-blue-500"
+                                className="w-full bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.1)] rounded-xl px-4 py-2.5 text-white placeholder:text-gray-500 focus:outline-none focus:border-blue-500"
                                 value={formData.name}
                                 onChange={e => setFormData({ ...formData, name: e.target.value })}
                                 placeholder="Main Campus"
@@ -177,7 +177,7 @@ function SitesTab() {
                             <input
                                 type="text"
                                 required
-                                className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-white placeholder:text-gray-500 focus:outline-none focus:border-blue-500"
+                                className="w-full bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.1)] rounded-xl px-4 py-2.5 text-white placeholder:text-gray-500 focus:outline-none focus:border-blue-500"
                                 value={formData.code}
                                 onChange={e => setFormData({ ...formData, code: e.target.value.toUpperCase() })}
                                 placeholder="MAIN"
@@ -189,7 +189,7 @@ function SitesTab() {
                         <label className="block text-sm font-medium mb-1">Address</label>
                         <input
                             type="text"
-                            className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-white placeholder:text-gray-500 focus:outline-none focus:border-blue-500"
+                            className="w-full bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.1)] rounded-xl px-4 py-2.5 text-white placeholder:text-gray-500 focus:outline-none focus:border-blue-500"
                             value={formData.address || ''}
                             onChange={e => setFormData({ ...formData, address: e.target.value || null })}
                             placeholder="Jl. Example No. 123"
@@ -202,7 +202,7 @@ function SitesTab() {
                             <input
                                 type="number"
                                 step="0.000001"
-                                className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-white placeholder:text-gray-500 focus:outline-none focus:border-blue-500"
+                                className="w-full bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.1)] rounded-xl px-4 py-2.5 text-white placeholder:text-gray-500 focus:outline-none focus:border-blue-500"
                                 value={formData.latitude || ''}
                                 onChange={e => setFormData({ ...formData, latitude: e.target.value ? parseFloat(e.target.value) : null })}
                                 placeholder="-6.914744"
@@ -213,7 +213,7 @@ function SitesTab() {
                             <input
                                 type="number"
                                 step="0.000001"
-                                className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-white placeholder:text-gray-500 focus:outline-none focus:border-blue-500"
+                                className="w-full bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.1)] rounded-xl px-4 py-2.5 text-white placeholder:text-gray-500 focus:outline-none focus:border-blue-500"
                                 value={formData.longitude || ''}
                                 onChange={e => setFormData({ ...formData, longitude: e.target.value ? parseFloat(e.target.value) : null })}
                                 placeholder="107.609810"
@@ -224,7 +224,7 @@ function SitesTab() {
                     <div>
                         <label className="block text-sm font-medium mb-1">Description</label>
                         <textarea
-                            className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-white placeholder:text-gray-500 focus:outline-none focus:border-blue-500"
+                            className="w-full bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.1)] rounded-xl px-4 py-2.5 text-white placeholder:text-gray-500 focus:outline-none focus:border-blue-500"
                             value={formData.description || ''}
                             onChange={e => setFormData({ ...formData, description: e.target.value || null })}
                             rows={2}
@@ -242,7 +242,7 @@ function SitesTab() {
                         <label htmlFor="site_active" className="text-sm">Active Site</label>
                     </div>
 
-                    <div className="flex justify-end gap-3 pt-4 border-t border-white/10">
+                    <div className="flex justify-end gap-3 pt-4 border-t border-[rgba(255,255,255,0.1)]">
                         <button type="button" onClick={() => setIsModalOpen(false)} className="px-4 py-2 text-gray-400 hover:text-white">
                             Cancel
                         </button>
@@ -379,7 +379,7 @@ export default function AssetsPage() {
                 {/* Sidebar Tree */}
                 <div className="lg:w-1/4 min-w-62.5">
                     <Card className="h-[calc(100vh-200px)] flex flex-col">
-                        <div className="p-3 border-b border-white/10 font-semibold text-sm text-gray-300">
+                        <div className="p-3 border-b border-[rgba(255,255,255,0.1)] font-semibold text-sm text-gray-300">
                             Asset Explorer
                         </div>
                         <div className="flex-1 overflow-hidden">

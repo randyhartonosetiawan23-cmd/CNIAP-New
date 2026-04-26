@@ -40,11 +40,11 @@ function Switch({
             disabled={disabled}
             onClick={() => !disabled && onCheckedChange(!checked)}
             className={cn(
-                "relative rounded-full transition-colors duration-200 cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary/50",
+                "relative rounded-full transition-colors duration-200 cursor-pointer focus:outline-none focus:ring-2 focus:ring-[rgba(6,182,212,0.5)]",
                 checked
                     ? "bg-primary shadow-[0_0_10px_var(--color-accent-glow)]"
                     : "bg-surface-highlight hover:bg-surface-highlight/80",
-                disabled && "opacity-50 cursor-not-allowed",
+                disabled && "opacity-[0.5] cursor-not-allowed",
                 className
             )}
             style={{ width: config.width, height: config.height }}

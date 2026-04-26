@@ -17,8 +17,8 @@ interface AlertsSummaryCardProps {
 
 export const AlertsSummaryCard: React.FC<AlertsSummaryCardProps> = ({ data, onViewAll }) => {
     return (
-        <div className="p-5 rounded-2xl border border-white/5 bg-white/5 backdrop-blur-sm hover:bg-white/[0.07] transition-colors relative overflow-hidden">
-            <div className="absolute top-0 right-0 p-3 opacity-5 pointer-events-none">
+        <div className="p-5 rounded-2xl border border-[rgba(255,255,255,0.05)] bg-[rgba(255,255,255,0.05)] backdrop-blur-sm hover:bg-white/[0.07] transition-colors relative overflow-hidden">
+            <div className="absolute top-0 right-0 p-3 opacity-[0.05] pointer-events-none">
                 <AlertTriangle size={80} />
             </div>
             <SectionHeader
@@ -29,7 +29,7 @@ export const AlertsSummaryCard: React.FC<AlertsSummaryCardProps> = ({ data, onVi
             <div className="flex items-center gap-3 pt-4 h-24">
                 {data.total === 0 ? (
                     <div className="flex flex-col items-center justify-center w-full h-full text-emerald-400">
-                        <div className="p-3 rounded-full bg-emerald-500/10 mb-2 border border-emerald-500/20">
+                        <div className="p-3 rounded-full bg-[rgba(16,185,129,0.1)] mb-2 border border-[rgba(16,185,129,0.2)]">
                             <CheckCircle2 className="w-6 h-6" />
                         </div>
                         <span className="text-sm font-medium">All Systems Nominal</span>

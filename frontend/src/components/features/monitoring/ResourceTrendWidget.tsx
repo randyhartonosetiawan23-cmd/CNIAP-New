@@ -86,7 +86,7 @@ export function ResourceTrendWidget(props: BaseWidgetProps) {
                         </div>
                     </div>
                 </div>
-                <div className="flex items-center gap-1.5 px-2 py-1 rounded-full bg-emerald-500/5 border border-emerald-500/10">
+                <div className="flex items-center gap-1.5 px-2 py-1 rounded-full bg-[rgba(16,185,129,0.05)] border border-[rgba(16,185,129,0.1)]">
                     <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                     <span className="text-[9px] font-black text-emerald-500 uppercase">Live</span>
                 </div>

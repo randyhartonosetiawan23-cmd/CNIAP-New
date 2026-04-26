@@ -102,7 +102,7 @@ function FeatureToggle({
     };
 
     return (
-        <div className="flex items-center justify-between p-4 border-b border-white/5 hover:bg-white/5 transition-colors">
+        <div className="flex items-center justify-between p-4 border-b border-[rgba(255,255,255,0.05)] hover:bg-[rgba(255,255,255,0.05)] transition-colors">
             <div className="flex-1">
                 <div className="flex items-center gap-2">
                     <span className="font-medium text-white">{feature.display_name}</span>
@@ -112,20 +112,20 @@ function FeatureToggle({
                         </span>
                     )}
                 </div>
-                <p className="text-sm text-white/60 mt-1">{feature.description}</p>
+                <p className="text-sm text-[rgba(255,255,255,0.6)] mt-1">{feature.description}</p>
             </div>
             <button
                 onClick={handleToggle}
                 disabled={feature.is_core || loading || disabled}
                 className={`ml-4 transition-all duration-200 ${feature.is_core
-                    ? "text-white/30 cursor-not-allowed"
+                    ? "text-[rgba(255,255,255,0.3)] cursor-not-allowed"
                     : feature.is_enabled
                         ? "text-green-400 hover:text-green-300"
-                        : "text-white/40 hover:text-white/60"
+                        : "text-[rgba(255,255,255,0.4)] hover:text-[rgba(255,255,255,0.6)]"
                     }`}
             >
                 {loading ? (
-                    <div className="w-8 h-8 animate-spin rounded-full border-2 border-white/20 border-t-white/60" />
+                    <div className="w-8 h-8 animate-spin rounded-full border-2 border-[rgba(255,255,255,0.2)] border-t-[rgba(255,255,255,0.6)]" />
                 ) : feature.is_enabled ? (
                     <ToggleRight className="w-8 h-8" />
                 ) : (
@@ -196,7 +196,7 @@ export default function FeaturesPage() {
     if (loading) {
         return (
             <div className="p-6 flex items-center justify-center min-h-100">
-                <div className="w-10 h-10 animate-spin rounded-full border-4 border-white/20 border-t-indigo-500" />
+                <div className="w-10 h-10 animate-spin rounded-full border-4 border-[rgba(255,255,255,0.2)] border-t-indigo-500" />
             </div>
         );
     }
@@ -248,16 +248,16 @@ export default function FeaturesPage() {
             {Object.entries(features).map(([category, categoryFeatures]) => {
                 const config = categoryConfig[category] || {
                     icon: <Settings className="w-4 h-4" />,
-                    color: "text-white/60",
+                    color: "text-[rgba(255,255,255,0.6)]",
                     label: category,
                 };
 
                 return (
                     <Card key={category} className="overflow-hidden">
-                        <div className={`px-6 py-4 border-b border-white/10 flex items-center gap-3`}>
+                        <div className={`px-6 py-4 border-b border-[rgba(255,255,255,0.1)] flex items-center gap-3`}>
                             <span className={config.color}>{config.icon}</span>
                             <h2 className="text-lg font-semibold text-white">{config.label}</h2>
-                            <span className="text-white/40 text-sm">({categoryFeatures.length})</span>
+                            <span className="text-[rgba(255,255,255,0.4)] text-sm">({categoryFeatures.length})</span>
                         </div>
                         <div>
                             {categoryFeatures.map((feature) => (
@@ -276,9 +276,9 @@ export default function FeaturesPage() {
             {/* Empty State */}
             {Object.keys(features).length === 0 && (
                 <Card className="p-8 text-center">
-                    <Settings className="w-12 h-12 text-white/30 mx-auto mb-4" />
+                    <Settings className="w-12 h-12 text-[rgba(255,255,255,0.3)] mx-auto mb-4" />
                     <h3 className="text-lg font-medium text-white">No Features Found</h3>
-                    <p className="text-white/60 mt-2">
+                    <p className="text-[rgba(255,255,255,0.6)] mt-2">
                         Click &quot;Seed Features&quot; to initialize the feature registry.
                     </p>
                 </Card>

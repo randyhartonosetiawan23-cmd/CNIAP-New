@@ -66,7 +66,7 @@ export function BulkActionModal({
                             </thead>
                             <tbody className="divide-y divide-border">
                                 {items.map((item) => (
-                                    <tr key={item.id} className="hover:bg-white/5 transition-colors">
+                                    <tr key={item.id} className="hover:bg-[rgba(255,255,255,0.05)] transition-colors">
                                         <td className="p-2 font-medium">{item.label}</td>
                                         <td className="p-2 text-right">
                                             {item.status === 'success' && <CheckCircle2 className="w-4 h-4 text-success inline" />}

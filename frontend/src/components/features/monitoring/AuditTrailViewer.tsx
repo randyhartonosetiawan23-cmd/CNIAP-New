@@ -87,17 +87,17 @@ const actionConfig: Record<string, {
     color: string;
     bgColor: string;
 }> = {
-    "auth.login": { label: "Login", icon: Key, color: "text-emerald-400", bgColor: "bg-emerald-500/10" },
-    "auth.logout": { label: "Logout", icon: Key, color: "text-gray-400", bgColor: "bg-gray-500/10" },
+    "auth.login": { label: "Login", icon: Key, color: "text-emerald-400", bgColor: "bg-[rgba(16,185,129,0.1)]" },
+    "auth.logout": { label: "Logout", icon: Key, color: "text-gray-400", bgColor: "bg-[rgba(107,114,128,0.1)]" },
     "auth.failure": { label: "Auth Failure", icon: Key, color: "text-red-400", bgColor: "bg-red-500/10" },
     "user.create": { label: "User Created", icon: User, color: "text-blue-400", bgColor: "bg-blue-500/10" },
-    "user.update": { label: "User Updated", icon: User, color: "text-cyan-400", bgColor: "bg-cyan-500/10" },
+    "user.update": { label: "User Updated", icon: User, color: "text-cyan-400", bgColor: "bg-[rgba(6,182,212,0.1)]" },
     "user.delete": { label: "User Deleted", icon: User, color: "text-red-400", bgColor: "bg-red-500/10" },
     "user.disconnect": { label: "User Disconnected", icon: User, color: "text-amber-400", bgColor: "bg-amber-500/10" },
     "policy.create": { label: "Policy Created", icon: Shield, color: "text-blue-400", bgColor: "bg-blue-500/10" },
-    "policy.update": { label: "Policy Updated", icon: Shield, color: "text-cyan-400", bgColor: "bg-cyan-500/10" },
+    "policy.update": { label: "Policy Updated", icon: Shield, color: "text-cyan-400", bgColor: "bg-[rgba(6,182,212,0.1)]" },
     "policy.delete": { label: "Policy Deleted", icon: Shield, color: "text-red-400", bgColor: "bg-red-500/10" },
-    "policy.apply": { label: "Policy Applied", icon: Shield, color: "text-emerald-400", bgColor: "bg-emerald-500/10" },
+    "policy.apply": { label: "Policy Applied", icon: Shield, color: "text-emerald-400", bgColor: "bg-[rgba(16,185,129,0.1)]" },
     "coa.disconnect": { label: "CoA Disconnect", icon: Zap, color: "text-orange-400", bgColor: "bg-orange-500/10" },
     "coa.reauth": { label: "CoA Re-auth", icon: Zap, color: "text-amber-400", bgColor: "bg-amber-500/10" },
     "config.change": { label: "Config Changed", icon: Server, color: "text-violet-400", bgColor: "bg-violet-500/10" },
@@ -126,15 +126,15 @@ const AuditEntryRow: React.FC<AuditEntryRowProps> = ({ entry, isExpanded, onTogg
         label: entry.action,
         icon: Activity,
         color: "text-gray-400",
-        bgColor: "bg-gray-500/10",
+        bgColor: "bg-[rgba(107,114,128,0.1)]",
     };
     const Icon = config.icon;
 
     return (
-        <div className="border-b border-white/5 last:border-0">
+        <div className="border-b border-[rgba(255,255,255,0.05)] last:border-0">
             {/* Main Row */}
             <div
-                className="flex items-center gap-4 p-3 hover:bg-white/2 cursor-pointer transition-colors"
+                className="flex items-center gap-4 p-3 hover:bg-[rgba(255,255,255,0.02)] cursor-pointer transition-colors"
                 onClick={onToggle}
             >
                 {/* Icon */}
@@ -203,7 +203,7 @@ const AuditEntryRow: React.FC<AuditEntryRowProps> = ({ entry, isExpanded, onTogg
                         exit={{ height: 0, opacity: 0 }}
                         className="overflow-hidden"
                     >
-                        <div className="px-4 pb-4 space-y-3 bg-white/1">
+                        <div className="px-4 pb-4 space-y-3 bg-[rgba(255,255,255,0.01)]">
                             {/* Meta Info */}
                             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                                 <div>
@@ -236,7 +236,7 @@ const AuditEntryRow: React.FC<AuditEntryRowProps> = ({ entry, isExpanded, onTogg
                             {entry.details && Object.keys(entry.details).length > 0 && (
                                 <div>
                                     <p className="text-[10px] uppercase text-gray-500 mb-2">Details</p>
-                                    <div className="p-2 rounded bg-black/30 border border-white/5">
+                                    <div className="p-2 rounded bg-[rgba(0,0,0,0.3)] border border-[rgba(255,255,255,0.05)]">
                                         <pre className="text-[10px] text-gray-400 font-mono overflow-x-auto">
                                             {JSON.stringify(entry.details, null, 2)}
                                         </pre>
@@ -316,20 +316,20 @@ export const AuditTrailViewer: React.FC<AuditTrailViewerProps> = ({
     };
 
     return (
-        <div className={cn("rounded-xl border border-white/10 bg-white/2 overflow-hidden", className)}>
+        <div className={cn("rounded-xl border border-[rgba(255,255,255,0.1)] bg-[rgba(255,255,255,0.02)] overflow-hidden", className)}>
             {/* Header */}
-            <div className="flex items-center justify-between p-4 border-b border-white/5">
+            <div className="flex items-center justify-between p-4 border-b border-[rgba(255,255,255,0.05)]">
                 <div className="flex items-center gap-3">
                     <Activity className="w-5 h-5 text-gray-400" />
                     <h3 className="text-lg font-semibold text-white">{title}</h3>
-                    <span className="text-xs text-gray-500 px-2 py-0.5 rounded bg-white/5">
+                    <span className="text-xs text-gray-500 px-2 py-0.5 rounded bg-[rgba(255,255,255,0.05)]">
                         {filteredEntries.length} entries
                     </span>
                 </div>
                 {showExport && (
                     <button
                         onClick={handleExport}
-                        className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm text-gray-400 hover:text-white hover:bg-white/5 transition-colors"
+                        className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm text-gray-400 hover:text-white hover:bg-[rgba(255,255,255,0.05)] transition-colors"
                     >
                         <Download className="w-4 h-4" />
                         Export
@@ -339,7 +339,7 @@ export const AuditTrailViewer: React.FC<AuditTrailViewerProps> = ({
 
             {/* Filters */}
             {showFilters && (
-                <div className="flex flex-wrap items-center gap-3 p-4 border-b border-white/5 bg-white/1">
+                <div className="flex flex-wrap items-center gap-3 p-4 border-b border-[rgba(255,255,255,0.05)] bg-[rgba(255,255,255,0.01)]">
                     {/* Search */}
                     <div className="relative flex-1 min-w-50">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
@@ -348,7 +348,7 @@ export const AuditTrailViewer: React.FC<AuditTrailViewerProps> = ({
                             placeholder="Search audit logs..."
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
-                            className="w-full h-9 pl-10 pr-4 rounded-lg text-sm bg-white/3 border border-white/10 text-white placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                            className="w-full h-9 pl-10 pr-4 rounded-lg text-sm bg-[rgba(255,255,255,0.03)] border border-[rgba(255,255,255,0.1)] text-white placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
                         />
                     </div>
 
@@ -356,7 +356,7 @@ export const AuditTrailViewer: React.FC<AuditTrailViewerProps> = ({
                     <select
                         value={selectedCategory}
                         onChange={(e) => setSelectedCategory(e.target.value)}
-                        className="h-9 px-3 rounded-lg text-sm bg-white/3 border border-white/10 text-white focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                        className="h-9 px-3 rounded-lg text-sm bg-[rgba(255,255,255,0.03)] border border-[rgba(255,255,255,0.1)] text-white focus:outline-none focus:ring-2 focus:ring-blue-500/30"
                     >
                         {categories.map(cat => (
                             <option key={cat} value={cat} className="bg-gray-900">
@@ -369,7 +369,7 @@ export const AuditTrailViewer: React.FC<AuditTrailViewerProps> = ({
                     <select
                         value={selectedSeverity}
                         onChange={(e) => setSelectedSeverity(e.target.value)}
-                        className="h-9 px-3 rounded-lg text-sm bg-white/3 border border-white/10 text-white focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                        className="h-9 px-3 rounded-lg text-sm bg-[rgba(255,255,255,0.03)] border border-[rgba(255,255,255,0.1)] text-white focus:outline-none focus:ring-2 focus:ring-blue-500/30"
                     >
                         {severities.map(sev => (
                             <option key={sev} value={sev} className="bg-gray-900">
@@ -381,7 +381,7 @@ export const AuditTrailViewer: React.FC<AuditTrailViewerProps> = ({
             )}
 
             {/* Entries */}
-            <div className="divide-y divide-white/5">
+            <div className="divide-y divide-[rgba(255,255,255,0.05)]">
                 {filteredEntries.length === 0 ? (
                     <div className="py-12">
                         <WidgetStates.Empty
@@ -405,11 +405,11 @@ export const AuditTrailViewer: React.FC<AuditTrailViewerProps> = ({
 
             {/* Load More */}
             {hasMore && onLoadMore && (
-                <div className="p-4 border-t border-white/5">
+                <div className="p-4 border-t border-[rgba(255,255,255,0.05)]">
                     <button
                         onClick={onLoadMore}
                         disabled={loading}
-                        className="w-full py-2 rounded-lg text-sm text-gray-400 hover:text-white hover:bg-white/5 transition-colors disabled:opacity-50"
+                        className="w-full py-2 rounded-lg text-sm text-gray-400 hover:text-white hover:bg-[rgba(255,255,255,0.05)] transition-colors disabled:opacity-[0.5]"
                     >
                         {loading ? "Loading..." : "Load More"}
                     </button>

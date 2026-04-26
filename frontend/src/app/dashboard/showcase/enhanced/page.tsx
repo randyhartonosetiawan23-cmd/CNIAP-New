@@ -391,7 +391,7 @@ export default function EnhancedDashboardShowcase() {
         initial={{ opacity: 0, x: 20 }}
         animate={{ opacity: 1, x: 0 }}
         transition={{ delay: 0.5 }}
-        className="fixed bottom-6 right-6 bg-slate-800/90 backdrop-blur-sm rounded-lg p-4 shadow-lg border border-slate-700"
+        className="fixed bottom-6 right-6 bg-[rgba(2,6,23,0.9)] backdrop-blur-sm rounded-lg p-4 shadow-lg border border-slate-700"
       >
         <label className="flex items-center gap-3 cursor-pointer">
           <input
@@ -416,7 +416,7 @@ interface FeatureBadgeProps {
 
 function FeatureBadge({ icon: Icon, label }: FeatureBadgeProps) {
   return (
-    <div className="flex items-center gap-2 px-3 py-1.5 bg-slate-800/50 rounded-full border border-slate-700/50">
+    <div className="flex items-center gap-2 px-3 py-1.5 bg-[rgba(2,6,23,0.5)] rounded-full border border-[rgba(2,6,23,0.5)]">
       <Icon className="w-3.5 h-3.5 text-blue-400" />
       <span className="text-xs text-slate-300">{label}</span>
     </div>
@@ -439,7 +439,7 @@ function TemplateCard({ template, isSelected, onSelect }: TemplateCardProps) {
         p-4 rounded-lg border-2 transition-all text-left
         ${isSelected
           ? "border-blue-500 bg-blue-500/10"
-          : "border-slate-700 bg-slate-800/50 hover:border-slate-600"
+          : "border-slate-700 bg-[rgba(2,6,23,0.5)] hover:border-slate-600"
         }
       `}
     >

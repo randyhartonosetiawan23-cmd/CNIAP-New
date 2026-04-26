@@ -30,8 +30,8 @@ const severityConfigs: Record<Severity, SeverityConfig> = {
         label: 'Low',
         shortLabel: 'Low',
         color: 'text-sky-400',
-        bgColor: 'bg-sky-500/15',
-        borderColor: 'border-sky-500/30',
+        bgColor: 'bg-[rgba(14,165,233,0.15)]',
+        borderColor: 'border-[rgba(14,165,233,0.3)]',
         description: 'Minor issue, can be addressed during regular maintenance',
     },
     medium: {
@@ -62,16 +62,16 @@ const severityConfigs: Record<Severity, SeverityConfig> = {
         label: 'Resolved',
         shortLabel: 'OK',
         color: 'text-emerald-400',
-        bgColor: 'bg-emerald-500/15',
-        borderColor: 'border-emerald-500/30',
+        bgColor: 'bg-[rgba(16,185,129,0.15)]',
+        borderColor: 'border-[rgba(16,185,129,0.3)]',
         description: 'Issue has been resolved',
     },
     unknown: {
         label: 'Unknown',
         shortLabel: 'Unk',
         color: 'text-gray-400',
-        bgColor: 'bg-gray-500/15',
-        borderColor: 'border-gray-500/30',
+        bgColor: 'bg-[rgba(107,114,128,0.15)]',
+        borderColor: 'border-[rgba(107,114,128,0.3)]',
         description: 'Severity not yet classified',
     },
 };
@@ -117,7 +117,7 @@ export function SeverityBadge({
             )}
             {config.shortLabel}
             {count !== undefined && count > 0 && (
-                <span className="ml-1 px-1.5 py-0.5 bg-white/10 rounded text-xs">
+                <span className="ml-1 px-1.5 py-0.5 bg-[rgba(255,255,255,0.1)] rounded text-xs">
                     {count}
                 </span>
             )}

@@ -139,7 +139,7 @@ export default function PortalEditorPage() {
             />
 
             {/* Tabs */}
-            <div className="flex gap-1 p-1 rounded-xl bg-black/20 border border-white/5 w-fit mb-6">
+            <div className="flex gap-1 p-1 rounded-xl bg-[rgba(0,0,0,0.2)] border border-[rgba(255,255,255,0.05)] w-fit mb-6">
                 {[
                     { id: "branding", label: "Branding", icon: Palette },
                     { id: "auth", label: "Authentication", icon: Shield },
@@ -164,7 +164,7 @@ export default function PortalEditorPage() {
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     <Card className="space-y-6">
                         <div className="flex items-center gap-3 pb-4 border-b border-border">
-                            <div className="p-2 bg-cyan-500/10 rounded-lg">
+                            <div className="p-2 bg-[rgba(6,182,212,0.1)] rounded-lg">
                                 <Globe className="h-5 w-5 text-cyan-500" />
                             </div>
                             <div>
@@ -247,7 +247,7 @@ export default function PortalEditorPage() {
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     <Card className="space-y-6">
                         <div className="flex items-center gap-3 pb-4 border-b border-border">
-                            <div className="p-2 bg-emerald-500/10 rounded-lg">
+                            <div className="p-2 bg-[rgba(16,185,129,0.1)] rounded-lg">
                                 <Shield className="h-5 w-5 text-emerald-500" />
                             </div>
                             <div>

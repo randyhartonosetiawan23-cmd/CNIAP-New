@@ -49,10 +49,10 @@ export default function PlaybookRunner() {
     return (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 h-[600px]">
             {/* Editor Panel */}
-            <div className="flex flex-col gap-4 bg-slate-900/50 border border-slate-800 rounded-xl p-4 overflow-hidden">
+            <div className="flex flex-col gap-4 bg-[rgba(2,6,23,0.5)] border border-slate-800 rounded-xl p-4 overflow-hidden">
                 <div className="flex justify-between items-center">
                     <div className="flex gap-4 items-center">
-                        <div className="w-10 h-10 bg-indigo-500/20 rounded-lg flex items-center justify-center text-indigo-400">
+                        <div className="w-10 h-10 bg-[rgba(79,70,229,0.2)] rounded-lg flex items-center justify-center text-indigo-400">
                             <FileJson size={20} />
                         </div>
                         <div>
@@ -68,7 +68,7 @@ export default function PlaybookRunner() {
                         value={playbookName}
                         onChange={(e) => setPlaybookName(e.target.value)}
                         placeholder="Playbook Filename (e.g., site.yml)"
-                        className="bg-black/40 border border-slate-800 rounded-lg px-3 py-2 text-sm text-white w-full font-mono outline-none focus:border-indigo-500/50"
+                        className="bg-[rgba(0,0,0,0.4)] border border-slate-800 rounded-lg px-3 py-2 text-sm text-white w-full font-mono outline-none focus:border-[rgba(79,70,229,0.5)]"
                     />
                 </div>
 
@@ -90,7 +90,7 @@ export default function PlaybookRunner() {
                 </div>
 
                 <div className="flex gap-3 pt-2">
-                    <div className="flex items-center gap-2 px-3 bg-black/40 rounded-lg border border-slate-800">
+                    <div className="flex items-center gap-2 px-3 bg-[rgba(0,0,0,0.4)] rounded-lg border border-slate-800">
                         <input
                             type="checkbox"
                             checked={isDryRun}
@@ -107,7 +107,7 @@ export default function PlaybookRunner() {
                         disabled={isRunning}
                         className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg font-medium transition-all ${isRunning
                             ? 'bg-slate-800 text-slate-500'
-                            : 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-500/20'
+                            : 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-[rgba(79,70,229,0.2)]'
                             }`}
                     >
                         {isRunning ? (
@@ -121,13 +121,13 @@ export default function PlaybookRunner() {
             </div>
 
             {/* Output Panel */}
-            <div className="flex flex-col gap-4 bg-slate-900/50 border border-slate-800 rounded-xl p-4 overflow-hidden">
-                <div className="flex items-center gap-3 pb-2 border-b border-white/5">
+            <div className="flex flex-col gap-4 bg-[rgba(2,6,23,0.5)] border border-slate-800 rounded-xl p-4 overflow-hidden">
+                <div className="flex items-center gap-3 pb-2 border-b border-[rgba(255,255,255,0.05)]">
                     <Terminal size={18} className="text-emerald-400" />
                     <h3 className="font-medium text-white">Execution Output</h3>
                 </div>
 
-                <div className="flex-1 bg-black/80 rounded-lg p-4 font-mono text-xs overflow-auto custom-scrollbar">
+                <div className="flex-1 bg-[rgba(0,0,0,0.8)] rounded-lg p-4 font-mono text-xs overflow-auto custom-scrollbar">
                     {jobResult ? (
                         <div className="space-y-2">
                             <div className="flex items-center gap-2 text-sm">
@@ -184,7 +184,7 @@ export function FirmwareUpgradeWidget() {
                             value={device}
                             onChange={e => setDevice(e.target.value)}
                             placeholder="e.g. core-router-01"
-                            className="w-full bg-black/40 border border-slate-800 rounded-lg pl-10 pr-3 py-2 text-sm text-white outline-none focus:border-indigo-500/50"
+                            className="w-full bg-[rgba(0,0,0,0.4)] border border-slate-800 rounded-lg pl-10 pr-3 py-2 text-sm text-white outline-none focus:border-[rgba(79,70,229,0.5)]"
                         />
                         <Server size={14} className="absolute left-3 top-3 text-slate-500" />
                     </div>
@@ -195,7 +195,7 @@ export function FirmwareUpgradeWidget() {
                         value={version}
                         onChange={e => setVersion(e.target.value)}
                         placeholder="e.g. 17.09.01"
-                        className="w-full bg-black/40 border border-slate-800 rounded-lg px-3 py-2 text-sm text-white outline-none focus:border-indigo-500/50"
+                        className="w-full bg-[rgba(0,0,0,0.4)] border border-slate-800 rounded-lg px-3 py-2 text-sm text-white outline-none focus:border-[rgba(79,70,229,0.5)]"
                     />
                 </div>
             </div>

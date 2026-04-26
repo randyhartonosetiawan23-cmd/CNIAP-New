@@ -55,21 +55,21 @@ const variantConfig = {
     title: 'Connection Lost',
     message: 'Unable to reach data source. Retrying...',
     iconColor: 'text-rose-500',
-    bgColor: 'bg-rose-500/10',
+    bgColor: 'bg-[rgba(244,63,94,0.1)]',
   },
   'disabled': {
     icon: Settings,
     title: 'Widget Disabled',
     message: 'This widget is currently disabled in settings',
     iconColor: 'text-slate-500',
-    bgColor: 'bg-slate-500/10',
+    bgColor: 'bg-[rgba(2,6,23,0.1)]',
   },
   'error': {
     icon: AlertCircle,
     title: 'Something Went Wrong',
     message: 'An error occurred while loading data',
     iconColor: 'text-rose-500',
-    bgColor: 'bg-rose-500/10',
+    bgColor: 'bg-[rgba(244,63,94,0.1)]',
   },
 };
 

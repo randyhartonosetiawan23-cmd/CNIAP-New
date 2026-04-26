@@ -128,13 +128,13 @@ export default function NetworkMap() {
             <div className="absolute top-4 right-4 z-[1000] flex gap-2">
                 <button
                     onClick={() => setIsExpanded(!isExpanded)}
-                    className="p-2 bg-slate-900/80 backdrop-blur text-white rounded-lg hover:bg-slate-800 transition-colors"
+                    className="p-2 bg-[rgba(2,6,23,0.8)] backdrop-blur text-white rounded-lg hover:bg-slate-800 transition-colors"
                 >
                     {isExpanded ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
                 </button>
             </div>
 
-            <div className="absolute top-4 left-4 z-[1000] bg-slate-900/80 backdrop-blur px-4 py-2 rounded-lg border border-white/10">
+            <div className="absolute top-4 left-4 z-[1000] bg-[rgba(2,6,23,0.8)] backdrop-blur px-4 py-2 rounded-lg border border-[rgba(255,255,255,0.1)]">
                 <h3 className="font-semibold text-white text-sm">Campus Topology ({sites.length} Sites)</h3>
                 <div className="flex gap-3 text-xs mt-1 text-slate-300">
                     <span className="flex items-center gap-1"><div className="w-2 h-2 rounded-full bg-(--color-success)" /> Active</span>
@@ -175,7 +175,7 @@ export default function NetworkMap() {
 
                 {sites.length === 0 && (
                     <div className="absolute inset-0 flex items-center justify-center z-[500] pointer-events-none">
-                        <div className="bg-black/50 p-4 rounded text-white backdrop-blur">
+                        <div className="bg-[rgba(0,0,0,0.5)] p-4 rounded text-white backdrop-blur">
                             No Sites Mapped. Add Sites with Coordinates.
                         </div>
                     </div>

@@ -82,7 +82,7 @@ const categoryConfig: Record<EventCategory, {
         label: "Policy",
         icon: Shield,
         color: "text-cyan-400",
-        bgColor: "bg-cyan-500/10",
+        bgColor: "bg-[rgba(6,182,212,0.1)]",
     },
     action: {
         label: "Action",
@@ -94,7 +94,7 @@ const categoryConfig: Record<EventCategory, {
         label: "System",
         icon: Activity,
         color: "text-gray-400",
-        bgColor: "bg-gray-500/10",
+        bgColor: "bg-[rgba(107,114,128,0.1)]",
     },
     security: {
         label: "Security",
@@ -116,7 +116,7 @@ const severityConfig: Record<EventSeverity, {
     },
     success: {
         color: "text-emerald-400",
-        borderColor: "border-emerald-500/30",
+        borderColor: "border-[rgba(16,185,129,0.3)]",
         dotColor: "bg-emerald-500",
     },
     warning: {
@@ -178,13 +178,13 @@ interface EventDetailsProps {
 
 const EventDetails: React.FC<EventDetailsProps> = ({ details }) => {
     return (
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-2 mt-2 pt-2 border-t border-white/5">
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-2 mt-2 pt-2 border-t border-[rgba(255,255,255,0.05)]">
             {details.map((detail, idx) => (
                 <div key={idx} className="flex flex-col">
                     <span className="text-[10px] uppercase tracking-wide text-gray-500">{detail.label}</span>
                     <span className={cn(
                         "text-xs text-white",
-                        detail.isCode && "font-mono bg-white/5 px-1 py-0.5 rounded"
+                        detail.isCode && "font-mono bg-[rgba(255,255,255,0.05)] px-1 py-0.5 rounded"
                     )}>
                         {detail.value}
                     </span>
@@ -226,7 +226,7 @@ export const TimelineEventItem: React.FC<TimelineEventItemProps> = ({
         <div className="relative flex gap-4">
             {/* Timeline Line */}
             {!isLast && (
-                <div className="absolute left-4 top-10 bottom-0 w-px bg-linear-to-b from-white/20 to-transparent" />
+                <div className="absolute left-4 top-10 bottom-0 w-px bg-linear-to-b from-[rgba(255,255,255,0.2)] to-transparent" />
             )}
 
             {/* Event Icon */}
@@ -294,7 +294,7 @@ export const TimelineEventItem: React.FC<TimelineEventItemProps> = ({
 
                             {/* Raw Data */}
                             {event.rawData && (
-                                <div className="mt-3 p-2 rounded bg-black/30 border border-white/5">
+                                <div className="mt-3 p-2 rounded bg-[rgba(0,0,0,0.3)] border border-[rgba(255,255,255,0.05)]">
                                     <p className="text-[10px] uppercase tracking-wide text-gray-500 mb-1">Raw Data</p>
                                     <pre className="text-[10px] text-gray-400 font-mono overflow-x-auto">
                                         {JSON.stringify(event.rawData, null, 2)}
@@ -364,13 +364,13 @@ export const UnifiedTimeline: React.FC<UnifiedTimelineProps> = ({
         .slice(0, maxEvents);
 
     return (
-        <div className={cn("rounded-xl border border-white/10 bg-white/2 overflow-hidden", className)}>
+        <div className={cn("rounded-xl border border-[rgba(255,255,255,0.1)] bg-[rgba(255,255,255,0.02)] overflow-hidden", className)}>
             {/* Header */}
-            <div className="flex items-center justify-between p-4 border-b border-white/5">
+            <div className="flex items-center justify-between p-4 border-b border-[rgba(255,255,255,0.05)]">
                 <div className="flex items-center gap-3">
                     <Activity className="w-5 h-5 text-gray-400" />
                     <h3 className="text-lg font-semibold text-white">{title}</h3>
-                    <span className="text-xs text-gray-500 px-2 py-0.5 rounded bg-white/5">
+                    <span className="text-xs text-gray-500 px-2 py-0.5 rounded bg-[rgba(255,255,255,0.05)]">
                         {filteredEvents.length} events
                     </span>
                 </div>
@@ -378,7 +378,7 @@ export const UnifiedTimeline: React.FC<UnifiedTimelineProps> = ({
 
             {/* Filters */}
             {showFilters && (
-                <div className="flex flex-wrap gap-2 p-4 border-b border-white/5 bg-white/1">
+                <div className="flex flex-wrap gap-2 p-4 border-b border-[rgba(255,255,255,0.05)] bg-[rgba(255,255,255,0.01)]">
                     {/* Category Filters */}
                     {(Object.entries(categoryConfig) as [EventCategory, typeof categoryConfig[EventCategory]][]).map(([key, config]) => (
                         <button
@@ -394,7 +394,7 @@ export const UnifiedTimeline: React.FC<UnifiedTimelineProps> = ({
                                 "flex items-center gap-1.5 px-2 py-1 rounded-full text-xs font-medium transition-all",
                                 selectedCategories.includes(key)
                                     ? cn(config.bgColor, config.color)
-                                    : "bg-white/5 text-gray-500 hover:bg-white/10"
+                                    : "bg-[rgba(255,255,255,0.05)] text-gray-500 hover:bg-[rgba(255,255,255,0.1)]"
                             )}
                         >
                             <config.icon className="w-3 h-3" />
@@ -408,7 +408,7 @@ export const UnifiedTimeline: React.FC<UnifiedTimelineProps> = ({
             <div className="p-4">
                 {filteredEvents.length === 0 ? (
                     <div className="flex flex-col items-center py-8 text-gray-500">
-                        <Activity className="w-12 h-12 mb-3 opacity-50" />
+                        <Activity className="w-12 h-12 mb-3 opacity-[0.5]" />
                         <p className="text-sm">No events to display</p>
                         <p className="text-xs mt-1">Try adjusting your filters</p>
                     </div>
@@ -428,7 +428,7 @@ export const UnifiedTimeline: React.FC<UnifiedTimelineProps> = ({
                 {hasMore && onLoadMore && (
                     <button
                         onClick={onLoadMore}
-                        className="w-full mt-4 py-2 rounded-lg text-sm text-gray-400 hover:text-white hover:bg-white/5 transition-colors"
+                        className="w-full mt-4 py-2 rounded-lg text-sm text-gray-400 hover:text-white hover:bg-[rgba(255,255,255,0.05)] transition-colors"
                     >
                         Load More Events
                     </button>

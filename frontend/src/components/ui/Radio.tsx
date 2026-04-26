@@ -36,7 +36,7 @@ export const Radio = forwardRef<HTMLInputElement, RadioProps>(
                 className={cn(
                     'inline-flex items-start cursor-pointer select-none',
                     config.gap,
-                    disabled && 'opacity-50 cursor-not-allowed',
+                    disabled && 'opacity-[0.5] cursor-not-allowed',
                     className
                 )}
             >

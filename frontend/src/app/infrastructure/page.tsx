@@ -186,13 +186,13 @@ export default function InfrastructurePage() {
                     ]}
                     actions={
                         <div className="flex items-center gap-3">
-                            <div className="flex items-center gap-2 px-3 py-1.5 bg-white/5 backdrop-blur-md rounded-lg border border-white/10">
+                            <div className="flex items-center gap-2 px-3 py-1.5 bg-[rgba(255,255,255,0.05)] backdrop-blur-md rounded-lg border border-[rgba(255,255,255,0.1)]">
                                 <Building2 className="w-4 h-4 text-indigo-400" />
                                 <span className="text-xs font-medium text-slate-300">
                                     {treeMapData.length > 0 ? "1 Site" : "0 Sites"}
                                 </span>
                             </div>
-                            <div className="flex items-center gap-2 px-3 py-1.5 bg-white/5 backdrop-blur-md rounded-lg border border-white/10">
+                            <div className="flex items-center gap-2 px-3 py-1.5 bg-[rgba(255,255,255,0.05)] backdrop-blur-md rounded-lg border border-[rgba(255,255,255,0.1)]">
                                 <Layers className="w-4 h-4 text-cyan-400" />
                                 <span className="text-xs font-medium text-slate-300">
                                     {treeMapData.length > 0 ? (treeMapData[0].children?.length ?? 0) : 0} Floors
@@ -217,7 +217,7 @@ export default function InfrastructurePage() {
                                 colorScheme="indigo"
                             />
                         ) : (
-                            <div className="h-125 flex items-center justify-center border border-white/10 rounded-xl bg-white/5">
+                            <div className="h-125 flex items-center justify-center border border-[rgba(255,255,255,0.1)] rounded-xl bg-[rgba(255,255,255,0.05)]">
                                 <p className="text-muted-foreground">{error || "No data"}</p>
                             </div>
                         )}
@@ -233,7 +233,7 @@ export default function InfrastructurePage() {
                             </h3>
                             {selectedNode ? (
                                 <div className="space-y-3">
-                                    <div className="p-4 bg-white/5 rounded-xl border border-white/10">
+                                    <div className="p-4 bg-[rgba(255,255,255,0.05)] rounded-xl border border-[rgba(255,255,255,0.1)]">
                                         <p className="text-xl font-bold text-white">
                                             {selectedNode.name}
                                         </p>

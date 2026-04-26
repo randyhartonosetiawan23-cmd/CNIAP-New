@@ -160,7 +160,7 @@ export default function DiscoveryPage() {
             header: 'Device',
             cell: (device: SNMPDeviceInfo) => (
                 <div className="flex items-center gap-3">
-                    <div className="p-2 rounded-lg bg-primary/10 text-primary">
+                    <div className="p-2 rounded-lg bg-[rgba(6,182,212,0.1)] text-primary">
                         {getDeviceIcon(device)}
                     </div>
                     <div>
@@ -208,7 +208,7 @@ export default function DiscoveryPage() {
                         title="Promote to NAS"
                         onClick={() => handlePromoteToNAS(device)}
                         disabled={device.status !== 'online'}
-                        className="hover:text-primary hover:bg-primary/10"
+                        className="hover:text-primary hover:bg-[rgba(6,182,212,0.1)]"
                     >
                         <Plus className="h-4 w-4" />
                     </Button>
@@ -241,7 +241,7 @@ export default function DiscoveryPage() {
                     <Button
                         variant="outline"
                         onClick={() => window.location.reload()}
-                        className="bg-white/5 border-white/10 hover:bg-white/10 text-slate-300"
+                        className="bg-[rgba(255,255,255,0.05)] border-[rgba(255,255,255,0.1)] hover:bg-[rgba(255,255,255,0.1)] text-slate-300"
                     >
                         <RefreshCw className="h-4 w-4 mr-2" /> Refresh
                     </Button>
@@ -250,7 +250,7 @@ export default function DiscoveryPage() {
 
             {/* Stats */}
             <div className="grid gap-4 md:grid-cols-5">
-                <Card className="p-4 hover:border-primary/50 transition-colors">
+                <Card className="p-4 hover:border-[rgba(6,182,212,0.5)] transition-colors">
                     <div className="flex items-center justify-between mb-2">
                         <span className="text-sm text-muted-foreground">Total Devices</span>
                         <Radar className="h-4 w-4 text-primary" />

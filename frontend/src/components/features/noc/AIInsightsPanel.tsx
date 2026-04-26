@@ -56,7 +56,7 @@ const INSIGHT_ICONS = {
 };
 
 const SEVERITY_COLORS = {
-    low: 'border-slate-500/30 bg-slate-500/5',
+    low: 'border-[rgba(2,6,23,0.3)] bg-[rgba(2,6,23,0.05)]',
     medium: 'border-blue-500/30 bg-blue-500/5',
     high: 'border-amber-500/30 bg-amber-500/5',
     critical: 'border-red-500/30 bg-red-500/5 shadow-[0_0_15px_-5px_rgba(239,68,68,0.4)]',
@@ -110,7 +110,7 @@ export function AIInsightsPanel({
                 ...config,
                 colorScheme: 'purple',
                 action: (
-                    <div className="flex items-center gap-2 px-3 py-1 bg-white/5 rounded-lg border border-white/10">
+                    <div className="flex items-center gap-2 px-3 py-1 bg-[rgba(255,255,255,0.05)] rounded-lg border border-[rgba(255,255,255,0.1)]">
                         <div className={`w-1.5 h-1.5 rounded-full ${overallConfidence >= 80 ? 'bg-emerald-400' :
                             overallConfidence >= 60 ? 'bg-amber-400' : 'bg-red-400'
                             }`} />
@@ -136,11 +136,11 @@ export function AIInsightsPanel({
                                 animate={{ opacity: 1, x: 0 }}
                                 exit={{ opacity: 0, scale: 0.95 }}
                                 transition={{ delay: idx * 0.05 }}
-                                className={`p-3 rounded-xl border cursor-pointer transition-all ${SEVERITY_COLORS[insight.severity]} hover:bg-white/3 group`}
+                                className={`p-3 rounded-xl border cursor-pointer transition-all ${SEVERITY_COLORS[insight.severity]} hover:bg-[rgba(255,255,255,0.03)] group`}
                                 onClick={() => setExpandedId(isExpanded ? null : insight.id)}
                             >
                                 <div className="flex items-start gap-3">
-                                    <div className={`p-2 rounded-lg bg-black/20 ${SEVERITY_TEXT[insight.severity]} group-hover:scale-110 transition-transform`}>
+                                    <div className={`p-2 rounded-lg bg-[rgba(0,0,0,0.2)] ${SEVERITY_TEXT[insight.severity]} group-hover:scale-110 transition-transform`}>
                                         <Icon className="w-4 h-4" />
                                     </div>
                                     <div className="flex-1 min-w-0">
@@ -148,11 +148,11 @@ export function AIInsightsPanel({
                                             <h4 className="text-sm font-semibold text-white truncate">
                                                 {insight.title}
                                             </h4>
-                                            <span className={`text-[9px] px-2 py-0.5 rounded-full uppercase font-bold ${SEVERITY_TEXT[insight.severity]} bg-white/5`}>
+                                            <span className={`text-[9px] px-2 py-0.5 rounded-full uppercase font-bold ${SEVERITY_TEXT[insight.severity]} bg-[rgba(255,255,255,0.05)]`}>
                                                 {insight.type}
                                             </span>
                                             {insight.engine && (
-                                                <span className="text-[8px] px-1.5 py-0.5 rounded border border-white/10 font-mono text-gray-500 bg-white/5">
+                                                <span className="text-[8px] px-1.5 py-0.5 rounded border border-[rgba(255,255,255,0.1)] font-mono text-gray-500 bg-[rgba(255,255,255,0.05)]">
                                                     {insight.engine.toUpperCase()}
                                                 </span>
                                             )}
@@ -168,7 +168,7 @@ export function AIInsightsPanel({
                                                     initial={{ height: 0, opacity: 0 }}
                                                     animate={{ height: 'auto', opacity: 1 }}
                                                     exit={{ height: 0, opacity: 0 }}
-                                                    className="mt-3 pt-3 border-t border-white/5 overflow-hidden"
+                                                    className="mt-3 pt-3 border-t border-[rgba(255,255,255,0.05)] overflow-hidden"
                                                 >
                                                     <div className="flex items-center justify-between">
                                                         <div className="flex items-center gap-4 text-[10px] text-gray-500">
@@ -199,7 +199,7 @@ export function AIInsightsPanel({
 
                                     {/* Confidence Sparkle Bar */}
                                     <div className="w-12 shrink-0 flex flex-col items-center justify-center h-full pt-1">
-                                        <div className="h-1 w-full bg-white/5 rounded-full overflow-hidden">
+                                        <div className="h-1 w-full bg-[rgba(255,255,255,0.05)] rounded-full overflow-hidden">
                                             <motion.div
                                                 initial={{ width: 0 }}
                                                 animate={{ width: `${insight.confidence}%` }}

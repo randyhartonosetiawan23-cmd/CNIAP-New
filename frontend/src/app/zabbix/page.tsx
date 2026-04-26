@@ -208,7 +208,7 @@ export default function ZabbixPage() {
 
     // Constants
     const severityColors: Record<string, string> = {
-        '0': 'bg-slate-500/10 text-slate-400 border-slate-500/20',
+        '0': 'bg-[rgba(2,6,23,0.1)] text-slate-400 border-[rgba(2,6,23,0.2)]',
         '1': 'bg-blue-500/10 text-blue-400 border-blue-500/20',
         '2': 'bg-amber-500/10 text-amber-400 border-amber-500/20',
         '3': 'bg-orange-500/10 text-orange-400 border-orange-500/20',
@@ -230,20 +230,20 @@ export default function ZabbixPage() {
                 breadcrumbs={[{ label: 'Infrastructure' }, { label: 'Zabbix' }]}
                 actions={
                     <div className="flex items-center gap-3">
-                        <div className="bg-surface/40 backdrop-blur-md p-1 rounded-xl border border-white/10 flex items-center shadow-inner">
+                        <div className="bg-surface/40 backdrop-blur-md p-1 rounded-xl border border-[rgba(255,255,255,0.1)] flex items-center shadow-inner">
                             <Button
                                 variant={activeTab === 'problems' ? 'default' : 'ghost'}
                                 size="sm"
                                 onClick={() => setActiveTab('problems')}
-                                className={activeTab === 'problems' ? 'shadow-lg shadow-indigo-500/20' : ''}
+                                className={activeTab === 'problems' ? 'shadow-lg shadow-[rgba(79,70,229,0.2)]' : ''}
                             >
-                                Alerts {problems.length > 0 && <span className="ml-1.5 px-1.5 py-0.5 text-[10px] rounded-full bg-white/20">{problems.length}</span>}
+                                Alerts {problems.length > 0 && <span className="ml-1.5 px-1.5 py-0.5 text-[10px] rounded-full bg-[rgba(255,255,255,0.2)]">{problems.length}</span>}
                             </Button>
                             <Button
                                 variant={activeTab === 'hosts' ? 'default' : 'ghost'}
                                 size="sm"
                                 onClick={() => setActiveTab('hosts')}
-                                className={activeTab === 'hosts' ? 'shadow-lg shadow-indigo-500/20' : ''}
+                                className={activeTab === 'hosts' ? 'shadow-lg shadow-[rgba(79,70,229,0.2)]' : ''}
                             >
                                 Hosts
                             </Button>
@@ -251,7 +251,7 @@ export default function ZabbixPage() {
                                 variant={activeTab === 'history' ? 'default' : 'ghost'}
                                 size="sm"
                                 onClick={() => setActiveTab('history')}
-                                className={activeTab === 'history' ? 'shadow-lg shadow-indigo-500/20' : ''}
+                                className={activeTab === 'history' ? 'shadow-lg shadow-[rgba(79,70,229,0.2)]' : ''}
                             >
                                 History
                             </Button>
@@ -272,12 +272,12 @@ export default function ZabbixPage() {
 
             {/* KPI Overlay */}
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                <Card className="p-5 flex flex-col justify-between group hover:border-emerald-500/30 transition-all">
+                <Card className="p-5 flex flex-col justify-between group hover:border-[rgba(16,185,129,0.3)] transition-all">
                     <div className="flex justify-between items-start">
-                        <div className="p-2.5 rounded-lg bg-emerald-500/10 text-emerald-400 group-hover:bg-emerald-500/20 transition-colors border border-emerald-500/10">
+                        <div className="p-2.5 rounded-lg bg-[rgba(16,185,129,0.1)] text-emerald-400 group-hover:bg-[rgba(16,185,129,0.2)] transition-colors border border-[rgba(16,185,129,0.1)]">
                             <CheckCircle2 className="w-5 h-5" />
                         </div>
-                        <span className="text-[10px] font-mono text-emerald-400 uppercase tracking-widest bg-emerald-500/5 px-2 py-0.5 rounded-full border border-emerald-500/10">ONLINE</span>
+                        <span className="text-[10px] font-mono text-emerald-400 uppercase tracking-widest bg-[rgba(16,185,129,0.05)] px-2 py-0.5 rounded-full border border-[rgba(16,185,129,0.1)]">ONLINE</span>
                     </div>
                     <div className="mt-4">
                         <h3 className="text-3xl font-bold text-white tracking-tight">{onlineHosts}</h3>
@@ -285,12 +285,12 @@ export default function ZabbixPage() {
                     </div>
                 </Card>
 
-                <Card className="p-5 flex flex-col justify-between group hover:border-rose-500/30 transition-all">
+                <Card className="p-5 flex flex-col justify-between group hover:border-[rgba(244,63,94,0.3)] transition-all">
                     <div className="flex justify-between items-start">
-                        <div className="p-2.5 rounded-lg bg-rose-500/10 text-rose-400 group-hover:bg-rose-500/20 transition-colors border border-rose-500/10">
+                        <div className="p-2.5 rounded-lg bg-[rgba(244,63,94,0.1)] text-rose-400 group-hover:bg-[rgba(244,63,94,0.2)] transition-colors border border-[rgba(244,63,94,0.1)]">
                             <Server className="w-5 h-5" />
                         </div>
-                        <span className="text-[10px] font-mono text-rose-400 uppercase tracking-widest bg-rose-500/5 px-2 py-0.5 rounded-full border border-rose-500/10">OFFLINE</span>
+                        <span className="text-[10px] font-mono text-rose-400 uppercase tracking-widest bg-[rgba(244,63,94,0.05)] px-2 py-0.5 rounded-full border border-[rgba(244,63,94,0.1)]">OFFLINE</span>
                     </div>
                     <div className="mt-4">
                         <h3 className="text-3xl font-bold text-white tracking-tight">{offlineHosts}</h3>
@@ -311,9 +311,9 @@ export default function ZabbixPage() {
                     </div>
                 </Card>
 
-                <Card className="p-5 flex flex-col justify-between group hover:border-indigo-500/30 transition-all">
+                <Card className="p-5 flex flex-col justify-between group hover:border-[rgba(79,70,229,0.3)] transition-all">
                     <div className="flex justify-between items-start">
-                        <div className="p-2.5 rounded-lg bg-indigo-500/10 text-indigo-400 group-hover:bg-indigo-500/20 transition-colors border border-indigo-500/10">
+                        <div className="p-2.5 rounded-lg bg-[rgba(79,70,229,0.1)] text-indigo-400 group-hover:bg-[rgba(79,70,229,0.2)] transition-colors border border-[rgba(79,70,229,0.1)]">
                             <ExternalLink className="w-5 h-5" />
                         </div>
                     </div>
@@ -329,7 +329,7 @@ export default function ZabbixPage() {
             {/* TAB CONTENT: ALERTS */}
             {activeTab === 'problems' && (
                 <Card className="overflow-hidden flex flex-col h-150 animate-in slide-in-from-bottom-2 fade-in duration-300 shadow-2xl">
-                    <div className="p-4 border-b border-white/5 flex items-center justify-between bg-white/[0.02]">
+                    <div className="p-4 border-b border-[rgba(255,255,255,0.05)] flex items-center justify-between bg-white/[0.02]">
                         <h2 className="text-sm font-bold text-white flex items-center gap-2 uppercase tracking-wider">
                             <AlertTriangle className="w-4 h-4 text-amber-400" />
                             Problem Stream
@@ -353,7 +353,7 @@ export default function ZabbixPage() {
                     <div className="flex-1 overflow-auto custom-scrollbar">
                         {filteredProblems.length > 0 ? (
                             <table className="w-full">
-                                <thead className="sticky top-0 bg-surface/90 backdrop-blur-md z-10 border-b border-white/5">
+                                <thead className="sticky top-0 bg-surface/90 backdrop-blur-md z-10 border-b border-[rgba(255,255,255,0.05)]">
                                     <tr>
                                         <th className="text-left text-[10px] font-bold text-muted-foreground uppercase py-3 px-4 w-30 tracking-wider">Severity</th>
                                         <th className="text-left text-[10px] font-bold text-muted-foreground uppercase py-3 px-4 tracking-wider">Description</th>
@@ -362,7 +362,7 @@ export default function ZabbixPage() {
                                         <th className="text-right text-[10px] font-bold text-muted-foreground uppercase py-3 px-4 w-30 tracking-wider">Action</th>
                                     </tr>
                                 </thead>
-                                <tbody className="divide-y divide-white/5">
+                                <tbody className="divide-y divide-[rgba(255,255,255,0.05)]">
                                     {filteredProblems.map((problem) => (
                                         <tr key={problem.eventid} className="hover:bg-white/[0.03] transition-colors group">
                                             <td className="py-3 px-4">
@@ -409,7 +409,7 @@ export default function ZabbixPage() {
             {/* TAB CONTENT: HOSTS (Console) */}
             {activeTab === 'hosts' && (
                 <Card className="overflow-hidden flex flex-col h-150 animate-in slide-in-from-bottom-2 fade-in duration-300 shadow-2xl">
-                    <div className="p-4 border-b border-white/5 flex items-center justify-between bg-white/[0.02]">
+                    <div className="p-4 border-b border-[rgba(255,255,255,0.05)] flex items-center justify-between bg-white/[0.02]">
                         <h2 className="text-sm font-bold text-white flex items-center gap-2 uppercase tracking-wider">
                             <Server className="w-4 h-4 text-indigo-400" />
                             Managed Assets
@@ -427,7 +427,7 @@ export default function ZabbixPage() {
                     </div>
                     <div className="flex-1 overflow-auto custom-scrollbar">
                         <table className="w-full">
-                            <thead className="sticky top-0 bg-surface/90 backdrop-blur-md z-10 border-b border-white/5">
+                            <thead className="sticky top-0 bg-surface/90 backdrop-blur-md z-10 border-b border-[rgba(255,255,255,0.05)]">
                                 <tr>
                                     <th className="text-left text-[10px] font-bold text-muted-foreground uppercase py-3 px-4 w-15 tracking-wider">Status</th>
                                     <th className="text-left text-[10px] font-bold text-muted-foreground uppercase py-3 px-4 tracking-wider">Hostname</th>
@@ -436,24 +436,24 @@ export default function ZabbixPage() {
                                     <th className="text-right text-[10px] font-bold text-muted-foreground uppercase py-3 px-4 tracking-wider">Control</th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-white/5">
+                            <tbody className="divide-y divide-[rgba(255,255,255,0.05)]">
                                 {filteredHosts.map((host) => (
                                     <tr key={host.hostid} className="hover:bg-white/[0.03] transition-colors">
                                         <td className="py-3 px-4">
                                             {host.available === '1' ? (
-                                                <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)] ring-2 ring-emerald-500/20" />
+                                                <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)] ring-2 ring-[rgba(16,185,129,0.2)]" />
                                             ) : host.available === '2' ? (
-                                                <div className="w-2.5 h-2.5 rounded-full bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.5)] ring-2 ring-rose-500/20" />
+                                                <div className="w-2.5 h-2.5 rounded-full bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.5)] ring-2 ring-[rgba(244,63,94,0.2)]" />
                                             ) : (
-                                                <div className="w-2.5 h-2.5 rounded-full bg-gray-600 ring-2 ring-gray-600/20" />
+                                                <div className="w-2.5 h-2.5 rounded-full bg-gray-600 ring-2 ring-[rgba(107,114,128,0.2)]" />
                                             )}
                                         </td>
                                         <td className="py-3 px-4 font-medium text-foreground">{host.name}</td>
                                         <td className="py-3 px-4 text-xs text-muted-foreground font-mono">{host.host}</td>
                                         <td className="py-3 px-4">
-                                            {host.available === '1' ? <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-sm border border-emerald-500/20">Available</span> :
-                                                host.available === '2' ? <span className="text-[10px] font-bold uppercase tracking-wider text-rose-400 bg-rose-500/10 px-2 py-0.5 rounded-sm border border-rose-500/20">Down</span> :
-                                                    <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground bg-white/5 px-2 py-0.5 rounded-sm border border-white/10">Unknown</span>}
+                                            {host.available === '1' ? <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-400 bg-[rgba(16,185,129,0.1)] px-2 py-0.5 rounded-sm border border-[rgba(16,185,129,0.2)]">Available</span> :
+                                                host.available === '2' ? <span className="text-[10px] font-bold uppercase tracking-wider text-rose-400 bg-[rgba(244,63,94,0.1)] px-2 py-0.5 rounded-sm border border-[rgba(244,63,94,0.2)]">Down</span> :
+                                                    <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground bg-[rgba(255,255,255,0.05)] px-2 py-0.5 rounded-sm border border-[rgba(255,255,255,0.1)]">Unknown</span>}
                                         </td>
                                         <td className="py-3 px-4 text-right">
                                             <Button
@@ -478,7 +478,7 @@ export default function ZabbixPage() {
             {/* TAB CONTENT: HISTORY - NEW */}
             {activeTab === 'history' && (
                 <Card className="overflow-hidden flex flex-col h-150 animate-in slide-in-from-bottom-2 fade-in duration-300 shadow-2xl">
-                    <div className="p-4 border-b border-white/5 flex items-center justify-between bg-white/[0.02]">
+                    <div className="p-4 border-b border-[rgba(255,255,255,0.05)] flex items-center justify-between bg-white/[0.02]">
                         <h2 className="text-sm font-bold text-white flex items-center gap-2 uppercase tracking-wider">
                             <HistoryIcon className="w-4 h-4 text-indigo-400" />
                             Incident History
@@ -486,7 +486,7 @@ export default function ZabbixPage() {
                     </div>
                     <div className="flex-1 overflow-auto custom-scrollbar">
                         <table className="w-full">
-                            <thead className="sticky top-0 bg-surface/90 backdrop-blur-md z-10 border-b border-white/5">
+                            <thead className="sticky top-0 bg-surface/90 backdrop-blur-md z-10 border-b border-[rgba(255,255,255,0.05)]">
                                 <tr>
                                     <th className="text-left text-[10px] font-bold text-muted-foreground uppercase py-3 px-4 w-30 tracking-wider">Severity</th>
                                     <th className="text-left text-[10px] font-bold text-muted-foreground uppercase py-3 px-4 tracking-wider">Title</th>
@@ -495,7 +495,7 @@ export default function ZabbixPage() {
                                     <th className="text-left text-[10px] font-bold text-muted-foreground uppercase py-3 px-4 w-30 tracking-wider">Status</th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-white/5">
+                            <tbody className="divide-y divide-[rgba(255,255,255,0.05)]">
                                 {historyAlerts.length > 0 ? (
                                     historyAlerts.map((alert) => (
                                         <tr key={alert.id} className="hover:bg-white/[0.03] transition-colors">
@@ -512,9 +512,9 @@ export default function ZabbixPage() {
                                             </td>
                                             <td className="py-3 px-4 align-top">
                                                 <span className="text-sm text-foreground font-medium block">{alert.title}</span>
-                                                {alert.description && <span className="text-xs text-muted-foreground truncate max-w-md block opacity-70 mt-0.5">{alert.description}</span>}
+                                                {alert.description && <span className="text-xs text-muted-foreground truncate max-w-md block opacity-[0.7] mt-0.5">{alert.description}</span>}
                                                 {alert.ai_insight && (
-                                                    <div className="mt-2 p-2.5 rounded bg-indigo-500/10 border border-indigo-500/20 text-xs text-indigo-200">
+                                                    <div className="mt-2 p-2.5 rounded bg-[rgba(79,70,229,0.1)] border border-[rgba(79,70,229,0.2)] text-xs text-indigo-200">
                                                         <div className="flex items-center gap-1.5 font-bold text-indigo-400 mb-1">
                                                             <Sparkles className="w-3 h-3" />
                                                             AI RCA Insight
@@ -533,7 +533,7 @@ export default function ZabbixPage() {
                                                 {new Date(alert.triggered_at).toLocaleString()}
                                             </td>
                                             <td className="py-3 px-4">
-                                                <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-sm border ${alert.status === 'resolved' ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20' : 'text-rose-400 bg-rose-500/10 border-rose-500/20'}`}>
+                                                <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-sm border ${alert.status === 'resolved' ? 'text-emerald-400 bg-[rgba(16,185,129,0.1)] border-[rgba(16,185,129,0.2)]' : 'text-rose-400 bg-[rgba(244,63,94,0.1)] border-[rgba(244,63,94,0.2)]'}`}>
                                                     {alert.status.toUpperCase()}
                                                 </span>
                                             </td>
@@ -574,7 +574,7 @@ export default function ZabbixPage() {
                     </div>
                     <div className="flex items-center justify-end gap-3 pt-2">
                         <Button type="button" variant="ghost" onClick={() => setAckEventId(null)}>Cancel</Button>
-                        <Button type="submit" disabled={isAckSubmitting || !ackMessage.trim()} variant="default" isLoading={isAckSubmitting} className="shadow-lg shadow-primary/20">
+                        <Button type="submit" disabled={isAckSubmitting || !ackMessage.trim()} variant="default" isLoading={isAckSubmitting} className="shadow-lg shadow-[rgba(6,182,212,0.2)]">
                             Confirm
                         </Button>
                     </div>
@@ -589,7 +589,7 @@ export default function ZabbixPage() {
                         {isFullscreen ? 'Exit Fullscreen' : 'Maximize'}
                     </Button>
                 </div>
-                <div className={`${isFullscreen ? 'h-screen' : 'h-[0px] overflow-hidden'} transition-all bg-black border border-white/10 rounded-xl`}>
+                <div className={`${isFullscreen ? 'h-screen' : 'h-[0px] overflow-hidden'} transition-all bg-black border border-[rgba(255,255,255,0.1)] rounded-xl`}>
                     <iframe
                         src={`${zabbixUrl}/zabbix.php?action=dashboard.view&kiosk=1`}
                         className="w-full h-full"

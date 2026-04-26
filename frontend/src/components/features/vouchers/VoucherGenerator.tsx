@@ -125,13 +125,13 @@ export const VoucherGenerator = () => {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 h-full animate-fade-in">
             {/* Left: Configuration */}
             <div className="space-y-6">
-                <Card className="p-8 space-y-6 bg-white/[0.03] backdrop-blur-md border-white/5 relative overflow-hidden">
-                    <div className="absolute top-0 right-0 p-8 opacity-5 pointer-events-none">
+                <Card className="p-8 space-y-6 bg-white/[0.03] backdrop-blur-md border-[rgba(255,255,255,0.05)] relative overflow-hidden">
+                    <div className="absolute top-0 right-0 p-8 opacity-[0.05] pointer-events-none">
                         <Ticket className="w-32 h-32 text-primary" />
                     </div>
                     
                     <div className="flex items-center gap-3 relative z-10">
-                        <div className="w-10 h-10 rounded-xl bg-primary/20 flex items-center justify-center border border-primary/20">
+                        <div className="w-10 h-10 rounded-xl bg-[rgba(6,182,212,0.2)] flex items-center justify-center border border-[rgba(6,182,212,0.2)]">
                             <Ticket className="w-5 h-5 text-primary" />
                         </div>
                         <div>
@@ -214,12 +214,12 @@ export const VoucherGenerator = () => {
                                 <button
                                     key={c}
                                     onClick={() => setTemplate({ ...template, color: c })}
-                                    className={`w-10 h-10 rounded-xl border-2 transition-all duration-300 relative overflow-hidden ${template.color === c ? 'border-primary scale-110 shadow-lg shadow-primary/20' : 'border-white/5 scale-100 hover:border-white/20'}`}
+                                    className={`w-10 h-10 rounded-xl border-2 transition-all duration-300 relative overflow-hidden ${template.color === c ? 'border-primary scale-110 shadow-lg shadow-[rgba(6,182,212,0.2)]' : 'border-[rgba(255,255,255,0.05)] scale-100 hover:border-[rgba(255,255,255,0.2)]'}`}
                                     style={{ backgroundColor: c }}
                                     aria-label={`Select color ${c}`}
                                 >
                                     {template.color === c && (
-                                        <div className="absolute inset-0 bg-white/20 flex items-center justify-center">
+                                        <div className="absolute inset-0 bg-[rgba(255,255,255,0.2)] flex items-center justify-center">
                                             <Zap className="w-4 h-4 text-white" />
                                         </div>
                                     )}
@@ -231,7 +231,7 @@ export const VoucherGenerator = () => {
                     <Button
                         variant="default"
                         size="lg"
-                        className="w-full mt-6 shadow-xl shadow-primary/30 font-black uppercase tracking-widest py-6 relative z-10"
+                        className="w-full mt-6 shadow-xl shadow-[rgba(6,182,212,0.3)] font-black uppercase tracking-widest py-6 relative z-10"
                         onClick={handleGenerate}
                         disabled={loading || config.quantity < 1 || config.quantity > 100 || config.length < 4 || config.length > 12}
                     >
@@ -254,8 +254,8 @@ export const VoucherGenerator = () => {
                     </Button>
                 </div>
 
-                <div className="flex flex-col items-center justify-center p-12 bg-white/[0.03] backdrop-blur-md rounded-3xl border border-white/5 min-h-[450px] relative overflow-hidden group">
-                    <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-purple-500/5 opacity-50" />
+                <div className="flex flex-col items-center justify-center p-12 bg-white/[0.03] backdrop-blur-md rounded-3xl border border-[rgba(255,255,255,0.05)] min-h-[450px] relative overflow-hidden group">
+                    <div className="absolute inset-0 bg-gradient-to-br from-[rgba(6,182,212,0.05)] via-transparent to-purple-500/5 opacity-[0.5]" />
                     <div className="relative z-10 flex flex-col items-center">
                         <VoucherPreview
                             template={template}
@@ -263,7 +263,7 @@ export const VoucherGenerator = () => {
                             profile={config.profile || "Standard"}
                             duration="One Time"
                         />
-                        <div className="mt-10 p-4 rounded-xl bg-black/20 backdrop-blur-sm border border-white/5 max-w-sm text-center">
+                        <div className="mt-10 p-4 rounded-xl bg-[rgba(0,0,0,0.2)] backdrop-blur-sm border border-[rgba(255,255,255,0.05)] max-w-sm text-center">
                             <p className="text-xs text-gray-400 font-medium leading-relaxed">
                                 <span className="text-primary font-black uppercase tracking-widest block mb-1">Production Preview</span>
                                 This is a high-fidelity preview of the printed ticket.

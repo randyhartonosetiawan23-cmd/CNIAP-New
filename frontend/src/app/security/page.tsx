@@ -79,12 +79,12 @@ function XDPBlockControl() {
                         placeholder="IPv4 Address (e.g. 192.168.1.50)"
                         value={ip}
                         onChange={e => setIp(e.target.value)}
-                        className="pl-10 bg-black/20 border-border/50 focus:border-primary/50 transition-all"
+                        className="pl-10 bg-[rgba(0,0,0,0.2)] border-border/50 focus:border-[rgba(6,182,212,0.5)] transition-all"
                     />
                     <Crosshair className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground-muted group-focus-within:text-primary transition-colors" />
                 </div>
                 <Select value={reason} onValueChange={setReason}>
-                    <SelectTrigger className="w-full md:w-[200px] bg-black/20 border-border/50">
+                    <SelectTrigger className="w-full md:w-[200px] bg-[rgba(0,0,0,0.2)] border-border/50">
                         <SelectValue placeholder="Reason" />
                     </SelectTrigger>
                     <SelectContent>
@@ -109,7 +109,7 @@ function XDPBlockControl() {
                 </Button>
                 <Button
                     variant="outline"
-                    className="flex-1 border-emerald-500/30 text-emerald-500 hover:bg-emerald-500/10"
+                    className="flex-1 border-[rgba(16,185,129,0.3)] text-emerald-500 hover:bg-[rgba(16,185,129,0.1)]"
                     onClick={handleUnblock}
                     isLoading={isLoading}
                     disabled={!ip}
@@ -127,7 +127,7 @@ function XDPBlockControl() {
                         exit={{ opacity: 0, scale: 0.95 }}
                         className="p-4 bg-surface-2 rounded-xl border border-border/50 text-[11px] font-mono relative overflow-hidden"
                     >
-                        <div className="absolute top-0 right-0 p-2 opacity-10">
+                        <div className="absolute top-0 right-0 p-2 opacity-[0.1]">
                             <Shield className="w-8 h-8" />
                         </div>
                         <div className={lastAction.success ? "text-emerald-400 font-bold" : "text-destructive font-bold"}>
@@ -167,7 +167,7 @@ function SpoofingScanner() {
                 variant="outline"
                 onClick={runScan}
                 isLoading={isScanning}
-                className="w-full h-auto py-6 text-base font-bold border-primary/30 text-primary hover:bg-primary/5 group"
+                className="w-full h-auto py-6 text-base font-bold border-[rgba(6,182,212,0.3)] text-primary hover:bg-[rgba(6,182,212,0.05)] group"
                 leftIcon={<Search className={`w-5 h-5 ${isScanning ? 'animate-spin' : 'group-hover:scale-110 transition-transform'}`} />}
             >
                 {isScanning ? 'ORCHESTRATING SCAN...' : 'INITIATE SPOOFING SCAN (60M WINDOW)'}
@@ -181,7 +181,7 @@ function SpoofingScanner() {
                             initial={{ opacity: 0, x: -20 }}
                             animate={{ opacity: 1, x: 0 }}
                             transition={{ delay: idx * 0.1 }}
-                            className="bg-black/20 border border-destructive/20 rounded-xl p-4 flex gap-4 items-start group hover:border-destructive/50 transition-colors"
+                            className="bg-[rgba(0,0,0,0.2)] border border-destructive/20 rounded-xl p-4 flex gap-4 items-start group hover:border-destructive/50 transition-colors"
                         >
                             <div className="w-10 h-10 rounded-lg bg-destructive/10 flex items-center justify-center text-destructive group-hover:scale-110 transition-transform">
                                 <ShieldAlert className="w-5 h-5" />
@@ -204,7 +204,7 @@ function SpoofingScanner() {
                     ))}
                     {!isScanning && alerts.length === 0 && (
                         <div className="flex flex-col items-center justify-center py-12 text-foreground-muted">
-                            <ShieldCheck className="w-12 h-12 mb-3 opacity-20" />
+                            <ShieldCheck className="w-12 h-12 mb-3 opacity-[0.2]" />
                             <p className="text-xs font-bold uppercase tracking-widest">Zero Threats Detected</p>
                         </div>
                     )}
@@ -225,7 +225,7 @@ export default function SecurityOpsPage() {
                 icon={Shield}
                 breadcrumbs={[{ label: 'Security' }, { label: 'Operations' }]}
                 actions={
-                    <div className="flex items-center gap-3 px-4 py-2 bg-emerald-500/10 border border-emerald-500/20 rounded-xl">
+                    <div className="flex items-center gap-3 px-4 py-2 bg-[rgba(16,185,129,0.1)] border border-[rgba(16,185,129,0.2)] rounded-xl">
                         <RealtimeStatusDot status="online" size="sm" pulse />
                         <span className="text-xs font-black text-emerald-500 uppercase tracking-widest">
                             XDP Engine Active

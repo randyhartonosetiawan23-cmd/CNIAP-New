@@ -178,7 +178,7 @@ export default function WidgetShowcasePage() {
       <motion.div
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="bg-gradient-to-r from-blue-500/10 to-cyan-500/10 rounded-lg border border-blue-500/20 p-6"
+        className="bg-gradient-to-r from-blue-500/10 to-[rgba(6,182,212,0.1)] rounded-lg border border-blue-500/20 p-6"
       >
         <div className="flex items-center justify-between">
           <div>
@@ -353,13 +353,13 @@ export default function WidgetShowcasePage() {
             <Card className="p-6">
               <h3 className="text-lg font-semibold mb-4">Loading States</h3>
               <div className="space-y-4">
-                <div className="border border-white/10 rounded-lg overflow-hidden">
+                <div className="border border-[rgba(255,255,255,0.1)] rounded-lg overflow-hidden">
                   <WidgetSkeleton variant="kpi" />
                 </div>
-                <div className="border border-white/10 rounded-lg overflow-hidden">
+                <div className="border border-[rgba(255,255,255,0.1)] rounded-lg overflow-hidden">
                   <WidgetSkeleton variant="chart" />
                 </div>
-                <div className="border border-white/10 rounded-lg overflow-hidden">
+                <div className="border border-[rgba(255,255,255,0.1)] rounded-lg overflow-hidden">
                   <WidgetSkeleton variant="list" />
                 </div>
               </div>
@@ -368,7 +368,7 @@ export default function WidgetShowcasePage() {
             <Card className="p-6">
               <h3 className="text-lg font-semibold mb-4">Empty States</h3>
               <div className="space-y-4">
-                <div className="border border-white/10 rounded-lg">
+                <div className="border border-[rgba(255,255,255,0.1)] rounded-lg">
                   <WidgetStates.Empty
                     title="No data"
                     message="Waiting for data to arrive"
@@ -384,7 +384,7 @@ export default function WidgetShowcasePage() {
                     }
                   />
                 </div>
-                <div className="border border-white/10 rounded-lg">
+                <div className="border border-[rgba(255,255,255,0.1)] rounded-lg">
                   <WidgetStates.Error
                     title="Data error"
                     error="Failed to load data"

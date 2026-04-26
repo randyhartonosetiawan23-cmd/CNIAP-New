@@ -96,10 +96,10 @@ export function RadiusUserWidget(props: BaseWidgetProps) {
                 onRefresh={refresh}
                 contentClassName="p-0"
             >
-                <div className="flex flex-col h-full bg-slate-950/20">
+                <div className="flex flex-col h-full bg-[rgba(2,6,23,0.2)]">
                     {/* Summary Mini Header */}
-                    <div className="flex items-center gap-4 px-4 py-2 text-[10px] text-muted-foreground border-b border-border/20 bg-slate-900/40">
-                        <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
+                    <div className="flex items-center gap-4 px-4 py-2 text-[10px] text-muted-foreground border-b border-border/20 bg-[rgba(2,6,23,0.4)]">
+                        <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[rgba(16,185,129,0.1)] text-emerald-500 border border-[rgba(16,185,129,0.2)]">
                             <Activity className="w-3 h-3" />
                             <span className="font-bold">{(sessions || []).length}</span> Active Sessions
                         </div>
@@ -118,11 +118,11 @@ export function RadiusUserWidget(props: BaseWidgetProps) {
                                 {sessions.map((session, idx) => (
                                     <div
                                         key={`${session.username}-${idx}`}
-                                        className="flex items-center justify-between px-4 py-3 hover:bg-primary/5 transition-all group"
+                                        className="flex items-center justify-between px-4 py-3 hover:bg-[rgba(6,182,212,0.05)] transition-all group"
                                     >
                                         <div className="flex items-center gap-3 min-w-0">
                                             <div className="relative">
-                                                <div className="w-10 h-10 rounded-xl bg-slate-900 border border-border/50 flex items-center justify-center text-primary group-hover:border-primary/30 transition-colors">
+                                                <div className="w-10 h-10 rounded-xl bg-slate-900 border border-border/50 flex items-center justify-center text-primary group-hover:border-[rgba(6,182,212,0.3)] transition-colors">
                                                     {session.username.toLowerCase().includes("guest") ? (
                                                         <Smartphone className="w-5 h-5" />
                                                     ) : (
@@ -136,7 +136,7 @@ export function RadiusUserWidget(props: BaseWidgetProps) {
                                                     {session.username}
                                                 </p>
                                                 <div className="flex items-center gap-2 text-[10px] text-slate-500 font-medium">
-                                                    <span className="text-primary/70">{session.framed_ip_address || "DHCP Waiting"}</span>
+                                                    <span className="text-[rgba(6,182,212,0.7)]">{session.framed_ip_address || "DHCP Waiting"}</span>
                                                     <span className="w-1 h-1 rounded-full bg-slate-700" />
                                                     <span>NAS: {session.nas_ip_address}</span>
                                                 </div>
@@ -166,13 +166,13 @@ export function RadiusUserWidget(props: BaseWidgetProps) {
                                                 <DropdownMenuContent align="end" className="bg-slate-900 border-slate-800 text-white">
                                                     <DropdownMenuItem
                                                         onClick={() => handleOpenBandwidth(session)}
-                                                        className="focus:bg-primary/20 focus:text-primary cursor-pointer"
+                                                        className="focus:bg-[rgba(6,182,212,0.2)] focus:text-primary cursor-pointer"
                                                     >
                                                         <Gauge className="w-4 h-4 mr-2" /> Change Bandwidth
                                                     </DropdownMenuItem>
                                                     <DropdownMenuItem
                                                         onClick={() => handleDisconnect(session)}
-                                                        className="focus:bg-rose-500/20 focus:text-rose-500 text-rose-500 cursor-pointer"
+                                                        className="focus:bg-[rgba(244,63,94,0.2)] focus:text-rose-500 text-rose-500 cursor-pointer"
                                                     >
                                                         <LogOut className="w-4 h-4 mr-2" /> Disconnect User
                                                     </DropdownMenuItem>
@@ -185,7 +185,7 @@ export function RadiusUserWidget(props: BaseWidgetProps) {
                         )}
                     </div>
 
-                    <div className="p-3 border-t border-border/20 bg-slate-900/20 text-center">
+                    <div className="p-3 border-t border-border/20 bg-[rgba(2,6,23,0.2)] text-center">
                         <Button variant="link" size="sm" className="h-6 text-[10px] uppercase tracking-tighter text-slate-500 hover:text-primary transition-colors">
                             Manage All Radius Infrastructure
                         </Button>

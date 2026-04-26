@@ -41,7 +41,7 @@ function TokenDisplay({ label, masked = true, value }: { label: string; masked?:
     }, [value, label, showSuccess]);
 
     return (
-        <div className="p-4 rounded-xl bg-white/5 border border-white/5 space-y-2">
+        <div className="p-4 rounded-xl bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.05)] space-y-2">
             <div className="flex justify-between items-center text-xs text-slate-400 uppercase tracking-wider font-semibold">
                 <span>{label}</span>
                 <span className="text-emerald-400 flex items-center gap-1">
@@ -49,7 +49,7 @@ function TokenDisplay({ label, masked = true, value }: { label: string; masked?:
                 </span>
             </div>
             <div className="flex items-center gap-2">
-                <code className="flex-1 font-mono text-xs text-slate-300 bg-black/30 p-2 rounded border border-white/5 truncate">
+                <code className="flex-1 font-mono text-xs text-slate-300 bg-[rgba(0,0,0,0.3)] p-2 rounded border border-[rgba(255,255,255,0.05)] truncate">
                     {revealed ? value : "•".repeat(Math.min(value.length, 40))}
                 </code>
                 {masked && (
@@ -95,7 +95,7 @@ export default function CredentialsPage() {
                 {/* Session Token */}
                 <Card className="p-6 space-y-5">
                     <div className="flex items-center gap-3">
-                        <div className="p-3 rounded-xl bg-cyan-500/10 text-cyan-400">
+                        <div className="p-3 rounded-xl bg-[rgba(6,182,212,0.1)] text-cyan-400">
                             <Key size={22} />
                         </div>
                         <div>
@@ -109,13 +109,13 @@ export default function CredentialsPage() {
                             <TokenDisplay label="Bearer Token" value={token} masked />
 
                             <div className="grid grid-cols-2 gap-3 text-sm">
-                                <div className="p-3 rounded-lg bg-white/5 border border-white/5">
+                                <div className="p-3 rounded-lg bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.05)]">
                                     <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1">
                                         <User size={12} /> Subject
                                     </div>
                                     <span className="font-mono text-sm text-foreground">{sub ?? user?.username ?? "—"}</span>
                                 </div>
-                                <div className="p-3 rounded-lg bg-white/5 border border-white/5">
+                                <div className="p-3 rounded-lg bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.05)]">
                                     <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1">
                                         <Clock size={12} /> Expires In
                                     </div>
@@ -154,7 +154,7 @@ export default function CredentialsPage() {
                             The session token above expires automatically and is only valid for the current session.
                             Use it to authenticate API calls during development or integration testing.
                         </p>
-                        <div className="p-3 rounded-lg bg-white/5 border border-white/5 space-y-2">
+                        <div className="p-3 rounded-lg bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.05)] space-y-2">
                             <p className="text-xs font-semibold text-foreground uppercase tracking-wider">Infrastructure Secrets</p>
                             <p className="text-xs">
                                 Sensitive secrets (Database password, RabbitMQ, Redis, RADIUS) are <strong>never</strong> exposed
@@ -162,7 +162,7 @@ export default function CredentialsPage() {
                                 files or a secrets manager (HashiCorp Vault, AWS Secrets Manager).
                             </p>
                         </div>
-                        <div className="p-3 rounded-lg bg-white/5 border border-white/5 space-y-2">
+                        <div className="p-3 rounded-lg bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.05)] space-y-2">
                             <p className="text-xs font-semibold text-foreground uppercase tracking-wider">System Settings</p>
                             <p className="text-xs">
                                 SMTP, Zabbix, RADIUS and other integration credentials can be configured in{" "}
@@ -172,7 +172,7 @@ export default function CredentialsPage() {
                     </div>
 
                     {user?.is_superuser && (
-                        <div className="p-3 rounded-lg bg-emerald-500/5 border border-emerald-500/20 text-xs text-emerald-400">
+                        <div className="p-3 rounded-lg bg-[rgba(16,185,129,0.05)] border border-[rgba(16,185,129,0.2)] text-xs text-emerald-400">
                             <strong>Admin access confirmed.</strong> You may rotate internal keys via the deployment scripts.
                         </div>
                     )}

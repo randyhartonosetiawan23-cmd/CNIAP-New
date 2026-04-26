@@ -193,7 +193,7 @@ export default function NasPage() {
             header: 'Device Identity',
             cell: (n) => (
                 <div className="flex items-center gap-3">
-                    <div className="bg-surface-highlight p-2 rounded-lg border border-white/5">
+                    <div className="bg-surface-highlight p-2 rounded-lg border border-[rgba(255,255,255,0.05)]">
                         <Router className="w-5 h-5 text-primary" />
                     </div>
                     <div>
@@ -284,7 +284,7 @@ export default function NasPage() {
                                         type="button"
                                         key={t.value}
                                         onClick={() => setFormData({ ...formData, type: t.value })}
-                                        className={`px-3 py-2 text-xs rounded-lg border transition-all ${formData.type === t.value ? 'bg-primary/20 border-primary text-primary' : 'bg-surface border-border hover:bg-surface-highlight'}`}
+                                        className={`px-3 py-2 text-xs rounded-lg border transition-all ${formData.type === t.value ? 'bg-[rgba(6,182,212,0.2)] border-primary text-primary' : 'bg-surface border-border hover:bg-surface-highlight'}`}
                                     >
                                         {t.label}
                                     </button>

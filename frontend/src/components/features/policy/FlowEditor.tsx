@@ -174,7 +174,7 @@ export function FlowEditor({ onSave }: FlowEditorProps) {
     }, [serializePolicy, onSave]);
 
     return (
-        <div className="h-150 w-full rounded-xl overflow-hidden border border-white/10">
+        <div className="h-150 w-full rounded-xl overflow-hidden border border-[rgba(255,255,255,0.1)]">
             <ReactFlow
                 nodes={nodes}
                 edges={edges}
@@ -188,7 +188,7 @@ export function FlowEditor({ onSave }: FlowEditorProps) {
                 className="bg-gray-950"
             >
                 <Background color="#374151" gap={20} />
-                <Controls className="!bg-gray-800/80 !backdrop-blur-md !border-gray-700/50" />
+                <Controls className="!bg-[rgba(107,114,128,0.8)] !backdrop-blur-md !border-[rgba(107,114,128,0.5)]" />
                 <MiniMap
                     nodeColor={(n) => {
                         if (n.type === "condition") return "#6366f1";
@@ -198,7 +198,7 @@ export function FlowEditor({ onSave }: FlowEditorProps) {
                         }
                         return "#6b7280";
                     }}
-                    className="!bg-gray-900/80 !backdrop-blur-md !border-gray-700/50"
+                    className="!bg-[rgba(107,114,128,0.8)] !backdrop-blur-md !border-[rgba(107,114,128,0.5)]"
                 />
 
                 {/* Toolbar */}
@@ -210,7 +210,7 @@ export function FlowEditor({ onSave }: FlowEditorProps) {
 
                 {/* Actions Panel */}
                 <Panel position="top-right" className="space-y-2">
-                    <Card className="p-3 space-y-2 !bg-gray-800/80 !backdrop-blur-md !border-gray-700/50">
+                    <Card className="p-3 space-y-2 !bg-[rgba(107,114,128,0.8)] !backdrop-blur-md !border-[rgba(107,114,128,0.5)]">
                         <Button
                             size="sm"
                             variant="default"

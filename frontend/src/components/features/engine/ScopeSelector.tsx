@@ -26,7 +26,7 @@ export function ScopeSelector() {
                 <Button variant="outline" size="sm" className="h-8 gap-2 bg-background/50 backdrop-blur-sm border-dashed">
                     <Globe className="w-3.5 h-3.5 text-muted-foreground" />
                     <span className="text-xs font-medium">{scope.label}</span>
-                    <ChevronDown className="w-3 h-3 opacity-50" />
+                    <ChevronDown className="w-3 h-3 opacity-[0.5]" />
                 </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-[200px]">

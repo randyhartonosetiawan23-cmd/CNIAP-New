@@ -143,12 +143,12 @@ export function NotificationCenter({ className = '' }: NotificationCenterProps) 
                         className="fixed right-2 top-16 md:right-4 z-[9999] w-[calc(100vw-1rem)] md:w-96 max-h-[70vh] bg-(--color-card) backdrop-blur-3xl border border-(--color-card-border) rounded-2xl shadow-2xl overflow-hidden glass-panel"
                     >
                         {/* Header */}
-                        <div className="flex items-center justify-between p-4 border-b border-white/10">
+                        <div className="flex items-center justify-between p-4 border-b border-[rgba(255,255,255,0.1)]">
                             <h3 className="text-sm font-semibold text-white flex items-center gap-2">
                                 <Bell className="w-4 h-4 text-(--color-primary)" />
                                 Notifications
                                 {unreadCount > 0 && (
-                                    <span className="px-2 py-0.5 text-xs bg-indigo-500/20 text-indigo-400 rounded-full">
+                                    <span className="px-2 py-0.5 text-xs bg-[rgba(79,70,229,0.2)] text-indigo-400 rounded-full">
                                         {unreadCount}
                                     </span>
                                 )}
@@ -165,7 +165,7 @@ export function NotificationCenter({ className = '' }: NotificationCenterProps) 
                                 )}
                                 <button
                                     onClick={handleClose}
-                                    className="p-1 hover:bg-white/10 rounded-lg transition-colors"
+                                    className="p-1 hover:bg-[rgba(255,255,255,0.1)] rounded-lg transition-colors"
                                 >
                                     <X className="w-4 h-4 text-gray-400" />
                                 </button>
@@ -180,7 +180,7 @@ export function NotificationCenter({ className = '' }: NotificationCenterProps) 
                                     <p className="text-sm text-gray-500">No notifications</p>
                                 </div>
                             ) : (
-                                <div className="divide-y divide-white/5">
+                                <div className="divide-y divide-[rgba(255,255,255,0.05)]">
                                     {notifications.map((notification) => {
                                         const Icon = NOTIFICATION_ICONS[notification.type];
                                         const colorClass = NOTIFICATION_COLORS[notification.type];
@@ -190,7 +190,7 @@ export function NotificationCenter({ className = '' }: NotificationCenterProps) 
                                                 key={notification.id}
                                                 initial={{ opacity: 0 }}
                                                 animate={{ opacity: 1 }}
-                                                className={`p-4 hover:bg-white/5 transition-colors cursor-pointer ${!notification.read ? 'bg-white/2' : ''
+                                                className={`p-4 hover:bg-[rgba(255,255,255,0.05)] transition-colors cursor-pointer ${!notification.read ? 'bg-[rgba(255,255,255,0.02)]' : ''
                                                     }`}
                                                 onClick={() => {
                                                     markAsRead(notification.id);
@@ -228,7 +228,7 @@ export function NotificationCenter({ className = '' }: NotificationCenterProps) 
                         </div>
 
                         {/* Footer */}
-                        <div className="p-3 border-t border-white/10 bg-white/2">
+                        <div className="p-3 border-t border-[rgba(255,255,255,0.1)] bg-[rgba(255,255,255,0.02)]">
                             <a
                                 href="/settings/system"
                                 className="flex items-center justify-center gap-2 text-xs text-gray-400 hover:text-white transition-colors"
@@ -249,7 +249,7 @@ export function NotificationCenter({ className = '' }: NotificationCenterProps) 
             <button
                 ref={buttonRef}
                 onClick={() => isOpen ? handleClose() : handleOpen()}
-                className={`relative p-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 transition-colors ${className}`}
+                className={`relative p-2 rounded-xl bg-[rgba(255,255,255,0.05)] hover:bg-[rgba(255,255,255,0.1)] border border-[rgba(255,255,255,0.1)] transition-colors ${className}`}
             >
                 <Bell className={`w-5 h-5 ${isOpen ? 'text-indigo-400' : 'text-gray-400'}`} />
                 {unreadCount > 0 && (

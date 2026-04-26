@@ -314,8 +314,8 @@ export default function MonacoTemplateEditor({
             {/* Validation Result */}
             {validationResult && (
                 <div className={`p-3 rounded-lg border ${validationResult.valid
-                    ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
-                    : 'bg-rose-500/10 border-rose-500/30 text-rose-400'
+                    ? 'bg-[rgba(16,185,129,0.1)] border-[rgba(16,185,129,0.3)] text-emerald-400'
+                    : 'bg-[rgba(244,63,94,0.1)] border-[rgba(244,63,94,0.3)] text-rose-400'
                     }`}>
                     <div className="flex items-center gap-2">
                         {validationResult.valid ? (
@@ -341,7 +341,7 @@ export default function MonacoTemplateEditor({
             <div className={`grid gap-4 ${showPreview ? 'grid-cols-2' : 'grid-cols-1'}`}>
                 {/* Editor */}
                 <Card className="overflow-hidden">
-                    <div className="flex items-center justify-between px-4 py-2 border-b border-white/10 bg-black/30">
+                    <div className="flex items-center justify-between px-4 py-2 border-b border-[rgba(255,255,255,0.1)] bg-[rgba(0,0,0,0.3)]">
                         <div className="flex items-center gap-2 text-sm text-gray-400">
                             <Code className="w-4 h-4" />
                             <span>Template Editor</span>
@@ -375,7 +375,7 @@ export default function MonacoTemplateEditor({
                 {/* Preview Panel */}
                 {showPreview && (
                     <Card className="overflow-hidden">
-                        <div className="flex items-center justify-between px-4 py-2 border-b border-white/10 bg-black/30">
+                        <div className="flex items-center justify-between px-4 py-2 border-b border-[rgba(255,255,255,0.1)] bg-[rgba(0,0,0,0.3)]">
                             <div className="flex items-center gap-2 text-sm text-gray-400">
                                 <FileText className="w-4 h-4" />
                                 <span>Rendered Preview</span>
@@ -414,7 +414,7 @@ export default function MonacoTemplateEditor({
                                     value={String(effectiveVarValues[v.name] || '')}
                                     onChange={(e) => setVarValues((prev) => ({ ...prev, [v.name]: e.target.value }))}
                                     placeholder={v.description}
-                                    className="w-full px-3 py-2 text-sm bg-black/30 border border-white/10 rounded-lg text-white placeholder-gray-500 focus:border-indigo-500 focus:outline-none"
+                                    className="w-full px-3 py-2 text-sm bg-[rgba(0,0,0,0.3)] border border-[rgba(255,255,255,0.1)] rounded-lg text-white placeholder-gray-500 focus:border-indigo-500 focus:outline-none"
                                 />
                             </div>
                         ))}

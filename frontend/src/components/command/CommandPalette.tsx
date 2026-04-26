@@ -137,7 +137,7 @@ export function CommandPalette({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           onClick={onClose}
-          className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+          className="absolute inset-0 bg-[rgba(0,0,0,0.6)] backdrop-blur-sm"
         />
 
         {/* Command Palette */}
@@ -146,10 +146,10 @@ export function CommandPalette({
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: -20 }}
           transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-          className="relative w-full max-w-2xl bg-background/95 backdrop-blur-xl border border-white/20 rounded-2xl shadow-2xl overflow-hidden"
+          className="relative w-full max-w-2xl bg-background/95 backdrop-blur-xl border border-[rgba(255,255,255,0.2)] rounded-2xl shadow-2xl overflow-hidden"
         >
           {/* Search Input */}
-          <div className="flex items-center gap-3 px-4 py-4 border-b border-white/10">
+          <div className="flex items-center gap-3 px-4 py-4 border-b border-[rgba(255,255,255,0.1)]">
             <Search className="w-5 h-5 text-muted-foreground" />
             <input
               ref={inputRef}
@@ -162,7 +162,7 @@ export function CommandPalette({
               placeholder="Search widgets, actions, templates..."
               className="flex-1 bg-transparent text-foreground placeholder:text-muted-foreground outline-none text-lg"
             />
-            <kbd className="hidden sm:flex items-center gap-1 px-2 py-1 text-xs font-mono bg-white/10 rounded">
+            <kbd className="hidden sm:flex items-center gap-1 px-2 py-1 text-xs font-mono bg-[rgba(255,255,255,0.1)] rounded">
               ESC
             </kbd>
           </div>
@@ -171,7 +171,7 @@ export function CommandPalette({
           <div className="max-h-[60vh] overflow-y-auto">
             {Object.keys(groupedCommands).length === 0 ? (
               <div className="flex flex-col items-center justify-center py-12 text-muted-foreground">
-                <Search className="w-12 h-12 mb-3 opacity-30" />
+                <Search className="w-12 h-12 mb-3 opacity-[0.3]" />
                 <p>No results found</p>
                 <p className="text-sm mt-1">Try different keywords</p>
               </div>
@@ -198,8 +198,8 @@ export function CommandPalette({
                           className={cn(
                             'w-full flex items-center gap-3 px-4 py-3 transition-colors',
                             isSelected
-                              ? 'bg-primary/20 border-l-2 border-primary'
-                              : 'hover:bg-white/5'
+                              ? 'bg-[rgba(6,182,212,0.2)] border-l-2 border-primary'
+                              : 'hover:bg-[rgba(255,255,255,0.05)]'
                           )}
                         >
                           {Icon && (
@@ -219,7 +219,7 @@ export function CommandPalette({
                             )}
                           </div>
                           {cmd.shortcut && (
-                            <kbd className="hidden sm:block px-2 py-1 text-xs font-mono bg-white/10 rounded">
+                            <kbd className="hidden sm:block px-2 py-1 text-xs font-mono bg-[rgba(255,255,255,0.1)] rounded">
                               {cmd.shortcut}
                             </kbd>
                           )}
@@ -233,15 +233,15 @@ export function CommandPalette({
           </div>
 
           {/* Footer */}
-          <div className="flex items-center justify-between px-4 py-3 border-t border-white/10 text-xs text-muted-foreground">
+          <div className="flex items-center justify-between px-4 py-3 border-t border-[rgba(255,255,255,0.1)] text-xs text-muted-foreground">
             <div className="flex items-center gap-4">
               <span className="flex items-center gap-1">
-                <kbd className="px-1.5 py-0.5 bg-white/10 rounded">↑</kbd>
-                <kbd className="px-1.5 py-0.5 bg-white/10 rounded">↓</kbd>
+                <kbd className="px-1.5 py-0.5 bg-[rgba(255,255,255,0.1)] rounded">↑</kbd>
+                <kbd className="px-1.5 py-0.5 bg-[rgba(255,255,255,0.1)] rounded">↓</kbd>
                 Navigate
               </span>
               <span className="flex items-center gap-1">
-                <kbd className="px-1.5 py-0.5 bg-white/10 rounded">↵</kbd>
+                <kbd className="px-1.5 py-0.5 bg-[rgba(255,255,255,0.1)] rounded">↵</kbd>
                 Select
               </span>
             </div>

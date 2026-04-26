@@ -1,29 +1,34 @@
-// ╔══════════════════════════════════════════════════════════════════════════════╗
-// ║  CNIAP - Campus Network Intelligence & Automation Platform                   ║
-// ║  (c) 2025 CNIAP Enterprise Team                                                    ║
-// ║  Secure SDLC • Zero Trust Architecture • Frontend                            ║
-// ╚══════════════════════════════════════════════════════════════════════════════╝
+/**
+ * ╔══════════════════════════════════════════════════════════════════════════════╗
+ * ║ CNIAP ENTERPRISE - ROOT ARCHITECTURE LAYER                                   ║
+ * ║ Version: 2.3.1-PRODUCTION                                                      ║
+ * ║ Standard: Enterprise Modern (April 2026)                                      ║
+ * ║                                                                                ║
+ * ║ [CORE ASSETS]                                                                  ║
+ * ║ - Primary Typeface: Inter (Optimized for readability & security dashboards)    ║
+ * ║ - Technical Typeface: JetBrains Mono (Mission-critical data clarity)           ║
+ * ╚══════════════════════════════════════════════════════════════════════════════╝
+ */
 
 import type { Metadata, Viewport } from "next";
-import { Space_Grotesk, IBM_Plex_Mono } from "next/font/google";
+import { Inter, JetBrains_Mono } from "next/font/google";
 import ClientRootLayout from "./ClientRootLayout";
 import "./globals.css";
 
 // Force all pages to be dynamically rendered (no static pre-rendering)
-// Required because all pages use client-side hooks (useState, useEffect, etc.)
 export const dynamic = "force-dynamic";
 
-const spaceGrotesk = Space_Grotesk({
+// === TYPOGRAPHY ENGINE ===
+const inter = Inter({
   subsets: ["latin"],
   variable: "--font-sans",
   display: "swap",
   preload: false,
 });
 
-const ibmPlexMono = IBM_Plex_Mono({
-  weight: ["400", "500", "600"],
+const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
-  variable: "--font-geist-mono",
+  variable: "--font-mono",
   display: "swap",
   preload: false,
 });
@@ -47,7 +52,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`midnight ${spaceGrotesk.variable} ${ibmPlexMono.variable}`}>
+    <html lang="en" className={`midnight ${inter.variable} ${jetbrainsMono.variable}`}>
       <body className="custom-scrollbar" suppressHydrationWarning>
         <ClientRootLayout>{children}</ClientRootLayout>
       </body>

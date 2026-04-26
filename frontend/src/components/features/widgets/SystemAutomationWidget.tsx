@@ -31,10 +31,10 @@ interface SystemAutomationWidgetProps extends Partial<BaseWidgetProps> {
 }
 
 const statusConfig = {
-    success: { icon: CheckCircle, color: 'text-emerald-400', bg: 'bg-emerald-500/10' },
-    failed: { icon: XCircle, color: 'text-rose-400', bg: 'bg-rose-500/10' },
+    success: { icon: CheckCircle, color: 'text-emerald-400', bg: 'bg-[rgba(16,185,129,0.1)]' },
+    failed: { icon: XCircle, color: 'text-rose-400', bg: 'bg-[rgba(244,63,94,0.1)]' },
     running: { icon: Loader2, color: 'text-blue-400', bg: 'bg-blue-500/10', animate: true },
-    pending: { icon: Clock, color: 'text-slate-400', bg: 'bg-slate-500/10' },
+    pending: { icon: Clock, color: 'text-slate-400', bg: 'bg-[rgba(2,6,23,0.1)]' },
 };
 
 export function SystemAutomationWidget(props: SystemAutomationWidgetProps) {
@@ -77,7 +77,7 @@ export function SystemAutomationWidget(props: SystemAutomationWidgetProps) {
                     return (
                         <div
                             key={task.id}
-                            className={cn("px-3 py-2 rounded-lg flex items-center gap-3 transition-colors hover:bg-white/5", config.bg)}
+                            className={cn("px-3 py-2 rounded-lg flex items-center gap-3 transition-colors hover:bg-[rgba(255,255,255,0.05)]", config.bg)}
                         >
                             <Icon className={cn("w-4 h-4 shrink-0", config.color, 'animate' in config && config.animate && "animate-spin")} />
                             <div className="flex-1 min-w-0">
@@ -85,7 +85,7 @@ export function SystemAutomationWidget(props: SystemAutomationWidgetProps) {
                                 <p className="text-[10px] text-muted-foreground font-mono">{task.target}</p>
                             </div>
                             {task.duration && (
-                                <span className="text-[10px] text-muted-foreground font-mono bg-black/20 px-1.5 py-0.5 rounded">
+                                <span className="text-[10px] text-muted-foreground font-mono bg-[rgba(0,0,0,0.2)] px-1.5 py-0.5 rounded">
                                     {task.duration}s
                                 </span>
                             )}

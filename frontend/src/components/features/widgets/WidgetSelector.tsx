@@ -175,7 +175,7 @@ export function WidgetSelector({
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
-                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm"
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(0,0,0,0.6)] backdrop-blur-sm"
                     onClick={onClose}
                 >
                     <motion.div
@@ -189,7 +189,7 @@ export function WidgetSelector({
                             {/* Header */}
                             <div className="flex items-center justify-between mb-6">
                                 <div className="flex items-center gap-3">
-                                    <div className="p-2 rounded-xl bg-indigo-500/20">
+                                    <div className="p-2 rounded-xl bg-[rgba(79,70,229,0.2)]">
                                         <LayoutGrid className="w-6 h-6 text-indigo-400" />
                                     </div>
                                     <div>
@@ -203,7 +203,7 @@ export function WidgetSelector({
                                 </div>
                                 <button
                                     onClick={onClose}
-                                    className="p-2 hover:bg-white/10 rounded-lg transition-colors"
+                                    className="p-2 hover:bg-[rgba(255,255,255,0.1)] rounded-lg transition-colors"
                                 >
                                     <X className="w-5 h-5 text-gray-400" />
                                 </button>
@@ -216,8 +216,8 @@ export function WidgetSelector({
                                         key={cat.id}
                                         onClick={() => setSelectedCategory(cat.id)}
                                         className={`px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition-all ${selectedCategory === cat.id
-                                                ? 'bg-indigo-500/20 text-indigo-400 border border-indigo-500/30'
-                                                : 'text-gray-400 hover:bg-white/5'
+                                                ? 'bg-[rgba(79,70,229,0.2)] text-indigo-400 border border-[rgba(79,70,229,0.3)]'
+                                                : 'text-gray-400 hover:bg-[rgba(255,255,255,0.05)]'
                                             }`}
                                     >
                                         {cat.label}
@@ -236,10 +236,10 @@ export function WidgetSelector({
                                             onSelect(widget);
                                             onClose();
                                         }}
-                                        className="p-4 rounded-xl bg-white/5 border border-white/10 hover:border-indigo-500/30 hover:bg-white/10 text-left transition-all group"
+                                        className="p-4 rounded-xl bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.1)] hover:border-[rgba(79,70,229,0.3)] hover:bg-[rgba(255,255,255,0.1)] text-left transition-all group"
                                     >
                                         <div className="flex items-start gap-3">
-                                            <div className="p-2 rounded-lg bg-indigo-500/10 text-indigo-400 group-hover:bg-indigo-500/20 transition-colors">
+                                            <div className="p-2 rounded-lg bg-[rgba(79,70,229,0.1)] text-indigo-400 group-hover:bg-[rgba(79,70,229,0.2)] transition-colors">
                                                 {widget.icon}
                                             </div>
                                             <div>

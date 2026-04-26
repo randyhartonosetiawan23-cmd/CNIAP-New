@@ -54,7 +54,7 @@ export function RealtimeStatusDot({
         "flex items-center gap-1.5 rounded-full border transition-colors duration-300",
         size === 'sm' ? "px-1.5 py-0.5 text-[10px]" : "px-2 py-1 text-xs",
         isConnected
-            ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20"
+            ? "border-[rgba(16,185,129,0.3)] bg-[rgba(16,185,129,0.1)] text-emerald-400 hover:bg-[rgba(16,185,129,0.2)]"
             : "border-red-500/30 bg-red-500/10 text-red-400 hover:bg-red-500/20",
         className,
     );

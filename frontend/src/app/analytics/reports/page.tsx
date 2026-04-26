@@ -201,7 +201,7 @@ export default function ReportsPage() {
 
                 {/* Sidebar / Info */}
                 <div className="space-y-6">
-                    <Card className="p-6 bg-primary/5 border-primary/20">
+                    <Card className="p-6 bg-[rgba(6,182,212,0.05)] border-[rgba(6,182,212,0.2)]">
                         <h3 className="font-semibold text-lg flex items-center mb-2">
                             <Calendar className="mr-2 h-5 w-5 text-primary" />
                             Scheduled Reports

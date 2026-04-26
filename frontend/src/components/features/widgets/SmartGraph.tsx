@@ -25,7 +25,7 @@ export function SmartGraph({ title, options, height = "300px", loading = false, 
 
     // AI Glow Effect based on status
     const glowColor = aiContext?.anomalyDetected
-        ? aiContext.level === 'critical' ? 'shadow-[0_0_30px_-5px_rgba(244,63,94,0.3)] border-rose-500/30'
+        ? aiContext.level === 'critical' ? 'shadow-[0_0_30px_-5px_rgba(244,63,94,0.3)] border-[rgba(244,63,94,0.3)]'
             : 'shadow-[0_0_30px_-5px_rgba(251,191,36,0.3)] border-amber-400/30'
         : '';
 
@@ -46,7 +46,7 @@ export function SmartGraph({ title, options, height = "300px", loading = false, 
                     {onRefresh && (
                         <button
                             onClick={onRefresh}
-                            className="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white transition-colors"
+                            className="p-1.5 rounded-lg bg-[rgba(255,255,255,0.05)] hover:bg-[rgba(255,255,255,0.1)] text-gray-400 hover:text-white transition-colors"
                         >
                             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
                         </button>
@@ -57,9 +57,9 @@ export function SmartGraph({ title, options, height = "300px", loading = false, 
                         <div className={`
                             flex items-center gap-2 px-3 py-1.5 rounded-full backdrop-blur-md border animate-fade-in
                             ${aiContext.anomalyDetected
-                                ? aiContext.level === 'critical' ? 'bg-rose-500/10 border-rose-500/30 text-rose-400'
+                                ? aiContext.level === 'critical' ? 'bg-[rgba(244,63,94,0.1)] border-[rgba(244,63,94,0.3)] text-rose-400'
                                     : 'bg-amber-400/10 border-amber-400/30 text-amber-400'
-                                : 'bg-indigo-500/10 border-indigo-500/30 text-indigo-300'}
+                                : 'bg-[rgba(79,70,229,0.1)] border-[rgba(79,70,229,0.3)] text-indigo-300'}
                         `}>
                             {aiContext.anomalyDetected ? <AlertTriangle className="w-3.5 h-3.5" /> : <Sparkles className="w-3.5 h-3.5" />}
                             <span className="text-xs font-medium font-mono">{aiContext.confidence}% AI Confidence</span>
@@ -91,10 +91,10 @@ export function SmartGraph({ title, options, height = "300px", loading = false, 
                     <div className={`
                         p-3 rounded-lg backdrop-blur-xl border flex items-start gap-3 pointer-events-auto
                         ${aiContext.anomalyDetected
-                            ? 'bg-black/60 border-white/10'
-                            : 'bg-indigo-950/30 border-indigo-500/20'}
+                            ? 'bg-[rgba(0,0,0,0.6)] border-[rgba(255,255,255,0.1)]'
+                            : 'bg-[rgba(79,70,229,0.3)] border-[rgba(79,70,229,0.2)]'}
                     `}>
-                        <div className={`mt-0.5 p-1 rounded-md ${aiContext.anomalyDetected ? 'bg-rose-500/20 text-rose-400' : 'bg-indigo-500/20 text-indigo-400'}`}>
+                        <div className={`mt-0.5 p-1 rounded-md ${aiContext.anomalyDetected ? 'bg-[rgba(244,63,94,0.2)] text-rose-400' : 'bg-[rgba(79,70,229,0.2)] text-indigo-400'}`}>
                             <Zap className="w-4 h-4" />
                         </div>
                         <div>

@@ -119,7 +119,7 @@ export default function SessionsPage() {
                     <button
                         onClick={() => fetchSessions(true)}
                         disabled={refreshing}
-                        className="p-2 rounded-xl hover:bg-white/5 transition-colors"
+                        className="p-2 rounded-xl hover:bg-[rgba(255,255,255,0.05)] transition-colors"
                         style={{ color: "var(--color-foreground-muted)" }}
                         title="Refresh"
                     >
@@ -141,89 +141,89 @@ export default function SessionsPage() {
 
             {/* Stats Cards */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div className="p-6 rounded-2xl glass-card border border-white/5">
+                <div className="p-6 rounded-2xl glass-card border border-[rgba(255,255,255,0.05)]">
                     <div className="flex items-center gap-4">
                         <div className="p-3 rounded-xl bg-blue-500/10 text-blue-400">
                             <Activity className="w-6 h-6" />
                         </div>
                         <div>
-                            <p className="text-sm font-medium opacity-70">Total Active</p>
+                            <p className="text-sm font-medium opacity-[0.7]">Total Active</p>
                             <h3 className="text-2xl font-bold">{sessions.length}</h3>
                         </div>
                     </div>
                 </div>
-                <div className="p-6 rounded-2xl glass-card border border-white/5">
+                <div className="p-6 rounded-2xl glass-card border border-[rgba(255,255,255,0.05)]">
                     <div className="flex items-center gap-4">
                         <div className="p-3 rounded-xl bg-purple-500/10 text-purple-400">
                             <Globe className="w-6 h-6" />
                         </div>
                         <div>
-                            <p className="text-sm font-medium opacity-70">Bandwidth (Now)</p>
+                            <p className="text-sm font-medium opacity-[0.7]">Bandwidth (Now)</p>
                             <h3 className="text-2xl font-bold">
                                 {formatBytes(sessions.reduce((acc, s) => acc + s.acct_input_octets + s.acct_output_octets, 0))}
                             </h3>
                         </div>
                     </div>
                 </div>
-                <div className="p-6 rounded-2xl glass-card border border-white/5">
+                <div className="p-6 rounded-2xl glass-card border border-[rgba(255,255,255,0.05)]">
                     <div className="p-3 rounded-xl bg-green-500/10 text-green-400 w-fit mb-2">
                         <Wifi className="w-6 h-6" />
                     </div>
-                    <p className="text-xs opacity-60">System Status</p>
+                    <p className="text-xs opacity-[0.6]">System Status</p>
                     <p className="text-sm font-medium text-green-400">Healthy</p>
                 </div>
             </div>
 
             {/* Table */}
-            <div className="rounded-2xl glass-card border border-white/5 overflow-hidden">
+            <div className="rounded-2xl glass-card border border-[rgba(255,255,255,0.05)] overflow-hidden">
                 <div className="overflow-x-auto">
                     <table className="w-full text-left text-sm">
                         <thead>
-                            <tr className="border-b border-white/5 bg-white/5">
-                                <th className="px-6 py-4 font-medium opacity-70">User</th>
-                                <th className="px-6 py-4 font-medium opacity-70">Network Asset (NAS)</th>
-                                <th className="px-6 py-4 font-medium opacity-70">IP Address</th>
-                                <th className="px-6 py-4 font-medium opacity-70">Usage</th>
-                                <th className="px-6 py-4 font-medium opacity-70">Duration</th>
-                                <th className="px-6 py-4 font-medium opacity-70 text-right">Actions</th>
+                            <tr className="border-b border-[rgba(255,255,255,0.05)] bg-[rgba(255,255,255,0.05)]">
+                                <th className="px-6 py-4 font-medium opacity-[0.7]">User</th>
+                                <th className="px-6 py-4 font-medium opacity-[0.7]">Network Asset (NAS)</th>
+                                <th className="px-6 py-4 font-medium opacity-[0.7]">IP Address</th>
+                                <th className="px-6 py-4 font-medium opacity-[0.7]">Usage</th>
+                                <th className="px-6 py-4 font-medium opacity-[0.7]">Duration</th>
+                                <th className="px-6 py-4 font-medium opacity-[0.7] text-right">Actions</th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-white/5">
+                        <tbody className="divide-y divide-[rgba(255,255,255,0.05)]">
                             {loading ? (
                                 <tr>
-                                    <td colSpan={6} className="px-6 py-8 text-center opacity-50">
+                                    <td colSpan={6} className="px-6 py-8 text-center opacity-[0.5]">
                                         <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2" />
                                         Loading sessions...
                                     </td>
                                 </tr>
                             ) : filtered.length === 0 ? (
                                 <tr>
-                                    <td colSpan={6} className="px-6 py-8 text-center opacity-50">
+                                    <td colSpan={6} className="px-6 py-8 text-center opacity-[0.5]">
                                         No active sessions found.
                                     </td>
                                 </tr>
                             ) : (
                                 filtered.map((session) => (
-                                    <tr key={session.acct_session_id} className="hover:bg-white/5 transition-colors">
+                                    <tr key={session.acct_session_id} className="hover:bg-[rgba(255,255,255,0.05)] transition-colors">
                                         <td className="px-6 py-4 font-medium">
                                             <div className="flex items-center gap-3">
-                                                <div className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center">
-                                                    <Monitor className="w-4 h-4 opacity-70" />
+                                                <div className="w-8 h-8 rounded-full bg-[rgba(255,255,255,0.1)] flex items-center justify-center">
+                                                    <Monitor className="w-4 h-4 opacity-[0.7]" />
                                                 </div>
                                                 {session.username}
                                             </div>
                                         </td>
-                                        <td className="px-6 py-4 opacity-80">{session.nas_ip_address}</td>
-                                        <td className="px-6 py-4 font-mono opacity-80">{session.framed_ip_address}</td>
-                                        <td className="px-6 py-4 opacity-80">
+                                        <td className="px-6 py-4 opacity-[0.8]">{session.nas_ip_address}</td>
+                                        <td className="px-6 py-4 font-mono opacity-[0.8]">{session.framed_ip_address}</td>
+                                        <td className="px-6 py-4 opacity-[0.8]">
                                             <div className="flex flex-col text-xs">
                                                 <span>↓ {formatBytes(session.acct_input_octets)}</span>
                                                 <span>↑ {formatBytes(session.acct_output_octets)}</span>
                                             </div>
                                         </td>
-                                        <td className="px-6 py-4 opacity-80 font-mono">
+                                        <td className="px-6 py-4 opacity-[0.8] font-mono">
                                             <div className="flex items-center gap-1.5 ">
-                                                <Clock className="w-3 h-3 opacity-50" />
+                                                <Clock className="w-3 h-3 opacity-[0.5]" />
                                                 {formatDuration(session.duration_seconds)}
                                             </div>
                                         </td>

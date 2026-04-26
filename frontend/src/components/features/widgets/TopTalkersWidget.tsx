@@ -78,7 +78,7 @@ export function TopTalkersWidget(props: TopTalkersWidgetProps) {
                 colorScheme: 'blue'
             }}
             action={
-                <div className="flex items-center gap-1 opacity-50 text-[10px] uppercase font-bold tracking-wider">
+                <div className="flex items-center gap-1 opacity-[0.5] text-[10px] uppercase font-bold tracking-wider">
                     <Users className="w-3 h-3" />
                     <span>Live Analysis</span>
                 </div>
@@ -87,8 +87,8 @@ export function TopTalkersWidget(props: TopTalkersWidgetProps) {
             {/* Only render content when idle and data exists - BaseWidget handles other states */}
             <div className="space-y-2">
                 {talkers?.map((talker) => (
-                    <div key={talker.ip} className="px-3 py-2 rounded-lg bg-surface-1/40 border border-white/5 flex items-center gap-3 group hover:bg-white/5 transition-colors">
-                        <div className="w-6 h-6 rounded-full bg-primary/10 flex items-center justify-center text-xs font-bold text-primary">
+                    <div key={talker.ip} className="px-3 py-2 rounded-lg bg-surface-1/40 border border-[rgba(255,255,255,0.05)] flex items-center gap-3 group hover:bg-[rgba(255,255,255,0.05)] transition-colors">
+                        <div className="w-6 h-6 rounded-full bg-[rgba(6,182,212,0.1)] flex items-center justify-center text-xs font-bold text-primary">
                             {talker.rank}
                         </div>
                         <div className="flex-1 min-w-0">

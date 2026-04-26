@@ -211,13 +211,13 @@ export function TreeMapChart({
             <div className="flex items-center justify-between mb-4">
                 <h3 className="text-lg font-bold text-white">{title}</h3>
                 <div className="flex items-center gap-2">
-                    <button className="p-2 hover:bg-white/10 rounded-lg transition-colors">
+                    <button className="p-2 hover:bg-[rgba(255,255,255,0.1)] rounded-lg transition-colors">
                         <RefreshCw className="w-4 h-4 text-foreground-muted" />
                     </button>
-                    <button className="p-2 hover:bg-white/10 rounded-lg transition-colors">
+                    <button className="p-2 hover:bg-[rgba(255,255,255,0.1)] rounded-lg transition-colors">
                         <Download className="w-4 h-4 text-foreground-muted" />
                     </button>
-                    <button className="p-2 hover:bg-white/10 rounded-lg transition-colors">
+                    <button className="p-2 hover:bg-[rgba(255,255,255,0.1)] rounded-lg transition-colors">
                         <Maximize2 className="w-4 h-4 text-foreground-muted" />
                     </button>
                 </div>
@@ -234,7 +234,7 @@ export function TreeMapChart({
             />
 
             {/* Legend */}
-            <div className="flex items-center justify-center gap-4 mt-4 pt-3 border-t border-white/5">
+            <div className="flex items-center justify-center gap-4 mt-4 pt-3 border-t border-[rgba(255,255,255,0.05)]">
                 <div className="flex items-center gap-2">
                     <div className="w-3 h-3 rounded-full bg-success" />
                     <span className="text-xs text-foreground-muted">Online</span>

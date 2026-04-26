@@ -18,11 +18,11 @@ interface RangeSelectorProps {
 }
 
 const RangeSelector = ({ timeRange, onRangeChange }: RangeSelectorProps) => (
-    <div className="flex bg-zinc-900/50 backdrop-blur-sm rounded-md p-0.5 border border-white/5">
+    <div className="flex bg-zinc-900/50 backdrop-blur-sm rounded-md p-0.5 border border-[rgba(255,255,255,0.05)]">
         <button
             onClick={() => onRangeChange(24)}
             className={`flex items-center gap-1.5 px-2 py-1 rounded text-[10px] font-medium transition-all ${timeRange === 24
-                ? "bg-white/10 text-cyan-400 shadow-[0_0_10px_rgba(34,211,238,0.2)]"
+                ? "bg-[rgba(255,255,255,0.1)] text-cyan-400 shadow-[0_0_10px_rgba(34,211,238,0.2)]"
                 : "text-zinc-500 hover:text-zinc-300"
                 }`}
         >
@@ -32,7 +32,7 @@ const RangeSelector = ({ timeRange, onRangeChange }: RangeSelectorProps) => (
         <button
             onClick={() => onRangeChange(168)}
             className={`flex items-center gap-1.5 px-2 py-1 rounded text-[10px] font-medium transition-all ${timeRange === 168
-                ? "bg-white/10 text-fuchsia-400 shadow-[0_0_10px_rgba(232,121,249,0.2)]"
+                ? "bg-[rgba(255,255,255,0.1)] text-fuchsia-400 shadow-[0_0_10px_rgba(232,121,249,0.2)]"
                 : "text-zinc-500 hover:text-zinc-300"
                 }`}
         >

@@ -274,7 +274,7 @@ export default function AnalyticsPage() {
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
                 <Card className="p-4">
                     <div className="flex items-center gap-3">
-                        <div className="p-3 rounded-xl bg-indigo-500/20">
+                        <div className="p-3 rounded-xl bg-[rgba(79,70,229,0.2)]">
                             <Users className="w-5 h-5 text-indigo-400" />
                         </div>
                         <div>
@@ -285,7 +285,7 @@ export default function AnalyticsPage() {
                 </Card>
                 <Card className="p-4">
                     <div className="flex items-center gap-3">
-                        <div className="p-3 rounded-xl bg-cyan-500/20">
+                        <div className="p-3 rounded-xl bg-[rgba(6,182,212,0.2)]">
                             <Wifi className="w-5 h-5 text-cyan-400" />
                         </div>
                         <div>
@@ -296,7 +296,7 @@ export default function AnalyticsPage() {
                 </Card>
                 <Card className="p-4">
                     <div className="flex items-center gap-3">
-                        <div className="p-3 rounded-xl bg-emerald-500/20">
+                        <div className="p-3 rounded-xl bg-[rgba(16,185,129,0.2)]">
                             <Server className="w-5 h-5 text-emerald-400" />
                         </div>
                         <div>
@@ -412,13 +412,13 @@ export default function AnalyticsPage() {
                             <h3 className="text-lg font-bold text-white">System Metrics</h3>
                         </div>
                         <div className="flex flex-wrap justify-center gap-6">
-                            <Suspense fallback={<div className="h-32 w-32 rounded-full bg-white/5 animate-pulse" />}>
+                            <Suspense fallback={<div className="h-32 w-32 rounded-full bg-[rgba(255,255,255,0.05)] animate-pulse" />}>
                                 <LiquidFillChart value={systemMetrics.cpu} title="CPU" size="sm" color="indigo" />
                             </Suspense>
-                            <Suspense fallback={<div className="h-32 w-32 rounded-full bg-white/5 animate-pulse" />}>
+                            <Suspense fallback={<div className="h-32 w-32 rounded-full bg-[rgba(255,255,255,0.05)] animate-pulse" />}>
                                 <LiquidFillChart value={systemMetrics.memory} title="Memory" size="sm" color="cyan" />
                             </Suspense>
-                            <Suspense fallback={<div className="h-32 w-32 rounded-full bg-white/5 animate-pulse" />}>
+                            <Suspense fallback={<div className="h-32 w-32 rounded-full bg-[rgba(255,255,255,0.05)] animate-pulse" />}>
                                 <LiquidFillChart value={systemMetrics.storage} title="Storage" size="sm" color="emerald" />
                             </Suspense>
                         </div>
@@ -451,7 +451,7 @@ export default function AnalyticsPage() {
             </div>
 
             {/* Footer Branding */}
-            <div className="mt-10 pt-6 border-t border-white/5 text-center">
+            <div className="mt-10 pt-6 border-t border-[rgba(255,255,255,0.05)] text-center">
                 <p className="text-sm text-gray-500">
                     <span className="font-bold text-indigo-400">CNIAP</span>
                     {' '}- Campus Network Intelligence & Automation Platform

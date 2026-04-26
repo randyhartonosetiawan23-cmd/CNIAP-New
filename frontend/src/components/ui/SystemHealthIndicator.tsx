@@ -64,8 +64,8 @@ const healthConfig: Record<SystemHealth, {
         label: "Operational",
         icon: CheckCircle2,
         color: "text-emerald-400",
-        bgColor: "bg-emerald-500/10",
-        borderColor: "border-emerald-500/30",
+        bgColor: "bg-[rgba(16,185,129,0.1)]",
+        borderColor: "border-[rgba(16,185,129,0.3)]",
         description: "All systems functioning normally",
     },
     degraded: {
@@ -104,8 +104,8 @@ const healthConfig: Record<SystemHealth, {
         label: "Unknown",
         icon: HelpCircle,
         color: "text-gray-400",
-        bgColor: "bg-gray-500/10",
-        borderColor: "border-gray-500/30",
+        bgColor: "bg-[rgba(107,114,128,0.1)]",
+        borderColor: "border-[rgba(107,114,128,0.3)]",
         description: "Unable to determine status",
     },
 };
@@ -155,7 +155,7 @@ export const HealthBadge: React.FC<HealthBadgeProps> = ({
                 {pulse && status !== "operational" && (
                     <span
                         className={cn(
-                            "absolute inset-0 animate-ping rounded-full opacity-75",
+                            "absolute inset-0 animate-ping rounded-full opacity-[0.75]",
                             config.color.replace("text-", "bg-")
                         )}
                     />
@@ -187,7 +187,7 @@ const ComponentStatusRow: React.FC<ComponentStatusRowProps> = ({
         <div
             className={cn(
                 "group flex flex-col gap-2 p-3 rounded-lg border transition-all",
-                "hover:bg-white/5 cursor-pointer",
+                "hover:bg-[rgba(255,255,255,0.05)] cursor-pointer",
                 config.borderColor.replace("/30", "/20"),
                 config.bgColor.replace("/10", "/5")
             )}
@@ -265,9 +265,9 @@ export const SystemHealthIndicator: React.FC<SystemHealthIndicatorProps> = ({
     const overallConfig = healthConfig[overallStatus];
 
     return (
-        <div className={cn("rounded-xl border border-white/10 bg-white/5 overflow-hidden", className)}>
+        <div className={cn("rounded-xl border border-[rgba(255,255,255,0.1)] bg-[rgba(255,255,255,0.05)] overflow-hidden", className)}>
             {/* Header */}
-            <div className="flex items-center justify-between p-4 border-b border-white/5">
+            <div className="flex items-center justify-between p-4 border-b border-[rgba(255,255,255,0.05)]">
                 <div className="flex items-center gap-3">
                     <Activity className="w-5 h-5 text-muted-foreground" />
                     <h3 className="text-lg font-semibold text-foreground">{title}</h3>
@@ -279,7 +279,7 @@ export const SystemHealthIndicator: React.FC<SystemHealthIndicatorProps> = ({
                     {onRefresh && (
                         <button
                             onClick={onRefresh}
-                            className="p-1.5 rounded-lg hover:bg-white/5 text-muted-foreground hover:text-foreground transition-colors"
+                            className="p-1.5 rounded-lg hover:bg-[rgba(255,255,255,0.05)] text-muted-foreground hover:text-foreground transition-colors"
                             title="Refresh status"
                         >
                             <RefreshCw className="w-4 h-4" />
@@ -301,7 +301,7 @@ export const SystemHealthIndicator: React.FC<SystemHealthIndicatorProps> = ({
 
             {/* Footer with summary */}
             <div className={cn(
-                "px-4 py-3 border-t border-white/5",
+                "px-4 py-3 border-t border-[rgba(255,255,255,0.05)]",
                 overallConfig.bgColor.replace("/10", "/5")
             )}>
                 <p className={cn("text-xs", overallConfig.color)}>

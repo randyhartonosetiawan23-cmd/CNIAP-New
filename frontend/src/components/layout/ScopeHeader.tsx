@@ -57,7 +57,7 @@ export function ScopeHeader() {
 
                 return (
                     <div key={path} className="flex items-center gap-2">
-                        <ChevronRight className="w-3.5 h-3.5 opacity-40" />
+                        <ChevronRight className="w-3.5 h-3.5 opacity-[0.4]" />
 
                         <Link
                             href={path}

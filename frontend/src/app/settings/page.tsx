@@ -46,14 +46,14 @@ const ThemeSelector = () => {
 
     return (
         <div className="space-y-6">
-            <div className="flex p-1 rounded-xl bg-white/5 border border-white/5 w-fit">
+            <div className="flex p-1 rounded-xl bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.05)] w-fit">
                 <Button
                     variant={mode === "dark" ? "default" : "ghost"}
                     size="sm"
                     onClick={() => setMode("dark")}
                     className={cn(
                         "rounded-lg transition-all",
-                        mode === "dark" && "shadow-lg shadow-cyan-500/20 bg-cyan-600 hover:bg-cyan-700"
+                        mode === "dark" && "shadow-lg shadow-[rgba(6,182,212,0.2)] bg-cyan-600 hover:bg-cyan-700"
                     )}
                 >
                     <Moon className="w-4 h-4 mr-2" /> Dark Mode
@@ -64,7 +64,7 @@ const ThemeSelector = () => {
                     onClick={() => setMode("light")}
                     className={cn(
                         "rounded-lg transition-all text-slate-400 hover:text-white",
-                        mode === "light" && "shadow-lg shadow-primary/25"
+                        mode === "light" && "shadow-lg shadow-[rgba(6,182,212,0.25)]"
                     )}
                 >
                     <Sun className="w-4 h-4 mr-2" /> Light Mode
@@ -79,8 +79,8 @@ const ThemeSelector = () => {
                         className={cn(
                             "relative group p-4 rounded-2xl border transition-all duration-300 text-left hover:scale-[1.02]",
                             theme === t.id
-                                ? "border-cyan-500/50 ring-1 ring-cyan-500/50 shadow-lg shadow-cyan-900/20 bg-cyan-950/20"
-                                : "border-white/5 hover:border-white/20 bg-white/[0.02]"
+                                ? "border-[rgba(6,182,212,0.5)] ring-1 ring-[rgba(6,182,212,0.5)] shadow-lg shadow-[rgba(6,182,212,0.2)] bg-[rgba(6,182,212,0.2)]"
+                                : "border-[rgba(255,255,255,0.05)] hover:border-[rgba(255,255,255,0.2)] bg-white/[0.02]"
                         )}
                     >
                         {theme === t.id && (
@@ -116,7 +116,7 @@ const SettingRow = ({
     description?: string;
     children: React.ReactNode;
 }) => (
-    <div className="flex items-center justify-between py-4 border-b border-white/5 last:border-0 hover:bg-white/[0.02] px-2 rounded-lg transition-colors -mx-2">
+    <div className="flex items-center justify-between py-4 border-b border-[rgba(255,255,255,0.05)] last:border-0 hover:bg-white/[0.02] px-2 rounded-lg transition-colors -mx-2">
         <div>
             <p className="font-medium text-slate-200">{label}</p>
             {description && <p className="text-sm mt-0.5 text-slate-500">{description}</p>}
@@ -241,10 +241,10 @@ export default function SettingsPage() {
                         <div className="space-y-4">
                             <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider">Language & Region</label>
                             <Select defaultValue="en">
-                                <SelectTrigger className="w-full bg-slate-950/50 border-white/10 text-slate-200">
+                                <SelectTrigger className="w-full bg-[rgba(2,6,23,0.5)] border-[rgba(255,255,255,0.1)] text-slate-200">
                                     <SelectValue placeholder="Select language" />
                                 </SelectTrigger>
-                                <SelectContent className="bg-slate-900 border-white/10 text-slate-200">
+                                <SelectContent className="bg-slate-900 border-[rgba(255,255,255,0.1)] text-slate-200">
                                     <SelectItem value="en">English (US)</SelectItem>
                                     <SelectItem value="id">Bahasa Indonesia</SelectItem>
                                 </SelectContent>
@@ -253,10 +253,10 @@ export default function SettingsPage() {
                         <div className="space-y-4">
                             <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider">Timezone</label>
                             <Select defaultValue="Asia/Jakarta">
-                                <SelectTrigger className="w-full bg-slate-950/50 border-white/10 text-slate-200">
+                                <SelectTrigger className="w-full bg-[rgba(2,6,23,0.5)] border-[rgba(255,255,255,0.1)] text-slate-200">
                                     <SelectValue placeholder="Select timezone" />
                                 </SelectTrigger>
-                                <SelectContent className="bg-slate-900 border-white/10 text-slate-200">
+                                <SelectContent className="bg-slate-900 border-[rgba(255,255,255,0.1)] text-slate-200">
                                     <SelectItem value="Asia/Jakarta">Asia/Jakarta (GMT+7)</SelectItem>
                                     <SelectItem value="Asia/Makassar">Asia/Makassar (GMT+8)</SelectItem>
                                     <SelectItem value="Asia/Jayapura">Asia/Jayapura (GMT+9)</SelectItem>

@@ -131,7 +131,7 @@ export function ZabbixDashboard() {
                 </h2>
                 <button
                     onClick={fetchData}
-                    className="p-2 rounded-lg hover:bg-white/5 transition-colors"
+                    className="p-2 rounded-lg hover:bg-[rgba(255,255,255,0.05)] transition-colors"
                     disabled={loading}
                 >
                     <RefreshCw

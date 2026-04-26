@@ -11,7 +11,7 @@ const alertVariants = cva(
             variant: {
                 default: "bg-background text-foreground",
                 info: "border-blue-500/50 bg-blue-500/10 text-blue-200 [&>svg]:text-blue-400",
-                success: "border-emerald-500/50 bg-emerald-500/10 text-emerald-200 [&>svg]:text-emerald-400",
+                success: "border-[rgba(16,185,129,0.5)] bg-[rgba(16,185,129,0.1)] text-emerald-200 [&>svg]:text-emerald-400",
                 warning: "border-amber-500/50 bg-amber-500/10 text-amber-200 [&>svg]:text-amber-400",
                 destructive: "border-red-500/50 bg-red-500/10 text-red-200 [&>svg]:text-red-400",
             },
@@ -51,7 +51,7 @@ const Alert = React.forwardRef<HTMLDivElement, AlertProps>(
                 {onClose && (
                     <button
                         onClick={onClose}
-                        className="absolute right-4 top-4 opacity-70 hover:opacity-100 transition-opacity"
+                        className="absolute right-4 top-4 opacity-[0.7] hover:opacity-100 transition-opacity"
                     >
                         <X className="h-4 w-4" />
                     </button>

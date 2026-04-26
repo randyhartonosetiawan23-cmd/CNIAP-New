@@ -45,11 +45,11 @@ function formatNumber(num: number): string {
 }
 
 const categoryColors: Record<string, string> = {
-    education: 'text-emerald-400 bg-emerald-500/10',
-    video: 'text-rose-400 bg-rose-500/10',
+    education: 'text-emerald-400 bg-[rgba(16,185,129,0.1)]',
+    video: 'text-rose-400 bg-[rgba(244,63,94,0.1)]',
     social: 'text-blue-400 bg-blue-500/10',
     search: 'text-amber-400 bg-amber-500/10',
-    cloud: 'text-indigo-400 bg-indigo-500/10',
+    cloud: 'text-indigo-400 bg-[rgba(79,70,229,0.1)]',
     other: 'text-zinc-400 bg-zinc-500/10',
 };
 
@@ -88,8 +88,8 @@ export function TopWebsitesWidget(props: TopWebsitesWidgetProps) {
         >
             <div className="space-y-2">
                 {websites?.map((site) => (
-                    <div key={site.rank} className="px-3 py-2 rounded-lg bg-surface-1/40 border border-white/5 flex items-center gap-3 transition-colors hover:bg-white/5 group">
-                        <div className="w-6 h-6 rounded-full bg-indigo-500/10 flex items-center justify-center text-xs font-bold text-indigo-400 border border-indigo-500/20 group-hover:border-indigo-500/40 transition-colors">
+                    <div key={site.rank} className="px-3 py-2 rounded-lg bg-surface-1/40 border border-[rgba(255,255,255,0.05)] flex items-center gap-3 transition-colors hover:bg-[rgba(255,255,255,0.05)] group">
+                        <div className="w-6 h-6 rounded-full bg-[rgba(79,70,229,0.1)] flex items-center justify-center text-xs font-bold text-indigo-400 border border-[rgba(79,70,229,0.2)] group-hover:border-[rgba(79,70,229,0.4)] transition-colors">
                             {site.rank}
                         </div>
                         <div className="flex-1 min-w-0">

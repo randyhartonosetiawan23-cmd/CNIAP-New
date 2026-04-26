@@ -46,12 +46,12 @@ const MiniSparkline = ({ data, color }: { data: number[]; color: string }) => {
                 strokeWidth="2"
                 strokeLinecap="round"
                 strokeLinejoin="round"
-                className="opacity-80"
+                className="opacity-[0.8]"
             />
             <path
                 d={`M${points.join(" L")} L${width},${height} L0,${height} Z`}
                 fill={color}
-                className="opacity-20"
+                className="opacity-[0.2]"
             />
         </svg>
     );
@@ -80,12 +80,12 @@ export const MetricCard: React.FC<MetricCardProps> = ({
 
     // Color Styles
     const colorStyles = {
-        primary: "text-primary bg-primary/10 border-primary/20",
+        primary: "text-primary bg-[rgba(6,182,212,0.1)] border-[rgba(6,182,212,0.2)]",
         success: "text-success bg-success/10 border-success/20",
         warning: "text-warning bg-warning/10 border-warning/20",
         danger: "text-destructive bg-destructive/10 border-destructive/20",
         info: "text-info bg-info/10 border-info/20",
-        neutral: "text-slate-400 bg-slate-400/10 border-slate-400/20",
+        neutral: "text-slate-400 bg-[rgba(2,6,23,0.1)] border-[rgba(2,6,23,0.2)]",
     };
 
     const hexColors = {
@@ -146,7 +146,7 @@ export const MetricCard: React.FC<MetricCardProps> = ({
                 </div>
 
                 {/* Background Glow */}
-                <div className={cn("absolute -top-10 -right-10 w-32 h-32 rounded-full opacity-10 blur-3xl", colorStyles[color].split(' ')[1])} />
+                <div className={cn("absolute -top-10 -right-10 w-32 h-32 rounded-full opacity-[0.1] blur-3xl", colorStyles[color].split(' ')[1])} />
             </Card>
         );
     }
@@ -178,12 +178,12 @@ export const MetricCard: React.FC<MetricCardProps> = ({
                     <div className={cn(
                         "flex items-center text-xs font-semibold px-2.5 py-1 rounded-full border shadow-sm",
                         trendObj.isPositive
-                            ? "text-emerald-400 bg-emerald-500/10 border-emerald-500/20"
-                            : "text-rose-400 bg-rose-500/10 border-rose-500/20"
+                            ? "text-emerald-400 bg-[rgba(16,185,129,0.1)] border-[rgba(16,185,129,0.2)]"
+                            : "text-rose-400 bg-[rgba(244,63,94,0.1)] border-[rgba(244,63,94,0.2)]"
                     )}>
                         {trendObj.isPositive ? <ArrowUpRight className="h-3.5 w-3.5 mr-1" /> : <ArrowDownRight className="h-3.5 w-3.5 mr-1" />}
                         <span>{trendObj.value}%</span>
-                        {trendObj.label && <span className="ml-1.5 opacity-60 font-medium border-l border-current pl-1.5">{trendObj.label}</span>}
+                        {trendObj.label && <span className="ml-1.5 opacity-[0.6] font-medium border-l border-current pl-1.5">{trendObj.label}</span>}
                     </div>
                 ) : (
                     <div />
@@ -196,7 +196,7 @@ export const MetricCard: React.FC<MetricCardProps> = ({
                     </div>
                 )}
                 {sparkline && !sparklineData && (
-                    <div className="h-10 w-24 opacity-60 contrast-125 grayscale group-hover:grayscale-0 transition-all duration-500">
+                    <div className="h-10 w-24 opacity-[0.6] contrast-125 grayscale group-hover:grayscale-0 transition-all duration-500">
                         {sparkline}
                     </div>
                 )}
@@ -205,7 +205,7 @@ export const MetricCard: React.FC<MetricCardProps> = ({
 
             {/* Action Footer (Smart KPI) */}
             {action && (
-                <div className="mt-4 pt-3 border-t border-white/5 z-20">
+                <div className="mt-4 pt-3 border-t border-[rgba(255,255,255,0.05)] z-20">
                     {action}
                 </div>
             )}

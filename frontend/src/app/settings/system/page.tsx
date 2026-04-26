@@ -171,7 +171,7 @@ function ZabbixConfigForm() {
                 </div>
                 {healthStatus && (
                     <div className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium ${healthStatus.connected
-                            ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
+                            ? 'bg-[rgba(16,185,129,0.1)] text-emerald-400 border border-[rgba(16,185,129,0.2)]'
                             : 'bg-red-500/10 text-red-400 border border-red-500/20'
                         }`}>
                         <div className={`w-2 h-2 rounded-full ${healthStatus.connected ? 'bg-emerald-500' : 'bg-red-500'}`} />
@@ -213,7 +213,7 @@ function ZabbixConfigForm() {
             </div>
 
             {/* Sync Section */}
-            <div className="border-t border-white/10 pt-4">
+            <div className="border-t border-[rgba(255,255,255,0.1)] pt-4">
                 <div className="flex items-center justify-between">
                     <div>
                         <h4 className="text-sm font-medium">NAS → Zabbix Sync</h4>

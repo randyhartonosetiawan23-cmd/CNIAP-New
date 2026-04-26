@@ -103,13 +103,13 @@ export default function RollbackPage() {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-6">
                 {/* Main Snapshot Timeline */}
                 <div className="lg:col-span-8 space-y-6">
-                    <Card className="p-4 bg-surface/40 backdrop-blur-md border-white/5">
+                    <Card className="p-4 bg-surface/40 backdrop-blur-md border-[rgba(255,255,255,0.05)]">
                         <div className="relative">
                             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                             <input 
                                 type="text"
                                 placeholder="Filter snapshots by device or trigger..."
-                                className="w-full bg-black/20 border border-white/10 rounded-xl py-2 pl-10 pr-4 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
+                                className="w-full bg-[rgba(0,0,0,0.2)] border border-[rgba(255,255,255,0.1)] rounded-xl py-2 pl-10 pr-4 text-sm focus:outline-none focus:ring-2 focus:ring-[rgba(79,70,229,0.5)]"
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
                             />
@@ -120,11 +120,11 @@ export default function RollbackPage() {
                         <AnimatePresence mode="popLayout">
                             {loading ? (
                                 Array.from({ length: 3 }).map((_, i) => (
-                                    <div key={i} className="h-32 w-full bg-white/5 animate-pulse rounded-[24px]" />
+                                    <div key={i} className="h-32 w-full bg-[rgba(255,255,255,0.05)] animate-pulse rounded-[24px]" />
                                 ))
                             ) : filteredSnapshots.length === 0 ? (
-                                <div className="text-center py-20 bg-white/5 rounded-[24px] border border-dashed border-white/10">
-                                    <Database className="w-12 h-12 mx-auto text-muted-foreground mb-4 opacity-20" />
+                                <div className="text-center py-20 bg-[rgba(255,255,255,0.05)] rounded-[24px] border border-dashed border-[rgba(255,255,255,0.1)]">
+                                    <Database className="w-12 h-12 mx-auto text-muted-foreground mb-4 opacity-[0.2]" />
                                     <p className="text-muted-foreground">No historical snapshots found</p>
                                 </div>
                             ) : (
@@ -136,12 +136,12 @@ export default function RollbackPage() {
                                         transition={{ delay: idx * 0.05 }}
                                     >
                                         <BentoCard 
-                                            className="hover:border-indigo-500/30 group"
+                                            className="hover:border-[rgba(79,70,229,0.3)] group"
                                             noPadding
                                         >
                                             <div className="p-6 flex items-center justify-between">
                                                 <div className="flex items-center gap-4">
-                                                    <div className="h-12 w-12 rounded-2xl bg-indigo-500/10 flex items-center justify-center border border-indigo-500/20">
+                                                    <div className="h-12 w-12 rounded-2xl bg-[rgba(79,70,229,0.1)] flex items-center justify-center border border-[rgba(79,70,229,0.2)]">
                                                         <Server className="w-6 h-6 text-indigo-400" />
                                                     </div>
                                                     <div>
@@ -191,7 +191,7 @@ export default function RollbackPage() {
                                     initial={{ opacity: 0, y: 10 }}
                                     animate={{ opacity: 1, y: 0 }}
                                     transition={{ delay: 0.3 + (idx * 0.05) }}
-                                    className="flex items-start gap-3 p-3 rounded-xl bg-white/5 border border-white/5"
+                                    className="flex items-start gap-3 p-3 rounded-xl bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.05)]"
                                 >
                                     <div className={cn(
                                         "mt-1 w-2 h-2 rounded-full",
@@ -221,12 +221,12 @@ export default function RollbackPage() {
                         </Button>
                     </BentoCard>
 
-                    <Card className="p-5 bg-indigo-500/10 border-indigo-500/20">
+                    <Card className="p-5 bg-[rgba(79,70,229,0.1)] border-[rgba(79,70,229,0.2)]">
                         <div className="flex items-start gap-3">
                             <AlertCircle className="w-5 h-5 text-indigo-400 shrink-0 mt-0.5" />
                             <div>
                                 <h4 className="text-sm font-semibold text-indigo-300">Resilience Tip</h4>
-                                <p className="text-xs text-indigo-200/70 mt-1 leading-relaxed">
+                                <p className="text-xs text-[rgba(79,70,229,0.7)] mt-1 leading-relaxed">
                                     The system automatically takes a &apos;Pre-Flight&apos; snapshot before any automated configuration change. 
                                     Manual snapshots are recommended before hardware maintenance.
                                 </p>

@@ -24,11 +24,11 @@ const STATUS_COLORS = {
 const InfraItemCard = memo(function InfraItemCard({ item }: { item: InfraItem }) {
     const colors = STATUS_COLORS[item.status];
     return (
-        <div className="group p-3 rounded-lg bg-white/5 border border-white/5 hover:border-white/10 hover:bg-white/10 transition-all cursor-pointer">
+        <div className="group p-3 rounded-lg bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.05)] hover:border-[rgba(255,255,255,0.1)] hover:bg-[rgba(255,255,255,0.1)] transition-all cursor-pointer">
             <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
                     <div className="relative flex items-center justify-center w-2 h-2">
-                        <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${colors.ping}`} />
+                        <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-[0.75] ${colors.ping}`} />
                         <span className={`relative inline-flex rounded-full h-2 w-2 ${colors.dot}`} />
                     </div>
                     <div>
@@ -53,7 +53,7 @@ function InfrastructureListComponent({ items, onOpenExternal }: InfrastructureLi
             <div className="flex items-center justify-between mb-4">
                 <h3 className="text-sm font-medium text-gray-400 uppercase tracking-wider">Infrastructure Health</h3>
                 <span className={`text-xs px-2 py-0.5 rounded border ${uptimePercent >= 95
-                        ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20'
+                        ? 'text-emerald-400 bg-[rgba(16,185,129,0.1)] border-[rgba(16,185,129,0.2)]'
                         : 'text-amber-400 bg-amber-500/10 border-amber-500/20'
                     }`}>
                     {uptimePercent}% Uptime
@@ -66,10 +66,10 @@ function InfrastructureListComponent({ items, onOpenExternal }: InfrastructureLi
                 ))}
             </div>
 
-            <div className="pt-4 mt-2 border-t border-white/5">
+            <div className="pt-4 mt-2 border-t border-[rgba(255,255,255,0.05)]">
                 <button
                     onClick={onOpenExternal}
-                    className="w-full py-2 flex items-center justify-center gap-2 text-xs font-medium text-indigo-300 bg-indigo-500/10 border border-indigo-500/20 rounded-lg hover:bg-indigo-500/20 transition-all group"
+                    className="w-full py-2 flex items-center justify-center gap-2 text-xs font-medium text-indigo-300 bg-[rgba(79,70,229,0.1)] border border-[rgba(79,70,229,0.2)] rounded-lg hover:bg-[rgba(79,70,229,0.2)] transition-all group"
                 >
                     <ExternalLink className="w-3 h-3 group-hover:scale-110 transition-transform" />
                     Open Zabbix Console

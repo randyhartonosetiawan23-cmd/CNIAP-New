@@ -60,9 +60,9 @@ export default function RollbackManager() {
                 {isLoading && <div className="text-slate-500 text-center py-4 text-sm animate-pulse">Synchronizing snapshots...</div>}
 
                 {!isLoading && snapshots.length === 0 && (
-                    <div className="text-slate-500 text-center py-8 border border-dashed border-white/5 rounded-2xl">
+                    <div className="text-slate-500 text-center py-8 border border-dashed border-[rgba(255,255,255,0.05)] rounded-2xl">
                         <p className="text-sm">No checkpoints found</p>
-                        <p className="text-[10px] opacity-50 mt-1">Snapshots are created during device backups</p>
+                        <p className="text-[10px] opacity-[0.5] mt-1">Snapshots are created during device backups</p>
                     </div>
                 )}
 
@@ -72,17 +72,17 @@ export default function RollbackManager() {
                             key={snap.id}
                             initial={{ opacity: 0, y: 5 }}
                             animate={{ opacity: 1, y: 0 }}
-                            className="p-3 bg-white/5 border border-white/5 rounded-xl group hover:border-indigo-500/30 transition-all"
+                            className="p-3 bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.05)] rounded-xl group hover:border-[rgba(79,70,229,0.3)] transition-all"
                         >
                             <div className="flex justify-between items-center">
                                 <div className="flex gap-3 items-center">
-                                    <div className="bg-indigo-500/10 p-2 rounded-lg text-indigo-400">
+                                    <div className="bg-[rgba(79,70,229,0.1)] p-2 rounded-lg text-indigo-400">
                                         <FileCode size={16} />
                                     </div>
                                     <div className="min-w-0">
                                         <div className="text-sm font-medium text-white truncate">{snap.device_name}</div>
                                         <div className="text-[10px] text-slate-500 flex items-center gap-2 mt-0.5">
-                                            <Badge variant="outline" className="px-1 py-0 h-auto text-[9px] bg-indigo-500/10 text-indigo-300 border-indigo-500/20">
+                                            <Badge variant="outline" className="px-1 py-0 h-auto text-[9px] bg-[rgba(79,70,229,0.1)] text-indigo-300 border-[rgba(79,70,229,0.2)]">
                                                 {snap.triggered_by}
                                             </Badge>
                                             <span className="flex items-center gap-1">

@@ -159,7 +159,7 @@ export function TimeRangeSelector() {
             <div className="relative">
                 <button
                     onClick={() => setIsOpen(!isOpen)}
-                    className="flex items-center gap-2 px-3 py-2 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl text-sm text-gray-300 transition-all min-w-35 justify-between"
+                    className="flex items-center gap-2 px-3 py-2 bg-[rgba(255,255,255,0.05)] hover:bg-[rgba(255,255,255,0.1)] border border-[rgba(255,255,255,0.1)] rounded-xl text-sm text-gray-300 transition-all min-w-35 justify-between"
                 >
                     <div className="flex items-center gap-2 overflow-hidden">
                         <Calendar className="w-4 h-4 text-indigo-400 shrink-0" />
@@ -175,7 +175,7 @@ export function TimeRangeSelector() {
                             initial={{ opacity: 0, y: -10 }}
                             animate={{ opacity: 1, y: 0 }}
                             exit={{ opacity: 0, y: -10 }}
-                            className="absolute right-0 mt-2 w-48 bg-[#0a0a12]/95 backdrop-blur-xl border border-white/10 rounded-xl shadow-2xl z-50 overflow-hidden"
+                            className="absolute right-0 mt-2 w-48 bg-[#0a0a12]/95 backdrop-blur-xl border border-[rgba(255,255,255,0.1)] rounded-xl shadow-2xl z-50 overflow-hidden"
                         >
                             {TIME_RANGE_OPTIONS.map((option) => (
                                 <button
@@ -199,8 +199,8 @@ export function TimeRangeSelector() {
                                         }
                                     }}
                                     className={`w-full px-4 py-2.5 text-left text-sm flex items-center justify-between transition-colors ${timeRange === option.value
-                                        ? 'bg-indigo-500/20 text-indigo-300'
-                                        : 'text-gray-400 hover:bg-white/5 hover:text-white'
+                                        ? 'bg-[rgba(79,70,229,0.2)] text-indigo-300'
+                                        : 'text-gray-400 hover:bg-[rgba(255,255,255,0.05)] hover:text-white'
                                         }`}
                                 >
                                     <span>{option.label}</span>
@@ -215,12 +215,12 @@ export function TimeRangeSelector() {
             {/* Custom Range Picker Modal/Popover */}
             {showCustomPicker && (
                 <>
-                    <div className="fixed inset-0 z-[60] bg-black/20 backdrop-blur-[1px]" onClick={() => setShowCustomPicker(false)} />
+                    <div className="fixed inset-0 z-[60] bg-[rgba(0,0,0,0.2)] backdrop-blur-[1px]" onClick={() => setShowCustomPicker(false)} />
                     <motion.div
                         initial={{ opacity: 0, scale: 0.95 }}
                         animate={{ opacity: 1, scale: 1 }}
                         exit={{ opacity: 0, scale: 0.95 }}
-                        className="absolute top-full right-0 mt-2 z-[70] w-80 bg-[#0a0a12] border border-white/10 rounded-2xl shadow-2xl p-4 ring-1 ring-white/10"
+                        className="absolute top-full right-0 mt-2 z-[70] w-80 bg-[#0a0a12] border border-[rgba(255,255,255,0.1)] rounded-2xl shadow-2xl p-4 ring-1 ring-[rgba(255,255,255,0.1)]"
                     >
                         <div className="flex items-center justify-between mb-4">
                             <h3 className="text-sm font-semibold text-white">Custom Range</h3>
@@ -236,7 +236,7 @@ export function TimeRangeSelector() {
                                     type="datetime-local"
                                     value={tempStart}
                                     onChange={(e) => setTempStart(e.target.value)}
-                                    className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500 transition-colors [color-scheme:dark]"
+                                    className="w-full bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.1)] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500 transition-colors [color-scheme:dark]"
                                 />
                             </div>
                             <div className="space-y-1.5">
@@ -245,20 +245,20 @@ export function TimeRangeSelector() {
                                     type="datetime-local"
                                     value={tempEnd}
                                     onChange={(e) => setTempEnd(e.target.value)}
-                                    className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500 transition-colors [color-scheme:dark]"
+                                    className="w-full bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.1)] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500 transition-colors [color-scheme:dark]"
                                 />
                             </div>
 
                             <div className="pt-2 flex gap-2">
                                 <button
                                     onClick={() => setShowCustomPicker(false)}
-                                    className="flex-1 px-3 py-2 bg-white/5 hover:bg-white/10 text-gray-300 rounded-lg text-sm font-medium transition-colors"
+                                    className="flex-1 px-3 py-2 bg-[rgba(255,255,255,0.05)] hover:bg-[rgba(255,255,255,0.1)] text-gray-300 rounded-lg text-sm font-medium transition-colors"
                                 >
                                     Cancel
                                 </button>
                                 <button
                                     onClick={handleCustomApply}
-                                    className="flex-1 px-3 py-2 bg-indigo-500 hover:bg-indigo-600 text-white rounded-lg text-sm font-medium transition-colors shadow-lg shadow-indigo-500/20"
+                                    className="flex-1 px-3 py-2 bg-indigo-500 hover:bg-indigo-600 text-white rounded-lg text-sm font-medium transition-colors shadow-lg shadow-[rgba(79,70,229,0.2)]"
                                 >
                                     Apply Range
                                 </button>
@@ -272,7 +272,7 @@ export function TimeRangeSelector() {
             <button
                 onClick={refresh}
                 disabled={isRefreshing}
-                className="flex items-center gap-2 px-3 py-2 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl text-sm text-gray-400 transition-all disabled:cursor-not-allowed"
+                className="flex items-center gap-2 px-3 py-2 bg-[rgba(255,255,255,0.05)] hover:bg-[rgba(255,255,255,0.1)] border border-[rgba(255,255,255,0.1)] rounded-xl text-sm text-gray-400 transition-all disabled:cursor-not-allowed"
                 title="Refresh data"
             >
                 <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
@@ -294,8 +294,8 @@ export function TimeRangeSelector() {
             <button
                 onClick={() => setAutoRefresh(!autoRefresh)}
                 className={`hidden lg:flex items-center gap-1.5 px-2 py-1 rounded-lg text-xs transition-all ml-1 ${autoRefresh
-                    ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                    : 'bg-white/5 text-gray-500 border border-white/10'
+                    ? 'bg-[rgba(16,185,129,0.2)] text-emerald-400 border border-[rgba(16,185,129,0.3)]'
+                    : 'bg-[rgba(255,255,255,0.05)] text-gray-500 border border-[rgba(255,255,255,0.1)]'
                     }`}
                 title={autoRefresh ? 'Disable auto-refresh' : 'Enable auto-refresh (30s)'}
             >

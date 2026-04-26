@@ -136,7 +136,7 @@ export function TimelineChart({
                 opts={{ renderer: 'canvas' }}
             />
             {/* Legend */}
-            <div className="flex items-center justify-center gap-4 mt-3 pt-3 border-t border-white/5">
+            <div className="flex items-center justify-center gap-4 mt-3 pt-3 border-t border-[rgba(255,255,255,0.05)]">
                 {Object.entries(TYPE_COLORS).map(([type, color]) => (
                     <div key={type} className="flex items-center gap-1.5">
                         <div

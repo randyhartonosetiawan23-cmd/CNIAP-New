@@ -75,7 +75,7 @@ export function MobileDashboardLayout({
         {header}
         <div className="flex">
           {sidebar && (
-            <aside className="w-64 border-r border-white/10 sticky top-0 h-screen overflow-y-auto">
+            <aside className="w-64 border-r border-[rgba(255,255,255,0.1)] sticky top-0 h-screen overflow-y-auto">
               {sidebar}
             </aside>
           )}
@@ -95,10 +95,10 @@ export function MobileDashboardLayout({
       {...doubleTapHandlers}
     >
       {/* Mobile Header */}
-      <header className="sticky top-0 z-40 flex items-center justify-between px-4 py-3 bg-background/95 backdrop-blur-lg border-b border-white/10">
+      <header className="sticky top-0 z-40 flex items-center justify-between px-4 py-3 bg-background/95 backdrop-blur-lg border-b border-[rgba(255,255,255,0.1)]">
         <button
           onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-          className="p-2 rounded-lg hover:bg-white/10 transition-colors"
+          className="p-2 rounded-lg hover:bg-[rgba(255,255,255,0.1)] transition-colors"
         >
           <Menu className="w-5 h-5" />
         </button>
@@ -108,7 +108,7 @@ export function MobileDashboardLayout({
         <div className="flex items-center gap-2">
           <button
             onClick={() => setIsFiltersOpen(!isFiltersOpen)}
-            className="p-2 rounded-lg hover:bg-white/10 transition-colors"
+            className="p-2 rounded-lg hover:bg-[rgba(255,255,255,0.1)] transition-colors"
           >
             <Filter className="w-5 h-5" />
           </button>
@@ -116,7 +116,7 @@ export function MobileDashboardLayout({
           {onRefresh && (
             <button
               onClick={onRefresh}
-              className="p-2 rounded-lg hover:bg-white/10 transition-colors"
+              className="p-2 rounded-lg hover:bg-[rgba(255,255,255,0.1)] transition-colors"
             >
               <RefreshCw className="w-5 h-5" />
             </button>
@@ -134,7 +134,7 @@ export function MobileDashboardLayout({
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setIsSidebarOpen(false)}
-              className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40"
+              className="fixed inset-0 bg-[rgba(0,0,0,0.6)] backdrop-blur-sm z-40"
             />
 
             {/* Sidebar */}
@@ -143,13 +143,13 @@ export function MobileDashboardLayout({
               animate={{ x: 0 }}
               exit={{ x: -width }}
               transition={{ type: 'spring', damping: 30, stiffness: 300 }}
-              className="fixed top-0 left-0 bottom-0 w-80 max-w-[85vw] bg-background/98 backdrop-blur-xl border-r border-white/10 z-50 overflow-y-auto"
+              className="fixed top-0 left-0 bottom-0 w-80 max-w-[85vw] bg-background/98 backdrop-blur-xl border-r border-[rgba(255,255,255,0.1)] z-50 overflow-y-auto"
             >
-              <div className="flex items-center justify-between p-4 border-b border-white/10">
+              <div className="flex items-center justify-between p-4 border-b border-[rgba(255,255,255,0.1)]">
                 <h2 className="text-lg font-bold">Menu</h2>
                 <button
                   onClick={() => setIsSidebarOpen(false)}
-                  className="p-2 rounded-lg hover:bg-white/10 transition-colors"
+                  className="p-2 rounded-lg hover:bg-[rgba(255,255,255,0.1)] transition-colors"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -175,14 +175,14 @@ export function MobileDashboardLayout({
       </main>
 
       {/* Bottom Action Bar */}
-      <div className="fixed bottom-0 left-0 right-0 bg-background/95 backdrop-blur-lg border-t border-white/10 z-30">
+      <div className="fixed bottom-0 left-0 right-0 bg-background/95 backdrop-blur-lg border-t border-[rgba(255,255,255,0.1)] z-30">
         <div className="flex items-center justify-around py-3 px-4">
-          <button className="flex flex-col items-center gap-1 p-2 rounded-lg hover:bg-white/10 transition-colors">
+          <button className="flex flex-col items-center gap-1 p-2 rounded-lg hover:bg-[rgba(255,255,255,0.1)] transition-colors">
             <LayoutGrid className="w-5 h-5" />
             <span className="text-xs">Dashboard</span>
           </button>
           
-          <button className="flex flex-col items-center gap-1 p-2 rounded-lg hover:bg-white/10 transition-colors">
+          <button className="flex flex-col items-center gap-1 p-2 rounded-lg hover:bg-[rgba(255,255,255,0.1)] transition-colors">
             <Settings className="w-5 h-5" />
             <span className="text-xs">Settings</span>
           </button>
@@ -313,7 +313,7 @@ export function SwipeableWidgetCarousel({
               'w-2 h-2 rounded-full transition-all duration-300',
               index === currentIndex
                 ? 'w-6 bg-primary'
-                : 'bg-white/30 hover:bg-white/50'
+                : 'bg-[rgba(255,255,255,0.3)] hover:bg-[rgba(255,255,255,0.5)]'
             )}
           />
         ))}
@@ -356,19 +356,19 @@ export function MobileWidgetCard({
     <motion.div
       whileTap={{ scale: 0.98 }}
       className={cn(
-        'bg-white/5 backdrop-blur-xl rounded-2xl border border-white/10 overflow-hidden',
+        'bg-[rgba(255,255,255,0.05)] backdrop-blur-xl rounded-2xl border border-[rgba(255,255,255,0.1)] overflow-hidden',
         className
       )}
     >
       {/* Header */}
-      <div className="flex items-center justify-between px-4 py-3 border-b border-white/10">
+      <div className="flex items-center justify-between px-4 py-3 border-b border-[rgba(255,255,255,0.1)]">
         <h3 className="font-semibold text-sm">{title}</h3>
         <div className="flex items-center gap-2">
           {onRefresh && (
             <button
               onClick={handleRefresh}
               disabled={isRefreshing}
-              className="p-1.5 rounded-lg hover:bg-white/10 transition-colors disabled:opacity-50"
+              className="p-1.5 rounded-lg hover:bg-[rgba(255,255,255,0.1)] transition-colors disabled:opacity-[0.5]"
             >
               <RefreshCw className={cn('w-4 h-4', isRefreshing && 'animate-spin')} />
             </button>
@@ -376,7 +376,7 @@ export function MobileWidgetCard({
           {onSettings && (
             <button
               onClick={onSettings}
-              className="p-1.5 rounded-lg hover:bg-white/10 transition-colors"
+              className="p-1.5 rounded-lg hover:bg-[rgba(255,255,255,0.1)] transition-colors"
             >
               <Settings className="w-4 h-4" />
             </button>

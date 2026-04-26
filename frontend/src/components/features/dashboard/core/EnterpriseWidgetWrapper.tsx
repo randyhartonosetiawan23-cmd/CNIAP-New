@@ -74,7 +74,7 @@ export function EnterpriseWidgetWrapper({
 
             {/* Empty Overlay */}
             {state === 'EMPTY' && (
-                <div className="absolute inset-0 z-10 flex items-center justify-center p-4 text-center opacity-80">
+                <div className="absolute inset-0 z-10 flex items-center justify-center p-4 text-center opacity-[0.8]">
                     <WidgetStates.Empty
                         title="No data available"
                         message="This widget has no data for the selected scope."
@@ -87,7 +87,7 @@ export function EnterpriseWidgetWrapper({
             <div className={cn(
                 "flex-1 w-full transition-opacity duration-300",
                 (state === 'LOADING' && !children) ? "opacity-0" : "opacity-100",
-                (state === 'EMPTY') && "opacity-30 pointer-events-none"
+                (state === 'EMPTY') && "opacity-[0.3] pointer-events-none"
             )}>
                 {children}
             </div>
@@ -128,10 +128,10 @@ export function EnterpriseWidgetWrapper({
             className="h-full"
         >
             <Card className={cn(
-                "flex flex-col h-full border-white/5 bg-surface-1/40 backdrop-blur-xl shadow-glass transition-all duration-300 hover:border-primary/20 hover:shadow-glass-lg",
+                "flex flex-col h-full border-[rgba(255,255,255,0.05)] bg-surface-1/40 backdrop-blur-xl shadow-glass transition-all duration-300 hover:border-[rgba(6,182,212,0.2)] hover:shadow-glass-lg",
                 state === 'ERROR' && "border-destructive/50 shadow-destructive/10 bg-destructive/5",
                 state === 'DEGRADED' && "border-warning/50 bg-warning/5",
-                state === 'STALE' && "opacity-90 grayscale-[0.2]",
+                state === 'STALE' && "opacity-[0.9] grayscale-[0.2]",
                 className
             )}>
                 {/* Header */}

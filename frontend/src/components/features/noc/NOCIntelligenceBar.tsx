@@ -98,7 +98,7 @@ export function NOCIntelligenceBar() {
 
     const getSeverityStyles = (sev: IntelSignal['severity']) => {
         switch (sev) {
-            case 'critical': return "bg-rose-500/10 text-rose-400 border-rose-500/20 shadow-[0_0_15px_rgba(244,63,94,0.15)]";
+            case 'critical': return "bg-[rgba(244,63,94,0.1)] text-rose-400 border-[rgba(244,63,94,0.2)] shadow-[0_0_15px_rgba(244,63,94,0.15)]";
             case 'warning': return "bg-amber-500/10 text-amber-400 border-amber-500/20";
             default: return "bg-blue-500/10 text-blue-400 border-blue-500/20";
         }
@@ -120,22 +120,22 @@ export function NOCIntelligenceBar() {
                 getSeverityStyles(current.severity)
             )}>
                 {/* Cinematic Background Scan line */}
-                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent w-[200%] -translate-x-full animate-[shimmer_3s_infinite]" />
+                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-[rgba(255,255,255,0.05)] to-transparent w-[200%] -translate-x-full animate-[shimmer_3s_infinite]" />
 
                 <div className="flex items-center justify-between p-3 md:p-4 gap-4">
                     <div className="flex items-center gap-4 flex-1 min-w-0">
                         {/* Status Indicator */}
-                        <div className="hidden sm:flex shrink-0 w-10 h-10 rounded-xl items-center justify-center bg-black/20 border border-white/5">
+                        <div className="hidden sm:flex shrink-0 w-10 h-10 rounded-xl items-center justify-center bg-[rgba(0,0,0,0.2)] border border-[rgba(255,255,255,0.05)]">
                             {getSourceIcon(current.source)}
                         </div>
 
                         <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-2 mb-0.5">
-                                <span className="text-[10px] uppercase font-black tracking-widest opacity-60">
+                                <span className="text-[10px] uppercase font-black tracking-widest opacity-[0.6]">
                                     Intel Pulse: {current.source}
                                 </span>
-                                <span className="w-1 h-1 rounded-full bg-current opacity-30" />
-                                <span className="text-[9px] font-mono opacity-50">
+                                <span className="w-1 h-1 rounded-full bg-current opacity-[0.3]" />
+                                <span className="text-[9px] font-mono opacity-[0.5]">
                                     {new Date(current.timestamp).toLocaleTimeString()}
                                 </span>
                             </div>
@@ -145,7 +145,7 @@ export function NOCIntelligenceBar() {
                                     initial={{ opacity: 0, y: 5 }}
                                     animate={{ opacity: 1, y: 0 }}
                                     exit={{ opacity: 0, y: -5 }}
-                                    className="text-xs md:text-sm font-bold truncate tracking-tight text-white/90"
+                                    className="text-xs md:text-sm font-bold truncate tracking-tight text-[rgba(255,255,255,0.9)]"
                                 >
                                     {current.message}
                                 </motion.p>
@@ -168,7 +168,7 @@ export function NOCIntelligenceBar() {
                         )}
                         <button
                             onClick={() => setIsVisible(false)}
-                            className="p-1 text-inherit opacity-30 hover:opacity-100 transition-opacity"
+                            className="p-1 text-inherit opacity-[0.3] hover:opacity-100 transition-opacity"
                         >
                             <ExternalLink className="w-3 h-3 rotate-45" />
                         </button>

@@ -1,3 +1,15 @@
+/**
+ * ╔══════════════════════════════════════════════════════════════════════════════╗
+ * ║ CNIAP ENTERPRISE - GLOBAL DESIGN SYSTEM & TAILWIND v4 CORE                   ║
+ * ║ Version: 2.3.1-PRODUCTION                                                      ║
+ * ║                                                                                ║
+ * ║ [CRITICAL: ENGINE STABILITY]                                                   ║
+ * ║ 1. NO 'color/opacity' shorthand. Use explicit rgba() for browser compatibility.║
+ * ║ 2. NO percentage opacities. Decimal values only via [0.XX].                    ║
+ * ║ 3. Manual overrides at EOF resolve Tailwind v4 preflight parsing errors.       ║
+ * ╚══════════════════════════════════════════════════════════════════════════════╝
+ */
+
 /* [FIX] Manually including Tailwind 4 layers to omit problematic Preflight text-size-adjust */
 @import "tailwindcss/theme";
 @import "tailwindcss/utilities";
@@ -82,6 +94,7 @@
     text-transform: none;
   }
   button, [type=button], [type=reset], [type=submit] {
+    appearance: button;
     -webkit-appearance: button;
     background-color: transparent;
     background-image: none;
@@ -99,6 +112,7 @@
     height: auto;
   }
   [type=search] {
+    appearance: textfield;
     -webkit-appearance: textfield;
     outline-offset: -2px;
   }
@@ -135,7 +149,7 @@
   }
   input::placeholder, textarea::placeholder {
     opacity: 1;
-    color: color-mix(in srgb, currentColor 50%, transparent);
+    color: #64748b;
   }
   button, [role=button] {
     cursor: pointer;
@@ -145,7 +159,6 @@
   }
   img, svg, video, canvas, audio, iframe, embed, object {
     display: block;
-    vertical-align: middle;
   }
   img, video {
     max-width: 100%;
@@ -328,6 +341,28 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-sm: calc(var(--radius) - 4px);
 
+  /* [FIX] Force decimal opacities for all utilities to prevent browser parsing errors with percentages */
+  --opacity-[0.05]: 0.05;
+  --opacity-[0.1]: 0.1;
+  --opacity-15: 0.15;
+  --opacity-[0.2]: 0.2;
+  --opacity-[0.25]: 0.25;
+  --opacity-[0.3]: 0.3;
+  --opacity-35: 0.35;
+  --opacity-[0.4]: 0.4;
+  --opacity-45: 0.45;
+  --opacity-[0.5]: 0.5;
+  --opacity-55: 0.55;
+  --opacity-[0.6]: 0.6;
+  --opacity-65: 0.65;
+  --opacity-[0.7]: 0.7;
+  --opacity-[0.75]: 0.75;
+  --opacity-[0.8]: 0.8;
+  --opacity-85: 0.85;
+  --opacity-[0.9]: 0.9;
+  --opacity-[0.95]: 0.95;
+  --opacity-100: 1;
+
   /* [FIX] Direct mapping to Next.js font names to ensure preload usage */
   --font-family-sans: "Space Grotesk", var(--font-sans), system-ui, sans-serif;
   --font-family-mono: "IBM Plex Mono", var(--font-geist-mono), monospace;
@@ -402,36 +437,36 @@
   }
 
   .surface-interactive {
-    @apply rounded-xl border border-border/60 bg-surface-1/70 transition-all duration-200 hover:bg-surface-highlight/70 hover:border-primary/30;
+    @apply rounded-xl border border-[rgba(255,255,255,0.1)] bg-[rgba(2,6,23,0.7)] transition-all duration-200 hover:bg-[rgba(2,6,23,0.7)] hover:border-[rgba(6,182,212,0.3)];
   }
 
   .focus-ring-enterprise {
-    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/80 focus-visible:ring-offset-2 focus-visible:ring-offset-surface-0;
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(6,182,212,0.8)] focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950;
   }
 
   /* Glassmorphism Utility */
   .glass {
-    @apply bg-background/60 backdrop-blur-xl border border-white/5 shadow-2xl;
+    @apply bg-[rgba(2,6,23,0.6)] backdrop-blur-xl border border-[rgba(255,255,255,0.1)] shadow-2xl;
   }
 
   .glass-card {
-    @apply bg-card/40 backdrop-blur-md border border-white/5 shadow-sm transition-all duration-300;
+    @apply bg-[rgba(2,6,23,0.4)] backdrop-blur-md border border-[rgba(255,255,255,0.05)] shadow-sm transition-all duration-300;
   }
 
   .glass-card-interactive {
-    @apply bg-card/40 backdrop-blur-md border border-white/5 shadow-sm transition-all duration-300 hover:bg-card/60 hover:shadow-lg hover:border-primary/20 hover:-translate-y-0.5 cursor-pointer;
+    @apply bg-[rgba(2,6,23,0.4)] backdrop-blur-md border border-[rgba(255,255,255,0.05)] shadow-sm transition-all duration-300 hover:bg-[rgba(2,6,23,0.6)] hover:shadow-lg hover:border-[rgba(6,182,212,0.2)] hover:-translate-y-0.5 cursor-pointer;
   }
 
   .glass-panel {
-    @apply bg-surface-1/30 backdrop-blur-lg border border-white/5;
+    @apply bg-surface-1/30 backdrop-blur-lg border border-[rgba(255,255,255,0.05)];
   }
 
   .surface-panel {
-    @apply rounded-2xl border border-border/60 bg-surface-1/80 backdrop-blur-xl shadow-[0_18px_45px_rgba(2,6,23,0.38)];
+    @apply rounded-2xl border border-[rgba(255,255,255,0.1)] bg-[rgba(2,6,23,0.8)] backdrop-blur-xl shadow-[0_18px_45px_rgba(2,6,23,0.38)];
   }
 
   .surface-panel-soft {
-    @apply rounded-xl border border-border/50 bg-surface-2/70 shadow-[0_10px_30px_rgba(2,6,23,0.25)];
+    @apply rounded-xl border border-[rgba(255,255,255,0.05)] bg-[rgba(2,6,23,0.7)] shadow-[0_10px_30px_rgba(2,6,23,0.25)];
   }
 
   .enterprise-grid {
@@ -467,7 +502,7 @@
 
   .noc-critical-glow {
     box-shadow: 0 0 20px rgba(244, 63, 94, 0.2);
-    @apply border-rose-500/30 animate-pulse;
+    @apply border-[rgba(244,63,94,0.3)] animate-pulse;
   }
 
   .noc-active-scan {
@@ -506,3 +541,25 @@
     100% { opacity: 1; transform: translateY(0); }
   }
 }
+/* [FIX] Definitively override Tailwind v4 percentage opacities with decimal values to fix browser parsing errors */
+.opacity-0 { opacity: 0 !important; }
+.opacity-5 { opacity: 0.05 !important; }
+.opacity-10 { opacity: 0.1 !important; }
+.opacity-15 { opacity: 0.15 !important; }
+.opacity-20 { opacity: 0.2 !important; }
+.opacity-25 { opacity: 0.25 !important; }
+.opacity-30 { opacity: 0.3 !important; }
+.opacity-35 { opacity: 0.35 !important; }
+.opacity-40 { opacity: 0.4 !important; }
+.opacity-45 { opacity: 0.45 !important; }
+.opacity-50 { opacity: 0.5 !important; }
+.opacity-55 { opacity: 0.55 !important; }
+.opacity-60 { opacity: 0.6 !important; }
+.opacity-65 { opacity: 0.65 !important; }
+.opacity-70 { opacity: 0.7 !important; }
+.opacity-75 { opacity: 0.75 !important; }
+.opacity-80 { opacity: 0.8 !important; }
+.opacity-85 { opacity: 0.85 !important; }
+.opacity-90 { opacity: 0.9 !important; }
+.opacity-95 { opacity: 0.95 !important; }
+.opacity-100 { opacity: 1 !important; }

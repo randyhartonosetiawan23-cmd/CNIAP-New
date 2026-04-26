@@ -113,9 +113,9 @@ export function AnomalyTrendChart({
                         <p className="text-xs text-gray-500">Last {days} days</p>
                     </div>
                 </div>
-                <div style={{ height }} className="flex items-center justify-center border border-white/5 rounded-lg bg-white/2">
+                <div style={{ height }} className="flex items-center justify-center border border-[rgba(255,255,255,0.05)] rounded-lg bg-[rgba(255,255,255,0.02)]">
                     <div className="text-center text-gray-500">
-                        <Activity className="w-8 h-8 mx-auto mb-2 opacity-30" />
+                        <Activity className="w-8 h-8 mx-auto mb-2 opacity-[0.3]" />
                         <p className="text-sm">No anomaly data available</p>
                         <p className="text-xs mt-1">ML engine may be initializing</p>
                     </div>
@@ -150,7 +150,7 @@ export function AnomalyTrendChart({
 
                 {/* Trend Indicator */}
                 <div className={`flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium ${trend <= 0
-                    ? 'bg-emerald-500/10 text-emerald-400'
+                    ? 'bg-[rgba(16,185,129,0.1)] text-emerald-400'
                     : 'bg-red-500/10 text-red-400'
                     }`}>
                     {trend <= 0 ? (
@@ -172,7 +172,7 @@ export function AnomalyTrendChart({
             />
 
             {/* Summary Stats */}
-            <div className="grid grid-cols-3 gap-4 mt-6 pt-4 border-t border-white/5">
+            <div className="grid grid-cols-3 gap-4 mt-6 pt-4 border-t border-[rgba(255,255,255,0.05)]">
                 <div className="text-center">
                     <p className="text-2xl font-bold text-amber-400">
                         {data.reduce((sum, d) => sum + d.traffic_anomalies, 0)}

@@ -43,15 +43,15 @@ export const BentoCard = ({
             transition={{ duration: 0.4, ease: "easeOut" }}
             whileHover={{ y: -4, transition: { duration: 0.2 } }}
             className={cn(
-                "glass-card backdrop-blur-2xl rounded-[24px] flex flex-col relative overflow-hidden group border border-white/5",
-                "transition-colors duration-300 hover:shadow-2xl hover:shadow-indigo-500/10 hover:border-indigo-500/20",
+                "glass-card backdrop-blur-2xl rounded-[24px] flex flex-col relative overflow-hidden group border border-[rgba(255,255,255,0.05)]",
+                "transition-colors duration-300 hover:shadow-2xl hover:shadow-[rgba(79,70,229,0.1)] hover:border-[rgba(79,70,229,0.2)]",
                 colSpanClass,
                 rowSpanClass,
                 className
             )}
         >
             {/* Spotlight Effect Gradient */}
-            <div className="absolute inset-0 bg-linear-to-br from-indigo-500/5 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
+            <div className="absolute inset-0 bg-linear-to-br from-[rgba(79,70,229,0.05)] via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
 
             {(title || headerAction) && (
                 <div className={cn("flex justify-between items-start mb-4 z-10 relative", !noPadding && "p-6 pb-0")}>

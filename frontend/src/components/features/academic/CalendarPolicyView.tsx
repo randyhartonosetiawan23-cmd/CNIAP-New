@@ -117,20 +117,20 @@ export function CalendarPolicyView({ exams, onSelectExam }: CalendarPolicyViewPr
                             key={day.toISOString()}
                             className={cn(
                                 "border-r border-b border-border p-3 transition-colors flex flex-col gap-2 min-h-[120px]",
-                                !isCurrentMonth ? "bg-surface-highlight/30 opacity-40" : "bg-card hover:bg-primary/[0.01]"
+                                !isCurrentMonth ? "bg-surface-highlight/30 opacity-[0.4]" : "bg-card hover:bg-primary/[0.01]"
                             )}
                         >
                             <div className="flex justify-between items-start">
                                 <span className={cn(
                                     "text-sm font-semibold w-8 h-8 flex items-center justify-center rounded-xl transition-all",
-                                    isTodayLocal && "bg-primary text-primary-foreground shadow-lg shadow-primary/30 scale-110",
+                                    isTodayLocal && "bg-primary text-primary-foreground shadow-lg shadow-[rgba(6,182,212,0.3)] scale-110",
                                     !isTodayLocal && isCurrentMonth && "text-foreground",
                                     !isTodayLocal && !isCurrentMonth && "text-foreground-muted"
                                 )}>
                                     {format(day, "d")}
                                 </span>
                                 {dailyExams.length > 0 && isCurrentMonth && (
-                                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-primary/10 text-primary">
+                                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-[rgba(6,182,212,0.1)] text-primary">
                                         {dailyExams.length}
                                     </span>
                                 )}
@@ -144,8 +144,8 @@ export function CalendarPolicyView({ exams, onSelectExam }: CalendarPolicyViewPr
                                         className={cn(
                                             "text-[10px] sm:text-xs px-2.5 py-1.5 rounded-xl text-left truncate flex items-center gap-2 transition-all group",
                                             exam.is_active 
-                                                ? "bg-gradient-to-r from-primary/20 to-primary/10 border border-primary/30 text-primary font-bold shadow-sm"
-                                                : "bg-surface-highlight/50 border border-border text-foreground-base hover:border-primary/30"
+                                                ? "bg-gradient-to-r from-[rgba(6,182,212,0.2)] to-[rgba(6,182,212,0.1)] border border-[rgba(6,182,212,0.3)] text-primary font-bold shadow-sm"
+                                                : "bg-surface-highlight/50 border border-border text-foreground-base hover:border-[rgba(6,182,212,0.3)]"
                                         )}
                                     >
                                         <div className={cn(

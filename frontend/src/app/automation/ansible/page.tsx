@@ -30,7 +30,7 @@ export default function AnsiblePage() {
 
                 <Tabs defaultValue="local" className="space-y-6">
                     <TabsList className="bg-slate-900 border border-slate-800 p-1">
-                        <TabsTrigger value="local" className="data-[state=active]:bg-indigo-500/20 data-[state=active]:text-indigo-400 px-6">
+                        <TabsTrigger value="local" className="data-[state=active]:bg-[rgba(79,70,229,0.2)] data-[state=active]:text-indigo-400 px-6">
                             <Terminal size={16} className="mr-2" /> Local Engine
                         </TabsTrigger>
                         <TabsTrigger value="awx" className="data-[state=active]:bg-blue-500/20 data-[state=active]:text-blue-400 px-6">
@@ -57,15 +57,15 @@ export default function AnsiblePage() {
                             <div className="space-y-6">
                                 {status && (
                                     <div className={`p-4 rounded-lg border flex items-center gap-3 text-sm ${status.available
-                                        ? 'bg-indigo-500/10 border-indigo-500/30 text-indigo-400'
+                                        ? 'bg-[rgba(79,70,229,0.1)] border-[rgba(79,70,229,0.3)] text-indigo-400'
                                         : 'bg-red-500/10 border-red-500/30 text-red-400'
                                         }`}>
-                                        <div className={`p-2 rounded-full ${status.available ? 'bg-indigo-500/20' : 'bg-red-500/20'}`}>
+                                        <div className={`p-2 rounded-full ${status.available ? 'bg-[rgba(79,70,229,0.2)]' : 'bg-red-500/20'}`}>
                                             <Zap size={16} fill={status.available ? "currentColor" : "none"} />
                                         </div>
                                         <div>
                                             <div className="font-semibold">Engine Status</div>
-                                            <div className="opacity-80">{status.message}</div>
+                                            <div className="opacity-[0.8]">{status.message}</div>
                                         </div>
                                     </div>
                                 )}

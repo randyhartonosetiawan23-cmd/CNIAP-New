@@ -126,7 +126,7 @@ export default function MfaSetupModal({ isOpen, onClose, onSuccess, mode = "setu
     if (!isOpen) return null;
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[rgba(0,0,0,0.6)] backdrop-blur-sm">
             <div className="relative w-full max-w-md bg-[#0b101b] border border-slate-800 rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
 
                 {/* Header */}
@@ -166,7 +166,7 @@ export default function MfaSetupModal({ isOpen, onClose, onSuccess, mode = "setu
                                 </button>
                                 <button
                                     onClick={handleIntroNext}
-                                    className="px-4 py-2 text-sm font-medium text-white bg-sky-600 hover:bg-sky-500 rounded-lg transition-colors shadow-lg shadow-sky-900/20"
+                                    className="px-4 py-2 text-sm font-medium text-white bg-sky-600 hover:bg-sky-500 rounded-lg transition-colors shadow-lg shadow-[rgba(14,165,233,0.2)]"
                                 >
                                     Get Started
                                 </button>
@@ -183,7 +183,7 @@ export default function MfaSetupModal({ isOpen, onClose, onSuccess, mode = "setu
                             <input
                                 type="password"
                                 placeholder="Current Password"
-                                className="w-full bg-[#050912] border border-slate-800 rounded-lg px-4 py-3 text-white outline-none focus:border-sky-500/50 focus:ring-1 focus:ring-sky-500/50 transition-all"
+                                className="w-full bg-[#050912] border border-slate-800 rounded-lg px-4 py-3 text-white outline-none focus:border-[rgba(14,165,233,0.5)] focus:ring-1 focus:ring-[rgba(14,165,233,0.5)] transition-all"
                                 value={password}
                                 onChange={(e) => setPassword(e.target.value)}
                                 autoFocus
@@ -200,7 +200,7 @@ export default function MfaSetupModal({ isOpen, onClose, onSuccess, mode = "setu
                                 <button
                                     onClick={handleVerifyPassword}
                                     disabled={!password || isLoading}
-                                    className="px-4 py-2 text-sm font-medium text-white bg-sky-600 hover:bg-sky-500 rounded-lg transition-colors shadow-lg shadow-sky-900/20 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                                    className="px-4 py-2 text-sm font-medium text-white bg-sky-600 hover:bg-sky-500 rounded-lg transition-colors shadow-lg shadow-[rgba(14,165,233,0.2)] disabled:opacity-[0.5] disabled:cursor-not-allowed flex items-center gap-2"
                                 >
                                     {isLoading && <RefreshCw className="w-4 h-4 animate-spin" />}
                                     Verify
@@ -212,7 +212,7 @@ export default function MfaSetupModal({ isOpen, onClose, onSuccess, mode = "setu
                     {/* Step 2: Scan QR */}
                     {step === "scan" && (
                         <div className="space-y-6 text-center">
-                            <div className="flex justify-center p-4 bg-white rounded-xl w-fit mx-auto ring-4 ring-white/10">
+                            <div className="flex justify-center p-4 bg-white rounded-xl w-fit mx-auto ring-4 ring-[rgba(255,255,255,0.1)]">
                                 <QRCodeSVG value={qrUri} size={160} />
                             </div>
 
@@ -225,7 +225,7 @@ export default function MfaSetupModal({ isOpen, onClose, onSuccess, mode = "setu
                                     type="text"
                                     maxLength={6}
                                     placeholder="000000"
-                                    className="text-center text-3xl tracking-[0.5em] font-mono w-full bg-[#050912] border border-slate-800 rounded-lg py-3 text-white focus:border-sky-500/50 focus:ring-1 focus:ring-sky-500/50 outline-none transition-all placeholder:text-slate-800"
+                                    className="text-center text-3xl tracking-[0.5em] font-mono w-full bg-[#050912] border border-slate-800 rounded-lg py-3 text-white focus:border-[rgba(14,165,233,0.5)] focus:ring-1 focus:ring-[rgba(14,165,233,0.5)] outline-none transition-all placeholder:text-slate-800"
                                     value={otpCode}
                                     onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ""))}
                                     onKeyDown={(e) => e.key === "Enter" && handleVerify()}
@@ -244,7 +244,7 @@ export default function MfaSetupModal({ isOpen, onClose, onSuccess, mode = "setu
                                 <button
                                     onClick={handleVerify}
                                     disabled={otpCode.length !== 6 || isLoading}
-                                    className="px-4 py-2 text-sm font-medium text-white bg-sky-600 hover:bg-sky-500 rounded-lg transition-colors shadow-lg shadow-sky-900/20 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                                    className="px-4 py-2 text-sm font-medium text-white bg-sky-600 hover:bg-sky-500 rounded-lg transition-colors shadow-lg shadow-[rgba(14,165,233,0.2)] disabled:opacity-[0.5] disabled:cursor-not-allowed flex items-center gap-2"
                                 >
                                     {isLoading && <RefreshCw className="w-4 h-4 animate-spin" />}
                                     Scan the QR code &amp; Enable
@@ -256,11 +256,11 @@ export default function MfaSetupModal({ isOpen, onClose, onSuccess, mode = "setu
                     {/* Step 3: Backup Codes */}
                     {step === "backup" && (
                         <div className="space-y-6">
-                            <div className="p-3 bg-emerald-500/10 border border-emerald-500/20 rounded-lg text-emerald-400 text-sm font-medium text-center">
+                            <div className="p-3 bg-[rgba(16,185,129,0.1)] border border-[rgba(16,185,129,0.2)] rounded-lg text-emerald-400 text-sm font-medium text-center">
                                 {mode === "regenerate" ? "✓ New Codes Generated" : "✓ MFA Enabled Successfully"}
                             </div>
 
-                            <div className="bg-black/40 border border-white/10 rounded-xl p-4 font-mono text-sm grid grid-cols-2 gap-3 text-center">
+                            <div className="bg-[rgba(0,0,0,0.4)] border border-[rgba(255,255,255,0.1)] rounded-xl p-4 font-mono text-sm grid grid-cols-2 gap-3 text-center">
                                 {backupCodes.map((code) => (
                                     <div key={code} className="text-slate-300 tracking-wider select-all cursor-text hover:text-white transition-colors">
                                         {code}
@@ -275,13 +275,13 @@ export default function MfaSetupModal({ isOpen, onClose, onSuccess, mode = "setu
                             <div className="flex justify-between items-center pt-2">
                                 <button
                                     onClick={copyCodes}
-                                    className="px-4 py-2 text-sm font-medium text-slate-300 hover:text-white border border-slate-700 rounded-lg hover:bg-white/5 transition-colors"
+                                    className="px-4 py-2 text-sm font-medium text-slate-300 hover:text-white border border-slate-700 rounded-lg hover:bg-[rgba(255,255,255,0.05)] transition-colors"
                                 >
                                     Copy Codes
                                 </button>
                                 <button
                                     onClick={handleClose}
-                                    className="px-6 py-2 text-sm font-medium text-white bg-sky-600 hover:bg-sky-500 rounded-lg transition-colors shadow-lg shadow-sky-900/20"
+                                    className="px-6 py-2 text-sm font-medium text-white bg-sky-600 hover:bg-sky-500 rounded-lg transition-colors shadow-lg shadow-[rgba(14,165,233,0.2)]"
                                 >
                                     Done
                                 </button>

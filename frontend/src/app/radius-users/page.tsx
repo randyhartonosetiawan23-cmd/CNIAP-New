@@ -333,8 +333,8 @@ export default function RadiusUsersPage() {
                     className="flex items-center gap-3 cursor-pointer group"
                     onClick={() => router.push(`/radius-users/${u.username}`)}
                 >
-                    <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary font-black text-xs uppercase border border-primary/20 group-hover:border-primary/50 group-hover:bg-primary/20 transition-all shadow-lg shadow-primary/5 relative overflow-hidden">
-                        <div className="absolute inset-0 bg-gradient-to-br from-primary/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+                    <div className="w-10 h-10 rounded-xl bg-[rgba(6,182,212,0.1)] flex items-center justify-center text-primary font-black text-xs uppercase border border-[rgba(6,182,212,0.2)] group-hover:border-[rgba(6,182,212,0.5)] group-hover:bg-[rgba(6,182,212,0.2)] transition-all shadow-lg shadow-[rgba(6,182,212,0.05)] relative overflow-hidden">
+                        <div className="absolute inset-0 bg-gradient-to-br from-[rgba(6,182,212,0.2)] to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
                         <span className="relative z-10">{u.username.substring(0, 2)}</span>
                     </div>
                     <div className="flex-1">
@@ -353,7 +353,7 @@ export default function RadiusUsersPage() {
                 <div className="flex flex-wrap gap-1.5">
                     {u.groups.length > 0 ? u.groups.map(g => (
                         <StatusBadge key={g} status="info" label={g} size="sm" className="bg-info/10 text-info border-info/20" />
-                    )) : <span className="text-xs text-muted-foreground italic opacity-50">No Profile Assigned</span>}
+                    )) : <span className="text-xs text-muted-foreground italic opacity-[0.5]">No Profile Assigned</span>}
                 </div>
             )
         },
@@ -364,7 +364,7 @@ export default function RadiusUsersPage() {
                     status={u.is_active === false ? 'destructive' : 'success'}
                     label={u.is_active === false ? 'Disabled' : 'Active'}
                     pulse={u.is_active !== false}
-                    className={u.is_active !== false ? "shadow-[0_0_15px_rgba(34,197,94,0.3)] border-success/30 font-black uppercase text-[10px] tracking-widest" : "font-black uppercase text-[10px] tracking-widest opacity-50"}
+                    className={u.is_active !== false ? "shadow-[0_0_15px_rgba(34,197,94,0.3)] border-success/30 font-black uppercase text-[10px] tracking-widest" : "font-black uppercase text-[10px] tracking-widest opacity-[0.5]"}
                 />
             )
         },
@@ -381,7 +381,7 @@ export default function RadiusUsersPage() {
                         size="sm" 
                         variant="ghost" 
                         onClick={() => openUsageStats(u.username)} 
-                        className="w-8 h-8 p-0 rounded-lg hover:bg-primary/10 hover:text-primary transition-all group/btn"
+                        className="w-8 h-8 p-0 rounded-lg hover:bg-[rgba(6,182,212,0.1)] hover:text-primary transition-all group/btn"
                         title="View Usage"
                     >
                         <Activity className="w-4 h-4 text-muted-foreground group-hover/btn:text-primary group-hover/btn:scale-110 transition-all" />
@@ -435,7 +435,7 @@ export default function RadiusUsersPage() {
                                         showError('Export Failed', 'Could not export user data.');
                                     }
                                 }}
-                                className="bg-white/[0.03] border-white/10 hover:bg-white/10 font-black uppercase tracking-widest text-[10px]"
+                                className="bg-white/[0.03] border-[rgba(255,255,255,0.1)] hover:bg-[rgba(255,255,255,0.1)] font-black uppercase tracking-widest text-[10px]"
                             >
                                 <Download className="w-4 h-4 mr-2" /> Export
                             </Button>
@@ -443,11 +443,11 @@ export default function RadiusUsersPage() {
                                 variant="outline"
                                 size="sm"
                                 onClick={() => setIsBulkModalOpen(true)}
-                                className="bg-primary/5 border-primary/20 text-primary hover:bg-primary/10 font-black uppercase tracking-widest text-[10px]"
+                                className="bg-[rgba(6,182,212,0.05)] border-[rgba(6,182,212,0.2)] text-primary hover:bg-[rgba(6,182,212,0.1)] font-black uppercase tracking-widest text-[10px]"
                             >
                                 <Users className="w-4 h-4 mr-2" /> Bulk Import
                             </Button>
-                            <Button variant="default" size="sm" onClick={openCreate} className="shadow-xl shadow-primary/20 font-black uppercase tracking-widest text-[10px]">
+                            <Button variant="default" size="sm" onClick={openCreate} className="shadow-xl shadow-[rgba(6,182,212,0.2)] font-black uppercase tracking-widest text-[10px]">
                                 <Plus className="w-4 h-4 mr-2" /> Add User
                             </Button>
                         </div>
@@ -466,7 +466,7 @@ export default function RadiusUsersPage() {
                             icon={<Users className="w-5 h-5 text-primary" />}
                             color="primary"
                             trend={{ value: 2.5, isPositive: true, label: "vs last week" }}
-                            className="bg-white/[0.03] backdrop-blur-md border-white/5 hover:border-primary/30 transition-all shadow-xl shadow-black/5"
+                            className="bg-white/[0.03] backdrop-blur-md border-[rgba(255,255,255,0.05)] hover:border-[rgba(6,182,212,0.3)] transition-all shadow-xl shadow-[rgba(0,0,0,0.05)]"
                         />
                     </motion.div>
                     <motion.div variants={{
@@ -478,7 +478,7 @@ export default function RadiusUsersPage() {
                             value={metrics.active.toString()}
                             icon={<Activity className="w-5 h-5 text-success" />}
                             color="success"
-                            className="bg-white/[0.03] backdrop-blur-md border-white/5 hover:border-success/30 transition-all shadow-xl shadow-black/5"
+                            className="bg-white/[0.03] backdrop-blur-md border-[rgba(255,255,255,0.05)] hover:border-success/30 transition-all shadow-xl shadow-[rgba(0,0,0,0.05)]"
                         />
                     </motion.div>
                     <motion.div variants={{
@@ -490,13 +490,13 @@ export default function RadiusUsersPage() {
                             value={`${Math.round((metrics.withGroups / metrics.total || 0) * 100)}%`}
                             icon={<ShieldCheck className="w-5 h-5 text-info" />}
                             color="info"
-                            className="bg-white/[0.03] backdrop-blur-md border-white/5 hover:border-info/30 transition-all shadow-xl shadow-black/5"
+                            className="bg-white/[0.03] backdrop-blur-md border-[rgba(255,255,255,0.05)] hover:border-info/30 transition-all shadow-xl shadow-[rgba(0,0,0,0.05)]"
                         />
                     </motion.div>
                 </div>
 
                 {/* Main Table */}
-                <div className="glass-card border-white/5 overflow-hidden rounded-2xl">
+                <div className="glass-card border-[rgba(255,255,255,0.05)] overflow-hidden rounded-2xl">
                     <DataTable
                         title="User Directory"
                         data={users}
@@ -590,19 +590,19 @@ export default function RadiusUsersPage() {
                         </div>
                         <div className="flex flex-wrap gap-2 min-h-12 p-3 rounded-lg bg-surface-highlight border border-border">
                             {(formData.groups || []).map(g => (
-                                <div key={g} className="flex items-center gap-1 pl-3 pr-1 py-1 rounded-full bg-primary/10 text-primary text-xs font-medium border border-primary/20 animate-in zoom-in duration-200">
+                                <div key={g} className="flex items-center gap-1 pl-3 pr-1 py-1 rounded-full bg-[rgba(6,182,212,0.1)] text-primary text-xs font-medium border border-[rgba(6,182,212,0.2)] animate-in zoom-in duration-200">
                                     {g}
                                     <button
                                         type="button"
                                         onClick={() => removeGroup(g)}
-                                        className="hover:bg-primary/20 rounded-full p-0.5 transition-colors"
+                                        className="hover:bg-[rgba(6,182,212,0.2)] rounded-full p-0.5 transition-colors"
                                     >
                                         <X className="w-3 h-3" />
                                     </button>
                                 </div>
                             ))}
                             {(!formData.groups || formData.groups.length === 0) && (
-                                <span className="text-foreground-muted text-xs italic opacity-50 flex items-center h-full">No groups assigned</span>
+                                <span className="text-foreground-muted text-xs italic opacity-[0.5] flex items-center h-full">No groups assigned</span>
                             )}
                         </div>
                     </div>
@@ -616,7 +616,7 @@ export default function RadiusUsersPage() {
                         className="bg-background/50 border-border focus:border-primary rounded-lg"
                     />
 
-                    <div className="flex justify-end gap-3 pt-4 border-t border-white/5">
+                    <div className="flex justify-end gap-3 pt-4 border-t border-[rgba(255,255,255,0.05)]">
                         <Button type="button" variant="ghost" onClick={() => setIsModalOpen(false)}>
                             Cancel
                         </Button>
@@ -643,7 +643,7 @@ export default function RadiusUsersPage() {
                         </div>
                     ) : usageStats ? (
                         <div className="grid grid-cols-2 gap-4">
-                            <div className="col-span-2 p-4 rounded-xl bg-linear-to-r from-primary/10 to-transparent border border-primary/20">
+                            <div className="col-span-2 p-4 rounded-xl bg-linear-to-r from-[rgba(6,182,212,0.1)] to-transparent border border-[rgba(6,182,212,0.2)]">
                                 <span className="text-xs uppercase tracking-wider text-primary font-bold block mb-1">Total Data Transfer</span>
                                 <div className="text-2xl font-bold text-white">
                                     {((usageStats.total_bytes_out + usageStats.total_bytes_in) / (1024 * 1024)).toFixed(2)} MB
@@ -675,7 +675,7 @@ export default function RadiusUsersPage() {
                                 className="bg-surface/50"
                             />
 
-                            <div className="col-span-2 mt-2 p-3 rounded-lg bg-white/5 border border-white/5 flex items-start gap-2">
+                            <div className="col-span-2 mt-2 p-3 rounded-lg bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.05)] flex items-start gap-2">
                                 <Activity className="w-4 h-4 text-muted-foreground mt-0.5 shrink-0" />
                                 <div className="text-xs text-muted-foreground">
                                     <p className="font-semibold text-foreground">Data Clarity</p>
@@ -685,15 +685,15 @@ export default function RadiusUsersPage() {
                             </div>
                         </div>
                     ) : (
-                        <div className="p-8 text-center border border-dashed border-white/10 rounded-xl">
-                            <div className="inline-flex p-3 rounded-full bg-white/5 text-muted-foreground mb-3">
+                        <div className="p-8 text-center border border-dashed border-[rgba(255,255,255,0.1)] rounded-xl">
+                            <div className="inline-flex p-3 rounded-full bg-[rgba(255,255,255,0.05)] text-muted-foreground mb-3">
                                 <Activity className="w-6 h-6" />
                             </div>
                             <p className="text-foreground font-medium">No Activity Recorded</p>
                             <p className="text-sm text-muted-foreground">This user has not established any sessions in the last 30 days.</p>
                         </div>
                     )}
-                    <div className="flex justify-end pt-2 border-t border-white/5">
+                    <div className="flex justify-end pt-2 border-t border-[rgba(255,255,255,0.05)]">
                         <Button variant="ghost" onClick={() => setIsUsageModalOpen(false)}>
                             Close
                         </Button>

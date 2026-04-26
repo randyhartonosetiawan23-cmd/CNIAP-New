@@ -113,7 +113,7 @@ export default function ZtpPage() {
                             variant="secondary"
                             leftIcon={<RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />}
                             onClick={loadData}
-                            className="bg-white/5 border-white/5 backdrop-blur-md"
+                            className="bg-[rgba(255,255,255,0.05)] border-[rgba(255,255,255,0.05)] backdrop-blur-md"
                         >
                             Refresh
                         </Button>
@@ -121,7 +121,7 @@ export default function ZtpPage() {
                             variant="default"
                             leftIcon={<Plus className="h-4 w-4" />}
                             onClick={() => setShowAddForm(true)}
-                            className="shadow-xl shadow-primary/20 font-black uppercase tracking-widest text-[10px]"
+                            className="shadow-xl shadow-[rgba(6,182,212,0.2)] font-black uppercase tracking-widest text-[10px]"
                         >
                             Add Device
                         </Button>
@@ -131,8 +131,8 @@ export default function ZtpPage() {
 
             {/* Add Form Modal/Card */}
             {showAddForm && (
-                <Card className="p-8 border-primary/30 bg-primary/5 backdrop-blur-xl relative overflow-hidden">
-                    <div className="absolute top-0 right-0 p-8 opacity-10">
+                <Card className="p-8 border-[rgba(6,182,212,0.3)] bg-[rgba(6,182,212,0.05)] backdrop-blur-xl relative overflow-hidden">
+                    <div className="absolute top-0 right-0 p-8 opacity-[0.1]">
                         <Server className="w-32 h-32 text-primary" />
                     </div>
                     <h3 className="text-2xl font-black text-white mb-6 uppercase tracking-tight">Add New ZTP Profile</h3>
@@ -143,7 +143,7 @@ export default function ZtpPage() {
                                 <input
                                     type="text"
                                     required
-                                    className="w-full bg-white/[0.05] border border-white/10 rounded-xl px-4 py-3 text-white focus:border-primary/50 transition-all outline-none"
+                                    className="w-full bg-white/[0.05] border border-[rgba(255,255,255,0.1)] rounded-xl px-4 py-3 text-white focus:border-[rgba(6,182,212,0.5)] transition-all outline-none"
                                     placeholder="Branch-Router-01"
                                     value={formData.name}
                                     onChange={e => setFormData({ ...formData, name: e.target.value })}
@@ -157,7 +157,7 @@ export default function ZtpPage() {
                                     placeholder="001122334455"
                                     pattern="[a-fA-F0-9]{12}"
                                     title="12 hex characters, no colons"
-                                    className="w-full bg-white/[0.05] border border-white/10 rounded-xl px-4 py-3 text-white font-mono focus:border-primary/50 transition-all outline-none"
+                                    className="w-full bg-white/[0.05] border border-[rgba(255,255,255,0.1)] rounded-xl px-4 py-3 text-white font-mono focus:border-[rgba(6,182,212,0.5)] transition-all outline-none"
                                     value={formData.mac_address}
                                     onChange={e => setFormData({ ...formData, mac_address: e.target.value })}
                                 />
@@ -166,7 +166,7 @@ export default function ZtpPage() {
                                 <label className="block text-[10px] font-black text-primary uppercase tracking-widest">Config Template</label>
                                 <select
                                     required
-                                    className="w-full bg-white/[0.05] border border-white/10 rounded-xl px-4 py-3 text-white focus:border-primary/50 transition-all outline-none appearance-none"
+                                    className="w-full bg-white/[0.05] border border-[rgba(255,255,255,0.1)] rounded-xl px-4 py-3 text-white focus:border-[rgba(6,182,212,0.5)] transition-all outline-none appearance-none"
                                     value={formData.template_id}
                                     onChange={e => setFormData({ ...formData, template_id: e.target.value })}
                                 >
@@ -181,7 +181,7 @@ export default function ZtpPage() {
                                 <input
                                     type="text"
                                     placeholder="192.168.1.50"
-                                    className="w-full bg-white/[0.05] border border-white/10 rounded-xl px-4 py-3 text-white font-mono focus:border-primary/50 transition-all outline-none"
+                                    className="w-full bg-white/[0.05] border border-[rgba(255,255,255,0.1)] rounded-xl px-4 py-3 text-white font-mono focus:border-[rgba(6,182,212,0.5)] transition-all outline-none"
                                     value={formData.target_ip}
                                     onChange={e => setFormData({ ...formData, target_ip: e.target.value })}
                                 />
@@ -189,7 +189,7 @@ export default function ZtpPage() {
                             <div className="space-y-2">
                                 <label className="block text-[10px] font-black text-primary uppercase tracking-widest">Vendor</label>
                                 <select
-                                    className="w-full bg-white/[0.05] border border-white/10 rounded-xl px-4 py-3 text-white focus:border-primary/50 transition-all outline-none appearance-none"
+                                    className="w-full bg-white/[0.05] border border-[rgba(255,255,255,0.1)] rounded-xl px-4 py-3 text-white focus:border-[rgba(6,182,212,0.5)] transition-all outline-none appearance-none"
                                     value={formData.vendor}
                                     onChange={e => setFormData({ ...formData, vendor: e.target.value })}
                                 >
@@ -199,11 +199,11 @@ export default function ZtpPage() {
                                 </select>
                             </div>
                         </div>
-                        <div className="flex justify-end gap-3 mt-6 pt-6 border-t border-white/5">
-                            <Button type="button" variant="ghost" onClick={() => setShowAddForm(false)} className="hover:bg-white/5 text-slate-400">
+                        <div className="flex justify-end gap-3 mt-6 pt-6 border-t border-[rgba(255,255,255,0.05)]">
+                            <Button type="button" variant="ghost" onClick={() => setShowAddForm(false)} className="hover:bg-[rgba(255,255,255,0.05)] text-slate-400">
                                 Cancel
                             </Button>
-                            <Button type="submit" variant="default" className="shadow-xl shadow-primary/30 px-8">
+                            <Button type="submit" variant="default" className="shadow-xl shadow-[rgba(6,182,212,0.3)] px-8">
                                 Create Profile
                             </Button>
                         </div>
@@ -216,7 +216,7 @@ export default function ZtpPage() {
                 {isLoading ? (
                     <div className="text-center py-10 text-gray-500">Loading ZTP profiles...</div>
                 ) : profiles.length === 0 ? (
-                    <div className="text-center py-10 text-gray-500 border border-dashed border-white/10 rounded-lg">
+                    <div className="text-center py-10 text-gray-500 border border-dashed border-[rgba(255,255,255,0.1)] rounded-lg">
                         No ZTP profiles found. Create one to start provisioning.
                     </div>
                 ) : (
@@ -227,9 +227,9 @@ export default function ZtpPage() {
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ delay: idx * 0.05 }}
                         >
-                            <Card className="p-6 flex items-center justify-between group glass-card hover:bg-white/[0.04] transition-all border-white/5">
+                            <Card className="p-6 flex items-center justify-between group glass-card hover:bg-white/[0.04] transition-all border-[rgba(255,255,255,0.05)]">
                             <div className="flex items-center gap-4">
-                                <div className={`p-3 rounded-full bg-white/5 ${profile.status === 'completed' ? 'text-green-400' :
+                                <div className={`p-3 rounded-full bg-[rgba(255,255,255,0.05)] ${profile.status === 'completed' ? 'text-green-400' :
                                     profile.status === 'failed' ? 'text-red-400' : 'text-blue-400'
                                     }`}>
                                     {profile.vendor === 'mikrotik' ? <Server className="h-6 w-6" /> : <Server className="h-6 w-6" />}

@@ -118,11 +118,11 @@ export function HoneycombWidget(props: BaseWidgetProps) {
                                             animate={{ opacity: 1, scale: 1 }}
                                             transition={{ delay: i * 0.01, type: "spring", stiffness: 200, damping: 20 }}
                                             className={cn(
-                                                "relative w-10 h-10 md:w-12 md:h-12 flex items-center justify-center rounded-lg border backdrop-blur-sm cursor-pointer transition-all duration-300 hover:scale-110 hover:shadow-lg hover:shadow-black/20 hover:z-10",
+                                                "relative w-10 h-10 md:w-12 md:h-12 flex items-center justify-center rounded-lg border backdrop-blur-sm cursor-pointer transition-all duration-300 hover:scale-110 hover:shadow-lg hover:shadow-[rgba(0,0,0,0.2)] hover:z-10",
                                                 getHexColor(node)
                                             )}
                                         >
-                                            <div className="text-[9px] font-black opacity-80">
+                                            <div className="text-[9px] font-black opacity-[0.8]">
                                                 {node.value ? node.value : <Activity className="w-4 h-4" />}
                                             </div>
                                             {/* Status Dot */}
@@ -132,7 +132,7 @@ export function HoneycombWidget(props: BaseWidgetProps) {
                                             )} />
                                         </motion.div>
                                     </TooltipTrigger>
-                                    <TooltipContent side="top" className="bg-black/80 backdrop-blur-xl border border-white/10 text-xs p-3">
+                                    <TooltipContent side="top" className="bg-[rgba(0,0,0,0.8)] backdrop-blur-xl border border-[rgba(255,255,255,0.1)] text-xs p-3">
                                         <div className="font-bold mb-1 flex items-center gap-2">
                                             {node.name}
                                             {node.status === 0 ? (
@@ -141,7 +141,7 @@ export function HoneycombWidget(props: BaseWidgetProps) {
                                                 <AlertTriangle className="w-3 h-3 text-destructive" />
                                             )}
                                         </div>
-                                        <div className="text-white/60">
+                                        <div className="text-[rgba(255,255,255,0.6)]">
                                             Value: <span className="text-white font-mono">{node.value || "N/A"}</span>
                                         </div>
                                         {node.maintenance && <div className="text-warning mt-1 text-[10px] uppercase font-bold">Maintenance Mode</div>}

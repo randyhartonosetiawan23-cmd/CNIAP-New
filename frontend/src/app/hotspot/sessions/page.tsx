@@ -155,7 +155,7 @@ export default function HotspotSessionsPage() {
             header: 'User Identity',
             cell: (s) => (
                 <div className="flex items-center gap-3">
-                    <div className="p-2 rounded-lg bg-primary/10 border border-primary/20 text-primary">
+                    <div className="p-2 rounded-lg bg-[rgba(6,182,212,0.1)] border border-[rgba(6,182,212,0.2)] text-primary">
                         <Users className="w-4 h-4" />
                     </div>
                     <div>
@@ -283,7 +283,7 @@ export default function HotspotSessionsPage() {
                     <input 
                         type="text" 
                         placeholder="Search by username, IP, or Gateway..." 
-                        className="w-full bg-surface border border-border rounded-xl py-3 pl-10 pr-4 focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all font-medium"
+                        className="w-full bg-surface border border-border rounded-xl py-3 pl-10 pr-4 focus:outline-none focus:ring-2 focus:ring-[rgba(6,182,212,0.5)] transition-all font-medium"
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                     />

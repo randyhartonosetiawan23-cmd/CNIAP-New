@@ -104,7 +104,7 @@ export function ConfirmationProvider({ children }: { children: React.ReactNode }
                             initial={{ opacity: 0 }}
                             animate={{ opacity: 1 }}
                             exit={{ opacity: 0 }}
-                            className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm"
+                            className="fixed inset-0 z-50 bg-[rgba(0,0,0,0.6)] backdrop-blur-sm"
                             onClick={handleCancel}
                         />
 
@@ -115,7 +115,7 @@ export function ConfirmationProvider({ children }: { children: React.ReactNode }
                             exit={{ opacity: 0, scale: 0.95, y: 20 }}
                             className="fixed inset-0 z-50 flex items-center justify-center p-4"
                         >
-                            <div className="w-full max-w-md bg-[#0a0a12]/95 backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl overflow-hidden">
+                            <div className="w-full max-w-md bg-[#0a0a12]/95 backdrop-blur-xl border border-[rgba(255,255,255,0.1)] rounded-2xl shadow-2xl overflow-hidden">
                                 {/* Header */}
                                 <div className="p-6 pb-4 flex items-start gap-4">
                                     <div className={`p-3 rounded-xl ${config.iconBg}`}>
@@ -131,7 +131,7 @@ export function ConfirmationProvider({ children }: { children: React.ReactNode }
                                     </div>
                                     <button
                                         onClick={handleCancel}
-                                        className="p-1.5 hover:bg-white/10 rounded-lg transition-colors"
+                                        className="p-1.5 hover:bg-[rgba(255,255,255,0.1)] rounded-lg transition-colors"
                                     >
                                         <X className="w-5 h-5 text-gray-400" />
                                     </button>
@@ -142,7 +142,7 @@ export function ConfirmationProvider({ children }: { children: React.ReactNode }
                                     <button
                                         onClick={handleCancel}
                                         disabled={isLoading}
-                                        className="px-4 py-2.5 bg-white/5 hover:bg-white/10 border border-white/10 text-gray-300 font-medium rounded-xl transition-all disabled:cursor-not-allowed disabled:bg-white/8"
+                                        className="px-4 py-2.5 bg-[rgba(255,255,255,0.05)] hover:bg-[rgba(255,255,255,0.1)] border border-[rgba(255,255,255,0.1)] text-gray-300 font-medium rounded-xl transition-all disabled:cursor-not-allowed disabled:bg-[rgba(255,255,255,0.08)]"
                                     >
                                         {options.cancelLabel || 'Cancel'}
                                     </button>

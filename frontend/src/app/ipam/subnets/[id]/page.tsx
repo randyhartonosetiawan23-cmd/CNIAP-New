@@ -118,7 +118,7 @@ export default function SubnetDetailPage() {
                         <p className="text-sm text-muted-foreground mb-4">
                             Interactive map of {subnet.cidr}. Click blocks to manage IPs.
                         </p>
-                        <div className="p-4 bg-black/20 rounded-xl border border-border/50">
+                        <div className="p-4 bg-[rgba(0,0,0,0.2)] rounded-xl border border-border/50">
                             <IpGrid
                                 cidr={subnet.cidr}
                                 gateway={subnet.gateway}

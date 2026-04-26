@@ -55,7 +55,7 @@ export function TreeItem({ node, level = 0, onSelect, selectedId }: TreeItemProp
             <div
                 className={cn(
                     "flex items-center py-1.5 px-2 cursor-pointer transition-colors rounded-lg mx-1",
-                    isSelected ? "bg-primary/10 text-primary font-medium" : "hover:bg-slate-800/50 text-slate-300"
+                    isSelected ? "bg-[rgba(6,182,212,0.1)] text-primary font-medium" : "hover:bg-[rgba(2,6,23,0.5)] text-slate-300"
                 )}
                 style={{ paddingLeft: `${level * 16 + 8}px` }}
                 onClick={() => {
@@ -64,7 +64,7 @@ export function TreeItem({ node, level = 0, onSelect, selectedId }: TreeItemProp
                 }}
             >
                 {/* Expand Toggle */}
-                <div className="w-4 h-4 mr-1 flex items-center justify-center opacity-70 hover:opacity-100">
+                <div className="w-4 h-4 mr-1 flex items-center justify-center opacity-[0.7] hover:opacity-100">
                     {hasChildren && (
                         isOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />
                     )}

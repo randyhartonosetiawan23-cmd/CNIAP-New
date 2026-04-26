@@ -68,7 +68,7 @@ export function SidebarItem({ item, collapsed = false, depth = 0 }: SidebarItemP
 
                     // Active States
                     isExactActive && !hasChildren
-                        ? "text-primary bg-primary/12 shadow-[0_0_15px_rgba(34,211,238,0.1)] ring-1 ring-primary/25"
+                        ? "text-primary bg-[rgba(6,182,212,0.12)] shadow-[0_0_15px_rgba(34,211,238,0.1)] ring-1 ring-[rgba(6,182,212,0.25)]"
                         : "text-muted-foreground",
 
 

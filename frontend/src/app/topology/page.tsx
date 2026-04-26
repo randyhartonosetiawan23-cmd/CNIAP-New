@@ -37,7 +37,7 @@ export default function TopologyPage() {
                     { label: "Topology" }
                 ]}
                 actions={
-                    <Button variant="default" size="sm" className="shadow-lg shadow-primary/20">
+                    <Button variant="default" size="sm" className="shadow-lg shadow-[rgba(6,182,212,0.2)]">
                         <Share2 className="w-4 h-4 mr-2" />
                         Export Map
                     </Button>
@@ -45,7 +45,7 @@ export default function TopologyPage() {
             />
 
             <div className="flex-1 min-h-0 relative">
-                <Card className="absolute inset-0 p-0 overflow-hidden border-white/5 bg-[#020617]/50 backdrop-blur-3xl">
+                <Card className="absolute inset-0 p-0 overflow-hidden border-[rgba(255,255,255,0.05)] bg-[#020617]/50 backdrop-blur-3xl">
                     <Suspense fallback={<div className="flex h-full items-center justify-center"><Loader2 className="animate-spin text-primary" /></div>}>
                         <TopologyMapV2 />
                     </Suspense>

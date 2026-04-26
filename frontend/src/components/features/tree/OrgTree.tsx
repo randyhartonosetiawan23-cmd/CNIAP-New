@@ -109,22 +109,22 @@ export function OrgTree({ onSelectNode }: { onSelectNode?: (node: TreeNode) => v
     };
 
     return (
-        <div className="flex flex-col h-full bg-slate-900/50 backdrop-blur-md rounded-xl border border-white/10 overflow-hidden">
+        <div className="flex flex-col h-full bg-[rgba(2,6,23,0.5)] backdrop-blur-md rounded-xl border border-[rgba(255,255,255,0.1)] overflow-hidden">
             {/* Search Header */}
-            <div className="p-3 border-b border-white/10 flex gap-2">
+            <div className="p-3 border-b border-[rgba(255,255,255,0.1)] flex gap-2">
                 <div className="relative flex-1">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
                     <input
                         type="text"
                         placeholder="Search assets..."
-                        className="w-full bg-slate-800/50 text-sm text-slate-200 rounded-lg pl-9 pr-3 py-2 outline-none focus:ring-1 focus:ring-primary/50"
+                        className="w-full bg-[rgba(2,6,23,0.5)] text-sm text-slate-200 rounded-lg pl-9 pr-3 py-2 outline-none focus:ring-1 focus:ring-[rgba(6,182,212,0.5)]"
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
                     />
                 </div>
                 <button
                     onClick={fetchTree}
-                    className="p-2 hover:bg-white/5 rounded-lg text-slate-400 hover:text-white transition-colors"
+                    className="p-2 hover:bg-[rgba(255,255,255,0.05)] rounded-lg text-slate-400 hover:text-white transition-colors"
                     title="Refresh Tree"
                 >
                     <RotateCw size={16} className={loading ? "animate-spin" : ""} />

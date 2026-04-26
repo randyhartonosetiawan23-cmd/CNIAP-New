@@ -160,7 +160,7 @@ export function BarRaceChart({
                 </div>
                 <button
                     onClick={() => setIsPlaying(!isPlaying)}
-                    className="p-2 hover:bg-white/10 rounded-lg transition-colors"
+                    className="p-2 hover:bg-[rgba(255,255,255,0.1)] rounded-lg transition-colors"
                 >
                     {isPlaying ? (
                         <Pause className="w-4 h-4 text-gray-400" />

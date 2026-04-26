@@ -200,14 +200,14 @@ export default function PlansPage() {
                     <Button
                         variant="default"
                         onClick={openCreate}
-                        className="shadow-xl shadow-primary/20 font-black uppercase tracking-widest text-[10px]"
+                        className="shadow-xl shadow-[rgba(6,182,212,0.2)] font-black uppercase tracking-widest text-[10px]"
                     >
                         Create New Plan
                     </Button>
                 }
             />
 
-            <div className="mt-6 glass-card border-white/5 overflow-hidden rounded-2xl">
+            <div className="mt-6 glass-card border-[rgba(255,255,255,0.05)] overflow-hidden rounded-2xl">
                 <DataTable
                     title="Active Internet Plans"
                     data={plans}

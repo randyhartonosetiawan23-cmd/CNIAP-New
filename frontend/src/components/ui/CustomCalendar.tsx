@@ -135,7 +135,7 @@ export function Calendar({ className, mode = "single", selected, onSelect, onRan
 
                                 // Selection Styles
                                 (start || end) && "bg-primary text-primary-foreground rounded-md z-10",
-                                middle && "bg-primary/20 text-primary first:rounded-l-md last:rounded-r-md -mx-[1px] w-[calc(100%+2px)]",
+                                middle && "bg-[rgba(6,182,212,0.2)] text-primary first:rounded-l-md last:rounded-r-md -mx-[1px] w-[calc(100%+2px)]",
 
                                 // Hover (only if not selected)
                                 !selected && !middle && "hover:bg-surface-highlight hover:rounded-md"

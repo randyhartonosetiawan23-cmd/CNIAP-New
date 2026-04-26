@@ -5,7 +5,7 @@ export default function NotFound() {
     return (
         <div className="min-h-screen flex items-center justify-center bg-[#09090b] text-slate-200 font-sans">
             <div className="text-center space-y-6">
-                <div className="inline-flex items-center justify-center w-20 h-20 bg-slate-800/50 rounded-full mb-4 ring-1 ring-white/10">
+                <div className="inline-flex items-center justify-center w-20 h-20 bg-[rgba(2,6,23,0.5)] rounded-full mb-4 ring-1 ring-[rgba(255,255,255,0.1)]">
                     <FileQuestion className="w-10 h-10 text-slate-400" />
                 </div>
 

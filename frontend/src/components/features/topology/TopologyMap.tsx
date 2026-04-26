@@ -62,10 +62,10 @@ export default function TopologyMap({ hosts = [] }: TopologyMapProps) {
                     position: { x: col * 200 + 50, y: row * 150 + 50 },
                     data: { label: host.name },
                     className: `p-2 rounded w-37.5 text-center border-2 ${host.available === '1'
-                        ? 'bg-emerald-500/20 border-emerald-500 text-white'
+                        ? 'bg-[rgba(16,185,129,0.2)] border-emerald-500 text-white'
                         : host.available === '2'
                             ? 'bg-red-500/20 border-red-500 text-white'
-                            : 'bg-gray-500/20 border-gray-500 text-white'
+                            : 'bg-[rgba(107,114,128,0.2)] border-gray-500 text-white'
                         }`,
                 };
             });
@@ -90,7 +90,7 @@ export default function TopologyMap({ hosts = [] }: TopologyMapProps) {
                 onConnect={onConnect}
                 fitView
             >
-                <Controls className="bg-white/10 border-white/10" />
+                <Controls className="bg-[rgba(255,255,255,0.1)] border-[rgba(255,255,255,0.1)]" />
                 <MiniMap className="bg-slate-900 border-slate-800" nodeColor="#64748b" maskColor="rgba(0,0,0,0.6)" />
                 <Background gap={12} size={1} color="#334155" />
             </ReactFlow>

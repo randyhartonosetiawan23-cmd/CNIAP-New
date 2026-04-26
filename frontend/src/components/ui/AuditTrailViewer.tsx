@@ -31,13 +31,13 @@ export const AuditTrailViewer: React.FC<AuditTrailViewerProps> = ({ logs, classN
                         <div className="text-center py-8 text-muted-foreground text-sm">No audit logs available</div>
                     ) : (
                         logs.map((log) => (
-                            <div key={log.id} className="text-xs p-2 hover:bg-white/5 rounded flex justify-between group">
+                            <div key={log.id} className="text-xs p-2 hover:bg-[rgba(255,255,255,0.05)] rounded flex justify-between group">
                                 <div>
                                     <span className="font-medium text-foreground">{log.actor}</span>
                                     <span className="text-muted-foreground mx-1">performed</span>
                                     <span className="text-indigo-400">{log.action}</span>
                                 </div>
-                                <span className="text-muted-foreground tabular-nums opacity-60 group-hover:opacity-100">
+                                <span className="text-muted-foreground tabular-nums opacity-[0.6] group-hover:opacity-100">
                                     {new Date(log.timestamp).toLocaleTimeString()}
                                 </span>
                             </div>

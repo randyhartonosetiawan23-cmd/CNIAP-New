@@ -360,7 +360,7 @@ export const WidgetTheme = {
  * Get CSS class string for glass effect
  */
 export function getGlassClass(variant: keyof typeof WidgetTheme.glass = 'default'): string {
-  return `backdrop-blur-${variant} border border-white/10`;
+  return `backdrop-blur-${variant} border border-[rgba(255,255,255,0.1)]`;
 }
 
 /**

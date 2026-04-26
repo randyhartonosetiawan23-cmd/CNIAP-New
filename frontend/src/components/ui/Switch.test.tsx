@@ -37,7 +37,7 @@ describe('Switch Component', () => {
 
         const btnElement = screen.getByRole('switch');
         expect(btnElement).toBeDisabled();
-        expect(btnElement).toHaveClass('opacity-50', 'cursor-not-allowed');
+        expect(btnElement).toHaveClass('opacity-[0.5]', 'cursor-not-allowed');
 
         fireEvent.click(btnElement);
         expect(handleCheckedChange).not.toHaveBeenCalled();

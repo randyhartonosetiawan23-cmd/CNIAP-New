@@ -18,8 +18,8 @@ export const ConditionNode = ({ data, selected }: { data: ConditionNodeData; sel
     return (
         <div
             className={`px-4 py-3 rounded-lg border-2 transition-all min-w-45 ${selected
-                ? "border-indigo-500 bg-indigo-950/80 shadow-lg shadow-indigo-500/20"
-                : "border-indigo-400/50 bg-indigo-950/60"
+                ? "border-indigo-500 bg-[rgba(79,70,229,0.8)] shadow-lg shadow-[rgba(79,70,229,0.2)]"
+                : "border-[rgba(79,70,229,0.5)] bg-[rgba(79,70,229,0.6)]"
                 }`}
         >
             <Handle type="target" position={Position.Top} className="bg-indigo-400!" />

@@ -142,7 +142,7 @@ export default function TrafficPage() {
             {/* Middle Section: Performance & Intelligence */}
             <div className="grid gap-6 grid-cols-1 lg:grid-cols-3">
                 <Card className="lg:col-span-2 p-6 bg-surface-1/50 border-border/50 relative overflow-hidden group">
-                    <div className="absolute top-0 right-0 p-4 opacity-5 group-hover:opacity-10 transition-opacity">
+                    <div className="absolute top-0 right-0 p-4 opacity-[0.05] group-hover:opacity-[0.1] transition-opacity">
                         <Cpu className="w-32 h-32" />
                     </div>
                     
@@ -151,13 +151,13 @@ export default function TrafficPage() {
                             <h3 className="text-lg font-bold text-foreground">Top Talkers</h3>
                             <p className="text-sm text-foreground-muted">High-bandwidth endpoints detected in selected period</p>
                         </div>
-                        <div className="flex p-1 bg-black/20 rounded-xl border border-white/5">
+                        <div className="flex p-1 bg-[rgba(0,0,0,0.2)] rounded-xl border border-[rgba(255,255,255,0.05)]">
                             {(['1h', '24h', '7d'] as const).map((p) => (
                                 <button
                                     key={p}
                                     onClick={() => setPeriod(p)}
                                     className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${period === p 
-                                        ? 'bg-surface-2 text-primary shadow-lg ring-1 ring-white/5' 
+                                        ? 'bg-surface-2 text-primary shadow-lg ring-1 ring-[rgba(255,255,255,0.05)]' 
                                         : 'text-foreground-muted hover:text-foreground'}`}
                                 >
                                     {p.toUpperCase()}
@@ -190,11 +190,11 @@ export default function TrafficPage() {
                                             initial={{ opacity: 0, y: 10 }}
                                             animate={{ opacity: 1, y: 0 }}
                                             transition={{ delay: idx * 0.05 }}
-                                            className="group hover:bg-white/5 transition-colors cursor-default"
+                                            className="group hover:bg-[rgba(255,255,255,0.05)] transition-colors cursor-default"
                                         >
                                             <td className="px-4 py-4">
                                                 <div className="flex items-center gap-3">
-                                                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center font-bold text-xs ${idx < 3 ? 'bg-primary/20 text-primary border border-primary/30' : 'bg-surface-2 text-foreground-muted border border-border'}`}>
+                                                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center font-bold text-xs ${idx < 3 ? 'bg-[rgba(6,182,212,0.2)] text-primary border border-[rgba(6,182,212,0.3)]' : 'bg-surface-2 text-foreground-muted border border-border'}`}>
                                                         {idx + 1}
                                                     </div>
                                                     <div>
@@ -251,7 +251,7 @@ export default function TrafficPage() {
                                     <span className="text-foreground-muted font-bold">MAC RESOLUTION HITS</span>
                                     <span className="text-foreground font-black">{cacheStats?.mac_cache.hits.toLocaleString() || 0}</span>
                                 </div>
-                                <div className="h-1.5 bg-black/40 rounded-full overflow-hidden">
+                                <div className="h-1.5 bg-[rgba(0,0,0,0.4)] rounded-full overflow-hidden">
                                     <motion.div 
                                         initial={{ width: 0 }}
                                         animate={{ width: `${stats.hitRate}%` }}
@@ -261,11 +261,11 @@ export default function TrafficPage() {
                             </div>
                             
                             <div className="grid grid-cols-2 gap-4 pt-2">
-                                <div className="p-3 rounded-xl bg-black/20 border border-white/5">
+                                <div className="p-3 rounded-xl bg-[rgba(0,0,0,0.2)] border border-[rgba(255,255,255,0.05)]">
                                     <p className="text-[10px] font-bold text-foreground-muted uppercase tracking-tighter mb-1">Misses</p>
                                     <p className="text-lg font-black text-amber-500">{cacheStats?.mac_cache.misses.toLocaleString() || 0}</p>
                                 </div>
-                                <div className="p-3 rounded-xl bg-black/20 border border-white/5">
+                                <div className="p-3 rounded-xl bg-[rgba(0,0,0,0.2)] border border-[rgba(255,255,255,0.05)]">
                                     <p className="text-[10px] font-bold text-foreground-muted uppercase tracking-tighter mb-1">Sessions</p>
                                     <p className="text-lg font-black text-blue-400">{cacheStats?.session_cache.active_sessions.toLocaleString() || 0}</p>
                                 </div>
@@ -291,11 +291,11 @@ export default function TrafficPage() {
                                         <span className="text-foreground-muted group-hover:text-foreground transition-colors">{proto.name}</span>
                                         <span className="text-foreground">{proto.value}%</span>
                                     </div>
-                                    <div className="h-1 bg-black/40 rounded-full overflow-hidden">
+                                    <div className="h-1 bg-[rgba(0,0,0,0.4)] rounded-full overflow-hidden">
                                         <motion.div 
                                             initial={{ width: 0 }}
                                             animate={{ width: `${proto.value}%` }}
-                                            className={`h-full ${proto.color} rounded-full opacity-80 group-hover:opacity-100 transition-opacity`}
+                                            className={`h-full ${proto.color} rounded-full opacity-[0.8] group-hover:opacity-100 transition-opacity`}
                                         />
                                     </div>
                                 </div>
@@ -304,8 +304,8 @@ export default function TrafficPage() {
                     </Card>
 
                     {/* System Engine */}
-                    <div className="p-4 rounded-2xl bg-primary/10 border border-primary/20 flex items-center gap-4">
-                        <div className="w-10 h-10 rounded-xl bg-primary/20 flex items-center justify-center text-primary">
+                    <div className="p-4 rounded-2xl bg-[rgba(6,182,212,0.1)] border border-[rgba(6,182,212,0.2)] flex items-center gap-4">
+                        <div className="w-10 h-10 rounded-xl bg-[rgba(6,182,212,0.2)] flex items-center justify-center text-primary">
                             <Database className="w-5 h-5" />
                         </div>
                         <div>

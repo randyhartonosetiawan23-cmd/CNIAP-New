@@ -195,14 +195,14 @@ function ForcePasswordChangeContent() {
                             <motion.div
                                 animate={{ rotate: 360 }}
                                 transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
-                                className="w-24 h-24 rounded-full border-2 border-sky-500/30 border-t-sky-400"
+                                className="w-24 h-24 rounded-full border-2 border-[rgba(14,165,233,0.3)] border-t-sky-400"
                             />
                             <motion.div
                                 animate={{ scale: [1, 1.2, 1], opacity: [0.5, 1, 0.5] }}
                                 transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
                                 className="absolute inset-0 flex items-center justify-center"
                             >
-                                <div className="w-12 h-12 rounded-full bg-linear-to-br from-sky-400 to-indigo-500 shadow-lg shadow-sky-500/30" />
+                                <div className="w-12 h-12 rounded-full bg-linear-to-br from-sky-400 to-indigo-500 shadow-lg shadow-[rgba(14,165,233,0.3)]" />
                             </motion.div>
                             <div className="absolute inset-0 flex items-center justify-center">
                                 <ShieldCheck className="w-6 h-6 text-white" />
@@ -239,8 +239,8 @@ function ForcePasswordChangeContent() {
                 {/* === CINEMATIC BACKGROUND (Match Login Page) === */}
                 <div className="fixed inset-0 overflow-hidden pointer-events-none">
                     {/* Orbital Gradients */}
-                    <div className="absolute top-[-20%] left-[-10%] w-[1000px] h-[1000px] bg-indigo-900/20 rounded-full blur-[120px] animate-pulse-slow" />
-                    <div className="absolute bottom-[-20%] right-[-10%] w-[800px] h-[800px] bg-cyan-950/20 rounded-full blur-[100px] animate-pulse-slow delay-1000" />
+                    <div className="absolute top-[-20%] left-[-10%] w-[1000px] h-[1000px] bg-[rgba(79,70,229,0.2)] rounded-full blur-[120px] animate-pulse-slow" />
+                    <div className="absolute bottom-[-20%] right-[-10%] w-[800px] h-[800px] bg-[rgba(6,182,212,0.2)] rounded-full blur-[100px] animate-pulse-slow delay-1000" />
 
                     {/* Cyberpunk Grid */}
                     <div className="absolute inset-0 bg-[linear-gradient(to_right,#1e293b_1px,transparent_1px),linear-gradient(to_bottom,#1e293b_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_80%_60%_at_50%_50%,#000_60%,transparent_100%)] opacity-[0.15]" />
@@ -264,8 +264,8 @@ function ForcePasswordChangeContent() {
                                 transition={{ duration: 0.6, ease: "easeOut" }}
                                 className="flex justify-center mb-6 relative inline-flex group mx-auto"
                             >
-                                <div className="absolute inset-0 bg-cyan-500/20 blur-xl rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-                                <div className="relative bg-slate-900/50 backdrop-blur-xl border border-white/10 p-5 rounded-2xl shadow-2xl ring-1 ring-white/5">
+                                <div className="absolute inset-0 bg-[rgba(6,182,212,0.2)] blur-xl rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+                                <div className="relative bg-[rgba(2,6,23,0.5)] backdrop-blur-xl border border-[rgba(255,255,255,0.1)] p-5 rounded-2xl shadow-2xl ring-1 ring-[rgba(255,255,255,0.05)]">
                                     {/* eslint-disable-next-line @next/next/no-img-element */}
                                     <img 
                                         src="/cniap/logo-cniap-icon.svg" 
@@ -282,7 +282,7 @@ function ForcePasswordChangeContent() {
                                 animate={{ y: 0, opacity: 1 }}
                                 transition={{ delay: 0.2, duration: 0.6 }}
                             >
-                                <h1 className="text-2xl font-semibold tracking-tight text-white/90 mb-2">
+                                <h1 className="text-2xl font-semibold tracking-tight text-[rgba(255,255,255,0.9)] mb-2">
                                     Security Update Required
                                 </h1>
                                 <p className="text-sm text-slate-400 font-medium tracking-wide">
@@ -292,7 +292,7 @@ function ForcePasswordChangeContent() {
                         </motion.div>
 
                         {/* FORM */}
-                        <motion.div variants={itemVariants} className="border-white/5 bg-slate-900/60 backdrop-blur-xl shadow-2xl shadow-black/80 ring-1 ring-white/5 rounded-2xl overflow-hidden">
+                        <motion.div variants={itemVariants} className="border-[rgba(255,255,255,0.05)] bg-[rgba(2,6,23,0.6)] backdrop-blur-xl shadow-2xl shadow-[rgba(0,0,0,0.8)] ring-1 ring-[rgba(255,255,255,0.05)] rounded-2xl overflow-hidden">
                             <div className="p-8 pt-10">
                                 <form onSubmit={handleSubmit} className="space-y-6">
                                     <AnimatePresence mode="wait">
@@ -301,10 +301,10 @@ function ForcePasswordChangeContent() {
                                                 initial={{ height: 0, opacity: 0 }}
                                                 animate={{ height: "auto", opacity: 1 }}
                                                 exit={{ height: 0, opacity: 0 }}
-                                                className="bg-rose-500/10 border border-rose-500/20 rounded-lg p-3 flex gap-3 overflow-hidden"
+                                                className="bg-[rgba(244,63,94,0.1)] border border-[rgba(244,63,94,0.2)] rounded-lg p-3 flex gap-3 overflow-hidden"
                                             >
                                                 <AlertTriangle className="w-5 h-5 text-rose-500 shrink-0" />
-                                                <span className="text-sm text-rose-200/90 font-medium">{error}</span>
+                                                <span className="text-sm text-[rgba(244,63,94,0.9)] font-medium">{error}</span>
                                             </motion.div>
                                         )}
 
@@ -313,10 +313,10 @@ function ForcePasswordChangeContent() {
                                                 initial={{ height: 0, opacity: 0 }}
                                                 animate={{ height: "auto", opacity: 1 }}
                                                 exit={{ height: 0, opacity: 0 }}
-                                                className="bg-emerald-500/10 border border-emerald-500/20 rounded-lg p-3 flex gap-3 overflow-hidden"
+                                                className="bg-[rgba(16,185,129,0.1)] border border-[rgba(16,185,129,0.2)] rounded-lg p-3 flex gap-3 overflow-hidden"
                                             >
                                                 <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0" />
-                                                <span className="text-sm text-emerald-200/90 font-medium">{success}</span>
+                                                <span className="text-sm text-[rgba(16,185,129,0.9)] font-medium">{success}</span>
                                             </motion.div>
                                         )}
                                     </AnimatePresence>
@@ -336,7 +336,7 @@ function ForcePasswordChangeContent() {
                                                 value={formData.current_password}
                                                 onChange={handleChange}
                                                 required
-                                                className="w-full bg-slate-950/50 border-slate-700/60 focus:border-cyan-500/50 focus:ring-2 focus:ring-cyan-500/10 h-11 pl-4 pr-10 rounded-lg text-slate-200"
+                                                className="w-full bg-[rgba(2,6,23,0.5)] border-[rgba(2,6,23,0.6)] focus:border-[rgba(6,182,212,0.5)] focus:ring-2 focus:ring-[rgba(6,182,212,0.1)] h-11 pl-4 pr-10 rounded-lg text-slate-200"
                                                 placeholder="Enter current password"
                                                 autoFocus
                                                 autoComplete="current-password"
@@ -372,7 +372,7 @@ function ForcePasswordChangeContent() {
                                                 onChange={handleChange}
                                                 required
                                                 minLength={12}
-                                                className="w-full bg-slate-950/50 border-slate-700/60 focus:border-cyan-500/50 focus:ring-2 focus:ring-cyan-500/10 h-11 pl-4 pr-10 rounded-lg text-slate-200"
+                                                className="w-full bg-[rgba(2,6,23,0.5)] border-[rgba(2,6,23,0.6)] focus:border-[rgba(6,182,212,0.5)] focus:ring-2 focus:ring-[rgba(6,182,212,0.1)] h-11 pl-4 pr-10 rounded-lg text-slate-200"
                                                 placeholder="Create a strong password"
                                                 autoComplete="new-password"
                                             />
@@ -406,7 +406,7 @@ function ForcePasswordChangeContent() {
 
                                         {/* Requirements Checklist */}
                                         {formData.new_password && (
-                                            <div className="bg-slate-900/30 border border-slate-800/50 rounded-lg p-3 mt-3 space-y-1.5">
+                                            <div className="bg-[rgba(2,6,23,0.3)] border border-[rgba(2,6,23,0.5)] rounded-lg p-3 mt-3 space-y-1.5">
                                                 {passwordRequirements.map((req, idx) => (
                                                     <div key={idx} className="flex items-center gap-2">
                                                         {req.met ? (
@@ -438,7 +438,7 @@ function ForcePasswordChangeContent() {
                                                 value={formData.confirm_password}
                                                 onChange={handleChange}
                                                 required
-                                                className="w-full bg-slate-950/50 border-slate-700/60 focus:border-cyan-500/50 focus:ring-2 focus:ring-cyan-500/10 h-11 pl-4 pr-10 rounded-lg text-slate-200"
+                                                className="w-full bg-[rgba(2,6,23,0.5)] border-[rgba(2,6,23,0.6)] focus:border-[rgba(6,182,212,0.5)] focus:ring-2 focus:ring-[rgba(6,182,212,0.1)] h-11 pl-4 pr-10 rounded-lg text-slate-200"
                                                 placeholder="Re-enter new password"
                                                 autoComplete="new-password"
                                             />
@@ -465,7 +465,7 @@ function ForcePasswordChangeContent() {
                                     <button
                                         type="submit"
                                         disabled={loading || !allRequirementsMet || !passwordsMatch}
-                                        className="w-full h-11 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white font-semibold rounded-lg shadow-lg shadow-cyan-900/20 transition-all active:scale-[0.98] border-0 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                                        className="w-full h-11 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white font-semibold rounded-lg shadow-lg shadow-[rgba(6,182,212,0.2)] transition-all active:scale-[0.98] border-0 flex items-center justify-center gap-2 disabled:opacity-[0.5] disabled:cursor-not-allowed"
                                     >
                                         {loading ? (
                                             <Loader2 className="w-5 h-5 animate-spin" />

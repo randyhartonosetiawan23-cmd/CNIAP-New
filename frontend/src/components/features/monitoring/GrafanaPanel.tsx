@@ -135,7 +135,7 @@ export function GrafanaPanel({
                     <div className="flex items-center gap-2">
                         <button
                             onClick={handleRefresh}
-                            className="p-1.5 rounded-lg hover:bg-white/5 transition-colors"
+                            className="p-1.5 rounded-lg hover:bg-[rgba(255,255,255,0.05)] transition-colors"
                             title="Refresh"
                         >
                             <RefreshCw
@@ -145,7 +145,7 @@ export function GrafanaPanel({
                         </button>
                         <button
                             onClick={openInGrafana}
-                            className="p-1.5 rounded-lg hover:bg-white/5 transition-colors"
+                            className="p-1.5 rounded-lg hover:bg-[rgba(255,255,255,0.05)] transition-colors"
                             title="Open in Grafana"
                         >
                             <ExternalLink

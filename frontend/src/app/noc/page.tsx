@@ -32,7 +32,7 @@ function NOCDashboardController() {
             />
             
             {/* Footer: Last Update info preserved from legacy */}
-            <div className="flex justify-end items-center text-[10px] text-gray-500/50 px-6 pb-4">
+            <div className="flex justify-end items-center text-[10px] text-[rgba(107,114,128,0.5)] px-6 pb-4">
                 <Clock className="w-3 h-3 mr-1" />
                 Unified Intelligence Feed • Auto-refresh active • {new Date().toLocaleDateString()}
             </div>

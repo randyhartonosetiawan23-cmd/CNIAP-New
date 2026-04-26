@@ -43,7 +43,7 @@ import { apiFetch } from '@/lib/api-client';
 // Dynamic import Monaco to avoid SSR issues
 const MonacoTemplateEditor = dynamic(
     () => import('@/components/features/automation/MonacoTemplateEditor'),
-    { ssr: false, loading: () => <div className="h-96 bg-black/30 animate-pulse rounded-lg" /> }
+    { ssr: false, loading: () => <div className="h-96 bg-[rgba(0,0,0,0.3)] animate-pulse rounded-lg" /> }
 );
 
 // Types
@@ -296,7 +296,7 @@ export default function TemplatesPage() {
                     { label: "Templates", href: "/automation/templates" }
                 ]}
                 actions={
-                    <Button onClick={() => setIsCreateOpen(true)} className="shadow-lg shadow-primary/20">
+                    <Button onClick={() => setIsCreateOpen(true)} className="shadow-lg shadow-[rgba(6,182,212,0.2)]">
                         <Plus className="w-4 h-4 mr-2" />
                         New Template
                     </Button>
@@ -304,7 +304,7 @@ export default function TemplatesPage() {
             />
 
             {/* Filters */}
-            <Card className="p-4 mb-6 bg-surface/40 backdrop-blur-md border-white/5">
+            <Card className="p-4 mb-6 bg-surface/40 backdrop-blur-md border-[rgba(255,255,255,0.05)]">
                 <div className="flex flex-wrap items-center gap-4">
                     <div className="flex-1 min-w-[300px] relative">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground z-10" />
@@ -319,7 +319,7 @@ export default function TemplatesPage() {
                         <select
                             value={vendorFilter}
                             onChange={(e) => setVendorFilter(e.target.value)}
-                            className="h-10 px-3 bg-background/50 border border-input rounded-lg text-sm font-medium focus:ring-2 focus:ring-primary/20 transition-all outline-hidden"
+                            className="h-10 px-3 bg-background/50 border border-input rounded-lg text-sm font-medium focus:ring-2 focus:ring-[rgba(6,182,212,0.2)] transition-all outline-hidden"
                         >
                             <option value="">All Vendors</option>
                             {VENDOR_OPTIONS.map((v) => (
@@ -329,7 +329,7 @@ export default function TemplatesPage() {
                         <select
                             value={statusFilter}
                             onChange={(e) => setStatusFilter(e.target.value)}
-                            className="h-10 px-3 bg-background/50 border border-input rounded-lg text-sm font-medium focus:ring-2 focus:ring-primary/20 transition-all outline-hidden"
+                            className="h-10 px-3 bg-background/50 border border-input rounded-lg text-sm font-medium focus:ring-2 focus:ring-[rgba(6,182,212,0.2)] transition-all outline-hidden"
                         >
                             <option value="">All Statuses</option>
                             <option value="DRAFT">Draft</option>
@@ -345,12 +345,12 @@ export default function TemplatesPage() {
             {loading ? (
                 <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                     {[1, 2, 3].map((i) => (
-                        <div key={i} className="h-64 bg-white/5 animate-pulse rounded-2xl border border-white/5" />
+                        <div key={i} className="h-64 bg-[rgba(255,255,255,0.05)] animate-pulse rounded-2xl border border-[rgba(255,255,255,0.05)]" />
                     ))}
                 </div>
             ) : filteredTemplates.length === 0 ? (
-                <Card className="p-16 text-center bg-surface/20 border-dashed border-white/10">
-                    <div className="w-16 h-16 bg-white/5 rounded-full flex items-center justify-center mx-auto mb-4">
+                <Card className="p-16 text-center bg-surface/20 border-dashed border-[rgba(255,255,255,0.1)]">
+                    <div className="w-16 h-16 bg-[rgba(255,255,255,0.05)] rounded-full flex items-center justify-center mx-auto mb-4">
                         <FileCode className="w-8 h-8 text-muted-foreground" />
                     </div>
                     <h3 className="text-lg font-bold text-white tracking-tight">No templates found</h3>
@@ -362,10 +362,10 @@ export default function TemplatesPage() {
             ) : (
                 <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                     {filteredTemplates.map((template) => (
-                        <Card key={template.id} className="p-6 hover:border-primary/40 transition-all duration-300 group relative flex flex-col">
+                        <Card key={template.id} className="p-6 hover:border-[rgba(6,182,212,0.4)] transition-all duration-300 group relative flex flex-col">
                             <div className="flex items-start justify-between mb-4">
                                 <div className="flex items-center gap-4">
-                                    <div className="p-2.5 rounded-xl bg-primary/10 text-primary group-hover:bg-primary/20 transition-colors border border-primary/10">
+                                    <div className="p-2.5 rounded-xl bg-[rgba(6,182,212,0.1)] text-primary group-hover:bg-[rgba(6,182,212,0.2)] transition-colors border border-[rgba(6,182,212,0.1)]">
                                         <FileCode className="w-5 h-5" />
                                     </div>
                                     <div>
@@ -384,14 +384,14 @@ export default function TemplatesPage() {
                             </p>
 
                             <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-6 mt-auto">
-                                <span className="px-2 py-0.5 rounded-sm bg-white/5 border border-white/5">
+                                <span className="px-2 py-0.5 rounded-sm bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.05)]">
                                     {VENDOR_OPTIONS.find((v) => v.value === template.vendor)?.label}
                                 </span>
-                                <span className="px-2 py-0.5 rounded-sm bg-white/5 border border-white/5">v{template.version}</span>
-                                <span className="px-2 py-0.5 rounded-sm bg-white/5 border border-white/5">{template.variables.length} vars</span>
+                                <span className="px-2 py-0.5 rounded-sm bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.05)]">v{template.version}</span>
+                                <span className="px-2 py-0.5 rounded-sm bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.05)]">{template.variables.length} vars</span>
                             </div>
 
-                            <div className="flex items-center gap-2 pt-4 border-t border-white/5">
+                            <div className="flex items-center gap-2 pt-4 border-t border-[rgba(255,255,255,0.05)]">
                                 <Button size="sm" variant="ghost" onClick={() => openEdit(template)} className="flex-1">
                                     <Edit className="w-4 h-4 mr-2" /> Edit
                                 </Button>
@@ -454,7 +454,7 @@ export default function TemplatesPage() {
                         <select
                             value={formData.vendor}
                             onChange={(e) => handleFormChange('vendor', e.target.value)}
-                            className="w-full h-10 px-3 bg-background border border-input rounded-lg text-sm font-medium focus:ring-2 focus:ring-primary/20 transition-all outline-hidden"
+                            className="w-full h-10 px-3 bg-background border border-input rounded-lg text-sm font-medium focus:ring-2 focus:ring-[rgba(6,182,212,0.2)] transition-all outline-hidden"
                         >
                             {VENDOR_OPTIONS.map((v) => (
                                 <option key={v.value} value={v.value}>{v.label}</option>
@@ -481,7 +481,7 @@ export default function TemplatesPage() {
                         <Button variant="ghost" onClick={() => { setIsCreateOpen(false); resetForm(); }}>
                             Cancel
                         </Button>
-                        <Button onClick={handleCreate} className="shadow-lg shadow-primary/20">
+                        <Button onClick={handleCreate} className="shadow-lg shadow-[rgba(6,182,212,0.2)]">
                             Create Template
                         </Button>
                     </div>
@@ -541,7 +541,7 @@ export default function TemplatesPage() {
                         <Button variant="ghost" onClick={() => { setIsEditOpen(false); resetForm(); }}>
                             Cancel
                         </Button>
-                        <Button onClick={handleUpdate} className="shadow-lg shadow-primary/20">
+                        <Button onClick={handleUpdate} className="shadow-lg shadow-[rgba(6,182,212,0.2)]">
                             Save Changes
                         </Button>
                     </div>

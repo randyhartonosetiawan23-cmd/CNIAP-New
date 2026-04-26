@@ -128,7 +128,7 @@ export default function PortalPage() {
                     <Button
                         variant={tab === "login" ? "default" : "ghost"}
                         onClick={() => setTab("login")}
-                        className={`flex-1 rounded-lg text-sm font-medium transition-all ${tab === "login" ? "shadow-md shadow-primary/20" : ""}`}
+                        className={`flex-1 rounded-lg text-sm font-medium transition-all ${tab === "login" ? "shadow-md shadow-[rgba(6,182,212,0.2)]" : ""}`}
                     >
                         <User className="w-4 h-4 inline mr-2" />
                         Login
@@ -136,7 +136,7 @@ export default function PortalPage() {
                     <Button
                         variant={tab === "voucher" ? "default" : "ghost"}
                         onClick={() => setTab("voucher")}
-                        className={`flex-1 rounded-lg text-sm font-medium transition-all ${tab === "voucher" ? "shadow-md shadow-primary/20" : ""}`}
+                        className={`flex-1 rounded-lg text-sm font-medium transition-all ${tab === "voucher" ? "shadow-md shadow-[rgba(6,182,212,0.2)]" : ""}`}
                     >
                         <Ticket className="w-4 h-4 inline mr-2" />
                         Voucher
@@ -204,7 +204,7 @@ export default function PortalPage() {
                             id="terms"
                             checked={termsAccepted}
                             onChange={(e) => setTermsAccepted(e.target.checked)}
-                            className="mt-1 rounded border-border bg-background text-primary focus:ring-primary/20"
+                            className="mt-1 rounded border-border bg-background text-primary focus:ring-[rgba(6,182,212,0.2)]"
                         />
                         <label
                             htmlFor="terms"
@@ -240,7 +240,7 @@ export default function PortalPage() {
                     <Button
                         type="submit"
                         disabled={loading}
-                        className="w-full py-6 rounded-xl font-bold text-sm shadow-lg shadow-primary/20"
+                        className="w-full py-6 rounded-xl font-bold text-sm shadow-lg shadow-[rgba(6,182,212,0.2)]"
                         isLoading={loading}
                         variant="default"
                     >
@@ -279,7 +279,7 @@ export default function PortalPage() {
             {/* MAC Address */}
             {macAddress && (
                 <p
-                    className="text-center text-[10px] mt-4 font-mono text-muted-foreground opacity-50"
+                    className="text-center text-[10px] mt-4 font-mono text-muted-foreground opacity-[0.5]"
                 >
                     Device Node: {macAddress}
                 </p>

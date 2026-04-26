@@ -51,9 +51,9 @@ const iconMap = {
 const colorMap = {
     primary: {
         text: "text-primary",
-        bg: "bg-primary/10",
-        border: "border-primary/20",
-        glow: "shadow-primary/20",
+        bg: "bg-[rgba(6,182,212,0.1)]",
+        border: "border-[rgba(6,182,212,0.2)]",
+        glow: "shadow-[rgba(6,182,212,0.2)]",
     },
     success: {
         text: "text-success",
@@ -106,7 +106,7 @@ function MiniSparkline({ data, color }: { data: number[]; color: string }) {
                 strokeWidth="1.5"
                 strokeLinecap="round"
                 strokeLinejoin="round"
-                className="opacity-70"
+                className="opacity-[0.7]"
             />
         </svg>
     );
@@ -122,20 +122,20 @@ function StatItem({ stat }: { stat: QuickStat }) {
     return (
         <div
             className={cn(
-                "flex items-center gap-4 px-4 py-3 rounded-xl border border-white/5 bg-white/5 transition-all duration-300",
-                "hover:bg-white/10 hover:border-white/10 group relative overflow-hidden"
+                "flex items-center gap-4 px-4 py-3 rounded-xl border border-[rgba(255,255,255,0.05)] bg-[rgba(255,255,255,0.05)] transition-all duration-300",
+                "hover:bg-[rgba(255,255,255,0.1)] hover:border-[rgba(255,255,255,0.1)] group relative overflow-hidden"
             )}
         >
             {/* Ambient Glow */}
             <div
                 className={cn(
-                    "absolute -right-4 -bottom-4 w-20 h-20 rounded-full blur-2xl opacity-0 group-hover:opacity-20 transition-opacity pointer-events-none",
+                    "absolute -right-4 -bottom-4 w-20 h-20 rounded-full blur-2xl opacity-0 group-hover:opacity-[0.2] transition-opacity pointer-events-none",
                     colors.bg
                 )}
             />
 
             {/* Icon */}
-            <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border border-white/5 transition-colors", colors.bg, colors.text)}>
+            <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border border-[rgba(255,255,255,0.05)] transition-colors", colors.bg, colors.text)}>
                 <Icon className="w-5 h-5" />
             </div>
 
@@ -146,7 +146,7 @@ function StatItem({ stat }: { stat: QuickStat }) {
                     <span className={cn("text-2xl font-black tracking-tighter tabular-nums", colors.text)}>{stat.value}</span>
 
                     {stat.sparkline && stat.sparkline.length > 0 && (
-                        <div className="opacity-50 group-hover:opacity-100 transition-opacity">
+                        <div className="opacity-[0.5] group-hover:opacity-100 transition-opacity">
                             <MiniSparkline data={stat.sparkline} color="currentColor" />
                         </div>
                     )}
@@ -157,7 +157,7 @@ function StatItem({ stat }: { stat: QuickStat }) {
             {!isNeutral && (
                 <div
                     className={cn(
-                        "flex items-center gap-0.5 text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-black/20 border border-white/5 shrink-0",
+                        "flex items-center gap-0.5 text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-[rgba(0,0,0,0.2)] border border-[rgba(255,255,255,0.05)] shrink-0",
                         isPositive ? "text-emerald-400" : "text-rose-400"
                     )}
                 >

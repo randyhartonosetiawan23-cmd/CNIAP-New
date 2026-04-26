@@ -55,8 +55,8 @@ const statusConfig: Record<FeatureStatus, {
         label: "Active",
         icon: CheckCircle2,
         color: "text-emerald-400",
-        bgColor: "bg-emerald-500/10",
-        borderColor: "border-emerald-500/30",
+        bgColor: "bg-[rgba(16,185,129,0.1)]",
+        borderColor: "border-[rgba(16,185,129,0.3)]",
         description: "Feature is fully operational",
     },
     partial: {
@@ -71,8 +71,8 @@ const statusConfig: Record<FeatureStatus, {
         label: "Disabled",
         icon: Ban,
         color: "text-gray-400",
-        bgColor: "bg-gray-500/10",
-        borderColor: "border-gray-500/30",
+        bgColor: "bg-[rgba(107,114,128,0.1)]",
+        borderColor: "border-[rgba(107,114,128,0.3)]",
         description: "Feature is currently disabled",
     },
     experimental: {
@@ -103,8 +103,8 @@ const statusConfig: Record<FeatureStatus, {
         label: "Coming Soon",
         icon: Clock,
         color: "text-cyan-400",
-        bgColor: "bg-cyan-500/10",
-        borderColor: "border-cyan-500/30",
+        bgColor: "bg-[rgba(6,182,212,0.1)]",
+        borderColor: "border-[rgba(6,182,212,0.3)]",
         description: "Feature is planned but not yet available",
     },
 };
@@ -254,7 +254,7 @@ export const FeatureStatusBanner: React.FC<FeatureStatusBannerProps> = ({
             {onDismiss && (
                 <button
                     onClick={onDismiss}
-                    className="p-1 rounded hover:bg-white/10 transition-colors"
+                    className="p-1 rounded hover:bg-[rgba(255,255,255,0.1)] transition-colors"
                 >
                     <HelpCircle className="w-4 h-4 text-gray-500" />
                 </button>
@@ -300,7 +300,7 @@ export const IntegrationStatus: React.FC<IntegrationStatusProps> = ({
     const config = integrationStatusConfig[status];
 
     return (
-        <div className={cn("flex items-center justify-between p-2 rounded-lg bg-white/2", className)}>
+        <div className={cn("flex items-center justify-between p-2 rounded-lg bg-[rgba(255,255,255,0.02)]", className)}>
             <div className="flex items-center gap-2">
                 <span className={cn("w-2 h-2 rounded-full", config.bgColor)} />
                 <span className="text-sm text-white">{name}</span>

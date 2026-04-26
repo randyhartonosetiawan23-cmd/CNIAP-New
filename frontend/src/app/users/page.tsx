@@ -163,7 +163,7 @@ export default function UsersPage() {
             cell: (u: User) => (
                 <div className="flex items-center gap-3">
                     <div
-                        className="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold bg-gradient-to-br from-cyan-500 to-blue-600 text-white shadow-lg shadow-cyan-900/20"
+                        className="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold bg-gradient-to-br from-cyan-500 to-blue-600 text-white shadow-lg shadow-[rgba(6,182,212,0.2)]"
                     >
                         {u.username.substring(0, 2).toUpperCase()}
                     </div>
@@ -239,7 +239,7 @@ export default function UsersPage() {
                     { label: "Users" }
                 ]}
                 actions={
-                    <Button onClick={openCreate} className="gap-2 shadow-lg shadow-primary/20">
+                    <Button onClick={openCreate} className="gap-2 shadow-lg shadow-[rgba(6,182,212,0.2)]">
                         <Plus size={16} />
                         Create User
                     </Button>
@@ -291,7 +291,7 @@ export default function UsersPage() {
                             required
                             value={formData.username}
                             onChange={e => setFormData({ ...formData, username: e.target.value })}
-                            className="bg-slate-950/50 border-white/10"
+                            className="bg-[rgba(2,6,23,0.5)] border-[rgba(255,255,255,0.1)]"
                         />
                         {!editingUser && <p className="text-[10px] text-slate-500">Unique identifier for login.</p>}
                     </div>
@@ -303,7 +303,7 @@ export default function UsersPage() {
                             required
                             value={formData.email}
                             onChange={e => setFormData({ ...formData, email: e.target.value })}
-                            className="bg-slate-950/50 border-white/10"
+                            className="bg-[rgba(2,6,23,0.5)] border-[rgba(255,255,255,0.1)]"
                         />
                     </div>
 
@@ -312,7 +312,7 @@ export default function UsersPage() {
                         <Input
                             value={formData.full_name}
                             onChange={e => setFormData({ ...formData, full_name: e.target.value })}
-                            className="bg-slate-950/50 border-white/10"
+                            className="bg-[rgba(2,6,23,0.5)] border-[rgba(255,255,255,0.1)]"
                         />
                     </div>
 
@@ -324,7 +324,7 @@ export default function UsersPage() {
                             minLength={8}
                             value={formData.password}
                             onChange={e => setFormData({ ...formData, password: e.target.value })}
-                            className="bg-slate-950/50 border-white/10"
+                            className="bg-[rgba(2,6,23,0.5)] border-[rgba(255,255,255,0.1)]"
                         />
                         {!editingUser && <p className="text-[10px] text-slate-500">Min 8 chars. Secured with Argon2id.</p>}
                     </div>
@@ -340,7 +340,7 @@ export default function UsersPage() {
                         <Button
                             type="submit"
                             variant="default" // primary-glow replacement
-                            className="w-full shadow-lg shadow-primary/20"
+                            className="w-full shadow-lg shadow-[rgba(6,182,212,0.2)]"
                         >
                             {editingUser ? 'Update User' : 'Create User'}
                         </Button>

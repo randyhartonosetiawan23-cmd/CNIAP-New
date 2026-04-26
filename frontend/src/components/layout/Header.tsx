@@ -51,12 +51,12 @@ export default function Header() {
                         <TimeRangeSelector />
                     </div>
 
-                    <div className="w-px h-6 bg-white/10 mx-1 hidden sm:block" aria-hidden="true" />
+                    <div className="w-px h-6 bg-[rgba(255,255,255,0.1)] mx-1 hidden sm:block" aria-hidden="true" />
 
                     {/* Realtime connection indicator */}
                     <RealtimeStatusDot className="hidden sm:flex" />
 
-                    <div className="w-px h-6 bg-white/10 mx-1 hidden sm:block" aria-hidden="true" />
+                    <div className="w-px h-6 bg-[rgba(255,255,255,0.1)] mx-1 hidden sm:block" aria-hidden="true" />
 
                     {/* Notifications */}
                     <NotificationCenter />
@@ -66,7 +66,7 @@ export default function Header() {
                         <Settings className="w-5 h-5" aria-hidden="true" />
                     </Button>
 
-                    <div className="w-px h-6 bg-white/10 mx-1" aria-hidden="true" />
+                    <div className="w-px h-6 bg-[rgba(255,255,255,0.1)] mx-1" aria-hidden="true" />
 
                     {/* NOC Mode Toggle */}
                     <Button
@@ -74,8 +74,8 @@ export default function Header() {
                         size="icon"
                         onClick={toggleTheaterMode}
                         className={isTheaterMode
-                            ? "bg-primary hover:bg-primary/90 text-primary-foreground shadow-lg shadow-primary/30"
-                            : "text-muted-foreground hover:text-primary hover:bg-primary/10"
+                            ? "bg-primary hover:bg-[rgba(6,182,212,0.9)] text-primary-foreground shadow-lg shadow-[rgba(6,182,212,0.3)]"
+                            : "text-muted-foreground hover:text-primary hover:bg-[rgba(6,182,212,0.1)]"
                         }
                         title={isTheaterMode ? "Exit NOC Theater Mode" : "Enter NOC Theater Mode"}
                         aria-label={isTheaterMode ? "Exit NOC Theater Mode" : "Enter NOC Theater Mode"}

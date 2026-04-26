@@ -80,7 +80,7 @@ export function QuickActionsPanel({
             description: 'Send CoA disconnect to active session',
             icon: UserX,
             color: 'text-rose-400',
-            bgColor: 'bg-rose-500/10 hover:bg-rose-500/20 border-rose-500/30',
+            bgColor: 'bg-[rgba(244,63,94,0.1)] hover:bg-[rgba(244,63,94,0.2)] border-[rgba(244,63,94,0.3)]',
             requiresConfirmation: true,
             action: async () => {
                 await new Promise(resolve => setTimeout(resolve, 1000));
@@ -114,7 +114,7 @@ export function QuickActionsPanel({
             description: 'Restart RADIUS authentication service',
             icon: RefreshCw,
             color: 'text-emerald-400',
-            bgColor: 'bg-emerald-500/10 hover:bg-emerald-500/20 border-emerald-500/30',
+            bgColor: 'bg-[rgba(16,185,129,0.1)] hover:bg-[rgba(16,185,129,0.2)] border-[rgba(16,185,129,0.3)]',
             requiresConfirmation: true,
             action: async () => {
                 await new Promise(resolve => setTimeout(resolve, 2000));
@@ -138,7 +138,7 @@ export function QuickActionsPanel({
             description: 'Initiate SNMP discovery scan',
             icon: Radio,
             color: 'text-indigo-400',
-            bgColor: 'bg-indigo-500/10 hover:bg-indigo-500/20 border-indigo-500/30',
+            bgColor: 'bg-[rgba(79,70,229,0.1)] hover:bg-[rgba(79,70,229,0.2)] border-[rgba(79,70,229,0.3)]',
             action: async () => {
                 await new Promise(resolve => setTimeout(resolve, 1500));
             },
@@ -184,7 +184,7 @@ export function QuickActionsPanel({
                                 </button>
                                 <button
                                     onClick={() => setConfirmAction(null)}
-                                    className="flex-1 py-1.5 px-3 text-[10px] font-bold uppercase tracking-widest rounded-lg bg-white/5 text-gray-500 hover:bg-white/10 transition-all"
+                                    className="flex-1 py-1.5 px-3 text-[10px] font-bold uppercase tracking-widest rounded-lg bg-[rgba(255,255,255,0.05)] text-gray-500 hover:bg-[rgba(255,255,255,0.1)] transition-all"
                                 >
                                     Abuse
                                 </button>
@@ -206,11 +206,11 @@ export function QuickActionsPanel({
                                 whileTap={{ scale: 0.98 }}
                                 onClick={() => executeAction(action)}
                                 disabled={isExecuting || !!executingAction}
-                                className={`relative p-2.5 rounded-xl border transition-all text-left ${action.bgColor} ${executingAction && executingAction !== action.id ? 'opacity-40 grayscale' : ''
+                                className={`relative p-2.5 rounded-xl border transition-all text-left ${action.bgColor} ${executingAction && executingAction !== action.id ? 'opacity-[0.4] grayscale' : ''
                                     } group`}
                             >
                                 <div className="flex items-start gap-2.5">
-                                    <div className={`p-1.5 rounded-lg bg-black/20 group-hover:scale-110 transition-transform`}>
+                                    <div className={`p-1.5 rounded-lg bg-[rgba(0,0,0,0.2)] group-hover:scale-110 transition-transform`}>
                                         {isExecuting ? (
                                             <RefreshCw className={`w-3.5 h-3.5 ${action.color} animate-spin`} />
                                         ) : (
@@ -224,7 +224,7 @@ export function QuickActionsPanel({
                                 </div>
 
                                 {isExecuting && (
-                                    <div className="absolute inset-0 flex items-center justify-center bg-black/40 backdrop-blur-[2px] rounded-xl overflow-hidden">
+                                    <div className="absolute inset-0 flex items-center justify-center bg-[rgba(0,0,0,0.4)] backdrop-blur-[2px] rounded-xl overflow-hidden">
                                         <div className="absolute inset-x-0 bottom-0 h-0.5 bg-indigo-500 animate-[shimmer_1.5s_infinite]" />
                                     </div>
                                 )}
@@ -234,16 +234,16 @@ export function QuickActionsPanel({
                 </div>
 
                 {/* Recent Actions Log */}
-                <div className="pt-3 border-t border-white/5">
+                <div className="pt-3 border-t border-[rgba(255,255,255,0.05)]">
                     <p className="text-[9px] text-gray-600 uppercase tracking-widest font-bold mb-2">Audit Trail</p>
                     <div className="space-y-1.5">
                         <div className="flex items-center gap-2 text-[10px] text-gray-500">
-                            <CheckCircle className="w-3 h-3 text-emerald-500/50" />
+                            <CheckCircle className="w-3 h-3 text-[rgba(16,185,129,0.5)]" />
                             <span className="truncate">Ack warnings on <span className="text-gray-400">sw-access-05</span></span>
                             <span className="text-[9px] font-mono text-gray-700 ml-auto shrink-0">2m</span>
                         </div>
                         <div className="flex items-center gap-2 text-[10px] text-gray-500">
-                            <CheckCircle className="w-3 h-3 text-emerald-500/50" />
+                            <CheckCircle className="w-3 h-3 text-[rgba(16,185,129,0.5)]" />
                             <span className="truncate">Rate limit applied to <span className="text-gray-400">10.20.5.0/24</span></span>
                             <span className="text-[9px] font-mono text-gray-700 ml-auto shrink-0">15m</span>
                         </div>

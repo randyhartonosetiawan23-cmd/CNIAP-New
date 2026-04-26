@@ -54,7 +54,7 @@ export function CommandMenu() {
 
     return (
         <div
-            className="fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm flex items-start justify-center pt-[15vh]"
+            className="fixed inset-0 z-[100] bg-[rgba(0,0,0,0.8)] backdrop-blur-sm flex items-start justify-center pt-[15vh]"
             onClick={() => setOpen(false)}
         >
             <div
@@ -134,7 +134,7 @@ function CommandItem({ children, icon: Icon, onSelect, keywords = [] }: CommandI
         <Command.Item
             onSelect={onSelect}
             keywords={keywords}
-            className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-foreground/80 hover:bg-primary/10 hover:text-foreground cursor-pointer aria-selected:bg-primary/20 aria-selected:text-foreground transition-colors"
+            className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-foreground/80 hover:bg-[rgba(6,182,212,0.1)] hover:text-foreground cursor-pointer aria-selected:bg-[rgba(6,182,212,0.2)] aria-selected:text-foreground transition-colors"
         >
             {Icon && <Icon className="w-4 h-4 text-muted-foreground" />}
             <span>{children}</span>

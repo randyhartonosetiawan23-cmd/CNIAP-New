@@ -53,11 +53,11 @@ export function IncidentBanner() {
     return (
         <div className="bg-destructive text-destructive-foreground px-4 py-2 flex items-center justify-between sticky top-0 z-50 shadow-lg animate-in slide-in-from-top duration-300">
             <div className="flex items-center gap-3">
-                <div className="p-1 bg-white/20 rounded-full animate-pulse">
+                <div className="p-1 bg-[rgba(255,255,255,0.2)] rounded-full animate-pulse">
                     <AlertOctagon className="w-5 h-5" />
                 </div>
                 <div>
-                    <span className="font-bold uppercase tracking-wider text-xs bg-black/20 px-1.5 py-0.5 rounded mr-2">
+                    <span className="font-bold uppercase tracking-wider text-xs bg-[rgba(0,0,0,0.2)] px-1.5 py-0.5 rounded mr-2">
                         {activeIncident.severity}
                     </span>
                     <span className="font-medium text-sm">
@@ -69,7 +69,7 @@ export function IncidentBanner() {
                 variant="ghost"
                 size="icon"
                 onClick={() => setActiveIncident(null)}
-                className="h-6 w-6 hover:bg-white/20 text-white hover:text-white rounded-full"
+                className="h-6 w-6 hover:bg-[rgba(255,255,255,0.2)] text-white hover:text-white rounded-full"
             >
                 <X className="w-4 h-4" />
             </Button>

@@ -81,8 +81,8 @@ export function BandwidthControlModal({
     return (
         <Modal isOpen={isOpen} onClose={onClose} title="Control Bandwidth">
             <ModalBody className="space-y-6 pt-2">
-                <div className="flex items-center gap-4 p-4 rounded-xl bg-primary/5 border border-primary/10">
-                    <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-primary">
+                <div className="flex items-center gap-4 p-4 rounded-xl bg-[rgba(6,182,212,0.05)] border border-[rgba(6,182,212,0.1)]">
+                    <div className="w-12 h-12 rounded-full bg-[rgba(6,182,212,0.1)] flex items-center justify-center text-primary">
                         <Gauge className="w-6 h-6" />
                     </div>
                     <div>
@@ -102,7 +102,7 @@ export function BandwidthControlModal({
                                     setMaxDown(e.target.value);
                                     if (validationError) setValidationError(null);
                                 }}
-                                className="pr-12 h-12 bg-slate-950/50 border-slate-800"
+                                className="pr-12 h-12 bg-[rgba(2,6,23,0.5)] border-slate-800"
                                 placeholder="0"
                                 min="0"
                                 step="0.1"
@@ -121,7 +121,7 @@ export function BandwidthControlModal({
                                     setMaxUp(e.target.value);
                                     if (validationError) setValidationError(null);
                                 }}
-                                className="pr-12 h-12 bg-slate-950/50 border-slate-800"
+                                className="pr-12 h-12 bg-[rgba(2,6,23,0.5)] border-slate-800"
                                 placeholder="0"
                                 min="0"
                                 step="0.1"
@@ -150,7 +150,7 @@ export function BandwidthControlModal({
                     variant="default"
                     onClick={handleApply}
                     disabled={isSubmitting}
-                    className="h-10 px-6 bg-primary hover:bg-primary/90 shadow-lg shadow-primary/20"
+                    className="h-10 px-6 bg-primary hover:bg-[rgba(6,182,212,0.9)] shadow-lg shadow-[rgba(6,182,212,0.2)]"
                 >
                     {isSubmitting ? "Applying..." : <><Save className="w-4 h-4 mr-2" /> Apply Real-time</>}
                 </Button>

@@ -133,8 +133,8 @@ interface ToastItemProps {
 
 const toastStyles: Record<ToastType, { bg: string; border: string; icon: React.ReactNode }> = {
     success: {
-        bg: 'bg-emerald-500/10',
-        border: 'border-emerald-500/30',
+        bg: 'bg-[rgba(16,185,129,0.1)]',
+        border: 'border-[rgba(16,185,129,0.3)]',
         icon: <CheckCircle className="w-5 h-5 text-emerald-400" />,
     },
     error: {
@@ -176,7 +176,7 @@ function ToastItem({ toast, onDismiss }: ToastItemProps) {
                 </div>
                 <button
                     onClick={() => onDismiss(toast.id)}
-                    className="shrink-0 p-1 rounded-lg hover:bg-white/10 transition-colors"
+                    className="shrink-0 p-1 rounded-lg hover:bg-[rgba(255,255,255,0.1)] transition-colors"
                 >
                     <X className="w-4 h-4 text-gray-400" />
                 </button>

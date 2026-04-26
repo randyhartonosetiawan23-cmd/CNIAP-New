@@ -171,7 +171,7 @@ export default function AutomationPage() {
                             variant="secondary"
                             onClick={() => window.location.reload()}
                             size="sm"
-                            className="bg-white/5 border-white/5 backdrop-blur-md hover:bg-white/10 text-slate-300 transition-all duration-300"
+                            className="bg-[rgba(255,255,255,0.05)] border-[rgba(255,255,255,0.05)] backdrop-blur-md hover:bg-[rgba(255,255,255,0.1)] text-slate-300 transition-all duration-300"
                         >
                             <RefreshCw className="h-4 w-4 mr-2" /> Refresh
                         </Button>
@@ -181,7 +181,7 @@ export default function AutomationPage() {
                             disabled={isLoading}
                             isLoading={isLoading}
                             size="sm"
-                            className="shadow-xl shadow-primary/20 font-black uppercase tracking-widest text-[10px]"
+                            className="shadow-xl shadow-[rgba(6,182,212,0.2)] font-black uppercase tracking-widest text-[10px]"
                         >
                             <Download className="h-4 w-4 mr-2" /> Backup All
                         </Button>
@@ -200,7 +200,7 @@ export default function AutomationPage() {
                         label: "online"
                     }}
                     icon={<Server className="h-5 w-5 text-indigo-400" />}
-                    className="bg-white/5 backdrop-blur-md border-white/10"
+                    className="bg-[rgba(255,255,255,0.05)] backdrop-blur-md border-[rgba(255,255,255,0.1)]"
                 />
                 <MetricCard
                     title="Vendors"
@@ -211,7 +211,7 @@ export default function AutomationPage() {
                         label: "Supported"
                     }}
                     icon={<Cpu className="h-5 w-5 text-cyan-400" />}
-                    className="bg-white/5 backdrop-blur-md border-white/10"
+                    className="bg-[rgba(255,255,255,0.05)] backdrop-blur-md border-[rgba(255,255,255,0.1)]"
                 />
                 <MetricCard
                     title="Backups Today"
@@ -222,20 +222,20 @@ export default function AutomationPage() {
                         label: "Saved configs"
                     }}
                     icon={<Download className="h-5 w-5 text-emerald-400" />}
-                    className="bg-white/5 backdrop-blur-md border-white/10"
+                    className="bg-[rgba(255,255,255,0.05)] backdrop-blur-md border-[rgba(255,255,255,0.1)]"
                 />
                 <MetricCard
                     title="Last Action"
                     value={lastResult ? (lastResult.success ? "Success" : "Failed") : "Idle"}
                     icon={<History className="h-5 w-5 text-amber-400" />}
-                    className="bg-white/5 backdrop-blur-md border-white/10"
+                    className="bg-[rgba(255,255,255,0.05)] backdrop-blur-md border-[rgba(255,255,255,0.1)]"
                 />
             </div>
 
             <div className="grid gap-6 lg:grid-cols-2">
                 {/* Device List */}
-                <Card className="overflow-hidden h-full flex flex-col glass-card border-white/10">
-                    <div className="p-4 border-b border-white/10">
+                <Card className="overflow-hidden h-full flex flex-col glass-card border-[rgba(255,255,255,0.1)]">
+                    <div className="p-4 border-b border-[rgba(255,255,255,0.1)]">
                         <h3 className="text-lg font-semibold text-white">Devices</h3>
                         <p className="text-sm text-slate-500">Select a device to run commands</p>
                     </div>
@@ -245,7 +245,7 @@ export default function AutomationPage() {
                                 placeholder="Search devices..."
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
-                                className="pl-9 bg-white/[0.03] border-white/5 focus:border-primary/50 transition-all duration-300"
+                                className="pl-9 bg-white/[0.03] border-[rgba(255,255,255,0.05)] focus:border-[rgba(6,182,212,0.5)] transition-all duration-300"
                             />
                             <Search className="h-4 w-4 absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-500 group-focus-within:text-primary transition-colors" />
                         </div>
@@ -261,9 +261,9 @@ export default function AutomationPage() {
                             <div
                                 key={device.name}
                                 onClick={() => setSelectedDevice(device)}
-                                className={`flex items-center justify-between px-4 py-3 cursor-pointer transition-colors border-b border-white/5 ${selectedDevice?.name === device.name
-                                    ? "bg-cyan-500/10 border-l-2 border-l-cyan-400"
-                                    : "hover:bg-white/5"
+                                className={`flex items-center justify-between px-4 py-3 cursor-pointer transition-colors border-b border-[rgba(255,255,255,0.05)] ${selectedDevice?.name === device.name
+                                    ? "bg-[rgba(6,182,212,0.1)] border-l-2 border-l-cyan-400"
+                                    : "hover:bg-[rgba(255,255,255,0.05)]"
                                     }`}
                             >
                                 <div className="flex items-center gap-3">
@@ -286,7 +286,7 @@ export default function AutomationPage() {
                                             handleBackup(device.name);
                                         }}
                                         disabled={isLoading || device.status === "offline"}
-                                        className="hover:bg-white/10"
+                                        className="hover:bg-[rgba(255,255,255,0.1)]"
                                     >
                                         <Download className="h-4 w-4 text-slate-400" />
                                     </Button>
@@ -297,8 +297,8 @@ export default function AutomationPage() {
                 </Card>
 
                 {/* Command Terminal */}
-                <Card className="flex flex-col h-full glass-card border-white/10">
-                    <div className="p-4 border-b border-white/10">
+                <Card className="flex flex-col h-full glass-card border-[rgba(255,255,255,0.1)]">
+                    <div className="p-4 border-b border-[rgba(255,255,255,0.1)]">
                         <h3 className="text-lg font-semibold text-white flex items-center gap-2">
                             <Terminal className="h-5 w-5 text-indigo-400" />
                             Command Terminal
@@ -308,7 +308,7 @@ export default function AutomationPage() {
                         </p>
                     </div>
 
-                    <div className="flex-1 p-4 bg-[#020617]/80 font-mono text-sm overflow-auto min-h-[300px] max-h-[500px] border-b border-white/5">
+                    <div className="flex-1 p-4 bg-[#020617]/80 font-mono text-sm overflow-auto min-h-[300px] max-h-[500px] border-b border-[rgba(255,255,255,0.05)]">
                         {isLoading ? (
                             <div className="flex items-center gap-2 text-slate-400">
                                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -325,7 +325,7 @@ export default function AutomationPage() {
                         )}
                     </div>
 
-                    <div className="p-4 border-t border-white/5 bg-white/[0.02]">
+                    <div className="p-4 border-t border-[rgba(255,255,255,0.05)] bg-white/[0.02]">
                         <div className="flex gap-2">
                             <div className="flex-1">
                                 <Input
@@ -334,14 +334,14 @@ export default function AutomationPage() {
                                     onChange={(e) => setCommand(e.target.value)}
                                     onKeyDown={(e) => e.key === "Enter" && handleRunCommand()}
                                     disabled={!selectedDevice || isLoading}
-                                    className="bg-slate-950/50 border-white/10 font-mono text-sm"
+                                    className="bg-[rgba(2,6,23,0.5)] border-[rgba(255,255,255,0.1)] font-mono text-sm"
                                 />
                             </div>
                             <Button
                                 variant="default"
                                 onClick={handleRunCommand}
                                 disabled={!selectedDevice || !command.trim() || isLoading}
-                                className="shadow-lg shadow-primary/20"
+                                className="shadow-lg shadow-[rgba(6,182,212,0.2)]"
                             >
                                 <Play className="h-4 w-4 mr-2" /> Run
                             </Button>
@@ -354,7 +354,7 @@ export default function AutomationPage() {
             <RollbackManager />
 
             {/* Vendor Support */}
-            <Card className="p-6 glass-card border-white/10">
+            <Card className="p-6 glass-card border-[rgba(255,255,255,0.1)]">
                 <h3 className="text-lg font-semibold text-white mb-4">Supported Vendors</h3>
                 <div className="flex flex-wrap gap-2">
                     {vendors.map((v) => (

@@ -76,8 +76,8 @@ const statusConfig = {
     healthy: { 
         color: "text-emerald-500", 
         bg: "bg-emerald-500", 
-        bgLight: "bg-emerald-500/10",
-        border: "border-emerald-500/30",
+        bgLight: "bg-[rgba(16,185,129,0.1)]",
+        border: "border-[rgba(16,185,129,0.3)]",
         icon: CheckCircle2,
         pulse: false
     },
@@ -100,8 +100,8 @@ const statusConfig = {
     unknown: { 
         color: "text-slate-500", 
         bg: "bg-slate-500", 
-        bgLight: "bg-slate-500/10",
-        border: "border-slate-500/30",
+        bgLight: "bg-[rgba(2,6,23,0.1)]",
+        border: "border-[rgba(2,6,23,0.3)]",
         icon: Clock,
         pulse: false
     },
@@ -169,7 +169,7 @@ function SystemCard({ system, index }: { system: SystemStatus; index: number }) 
             {/* Pulse indicator for non-healthy */}
             {config.pulse && (
                 <div className={cn("absolute top-2 right-2 w-2 h-2 rounded-full", config.bg)}>
-                    <span className={cn("absolute inset-0 rounded-full animate-ping", config.bg, "opacity-75")} />
+                    <span className={cn("absolute inset-0 rounded-full animate-ping", config.bg, "opacity-[0.75]")} />
                 </div>
             )}
             

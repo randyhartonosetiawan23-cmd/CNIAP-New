@@ -43,9 +43,9 @@ export function SLAWidget({
     }, [current, target]);
 
     const statusConfig = {
-        met: { icon: CheckCircle2, color: 'text-emerald-400', bg: 'bg-emerald-500/10', label: 'SLA Met', scheme: 'success' },
+        met: { icon: CheckCircle2, color: 'text-emerald-400', bg: 'bg-[rgba(16,185,129,0.1)]', label: 'SLA Met', scheme: 'success' },
         warning: { icon: AlertTriangle, color: 'text-amber-400', bg: 'bg-amber-500/10', label: 'At Risk', scheme: 'warning' },
-        breach: { icon: XCircle, color: 'text-rose-400', bg: 'bg-rose-500/10', label: 'SLA Breach', scheme: 'danger' },
+        breach: { icon: XCircle, color: 'text-rose-400', bg: 'bg-[rgba(244,63,94,0.1)]', label: 'SLA Breach', scheme: 'danger' },
     };
 
     const config = statusConfig[status];
@@ -78,7 +78,7 @@ export function SLAWidget({
                 showFooter: false
             }}
             action={
-                <div className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${config.bg} ${config.color} border border-white/5`}>
+                <div className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${config.bg} ${config.color} border border-[rgba(255,255,255,0.05)]`}>
                     <StatusIcon className="w-3 h-3" />
                     {config.label}
                 </div>
@@ -122,14 +122,14 @@ export function SLAWidget({
                         <span className={`text-3xl font-black ${config.color}`}>
                             {current.toFixed(1)}%
                         </span>
-                        <span className="text-[10px] text-gray-500 uppercase tracking-widest font-semibold opacity-70">
+                        <span className="text-[10px] text-gray-500 uppercase tracking-widest font-semibold opacity-[0.7]">
                             Target: {target}%
                         </span>
                     </div>
                 </div>
 
                 {/* Footer with Trend */}
-                <div className="flex items-center justify-between pt-4 mt-2 border-t border-white/5">
+                <div className="flex items-center justify-between pt-4 mt-2 border-t border-[rgba(255,255,255,0.05)]">
                     {trend !== undefined && (
                         <div className={`flex items-center gap-1 text-xs font-medium ${trend >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
                             {trend >= 0 ? <TrendingUp className="w-3.5 h-3.5" /> : <TrendingDown className="w-3.5 h-3.5" />}
@@ -143,7 +143,7 @@ export function SLAWidget({
                             {history.slice(-10).map((v, i) => (
                                 <div
                                     key={i}
-                                    className={`w-1 rounded-t-sm ${v >= target ? 'bg-emerald-500/50' : 'bg-rose-500/50'}`}
+                                    className={`w-1 rounded-t-sm ${v >= target ? 'bg-[rgba(16,185,129,0.5)]' : 'bg-[rgba(244,63,94,0.5)]'}`}
                                     style={{ height: `${Math.max(4, ((v - 80) / 20) * 20)}px` }} // Scale focused on 80-100 range
                                 />
                             ))}

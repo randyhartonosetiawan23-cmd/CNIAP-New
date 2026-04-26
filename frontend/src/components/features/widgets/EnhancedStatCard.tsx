@@ -31,16 +31,16 @@ interface StatCardProps {
 
 const VARIANT_CONFIG = {
     default: {
-        iconBg: 'bg-indigo-500/10',
+        iconBg: 'bg-[rgba(79,70,229,0.1)]',
         iconColor: 'text-indigo-400',
-        border: 'hover:border-indigo-500/30',
-        glow: 'group-hover:shadow-indigo-500/10',
+        border: 'hover:border-[rgba(79,70,229,0.3)]',
+        glow: 'group-hover:shadow-[rgba(79,70,229,0.1)]',
     },
     success: {
-        iconBg: 'bg-emerald-500/10',
+        iconBg: 'bg-[rgba(16,185,129,0.1)]',
         iconColor: 'text-emerald-400',
-        border: 'hover:border-emerald-500/30',
-        glow: 'group-hover:shadow-emerald-500/10',
+        border: 'hover:border-[rgba(16,185,129,0.3)]',
+        glow: 'group-hover:shadow-[rgba(16,185,129,0.1)]',
     },
     warning: {
         iconBg: 'bg-amber-500/10',
@@ -49,16 +49,16 @@ const VARIANT_CONFIG = {
         glow: 'group-hover:shadow-amber-500/10',
     },
     danger: {
-        iconBg: 'bg-rose-500/10',
+        iconBg: 'bg-[rgba(244,63,94,0.1)]',
         iconColor: 'text-rose-400',
-        border: 'hover:border-rose-500/30',
-        glow: 'group-hover:shadow-rose-500/10',
+        border: 'hover:border-[rgba(244,63,94,0.3)]',
+        glow: 'group-hover:shadow-[rgba(244,63,94,0.1)]',
     },
     info: {
-        iconBg: 'bg-cyan-500/10',
+        iconBg: 'bg-[rgba(6,182,212,0.1)]',
         iconColor: 'text-cyan-400',
-        border: 'hover:border-cyan-500/30',
-        glow: 'group-hover:shadow-cyan-500/10',
+        border: 'hover:border-[rgba(6,182,212,0.3)]',
+        glow: 'group-hover:shadow-[rgba(6,182,212,0.1)]',
     },
 };
 
@@ -116,7 +116,7 @@ export function EnhancedStatCard({
                     {trend && (
                         <div className={`
                             px-2 py-1 rounded-lg text-xs font-bold
-                            ${trend.value >= 0 ? 'bg-emerald-500/10 text-emerald-400' : 'bg-rose-500/10 text-rose-400'}
+                            ${trend.value >= 0 ? 'bg-[rgba(16,185,129,0.1)] text-emerald-400' : 'bg-[rgba(244,63,94,0.1)] text-rose-400'}
                         `}>
                             {trend.value >= 0 ? '+' : ''}{trend.value}%
                         </div>

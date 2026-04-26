@@ -245,7 +245,7 @@ export default function SessionsPage() {
                     <Button
                         variant="ghost"
                         size="sm"
-                        className="h-8 w-8 p-0 text-primary hover:bg-primary/10"
+                        className="h-8 w-8 p-0 text-primary hover:bg-[rgba(6,182,212,0.1)]"
                         onClick={(e) => { 
                             e.stopPropagation(); 
                             setBandwidthSession(row);
@@ -416,7 +416,7 @@ export default function SessionsPage() {
                             </span>
                             Selected
                         </span>
-                        <div className="h-4 w-px bg-white/20" />
+                        <div className="h-4 w-px bg-[rgba(255,255,255,0.2)]" />
                         <Button
                             variant="ghost"
                             size="sm"

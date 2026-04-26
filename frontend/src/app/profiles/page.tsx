@@ -159,7 +159,7 @@ export default function ProfilesPage() {
         {
             header: 'Burst',
             cell: (p: BandwidthProfile) => (
-                <span className={`px-2 py-1 rounded-full text-xs font-medium ${p.allow_burst ? 'bg-purple-500/10 text-purple-500' : 'bg-gray-500/10 text-gray-500'}`}>
+                <span className={`px-2 py-1 rounded-full text-xs font-medium ${p.allow_burst ? 'bg-purple-500/10 text-purple-500' : 'bg-[rgba(107,114,128,0.1)] text-gray-500'}`}>
                     {p.allow_burst ? 'Yes' : 'No'}
                 </span>
             )
@@ -200,7 +200,7 @@ export default function ProfilesPage() {
                         <input
                             type="text"
                             required
-                            className="w-full px-4 py-3 bg-black/20 border border-white/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/50 text-white placeholder-gray-600 transition-all"
+                            className="w-full px-4 py-3 bg-[rgba(0,0,0,0.2)] border border-[rgba(255,255,255,0.1)] rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/50 text-white placeholder-gray-600 transition-all"
                             value={formData.name}
                             onChange={e => setFormData({ ...formData, name: e.target.value })}
                             placeholder="e.g., 5Mbps_Up_10Mbps_Down"
@@ -213,7 +213,7 @@ export default function ProfilesPage() {
                             <input
                                 type="number"
                                 required
-                                className="w-full px-4 py-3 bg-black/20 border border-white/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/50 text-white placeholder-gray-600 transition-all"
+                                className="w-full px-4 py-3 bg-[rgba(0,0,0,0.2)] border border-[rgba(255,255,255,0.1)] rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/50 text-white placeholder-gray-600 transition-all"
                                 value={formData.upload_limit_kbps}
                                 onChange={e => setFormData({ ...formData, upload_limit_kbps: parseInt(e.target.value) })}
                             />
@@ -223,7 +223,7 @@ export default function ProfilesPage() {
                             <input
                                 type="number"
                                 required
-                                className="w-full px-4 py-3 bg-black/20 border border-white/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/50 text-white placeholder-gray-600 transition-all"
+                                className="w-full px-4 py-3 bg-[rgba(0,0,0,0.2)] border border-[rgba(255,255,255,0.1)] rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/50 text-white placeholder-gray-600 transition-all"
                                 value={formData.download_limit_kbps}
                                 onChange={e => setFormData({ ...formData, download_limit_kbps: parseInt(e.target.value) })}
                             />
@@ -236,7 +236,7 @@ export default function ProfilesPage() {
                             type="number"
                             min="1"
                             max="8"
-                            className="w-full px-4 py-3 bg-black/20 border border-white/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/50 text-white transition-all"
+                            className="w-full px-4 py-3 bg-[rgba(0,0,0,0.2)] border border-[rgba(255,255,255,0.1)] rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/50 text-white transition-all"
                             value={formData.priority}
                             onChange={e => setFormData({ ...formData, priority: parseInt(e.target.value) })}
                         />
@@ -246,7 +246,7 @@ export default function ProfilesPage() {
                     <div className="space-y-1.5">
                         <label className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Description</label>
                         <textarea
-                            className="w-full px-4 py-3 bg-black/20 border border-white/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/50 text-white placeholder-gray-600 transition-all text-sm"
+                            className="w-full px-4 py-3 bg-[rgba(0,0,0,0.2)] border border-[rgba(255,255,255,0.1)] rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/50 text-white placeholder-gray-600 transition-all text-sm"
                             value={formData.description || ''}
                             onChange={e => setFormData({ ...formData, description: e.target.value })}
                             rows={3}
@@ -260,7 +260,7 @@ export default function ProfilesPage() {
                             id="allow_burst"
                             checked={formData.allow_burst}
                             onChange={e => setFormData({ ...formData, allow_burst: e.target.checked })}
-                            className="w-5 h-5 rounded border-gray-600 bg-black/20 text-blue-500 focus:ring-blue-500"
+                            className="w-5 h-5 rounded border-gray-600 bg-[rgba(0,0,0,0.2)] text-blue-500 focus:ring-blue-500"
                         />
                         <label htmlFor="allow_burst" className="text-sm font-medium text-white cursor-pointer flex items-center gap-2">
                             Allow Bursting
@@ -268,7 +268,7 @@ export default function ProfilesPage() {
                         </label>
                     </div>
 
-                    <div className="flex justify-end gap-3 mt-6 pt-4 border-t border-white/5">
+                    <div className="flex justify-end gap-3 mt-6 pt-4 border-t border-[rgba(255,255,255,0.05)]">
                         <button
                             type="button"
                             onClick={() => setIsModalOpen(false)}

@@ -80,7 +80,7 @@ export default function AWXController() {
     return (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 h-[600px]">
             {/* Template List */}
-            <div className="bg-slate-900/50 border border-slate-800 rounded-xl p-4 overflow-hidden flex flex-col">
+            <div className="bg-[rgba(2,6,23,0.5)] border border-slate-800 rounded-xl p-4 overflow-hidden flex flex-col">
                 <h3 className="text-white font-medium mb-4 flex items-center gap-2">
                     <Server size={18} className="text-blue-400" />
                     Available Templates
@@ -94,7 +94,7 @@ export default function AWXController() {
                             onClick={() => setSelectedTemplate(t)}
                             className={`p-3 rounded-lg border cursor-pointer transition-all ${selectedTemplate?.id === t.id
                                 ? 'bg-blue-500/20 border-blue-500/50'
-                                : 'bg-black/20 border-slate-800 hover:border-slate-700'
+                                : 'bg-[rgba(0,0,0,0.2)] border-slate-800 hover:border-slate-700'
                                 }`}
                         >
                             <div className="text-white font-medium text-sm">{t.name}</div>
@@ -108,7 +108,7 @@ export default function AWXController() {
             </div>
 
             {/* Launch Config */}
-            <div className="bg-slate-900/50 border border-slate-800 rounded-xl p-4 overflow-hidden flex flex-col">
+            <div className="bg-[rgba(2,6,23,0.5)] border border-slate-800 rounded-xl p-4 overflow-hidden flex flex-col">
                 <h3 className="text-white font-medium mb-4 flex items-center gap-2">
                     <Activity size={18} className="text-indigo-400" />
                     Launch Configuration
@@ -159,19 +159,19 @@ export default function AWXController() {
             </div>
 
             {/* Job Output */}
-            <div className="bg-slate-900/50 border border-slate-800 rounded-xl p-4 overflow-hidden flex flex-col">
+            <div className="bg-[rgba(2,6,23,0.5)] border border-slate-800 rounded-xl p-4 overflow-hidden flex flex-col">
                 <h3 className="text-white font-medium mb-4 flex items-center gap-2">
                     <FileText size={18} className="text-emerald-400" />
                     Job Output
                     {activeJobId && <span className="text-xs bg-slate-800 px-2 py-0.5 rounded text-slate-400 ml-auto">ID: {activeJobId}</span>}
                 </h3>
 
-                <div className="flex-1 bg-black/80 rounded-lg p-3 font-mono text-xs overflow-auto custom-scrollbar relative">
+                <div className="flex-1 bg-[rgba(0,0,0,0.8)] rounded-lg p-3 font-mono text-xs overflow-auto custom-scrollbar relative">
                     {jobStatus && (
-                        <div className={`absolute top-2 right-2 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${jobStatus.status === 'successful' ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' :
+                        <div className={`absolute top-2 right-2 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${jobStatus.status === 'successful' ? 'bg-[rgba(16,185,129,0.2)] text-emerald-400 border border-[rgba(16,185,129,0.3)]' :
                             jobStatus.status === 'failed' ? 'bg-red-500/20 text-red-400 border border-red-500/30' :
                                 jobStatus.status === 'running' ? 'bg-blue-500/20 text-blue-400 border border-blue-500/30 animate-pulse' :
-                                    'bg-slate-500/20 text-slate-400'
+                                    'bg-[rgba(2,6,23,0.2)] text-slate-400'
                             }`}>
                             {jobStatus.status}
                         </div>

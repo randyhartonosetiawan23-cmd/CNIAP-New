@@ -71,15 +71,15 @@ const statusConfig: Record<PolicyStatus, {
         label: "Active",
         icon: Play,
         color: "text-emerald-400",
-        bgColor: "bg-emerald-500/10",
-        borderColor: "border-emerald-500/30",
+        bgColor: "bg-[rgba(16,185,129,0.1)]",
+        borderColor: "border-[rgba(16,185,129,0.3)]",
     },
     inactive: {
         label: "Inactive",
         icon: Pause,
         color: "text-gray-400",
-        bgColor: "bg-gray-500/10",
-        borderColor: "border-gray-500/30",
+        bgColor: "bg-[rgba(107,114,128,0.1)]",
+        borderColor: "border-[rgba(107,114,128,0.3)]",
     },
     testing: {
         label: "A/B Testing",
@@ -114,7 +114,7 @@ const effectConfig: Record<PolicyEffect, {
         label: "Permit",
         icon: ShieldCheck,
         color: "text-emerald-400",
-        bgColor: "bg-emerald-500/10",
+        bgColor: "bg-[rgba(16,185,129,0.1)]",
     },
     deny: {
         label: "Deny",
@@ -229,7 +229,7 @@ export const PolicyChip: React.FC<PolicyChipProps> = ({
             <div
                 className={cn(
                     "inline-flex items-center gap-2 px-2 py-1 rounded-lg border cursor-pointer transition-all",
-                    "hover:bg-white/3 border-white/10",
+                    "hover:bg-[rgba(255,255,255,0.03)] border-[rgba(255,255,255,0.1)]",
                     className
                 )}
                 onClick={onClick}
@@ -246,7 +246,7 @@ export const PolicyChip: React.FC<PolicyChipProps> = ({
             <div
                 className={cn(
                     "group p-4 rounded-xl border transition-all cursor-pointer",
-                    "hover:bg-white/2 border-white/10 hover:border-white/20",
+                    "hover:bg-[rgba(255,255,255,0.02)] border-[rgba(255,255,255,0.1)] hover:border-[rgba(255,255,255,0.2)]",
                     className
                 )}
                 onClick={onClick}
@@ -275,7 +275,7 @@ export const PolicyChip: React.FC<PolicyChipProps> = ({
                 </div>
 
                 {/* Metrics */}
-                <div className="grid grid-cols-3 gap-2 pt-3 border-t border-white/5">
+                <div className="grid grid-cols-3 gap-2 pt-3 border-t border-[rgba(255,255,255,0.05)]">
                     <div className="text-center">
                         <p className="text-lg font-bold text-white">{policy.hitCount.toLocaleString()}</p>
                         <p className="text-[10px] uppercase text-gray-500 tracking-wide">Hits</p>
@@ -306,7 +306,7 @@ export const PolicyChip: React.FC<PolicyChipProps> = ({
         <div
             className={cn(
                 "group flex items-center justify-between p-3 rounded-lg border transition-all cursor-pointer",
-                "hover:bg-white/2 border-white/10 hover:border-white/20",
+                "hover:bg-[rgba(255,255,255,0.02)] border-[rgba(255,255,255,0.1)] hover:border-[rgba(255,255,255,0.2)]",
                 className
             )}
             onClick={onClick}

@@ -23,7 +23,7 @@ const shimmerVariants = {
 function Shimmer() {
   return (
     <motion.div
-      className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent"
+      className="absolute inset-0 bg-gradient-to-r from-transparent via-[rgba(255,255,255,0.1)] to-transparent"
       initial="hidden"
       animate="visible"
       variants={shimmerVariants}
@@ -33,7 +33,7 @@ function Shimmer() {
 
 function SkeletonBox({ className }: { className?: string }) {
   return (
-    <div className={cn('relative overflow-hidden rounded-lg bg-white/5', className)}>
+    <div className={cn('relative overflow-hidden rounded-lg bg-[rgba(255,255,255,0.05)]', className)}>
       <Shimmer />
     </div>
   );
@@ -79,7 +79,7 @@ export function WidgetSkeleton({ variant = 'kpi', className }: WidgetSkeletonPro
         <div className="space-y-2">
           <div className="flex items-end justify-between gap-2 h-48">
             {barHeights.map((height, i) => (
-              <div key={i} className="flex-1 relative overflow-hidden rounded-lg bg-white/5" style={{ height }}>
+              <div key={i} className="flex-1 relative overflow-hidden rounded-lg bg-[rgba(255,255,255,0.05)]" style={{ height }}>
                 <Shimmer />
               </div>
             ))}
@@ -115,7 +115,7 @@ export function WidgetSkeleton({ variant = 'kpi', className }: WidgetSkeletonPro
   if (variant === 'table') {
     return (
       <div className={cn('space-y-3 p-6', className)}>
-        <div className="flex gap-4 pb-2 border-b border-white/5">
+        <div className="flex gap-4 pb-2 border-b border-[rgba(255,255,255,0.05)]">
           <SkeletonBox className="h-4 w-32" />
           <SkeletonBox className="h-4 w-24" />
           <SkeletonBox className="h-4 w-20" />
@@ -145,7 +145,7 @@ export function WidgetSkeleton({ variant = 'kpi', className }: WidgetSkeletonPro
             return (
               <div
                 key={i}
-                className="h-8 w-8 rounded-full absolute relative overflow-hidden bg-white/5"
+                className="h-8 w-8 rounded-full absolute relative overflow-hidden bg-[rgba(255,255,255,0.05)]"
                 style={{ top, left }}
               >
                 <Shimmer />
@@ -172,9 +172,9 @@ export function WidgetSkeleton({ variant = 'kpi', className }: WidgetSkeletonPro
  */
 export function InlineSkeleton({ className }: { className?: string }) {
   return (
-    <div className={cn('relative overflow-hidden rounded bg-white/5', className)}>
+    <div className={cn('relative overflow-hidden rounded bg-[rgba(255,255,255,0.05)]', className)}>
       <motion.div
-        className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent"
+        className="absolute inset-0 bg-gradient-to-r from-transparent via-[rgba(255,255,255,0.1)] to-transparent"
         initial={{ x: '-100%' }}
         animate={{ x: '100%' }}
         transition={{

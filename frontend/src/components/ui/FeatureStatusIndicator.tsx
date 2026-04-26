@@ -10,9 +10,9 @@ export type FeatureStatus = 'active' | 'inactive' | 'beta' | 'deprecated';
 
 export const FeatureStatusIndicator: React.FC<FeatureStatusIndicatorProps> = ({ status, className }) => {
     const colors = {
-        active: "bg-emerald-500/20 text-emerald-400 border-emerald-500/30",
+        active: "bg-[rgba(16,185,129,0.2)] text-emerald-400 border-[rgba(16,185,129,0.3)]",
         inactive: "bg-muted/50 text-muted-foreground border-border",
-        beta: "bg-indigo-500/20 text-indigo-400 border-indigo-500/30",
+        beta: "bg-[rgba(79,70,229,0.2)] text-indigo-400 border-[rgba(79,70,229,0.3)]",
         deprecated: "bg-orange-500/20 text-orange-400 border-orange-500/30"
     };
 
@@ -31,8 +31,8 @@ export const FeatureStatusIndicator: React.FC<FeatureStatusIndicatorProps> = ({ 
 export const FeatureStatusBadge = FeatureStatusIndicator;
 
 export const FeatureStatusBanner = ({ status, children }: { status: FeatureStatus; children: React.ReactNode }) => (
-    <div className={`p-2 rounded border mb-4 flex items-center gap-2 ${status === 'active' ? 'bg-emerald-500/10 border-emerald-500/20' :
-        status === 'beta' ? 'bg-indigo-500/10 border-indigo-500/20' :
+    <div className={`p-2 rounded border mb-4 flex items-center gap-2 ${status === 'active' ? 'bg-[rgba(16,185,129,0.1)] border-[rgba(16,185,129,0.2)]' :
+        status === 'beta' ? 'bg-[rgba(79,70,229,0.1)] border-[rgba(79,70,229,0.2)]' :
             'bg-muted/30 border-border'
         }`}>
         <FeatureStatusIndicator status={status} />

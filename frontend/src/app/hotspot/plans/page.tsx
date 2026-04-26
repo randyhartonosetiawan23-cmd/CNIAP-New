@@ -128,9 +128,9 @@ export default function PlansPage() {
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ delay: index * 0.05 }}
                         >
-                            <Card className="relative group p-6 h-full flex flex-col bg-surface-1 border-border/50 hover:border-primary/30 transition-all">
+                            <Card className="relative group p-6 h-full flex flex-col bg-surface-1 border-border/50 hover:border-[rgba(6,182,212,0.3)] transition-all">
                                 <div className="flex justify-between items-start mb-6">
-                                    <div className="p-2.5 bg-primary/10 rounded-xl border border-primary/20">
+                                    <div className="p-2.5 bg-[rgba(6,182,212,0.1)] rounded-xl border border-[rgba(6,182,212,0.2)]">
                                         <Layers className="h-6 w-6 text-primary" />
                                     </div>
                                     <div className="text-right">
@@ -147,15 +147,15 @@ export default function PlansPage() {
                                 </p>
 
                                 <div className="space-y-3 mb-8 flex-1">
-                                    <div className="flex justify-between items-center p-3 rounded-lg bg-black/20 border border-white/5">
+                                    <div className="flex justify-between items-center p-3 rounded-lg bg-[rgba(0,0,0,0.2)] border border-[rgba(255,255,255,0.05)]">
                                         <span className="text-xs flex items-center gap-2 text-muted-foreground"><Clock className="w-3.5 h-3.5 text-success" /> Duration</span>
                                         <span className="text-sm font-bold text-foreground">{plan.session_timeout_minutes} Mins</span>
                                     </div>
-                                    <div className="flex justify-between items-center p-3 rounded-lg bg-black/20 border border-white/5">
+                                    <div className="flex justify-between items-center p-3 rounded-lg bg-[rgba(0,0,0,0.2)] border border-[rgba(255,255,255,0.05)]">
                                         <span className="text-xs flex items-center gap-2 text-muted-foreground"><Zap className="w-3.5 h-3.5 text-warning" /> Concurrency</span>
                                         <span className="text-sm font-bold text-foreground">{plan.simultaneous_use} Device(s)</span>
                                     </div>
-                                    <div className="flex justify-between items-center p-3 rounded-lg bg-black/20 border border-white/5">
+                                    <div className="flex justify-between items-center p-3 rounded-lg bg-[rgba(0,0,0,0.2)] border border-[rgba(255,255,255,0.05)]">
                                         <span className="text-xs flex items-center gap-2 text-muted-foreground"><Shield className="w-3.5 h-3.5 text-primary" /> QoS Policy</span>
                                         <span className="text-xs font-bold text-foreground">
                                             {plan.radius_profile?.name || "Standard"}
@@ -255,7 +255,7 @@ export default function PlansPage() {
                         <Button type="button" variant="ghost" className="flex-1" onClick={() => setIsCreateModalOpen(false)}>
                             Cancel
                         </Button>
-                        <Button type="submit" className="flex-1 shadow-lg shadow-primary/20" isLoading={isSaving}>
+                        <Button type="submit" className="flex-1 shadow-lg shadow-[rgba(6,182,212,0.2)]" isLoading={isSaving}>
                             Activate Plan
                         </Button>
                     </div>
@@ -264,7 +264,7 @@ export default function PlansPage() {
 
             {!isLoading && templates.length === 0 && (
                 <div className="flex flex-col items-center justify-center h-64 border-2 border-dashed border-border/40 rounded-3xl bg-surface-1/50">
-                    <Layers className="w-12 h-12 text-muted-foreground mb-4 opacity-20" />
+                    <Layers className="w-12 h-12 text-muted-foreground mb-4 opacity-[0.2]" />
                     <p className="text-muted-foreground font-medium">No access plans detected in the hotspot engine.</p>
                     <Button variant="link" onClick={() => setIsCreateModalOpen(true)} className="mt-2">Create your first plan</Button>
                 </div>

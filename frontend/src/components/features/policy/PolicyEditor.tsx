@@ -77,7 +77,7 @@ export function PolicyEditor({ policyId, onClose }: PolicyEditorProps) {
                 <div className="flex items-center gap-4">
                     <button
                         onClick={onClose}
-                        className="p-2 hover:bg-white/10 rounded-lg transition-colors"
+                        className="p-2 hover:bg-[rgba(255,255,255,0.1)] rounded-lg transition-colors"
                     >
                         <ArrowLeft className="h-5 w-5 text-gray-400" />
                     </button>
@@ -121,7 +121,7 @@ export function PolicyEditor({ policyId, onClose }: PolicyEditorProps) {
                                     value={policy.name}
                                     onChange={(e) => handleNameChange(e.target.value)}
                                     placeholder="e.g., Block VPN Access"
-                                    className="w-full bg-black/30 border border-white/10 rounded-lg px-4 py-2.5 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                    className="w-full bg-[rgba(0,0,0,0.3)] border border-[rgba(255,255,255,0.1)] rounded-lg px-4 py-2.5 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                                 />
                             </div>
                             <div className="space-y-2">
@@ -130,7 +130,7 @@ export function PolicyEditor({ policyId, onClose }: PolicyEditorProps) {
                                     value={policy.slug}
                                     onChange={(e) => updateField("slug", e.target.value)}
                                     placeholder="block-vpn-access"
-                                    className="w-full bg-black/30 border border-white/10 rounded-lg px-4 py-2.5 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                    className="w-full bg-[rgba(0,0,0,0.3)] border border-[rgba(255,255,255,0.1)] rounded-lg px-4 py-2.5 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                                 />
                             </div>
                         </div>
@@ -142,7 +142,7 @@ export function PolicyEditor({ policyId, onClose }: PolicyEditorProps) {
                                 onChange={(e) => updateField("description", e.target.value)}
                                 placeholder="Describe what this policy does..."
                                 rows={3}
-                                className="w-full bg-black/30 border border-white/10 rounded-lg px-4 py-2.5 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                className="w-full bg-[rgba(0,0,0,0.3)] border border-[rgba(255,255,255,0.1)] rounded-lg px-4 py-2.5 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                             />
                         </div>
 
@@ -152,7 +152,7 @@ export function PolicyEditor({ policyId, onClose }: PolicyEditorProps) {
                                 <select
                                     value={policy.scope}
                                     onChange={(e) => updateField("scope", e.target.value)}
-                                    className="w-full bg-black/30 border border-white/10 rounded-lg px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                    className="w-full bg-[rgba(0,0,0,0.3)] border border-[rgba(255,255,255,0.1)] rounded-lg px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
                                 >
                                     <option value="authorization">Authorization</option>
                                     <option value="post_auth">Post-Auth</option>
@@ -166,7 +166,7 @@ export function PolicyEditor({ policyId, onClose }: PolicyEditorProps) {
                                 <select
                                     value={policy.effect}
                                     onChange={(e) => updateField("effect", e.target.value)}
-                                    className="w-full bg-black/30 border border-white/10 rounded-lg px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                    className="w-full bg-[rgba(0,0,0,0.3)] border border-[rgba(255,255,255,0.1)] rounded-lg px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
                                 >
                                     <option value="permit">✅ Permit</option>
                                     <option value="deny">❌ Deny</option>
@@ -182,12 +182,12 @@ export function PolicyEditor({ policyId, onClose }: PolicyEditorProps) {
                                     max={999}
                                     value={policy.priority}
                                     onChange={(e) => updateField("priority", parseInt(e.target.value) || 50)}
-                                    className="w-full bg-black/30 border border-white/10 rounded-lg px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                    className="w-full bg-[rgba(0,0,0,0.3)] border border-[rgba(255,255,255,0.1)] rounded-lg px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
                                 />
                             </div>
                         </div>
 
-                        <div className="flex items-center justify-between rounded-lg border border-white/10 p-4 bg-white/5">
+                        <div className="flex items-center justify-between rounded-lg border border-[rgba(255,255,255,0.1)] p-4 bg-[rgba(255,255,255,0.05)]">
                             <div>
                                 <label className="text-sm font-medium text-white">Active</label>
                                 <p className="text-sm text-gray-400">Enable or disable this policy rule</p>
@@ -245,8 +245,8 @@ export function PolicyEditor({ policyId, onClose }: PolicyEditorProps) {
                                     updateField("actions", actions);
                                 }}
                                 className={`p-4 rounded-xl border text-left transition-all ${policy.actions.includes(action.id)
-                                    ? "border-indigo-500 bg-indigo-500/10"
-                                    : "border-white/10 hover:border-white/20 bg-white/5"
+                                    ? "border-indigo-500 bg-[rgba(79,70,229,0.1)]"
+                                    : "border-[rgba(255,255,255,0.1)] hover:border-[rgba(255,255,255,0.2)] bg-[rgba(255,255,255,0.05)]"
                                     }`}
                             >
                                 <div className="flex items-center gap-3 mb-2">
@@ -268,7 +268,7 @@ export function PolicyEditor({ policyId, onClose }: PolicyEditorProps) {
                     <p className="text-gray-400 text-sm mb-6">Test this policy on a subset of users before full deployment</p>
 
                     <div className="space-y-6">
-                        <div className="flex items-center justify-between rounded-lg border border-white/10 p-4 bg-white/5">
+                        <div className="flex items-center justify-between rounded-lg border border-[rgba(255,255,255,0.1)] p-4 bg-[rgba(255,255,255,0.05)]">
                             <div>
                                 <label className="text-sm font-medium text-white">Enable A/B Testing</label>
                                 <p className="text-sm text-gray-400">Apply this policy to only a percentage of users</p>
@@ -306,7 +306,7 @@ export function PolicyEditor({ policyId, onClose }: PolicyEditorProps) {
                                     </p>
                                 </div>
 
-                                <div className="rounded-lg bg-black/30 p-4 border border-white/10">
+                                <div className="rounded-lg bg-[rgba(0,0,0,0.3)] p-4 border border-[rgba(255,255,255,0.1)]">
                                     <h4 className="font-medium text-white mb-3">Test Metrics</h4>
                                     <div className="grid gap-4 md:grid-cols-3">
                                         <div>

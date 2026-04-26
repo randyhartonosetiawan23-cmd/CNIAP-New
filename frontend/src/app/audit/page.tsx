@@ -86,7 +86,7 @@ function AuditLogsTab() {
     const getActionBadge = (action: string) => {
         const actionLower = action.toLowerCase();
         if (actionLower.includes('create') || actionLower.includes('add')) {
-            return <Badge variant="default" className="bg-emerald-500/10 text-emerald-400 border-emerald-500/20 hover:bg-emerald-500/20">{action}</Badge>;
+            return <Badge variant="default" className="bg-[rgba(16,185,129,0.1)] text-emerald-400 border-[rgba(16,185,129,0.2)] hover:bg-[rgba(16,185,129,0.2)]">{action}</Badge>;
         }
         if (actionLower.includes('delete') || actionLower.includes('remove')) {
             return <Badge variant="destructive">{action}</Badge>;
@@ -328,7 +328,7 @@ export default function AuditPage() {
                 </Card>
                 <Card className="p-4">
                     <div className="flex items-center gap-3">
-                        <div className="p-3 rounded-xl bg-emerald-500/20">
+                        <div className="p-3 rounded-xl bg-[rgba(16,185,129,0.2)]">
                             <Shield className="w-5 h-5 text-emerald-400" />
                         </div>
                         <div>

@@ -60,7 +60,7 @@ export function EnterpriseTooltip({
           className={`absolute z-50 ${positionClasses[side]} w-max max-w-xs`}
           role="tooltip"
         >
-          <div className="bg-gray-900 text-white text-sm rounded-lg shadow-xl border border-white/10 p-3">
+          <div className="bg-gray-900 text-white text-sm rounded-lg shadow-xl border border-[rgba(255,255,255,0.1)] p-3">
             {content}
           </div>
         </div>
@@ -121,7 +121,7 @@ export function MetricTooltip({
             <p className="text-xs text-gray-400 leading-relaxed">{description}</p>
           </div>
           {calculation && (
-            <div className="pt-2 border-t border-white/10">
+            <div className="pt-2 border-t border-[rgba(255,255,255,0.1)]">
               <p className="text-xs text-gray-400">
                 <span className="font-medium">Calculation:</span> {calculation}
               </p>
@@ -166,7 +166,7 @@ export function StatusTooltip({
     },
     unknown: {
       color: 'text-gray-400',
-      bg: 'bg-gray-500/10',
+      bg: 'bg-[rgba(107,114,128,0.1)]',
       label: 'Unknown',
     },
   };
@@ -183,7 +183,7 @@ export function StatusTooltip({
           </div>
           <p className="text-xs text-gray-400 leading-relaxed">{description}</p>
           {lastUpdated && (
-            <p className="text-xs text-gray-400 pt-2 border-t border-white/10">
+            <p className="text-xs text-gray-400 pt-2 border-t border-[rgba(255,255,255,0.1)]">
               Updated: {lastUpdated}
             </p>
           )}
@@ -233,7 +233,7 @@ export function TrendTooltip({
               <span>Previous ({period}):</span>
               <span className="font-medium">{previous.toFixed(2)} {unit}</span>
             </div>
-            <div className="flex justify-between pt-1 border-t border-white/10">
+            <div className="flex justify-between pt-1 border-t border-[rgba(255,255,255,0.1)]">
               <span>Change:</span>
               <span className={`font-medium ${isPositive ? 'text-green-400' : 'text-red-400'}`}>
                 {isPositive ? '+' : ''}{change.toFixed(2)} {unit}
@@ -271,7 +271,7 @@ export function WarningTooltip({
             </div>
           </div>
           {recommendation && (
-            <div className="pt-2 border-t border-white/10">
+            <div className="pt-2 border-t border-[rgba(255,255,255,0.1)]">
               <p className="text-xs text-gray-400">
                 <span className="font-medium">Recommendation:</span> {recommendation}
               </p>

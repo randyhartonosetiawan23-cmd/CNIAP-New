@@ -215,7 +215,7 @@ export default function PasswordSettingsPage() {
                         <Button
                             type="submit"
                             disabled={loading}
-                            className="w-full h-11 shadow-lg shadow-primary/20"
+                            className="w-full h-11 shadow-lg shadow-[rgba(6,182,212,0.2)]"
                         >
                             {loading ? (
                                 <>

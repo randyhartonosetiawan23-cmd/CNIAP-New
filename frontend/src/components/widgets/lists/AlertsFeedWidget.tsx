@@ -95,10 +95,10 @@ function AlertItem({ alert, isNew }: { alert: Alert; isNew: boolean }) {
             transition={{ type: "spring", stiffness: 300, damping: 25 }}
             className={cn(
                 "group relative flex items-start gap-3 p-3 rounded-lg border transition-all duration-300",
-                "hover:bg-white/5 cursor-pointer",
+                "hover:bg-[rgba(255,255,255,0.05)] cursor-pointer",
                 config.bgColor,
                 config.borderColor,
-                alert.acknowledged && "opacity-60"
+                alert.acknowledged && "opacity-[0.6]"
             )}
         >
             {/* Severity Icon with Pulse */}
@@ -117,7 +117,7 @@ function AlertItem({ alert, isNew }: { alert: Alert; isNew: boolean }) {
                 <div className="flex items-center gap-2 mb-0.5">
                     <span className="text-sm font-bold text-foreground truncate">{alert.title}</span>
                     {isNew && (
-                        <span className="px-1.5 py-0.5 text-[8px] font-black uppercase bg-primary/20 text-primary rounded-full">
+                        <span className="px-1.5 py-0.5 text-[8px] font-black uppercase bg-[rgba(6,182,212,0.2)] text-primary rounded-full">
                             New
                         </span>
                     )}
@@ -136,7 +136,7 @@ function AlertItem({ alert, isNew }: { alert: Alert; isNew: boolean }) {
 
             {/* Action Link */}
             {alert.link && (
-                <button className="opacity-0 group-hover:opacity-100 transition-opacity p-1.5 hover:bg-white/10 rounded">
+                <button className="opacity-0 group-hover:opacity-100 transition-opacity p-1.5 hover:bg-[rgba(255,255,255,0.1)] rounded">
                     <ExternalLink className="w-3.5 h-3.5 text-muted-foreground" />
                 </button>
             )}
@@ -165,13 +165,13 @@ function FilterButton({
                 "flex items-center gap-1.5 px-2 py-1 rounded text-[10px] font-bold uppercase transition-all",
                 active 
                     ? `${color} shadow-lg` 
-                    : "text-muted-foreground hover:text-foreground hover:bg-white/5"
+                    : "text-muted-foreground hover:text-foreground hover:bg-[rgba(255,255,255,0.05)]"
             )}
         >
             <span>{label}</span>
             <span className={cn(
                 "px-1.5 py-0.5 rounded-full text-[9px]",
-                active ? "bg-white/20" : "bg-white/10"
+                active ? "bg-[rgba(255,255,255,0.2)]" : "bg-[rgba(255,255,255,0.1)]"
             )}>
                 {count}
             </span>
@@ -235,8 +235,8 @@ export function AlertsFeedWidget(props: BaseWidgetProps) {
                     className={cn(
                         "p-1.5 rounded transition-all",
                         soundEnabled 
-                            ? "text-primary bg-primary/10" 
-                            : "text-muted-foreground hover:text-foreground hover:bg-white/5"
+                            ? "text-primary bg-[rgba(6,182,212,0.1)]" 
+                            : "text-muted-foreground hover:text-foreground hover:bg-[rgba(255,255,255,0.05)]"
                     )}
                 >
                     {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
@@ -245,7 +245,7 @@ export function AlertsFeedWidget(props: BaseWidgetProps) {
         >
             <div className="flex flex-col h-full">
                 {/* Header Stats */}
-                <div className="px-4 py-3 border-b border-white/5 flex items-center justify-between bg-white/[0.02]">
+                <div className="px-4 py-3 border-b border-[rgba(255,255,255,0.05)] flex items-center justify-between bg-white/[0.02]">
                     <div className="flex items-center gap-2">
                         <Bell className="w-4 h-4 text-muted-foreground" />
                         <span className="text-xs text-muted-foreground">
@@ -258,7 +258,7 @@ export function AlertsFeedWidget(props: BaseWidgetProps) {
                             active={filter === "all"}
                             onClick={() => setFilter("all")}
                             count={data?.total_count || 0}
-                            color="text-white bg-white/10"
+                            color="text-white bg-[rgba(255,255,255,0.1)]"
                             label="All"
                         />
                         <FilterButton

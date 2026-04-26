@@ -28,7 +28,7 @@ export const RecentActionsList: React.FC<RecentActionsListProps> = ({ data, onVi
             />
             <div className="flex flex-col gap-2">
                 {data.length === 0 ? (
-                    <div className="p-8 text-center rounded-xl border border-dashed border-white/10 bg-white/[0.02]">
+                    <div className="p-8 text-center rounded-xl border border-dashed border-[rgba(255,255,255,0.1)] bg-white/[0.02]">
                         <Activity className="w-6 h-6 text-slate-600 mx-auto mb-2" />
                         <p className="text-sm text-slate-500">No recent critical actions recorded</p>
                     </div>
@@ -36,7 +36,7 @@ export const RecentActionsList: React.FC<RecentActionsListProps> = ({ data, onVi
                     data.map((action) => (
                         <div
                             key={action.id}
-                            className="group flex items-center justify-between p-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/5 hover:border-white/10 transition-all cursor-pointer"
+                            className="group flex items-center justify-between p-3 rounded-xl bg-[rgba(255,255,255,0.05)] hover:bg-[rgba(255,255,255,0.1)] border border-[rgba(255,255,255,0.05)] hover:border-[rgba(255,255,255,0.1)] transition-all cursor-pointer"
                         >
                             <div className="flex items-center gap-4">
                                 <div className={cn(
@@ -53,14 +53,14 @@ export const RecentActionsList: React.FC<RecentActionsListProps> = ({ data, onVi
                                         {action.action}
                                     </p>
                                     <p className="text-xs text-slate-500 mt-0.5 flex items-center gap-1.5">
-                                        <span className="font-mono text-xs text-slate-400 bg-white/5 px-1.5 rounded">{action.target}</span>
+                                        <span className="font-mono text-xs text-slate-400 bg-[rgba(255,255,255,0.05)] px-1.5 rounded">{action.target}</span>
                                         <span>•</span>
                                         <span className="font-medium text-slate-400">{action.performer}</span>
                                     </p>
                                 </div>
                             </div>
                             <div className="flex items-center gap-3">
-                                <span className="text-xs text-slate-500 font-mono bg-white/5 px-2 py-1 rounded">
+                                <span className="text-xs text-slate-500 font-mono bg-[rgba(255,255,255,0.05)] px-2 py-1 rounded">
                                     {new Date(action.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                                 </span>
                                 <ChevronRight className="w-4 h-4 text-slate-700 group-hover:text-slate-400 transition-colors" />

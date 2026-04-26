@@ -146,8 +146,8 @@ export default function HotspotDashboard() {
                     </div>
                     
                     {/* Visual representation of throughput */}
-                    <div className="h-[250px] w-full flex flex-col items-center justify-center border border-border/40 rounded-2xl bg-black/20 relative overflow-hidden">
-                        <div className="absolute inset-0 noc-active-scan opacity-20" />
+                    <div className="h-[250px] w-full flex flex-col items-center justify-center border border-border/40 rounded-2xl bg-[rgba(0,0,0,0.2)] relative overflow-hidden">
+                        <div className="absolute inset-0 noc-active-scan opacity-[0.2]" />
                         <div className="z-10 flex flex-col items-center gap-4">
                             <div className="flex items-baseline gap-2">
                                 <span className="text-4xl font-black text-white tracking-tighter">167.3</span>
@@ -157,7 +157,7 @@ export default function HotspotDashboard() {
                         </div>
                         
                         {/* Animated Waveform Placeholder */}
-                        <div className="absolute bottom-0 left-0 right-0 h-24 flex items-end gap-1 px-4 opacity-30">
+                        <div className="absolute bottom-0 left-0 right-0 h-24 flex items-end gap-1 px-4 opacity-[0.3]">
                             {Array.from({ length: 40 }).map((_, i) => (
                                 <motion.div 
                                     key={i}
@@ -180,16 +180,16 @@ export default function HotspotDashboard() {
                     </div>
                     
                     <div className="grid grid-cols-2 gap-4 mt-6">
-                        <div className="p-4 rounded-xl bg-emerald-500/5 border border-emerald-500/10 flex items-center justify-between group/metric hover:bg-emerald-500/10 transition-all">
+                        <div className="p-4 rounded-xl bg-[rgba(16,185,129,0.05)] border border-[rgba(16,185,129,0.1)] flex items-center justify-between group/metric hover:bg-[rgba(16,185,129,0.1)] transition-all">
                             <div>
-                                <p className="text-[10px] uppercase font-bold text-emerald-400/70 tracking-widest">Global Download</p>
+                                <p className="text-[10px] uppercase font-bold text-[rgba(16,185,129,0.7)] tracking-widest">Global Download</p>
                                 <p className="text-2xl font-black text-white">{stats?.throughput_down.toFixed(1) || '0.0'} <span className="text-xs font-bold text-foreground-muted">Mbps</span></p>
                             </div>
                             <ArrowDownRight className="w-8 h-8 text-emerald-500 group-hover/metric:translate-y-1 transition-transform" />
                         </div>
-                        <div className="p-4 rounded-xl bg-primary/5 border border-primary/10 flex items-center justify-between group/metric hover:bg-primary/10 transition-all">
+                        <div className="p-4 rounded-xl bg-[rgba(6,182,212,0.05)] border border-[rgba(6,182,212,0.1)] flex items-center justify-between group/metric hover:bg-[rgba(6,182,212,0.1)] transition-all">
                             <div>
-                                <p className="text-[10px] uppercase font-bold text-primary/70 tracking-widest">Global Upload</p>
+                                <p className="text-[10px] uppercase font-bold text-[rgba(6,182,212,0.7)] tracking-widest">Global Upload</p>
                                 <p className="text-2xl font-black text-white">{stats?.throughput_up.toFixed(1) || '0.0'} <span className="text-xs font-bold text-foreground-muted">Mbps</span></p>
                             </div>
                             <ArrowUpRight className="w-8 h-8 text-primary group-hover/metric:-translate-y-1 transition-transform" />
@@ -198,7 +198,7 @@ export default function HotspotDashboard() {
                 </Card>
 
                 <Card className="p-0 flex flex-col bg-surface-1 border-border/50 overflow-hidden">
-                    <div className="p-5 border-b border-border/50 flex items-center justify-between bg-black/5">
+                    <div className="p-5 border-b border-border/50 flex items-center justify-between bg-[rgba(0,0,0,0.05)]">
                         <h3 className="font-bold flex items-center gap-2 text-foreground">
                             <History className="w-5 h-5 text-amber-400" />
                             Recent Auth Events
@@ -213,11 +213,11 @@ export default function HotspotDashboard() {
                                     initial={{ opacity: 0, x: 20 }}
                                     animate={{ opacity: 1, x: 0 }}
                                     transition={{ delay: i * 0.1 }}
-                                    className="p-3 rounded-xl hover:bg-white/5 transition-all border border-transparent hover:border-white/5 group cursor-pointer"
+                                    className="p-3 rounded-xl hover:bg-[rgba(255,255,255,0.05)] transition-all border border-transparent hover:border-[rgba(255,255,255,0.05)] group cursor-pointer"
                                 >
                                     <div className="flex items-center justify-between">
                                         <div className="flex items-center gap-3">
-                                            <div className="w-9 h-9 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center text-primary text-[10px] font-bold group-hover:scale-110 transition-transform">HS</div>
+                                            <div className="w-9 h-9 rounded-full bg-[rgba(6,182,212,0.1)] border border-[rgba(6,182,212,0.2)] flex items-center justify-center text-primary text-[10px] font-bold group-hover:scale-110 transition-transform">HS</div>
                                             <div>
                                                 <p className="text-xs font-bold text-foreground">portal-user-{i*12}</p>
                                                 <p className="text-[10px] text-foreground-muted font-medium">Node: CAMPUS-CORE-0{i%3+1}</p>
@@ -232,10 +232,10 @@ export default function HotspotDashboard() {
                             ))}
                         </AnimatePresence>
                     </div>
-                    <div className="p-4 border-t border-border/50 bg-black/5">
+                    <div className="p-4 border-t border-border/50 bg-[rgba(0,0,0,0.05)]">
                         <Button 
                             variant="outline" 
-                            className="w-full text-xs gap-2 border-dashed border-primary/40 hover:border-primary hover:bg-primary/10 text-primary font-bold uppercase tracking-wider"
+                            className="w-full text-xs gap-2 border-dashed border-[rgba(6,182,212,0.4)] hover:border-primary hover:bg-[rgba(6,182,212,0.1)] text-primary font-bold uppercase tracking-wider"
                             onClick={() => router.push('/hotspot/vouchers')}
                         >
                             Orchestrate Voucher Batch <ChevronRight className="w-3 h-3" />

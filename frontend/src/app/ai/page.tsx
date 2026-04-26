@@ -134,7 +134,7 @@ export default function AIPage() {
                             leftIcon={<RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />}
                             onClick={loadData}
                             isLoading={isLoading}
-                            className="bg-white/5 border-white/5 backdrop-blur-md hover:bg-white/10 transition-all duration-300"
+                            className="bg-[rgba(255,255,255,0.05)] border-[rgba(255,255,255,0.05)] backdrop-blur-md hover:bg-[rgba(255,255,255,0.1)] transition-all duration-300"
                         >
                             Refresh
                         </Button>
@@ -144,7 +144,7 @@ export default function AIPage() {
 
             {/* Top Stats */}
             <div className="grid gap-4 md:grid-cols-4">
-                <Card className="p-5 bg-white/[0.03] backdrop-blur-md border-white/5 hover:bg-white/[0.05] transition-all duration-300 group">
+                <Card className="p-5 bg-white/[0.03] backdrop-blur-md border-[rgba(255,255,255,0.05)] hover:bg-white/[0.05] transition-all duration-300 group">
                     <div className="flex items-center justify-between mb-3">
                         <span className="text-[10px] font-black text-primary uppercase tracking-widest">Risk Score</span>
                         <Shield className={`h-4 w-4 ${riskLevel.color} group-hover:scale-110 transition-transform`} />
@@ -155,7 +155,7 @@ export default function AIPage() {
                     <Badge variant={riskLevel.variant} className="font-bold">{riskLevel.label}</Badge>
                 </Card>
 
-                <Card className="p-5 bg-white/[0.03] backdrop-blur-md border-white/5 hover:bg-white/[0.05] transition-all duration-300 group">
+                <Card className="p-5 bg-white/[0.03] backdrop-blur-md border-[rgba(255,255,255,0.05)] hover:bg-white/[0.05] transition-all duration-300 group">
                     <div className="flex items-center justify-between mb-3">
                         <span className="text-[10px] font-black text-orange-400 uppercase tracking-widest">Active Threats</span>
                         <AlertTriangle className="h-4 w-4 text-orange-400 group-hover:scale-110 transition-transform" />
@@ -166,7 +166,7 @@ export default function AIPage() {
                     <p className="text-[10px] font-medium text-gray-500 uppercase">Requiring attention</p>
                 </Card>
 
-                <Card className="p-5 bg-white/[0.03] backdrop-blur-md border-white/5 hover:bg-white/[0.05] transition-all duration-300 group">
+                <Card className="p-5 bg-white/[0.03] backdrop-blur-md border-[rgba(255,255,255,0.05)] hover:bg-white/[0.05] transition-all duration-300 group">
                     <div className="flex items-center justify-between mb-3">
                         <span className="text-[10px] font-black text-blue-400 uppercase tracking-widest">Predicted Peak</span>
                         <TrendingUp className="h-4 w-4 text-blue-400 group-hover:scale-110 transition-transform" />
@@ -177,7 +177,7 @@ export default function AIPage() {
                     <p className="text-[10px] font-medium text-gray-500 uppercase tracking-tight">at {predictionStats.peakHour}:00</p>
                 </Card>
 
-                <Card className="p-5 bg-white/[0.03] backdrop-blur-md border-white/5 hover:bg-white/[0.05] transition-all duration-300 group">
+                <Card className="p-5 bg-white/[0.03] backdrop-blur-md border-[rgba(255,255,255,0.05)] hover:bg-white/[0.05] transition-all duration-300 group">
                     <div className="flex items-center justify-between mb-3">
                         <span className="text-[10px] font-black text-yellow-400 uppercase tracking-widest">Model</span>
                         <Zap className="h-4 w-4 text-yellow-400 group-hover:scale-110 transition-transform" />
@@ -190,7 +190,7 @@ export default function AIPage() {
             </div>
 
             {/* Predictions Chart */}
-            <Card className="p-6 bg-white/[0.03] backdrop-blur-md border-white/5 overflow-hidden relative">
+            <Card className="p-6 bg-white/[0.03] backdrop-blur-md border-[rgba(255,255,255,0.05)] overflow-hidden relative">
                 <div className="absolute top-0 right-0 p-8 opacity-[0.03] pointer-events-none">
                     <LineChart className="w-64 h-64 text-primary" />
                 </div>
@@ -225,7 +225,7 @@ export default function AIPage() {
                                         className={`w-full rounded-t-lg transition-all duration-500 relative overflow-hidden ${isCurrentHour
                                             ? 'bg-gradient-to-t from-purple-600 to-purple-400 shadow-[0_0_15px_rgba(168,85,247,0.4)]'
                                             : pred.confidence > 0.8
-                                                ? 'bg-gradient-to-t from-primary/80 to-primary/40 shadow-[0_0_10px_rgba(59,130,246,0.2)]'
+                                                ? 'bg-gradient-to-t from-[rgba(6,182,212,0.8)] to-[rgba(6,182,212,0.4)] shadow-[0_0_10px_rgba(59,130,246,0.2)]'
                                                 : pred.confidence > 0.6
                                                     ? 'bg-gradient-to-t from-blue-400/60 to-blue-400/30'
                                                     : 'bg-gradient-to-t from-blue-300/40 to-blue-300/20'
@@ -259,7 +259,7 @@ export default function AIPage() {
             {/* Two Column Layout */}
             <div className="grid gap-4 md:grid-cols-2">
                 {/* Anomalies */}
-                <Card className="p-6 bg-white/[0.03] backdrop-blur-md border-white/5 h-full">
+                <Card className="p-6 bg-white/[0.03] backdrop-blur-md border-[rgba(255,255,255,0.05)] h-full">
                     <div className="flex items-center gap-3 mb-6">
                         <div className="w-10 h-10 rounded-xl bg-orange-500/20 flex items-center justify-center border border-orange-500/20">
                             <AlertTriangle className="h-5 w-5 text-orange-400" />
@@ -272,7 +272,7 @@ export default function AIPage() {
 
                     <div className="space-y-4 max-h-[400px] overflow-y-auto pr-2 custom-scrollbar">
                         {security?.anomalies.length === 0 ? (
-                            <div className="flex flex-col items-center justify-center py-12 text-gray-500 opacity-50">
+                            <div className="flex flex-col items-center justify-center py-12 text-gray-500 opacity-[0.5]">
                                 <CheckCircle className="w-12 h-12 mb-3" />
                                 <p className="font-bold uppercase tracking-widest text-xs">No anomalies detected</p>
                             </div>
@@ -283,7 +283,7 @@ export default function AIPage() {
                                     initial={{ opacity: 0, x: -10 }}
                                     animate={{ opacity: 1, x: 0 }}
                                     transition={{ delay: idx * 0.05 }}
-                                    className="p-4 rounded-xl bg-white/[0.02] border border-white/5 hover:bg-white/[0.05] transition-all duration-300 group/item relative overflow-hidden"
+                                    className="p-4 rounded-xl bg-white/[0.02] border border-[rgba(255,255,255,0.05)] hover:bg-white/[0.05] transition-all duration-300 group/item relative overflow-hidden"
                                 >
                                     <div 
                                         className="absolute left-0 top-0 bottom-0 w-1 shadow-[2px_0_10px_rgba(0,0,0,0.3)]" 
@@ -304,7 +304,7 @@ export default function AIPage() {
                                             </div>
                                             <p className="text-sm text-gray-400 leading-relaxed font-medium">{anomaly.description}</p>
                                             <div className="flex items-center gap-3 mt-3">
-                                                <div className="flex items-center gap-1.5 px-2 py-0.5 rounded bg-black/20 border border-white/5">
+                                                <div className="flex items-center gap-1.5 px-2 py-0.5 rounded bg-[rgba(0,0,0,0.2)] border border-[rgba(255,255,255,0.05)]">
                                                     <Target className="w-3 h-3 text-primary" />
                                                     <span className="text-[10px] font-bold text-gray-300 uppercase">{anomaly.affected_entity}</span>
                                                 </div>
@@ -324,7 +324,7 @@ export default function AIPage() {
                 </Card>
 
                 {/* Seasonal Factors */}
-                <Card className="p-6 bg-white/[0.03] backdrop-blur-md border-white/5 h-full relative overflow-hidden">
+                <Card className="p-6 bg-white/[0.03] backdrop-blur-md border-[rgba(255,255,255,0.05)] h-full relative overflow-hidden">
                     <div className="absolute top-0 right-0 p-8 opacity-[0.03] pointer-events-none">
                         <LayoutGrid className="w-64 h-64 text-green-500" />
                     </div>
@@ -349,14 +349,14 @@ export default function AIPage() {
                                     initial={{ opacity: 0, scale: 0.8 }}
                                     animate={{ opacity: 1, scale: 1 }}
                                     transition={{ delay: hour * 0.02 }}
-                                    className="aspect-square rounded-lg flex items-center justify-center text-[10px] font-black border border-white/5 transition-all hover:scale-110 hover:z-20 cursor-help group/cell"
+                                    className="aspect-square rounded-lg flex items-center justify-center text-[10px] font-black border border-[rgba(255,255,255,0.05)] transition-all hover:scale-110 hover:z-20 cursor-help group/cell"
                                     style={{ 
                                         backgroundColor: bg,
                                         boxShadow: factor > 0.8 ? `0 0 10px ${bg}` : 'none'
                                     }}
                                     title={`${hour}:00 - ${(factor * 100).toFixed(0)}% intensity`}
                                 >
-                                    <span className={factor > 0.6 ? 'text-white' : 'text-white/40'}>{hour}</span>
+                                    <span className={factor > 0.6 ? 'text-white' : 'text-[rgba(255,255,255,0.4)]'}>{hour}</span>
                                 </motion.div>
                             );
                         })}
@@ -364,7 +364,7 @@ export default function AIPage() {
 
                     <div className="flex justify-between mt-8 text-[10px] font-black text-gray-500 uppercase tracking-widest relative z-10">
                         <span className="flex items-center gap-2">
-                            <div className="w-2.5 h-2.5 rounded bg-blue-500/20 border border-white/5" /> Low
+                            <div className="w-2.5 h-2.5 rounded bg-blue-500/20 border border-[rgba(255,255,255,0.05)]" /> Low
                         </span>
                         <span className="flex items-center gap-2">
                             <div className="w-2.5 h-2.5 rounded bg-blue-500/60" /> Medium
@@ -377,7 +377,7 @@ export default function AIPage() {
             </div>
 
             {/* AI Recommendations */}
-            <Card className="p-6 bg-white/[0.03] backdrop-blur-md border-white/5 relative overflow-hidden">
+            <Card className="p-6 bg-white/[0.03] backdrop-blur-md border-[rgba(255,255,255,0.05)] relative overflow-hidden">
                 <div className="absolute top-0 right-0 p-8 opacity-[0.03] pointer-events-none">
                     <Lightbulb className="w-64 h-64 text-amber-500" />
                 </div>
@@ -408,7 +408,7 @@ export default function AIPage() {
                 <div className="space-y-3 max-h-96 overflow-y-auto pr-1">
                     {recommendations.length === 0 ? (
                         <div className="text-center py-8 text-gray-500">
-                            <Lightbulb className="h-10 w-10 mx-auto mb-2 opacity-30" />
+                            <Lightbulb className="h-10 w-10 mx-auto mb-2 opacity-[0.3]" />
                             <p>No active recommendations</p>
                             <p className="text-xs">AI will generate recommendations based on system analysis</p>
                         </div>
@@ -416,7 +416,7 @@ export default function AIPage() {
                         recommendations.map((rec) => (
                             <div
                                 key={rec.id}
-                                className={`p-4 rounded-lg bg-white/5 border-l-3 transition-all hover:bg-white/10 ${rec.priority === 'critical' ? 'border-red-500' :
+                                className={`p-4 rounded-lg bg-[rgba(255,255,255,0.05)] border-l-3 transition-all hover:bg-[rgba(255,255,255,0.1)] ${rec.priority === 'critical' ? 'border-red-500' :
                                     rec.priority === 'high' ? 'border-orange-500' :
                                         rec.priority === 'medium' ? 'border-yellow-500' : 'border-blue-500'
                                     }`}
@@ -427,7 +427,7 @@ export default function AIPage() {
                                             <Badge variant={aiService.getPriorityVariant(rec.priority)} className="font-black uppercase text-[9px] px-2 tracking-widest">
                                                 {rec.priority}
                                             </Badge>
-                                            <Badge variant="muted" className="capitalize text-[10px] font-bold px-2 py-0.5 border border-white/5 bg-black/20 text-gray-300">
+                                            <Badge variant="muted" className="capitalize text-[10px] font-bold px-2 py-0.5 border border-[rgba(255,255,255,0.05)] bg-[rgba(0,0,0,0.2)] text-gray-300">
                                                 {rec.category}
                                             </Badge>
                                             <div className="flex items-center gap-1.5 ml-auto">
@@ -448,7 +448,7 @@ export default function AIPage() {
                                         )}
                                     </div>
 
-                                    <div className="flex flex-col gap-2 relative z-10 pl-4 border-l border-white/5">
+                                    <div className="flex flex-col gap-2 relative z-10 pl-4 border-l border-[rgba(255,255,255,0.05)]">
                                         {rec.status === 'new' && (
                                             <Button
                                                 variant="ghost"
@@ -474,7 +474,7 @@ export default function AIPage() {
                                                 variant="default"
                                                 size="sm"
                                                 onClick={() => handleUpdateStatus(rec.id, 'completed')}
-                                                className="bg-emerald-600/20 border border-emerald-500/20 text-emerald-400 hover:bg-emerald-600 hover:text-white px-3 h-9"
+                                                className="bg-[rgba(16,185,129,0.2)] border border-[rgba(16,185,129,0.2)] text-emerald-400 hover:bg-emerald-600 hover:text-white px-3 h-9"
                                             >
                                                 <CheckCircle className="h-4 w-4 mr-2" /> Complete
                                             </Button>
@@ -498,7 +498,7 @@ export default function AIPage() {
             </Card>
 
             {/* System Status */}
-            <Card className="p-6 bg-white/[0.03] backdrop-blur-md border-white/5">
+            <Card className="p-6 bg-white/[0.03] backdrop-blur-md border-[rgba(255,255,255,0.05)]">
                 <div className="flex items-center gap-3 mb-6">
                     <div className="w-10 h-10 rounded-xl bg-purple-500/20 flex items-center justify-center border border-purple-500/20">
                         <Target className="h-5 w-5 text-purple-400" />
@@ -520,7 +520,7 @@ export default function AIPage() {
                             status: predictions?.model === 'mock_fallback' ? 'warning' : 'active'
                         }
                     ].map((item, idx) => (
-                        <div key={idx} className="p-4 rounded-xl bg-white/[0.02] border border-white/5 flex flex-col items-center justify-center text-center group hover:bg-white/[0.05] transition-all duration-300">
+                        <div key={idx} className="p-4 rounded-xl bg-white/[0.02] border border-[rgba(255,255,255,0.05)] flex flex-col items-center justify-center text-center group hover:bg-white/[0.05] transition-all duration-300">
                             <div className={`text-2xl font-black mb-1 ${item.status === 'warning' ? 'text-blue-400 animate-spin-slow' : 'text-green-400'}`}>
                                 {item.icon}
                             </div>

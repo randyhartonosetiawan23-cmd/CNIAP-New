@@ -202,7 +202,7 @@ export function WidgetConfigPanel({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm"
+            className="fixed inset-0 z-50 bg-[rgba(0,0,0,0.6)] backdrop-blur-sm"
             onClick={onClose}
           />
 
@@ -215,11 +215,11 @@ export function WidgetConfigPanel({
             className="fixed right-0 top-0 bottom-0 z-50 w-full max-w-md"
             onClick={(e) => e.stopPropagation()}
           >
-            <Card className="h-full flex flex-col bg-background/95 backdrop-blur-xl border-l border-white/10 rounded-none">
+            <Card className="h-full flex flex-col bg-background/95 backdrop-blur-xl border-l border-[rgba(255,255,255,0.1)] rounded-none">
               {/* Header */}
-              <div className="flex items-center justify-between p-6 border-b border-white/10">
+              <div className="flex items-center justify-between p-6 border-b border-[rgba(255,255,255,0.1)]">
                 <div className="flex items-center gap-3">
-                  <div className="p-2 rounded-lg bg-primary/20">
+                  <div className="p-2 rounded-lg bg-[rgba(6,182,212,0.2)]">
                     <Settings className="w-5 h-5 text-primary" />
                   </div>
                   <div>
@@ -233,7 +233,7 @@ export function WidgetConfigPanel({
               </div>
 
               {/* Tabs */}
-              <div className="flex border-b border-white/10 px-2 bg-black/20" style={tabAccentStyle}>
+              <div className="flex border-b border-[rgba(255,255,255,0.1)] px-2 bg-[rgba(0,0,0,0.2)]" style={tabAccentStyle}>
                 {tabs.map((tab) => (
                   <button
                     key={tab.id}
@@ -241,8 +241,8 @@ export function WidgetConfigPanel({
                     className={cn(
                       'flex items-center gap-2 px-4 py-3 text-sm font-medium transition-all relative rounded-t-lg',
                       activeTab === tab.id
-                        ? 'text-white bg-white/5 shadow-[0_12px_32px_-24px_var(--tab-accent)] border border-white/5'
-                        : 'text-muted-foreground hover:text-foreground hover:bg-white/5'
+                        ? 'text-white bg-[rgba(255,255,255,0.05)] shadow-[0_12px_32px_-24px_var(--tab-accent)] border border-[rgba(255,255,255,0.05)]'
+                        : 'text-muted-foreground hover:text-foreground hover:bg-[rgba(255,255,255,0.05)]'
                     )}
                   >
                     <tab.icon className="w-4 h-4" />
@@ -299,7 +299,7 @@ export function WidgetConfigPanel({
               </div>
 
               {/* Footer */}
-              <div className="flex items-center justify-between p-6 border-t border-white/10 bg-background/50">
+              <div className="flex items-center justify-between p-6 border-t border-[rgba(255,255,255,0.1)] bg-background/50">
                 <Button variant="outline" onClick={handleReset}>
                   Reset
                 </Button>
@@ -353,8 +353,8 @@ function TimeSettings({
               className={cn(
                 'px-3 py-2.5 text-sm rounded-lg border transition-all hover:scale-[1.02]',
                 timeRange?.value === range.value
-                  ? 'bg-primary/20 border-primary text-primary shadow-lg shadow-primary/20'
-                  : 'bg-white/5 border-white/10 text-muted-foreground hover:bg-white/10 hover:border-white/20'
+                  ? 'bg-[rgba(6,182,212,0.2)] border-primary text-primary shadow-lg shadow-[rgba(6,182,212,0.2)]'
+                  : 'bg-[rgba(255,255,255,0.05)] border-[rgba(255,255,255,0.1)] text-muted-foreground hover:bg-[rgba(255,255,255,0.1)] hover:border-[rgba(255,255,255,0.2)]'
               )}
             >
               {range.label}
@@ -380,8 +380,8 @@ function TimeSettings({
               className={cn(
                 'px-3 py-2.5 text-sm rounded-lg border transition-all flex items-center justify-center gap-2 hover:scale-[1.02]',
                 refreshInterval === interval.value
-                  ? 'bg-primary/20 border-primary text-primary shadow-lg shadow-primary/20'
-                  : 'bg-white/5 border-white/10 text-muted-foreground hover:bg-white/10 hover:border-white/20'
+                  ? 'bg-[rgba(6,182,212,0.2)] border-primary text-primary shadow-lg shadow-[rgba(6,182,212,0.2)]'
+                  : 'bg-[rgba(255,255,255,0.05)] border-[rgba(255,255,255,0.1)] text-muted-foreground hover:bg-[rgba(255,255,255,0.1)] hover:border-[rgba(255,255,255,0.2)]'
               )}
             >
               {interval.value > 0 && <RefreshCw className="w-3 h-3" />}
@@ -408,8 +408,8 @@ function TimeSettings({
               className={cn(
                 'px-3 py-2.5 text-sm rounded-lg border transition-all flex items-center justify-center gap-2 hover:scale-[1.02]',
                 scope?.type === scopeType.id
-                  ? 'bg-primary/20 border-primary text-primary shadow-lg shadow-primary/20'
-                  : 'bg-white/5 border-white/10 text-muted-foreground hover:bg-white/10 hover:border-white/20'
+                  ? 'bg-[rgba(6,182,212,0.2)] border-primary text-primary shadow-lg shadow-[rgba(6,182,212,0.2)]'
+                  : 'bg-[rgba(255,255,255,0.05)] border-[rgba(255,255,255,0.1)] text-muted-foreground hover:bg-[rgba(255,255,255,0.1)] hover:border-[rgba(255,255,255,0.2)]'
               )}
             >
               {scopeType.label}
@@ -422,14 +422,14 @@ function TimeSettings({
             value={scope?.label || ''}
             onChange={(e) => onChange({ scope: { type: scope?.type || 'global', label: e.target.value, id: scope?.id } })}
             placeholder="Scope label (e.g., NOC Jakarta)"
-            className="w-full px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-xs focus:outline-none focus:ring-2 focus:ring-primary/50"
+            className="w-full px-3 py-2 rounded-lg bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.1)] text-xs focus:outline-none focus:ring-2 focus:ring-[rgba(6,182,212,0.5)]"
           />
           <input
             type="text"
             value={scope?.id || ''}
             onChange={(e) => onChange({ scope: { type: scope?.type || 'global', label: scope?.label, id: e.target.value } })}
             placeholder="Scope ID (optional)"
-            className="w-full px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-xs focus:outline-none focus:ring-2 focus:ring-primary/50"
+            className="w-full px-3 py-2 rounded-lg bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.1)] text-xs focus:outline-none focus:ring-2 focus:ring-[rgba(6,182,212,0.5)]"
           />
         </div>
       </div>
@@ -484,13 +484,13 @@ function DataSettings({
                 className={cn(
                   'w-full px-4 py-3 rounded-lg border transition-all flex items-center gap-3 hover:scale-[1.01]',
                   dataSource?.id === source.id
-                    ? 'bg-primary/20 border-primary shadow-lg shadow-primary/20'
-                    : 'bg-white/5 border-white/10 hover:bg-white/10 hover:border-white/20'
+                    ? 'bg-[rgba(6,182,212,0.2)] border-primary shadow-lg shadow-[rgba(6,182,212,0.2)]'
+                    : 'bg-[rgba(255,255,255,0.05)] border-[rgba(255,255,255,0.1)] hover:bg-[rgba(255,255,255,0.1)] hover:border-[rgba(255,255,255,0.2)]'
                 )}
               >
                 <div className={cn(
                   'p-2 rounded-lg',
-                  dataSource?.id === source.id ? 'bg-primary/30' : 'bg-white/10'
+                  dataSource?.id === source.id ? 'bg-[rgba(6,182,212,0.3)]' : 'bg-[rgba(255,255,255,0.1)]'
                 )}>
                   <Icon className="w-5 h-5" />
                 </div>
@@ -518,7 +518,7 @@ function DataSettings({
               value={(grafanaParams.grafanaUrl as string) || ''}
               onChange={(e) => onChange({ dataSource: { ...dataSource, params: { ...grafanaParams, grafanaUrl: e.target.value } } })}
               placeholder="https://grafana.example.com"
-              className="w-full px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-xs focus:outline-none focus:ring-2 focus:ring-primary/50"
+              className="w-full px-3 py-2 rounded-lg bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.1)] text-xs focus:outline-none focus:ring-2 focus:ring-[rgba(6,182,212,0.5)]"
             />
           </div>
           <div className="grid grid-cols-2 gap-2">
@@ -529,7 +529,7 @@ function DataSettings({
                 value={(grafanaParams.dashboardUid as string) || ''}
                 onChange={(e) => onChange({ dataSource: { ...dataSource, params: { ...grafanaParams, dashboardUid: e.target.value } } })}
                 placeholder="network-overview"
-                className="w-full px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-xs focus:outline-none focus:ring-2 focus:ring-primary/50"
+                className="w-full px-3 py-2 rounded-lg bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.1)] text-xs focus:outline-none focus:ring-2 focus:ring-[rgba(6,182,212,0.5)]"
               />
             </div>
             <div>
@@ -539,7 +539,7 @@ function DataSettings({
                 value={(grafanaParams.panelId as number | undefined) || ''}
                 onChange={(e) => onChange({ dataSource: { ...dataSource, params: { ...grafanaParams, panelId: Number(e.target.value) || 0 } } })}
                 placeholder="2"
-                className="w-full px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-xs focus:outline-none focus:ring-2 focus:ring-primary/50"
+                className="w-full px-3 py-2 rounded-lg bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.1)] text-xs focus:outline-none focus:ring-2 focus:ring-[rgba(6,182,212,0.5)]"
               />
             </div>
           </div>
@@ -551,7 +551,7 @@ function DataSettings({
                 value={(grafanaParams.orgId as number | undefined) || ''}
                 onChange={(e) => onChange({ dataSource: { ...dataSource, params: { ...grafanaParams, orgId: Number(e.target.value) || undefined } } })}
                 placeholder="1"
-                className="w-full px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-xs focus:outline-none focus:ring-2 focus:ring-primary/50"
+                className="w-full px-3 py-2 rounded-lg bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.1)] text-xs focus:outline-none focus:ring-2 focus:ring-[rgba(6,182,212,0.5)]"
               />
             </div>
             <div>
@@ -559,7 +559,7 @@ function DataSettings({
               <select
                 value={(grafanaParams.theme as string) || 'dark'}
                 onChange={(e) => onChange({ dataSource: { ...dataSource, params: { ...grafanaParams, theme: e.target.value } } })}
-                className="w-full px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-xs focus:outline-none focus:ring-2 focus:ring-primary/50"
+                className="w-full px-3 py-2 rounded-lg bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.1)] text-xs focus:outline-none focus:ring-2 focus:ring-[rgba(6,182,212,0.5)]"
               >
                 <option value="dark">Dark</option>
                 <option value="light">Light</option>
@@ -573,7 +573,7 @@ function DataSettings({
               onChange={(e) => onChange({ dataSource: { ...dataSource, params: { ...grafanaParams, variables: parseVariables(e.target.value) } } })}
               placeholder="site=campus-a\ninterface=wan0"
               rows={4}
-              className="w-full px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-xs focus:outline-none focus:ring-2 focus:ring-primary/50"
+              className="w-full px-3 py-2 rounded-lg bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.1)] text-xs focus:outline-none focus:ring-2 focus:ring-[rgba(6,182,212,0.5)]"
             />
             <p className="text-[10px] text-muted-foreground mt-2">
               Ensure Grafana <strong>allow_embedding</strong> is enabled and panel sharing is configured.
@@ -588,7 +588,7 @@ function DataSettings({
           <Filter className="w-4 h-4 text-primary" />
           Data Filters
         </label>
-        <div className="p-4 rounded-lg bg-white/5 border border-white/10">
+        <div className="p-4 rounded-lg bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.1)]">
           <p className="text-sm text-muted-foreground">
             Filter configuration available based on selected data source
           </p>
@@ -630,7 +630,7 @@ function DisplaySettings({
           value={title || ''}
           onChange={(e) => onChange({ title: e.target.value })}
           placeholder="Enter custom widget title..."
-          className="w-full px-4 py-3 rounded-lg bg-white/5 border border-white/10 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all"
+          className="w-full px-4 py-3 rounded-lg bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.1)] text-sm focus:outline-none focus:ring-2 focus:ring-[rgba(6,182,212,0.5)] focus:border-primary transition-all"
         />
       </div>
 
@@ -651,8 +651,8 @@ function DisplaySettings({
                   className={cn(
                     'px-3 py-3 rounded-lg border transition-all flex items-center gap-2 hover:scale-[1.02]',
                     chartType?.id === type.id
-                      ? 'bg-primary/20 border-primary text-primary shadow-lg shadow-primary/20'
-                      : 'bg-white/5 border-white/10 text-muted-foreground hover:bg-white/10 hover:border-white/20'
+                      ? 'bg-[rgba(6,182,212,0.2)] border-primary text-primary shadow-lg shadow-[rgba(6,182,212,0.2)]'
+                      : 'bg-[rgba(255,255,255,0.05)] border-[rgba(255,255,255,0.1)] text-muted-foreground hover:bg-[rgba(255,255,255,0.1)] hover:border-[rgba(255,255,255,0.2)]'
                   )}
                 >
                   <Icon className="w-4 h-4" />
@@ -681,13 +681,13 @@ function DisplaySettings({
               className={cn(
                 'p-3 rounded-lg border transition-all flex flex-col items-center gap-2 hover:scale-105',
                 colorScheme === scheme.id
-                  ? 'bg-primary/20 border-primary shadow-lg'
-                  : 'bg-white/5 border-white/10 hover:bg-white/10 hover:border-white/20'
+                  ? 'bg-[rgba(6,182,212,0.2)] border-primary shadow-lg'
+                  : 'bg-[rgba(255,255,255,0.05)] border-[rgba(255,255,255,0.1)] hover:bg-[rgba(255,255,255,0.1)] hover:border-[rgba(255,255,255,0.2)]'
               )}
               title={scheme.name}
             >
               <div
-                className="w-10 h-10 rounded-full shadow-lg border border-white/10"
+                className="w-10 h-10 rounded-full shadow-lg border border-[rgba(255,255,255,0.1)]"
                 style={{
                   background: `conic-gradient(${scheme.stops[0]}, ${scheme.stops[1]}, ${scheme.stops[2]}, ${scheme.stops[0]})`,
                   boxShadow: colorScheme === scheme.id ? `0 0 0 2px ${scheme.ring}` : undefined,
@@ -709,22 +709,22 @@ function DisplaySettings({
         <div className="space-y-3">
           <label className="block text-sm font-semibold mb-3">Display Options</label>
           
-          <label className="flex items-center gap-3 p-3 rounded-lg bg-white/5 border border-white/10 cursor-pointer hover:bg-white/10 transition-all hover:scale-[1.01]">
+          <label className="flex items-center gap-3 p-3 rounded-lg bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.1)] cursor-pointer hover:bg-[rgba(255,255,255,0.1)] transition-all hover:scale-[1.01]">
             <input
               type="checkbox"
               checked={showLegend ?? true}
               onChange={(e) => onChange({ showLegend: e.target.checked })}
-              className="w-4 h-4 rounded border-white/20 bg-white/10 text-primary focus:ring-2 focus:ring-primary/50 accent-primary"
+              className="w-4 h-4 rounded border-[rgba(255,255,255,0.2)] bg-[rgba(255,255,255,0.1)] text-primary focus:ring-2 focus:ring-[rgba(6,182,212,0.5)] accent-primary"
             />
             <span className="text-sm font-medium">Show Legend</span>
           </label>
 
-          <label className="flex items-center gap-3 p-3 rounded-lg bg-white/5 border border-white/10 cursor-pointer hover:bg-white/10 transition-all hover:scale-[1.01]">
+          <label className="flex items-center gap-3 p-3 rounded-lg bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.1)] cursor-pointer hover:bg-[rgba(255,255,255,0.1)] transition-all hover:scale-[1.01]">
             <input
               type="checkbox"
               checked={showGrid ?? true}
               onChange={(e) => onChange({ showGrid: e.target.checked })}
-              className="w-4 h-4 rounded border-white/20 bg-white/10 text-primary focus:ring-2 focus:ring-primary/50 accent-primary"
+              className="w-4 h-4 rounded border-[rgba(255,255,255,0.2)] bg-[rgba(255,255,255,0.1)] text-primary focus:ring-2 focus:ring-[rgba(6,182,212,0.5)] accent-primary"
             />
             <span className="text-sm font-medium">Show Grid Lines</span>
           </label>
@@ -755,14 +755,14 @@ function AdvancedSettings({
           min={200}
           max={800}
           step={50}
-          className="w-full px-4 py-2 rounded-lg bg-white/5 border border-white/10 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
+          className="w-full px-4 py-2 rounded-lg bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.1)] text-sm focus:outline-none focus:ring-2 focus:ring-[rgba(6,182,212,0.5)]"
         />
       </div>
 
       {/* Custom Parameters */}
       <div>
         <label className="block text-sm font-medium mb-3">Custom Parameters</label>
-        <div className="p-4 rounded-lg bg-white/5 border border-white/10">
+        <div className="p-4 rounded-lg bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.1)]">
           <p className="text-sm text-muted-foreground mb-3">
             Advanced widget-specific parameters
           </p>
@@ -778,7 +778,7 @@ function AdvancedSettings({
             }}
             rows={6}
             placeholder='{"key": "value"}'
-            className="w-full px-3 py-2 rounded bg-black/20 border border-white/10 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-primary/50"
+            className="w-full px-3 py-2 rounded bg-[rgba(0,0,0,0.2)] border border-[rgba(255,255,255,0.1)] text-xs font-mono focus:outline-none focus:ring-2 focus:ring-[rgba(6,182,212,0.5)]"
           />
         </div>
       </div>

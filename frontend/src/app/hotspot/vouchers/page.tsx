@@ -191,7 +191,7 @@ export default function VouchersPage() {
                             </div>
 
                             <Button 
-                                className="w-full font-bold shadow-lg shadow-primary/20" 
+                                className="w-full font-bold shadow-lg shadow-[rgba(6,182,212,0.2)]" 
                                 onClick={handleGenerate} 
                                 isLoading={isGenerating}
                             >

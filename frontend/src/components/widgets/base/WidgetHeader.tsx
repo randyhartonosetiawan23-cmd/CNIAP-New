@@ -75,7 +75,7 @@ export function WidgetHeader({
                     status === 'loading' && "shadow-blue-500/50"
                 )} />
                 {CategoryIcon && (
-                    <div className="w-6 h-6 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center text-muted-foreground">
+                    <div className="w-6 h-6 rounded-lg bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.1)] flex items-center justify-center text-muted-foreground">
                         <CategoryIcon className="w-3.5 h-3.5" />
                     </div>
                 )}
@@ -99,7 +99,7 @@ export function WidgetHeader({
                         </Tooltip>
                     </div>
                     {(lastUpdated || (meta && meta.length > 0)) && (
-                        <div className="flex flex-wrap items-center gap-2 text-[10px] text-muted-foreground font-medium opacity-80">
+                        <div className="flex flex-wrap items-center gap-2 text-[10px] text-muted-foreground font-medium opacity-[0.8]">
                             {lastUpdated && (
                                 <span>
                                     Updated {lastUpdated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
@@ -110,7 +110,7 @@ export function WidgetHeader({
                                     {meta.map((item) => (
                                         <span
                                             key={`${item.label}-${item.value}`}
-                                            className="px-2 py-0.5 rounded-full bg-white/5 border border-white/10 uppercase tracking-[0.2em] text-[9px]"
+                                            className="px-2 py-0.5 rounded-full bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.1)] uppercase tracking-[0.2em] text-[9px]"
                                         >
                                             {item.label}: <span className="text-foreground/80">{item.value}</span>
                                         </span>
@@ -135,7 +135,7 @@ export function WidgetHeader({
                         size="icon"
                         onClick={onRefresh}
                         className={cn(
-                            "h-7 w-7 text-muted-foreground hover:text-primary hover:bg-primary/5 transition-all",
+                            "h-7 w-7 text-muted-foreground hover:text-primary hover:bg-[rgba(6,182,212,0.05)] transition-all",
                              status === 'loading' && "text-blue-400"
                         )}
                     >

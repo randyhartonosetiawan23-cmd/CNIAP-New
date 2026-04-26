@@ -19,8 +19,8 @@ interface ActionCenterProps {
 
 const SEVERITY_STYLES = {
     critical: {
-        bg: 'bg-rose-500/5 border-rose-500/20 hover:bg-rose-500/10',
-        btn: 'bg-rose-500/20 text-rose-400 hover:bg-rose-500/30'
+        bg: 'bg-[rgba(244,63,94,0.05)] border-[rgba(244,63,94,0.2)] hover:bg-[rgba(244,63,94,0.1)]',
+        btn: 'bg-[rgba(244,63,94,0.2)] text-rose-400 hover:bg-[rgba(244,63,94,0.3)]'
     },
     warning: {
         bg: 'bg-amber-500/5 border-amber-500/20 hover:bg-amber-500/10',
@@ -70,14 +70,14 @@ const ActionItemCard = memo(function ActionItemCard({
 
                 <button
                     onClick={handleDismiss}
-                    className="opacity-0 group-hover:opacity-100 p-1.5 rounded-lg hover:bg-white/10 text-gray-500 hover:text-white transition-all -mr-1 -mt-1"
+                    className="opacity-0 group-hover:opacity-100 p-1.5 rounded-lg hover:bg-[rgba(255,255,255,0.1)] text-gray-500 hover:text-white transition-all -mr-1 -mt-1"
                     title="Dismiss"
                 >
                     <X className="w-3.5 h-3.5" />
                 </button>
             </div>
 
-            <div className="mt-3 pt-2 border-t border-white/5 flex justify-end">
+            <div className="mt-3 pt-2 border-t border-[rgba(255,255,255,0.05)] flex justify-end">
                 <button
                     onClick={handleExecute}
                     className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${styles.btn}`}
@@ -94,7 +94,7 @@ function ActionCenterComponent({ actions, onExecute, onDismiss }: ActionCenterPr
     if (actions.length === 0) {
         return (
             <Card className="p-6 flex flex-col items-center justify-center text-center h-full min-h-50">
-                <div className="p-3 rounded-full bg-emerald-500/10 mb-3">
+                <div className="p-3 rounded-full bg-[rgba(16,185,129,0.1)] mb-3">
                     <Check className="w-6 h-6 text-emerald-400" />
                 </div>
                 <h3 className="text-white font-medium">All Systems Nominal</h3>
@@ -105,12 +105,12 @@ function ActionCenterComponent({ actions, onExecute, onDismiss }: ActionCenterPr
 
     return (
         <Card className="h-full flex flex-col p-1 overflow-hidden">
-            <div className="p-3 border-b border-white/5 flex justify-between items-center">
+            <div className="p-3 border-b border-[rgba(255,255,255,0.05)] flex justify-between items-center">
                 <h3 className="text-sm font-bold text-gray-100 uppercase tracking-wider flex items-center gap-2">
                     <Zap className="w-4 h-4 text-amber-400" />
                     Recommended Actions
                 </h3>
-                <span className="px-2 py-0.5 rounded text-[10px] bg-white/5 text-gray-400 border border-white/5 font-mono">
+                <span className="px-2 py-0.5 rounded text-[10px] bg-[rgba(255,255,255,0.05)] text-gray-400 border border-[rgba(255,255,255,0.05)] font-mono">
                     {actions.length} PENDING
                 </span>
             </div>

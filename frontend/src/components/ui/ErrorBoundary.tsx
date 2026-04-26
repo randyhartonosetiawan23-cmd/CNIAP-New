@@ -92,7 +92,7 @@ export class ErrorBoundary extends Component<Props, State> {
                 {this.state.error.message}
               </p>
               {this.state.errorInfo && (
-                <pre className="text-[10px] text-gray-500 overflow-auto max-h-32 bg-black/20 p-2 rounded">
+                <pre className="text-[10px] text-gray-500 overflow-auto max-h-32 bg-[rgba(0,0,0,0.2)] p-2 rounded">
                   {this.state.errorInfo.componentStack}
                 </pre>
               )}
@@ -110,7 +110,7 @@ export class ErrorBoundary extends Component<Props, State> {
             </button>
             <button
               onClick={this.handleGoHome}
-              className="flex items-center gap-2 px-4 py-2 bg-white/5 hover:bg-white/10 text-gray-300 text-sm font-medium rounded-lg border border-white/10 transition-colors"
+              className="flex items-center gap-2 px-4 py-2 bg-[rgba(255,255,255,0.05)] hover:bg-[rgba(255,255,255,0.1)] text-gray-300 text-sm font-medium rounded-lg border border-[rgba(255,255,255,0.1)] transition-colors"
             >
               <Home className="w-4 h-4" />
               Go Home
@@ -149,7 +149,7 @@ export function ErrorCard({
       {onRetry && (
         <button
           onClick={onRetry}
-          className="flex items-center gap-2 px-3 py-1.5 text-xs bg-white/5 hover:bg-white/10 text-gray-300 rounded-lg transition-colors"
+          className="flex items-center gap-2 px-3 py-1.5 text-xs bg-[rgba(255,255,255,0.05)] hover:bg-[rgba(255,255,255,0.1)] text-gray-300 rounded-lg transition-colors"
         >
           <RefreshCw className="w-3 h-3" />
           Retry

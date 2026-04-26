@@ -83,7 +83,7 @@ export function ZabbixGraphWidget(props: ZabbixGraphWidgetProps) {
         >
             <div className="space-y-2">
                 {graphs?.map((item) => (
-                    <div key={item.itemId} className="px-3 py-2 rounded-lg bg-surface-1/40 border border-white/5 flex items-center justify-between group hover:bg-white/5 transition-colors">
+                    <div key={item.itemId} className="px-3 py-2 rounded-lg bg-surface-1/40 border border-[rgba(255,255,255,0.05)] flex items-center justify-between group hover:bg-[rgba(255,255,255,0.05)] transition-colors">
                         <span className="text-xs text-foreground group-hover:text-primary transition-colors">{item.name}</span>
                         <div className="flex items-center gap-2">
                             <span className={cn(

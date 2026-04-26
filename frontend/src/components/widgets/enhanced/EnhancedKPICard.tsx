@@ -166,8 +166,8 @@ export const EnhancedKPICard = memo(function EnhancedKPICard({
         onClick={onClick}
         className={cn(
           'relative overflow-hidden rounded-xl p-4 cursor-pointer transition-all duration-300',
-          'bg-white/3 backdrop-blur-xl border border-white/5',
-          'hover:bg-white/5 hover:border-white/10 hover:shadow-lg',
+          'bg-[rgba(255,255,255,0.03)] backdrop-blur-xl border border-[rgba(255,255,255,0.05)]',
+          'hover:bg-[rgba(255,255,255,0.05)] hover:border-[rgba(255,255,255,0.1)] hover:shadow-lg',
           className
         )}
         style={{
@@ -176,7 +176,7 @@ export const EnhancedKPICard = memo(function EnhancedKPICard({
       >
         {/* Background gradient */}
         <div
-          className="absolute inset-0 opacity-10"
+          className="absolute inset-0 opacity-[0.1]"
           style={{
             background: `linear-gradient(135deg, ${colorScheme} 0%, transparent 100%)`,
           }}
@@ -227,8 +227,8 @@ export const EnhancedKPICard = memo(function EnhancedKPICard({
         onClick={onClick}
         className={cn(
           'relative overflow-hidden rounded-2xl p-6 cursor-pointer transition-all duration-300',
-          'bg-gradient-to-br from-white/5 to-white/2 backdrop-blur-xl border border-white/10',
-          'hover:from-white/8 hover:to-white/3 hover:border-white/15 hover:shadow-2xl',
+          'bg-gradient-to-br from-[rgba(255,255,255,0.05)] to-[rgba(255,255,255,0.02)] backdrop-blur-xl border border-[rgba(255,255,255,0.1)]',
+          'hover:from-[rgba(255,255,255,0.08)] hover:to-[rgba(255,255,255,0.03)] hover:border-[rgba(255,255,255,0.15)] hover:shadow-2xl',
           className
         )}
         style={{
@@ -307,12 +307,12 @@ export const EnhancedKPICard = memo(function EnhancedKPICard({
 
         {/* Target progress */}
         {targetProgress !== undefined && (
-          <div className="mt-4 pt-4 border-t border-white/5">
+          <div className="mt-4 pt-4 border-t border-[rgba(255,255,255,0.05)]">
             <div className="flex justify-between text-xs text-muted-foreground mb-2">
               <span>Target: {formatValue(target!)}</span>
               <span className="font-medium">{targetProgress.toFixed(1)}%</span>
             </div>
-            <div className="h-1.5 rounded-full bg-white/5 overflow-hidden">
+            <div className="h-1.5 rounded-full bg-[rgba(255,255,255,0.05)] overflow-hidden">
               <motion.div
                 initial={{ width: 0 }}
                 animate={{ width: `${Math.min(targetProgress, 100)}%` }}
@@ -339,8 +339,8 @@ export const EnhancedKPICard = memo(function EnhancedKPICard({
       onClick={onClick}
       className={cn(
         'relative overflow-hidden rounded-xl p-5 cursor-pointer transition-all duration-300',
-        'bg-gradient-to-br from-white/5 to-white/2 backdrop-blur-xl border border-white/8',
-        'hover:from-white/7 hover:to-white/3 hover:border-white/12 hover:shadow-xl',
+        'bg-gradient-to-br from-[rgba(255,255,255,0.05)] to-[rgba(255,255,255,0.02)] backdrop-blur-xl border border-[rgba(255,255,255,0.08)]',
+        'hover:from-[rgba(255,255,255,0.07)] hover:to-[rgba(255,255,255,0.03)] hover:border-[rgba(255,255,255,0.12)] hover:shadow-xl',
         className
       )}
       style={{
@@ -349,7 +349,7 @@ export const EnhancedKPICard = memo(function EnhancedKPICard({
     >
       {/* Background accent */}
       <div
-        className="absolute top-0 right-0 w-32 h-32 rounded-full blur-3xl opacity-20"
+        className="absolute top-0 right-0 w-32 h-32 rounded-full blur-3xl opacity-[0.2]"
         style={{ backgroundColor: colorScheme }}
       />
 
@@ -360,7 +360,7 @@ export const EnhancedKPICard = memo(function EnhancedKPICard({
             {label}
           </p>
           {showIcon && Icon && (
-            <Icon className="w-5 h-5 opacity-60" style={{ color: colorScheme }} />
+            <Icon className="w-5 h-5 opacity-[0.6]" style={{ color: colorScheme }} />
           )}
         </div>
 

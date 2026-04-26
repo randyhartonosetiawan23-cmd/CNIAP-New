@@ -307,7 +307,7 @@ export default function PolicyPage() {
 
             {/* Features Section */}
             <div className="grid gap-4 md:grid-cols-3">
-                <Card className="p-4 border-dashed border-border group hover:border-primary/50 transition-colors">
+                <Card className="p-4 border-dashed border-border group hover:border-[rgba(6,182,212,0.5)] transition-colors">
                     <div className="flex items-center gap-3 mb-2">
                         <Laptop className="h-5 w-5 text-primary" />
                         <h4 className="font-semibold text-foreground">Device Classification</h4>

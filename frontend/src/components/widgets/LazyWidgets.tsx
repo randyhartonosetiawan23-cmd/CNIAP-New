@@ -13,7 +13,7 @@ import { Loader2 } from 'lucide-react';
 // Loading fallback component
 function WidgetSkeleton() {
   return (
-    <div className="flex items-center justify-center h-full min-h-[200px] bg-white/5 rounded-lg border border-white/10 animate-pulse">
+    <div className="flex items-center justify-center h-full min-h-[200px] bg-[rgba(255,255,255,0.05)] rounded-lg border border-[rgba(255,255,255,0.1)] animate-pulse">
       <Loader2 className="w-8 h-8 text-muted-foreground animate-spin" />
     </div>
   );

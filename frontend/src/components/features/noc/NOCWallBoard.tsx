@@ -151,7 +151,7 @@ export function NOCWallBoard({
     return (
         <div className={`${isFullscreen ? 'fixed inset-0 z-50' : ''} bg-[#050508] text-white min-h-screen`}>
             {/* Header Bar */}
-            <div className="flex items-center justify-between p-4 border-b border-white/10 bg-black/50">
+            <div className="flex items-center justify-between p-4 border-b border-[rgba(255,255,255,0.1)] bg-[rgba(0,0,0,0.5)]">
                 <div className="flex items-center gap-4">
                     <div className="flex items-center gap-2">
                         <Monitor className="w-6 h-6 text-indigo-400" />
@@ -161,7 +161,7 @@ export function NOCWallBoard({
                     </div>
 
                     {/* View Tabs */}
-                    <div className="flex bg-white/5 rounded-lg p-1">
+                    <div className="flex bg-[rgba(255,255,255,0.05)] rounded-lg p-1">
                         {views.map((view, idx) => (
                             <button
                                 key={view}
@@ -190,7 +190,7 @@ export function NOCWallBoard({
                     {/* Controls */}
                     <button
                         onClick={() => setAutoRotate(!autoRotate)}
-                        className={`p-2 rounded-lg transition-colors ${autoRotate ? 'bg-indigo-500/20 text-indigo-400' : 'bg-white/5 text-gray-400'}`}
+                        className={`p-2 rounded-lg transition-colors ${autoRotate ? 'bg-[rgba(79,70,229,0.2)] text-indigo-400' : 'bg-[rgba(255,255,255,0.05)] text-gray-400'}`}
                         title="Auto-rotate views"
                     >
                         <RotateCw className="w-5 h-5" />
@@ -198,7 +198,7 @@ export function NOCWallBoard({
 
                     <button
                         onClick={() => setSoundEnabled(!soundEnabled)}
-                        className={`p-2 rounded-lg transition-colors ${soundEnabled ? 'bg-emerald-500/20 text-emerald-400' : 'bg-white/5 text-gray-400'}`}
+                        className={`p-2 rounded-lg transition-colors ${soundEnabled ? 'bg-[rgba(16,185,129,0.2)] text-emerald-400' : 'bg-[rgba(255,255,255,0.05)] text-gray-400'}`}
                         title="Sound alerts"
                     >
                         {soundEnabled ? <Volume2 className="w-5 h-5" /> : <VolumeX className="w-5 h-5" />}
@@ -206,7 +206,7 @@ export function NOCWallBoard({
 
                     <button
                         onClick={toggleFullscreen}
-                        className="p-2 bg-white/5 hover:bg-white/10 rounded-lg transition-colors"
+                        className="p-2 bg-[rgba(255,255,255,0.05)] hover:bg-[rgba(255,255,255,0.1)] rounded-lg transition-colors"
                         title="Toggle fullscreen (F11)"
                     >
                         {isFullscreen ? <Minimize2 className="w-5 h-5" /> : <Maximize2 className="w-5 h-5" />}
@@ -219,7 +219,7 @@ export function NOCWallBoard({
                 <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-6 gap-6">
                     {/* Health Score - Large */}
                     <Card className="col-span-2 p-8 flex flex-col items-center justify-center relative overflow-hidden">
-                        <div className="absolute inset-0 bg-linear-to-br from-indigo-500/10 to-purple-500/10" />
+                        <div className="absolute inset-0 bg-linear-to-br from-[rgba(79,70,229,0.1)] to-purple-500/10" />
                         <div className="relative">
                             <div className={`text-8xl font-black ${stats.healthScore >= 90 ? 'text-emerald-400' :
                                     stats.healthScore >= 70 ? 'text-amber-400' : 'text-red-400'
@@ -302,7 +302,7 @@ function LiveClock() {
     }, []);
 
     return (
-        <div className="flex items-center gap-2 px-3 py-1.5 bg-white/5 rounded-lg border border-white/10">
+        <div className="flex items-center gap-2 px-3 py-1.5 bg-[rgba(255,255,255,0.05)] rounded-lg border border-[rgba(255,255,255,0.1)]">
             <Clock className="w-4 h-4 text-indigo-400" />
             <span className="font-mono text-lg font-bold">
                 {time.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
@@ -322,10 +322,10 @@ interface StatCardProps {
 
 function StatCard({ label, value, total, icon, color, pulse }: StatCardProps) {
     const colorClasses = {
-        emerald: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20',
+        emerald: 'text-emerald-400 bg-[rgba(16,185,129,0.1)] border-[rgba(16,185,129,0.2)]',
         red: 'text-red-400 bg-red-500/10 border-red-500/20',
         amber: 'text-amber-400 bg-amber-500/10 border-amber-500/20',
-        indigo: 'text-indigo-400 bg-indigo-500/10 border-indigo-500/20',
+        indigo: 'text-indigo-400 bg-[rgba(79,70,229,0.1)] border-[rgba(79,70,229,0.2)]',
     };
 
     return (

@@ -241,7 +241,7 @@ export default function RadiusDashboardPage() {
                     icon={Activity}
                     breadcrumbs={[{ label: "Network" }, { label: "RADIUS" }, { label: "Analytics" }]}
                     actions={
-                        <div className="flex items-center gap-1 bg-surface-subtle/50 p-1 rounded-xl border border-white/5 backdrop-blur-md">
+                        <div className="flex items-center gap-1 bg-surface-subtle/50 p-1 rounded-xl border border-[rgba(255,255,255,0.05)] backdrop-blur-md">
                             {["hour", "day", "week", "month"].map((g) => (
                                 <button
                                     key={g}
@@ -256,7 +256,7 @@ export default function RadiusDashboardPage() {
                                     {granularity === g && (
                                         <motion.div 
                                             layoutId="active-gran"
-                                            className="absolute inset-0 bg-primary shadow-lg shadow-primary/20 z-0"
+                                            className="absolute inset-0 bg-primary shadow-lg shadow-[rgba(6,182,212,0.2)] z-0"
                                             transition={{ type: "spring", bounce: 0.2, duration: 0.6 }}
                                         />
                                     )}
@@ -319,10 +319,10 @@ export default function RadiusDashboardPage() {
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                     {/* Usage Trends Chart */}
                     <motion.div variants={itemVariants} className="lg:col-span-2">
-                        <Card className="p-6 overflow-hidden relative group bg-surface-subtle/30 backdrop-blur-xl border-white/5 hover:border-white/10 transition-colors">
+                        <Card className="p-6 overflow-hidden relative group bg-surface-subtle/30 backdrop-blur-xl border-[rgba(255,255,255,0.05)] hover:border-[rgba(255,255,255,0.1)] transition-colors">
                             <div className="flex items-center justify-between mb-8">
                                 <div className="flex items-center gap-4">
-                                    <div className="p-2.5 bg-primary/10 rounded-xl">
+                                    <div className="p-2.5 bg-[rgba(6,182,212,0.1)] rounded-xl">
                                         <TrendingUp className="w-6 h-6 text-primary" />
                                     </div>
                                     <div>
@@ -350,7 +350,7 @@ export default function RadiusDashboardPage() {
 
                     {/* User Distribution */}
                     <motion.div variants={itemVariants}>
-                        <Card className="p-6 overflow-hidden flex flex-col h-full bg-surface-subtle/30 backdrop-blur-xl border-white/5 hover:border-white/10 transition-colors">
+                        <Card className="p-6 overflow-hidden flex flex-col h-full bg-surface-subtle/30 backdrop-blur-xl border-[rgba(255,255,255,0.05)] hover:border-[rgba(255,255,255,0.1)] transition-colors">
                             <div className="flex items-center gap-4 mb-8">
                                 <div className="p-2.5 bg-info/10 rounded-xl">
                                     <Users className="w-6 h-6 text-info" />
@@ -399,7 +399,7 @@ export default function RadiusDashboardPage() {
                                             initial={{ opacity: 0, x: -10 }}
                                             animate={{ opacity: 1, x: 0 }}
                                             transition={{ delay: idx * 0.05 }}
-                                            className="flex items-center justify-between p-4 rounded-2xl bg-surface-subtle/50 border border-white/5 group hover:bg-surface-highlight/40 hover:border-white/10 transition-all cursor-default"
+                                            className="flex items-center justify-between p-4 rounded-2xl bg-surface-subtle/50 border border-[rgba(255,255,255,0.05)] group hover:bg-surface-highlight/40 hover:border-[rgba(255,255,255,0.1)] transition-all cursor-default"
                                         >
                                             <div className="flex items-center gap-4">
                                                 <div className="w-10 h-10 rounded-xl bg-destructive/20 flex items-center justify-center text-xs font-black text-destructive ring-1 ring-destructive/30">
@@ -412,7 +412,7 @@ export default function RadiusDashboardPage() {
                                                             <Clock size={10} className="text-muted-foreground/50" />
                                                             {format(new Date(log.date), "HH:mm:ss")}
                                                         </span>
-                                                        <span className="w-1 h-1 rounded-full bg-white/10" />
+                                                        <span className="w-1 h-1 rounded-full bg-[rgba(255,255,255,0.1)]" />
                                                         <span className="text-[10px] text-muted-foreground font-medium uppercase tracking-tighter">
                                                             {format(new Date(log.date), "dd MMM yyyy")}
                                                         </span>
@@ -454,7 +454,7 @@ export default function RadiusDashboardPage() {
                                 </div>
                                 <div className="flex items-center gap-2 bg-success/10 px-3 py-1 rounded-full border border-success/20">
                                     <span className="relative flex h-2 w-2">
-                                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-success opacity-75"></span>
+                                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-success opacity-[0.75]"></span>
                                         <span className="relative inline-flex rounded-full h-2 w-2 bg-success"></span>
                                     </span>
                                     <span className="text-[9px] font-black text-success uppercase tracking-widest">Active</span>
@@ -488,11 +488,11 @@ export default function RadiusDashboardPage() {
                                 </p>
                                 
                                 <div className="grid grid-cols-2 gap-4 w-full mt-10">
-                                    <div className="p-4 rounded-2xl bg-surface-subtle/50 border border-white/5">
+                                    <div className="p-4 rounded-2xl bg-surface-subtle/50 border border-[rgba(255,255,255,0.05)]">
                                         <p className="text-lg font-black text-foreground">{stats?.active_sessions || 0}</p>
                                         <p className="text-[8px] uppercase tracking-widest font-black text-muted-foreground mt-1">Live Users</p>
                                     </div>
-                                    <div className="p-4 rounded-2xl bg-surface-subtle/50 border border-white/5">
+                                    <div className="p-4 rounded-2xl bg-surface-subtle/50 border border-[rgba(255,255,255,0.05)]">
                                         <p className="text-lg font-black text-foreground">{(stats?.today_bandwidth_mib || 0).toLocaleString()}</p>
                                         <p className="text-[8px] uppercase tracking-widest font-black text-muted-foreground mt-1">MiB Today</p>
                                     </div>

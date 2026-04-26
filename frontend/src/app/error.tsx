@@ -22,7 +22,7 @@ export default function Error({
 
     return (
         <div className="min-h-screen flex items-center justify-center bg-[#09090b] text-slate-200">
-            <div className="text-center space-y-6 max-w-md p-6 bg-white/5 rounded-2xl border border-white/10 backdrop-blur-sm">
+            <div className="text-center space-y-6 max-w-md p-6 bg-[rgba(255,255,255,0.05)] rounded-2xl border border-[rgba(255,255,255,0.1)] backdrop-blur-sm">
                 <div className="inline-flex items-center justify-center w-16 h-16 bg-red-500/10 rounded-full mb-2 ring-1 ring-red-500/20">
                     <AlertCircle className="w-8 h-8 text-red-500" />
                 </div>
@@ -33,7 +33,7 @@ export default function Error({
                         An unexpected error occurred. Our team has been notified.
                     </p>
                     {error.message && (
-                        <div className="mt-4 p-3 bg-black/40 rounded-lg text-xs font-mono text-red-300 overflow-auto max-h-32 text-left">
+                        <div className="mt-4 p-3 bg-[rgba(0,0,0,0.4)] rounded-lg text-xs font-mono text-red-300 overflow-auto max-h-32 text-left">
                             {error.message}
                         </div>
                     )}

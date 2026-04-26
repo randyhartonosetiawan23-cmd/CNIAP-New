@@ -88,7 +88,7 @@ export default function ZabbixConsolePage() {
             <div className="bg-slate-900 border-b border-slate-800 px-4 py-3 flex items-center justify-between">
                 <div className="flex items-center gap-4">
                     {!isFullscreen && (
-                        <Link href="/infrastructure/status" className="p-2 hover:bg-white/10 rounded-lg transition">
+                        <Link href="/infrastructure/status" className="p-2 hover:bg-[rgba(255,255,255,0.1)] rounded-lg transition">
                             <ArrowLeft className="w-5 h-5 text-gray-400" />
                         </Link>
                     )}
@@ -114,7 +114,7 @@ export default function ZabbixConsolePage() {
                             href={embedData.url.replace("&kiosk=1", "")}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="p-2 hover:bg-white/10 rounded-lg transition text-slate-400 hover:text-white"
+                            className="p-2 hover:bg-[rgba(255,255,255,0.1)] rounded-lg transition text-slate-400 hover:text-white"
                             title="Open in new tab"
                         >
                             <ExternalLink className="w-5 h-5" />
@@ -124,7 +124,7 @@ export default function ZabbixConsolePage() {
                     {/* Fullscreen Toggle */}
                     <button
                         onClick={toggleFullscreen}
-                        className="p-2 hover:bg-white/10 rounded-lg transition text-slate-400 hover:text-white"
+                        className="p-2 hover:bg-[rgba(255,255,255,0.1)] rounded-lg transition text-slate-400 hover:text-white"
                         title={isFullscreen ? "Exit fullscreen" : "Fullscreen"}
                     >
                         {isFullscreen ? (
@@ -137,7 +137,7 @@ export default function ZabbixConsolePage() {
                     {/* Refresh */}
                     <button
                         onClick={() => window.location.reload()}
-                        className="p-2 hover:bg-white/10 rounded-lg transition text-slate-400 hover:text-white"
+                        className="p-2 hover:bg-[rgba(255,255,255,0.1)] rounded-lg transition text-slate-400 hover:text-white"
                         title="Refresh"
                     >
                         <RefreshCw className="w-5 h-5" />

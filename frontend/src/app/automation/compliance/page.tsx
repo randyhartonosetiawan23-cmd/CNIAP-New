@@ -68,11 +68,11 @@ interface ComplianceSummary {
 }
 
 const SEVERITY_COLORS: Record<string, string> = {
-    critical: 'bg-rose-500/20 text-rose-400 border-rose-500/30',
+    critical: 'bg-[rgba(244,63,94,0.2)] text-rose-400 border-[rgba(244,63,94,0.3)]',
     high: 'bg-orange-500/20 text-orange-400 border-orange-500/30',
     medium: 'bg-amber-500/20 text-amber-400 border-amber-500/30',
     low: 'bg-blue-500/20 text-blue-400 border-blue-500/30',
-    info: 'bg-gray-500/20 text-gray-400 border-gray-500/30',
+    info: 'bg-[rgba(107,114,128,0.2)] text-gray-400 border-[rgba(107,114,128,0.3)]',
 };
 
 export default function CompliancePage() {
@@ -226,7 +226,7 @@ export default function CompliancePage() {
                     {devices.map((device) => (
                         <div
                             key={device.device_id}
-                            className="p-4 rounded-lg bg-white/5 border border-white/10 hover:border-white/20 transition-colors cursor-pointer"
+                            className="p-4 rounded-lg bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.1)] hover:border-[rgba(255,255,255,0.2)] transition-colors cursor-pointer"
                             onClick={() => setSelectedDevice(device)}
                         >
                             <div className="flex items-center justify-between">
@@ -240,7 +240,7 @@ export default function CompliancePage() {
                                                 stroke="currentColor"
                                                 strokeWidth="4"
                                                 fill="transparent"
-                                                className="text-white/10"
+                                                className="text-[rgba(255,255,255,0.1)]"
                                             />
                                             <circle
                                                 cx="24"
@@ -308,7 +308,7 @@ export default function CompliancePage() {
             >
                 {selectedDevice && (
                     <div className="space-y-4">
-                        <div className="flex items-center justify-between p-4 rounded-lg bg-white/5">
+                        <div className="flex items-center justify-between p-4 rounded-lg bg-[rgba(255,255,255,0.05)]">
                             <div>
                                 <p className="text-gray-400">Compliance Score</p>
                                 <p className={`text-3xl font-bold ${getScoreColor(selectedDevice.score)}`}>
@@ -331,7 +331,7 @@ export default function CompliancePage() {
                             <div className="space-y-3">
                                 <h4 className="font-medium text-white">Violations ({selectedDevice.violations.length})</h4>
                                 {selectedDevice.violations.map((v) => (
-                                    <div key={v.rule_id} className="p-4 rounded-lg bg-rose-500/10 border border-rose-500/30">
+                                    <div key={v.rule_id} className="p-4 rounded-lg bg-[rgba(244,63,94,0.1)] border border-[rgba(244,63,94,0.3)]">
                                         <div className="flex items-start justify-between mb-2">
                                             <div>
                                                 <span className={`px-2 py-0.5 text-xs rounded ${SEVERITY_COLORS[v.severity]}`}>
@@ -343,7 +343,7 @@ export default function CompliancePage() {
                                         </div>
                                         <p className="text-sm text-gray-400 mb-2">{v.description}</p>
                                         {v.remediation && (
-                                            <div className="p-2 rounded bg-black/30">
+                                            <div className="p-2 rounded bg-[rgba(0,0,0,0.3)]">
                                                 <p className="text-xs text-gray-500 mb-1">Remediation:</p>
                                                 <code className="text-sm text-emerald-400">{v.remediation}</code>
                                             </div>
@@ -368,7 +368,7 @@ export default function CompliancePage() {
                         <p className="text-gray-400 text-center py-8">Loading rules...</p>
                     ) : (
                         rules.map((rule) => (
-                            <div key={rule.id} className="p-4 rounded-lg bg-white/5 border border-white/10">
+                            <div key={rule.id} className="p-4 rounded-lg bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.1)]">
                                 <div className="flex items-start justify-between mb-2">
                                     <h4 className="font-medium text-white">{rule.name}</h4>
                                     <span className={`px-2 py-0.5 text-xs rounded ${SEVERITY_COLORS[rule.severity]}`}>

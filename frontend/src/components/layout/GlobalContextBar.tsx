@@ -71,8 +71,8 @@ const environmentConfig: Record<EnvironmentType, { label: string; color: string;
     production: {
         label: "PRODUCTION",
         color: "text-emerald-400",
-        bgColor: "bg-emerald-500/10",
-        borderColor: "border-emerald-500/30",
+        bgColor: "bg-[rgba(16,185,129,0.1)]",
+        borderColor: "border-[rgba(16,185,129,0.3)]",
     },
     staging: {
         label: "STAGING",
@@ -89,10 +89,10 @@ const environmentConfig: Record<EnvironmentType, { label: string; color: string;
 };
 
 const healthConfig: Record<HealthStatus, { icon: React.ElementType; color: string; bgColor: string }> = {
-    healthy: { icon: CheckCircle2, color: "text-emerald-400", bgColor: "bg-emerald-500/10" },
+    healthy: { icon: CheckCircle2, color: "text-emerald-400", bgColor: "bg-[rgba(16,185,129,0.1)]" },
     degraded: { icon: AlertTriangle, color: "text-amber-400", bgColor: "bg-amber-500/10" },
     critical: { icon: AlertTriangle, color: "text-red-400", bgColor: "bg-red-500/10" },
-    unknown: { icon: Cloud, color: "text-gray-400", bgColor: "bg-gray-500/10" },
+    unknown: { icon: Cloud, color: "text-gray-400", bgColor: "bg-[rgba(107,114,128,0.1)]" },
 };
 
 // =============================================================================
@@ -111,7 +111,7 @@ const StatusIndicator: React.FC<StatusIndicatorProps> = ({ status, label, detail
     const Icon = CustomIcon || config.icon;
 
     return (
-        <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-white/5 bg-white/2 hover:bg-white/4 transition-colors cursor-default group">
+        <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-[rgba(255,255,255,0.05)] bg-[rgba(255,255,255,0.02)] hover:bg-[rgba(255,255,255,0.04)] transition-colors cursor-default group">
             <div className={cn("p-1 rounded", config.bgColor)}>
                 <Icon className={cn("w-3.5 h-3.5", config.color)} />
             </div>
@@ -138,10 +138,10 @@ const IncidentCounter: React.FC<IncidentCounterProps> = ({ count }) => {
                 "flex items-center gap-2 px-3 py-1.5 rounded-lg border transition-colors cursor-pointer",
                 hasIncidents
                     ? "border-red-500/30 bg-red-500/10 hover:bg-red-500/20"
-                    : "border-emerald-500/20 bg-emerald-500/5 hover:bg-emerald-500/10"
+                    : "border-[rgba(16,185,129,0.2)] bg-[rgba(16,185,129,0.05)] hover:bg-[rgba(16,185,129,0.1)]"
             )}
         >
-            <div className={cn("p-1 rounded", hasIncidents ? "bg-red-500/20" : "bg-emerald-500/10")}>
+            <div className={cn("p-1 rounded", hasIncidents ? "bg-red-500/20" : "bg-[rgba(16,185,129,0.1)]")}>
                 <AlertTriangle
                     className={cn("w-3.5 h-3.5", hasIncidents ? "text-red-400" : "text-emerald-400")}
                 />
@@ -154,7 +154,7 @@ const IncidentCounter: React.FC<IncidentCounterProps> = ({ count }) => {
             </div>
             {hasIncidents && (
                 <span className="relative flex h-2 w-2 ml-1">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75" />
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-[0.75]" />
                     <span className="relative inline-flex rounded-full h-2 w-2 bg-red-500" />
                 </span>
             )}
@@ -179,13 +179,13 @@ const IntegrationIndicator: React.FC<IntegrationIndicatorProps> = ({ integration
                 hasFailed
                     ? "border-red-500/30 bg-red-500/10"
                     : allConnected
-                        ? "border-emerald-500/20 bg-emerald-500/5"
+                        ? "border-[rgba(16,185,129,0.2)] bg-[rgba(16,185,129,0.05)]"
                         : "border-amber-500/20 bg-amber-500/5"
             )}
         >
             <div className={cn(
                 "p-1 rounded",
-                hasFailed ? "bg-red-500/20" : allConnected ? "bg-emerald-500/10" : "bg-amber-500/10"
+                hasFailed ? "bg-red-500/20" : allConnected ? "bg-[rgba(16,185,129,0.1)]" : "bg-amber-500/10"
             )}>
                 {hasFailed ? (
                     <CloudOff className="w-3.5 h-3.5 text-red-400" />
@@ -259,7 +259,7 @@ export const GlobalContextBar: React.FC<GlobalContextBarProps> = ({ className })
     return (
         <div
             className={cn(
-                "w-full border-b border-white/5 bg-(--color-background)/80 backdrop-blur-sm",
+                "w-full border-b border-[rgba(255,255,255,0.05)] bg-(--color-background)/80 backdrop-blur-sm",
                 className
             )}
         >
@@ -269,7 +269,7 @@ export const GlobalContextBar: React.FC<GlobalContextBarProps> = ({ className })
                     {/* Environment Badge */}
                     {/* Environment Badge Removed */}
 
-                    <div className="h-4 w-px bg-white/10" />
+                    <div className="h-4 w-px bg-[rgba(255,255,255,0.1)]" />
 
                     {/* Cluster Health */}
                     <StatusIndicator
@@ -297,7 +297,7 @@ export const GlobalContextBar: React.FC<GlobalContextBarProps> = ({ className })
                         icon={Zap}
                     />
 
-                    <div className="h-4 w-px bg-white/10" />
+                    <div className="h-4 w-px bg-[rgba(255,255,255,0.1)]" />
 
                     {/* Active Incidents */}
                     <IncidentCounter count={state.activeIncidents} />
@@ -308,7 +308,7 @@ export const GlobalContextBar: React.FC<GlobalContextBarProps> = ({ className })
                     {/* Integration Status */}
                     <IntegrationIndicator integrations={state.integrations} />
 
-                    <div className="h-4 w-px bg-white/10" />
+                    <div className="h-4 w-px bg-[rgba(255,255,255,0.1)]" />
 
                     {/* Last Sync */}
                     <div className="flex items-center gap-2 px-2 py-1">
@@ -319,7 +319,7 @@ export const GlobalContextBar: React.FC<GlobalContextBarProps> = ({ className })
                     </div>
 
                     {/* Settings */}
-                    <button className="p-1.5 rounded-lg hover:bg-white/5 text-gray-500 hover:text-gray-300 transition-colors">
+                    <button className="p-1.5 rounded-lg hover:bg-[rgba(255,255,255,0.05)] text-gray-500 hover:text-gray-300 transition-colors">
                         <Settings className="w-4 h-4" />
                     </button>
                 </div>

@@ -551,7 +551,7 @@ const aiService = {
             'medium': 'text-yellow-500 bg-yellow-500/10',
             'low': 'text-green-500 bg-green-500/10',
         };
-        return colors[level] || 'text-gray-400 bg-gray-500/10';
+        return colors[level] || 'text-gray-400 bg-[rgba(107,114,128,0.1)]';
     },
 
     /**

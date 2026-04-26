@@ -32,6 +32,7 @@ const isProd = process.env.NODE_ENV === "production";
 
 const nextConfig: NextConfig = {
   serverExternalPackages: ["pino", "pino-pretty"],
+  turbopack: {},
   output: "standalone",
   basePath: "/cniap",
   productionBrowserSourceMaps: false, // Disabled to prevent 404 map errors in production console
@@ -39,6 +40,7 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
 
   experimental: {
+    optimizePackageImports: ["lucide-react", "lodash", "framer-motion"],
     serverActions: {
       // [SECURITY] Allowed origins for Server Actions
       // Format: "host:port" (no protocol)
@@ -91,6 +93,7 @@ const nextConfig: NextConfig = {
     "acc.politala.ac.id",
     "campus-nms.politala.ac.id",
     "api.campus-nms.politala.ac.id",
+    "*.politala.ac.id",
   ],
 
   // [Privacy] Disable Next.js telemetry

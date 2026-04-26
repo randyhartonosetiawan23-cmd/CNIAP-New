@@ -193,7 +193,7 @@ export default function UserDetailPage() {
                     {/* Profile Card */}
                     <Card className="p-6">
                         <div className="flex items-center gap-4 mb-6">
-                            <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center">
+                            <div className="w-16 h-16 rounded-full bg-[rgba(6,182,212,0.1)] flex items-center justify-center">
                                 <User className="w-8 h-8 text-primary" />
                             </div>
                             <div>
@@ -246,24 +246,24 @@ export default function UserDetailPage() {
                             Usage Statistics
                         </h3>
                         <div className="grid grid-cols-2 gap-4">
-                            <div className="text-center p-3 rounded-lg bg-white/2 border border-white/5">
+                            <div className="text-center p-3 rounded-lg bg-[rgba(255,255,255,0.02)] border border-[rgba(255,255,255,0.05)]">
                                 <Wifi className="w-5 h-5 mx-auto mb-2 text-emerald-400" />
                                 <p className="text-2xl font-bold text-foreground">{user.total_sessions || sessions.length}</p>
                                 <p className="text-[10px] text-muted-foreground uppercase">Total Sessions</p>
                             </div>
-                            <div className="text-center p-3 rounded-lg bg-white/2 border border-white/5">
+                            <div className="text-center p-3 rounded-lg bg-[rgba(255,255,255,0.02)] border border-[rgba(255,255,255,0.05)]">
                                 <Laptop className="w-5 h-5 mx-auto mb-2 text-blue-400" />
                                 <p className="text-2xl font-bold text-foreground">{user.devices?.length || 1}</p>
                                 <p className="text-[10px] text-muted-foreground uppercase">Devices</p>
                             </div>
-                            <div className="text-center p-3 rounded-lg bg-white/2 border border-white/5">
+                            <div className="text-center p-3 rounded-lg bg-[rgba(255,255,255,0.02)] border border-[rgba(255,255,255,0.05)]">
                                 <Zap className="w-5 h-5 mx-auto mb-2 text-cyan-400" />
                                 <p className="text-lg font-bold text-foreground font-mono">
                                     {formatBytes(user.total_bytes_in || 0)}
                                 </p>
                                 <p className="text-[10px] text-muted-foreground uppercase">Downloaded</p>
                             </div>
-                            <div className="text-center p-3 rounded-lg bg-white/2 border border-white/5">
+                            <div className="text-center p-3 rounded-lg bg-[rgba(255,255,255,0.02)] border border-[rgba(255,255,255,0.05)]">
                                 <MapPin className="w-5 h-5 mx-auto mb-2 text-violet-400" />
                                 <p className="text-lg font-bold text-foreground font-mono">
                                     {formatBytes(user.total_bytes_out || 0)}
@@ -283,10 +283,10 @@ export default function UserDetailPage() {
                                 {sessions.map((session, idx) => (
                                     <div
                                         key={session.acct_session_id || idx}
-                                        className="flex items-center justify-between p-4 rounded-lg bg-white/2 border border-white/5"
+                                        className="flex items-center justify-between p-4 rounded-lg bg-[rgba(255,255,255,0.02)] border border-[rgba(255,255,255,0.05)]"
                                     >
                                         <div className="flex items-center gap-3">
-                                            <div className="w-10 h-10 rounded-full bg-emerald-500/10 flex items-center justify-center">
+                                            <div className="w-10 h-10 rounded-full bg-[rgba(16,185,129,0.1)] flex items-center justify-center">
                                                 <Wifi className="w-5 h-5 text-emerald-400" />
                                             </div>
                                             <div>
@@ -311,7 +311,7 @@ export default function UserDetailPage() {
                             </div>
                         ) : (
                             <div className="text-center py-12 text-muted-foreground">
-                                <Clock className="w-8 h-8 mx-auto mb-3 opacity-50" />
+                                <Clock className="w-8 h-8 mx-auto mb-3 opacity-[0.5]" />
                                 <p>No active sessions for this user</p>
                             </div>
                         )}

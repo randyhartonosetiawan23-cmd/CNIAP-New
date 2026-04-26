@@ -71,8 +71,8 @@ const SOURCE_ICONS = {
 const SEVERITY_CONFIG = {
     disaster: {
         color: 'text-rose-400',
-        bg: 'bg-rose-500/10',
-        border: 'border-rose-500/30',
+        bg: 'bg-[rgba(244,63,94,0.1)]',
+        border: 'border-[rgba(244,63,94,0.3)]',
         icon: AlertTriangle,
         label: 'DISASTER',
     },
@@ -222,7 +222,7 @@ export function IncidentSummaryWidget(props: IncidentSummaryWidgetProps) {
             action={
                 <div className="flex items-center gap-2">
                     {stats.critical > 0 && (
-                        <span className="px-2 py-1 text-[10px] font-bold text-rose-400 bg-rose-500/10 rounded-lg border border-rose-500/30 animate-pulse">
+                        <span className="px-2 py-1 text-[10px] font-bold text-rose-400 bg-[rgba(244,63,94,0.1)] rounded-lg border border-[rgba(244,63,94,0.3)] animate-pulse">
                             {stats.critical} Critical
                         </span>
                     )}
@@ -236,12 +236,12 @@ export function IncidentSummaryWidget(props: IncidentSummaryWidgetProps) {
         >
             <div className="flex flex-col h-full">
                 {/* Custom Filters Bar */}
-                <div className="flex items-center gap-2 mb-3 pb-3 border-b border-white/5">
+                <div className="flex items-center gap-2 mb-3 pb-3 border-b border-[rgba(255,255,255,0.05)]">
                     <button
                         onClick={() => setFilter('unacknowledged')}
                         className={`px-3 py-1 text-xs rounded-lg transition-colors ${filter === 'unacknowledged'
-                            ? 'bg-indigo-500/20 text-indigo-400 border border-indigo-500/30'
-                            : 'bg-white/5 text-gray-400 hover:bg-white/10'
+                            ? 'bg-[rgba(79,70,229,0.2)] text-indigo-400 border border-[rgba(79,70,229,0.3)]'
+                            : 'bg-[rgba(255,255,255,0.05)] text-gray-400 hover:bg-[rgba(255,255,255,0.1)]'
                             }`}
                     >
                         <Filter className="w-3 h-3 inline mr-1" />
@@ -250,14 +250,14 @@ export function IncidentSummaryWidget(props: IncidentSummaryWidgetProps) {
                     <button
                         onClick={() => setFilter('all')}
                         className={`px-3 py-1 text-xs rounded-lg transition-colors ${filter === 'all'
-                            ? 'bg-indigo-500/20 text-indigo-400 border border-indigo-500/30'
-                            : 'bg-white/5 text-gray-400 hover:bg-white/10'
+                            ? 'bg-[rgba(79,70,229,0.2)] text-indigo-400 border border-[rgba(79,70,229,0.3)]'
+                            : 'bg-[rgba(255,255,255,0.05)] text-gray-400 hover:bg-[rgba(255,255,255,0.1)]'
                             }`}
                     >
                         All
                     </button>
 
-                    <div className="h-4 w-px bg-white/10 mx-1" />
+                    <div className="h-4 w-px bg-[rgba(255,255,255,0.1)] mx-1" />
 
                     {(['zabbix', 'radius', 'netflow'] as const).map(source => {
                         const Icon = SOURCE_ICONS[source];
@@ -266,8 +266,8 @@ export function IncidentSummaryWidget(props: IncidentSummaryWidgetProps) {
                                 key={source}
                                 onClick={() => setSourceFilter(sourceFilter === source ? null : source)}
                                 className={`p-1.5 rounded-lg transition-colors ${sourceFilter === source
-                                    ? 'bg-indigo-500/20 text-indigo-400'
-                                    : 'bg-white/5 text-gray-500 hover:text-gray-300'
+                                    ? 'bg-[rgba(79,70,229,0.2)] text-indigo-400'
+                                    : 'bg-[rgba(255,255,255,0.05)] text-gray-500 hover:text-gray-300'
                                     }`}
                                 title={source.charAt(0).toUpperCase() + source.slice(1)}
                             >
@@ -308,7 +308,7 @@ export function IncidentSummaryWidget(props: IncidentSummaryWidgetProps) {
                                         animate={{ opacity: 1, x: 0 }}
                                         exit={{ opacity: 0, x: 20 }}
                                         transition={{ delay: idx * 0.03 }}
-                                        className={`group p-3 rounded-xl border transition-all ${config.border} ${config.bg} hover:bg-white/3`}
+                                        className={`group p-3 rounded-xl border transition-all ${config.border} ${config.bg} hover:bg-[rgba(255,255,255,0.03)]`}
                                     >
                                         <div className="flex items-start gap-3">
                                             {/* Severity Icon */}
@@ -354,7 +354,7 @@ export function IncidentSummaryWidget(props: IncidentSummaryWidgetProps) {
                                                 {!incident.acknowledged && (
                                                     <button
                                                         onClick={() => handleAcknowledge(incident.id)}
-                                                        className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 transition-colors"
+                                                        className="p-1.5 rounded-lg bg-[rgba(16,185,129,0.1)] text-emerald-400 hover:bg-[rgba(16,185,129,0.2)] transition-colors"
                                                         title="Acknowledge"
                                                     >
                                                         <CheckCircle className="w-3.5 h-3.5" />
@@ -381,7 +381,7 @@ export function IncidentSummaryWidget(props: IncidentSummaryWidgetProps) {
                 </div>
 
                 {/* Footer */}
-                <div className="p-3 border-t border-white/5 text-center">
+                <div className="p-3 border-t border-[rgba(255,255,255,0.05)] text-center">
                     <a
                         href="/monitoring"
                         className="text-xs text-indigo-400 hover:text-indigo-300 font-medium"

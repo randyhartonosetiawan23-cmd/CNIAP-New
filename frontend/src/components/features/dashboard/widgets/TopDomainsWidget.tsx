@@ -65,10 +65,10 @@ export function TopDomainsWidget(props: BaseWidgetProps) {
             header: "Domain / Hostname",
             cell: info => (
                 <div className="flex items-center gap-3">
-                    <div className="w-7 h-7 rounded-lg bg-slate-900 border border-white/5 flex items-center justify-center">
-                        <Globe className="w-3.5 h-3.5 text-primary/70" />
+                    <div className="w-7 h-7 rounded-lg bg-slate-900 border border-[rgba(255,255,255,0.05)] flex items-center justify-center">
+                        <Globe className="w-3.5 h-3.5 text-[rgba(6,182,212,0.7)]" />
                     </div>
-                    <span className="font-bold text-xs truncate max-w-[140px] text-white/80">{info.getValue()}</span>
+                    <span className="font-bold text-xs truncate max-w-[140px] text-[rgba(255,255,255,0.8)]">{info.getValue()}</span>
                 </div>
             ),
         }),
@@ -82,7 +82,7 @@ export function TopDomainsWidget(props: BaseWidgetProps) {
         }),
         columnHelper.accessor("bandwidth", {
             header: "Traffic",
-            cell: info => <span className="text-[10px] font-mono text-primary/80">{formatBytes(info.getValue())}</span>,
+            cell: info => <span className="text-[10px] font-mono text-[rgba(6,182,212,0.8)]">{formatBytes(info.getValue())}</span>,
         }),
         columnHelper.accessor("category", {
             header: "Risk Status",
@@ -118,11 +118,11 @@ export function TopDomainsWidget(props: BaseWidgetProps) {
             <div className="flex flex-col h-full bg-transparent">
                     <div className="flex-1 overflow-auto custom-scrollbar">
                     <table className="w-full text-left border-collapse">
-                        <thead className="sticky top-0 bg-white/5 backdrop-blur-md z-10">
+                        <thead className="sticky top-0 bg-[rgba(255,255,255,0.05)] backdrop-blur-md z-10">
                             {table.getHeaderGroups().map(headerGroup => (
                                 <tr key={headerGroup.id}>
                                     {headerGroup.headers.map(header => (
-                                        <th key={header.id} className="px-3 py-2 text-[9px] font-black uppercase tracking-widest text-muted-foreground border-b border-white/5">
+                                        <th key={header.id} className="px-3 py-2 text-[9px] font-black uppercase tracking-widest text-muted-foreground border-b border-[rgba(255,255,255,0.05)]">
                                             {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
                                         </th>
                                     ))}
@@ -131,7 +131,7 @@ export function TopDomainsWidget(props: BaseWidgetProps) {
                         </thead>
                         <tbody className="divide-y divide-white/[0.03]">
                             {table.getRowModel().rows.map(row => (
-                                <tr key={row.id} className="hover:bg-white/5 transition-colors group">
+                                <tr key={row.id} className="hover:bg-[rgba(255,255,255,0.05)] transition-colors group">
                                     {row.getVisibleCells().map(cell => (
                                         <td key={cell.id} className="px-3 py-2.5 align-middle">
                                             {flexRender(cell.column.columnDef.cell, cell.getContext())}
@@ -143,7 +143,7 @@ export function TopDomainsWidget(props: BaseWidgetProps) {
                     </table>
                 </div>
 
-                <div className="px-3 py-2.5 border-t border-white/5 bg-white/[0.02] text-center backdrop-blur-sm">
+                <div className="px-3 py-2.5 border-t border-[rgba(255,255,255,0.05)] bg-white/[0.02] text-center backdrop-blur-sm">
                     <Button variant="ghost" size="sm" className="h-6 text-[10px] uppercase font-black text-muted-foreground hover:text-primary gap-1">
                         Full Traffic Report <ChevronRight className="w-3 h-3" />
                     </Button>

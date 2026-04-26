@@ -208,27 +208,27 @@ export default function ProfilePage() {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6 p-6">
                         <Card className="p-6">
                             <div className="flex items-center gap-3 mb-4">
-                                <div className="p-2 rounded-lg bg-emerald-500/10 text-emerald-400">
+                                <div className="p-2 rounded-lg bg-[rgba(16,185,129,0.1)] text-emerald-400">
                                     <User size={20} />
                                 </div>
                                 <h3 className="text-lg font-semibold text-slate-200">Account Details</h3>
                             </div>
                             <div className="space-y-4">
-                                <div className="flex justify-between py-2 border-b border-white/5">
+                                <div className="flex justify-between py-2 border-b border-[rgba(255,255,255,0.05)]">
                                     <span className="text-slate-400">Username</span>
                                     <span className="text-slate-200">{user.username}</span>
                                 </div>
-                                <div className="flex justify-between py-2 border-b border-white/5">
+                                <div className="flex justify-between py-2 border-b border-[rgba(255,255,255,0.05)]">
                                     <span className="text-slate-400">Email</span>
                                     <span className="text-slate-200">{user.email}</span>
                                 </div>
-                                <div className="flex justify-between py-2 border-b border-white/5">
+                                <div className="flex justify-between py-2 border-b border-[rgba(255,255,255,0.05)]">
                                     <span className="text-slate-400">Status</span>
                                     <span className={user.is_active ? "text-emerald-400" : "text-red-400"}>
                                         {user.is_active ? "Active" : "Inactive"}
                                     </span>
                                 </div>
-                                <div className="flex justify-between py-2 border-b border-white/5">
+                                <div className="flex justify-between py-2 border-b border-[rgba(255,255,255,0.05)]">
                                     <span className="text-slate-400">User ID</span>
                                     <span className="text-slate-200 font-mono text-sm">{user.public_id}</span>
                                 </div>
@@ -255,7 +255,7 @@ export default function ProfilePage() {
                                     </div>
                                 )}
                                 {passwordSuccess && (
-                                    <div className="p-3 bg-emerald-500/10 border border-emerald-500/20 rounded-lg text-emerald-400 text-sm">
+                                    <div className="p-3 bg-[rgba(16,185,129,0.1)] border border-[rgba(16,185,129,0.2)] rounded-lg text-emerald-400 text-sm">
                                         {passwordSuccess}
                                     </div>
                                 )}
@@ -266,7 +266,7 @@ export default function ProfilePage() {
                                         type="password"
                                         value={currentPassword}
                                         onChange={(e) => setCurrentPassword(e.target.value)}
-                                        className="w-full bg-slate-950/50 border border-white/10 rounded-lg px-4 py-2 text-slate-200 focus:outline-none focus:border-primary-500 transition-colors"
+                                        className="w-full bg-[rgba(2,6,23,0.5)] border border-[rgba(255,255,255,0.1)] rounded-lg px-4 py-2 text-slate-200 focus:outline-none focus:border-primary-500 transition-colors"
                                         required
                                     />
                                 </div>
@@ -283,7 +283,7 @@ export default function ProfilePage() {
                                         type="password"
                                         value={newPassword}
                                         onChange={(e) => setNewPassword(e.target.value)}
-                                        className="w-full bg-slate-950/50 border border-white/10 rounded-lg px-4 py-2 text-slate-200 focus:outline-none focus:border-primary-500 transition-colors"
+                                        className="w-full bg-[rgba(2,6,23,0.5)] border border-[rgba(255,255,255,0.1)] rounded-lg px-4 py-2 text-slate-200 focus:outline-none focus:border-primary-500 transition-colors"
                                         required
                                     />
                                     <p className="text-xs text-slate-500">🔒 Must be at least 12 characters. Hashed with Argon2id.</p>
@@ -294,7 +294,7 @@ export default function ProfilePage() {
                                         type="password"
                                         value={confirmPassword}
                                         onChange={(e) => setConfirmPassword(e.target.value)}
-                                        className="w-full bg-slate-950/50 border border-white/10 rounded-lg px-4 py-2 text-slate-200 focus:outline-none focus:border-primary-500 transition-colors"
+                                        className="w-full bg-[rgba(2,6,23,0.5)] border border-[rgba(255,255,255,0.1)] rounded-lg px-4 py-2 text-slate-200 focus:outline-none focus:border-primary-500 transition-colors"
                                         required
                                     />
                                 </div>
@@ -303,7 +303,7 @@ export default function ProfilePage() {
                                     <button
                                         type="submit"
                                         disabled={isChangingPassword}
-                                        className="w-full bg-primary-600 hover:bg-primary-500 text-white font-medium py-2 px-4 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                        className="w-full bg-primary-600 hover:bg-primary-500 text-white font-medium py-2 px-4 rounded-lg transition-colors disabled:opacity-[0.5] disabled:cursor-not-allowed"
                                     >
                                         {isChangingPassword ? "Updating..." : "Update Password"}
                                     </button>
@@ -334,7 +334,7 @@ export default function ProfilePage() {
                                             Enable 2FA
                                         </button>
                                     ) : (
-                                        <div className="mt-4 p-4 bg-slate-950/50 rounded-xl border border-white/10 space-y-4 animate-in fade-in slide-in-from-top-4">
+                                        <div className="mt-4 p-4 bg-[rgba(2,6,23,0.5)] rounded-xl border border-[rgba(255,255,255,0.1)] space-y-4 animate-in fade-in slide-in-from-top-4">
                                             <div className="text-center space-y-2">
                                                 <p className="text-sm font-medium text-slate-200">1. Scan QR Code</p>
                                                 {mfaData && (
@@ -360,13 +360,13 @@ export default function ProfilePage() {
                                                         type="text"
                                                         value={mfaOtp}
                                                         onChange={(e) => setMfaOtp(e.target.value.replace(/[^0-9]/g, "").slice(0, 6))}
-                                                        className="flex-1 bg-slate-900 border border-white/10 rounded-lg px-3 py-2 text-center font-mono tracking-widest text-lg focus:outline-none focus:border-emerald-500"
+                                                        className="flex-1 bg-slate-900 border border-[rgba(255,255,255,0.1)] rounded-lg px-3 py-2 text-center font-mono tracking-widest text-lg focus:outline-none focus:border-emerald-500"
                                                         placeholder="000000"
                                                     />
                                                     <button
                                                         onClick={handleVerifyMfa}
                                                         disabled={mfaOtp.length < 6 || isSubmittingMfa}
-                                                        className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                                                        className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg font-medium disabled:opacity-[0.5] disabled:cursor-not-allowed"
                                                     >
                                                         {isSubmittingMfa ? "..." : "Verify"}
                                                     </button>
@@ -386,12 +386,12 @@ export default function ProfilePage() {
                             ) : (
                                 // STATE: MFA Enabled -> Disable Flow
                                 <div className="space-y-4">
-                                    <div className="flex items-center justify-between p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/20">
+                                    <div className="flex items-center justify-between p-3 rounded-lg bg-[rgba(16,185,129,0.1)] border border-[rgba(16,185,129,0.2)]">
                                         <div className="flex items-center gap-3">
                                             <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                                             <span className="text-emerald-400 font-medium text-sm">Protection Active</span>
                                         </div>
-                                        <span className="text-xs text-emerald-500/70">TOTP Enabled</span>
+                                        <span className="text-xs text-[rgba(16,185,129,0.7)]">TOTP Enabled</span>
                                     </div>
 
                                     {!isMfaDisableMode ? (
@@ -409,13 +409,13 @@ export default function ProfilePage() {
                                                     type="password"
                                                     value={disableMfaPassword}
                                                     onChange={(e) => setDisableMfaPassword(e.target.value)}
-                                                    className="flex-1 bg-slate-900 border border-white/10 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-red-500"
+                                                    className="flex-1 bg-slate-900 border border-[rgba(255,255,255,0.1)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-red-500"
                                                     placeholder="Current Password"
                                                 />
                                                 <button
                                                     onClick={handleDisableMfa}
                                                     disabled={!disableMfaPassword || isSubmittingMfa}
-                                                    className="px-3 py-2 bg-red-600 hover:bg-red-500 text-white rounded-lg text-sm font-medium disabled:opacity-50"
+                                                    className="px-3 py-2 bg-red-600 hover:bg-red-500 text-white rounded-lg text-sm font-medium disabled:opacity-[0.5]"
                                                 >
                                                     {isSubmittingMfa ? "..." : "Disable"}
                                                 </button>
@@ -451,7 +451,7 @@ export default function ProfilePage() {
                         ) : (
                             <div className="space-y-4">
                                 {sessions.map((session) => (
-                                    <div key={session.id} className="flex items-center justify-between p-4 rounded-lg bg-slate-950/30 border border-white/5 hover:border-white/10 transition-colors">
+                                    <div key={session.id} className="flex items-center justify-between p-4 rounded-lg bg-[rgba(2,6,23,0.3)] border border-[rgba(255,255,255,0.05)] hover:border-[rgba(255,255,255,0.1)] transition-colors">
                                         <div className="flex items-center gap-4">
                                             <div className="p-2 rounded-full bg-slate-800 text-slate-400">
                                                 {session.device_name?.toLowerCase().includes("mobile") ? <Smartphone size={18} /> : <Globe size={18} />}

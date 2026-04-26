@@ -140,7 +140,7 @@ export function BulkImportModal({ isOpen, onClose, onSuccess }: BulkImportModalP
                                 <div className={cn(
                                     "w-10 h-10 rounded-2xl flex items-center justify-center transition-all duration-500",
                                     step === s.id 
-                                        ? "bg-primary text-primary-foreground shadow-xl shadow-primary/20 scale-110" 
+                                        ? "bg-primary text-primary-foreground shadow-xl shadow-[rgba(6,182,212,0.2)] scale-110" 
                                         : (idx < ["upload", "processing", "result"].indexOf(step) 
                                             ? "bg-success/20 text-success" 
                                             : "bg-surface-subtle text-muted-foreground")
@@ -176,12 +176,12 @@ export function BulkImportModal({ isOpen, onClose, onSuccess }: BulkImportModalP
                             exit={{ opacity: 0, x: -20 }}
                             className="space-y-6 flex-1 flex flex-col"
                         >
-                            <div className="p-5 bg-primary/5 border border-primary/10 rounded-2xl backdrop-blur-sm">
+                            <div className="p-5 bg-[rgba(6,182,212,0.05)] border border-[rgba(6,182,212,0.1)] rounded-2xl backdrop-blur-sm">
                                 <h4 className="text-sm font-black flex items-center gap-2 mb-2 uppercase tracking-tight">
                                     <FileText className="w-4 h-4 text-primary" /> CSV Data Standard
                                 </h4>
                                 <p className="text-xs text-muted-foreground leading-relaxed font-medium">
-                                    Ensure your CSV uses the following headers: <code className="bg-primary/10 text-primary px-1.5 py-0.5 rounded font-bold">username, password, groups, comment</code>. 
+                                    Ensure your CSV uses the following headers: <code className="bg-[rgba(6,182,212,0.1)] text-primary px-1.5 py-0.5 rounded font-bold">username, password, groups, comment</code>. 
                                     Groups must be semicolon-separated.
                                 </p>
                             </div>
@@ -189,7 +189,7 @@ export function BulkImportModal({ isOpen, onClose, onSuccess }: BulkImportModalP
                             <div 
                                 className={cn(
                                     "flex-1 border-2 border-dashed rounded-[2rem] p-12 transition-all duration-500 flex flex-col items-center justify-center text-center cursor-pointer group relative overflow-hidden",
-                                    file ? "border-primary bg-primary/[0.03]" : "border-white/5 hover:border-primary/40 hover:bg-primary/[0.01]"
+                                    file ? "border-primary bg-primary/[0.03]" : "border-[rgba(255,255,255,0.05)] hover:border-[rgba(6,182,212,0.4)] hover:bg-primary/[0.01]"
                                 )}
                                 onClick={() => fileInputRef.current?.click()}
                             >
@@ -232,14 +232,14 @@ export function BulkImportModal({ isOpen, onClose, onSuccess }: BulkImportModalP
                                 )}
                             </div>
 
-                            <div className="flex justify-end gap-3 pt-4 border-t border-white/5">
+                            <div className="flex justify-end gap-3 pt-4 border-t border-[rgba(255,255,255,0.05)]">
                                 <Button variant="ghost" onClick={onClose} className="rounded-xl font-bold">
                                     Cancel
                                 </Button>
                                 <Button 
                                     onClick={handleUpload} 
                                     disabled={!file || isLoading}
-                                    className="min-w-[160px] rounded-xl font-black uppercase tracking-widest text-[10px] shadow-lg shadow-primary/20 h-11"
+                                    className="min-w-[160px] rounded-xl font-black uppercase tracking-widest text-[10px] shadow-lg shadow-[rgba(6,182,212,0.2)] h-11"
                                 >
                                     Initialize Import
                                 </Button>
@@ -256,9 +256,9 @@ export function BulkImportModal({ isOpen, onClose, onSuccess }: BulkImportModalP
                             className="flex-1 flex flex-col items-center justify-center py-20 text-center"
                         >
                             <div className="relative mb-8">
-                                <div className="w-24 h-24 rounded-full border-4 border-primary/10 border-t-primary animate-spin" />
+                                <div className="w-24 h-24 rounded-full border-4 border-[rgba(6,182,212,0.1)] border-t-primary animate-spin" />
                                 <div className="absolute inset-0 flex items-center justify-center">
-                                    <div className="w-12 h-12 rounded-2xl bg-primary/20 flex items-center justify-center animate-pulse">
+                                    <div className="w-12 h-12 rounded-2xl bg-[rgba(6,182,212,0.2)] flex items-center justify-center animate-pulse">
                                         <Loader2 className="w-6 h-6 text-primary animate-spin" />
                                     </div>
                                 </div>
@@ -279,7 +279,7 @@ export function BulkImportModal({ isOpen, onClose, onSuccess }: BulkImportModalP
                         >
                             <div className="grid grid-cols-2 gap-4">
                                 <div className="p-6 bg-success/[0.03] border border-success/10 rounded-[1.5rem] flex flex-col items-center justify-center relative overflow-hidden group">
-                                    <div className="absolute top-0 right-0 p-3 opacity-10 group-hover:opacity-20 transition-opacity">
+                                    <div className="absolute top-0 right-0 p-3 opacity-[0.1] group-hover:opacity-[0.2] transition-opacity">
                                         <CheckCircle2 className="w-12 h-12 text-success" />
                                     </div>
                                     <p className="text-4xl font-black text-success tracking-tighter">{result.created.length}</p>
@@ -287,9 +287,9 @@ export function BulkImportModal({ isOpen, onClose, onSuccess }: BulkImportModalP
                                 </div>
                                 <div className={cn(
                                     "p-6 border rounded-[1.5rem] flex flex-col items-center justify-center relative overflow-hidden group transition-all",
-                                    result.failed.length > 0 ? "bg-destructive/[0.03] border-destructive/10" : "bg-surface-subtle border-white/5 opacity-50"
+                                    result.failed.length > 0 ? "bg-destructive/[0.03] border-destructive/10" : "bg-surface-subtle border-[rgba(255,255,255,0.05)] opacity-[0.5]"
                                 )}>
-                                    <div className="absolute top-0 right-0 p-3 opacity-10">
+                                    <div className="absolute top-0 right-0 p-3 opacity-[0.1]">
                                         <AlertCircle className="w-12 h-12 text-destructive" />
                                     </div>
                                     <p className={cn("text-4xl font-black tracking-tighter", result.failed.length > 0 ? "text-destructive" : "text-muted-foreground")}>
@@ -307,7 +307,7 @@ export function BulkImportModal({ isOpen, onClose, onSuccess }: BulkImportModalP
                                         </Label>
                                         <span className="text-[9px] font-bold text-muted-foreground uppercase">{result.failed.length} Errors Found</span>
                                     </div>
-                                    <ScrollArea className="h-[180px] border border-white/5 rounded-2xl p-2 bg-surface-subtle/50 backdrop-blur-md">
+                                    <ScrollArea className="h-[180px] border border-[rgba(255,255,255,0.05)] rounded-2xl p-2 bg-surface-subtle/50 backdrop-blur-md">
                                         <div className="space-y-1">
                                             {result.failed.map((f, i) => (
                                                 <div key={i} className="flex items-center justify-between p-3 rounded-xl bg-destructive/[0.02] border border-destructive/5 last:border-b-0 hover:bg-destructive/[0.05] transition-colors">

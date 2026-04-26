@@ -72,7 +72,7 @@ export default function ExecutiveDashboard() {
                 icon={TrendingUp}
                 breadcrumbs={[{ label: "Analytics" }, { label: "Executive" }]}
                 actions={
-                    <span className="px-3 py-1 bg-surface/60 rounded-full text-xs text-muted-foreground border border-white/10">
+                    <span className="px-3 py-1 bg-surface/60 rounded-full text-xs text-muted-foreground border border-[rgba(255,255,255,0.1)]">
                         Auto-Refresh: 30s
                     </span>
                 }
@@ -80,7 +80,7 @@ export default function ExecutiveDashboard() {
 
             {/* Hero: Health Score */}
             <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-                <Card className="col-span-1 lg:col-span-1 p-6 flex flex-col items-center justify-center text-center bg-linear-to-br from-blue-900/20 to-slate-900/50 border-blue-500/20">
+                <Card className="col-span-1 lg:col-span-1 p-6 flex flex-col items-center justify-center text-center bg-linear-to-br from-blue-900/20 to-[rgba(2,6,23,0.5)] border-blue-500/20">
                     <h3 className="text-gray-400 uppercase text-xs font-bold tracking-widest mb-4">Network Health</h3>
                     <div className="relative w-40 h-40 flex items-center justify-center rounded-full border-8 border-slate-800">
                         {/* Circular Progress Visualization */}
@@ -223,7 +223,7 @@ function KpiCard({ title, icon, value, sublabel, trend, trendIcon, trendColor }:
         <Card className="p-5 flex flex-col justify-between h-35">
             <div className="flex justify-between items-start">
                 <span className="text-xs text-gray-400 font-bold uppercase tracking-wider">{title}</span>
-                <div className="p-2 bg-white/5 rounded-lg border border-white/5">
+                <div className="p-2 bg-[rgba(255,255,255,0.05)] rounded-lg border border-[rgba(255,255,255,0.05)]">
                     {icon}
                 </div>
             </div>

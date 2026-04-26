@@ -145,7 +145,7 @@ export default function TopologyMapV2() {
     const onConnect = useCallback((params: Connection) => setEdges((eds) => addEdge(params, eds)), [setEdges]);
 
     return (
-        <div className="h-full w-full min-h-150 bg-background-secondary/50 rounded-xl border border-white/5 relative overflow-hidden">
+        <div className="h-full w-full min-h-150 bg-background-secondary/50 rounded-xl border border-[rgba(255,255,255,0.05)] relative overflow-hidden">
             {loading && (
                 <div className="absolute inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-sm">
                     <div className="flex flex-col items-center gap-2">
@@ -163,9 +163,9 @@ export default function TopologyMapV2() {
                 onConnect={onConnect}
                 nodeTypes={nodeTypes}
                 fitView
-                className="bg-[url('https://grainy-gradients.vercel.app/noise.svg')] bg-opacity-5"
+                className="bg-[url('https://grainy-gradients.vercel.app/noise.svg')] bg-opacity-[0.05]"
             >
-                <Background gap={20} size={1} color="var(--color-border)" className="opacity-20" />
+                <Background gap={20} size={1} color="var(--color-border)" className="opacity-[0.2]" />
                 <Controls className="bg-surface border-border fill-foreground" />
 
                 <Panel position="top-right" className="bg-surface/80 p-2 rounded-lg border border-border flex gap-2 backdrop-blur-md">
@@ -180,15 +180,15 @@ export default function TopologyMapV2() {
                 <Panel position="bottom-center" className="bg-surface/90 backdrop-blur-md text-xs text-foreground-muted px-4 py-2 rounded-full border border-border mb-6 shadow-xl">
                     <div className="flex items-center gap-6">
                         {/* Demo Mode Indicator */}
-                        <div className={`flex items-center gap-2 px-2 py-0.5 rounded-full border ${isDemo ? 'bg-amber-500/10 border-amber-500/30 text-amber-500' : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-500'}`}>
+                        <div className={`flex items-center gap-2 px-2 py-0.5 rounded-full border ${isDemo ? 'bg-amber-500/10 border-amber-500/30 text-amber-500' : 'bg-[rgba(16,185,129,0.1)] border-[rgba(16,185,129,0.3)] text-emerald-500'}`}>
                             <div className={`w-1.5 h-1.5 rounded-full ${isDemo ? 'bg-amber-500 animate-pulse' : 'bg-emerald-500'}`} />
                             <span className="uppercase font-bold text-[10px]">{isDemo ? 'Demo Data' : 'Live Data'}</span>
                         </div>
-                        <div className="w-px h-3 bg-white/10" />
+                        <div className="w-px h-3 bg-[rgba(255,255,255,0.1)]" />
 
                         <div className="flex items-center gap-2">
                             <span className="relative flex h-2 w-2">
-                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-success opacity-75"></span>
+                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-success opacity-[0.75]"></span>
                                 <span className="relative inline-flex rounded-full h-2 w-2 bg-success"></span>
                             </span>
                             <span>Online</span>

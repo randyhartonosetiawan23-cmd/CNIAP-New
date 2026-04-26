@@ -47,10 +47,10 @@ const serviceIcons: Record<string, React.ElementType> = {
 };
 
 const statusColors = {
-    healthy: "text-emerald-400 bg-emerald-500/10 border-emerald-500/30",
+    healthy: "text-emerald-400 bg-[rgba(16,185,129,0.1)] border-[rgba(16,185,129,0.3)]",
     degraded: "text-amber-400 bg-amber-500/10 border-amber-500/30",
     unhealthy: "text-red-400 bg-red-500/10 border-red-500/30",
-    unknown: "text-slate-400 bg-slate-500/10 border-slate-500/30",
+    unknown: "text-slate-400 bg-[rgba(2,6,23,0.1)] border-[rgba(2,6,23,0.3)]",
 };
 
 const StatusIcon = ({ status }: { status: string }) => {
@@ -144,7 +144,7 @@ export default function SystemStatusPage() {
                     <button
                         onClick={() => fetchStatus(true)}
                         disabled={refreshing}
-                        className="flex items-center gap-2 px-4 py-2 bg-surface/60 hover:bg-surface border border-white/10 text-foreground rounded-lg transition disabled:opacity-50"
+                        className="flex items-center gap-2 px-4 py-2 bg-surface/60 hover:bg-surface border border-[rgba(255,255,255,0.1)] text-foreground rounded-lg transition disabled:opacity-[0.5]"
                     >
                         <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
                         Refresh
@@ -162,12 +162,12 @@ export default function SystemStatusPage() {
                                     <h2 className="text-lg font-semibold text-white">
                                         System Status: {data.overall.charAt(0).toUpperCase() + data.overall.slice(1)}
                                     </h2>
-                                    <p className="text-sm opacity-70">
+                                    <p className="text-sm opacity-[0.7]">
                                         {data.total_healthy} of {data.total_services} services healthy
                                     </p>
                                 </div>
                             </div>
-                            <div className="text-right text-sm opacity-70">
+                            <div className="text-right text-sm opacity-[0.7]">
                                 <p>Last updated</p>
                                 <p>{new Date(data.timestamp).toLocaleTimeString()}</p>
                             </div>
@@ -186,13 +186,13 @@ export default function SystemStatusPage() {
                             >
                                 <div className="flex items-start justify-between mb-4">
                                     <div className="flex items-center gap-3">
-                                        <div className="p-2 rounded-lg bg-white/5">
+                                        <div className="p-2 rounded-lg bg-[rgba(255,255,255,0.05)]">
                                             <Icon className="w-5 h-5" />
                                         </div>
                                         <div>
                                             <h3 className="font-semibold text-white">{service.name}</h3>
                                             {service.version && (
-                                                <p className="text-xs opacity-60">v{service.version}</p>
+                                                <p className="text-xs opacity-[0.6]">v{service.version}</p>
                                             )}
                                         </div>
                                     </div>
@@ -202,13 +202,13 @@ export default function SystemStatusPage() {
                                 <div className="space-y-2 text-sm">
                                     {service.latency_ms !== null && (
                                         <div className="flex justify-between">
-                                            <span className="opacity-60">Latency</span>
+                                            <span className="opacity-[0.6]">Latency</span>
                                             <span className="font-mono">{service.latency_ms.toFixed(2)}ms</span>
                                         </div>
                                     )}
                                     {service.details && Object.entries(service.details).slice(0, 3).map(([k, v]) => (
                                         <div key={k} className="flex justify-between">
-                                            <span className="opacity-60 capitalize">{k.replace(/_/g, ' ')}</span>
+                                            <span className="opacity-[0.6] capitalize">{k.replace(/_/g, ' ')}</span>
                                             <span className="font-mono truncate max-w-[60%]">
                                                 {typeof v === 'object' ? JSON.stringify(v) : String(v)}
                                             </span>
@@ -221,33 +221,33 @@ export default function SystemStatusPage() {
                 </div>
 
                 {/* Quick Actions */}
-                <div className="bg-slate-900/50 border border-slate-800 rounded-xl p-6">
+                <div className="bg-[rgba(2,6,23,0.5)] border border-slate-800 rounded-xl p-6">
                     <h3 className="text-lg font-semibold text-white mb-4">Quick Actions</h3>
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                         <Link
                             href="/infrastructure/zabbix"
-                            className="p-4 bg-slate-800/50 hover:bg-slate-700/50 rounded-lg text-center transition group"
+                            className="p-4 bg-[rgba(2,6,23,0.5)] hover:bg-[rgba(2,6,23,0.5)] rounded-lg text-center transition group"
                         >
                             <Activity className="w-8 h-8 mx-auto mb-2 text-blue-400 group-hover:scale-110 transition" />
                             <p className="text-sm text-white">Zabbix Console</p>
                         </Link>
                         <Link
                             href="/zabbix"
-                            className="p-4 bg-slate-800/50 hover:bg-slate-700/50 rounded-lg text-center transition group"
+                            className="p-4 bg-[rgba(2,6,23,0.5)] hover:bg-[rgba(2,6,23,0.5)] rounded-lg text-center transition group"
                         >
                             <AlertTriangle className="w-8 h-8 mx-auto mb-2 text-amber-400 group-hover:scale-110 transition" />
                             <p className="text-sm text-white">Active Alerts</p>
                         </Link>
                         <Link
                             href="/audit"
-                            className="p-4 bg-slate-800/50 hover:bg-slate-700/50 rounded-lg text-center transition group"
+                            className="p-4 bg-[rgba(2,6,23,0.5)] hover:bg-[rgba(2,6,23,0.5)] rounded-lg text-center transition group"
                         >
                             <Clock className="w-8 h-8 mx-auto mb-2 text-purple-400 group-hover:scale-110 transition" />
                             <p className="text-sm text-white">Audit Logs</p>
                         </Link>
                         <button
                             onClick={() => fetchStatus(true)}
-                            className="p-4 bg-slate-800/50 hover:bg-slate-700/50 rounded-lg text-center transition group"
+                            className="p-4 bg-[rgba(2,6,23,0.5)] hover:bg-[rgba(2,6,23,0.5)] rounded-lg text-center transition group"
                         >
                             <RefreshCw className="w-8 h-8 mx-auto mb-2 text-emerald-400 group-hover:scale-110 transition" />
                             <p className="text-sm text-white">Sync Status</p>

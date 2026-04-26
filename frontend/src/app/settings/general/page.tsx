@@ -114,7 +114,7 @@ export default function GeneralSettingsPage() {
                 {/* Campus Information */}
                 <Card className="space-y-6">
                     <div className="flex items-center gap-3 pb-4 border-b border-border">
-                        <div className="p-2 bg-primary/10 rounded-lg">
+                        <div className="p-2 bg-[rgba(6,182,212,0.1)] rounded-lg">
                             <Building2 className="h-5 w-5 text-primary" />
                         </div>
                         <div>
@@ -161,7 +161,7 @@ export default function GeneralSettingsPage() {
                 {/* Contact Information */}
                 <Card className="space-y-6">
                     <div className="flex items-center gap-3 pb-4 border-b border-border">
-                        <div className="p-2 bg-cyan-500/10 rounded-lg">
+                        <div className="p-2 bg-[rgba(6,182,212,0.1)] rounded-lg">
                             <Mail className="h-5 w-5 text-cyan-500" />
                         </div>
                         <div>
@@ -235,7 +235,7 @@ export default function GeneralSettingsPage() {
                             </div>
                         </div>
 
-                        <div className="flex items-center justify-center p-8 bg-black/20 rounded-xl border border-dashed border-border">
+                        <div className="flex items-center justify-center p-8 bg-[rgba(0,0,0,0.2)] rounded-xl border border-dashed border-border">
                             {settings.logo_url ? (
                                 // eslint-disable-next-line @next/next/no-img-element
                                 <img
@@ -248,7 +248,7 @@ export default function GeneralSettingsPage() {
                                 />
                             ) : (
                                 <div className="text-center text-muted-foreground">
-                                    <span className="h-12 w-12 mx-auto mb-2 opacity-30 block">📷</span>
+                                    <span className="h-12 w-12 mx-auto mb-2 opacity-[0.3] block">📷</span>
                                     <p className="text-sm">Logo Preview</p>
                                 </div>
                             )}

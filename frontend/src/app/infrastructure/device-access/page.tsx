@@ -254,7 +254,7 @@ export default function DeviceAccessPage() {
             <PageContainer>
                 <div className="flex flex-col items-center justify-center h-[60vh] gap-4">
                     <div className="relative">
-                        <div className="w-12 h-12 rounded-full border-2 border-primary/20 border-t-primary animate-spin" />
+                        <div className="w-12 h-12 rounded-full border-2 border-[rgba(6,182,212,0.2)] border-t-primary animate-spin" />
                         <Lock className="w-5 h-5 absolute inset-0 m-auto text-primary animate-pulse" />
                     </div>
                     <p className="text-sm font-bold text-muted-foreground uppercase tracking-widest animate-pulse">Decrypting Vault...</p>
@@ -276,7 +276,7 @@ export default function DeviceAccessPage() {
                 actions={
                     <Button
                         onClick={openCreateModal}
-                        className="shadow-lg shadow-primary/20"
+                        className="shadow-lg shadow-[rgba(6,182,212,0.2)]"
                     >
                         <Plus className="w-4 h-4 mr-2" />
                         Provision Credential
@@ -292,7 +292,7 @@ export default function DeviceAccessPage() {
                     { label: "Security Groups", value: groups.length, icon: Network, color: "purple" },
                     { label: "Encrypted State", value: "AES-256", icon: ShieldCheck, color: "amber", isString: true },
                 ].map((stat, i) => (
-                    <Card key={i} className="p-5 flex items-center gap-5 group hover:border-white/20 transition-all cursor-default">
+                    <Card key={i} className="p-5 flex items-center gap-5 group hover:border-[rgba(255,255,255,0.2)] transition-all cursor-default">
                         <div className={`p-3 rounded-2xl bg-${stat.color}-500/10 text-${stat.color}-400 group-hover:bg-${stat.color}-500/20 transition-colors border border-${stat.color}-500/10`}>
                             <stat.icon className="w-5 h-5" />
                         </div>
@@ -307,15 +307,15 @@ export default function DeviceAccessPage() {
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 {/* Credentials Main Section */}
                 <div className="lg:col-span-2 space-y-6">
-                    <Card className="overflow-hidden border-white/5 shadow-2xl">
-                        <div className="p-4 border-b border-white/5 bg-white/[0.02] flex items-center justify-between">
+                    <Card className="overflow-hidden border-[rgba(255,255,255,0.05)] shadow-2xl">
+                        <div className="p-4 border-b border-[rgba(255,255,255,0.05)] bg-white/[0.02] flex items-center justify-between">
                             <h3 className="text-xs font-bold text-white flex items-center gap-2 uppercase tracking-widest">
                                 <Lock className="w-3.5 h-3.5 text-primary" />
                                 Secure Credential Repository
                             </h3>
                         </div>
 
-                        <div className="divide-y divide-white/5">
+                        <div className="divide-y divide-[rgba(255,255,255,0.05)]">
                             {credentials.length > 0 ? credentials.map((cred) => {
                                 const ProtocolIcon = getProtocolIcon(cred.protocol);
                                 const isPasswordVisible = showPasswords.has(cred.id);
@@ -325,7 +325,7 @@ export default function DeviceAccessPage() {
                                     <div key={cred.id} className="p-5 hover:bg-white/[0.02] transition-colors group">
                                         <div className="flex items-center justify-between gap-4">
                                             <div className="flex items-center gap-5">
-                                                <div className="p-3 bg-surface/50 rounded-2xl border border-white/5 shadow-inner">
+                                                <div className="p-3 bg-surface/50 rounded-2xl border border-[rgba(255,255,255,0.05)] shadow-inner">
                                                     <ProtocolIcon className={`w-5 h-5 ${colorClass}`} />
                                                 </div>
                                                 <div>
@@ -394,7 +394,7 @@ export default function DeviceAccessPage() {
 
                                         {/* Sensitive Data Overlay */}
                                         {isPasswordVisible && (
-                                            <div className="mt-5 p-4 rounded-xl bg-background/50 border border-white/5 animate-in slide-in-from-top-2 duration-200">
+                                            <div className="mt-5 p-4 rounded-xl bg-background/50 border border-[rgba(255,255,255,0.05)] animate-in slide-in-from-top-2 duration-200">
                                                 <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
                                                     {cred.username && (
                                                         <div className="space-y-1">
@@ -437,7 +437,7 @@ export default function DeviceAccessPage() {
                                 );
                             }) : (
                                 <div className="p-20 text-center">
-                                    <div className="w-16 h-16 bg-white/5 rounded-full flex items-center justify-center mx-auto mb-4">
+                                    <div className="w-16 h-16 bg-[rgba(255,255,255,0.05)] rounded-full flex items-center justify-center mx-auto mb-4">
                                         <Key className="w-8 h-8 text-muted-foreground" />
                                     </div>
                                     <h4 className="text-white font-bold tracking-tight">No Access Profiles Found</h4>
@@ -468,8 +468,8 @@ export default function DeviceAccessPage() {
 
                 {/* Sidebar: Groups & Organization */}
                 <div className="space-y-6">
-                    <Card className="border-white/5 shadow-2xl">
-                        <div className="p-4 border-b border-white/5 bg-white/[0.02]">
+                    <Card className="border-[rgba(255,255,255,0.05)] shadow-2xl">
+                        <div className="p-4 border-b border-[rgba(255,255,255,0.05)] bg-white/[0.02]">
                             <h3 className="text-xs font-bold text-white flex items-center gap-2 uppercase tracking-widest">
                                 <Network className="w-3.5 h-3.5 text-purple-400" />
                                 Device Segment Groups
@@ -482,13 +482,13 @@ export default function DeviceAccessPage() {
                                 const isExpanded = expandedGroups.has(group.id);
 
                                 return (
-                                    <div key={group.id} className="border border-white/5 rounded-2xl overflow-hidden transition-all hover:border-white/10">
+                                    <div key={group.id} className="border border-[rgba(255,255,255,0.05)] rounded-2xl overflow-hidden transition-all hover:border-[rgba(255,255,255,0.1)]">
                                         <div
                                             className={`p-4 flex items-center justify-between cursor-pointer transition-colors ${isExpanded ? "bg-white/[0.04]" : "bg-white/[0.01] hover:bg-white/[0.03]"}`}
                                             onClick={() => toggleGroupExpand(group.id)}
                                         >
                                             <div className="flex items-center gap-3">
-                                                <div className="p-1.5 rounded-lg bg-surface border border-white/5">
+                                                <div className="p-1.5 rounded-lg bg-surface border border-[rgba(255,255,255,0.05)]">
                                                     {isExpanded ? <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" /> : <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" />}
                                                 </div>
                                                 <div>
@@ -502,16 +502,16 @@ export default function DeviceAccessPage() {
                                         </div>
 
                                         {isExpanded && (
-                                            <div className="p-4 bg-black/20 border-t border-white/5 space-y-4 animate-in slide-in-from-top-2 duration-200">
+                                            <div className="p-4 bg-[rgba(0,0,0,0.2)] border-t border-[rgba(255,255,255,0.05)] space-y-4 animate-in slide-in-from-top-2 duration-200">
                                                 <p className="text-xs text-muted-foreground leading-relaxed">{group.description}</p>
                                                 <div className="flex flex-wrap gap-1.5">
                                                     {group.devices.slice(0, 15).map((device, i) => (
-                                                        <span key={i} className="px-2 py-1 bg-white/5 border border-white/5 rounded-md text-[10px] font-mono text-indigo-300">
+                                                        <span key={i} className="px-2 py-1 bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.05)] rounded-md text-[10px] font-mono text-indigo-300">
                                                             {device}
                                                         </span>
                                                     ))}
                                                     {group.devices.length > 15 && (
-                                                        <span className="px-2 py-1 bg-white/5 border border-white/5 rounded-md text-[10px] font-bold text-muted-foreground uppercase">
+                                                        <span className="px-2 py-1 bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.05)] rounded-md text-[10px] font-bold text-muted-foreground uppercase">
                                                             +{group.devices.length - 15} More
                                                         </span>
                                                     )}
@@ -574,11 +574,11 @@ export default function DeviceAccessPage() {
                                             })
                                         }
                                         className={`p-4 rounded-2xl border flex flex-col items-center justify-center gap-2 transition-all duration-300 ${IsSelected
-                                            ? "border-primary bg-primary/10 shadow-lg shadow-primary/10"
-                                            : "border-white/5 bg-white/[0.02] text-muted-foreground hover:border-white/10 hover:bg-white/[0.04]"
+                                            ? "border-primary bg-[rgba(6,182,212,0.1)] shadow-lg shadow-[rgba(6,182,212,0.1)]"
+                                            : "border-[rgba(255,255,255,0.05)] bg-white/[0.02] text-muted-foreground hover:border-[rgba(255,255,255,0.1)] hover:bg-white/[0.04]"
                                             }`}
                                     >
-                                        <opt.icon className={`w-6 h-6 ${IsSelected ? "text-primary" : "text-muted-foreground opacity-50"}`} />
+                                        <opt.icon className={`w-6 h-6 ${IsSelected ? "text-primary" : "text-muted-foreground opacity-[0.5]"}`} />
                                         <span className={`text-[10px] font-bold uppercase tracking-widest ${IsSelected ? "text-white" : ""}`}>{opt.label}</span>
                                     </button>
                                 );
@@ -586,7 +586,7 @@ export default function DeviceAccessPage() {
                         </div>
                     </div>
 
-                    <div className="p-6 rounded-3xl bg-surface/50 border border-white/5 space-y-6">
+                    <div className="p-6 rounded-3xl bg-surface/50 border border-[rgba(255,255,255,0.05)] space-y-6">
                         {/* SSH/Telnet Specialized Fields */}
                         {(formData.protocol === "ssh" || formData.protocol === "telnet") && (
                             <div className="space-y-6">
@@ -629,7 +629,7 @@ export default function DeviceAccessPage() {
                                             onChange={(e) => setFormData({ ...formData, private_key: e.target.value })}
                                             rows={5}
                                             placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"
-                                            className="w-full bg-background border border-white/10 rounded-xl px-4 py-3 text-white font-mono text-xs focus:ring-2 focus:ring-primary/20 outline-hidden transition-all"
+                                            className="w-full bg-background border border-[rgba(255,255,255,0.1)] rounded-xl px-4 py-3 text-white font-mono text-xs focus:ring-2 focus:ring-[rgba(6,182,212,0.2)] outline-hidden transition-all"
                                         />
                                     </div>
                                 )}
@@ -665,7 +665,7 @@ export default function DeviceAccessPage() {
                                         <select
                                             value={formData.security_level}
                                             onChange={(e) => setFormData({ ...formData, security_level: e.target.value as DeviceCredential["security_level"] })}
-                                            className="w-full h-10 px-3 bg-background border border-white/10 rounded-xl text-sm focus:ring-2 focus:ring-primary/20 outline-hidden"
+                                            className="w-full h-10 px-3 bg-background border border-[rgba(255,255,255,0.1)] rounded-xl text-sm focus:ring-2 focus:ring-[rgba(6,182,212,0.2)] outline-hidden"
                                         >
                                             <option value="noAuthNoPriv">noAuthNoPriv</option>
                                             <option value="authNoPriv">authNoPriv (Hashed)</option>
@@ -681,7 +681,7 @@ export default function DeviceAccessPage() {
                                             <select
                                                 value={formData.auth_protocol}
                                                 onChange={(e) => setFormData({ ...formData, auth_protocol: e.target.value as DeviceCredential["auth_protocol"] })}
-                                                className="w-full h-10 px-3 bg-background border border-white/10 rounded-xl text-sm focus:ring-2 focus:ring-primary/20 outline-hidden"
+                                                className="w-full h-10 px-3 bg-background border border-[rgba(255,255,255,0.1)] rounded-xl text-sm focus:ring-2 focus:ring-[rgba(6,182,212,0.2)] outline-hidden"
                                             >
                                                 <option value="MD5">MD5</option>
                                                 <option value="SHA">SHA-1</option>
@@ -707,7 +707,7 @@ export default function DeviceAccessPage() {
                                             <select
                                                 value={formData.priv_protocol}
                                                 onChange={(e) => setFormData({ ...formData, priv_protocol: e.target.value as DeviceCredential["priv_protocol"] })}
-                                                className="w-full h-10 px-3 bg-background border border-white/10 rounded-xl text-sm focus:ring-2 focus:ring-primary/20 outline-hidden"
+                                                className="w-full h-10 px-3 bg-background border border-[rgba(255,255,255,0.1)] rounded-xl text-sm focus:ring-2 focus:ring-[rgba(6,182,212,0.2)] outline-hidden"
                                             >
                                                 <option value="DES">DES</option>
                                                 <option value="AES">AES-128</option>
@@ -756,7 +756,7 @@ export default function DeviceAccessPage() {
                         <Button variant="ghost" onClick={() => { setShowModal(false); setEditingCredential(null); }}>
                             Cancel
                         </Button>
-                        <Button onClick={handleSave} className="shadow-lg shadow-primary/20 px-8">
+                        <Button onClick={handleSave} className="shadow-lg shadow-[rgba(6,182,212,0.2)] px-8">
                             <Check className="w-4 h-4 mr-2" />
                             {editingCredential ? "Save Changes" : "Commit to Vault"}
                         </Button>

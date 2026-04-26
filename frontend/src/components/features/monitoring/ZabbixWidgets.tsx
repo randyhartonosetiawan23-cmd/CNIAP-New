@@ -84,7 +84,7 @@ export function GaugeWidget(props: GaugeWidgetProps) {
             </div>
             {
                 props.config?.title && (
-                    <div className="mt-4 px-3 py-1 rounded-full bg-white/5 border border-white/5 text-[10px] uppercase font-black tracking-widest text-slate-500">
+                    <div className="mt-4 px-3 py-1 rounded-full bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.05)] text-[10px] uppercase font-black tracking-widest text-slate-500">
                         {props.config.title}
                     </div>
                 )
@@ -135,22 +135,22 @@ export function ProblemStatusWidget(props: BaseWidgetProps) {
             <div className="flex-1 overflow-auto custom-scrollbar">
                 {sortedData.length === 0 ? (
                     <div className="flex flex-col items-center justify-center h-full py-10 text-slate-500">
-                        <CheckCircle className="w-10 h-10 mb-2 text-emerald-500 opacity-20" />
+                        <CheckCircle className="w-10 h-10 mb-2 text-emerald-500 opacity-[0.2]" />
                         <p className="text-xs font-bold uppercase tracking-tighter">System All Clear</p>
                     </div>
                 ) : (
-                    <div className="divide-y divide-white/5">
+                    <div className="divide-y divide-[rgba(255,255,255,0.05)]">
                         {sortedData.map((problem) => {
                             const config = severityMap[problem.severity] || severityMap['0'];
                             return (
-                                <div key={problem.eventid} className="p-3 hover:bg-white/5 transition-colors group">
+                                <div key={problem.eventid} className="p-3 hover:bg-[rgba(255,255,255,0.05)] transition-colors group">
                                     <div className="flex items-start gap-3">
                                         <div className={config.color}>
                                             <ShieldAlert className="w-4 h-4 mt-0.5" />
                                         </div>
                                         <div className="flex-1 min-w-0">
                                             <p className="text-xs font-bold text-slate-200 line-clamp-2">{problem.name}</p>
-                                            <div className="flex items-center gap-2 mt-1 opacity-60">
+                                            <div className="flex items-center gap-2 mt-1 opacity-[0.6]">
                                                 <span className="text-[10px] font-mono">{problem.hosts?.[0]?.name || 'Unknown Host'}</span>
                                                 <span className="w-1 h-1 rounded-full bg-slate-600" />
                                                 <span className="text-[10px]">{new Date(parseInt(problem.clock) * 1000).toLocaleTimeString()}</span>
@@ -203,14 +203,14 @@ export function HostNavigator(props: BaseWidgetProps) {
             onRefresh={refresh}
             contentClassName="p-0 flex flex-col h-full"
         >
-            <div className="p-3 border-b border-white/5 bg-slate-950/20">
+            <div className="p-3 border-b border-[rgba(255,255,255,0.05)] bg-[rgba(2,6,23,0.2)]">
                 <div className="relative group">
                     <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3 h-3 text-slate-500 group-focus-within:text-primary transition-colors" />
                     <input
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
                         placeholder="Search Infrastructure Hostname..."
-                        className="w-full pl-8 pr-3 py-1.5 bg-slate-900 border border-white/5 rounded-lg text-xs focus:outline-none focus:border-primary/50 transition-all placeholder:text-slate-600"
+                        className="w-full pl-8 pr-3 py-1.5 bg-slate-900 border border-[rgba(255,255,255,0.05)] rounded-lg text-xs focus:outline-none focus:border-[rgba(6,182,212,0.5)] transition-all placeholder:text-slate-600"
                     />
                 </div>
             </div>
@@ -219,16 +219,16 @@ export function HostNavigator(props: BaseWidgetProps) {
                 {filteredData.map((host) => (
                     <button
                         key={host.hostid}
-                        className="flex items-center gap-3 p-3 rounded-xl bg-white/[0.03] border border-white/5 hover:border-primary/30 hover:bg-primary/5 transition-all group text-left"
+                        className="flex items-center gap-3 p-3 rounded-xl bg-white/[0.03] border border-[rgba(255,255,255,0.05)] hover:border-[rgba(6,182,212,0.3)] hover:bg-[rgba(6,182,212,0.05)] transition-all group text-left"
                     >
                         <div className={host.available === '1' ? 'text-emerald-500' : 'text-rose-500'}>
-                            <Server className="w-5 h-5 opacity-40 group-hover:opacity-100 transition-opacity" />
+                            <Server className="w-5 h-5 opacity-[0.4] group-hover:opacity-100 transition-opacity" />
                         </div>
                         <div className="flex-1 min-w-0">
                             <p className="text-[11px] font-black text-slate-200 truncate uppercase tracking-wider">{host.name}</p>
                             <p className="text-[9px] text-slate-500 font-mono truncate">{host.host}</p>
                         </div>
-                        <div className={`w-1.5 h-1.5 rounded-full ${host.available === '1' ? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]' : 'bg-rose-500 opacity-20 animate-pulse'}`} />
+                        <div className={`w-1.5 h-1.5 rounded-full ${host.available === '1' ? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]' : 'bg-rose-500 opacity-[0.2] animate-pulse'}`} />
                     </button>
                 ))}
             </div>

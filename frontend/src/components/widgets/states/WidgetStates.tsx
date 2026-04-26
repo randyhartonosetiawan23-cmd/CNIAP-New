@@ -52,12 +52,12 @@ export function LoadingState({
     return (
       <div className="flex flex-col items-center justify-center h-full py-12 text-muted-foreground gap-4" aria-live="polite">
         <div className="relative">
-          <div className="w-12 h-12 border-4 border-primary/20 border-t-primary rounded-full animate-spin" />
-          <div className="absolute inset-0 w-12 h-12 border-4 border-transparent border-r-cyan-400/40 rounded-full animate-spin animation-delay-150" />
+          <div className="w-12 h-12 border-4 border-[rgba(6,182,212,0.2)] border-t-primary rounded-full animate-spin" />
+          <div className="absolute inset-0 w-12 h-12 border-4 border-transparent border-r-[rgba(6,182,212,0.4)] rounded-full animate-spin animation-delay-150" />
         </div>
         <div className="text-center">
-          <div className="inline-flex items-center gap-2 text-[10px] uppercase tracking-[0.2em] text-primary/70 mb-2">
-            <span className="w-1.5 h-1.5 rounded-full bg-primary/70" />
+          <div className="inline-flex items-center gap-2 text-[10px] uppercase tracking-[0.2em] text-[rgba(6,182,212,0.7)] mb-2">
+            <span className="w-1.5 h-1.5 rounded-full bg-[rgba(6,182,212,0.7)]" />
             Syncing
           </div>
           <p className="text-sm font-semibold text-foreground/90">{message}</p>
@@ -67,7 +67,7 @@ export function LoadingState({
           <div className="mt-2 w-full max-w-xs space-y-1 text-xs text-muted-foreground">
             {steps.map((step, index) => (
               <div key={step + index} className="flex items-center gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-white/20" />
+                <span className="w-1.5 h-1.5 rounded-full bg-[rgba(255,255,255,0.2)]" />
                 <span>{step}</span>
               </div>
             ))}
@@ -107,7 +107,7 @@ export function LoadingState({
     return (
       <div className="flex flex-col items-center justify-center h-full py-12 gap-4" aria-live="polite">
         <motion.div
-          className="w-16 h-16 rounded-full bg-primary/20 flex items-center justify-center"
+          className="w-16 h-16 rounded-full bg-[rgba(6,182,212,0.2)] flex items-center justify-center"
           animate={{
             scale: [1, 1.1, 1],
             opacity: [0.5, 1, 0.5],
@@ -209,7 +209,7 @@ export function ErrorState({
       {meta && meta.length > 0 && (
         <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
           {meta.map((item) => (
-            <div key={item.label} className="px-2 py-1 rounded-lg bg-white/5 border border-white/10 text-[10px] uppercase tracking-widest text-muted-foreground">
+            <div key={item.label} className="px-2 py-1 rounded-lg bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.1)] text-[10px] uppercase tracking-widest text-muted-foreground">
               {item.label}: <span className="text-foreground/80">{item.value}</span>
             </div>
           ))}
@@ -219,7 +219,7 @@ export function ErrorState({
       {retry && (
         <button
           onClick={retry}
-          className="mt-5 px-4 py-2 text-xs font-medium rounded-lg bg-primary/10 hover:bg-primary/20 text-primary transition-colors"
+          className="mt-5 px-4 py-2 text-xs font-medium rounded-lg bg-[rgba(6,182,212,0.1)] hover:bg-[rgba(6,182,212,0.2)] text-primary transition-colors"
         >
           Try Again
         </button>
@@ -264,12 +264,12 @@ export function EmptyState({
 
   return (
     <div className="flex flex-col items-center justify-center h-full py-12 px-6 text-center">
-      <div className={`mb-4 text-muted-foreground ${variant === 'success' ? '' : 'opacity-20'}`}>
+      <div className={`mb-4 text-muted-foreground ${variant === 'success' ? '' : 'opacity-[0.2]'}`}>
         {displayIcon}
       </div>
 
       <div className="flex items-center gap-2 text-[10px] uppercase tracking-[0.2em] text-muted-foreground/80 mb-2">
-        <span className="w-1.5 h-1.5 rounded-full bg-white/30" />
+        <span className="w-1.5 h-1.5 rounded-full bg-[rgba(255,255,255,0.3)]" />
         Ready
         {help && (
           <Tooltip>
@@ -295,7 +295,7 @@ export function EmptyState({
         <div className="mt-4 w-full max-w-xs space-y-1 text-left">
           {tips.map((tip, index) => (
             <div key={tip + index} className="flex items-start gap-2 text-[11px] text-muted-foreground">
-              <span className="mt-1 h-1.5 w-1.5 rounded-full bg-white/20" />
+              <span className="mt-1 h-1.5 w-1.5 rounded-full bg-[rgba(255,255,255,0.2)]" />
               <span>{tip}</span>
             </div>
           ))}
@@ -305,7 +305,7 @@ export function EmptyState({
       {meta && meta.length > 0 && (
         <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
           {meta.map((item) => (
-            <div key={item.label} className="px-2 py-1 rounded-lg bg-white/5 border border-white/10 text-[10px] uppercase tracking-widest text-muted-foreground">
+            <div key={item.label} className="px-2 py-1 rounded-lg bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.1)] text-[10px] uppercase tracking-widest text-muted-foreground">
               {item.label}: <span className="text-foreground/80">{item.value}</span>
             </div>
           ))}
@@ -385,10 +385,10 @@ export function SkeletonCard() {
   return (
     <div className="animate-pulse space-y-3 p-4">
       <div className="flex items-center gap-3">
-        <div className="w-10 h-10 rounded-lg bg-white/5" />
+        <div className="w-10 h-10 rounded-lg bg-[rgba(255,255,255,0.05)]" />
         <div className="flex-1 space-y-2">
-          <div className="h-3 w-1/3 bg-white/5 rounded" />
-          <div className="h-4 w-1/2 bg-white/5 rounded" />
+          <div className="h-3 w-1/3 bg-[rgba(255,255,255,0.05)] rounded" />
+          <div className="h-4 w-1/2 bg-[rgba(255,255,255,0.05)] rounded" />
         </div>
       </div>
     </div>
@@ -399,23 +399,23 @@ export function SkeletonChart() {
   return (
     <div className="animate-pulse p-4 space-y-4">
       <div className="flex justify-between items-center">
-        <div className="h-4 w-1/3 bg-white/5 rounded" />
-        <div className="h-3 w-16 bg-white/5 rounded" />
+        <div className="h-4 w-1/3 bg-[rgba(255,255,255,0.05)] rounded" />
+        <div className="h-3 w-16 bg-[rgba(255,255,255,0.05)] rounded" />
       </div>
-      <div className="h-48 bg-white/5 rounded-lg" />
+      <div className="h-48 bg-[rgba(255,255,255,0.05)] rounded-lg" />
     </div>
   );
 }
 
 export function SkeletonList() {
   return (
-    <div className="animate-pulse divide-y divide-white/5">
+    <div className="animate-pulse divide-y divide-[rgba(255,255,255,0.05)]">
       {[1, 2, 3, 4, 5].map((i) => (
         <div key={i} className="flex items-center gap-3 p-3">
-          <div className="w-8 h-8 rounded-full bg-white/5" />
+          <div className="w-8 h-8 rounded-full bg-[rgba(255,255,255,0.05)]" />
           <div className="flex-1 space-y-2">
-            <div className="h-3 w-2/3 bg-white/5 rounded" />
-            <div className="h-2 w-1/3 bg-white/5 rounded" />
+            <div className="h-3 w-2/3 bg-[rgba(255,255,255,0.05)] rounded" />
+            <div className="h-2 w-1/3 bg-[rgba(255,255,255,0.05)] rounded" />
           </div>
         </div>
       ))}

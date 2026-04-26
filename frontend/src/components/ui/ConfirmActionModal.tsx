@@ -166,7 +166,7 @@ interface ImpactPreviewProps {
 
 const ImpactPreview: React.FC<ImpactPreviewProps> = ({ items }) => {
     return (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 p-4 rounded-lg bg-white/2 border border-white/10">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 p-4 rounded-lg bg-[rgba(255,255,255,0.02)] border border-[rgba(255,255,255,0.1)]">
             {items.map((item, idx) => {
                 const itemSeverity = item.severity || "info";
                 const config = severityConfig[itemSeverity];
@@ -197,7 +197,7 @@ const AffectedItemsList: React.FC<AffectedItemsListProps> = ({ items, maxVisible
     return (
         <div className="space-y-2">
             <p className="text-sm font-medium text-gray-400">Affected Items ({items.length})</p>
-            <div className="p-3 rounded-lg bg-white/2 border border-white/10 max-h-48 overflow-y-auto">
+            <div className="p-3 rounded-lg bg-[rgba(255,255,255,0.02)] border border-[rgba(255,255,255,0.1)] max-h-48 overflow-y-auto">
                 <ul className="space-y-1">
                     {visibleItems.map((item, idx) => (
                         <li key={idx} className="flex items-center gap-2 text-sm text-gray-300">
@@ -236,7 +236,7 @@ const RollbackInfoCard: React.FC<RollbackInfoCardProps> = ({ rollback }) => {
     }
 
     return (
-        <div className="flex items-start gap-3 p-3 rounded-lg bg-emerald-500/5 border border-emerald-500/20">
+        <div className="flex items-start gap-3 p-3 rounded-lg bg-[rgba(16,185,129,0.05)] border border-[rgba(16,185,129,0.2)]">
             <RotateCcw className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
             <div>
                 <p className="text-sm font-medium text-emerald-400">Rollback Available</p>
@@ -349,7 +349,7 @@ export const ConfirmActionModal: React.FC<ConfirmActionModalProps> = ({
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
-                    className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+                    className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[rgba(0,0,0,0.6)] backdrop-blur-sm"
                     onClick={handleClose}
                 >
                     <motion.div
@@ -363,7 +363,7 @@ export const ConfirmActionModal: React.FC<ConfirmActionModalProps> = ({
                         )}
                     >
                         {/* Header */}
-                        <div className={cn("flex items-center justify-between p-4 border-b border-white/10", severityConf.bgColor)}>
+                        <div className={cn("flex items-center justify-between p-4 border-b border-[rgba(255,255,255,0.1)]", severityConf.bgColor)}>
                             <div className="flex items-center gap-3">
                                 <div className={cn("p-2 rounded-lg", severityConf.bgColor)}>
                                     <Icon className={cn("w-5 h-5", severityConf.color)} />
@@ -376,7 +376,7 @@ export const ConfirmActionModal: React.FC<ConfirmActionModalProps> = ({
                             <button
                                 onClick={handleClose}
                                 disabled={step === "executing"}
-                                className="p-1.5 rounded-lg hover:bg-white/10 text-gray-400 hover:text-white transition-colors disabled:opacity-50"
+                                className="p-1.5 rounded-lg hover:bg-[rgba(255,255,255,0.1)] text-gray-400 hover:text-white transition-colors disabled:opacity-[0.5]"
                             >
                                 <X className="w-5 h-5" />
                             </button>
@@ -424,7 +424,7 @@ export const ConfirmActionModal: React.FC<ConfirmActionModalProps> = ({
                                                 type="text"
                                                 value={typedConfirmation}
                                                 onChange={(e) => setTypedConfirmation(e.target.value)}
-                                                className="w-full px-4 py-2 rounded-lg bg-white/5 border border-white/10 text-white font-mono focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+                                                className="w-full px-4 py-2 rounded-lg bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.1)] text-white font-mono focus:outline-none focus:ring-2 focus:ring-blue-500/50"
                                                 placeholder={resolvedConfig.confirmationText || "confirm"}
                                                 autoFocus
                                             />
@@ -443,7 +443,7 @@ export const ConfirmActionModal: React.FC<ConfirmActionModalProps> = ({
                                     )}
 
                                     {/* Audit Trail Notice */}
-                                    <div className="flex items-center gap-2 p-2 rounded bg-white/2 text-[10px] text-gray-500">
+                                    <div className="flex items-center gap-2 p-2 rounded bg-[rgba(255,255,255,0.02)] text-[10px] text-gray-500">
                                         <History className="w-3 h-3" />
                                         <span>This action will be logged in the audit trail</span>
                                     </div>
@@ -453,10 +453,10 @@ export const ConfirmActionModal: React.FC<ConfirmActionModalProps> = ({
 
                         {/* Footer */}
                         {step !== "complete" && step !== "executing" && (
-                            <div className="flex items-center justify-between p-4 border-t border-white/10 bg-white/1">
+                            <div className="flex items-center justify-between p-4 border-t border-[rgba(255,255,255,0.1)] bg-[rgba(255,255,255,0.01)]">
                                 <button
                                     onClick={handleClose}
-                                    className="px-4 py-2 rounded-lg text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 transition-colors"
+                                    className="px-4 py-2 rounded-lg text-sm font-medium text-gray-400 hover:text-white hover:bg-[rgba(255,255,255,0.05)] transition-colors"
                                 >
                                     {resolvedConfig.cancelButtonText || "Cancel"}
                                 </button>
@@ -477,7 +477,7 @@ export const ConfirmActionModal: React.FC<ConfirmActionModalProps> = ({
                                         onClick={handleConfirm}
                                         disabled={!isConfirmationValid}
                                         className={cn(
-                                            "flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed",
+                                            "flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold text-white transition-colors disabled:opacity-[0.5] disabled:cursor-not-allowed",
                                             severityConf.buttonColor
                                         )}
                                     >

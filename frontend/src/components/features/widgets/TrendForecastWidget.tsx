@@ -80,8 +80,8 @@ export function TrendForecastWidget(props: TrendForecastWidgetProps) {
             <div className="space-y-3">
                 {forecasts?.map((forecast, idx) => (
                     <div key={idx} className={cn(
-                        "p-3 rounded-lg border transition-all hover:bg-white/5",
-                        forecast.alert ? "bg-rose-500/10 border-rose-500/30" : "bg-surface-1/40 border-white/5"
+                        "p-3 rounded-lg border transition-all hover:bg-[rgba(255,255,255,0.05)]",
+                        forecast.alert ? "bg-[rgba(244,63,94,0.1)] border-[rgba(244,63,94,0.3)]" : "bg-surface-1/40 border-[rgba(255,255,255,0.05)]"
                     )}>
                         <div className="flex items-start justify-between">
                             <div>
@@ -92,7 +92,7 @@ export function TrendForecastWidget(props: TrendForecastWidgetProps) {
                                     <span className="text-lg font-bold text-foreground tabular-nums">
                                         {formatValue(forecast.currentValue, forecast.metric)}
                                     </span>
-                                    <ArrowRight className="w-3 h-3 text-muted-foreground opacity-50" />
+                                    <ArrowRight className="w-3 h-3 text-muted-foreground opacity-[0.5]" />
                                     <span className={cn(
                                         "text-sm font-semibold tabular-nums",
                                         forecast.trend === 'increasing' ? "text-emerald-400" :
@@ -103,7 +103,7 @@ export function TrendForecastWidget(props: TrendForecastWidgetProps) {
                                 </div>
                             </div>
                             <div className="text-right">
-                                <span className="text-[10px] text-muted-foreground font-mono bg-white/5 px-1.5 py-0.5 rounded">+{forecast.predictedTime}</span>
+                                <span className="text-[10px] text-muted-foreground font-mono bg-[rgba(255,255,255,0.05)] px-1.5 py-0.5 rounded">+{forecast.predictedTime}</span>
                                 <div className="flex items-center justify-end gap-1.5 mt-2">
                                     <span className="text-[10px] text-muted-foreground">
                                         {(forecast.confidence * 100).toFixed(0)}% conf
@@ -117,7 +117,7 @@ export function TrendForecastWidget(props: TrendForecastWidgetProps) {
                             </div>
                         </div>
                         {forecast.alert && forecast.alertMessage && (
-                            <div className="mt-2 pt-2 border-t border-rose-500/20 flex items-center gap-2">
+                            <div className="mt-2 pt-2 border-t border-[rgba(244,63,94,0.2)] flex items-center gap-2">
                                 <AlertTriangle className="w-3 h-3 text-rose-400" />
                                 <p className="text-[10px] text-rose-300 font-medium">{forecast.alertMessage}</p>
                             </div>

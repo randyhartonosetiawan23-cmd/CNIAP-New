@@ -113,13 +113,13 @@ export default function IPAMDashboard() {
                         <Button
                             variant="outline"
                             onClick={fetchSubnets}
-                            className="bg-white/5 border-white/10 hover:bg-white/10 text-slate-300"
+                            className="bg-[rgba(255,255,255,0.05)] border-[rgba(255,255,255,0.1)] hover:bg-[rgba(255,255,255,0.1)] text-slate-300"
                         >
                             <RefreshCw className="h-4 w-4 mr-2" /> Refresh
                         </Button>
                         <Button
                             onClick={() => router.push('/ipam/subnets/new')}
-                            className="shadow-lg shadow-primary/20"
+                            className="shadow-lg shadow-[rgba(6,182,212,0.2)]"
                         >
                             <Plus className="h-4 w-4 mr-2" /> New Subnet
                         </Button>
@@ -155,10 +155,10 @@ export default function IPAMDashboard() {
                     </div>
 
                     {subnets.map(subnet => (
-                        <Card key={subnet.id} className="relative group hover:border-primary/50 transition-colors cursor-pointer" onClick={() => router.push(`/ipam/subnets/${subnet.id}`)}>
+                        <Card key={subnet.id} className="relative group hover:border-[rgba(6,182,212,0.5)] transition-colors cursor-pointer" onClick={() => router.push(`/ipam/subnets/${subnet.id}`)}>
                             <div className="flex justify-between items-start mb-4">
                                 <div className="flex items-center gap-3">
-                                    <div className="p-2 bg-primary/10 rounded-lg">
+                                    <div className="p-2 bg-[rgba(6,182,212,0.1)] rounded-lg">
                                         <Network className="h-6 w-6 text-primary" />
                                     </div>
                                     <div>

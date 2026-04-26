@@ -13,7 +13,7 @@ export const SectionHeader: React.FC<SectionHeaderProps> = ({ title, status, ico
     return (
         <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-3">
-                <div className="p-1.5 rounded-lg bg-primary/10 ring-1 ring-primary/20">
+                <div className="p-1.5 rounded-lg bg-[rgba(6,182,212,0.1)] ring-1 ring-[rgba(6,182,212,0.2)]">
                     <Icon className="w-4 h-4 text-primary" />
                 </div>
                 <h3 className="text-sm font-semibold text-foreground tracking-wide">{title}</h3>

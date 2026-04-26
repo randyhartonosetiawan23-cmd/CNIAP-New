@@ -196,7 +196,7 @@ export function PolicyComplianceWidget(props: BaseWidgetProps) {
                     <div className="flex-1 space-y-2">
                         {/* Summary Stats */}
                         <div className="grid grid-cols-3 gap-2">
-                            <div className="bg-emerald-500/10 border border-emerald-500/20 rounded-lg p-2 text-center">
+                            <div className="bg-[rgba(16,185,129,0.1)] border border-[rgba(16,185,129,0.2)] rounded-lg p-2 text-center">
                                 <CheckCircle2 className="w-4 h-4 text-emerald-500 mx-auto mb-1" />
                                 <div className="text-lg font-bold text-emerald-400">{data?.compliant || 0}</div>
                                 <div className="text-[10px] text-slate-400">Compliant</div>
@@ -217,7 +217,7 @@ export function PolicyComplianceWidget(props: BaseWidgetProps) {
                         <div className={cn(
                             "flex items-center gap-1 text-xs px-2 py-1 rounded-full w-fit",
                             (data?.trend || 0) >= 0 
-                                ? "bg-emerald-500/10 text-emerald-400" 
+                                ? "bg-[rgba(16,185,129,0.1)] text-emerald-400" 
                                 : "bg-red-500/10 text-red-400"
                         )}>
                             <span>{(data?.trend || 0) >= 0 ? "↑" : "↓"}</span>

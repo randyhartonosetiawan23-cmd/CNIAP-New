@@ -39,10 +39,10 @@ export interface ExternalSystemsStatusProps extends Partial<BaseWidgetProps> {
 }
 
 const STATUS_CONFIG = {
-    online: { color: 'text-emerald-400', bg: 'bg-emerald-500/10', icon: CheckCircle },
+    online: { color: 'text-emerald-400', bg: 'bg-[rgba(16,185,129,0.1)]', icon: CheckCircle },
     degraded: { color: 'text-amber-400', bg: 'bg-amber-500/10', icon: Clock },
-    offline: { color: 'text-rose-400', bg: 'bg-rose-500/10', icon: XCircle },
-    unknown: { color: 'text-gray-400', bg: 'bg-gray-500/10', icon: Clock },
+    offline: { color: 'text-rose-400', bg: 'bg-[rgba(244,63,94,0.1)]', icon: XCircle },
+    unknown: { color: 'text-gray-400', bg: 'bg-[rgba(107,114,128,0.1)]', icon: Clock },
 };
 
 export function ExternalSystemsStatus({ 
@@ -140,7 +140,7 @@ export function ExternalSystemsStatus({
                                 animate={{ opacity: 1, y: 0 }}
                                 exit={{ opacity: 0, x: 10 }}
                                 transition={{ delay: idx * 0.05 }}
-                                className="flex items-center justify-between p-2.5 rounded-xl bg-white/2 hover:bg-white/5 border border-white/5 transition-all group"
+                                className="flex items-center justify-between p-2.5 rounded-xl bg-[rgba(255,255,255,0.02)] hover:bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.05)] transition-all group"
                             >
                                 <div className="flex items-center gap-3">
                                     <div className={`p-2 rounded-lg ${sConfig.bg} group-hover:scale-110 transition-transform`}>
@@ -156,7 +156,7 @@ export function ExternalSystemsStatus({
 
                                 <div className="flex items-center gap-3">
                                     {system.latency !== undefined && (
-                                        <div className="flex items-center gap-1 text-[10px] font-mono text-gray-500 bg-black/20 px-1.5 py-0.5 rounded border border-white/5">
+                                        <div className="flex items-center gap-1 text-[10px] font-mono text-gray-500 bg-[rgba(0,0,0,0.2)] px-1.5 py-0.5 rounded border border-[rgba(255,255,255,0.05)]">
                                             <Activity className="w-3 h-3 text-indigo-500" />
                                             {system.latency}ms
                                         </div>
@@ -166,7 +166,7 @@ export function ExternalSystemsStatus({
                                             href={system.url}
                                             target={system.url.startsWith('http') ? '_blank' : undefined}
                                             rel="noopener noreferrer"
-                                            className="p-1.5 rounded-lg hover:bg-white/10 transition-colors text-gray-500 hover:text-white"
+                                            className="p-1.5 rounded-lg hover:bg-[rgba(255,255,255,0.1)] transition-colors text-gray-500 hover:text-white"
                                         >
                                             <ExternalLink className="w-3 h-3" />
                                         </a>

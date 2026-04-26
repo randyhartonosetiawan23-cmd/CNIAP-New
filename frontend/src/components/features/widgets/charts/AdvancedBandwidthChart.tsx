@@ -51,15 +51,15 @@ export function AdvancedBandwidthChart({ series }: { series: BandwidthSeries }) 
     ];
 
     return (
-        <div className={`p-5 rounded-xl border border-slate-700/50 bg-slate-900/50`}>
+        <div className={`p-5 rounded-xl border border-[rgba(2,6,23,0.5)] bg-[rgba(2,6,23,0.5)]`}>
             <div className="flex justify-between items-center mb-4">
                 <h3 className="text-lg font-semibold text-white">{series.name}</h3>
                 <div className="flex items-center gap-4 text-xs">
                     <div className="flex flex-col items-end">
                         <span className="text-emerald-400 font-medium">Max IN</span>
-                        <span className="text-emerald-500/80">{formatBytes(maxIn)}/s</span>
+                        <span className="text-[rgba(16,185,129,0.8)]">{formatBytes(maxIn)}/s</span>
                     </div>
-                    <div className="w-px h-6 bg-slate-700/50"></div>
+                    <div className="w-px h-6 bg-[rgba(2,6,23,0.5)]"></div>
                     <div className="flex flex-col items-start">
                         <span className="text-blue-400 font-medium">Max OUT</span>
                         <span className="text-blue-500/80">{formatBytes(maxOut)}/s</span>

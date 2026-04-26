@@ -51,7 +51,7 @@ const Avatar = React.forwardRef<HTMLSpanElement, AvatarProps>(
                         onError={() => setImageError(true)}
                     />
                 ) : (
-                    <span className="flex h-full w-full items-center justify-center bg-primary/10 text-primary font-medium">
+                    <span className="flex h-full w-full items-center justify-center bg-[rgba(6,182,212,0.1)] text-primary font-medium">
                         {initials}
                     </span>
                 )}

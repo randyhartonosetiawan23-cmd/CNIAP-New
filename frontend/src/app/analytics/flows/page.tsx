@@ -132,7 +132,7 @@ export default function NetFlowBrowserPage() {
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
                 <Card className="p-4">
                     <div className="flex items-center gap-3">
-                        <div className={`p-2 rounded-lg ${stats?.status === 'active' ? 'bg-green-500/20' : 'bg-gray-500/20'}`}>
+                        <div className={`p-2 rounded-lg ${stats?.status === 'active' ? 'bg-green-500/20' : 'bg-[rgba(107,114,128,0.2)]'}`}>
                             <Zap className={`h-5 w-5 ${stats?.status === 'active' ? 'text-green-400' : 'text-gray-400'}`} />
                         </div>
                         <div>
@@ -144,7 +144,7 @@ export default function NetFlowBrowserPage() {
 
                 <Card className="p-4">
                     <div className="flex items-center gap-3">
-                        <div className="p-2 rounded-lg bg-cyan-500/20">
+                        <div className="p-2 rounded-lg bg-[rgba(6,182,212,0.2)]">
                             <Activity className="h-5 w-5 text-cyan-400" />
                         </div>
                         <div>
@@ -197,8 +197,8 @@ export default function NetFlowBrowserPage() {
                 {topTalkers?.talkers && topTalkers.talkers.length > 0 ? (
                     <div className="space-y-3">
                         {topTalkers.talkers.slice(0, 10).map((talker, idx) => (
-                            <div key={talker.ip} className="flex items-center gap-4 p-3 bg-black/20 rounded-lg">
-                                <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center text-sm font-bold">
+                            <div key={talker.ip} className="flex items-center gap-4 p-3 bg-[rgba(0,0,0,0.2)] rounded-lg">
+                                <div className="w-8 h-8 rounded-full bg-[rgba(6,182,212,0.2)] flex items-center justify-center text-sm font-bold">
                                     {idx + 1}
                                 </div>
                                 <div className="flex-1 min-w-0">
@@ -233,7 +233,7 @@ export default function NetFlowBrowserPage() {
                     </div>
                 ) : (
                     <div className="py-12 text-center text-muted-foreground">
-                        <Activity className="w-12 h-12 mx-auto mb-3 opacity-30" />
+                        <Activity className="w-12 h-12 mx-auto mb-3 opacity-[0.3]" />
                         <p>No flow data available.</p>
                         <p className="text-xs mt-1">Start the collector to begin capturing traffic.</p>
                     </div>

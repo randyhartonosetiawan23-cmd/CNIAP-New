@@ -224,7 +224,7 @@ export const zIndex = {
 export const variants = {
   card: {
     base: 'bg-surface border border-border/50 rounded-lg backdrop-blur-xl',
-    hover: 'hover:border-primary/30 transition-all duration-300',
+    hover: 'hover:border-[rgba(6,182,212,0.3)] transition-all duration-300',
     elevated: 'shadow-md hover:shadow-lg',
   },
   
@@ -237,7 +237,7 @@ export const variants = {
   
   input: {
     base: 'bg-surface border border-border rounded-lg px-4 py-2.5',
-    focus: 'focus:border-primary focus:ring-2 focus:ring-primary/20',
+    focus: 'focus:border-primary focus:ring-2 focus:ring-[rgba(6,182,212,0.2)]',
     error: 'border-red-500 focus:border-red-500 focus:ring-red-500/20',
   },
 } as const;

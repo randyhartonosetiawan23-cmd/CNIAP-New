@@ -151,7 +151,7 @@ export default function RadiusProfilesPage() {
             header: 'Profile Identity',
             cell: (p) => (
                 <div className="flex items-center gap-3">
-                    <div className="p-2 rounded-xl bg-primary/10 border border-primary/20 text-primary">
+                    <div className="p-2 rounded-xl bg-[rgba(6,182,212,0.1)] border border-[rgba(6,182,212,0.2)] text-primary">
                         <Shield className="w-5 h-5" />
                     </div>
                     <div>
@@ -249,7 +249,7 @@ export default function RadiusProfilesPage() {
                         <Button 
                             variant="default" 
                             onClick={() => { setEditingProfile(null); setFormData(initialForm); setIsModalOpen(true); }}
-                            className="shadow-xl shadow-primary/20 font-black uppercase tracking-widest text-[10px]"
+                            className="shadow-xl shadow-[rgba(6,182,212,0.2)] font-black uppercase tracking-widest text-[10px]"
                         >
                             <Plus className="w-4 h-4 mr-2" /> New Profile
                         </Button>
@@ -261,23 +261,23 @@ export default function RadiusProfilesPage() {
                         title="Total Groups" 
                         value={metrics.total.toString()} 
                         icon={<Layers className="w-5 h-5 text-primary" />} 
-                        className="bg-white/[0.03] backdrop-blur-md border-white/5"
+                        className="bg-white/[0.03] backdrop-blur-md border-[rgba(255,255,255,0.05)]"
                     />
                     <MetricCard 
                         title="Policy Active" 
                         value={metrics.active.toString()} 
                         icon={<Activity className="w-5 h-5 text-success" />} 
-                        className="bg-white/[0.03] backdrop-blur-md border-white/5"
+                        className="bg-white/[0.03] backdrop-blur-md border-[rgba(255,255,255,0.05)]"
                     />
                     <MetricCard 
                         title="QoS Integrated" 
                         value={`${Math.round((metrics.withQos / metrics.total || 0) * 100)}%`} 
                         icon={<Zap className="w-5 h-5 text-warning" />} 
-                        className="bg-white/[0.03] backdrop-blur-md border-white/5"
+                        className="bg-white/[0.03] backdrop-blur-md border-[rgba(255,255,255,0.05)]"
                     />
                 </div>
 
-                <div className="glass-card border-white/5 overflow-hidden rounded-2xl">
+                <div className="glass-card border-[rgba(255,255,255,0.05)] overflow-hidden rounded-2xl">
                     <DataTable
                         title="Policy Directory"
                         data={profiles}
@@ -384,7 +384,7 @@ export default function RadiusProfilesPage() {
                                             className={`w-10 h-10 rounded-xl border text-xs font-black transition-all duration-300 ${
                                                 formData.schedule_days?.includes(day) 
                                                     ? 'bg-success/20 border-success/50 text-success shadow-[0_0_10px_rgba(34,197,94,0.2)]' 
-                                                    : 'bg-white/[0.03] border-white/10 text-gray-500 hover:border-white/20 hover:text-white'
+                                                    : 'bg-white/[0.03] border-[rgba(255,255,255,0.1)] text-gray-500 hover:border-[rgba(255,255,255,0.2)] hover:text-white'
                                             }`}
                                         >
                                             {day.substring(0, 1)}
@@ -439,14 +439,14 @@ export default function RadiusProfilesPage() {
                     </div>
 
                     {/* Footer Actions */}
-                    <div className="p-5 rounded-2xl bg-black/40 backdrop-blur-md border border-white/5 relative overflow-hidden">
-                        <div className="absolute top-0 right-0 p-4 opacity-5 pointer-events-none">
+                    <div className="p-5 rounded-2xl bg-[rgba(0,0,0,0.4)] backdrop-blur-md border border-[rgba(255,255,255,0.05)] relative overflow-hidden">
+                        <div className="absolute top-0 right-0 p-4 opacity-[0.05] pointer-events-none">
                             <Cpu className="w-16 h-16 text-primary" />
                         </div>
                         <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-3 relative z-10">Policy Payload Preview</p>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-[11px] font-mono relative z-10">
                             {policyPreview.length > 0 ? policyPreview.map((item) => (
-                                <div key={item.key} className="flex justify-between gap-4 border-b border-white/5 py-1.5 group/attr">
+                                <div key={item.key} className="flex justify-between gap-4 border-b border-[rgba(255,255,255,0.05)] py-1.5 group/attr">
                                     <span className="text-gray-400 group-hover/attr:text-primary transition-colors">{item.key}</span>
                                     <span className="text-primary font-black">{item.value}</span>
                                 </div>
@@ -464,7 +464,7 @@ export default function RadiusProfilesPage() {
                         </div>
                         <div className="flex gap-3">
                             <Button type="button" variant="ghost" onClick={() => setIsModalOpen(false)}>Cancel</Button>
-                            <Button type="submit" variant="default" className="min-w-32 shadow-lg shadow-primary/20">
+                            <Button type="submit" variant="default" className="min-w-32 shadow-lg shadow-[rgba(6,182,212,0.2)]">
                                 {editingProfile ? 'Save Policy' : 'Deploy Profile'}
                             </Button>
                         </div>

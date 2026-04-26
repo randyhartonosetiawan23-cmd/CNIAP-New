@@ -319,7 +319,7 @@ export default function AlertsPage() {
 
             {/* Stats Cards */}
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-                <Card className="p-4 text-center bg-surface/40 backdrop-blur-md border border-white/10">
+                <Card className="p-4 text-center bg-surface/40 backdrop-blur-md border border-[rgba(255,255,255,0.1)]">
                     <div className="text-2xl font-bold text-foreground">{stats.total}</div>
                     <div className="text-xs text-muted-foreground">Total Alerts</div>
                 </Card>
@@ -346,7 +346,7 @@ export default function AlertsPage() {
             </div>
 
             {/* Filters */}
-            <Card className="p-4 bg-surface/40 backdrop-blur-md border border-white/10">
+            <Card className="p-4 bg-surface/40 backdrop-blur-md border border-[rgba(255,255,255,0.1)]">
                 <div className="flex flex-wrap items-center gap-4">
                     <div className="flex items-center gap-2">
                         <Filter className="w-4 h-4 text-foreground-muted" />
@@ -410,7 +410,7 @@ export default function AlertsPage() {
             </Card>
 
             {/* Alerts List */}
-            <Card className="overflow-hidden bg-surface/40 backdrop-blur-md border border-white/10">
+            <Card className="overflow-hidden bg-surface/40 backdrop-blur-md border border-[rgba(255,255,255,0.1)]">
                 <div className="p-4 border-b border-border">
                     <h2 className="text-lg font-semibold text-foreground">
                         Active Alerts ({filteredAlerts.length})
@@ -490,7 +490,7 @@ export default function AlertsPage() {
                                                     </p>
                                                 )}
                                                 {alert.ai_insight && (
-                                                    <div className="mt-2 p-3 rounded-lg bg-indigo-500/10 border border-indigo-500/20 text-sm text-indigo-200">
+                                                    <div className="mt-2 p-3 rounded-lg bg-[rgba(79,70,229,0.1)] border border-[rgba(79,70,229,0.2)] text-sm text-indigo-200">
                                                         <div className="flex items-center gap-1.5 font-semibold text-indigo-400 mb-1">
                                                             <Sparkles className="w-3.5 h-3.5" />
                                                             AI RCA Insight
