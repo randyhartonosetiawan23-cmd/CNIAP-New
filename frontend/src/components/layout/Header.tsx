@@ -37,7 +37,7 @@ export default function Header() {
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
                         />
-                        <div className="absolute right-2 top-1/2 -translate-y-1/2 hidden lg:flex items-center gap-1 opacity-50 bg-surface-0 px-1.5 py-0.5 rounded border border-border/70 text-[10px] font-mono group-focus-within:opacity-100 transition-opacity" aria-hidden="true">
+                        <div className="absolute right-2 top-1/2 -translate-y-1/2 hidden lg:flex items-center gap-1 bg-surface-0 px-1.5 py-0.5 rounded border border-border/70 text-[10px] font-mono transition-transform group-focus-within:scale-105" aria-hidden="true" style={{ opacity: 0.5 }}>
                             <span className="text-xs text-muted-foreground">⌘</span> <span className="text-muted-foreground">K</span>
                         </div>
                     </div>

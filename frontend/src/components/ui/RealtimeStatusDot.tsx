@@ -62,7 +62,7 @@ export function RealtimeStatusDot({
     const dotContent = (
         <span className={cn("relative flex", sizeClasses)}>
             {isConnected && pulse && (
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400" style={{ opacity: 0.75 }} />
             )}
             <span className={cn("relative inline-flex rounded-full", sizeClasses, isConnected ? "bg-emerald-500" : "bg-red-500")} />
         </span>

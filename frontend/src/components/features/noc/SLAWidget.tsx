@@ -103,7 +103,7 @@ export function SLAWidget({
                             cy={80 - Math.sin((Math.PI * (target / 100))) * 60}
                             r="4"
                             fill="white"
-                            opacity="0.5"
+                            opacity={0.5}
                         />
 
                         {/* Progress Arc */}

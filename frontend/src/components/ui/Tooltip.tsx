@@ -50,8 +50,8 @@ const InfoTooltip: React.FC<InfoTooltipProps> = ({ title, content, detail, child
         </TooltipTrigger>
         <TooltipContent className="max-w-xs">
             {title && <div className="font-semibold text-sm">{title}</div>}
-            {content && <div className="text-xs opacity-80">{content}</div>}
-            {detail && <div className="text-xs opacity-60 mt-1">{detail}</div>}
+            {content && <div className="text-xs" style={{ opacity: 0.8 }}>{content}</div>}
+            {detail && <div className="text-xs mt-1" style={{ opacity: 0.6 }}>{detail}</div>}
         </TooltipContent>
     </Tooltip>
 );

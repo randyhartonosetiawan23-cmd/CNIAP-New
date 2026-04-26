@@ -76,7 +76,7 @@ export default function Icon() {
                                 r="4"
                                 stroke="url(#flow)"
                                 strokeWidth="0.5"
-                                opacity="0.8"
+                                opacity={0.8}
                             />
 
                             {/* Main Nucleus */}

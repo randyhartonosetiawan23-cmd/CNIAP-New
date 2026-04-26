@@ -173,7 +173,8 @@ export default function Sidebar() {
                 variant="ghost"
                 size="icon"
                 onClick={logout}
-                className="h-8 w-8 text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors opacity-0 group-hover:opacity-100"
+                                        className="h-8 w-8 text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
+                                        style={{ opacity: 0, transitionProperty: 'color, background-color, opacity' }}
                 title="Sign Out"
               >
                 <LogOut size={15} />

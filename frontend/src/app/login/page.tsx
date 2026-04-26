@@ -76,12 +76,12 @@ export default function LoginPage() {
     if (user && !loading) return null; // Redirect handled by AuthContext
 
     return (
-        <main className="min-h-screen w-full flex items-center justify-center relative overflow-hidden bg-[#020617] text-slate-50 selection:bg-cyan-500/30">
+        <main className="min-h-screen w-full flex items-center justify-center relative overflow-hidden bg-[#020617] text-slate-50 selection:bg-cyan-500/30" style={{ colorScheme: 'dark' }}>
 
             {/* === CINEMATIC BACKGROUND === */}
             <div className="fixed inset-0 z-0">
                 {/* Mesh Gradient Base */}
-                <div className="absolute inset-0 bg-[#020617]" />
+                <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(34,211,238,0.10),transparent_36%),linear-gradient(180deg,#020617_0%,#020617_62%,#030712_100%)]" />
                 
                 {/* Floating Orbs (Animated) */}
                 <motion.div 
@@ -111,12 +111,16 @@ export default function LoginPage() {
                 />
 
                 {/* Cyberpunk Grid with Perspective */}
-                <div className="absolute inset-0 bg-[linear-gradient(to_right,#1e293b_1px,transparent_1px),linear-gradient(to_bottom,#1e293b_1px,transparent_1px)] bg-[size:3.5rem_3.5rem] [mask-image:radial-gradient(ellipse_85%_70%_at_50%_50%,#000_55%,transparent_100%)] opacity-[0.12]" />
+                <div
+                    className="absolute inset-0 bg-[linear-gradient(to_right,#1e293b_1px,transparent_1px),linear-gradient(to_bottom,#1e293b_1px,transparent_1px)] bg-[size:3.5rem_3.5rem] [mask-image:radial-gradient(ellipse_85%_70%_at_50%_50%,#000_55%,transparent_100%)]"
+                    style={{ opacity: 0.12 }}
+                />
 
                 {/* Particle Overlay (CSS Only) */}
                 <div 
-                    className="absolute inset-0 opacity-[0.05]"
+                    className="absolute inset-0"
                     style={{
+                        opacity: 0.05,
                         backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E")`,
                         backgroundRepeat: 'repeat',
                     }}
@@ -124,10 +128,10 @@ export default function LoginPage() {
             </div>
 
             {/* === CONTENT LAYER === */}
-            <div className="relative z-10 w-full max-w-[430px] px-6">
+            <div className="relative z-10 w-full max-w-[450px] px-6">
 
                 {/* Logo & Branding */}
-                <div className="text-center mb-10 space-y-6">
+                <div className="text-center mb-9 space-y-5">
                     <motion.div
                         initial={{ y: -30, opacity: 0 }}
                         animate={{ y: 0, opacity: 1 }}
@@ -135,7 +139,10 @@ export default function LoginPage() {
                         className="relative inline-flex group"
                     >
                         {/* Interactive Aura */}
-                        <div className="absolute inset-0 bg-cyan-500/30 blur-[40px] rounded-full opacity-50 group-hover:opacity-80 transition-opacity duration-1000" />
+                        <div
+                            className="absolute inset-0 bg-cyan-500/30 blur-[40px] rounded-full transition-transform duration-1000 group-hover:scale-105"
+                            style={{ opacity: 0.5 }}
+                        />
                         <div className="relative bg-slate-900/40 backdrop-blur-3xl border border-white/10 p-6 rounded-[2rem] shadow-[0_0_50px_-12px_rgba(0,0,0,0.5)] ring-1 ring-white/10 group-hover:ring-cyan-500/30 transition-all duration-500">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img 
@@ -153,7 +160,7 @@ export default function LoginPage() {
                         animate={{ y: 0, opacity: 1 }}
                         transition={{ delay: 0.3, duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
                     >
-                        <h1 className="text-3xl font-bold tracking-tight text-white mb-1">
+                        <h1 className="text-3xl font-bold tracking-tight text-white mb-2">
                             {mfaChallenge ? "Security Gate" : "CNIAP Core"}
                         </h1>
                         <div className="flex items-center justify-center gap-3">
@@ -163,6 +170,9 @@ export default function LoginPage() {
                             </p>
                             <span className="h-[1px] w-8 bg-gradient-to-l from-transparent to-cyan-500/40" />
                         </div>
+                        <p className="mx-auto mt-3 max-w-sm text-sm leading-6 text-slate-400/90">
+                            Enterprise access for authorized users with a calmer, clearer sign-in flow.
+                        </p>
                     </motion.div>
                 </div>
 
@@ -172,7 +182,7 @@ export default function LoginPage() {
                     animate={{ y: 0, opacity: 1 }}
                     transition={{ delay: 0.2, duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
                 >
-                    <Card className="border-white/10 bg-slate-900/40 backdrop-blur-3xl shadow-[0_20px_50px_rgba(0,0,0,0.5)] ring-1 ring-white/10 overflow-hidden relative">
+                    <Card className="border-white/10 bg-slate-900/55 backdrop-blur-3xl shadow-[0_24px_80px_rgba(0,0,0,0.55)] ring-1 ring-white/10 overflow-hidden relative">
                         {/* Corner Glows */}
                         <div className="absolute -top-10 -right-10 w-24 h-24 bg-cyan-500/10 blur-3xl rounded-full pointer-events-none" />
                         <div className="absolute -bottom-10 -left-10 w-24 h-24 bg-indigo-500/10 blur-3xl rounded-full pointer-events-none" />
@@ -187,7 +197,7 @@ export default function LoginPage() {
                             />
                         )}
 
-                        <CardContent className="p-8 pt-10">
+                        <CardContent className="p-8 pt-9">
                             <form onSubmit={handleSubmit} className="space-y-6">
 
                                 <AnimatePresence mode="wait">
@@ -199,7 +209,7 @@ export default function LoginPage() {
                                             exit={{ height: 0, opacity: 0 }}
                                             role="alert"
                                             aria-live="assertive"
-                                            className="bg-rose-500/12 border border-rose-400/30 rounded-lg p-3 flex gap-3 overflow-hidden"
+                                            className="bg-rose-500/12 border border-rose-400/30 rounded-xl p-3.5 flex gap-3 overflow-hidden"
                                         >
                                             <AlertCircle className="w-5 h-5 text-rose-500 shrink-0" />
                                             <div className="space-y-1">
@@ -255,14 +265,18 @@ export default function LoginPage() {
                                                      aria-describedby={error ? "login-error" : undefined}
                                                      value={username}
                                                      onChange={e => setUsername(e.target.value)}
-                                                     className="bg-slate-950/40 border-white/5 focus:border-cyan-500/50 focus:ring-[12px] focus:ring-cyan-500/10 h-14 pl-4 text-slate-100 placeholder:text-slate-600 backdrop-blur-3xl transition-all duration-300 rounded-[1rem] shadow-inner"
+                                                     className="bg-slate-950/45 border-white/5 focus:border-cyan-500/50 focus:ring-[12px] focus:ring-cyan-500/10 h-14 pl-4 text-slate-100 placeholder:text-slate-600 backdrop-blur-3xl transition-all duration-300 rounded-[1rem] shadow-inner"
                                                      placeholder="admin_core"
                                                      autoFocus
                                                  />
-                                                 <div className="absolute right-4 top-1/2 -translate-y-1/2 p-2 rounded-xl bg-white/5 border border-white/5 opacity-40 group-focus-within:opacity-100 group-focus-within:scale-110 transition-all duration-500">
+                                                 <div
+                                                     className="absolute right-4 top-1/2 -translate-y-1/2 p-2 rounded-xl bg-cyan-500/10 border border-cyan-400/10 transition-transform duration-500 group-focus-within:scale-110"
+                                                     style={{ opacity: 0.4 }}
+                                                 >
                                                      <Fingerprint className="w-4 h-4 text-cyan-400" />
                                                  </div>
                                              </div>
+                                            <p className="px-1 text-[10px] text-slate-500">Use your assigned enterprise identity or email address.</p>
                                         </div>
 
                                         {/* Credentials Field */}
@@ -286,7 +300,7 @@ export default function LoginPage() {
                                                          setPassword(e.target.value);
                                                          if (error) setError(null);
                                                      }}
-                                                     className="bg-slate-950/40 border-white/5 focus:border-cyan-500/50 focus:ring-[12px] focus:ring-cyan-500/10 h-14 pl-4 pr-12 text-slate-100 placeholder:text-slate-600 backdrop-blur-3xl transition-all duration-300 rounded-[1rem] shadow-inner selection:bg-cyan-500/30"
+                                                     className="bg-slate-950/45 border-white/5 focus:border-cyan-500/50 focus:ring-[12px] focus:ring-cyan-500/10 h-14 pl-4 pr-12 text-slate-100 placeholder:text-slate-600 backdrop-blur-3xl transition-all duration-300 rounded-[1rem] shadow-inner selection:bg-cyan-500/30"
                                                      placeholder="••••••••••••"
                                                      disabled={isSubmitting}
                                                      spellCheck={false}
@@ -326,24 +340,30 @@ export default function LoginPage() {
                                     </div>
                                 )}
 
-                                <div className="flex items-center justify-between rounded-lg border border-white/10 bg-slate-950/25 px-3 py-2 text-[11px] text-slate-400">
-                                    <span className="uppercase tracking-[0.12em]">Secure Session</span>
-                                    <span className="text-slate-300/90">Activity Monitored</span>
+                                <div className="flex items-center justify-between rounded-xl border border-white/10 bg-slate-950/25 px-3 py-2.5 text-[11px] text-slate-400">
+                                    <span className="uppercase tracking-[0.12em]">Managed Session</span>
+                                    <span className="text-slate-300/90">Monitored and Logged</span>
                                 </div>
 
                                 <Button
                                     type="submit"
                                     data-testid="login-submit"
                                     disabled={isSubmitting}
-                                    className="w-full h-14 bg-gradient-to-br from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-bold rounded-[1rem] shadow-[0_10px_30px_-10px_rgba(6,182,212,0.5)] transition-all duration-300 active:scale-[0.97] disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100 border-0 flex items-center justify-center gap-3 group"
+                                    aria-busy={isSubmitting}
+                                    className="relative w-full h-14 overflow-hidden rounded-[1rem] border border-cyan-300/20 bg-[linear-gradient(135deg,rgba(34,211,238,0.98)_0%,rgba(37,99,235,0.96)_100%)] text-white font-semibold shadow-[0_18px_40px_-12px_rgba(14,165,233,0.58)] ring-1 ring-white/10 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_24px_50px_-14px_rgba(14,165,233,0.65)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300/60 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 active:translate-y-0 disabled:cursor-not-allowed disabled:shadow-none border-0 flex items-center justify-center gap-3 group"
                                 >
+                                    <span aria-hidden className="absolute inset-x-0 top-0 h-px bg-white/35" style={{ opacity: 0.8 }} />
+                                    <span aria-hidden className="absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(255,255,255,0.18),transparent_55%)] transition-transform duration-300 group-hover:scale-[1.01]" style={{ opacity: 0.8 }} />
                                     {isSubmitting ? (
-                                        <Activity className="w-6 h-6 animate-spin" />
+                                        <span className="relative inline-flex items-center gap-3">
+                                            <Activity className="w-5 h-5 animate-spin" />
+                                            <span className="text-sm uppercase tracking-[0.2em]">Authenticating</span>
+                                        </span>
                                     ) : (
-                                        <>
-                                            <span className="text-sm uppercase tracking-[0.15em]">{mfaChallenge ? "Verify Access" : "Initiate Session"}</span>
-                                            <ArrowRight className="w-5 h-5 opacity-60 group-hover:translate-x-1 transition-transform" />
-                                        </>
+                                        <span className="relative inline-flex items-center gap-3">
+                                            <span className="text-sm uppercase tracking-[0.2em]">{mfaChallenge ? "Verify Access" : "Initiate Session"}</span>
+                                            <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform duration-300" style={{ opacity: 0.8 }} />
+                                        </span>
                                     )}
                                 </Button>
                             </form>
@@ -365,7 +385,7 @@ export default function LoginPage() {
                     transition={{ delay: 0.5 }}
                     className="mt-8 text-center"
                 >
-                    <p className="text-[10px] text-slate-500 font-mono tracking-wide">v9.1.0 • CNIAP ENTERPRISE</p>
+                    <p className="text-[10px] text-slate-500 font-mono tracking-wide">v9.1.0 • CNIAP ENTERPRISE • Secure gateway</p>
                 </motion.div>
             </div>
 

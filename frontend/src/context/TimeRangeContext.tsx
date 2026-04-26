@@ -204,7 +204,7 @@ export function TimeRangeSelector() {
                                         }`}
                                 >
                                     <span>{option.label}</span>
-                                    <span className="text-xs opacity-50">{option.shortLabel}</span>
+                                    <span className="text-xs" style={{ opacity: 0.5 }}>{option.shortLabel}</span>
                                 </button>
                             ))}
                         </motion.div>
@@ -272,7 +272,7 @@ export function TimeRangeSelector() {
             <button
                 onClick={refresh}
                 disabled={isRefreshing}
-                className="flex items-center gap-2 px-3 py-2 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl text-sm text-gray-400 transition-all disabled:opacity-50"
+                className="flex items-center gap-2 px-3 py-2 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl text-sm text-gray-400 transition-all disabled:cursor-not-allowed"
                 title="Refresh data"
             >
                 <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />

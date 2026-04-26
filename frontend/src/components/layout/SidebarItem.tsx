@@ -105,9 +105,10 @@ export function SidebarItem({ item, collapsed = false, depth = 0 }: SidebarItemP
                             <ChevronDown
                                 size={14}
                                 className={cn(
-                                    "transition-transform duration-200 opacity-50 group-hover:opacity-100",
+                                    "transition-transform duration-200",
                                     isOpen && "rotate-180 text-primary"
                                 )}
+                                style={{ opacity: 0.5 }}
                             />
                         )}
                     </div>
