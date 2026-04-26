@@ -15,5 +15,5 @@ module.exports = {
         // For now, let's just focus on the opacity which is the most frequent error
       },
     },
-  ],
+  ]
 };

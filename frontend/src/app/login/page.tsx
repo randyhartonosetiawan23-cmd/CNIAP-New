@@ -1,7 +1,7 @@
 /**
  * ╔══════════════════════════════════════════════════════════════════════════════╗
  * ║ CNIAP ENTERPRISE - MISSION CRITICAL AUTHENTICATION GATEWAY                     ║
- * ║ Version: 2.3.1-PRODUCTION                                                      ║
+ * ║ Version: 2.3.1                                                                 ║
  * ║ Release Date: April 2026                                                       ║
  * ║                                                                                ║
  * ║ [MAINTENANCE NOTICE]                                                           ║
@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/Button";
 import { Card, CardContent, CardFooter } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
+import { APP_VERSION } from "@/config/app-version";
 
 // === TYPES ===
 type ErrorType = 'auth' | 'network' | 'validation' | 'rate_limit' | 'server';
@@ -426,7 +427,8 @@ export default function LoginPage() {
                         <span className="w-1 h-1 bg-slate-800 rounded-full" />
                         <button className="hover:text-cyan-500 transition-colors">Terms of Access</button>
                     </div>
-                    <p className="text-[10px] text-slate-700 font-mono tracking-[0.2em]">v2.3.1</p>
+                    {/* [RELEASE] Keep the visible version label aligned with the shared release constant. */}
+                    <p className="text-[10px] text-slate-700 font-mono tracking-[0.2em]">v{APP_VERSION}</p>
                 </motion.div>
             </div>
 

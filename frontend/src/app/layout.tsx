@@ -1,7 +1,7 @@
 /**
  * ╔══════════════════════════════════════════════════════════════════════════════╗
  * ║ CNIAP ENTERPRISE - ROOT ARCHITECTURE LAYER                                   ║
- * ║ Version: 2.3.1-PRODUCTION                                                      ║
+ * ║ Version: 2.3.1                                                                 ║
  * ║ Standard: Enterprise Modern (April 2026)                                      ║
  * ║                                                                                ║
  * ║ [CORE ASSETS]                                                                  ║

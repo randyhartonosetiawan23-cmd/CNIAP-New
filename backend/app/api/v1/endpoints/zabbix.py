@@ -214,10 +214,14 @@ async def get_dashboard_summary(
     try:
         return await zabbix_service.get_dashboard_data()
     except ZabbixAPIError as e:
-        raise HTTPException(
-            status_code=502,
-            detail=f"Zabbix API error: {e.message}",
-        ) from e
+        logger.warning("zabbix.dashboard.unavailable", error=e.message)
+        # [RESILIENCE] Return a stable dashboard payload so the UI does not surface Bad Gateway.
+        return {
+            "hosts": {"total": 0, "online": 0, "offline": 0, "availability": 0},
+            "problems": {"total": 0, "by_severity": {}},
+            "last_updated": None,
+            "error": "Zabbix server unavailable",
+        }
     except Exception:
         logger.exception("zabbix.dashboard.error")
         # Return fallback data if Zabbix is unavailable
