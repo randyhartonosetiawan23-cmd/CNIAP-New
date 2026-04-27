@@ -58,19 +58,15 @@ export function SidebarItem({ item, collapsed = false, depth = 0 }: SidebarItemP
                 aria-expanded={hasChildren ? isOpen : undefined}
                 role={hasChildren ? "button" : undefined}
                 className={cn(
-                    "group flex items-center gap-3 px-3 py-2.5 text-sm font-medium transition-all duration-200 relative rounded-lg mx-2",
+                    "group flex items-center gap-3 px-3 py-2.5 text-[13px] font-semibold transition-all duration-300 relative rounded-xl mx-2",
 
                     // Layout adjustments for depth and collapse
                     collapsed ? "justify-center px-0 py-3 mx-0 rounded-none w-full" : "",
 
-                    // Hover States
-                    "hover:bg-surface-highlight/70 hover:text-primary",
-
                     // Active States
                     isExactActive && !hasChildren
-                        ? "text-primary bg-[rgba(6,182,212,0.12)] shadow-[0_0_15px_rgba(34,211,238,0.1)] ring-1 ring-[rgba(6,182,212,0.25)]"
-                        : "text-muted-foreground",
-
+                        ? "text-white bg-primary/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.1),0_0_20px_rgba(6,182,212,0.15)] ring-1 ring-primary/40 backdrop-blur-md"
+                        : "text-slate-400 hover:bg-white/[0.06] hover:text-slate-200",
 
                     // Active Parent State
                     isActive && hasChildren && "text-slate-200"
@@ -81,24 +77,24 @@ export function SidebarItem({ item, collapsed = false, depth = 0 }: SidebarItemP
                 {isExactActive && !hasChildren && !collapsed && (
                     <motion.div
                         layoutId="activeTab"
-                        className="absolute left-0 top-1/2 -translate-y-1/2 h-6 w-1 bg-primary rounded-r-full shadow-[0_0_10px_rgba(34,211,238,0.8)]"
+                        className="absolute left-[-1px] top-[10%] h-[80%] w-[3px] bg-primary rounded-full shadow-[0_0_15px_rgba(34,211,238,1)]"
                     />
                 )}
 
                 <item.icon
                     className={cn(
                         "shrink-0 transition-colors duration-300",
-                        collapsed ? "w-5 h-5" : "w-4 h-4",
+                        collapsed ? "w-5 h-5" : "w-[18px] h-[18px]",
                         isExactActive
-                            ? "text-primary drop-shadow-[0_0_6px_rgba(34,211,238,0.6)]"
-                            : "text-muted-foreground group-hover:text-primary"
+                            ? "text-primary drop-shadow-[0_0_10px_rgba(34,211,238,0.8)]"
+                            : "text-slate-500 group-hover:text-primary/80"
                     )}
                 />
 
                 {/* Label (Hidden when collapsed) */}
                 {!collapsed && (
                     <div className="flex-1 flex items-center justify-between overflow-hidden">
-                        <span className={cn("truncate transition-colors", isActive ? "text-foreground" : "text-muted-foreground group-hover:text-foreground")}>
+                        <span className={cn("truncate transition-colors", isActive ? "text-white font-bold tracking-tight drop-shadow-sm" : "text-slate-400 group-hover:text-slate-200")}>
                             {item.name}
                         </span>
                         {hasChildren && (

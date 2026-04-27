@@ -88,14 +88,14 @@ export default function Sidebar() {
         </div>
 
         {/* === NAVIGATION SCROLL AREA === */}
-        <nav className="flex-1 overflow-y-auto overflow-x-hidden custom-scrollbar px-3 py-4 space-y-8">
+        <nav className="flex-1 overflow-y-auto overflow-x-hidden custom-scrollbar px-2 py-6 space-y-6">
           {NAVIGATION_CONFIG.map((section, sectionIndex) => (
-            <div key={sectionIndex} className="animate-fade-in" style={{ animationDelay: `${sectionIndex * 50}ms` }}>
+            <div key={sectionIndex} className="animate-fade-in" style={{ animationDelay: `${sectionIndex * 40}ms` }}>
 
               {/* Section Title */}
               {section.title && (!isSidebarCollapsed || isMobile) && (
-                <div className="px-3 mb-3 flex items-center">
-                  <h3 className="text-[10px] font-bold uppercase tracking-[0.15em] text-slate-500 select-none font-mono">
+                <div className="px-4 mb-2.5 flex items-center gap-2">
+                  <h3 className="text-[9px] font-black uppercase tracking-[0.25em] text-slate-500/70 select-none">
                     {section.title}
                   </h3>
                 </div>
@@ -103,11 +103,11 @@ export default function Sidebar() {
 
               {/* Separator for Collapsed Mode */}
               {section.title && isSidebarCollapsed && !isMobile && (
-                <div className="h-px bg-border/70 mx-4 my-4" />
+                <div className="h-px bg-white/5 mx-4 my-4" />
               )}
 
               {/* Items List */}
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 {section.items.filter(item => hasAccess(item.allowedRoles) && hasFeature(item.featureFlag)).map((item) => (
                   <SidebarItem
                     key={item.path}
@@ -138,47 +138,59 @@ export default function Sidebar() {
 
           {/* User Status Card */}
           <div className={cn(
-            "group relative flex items-center gap-3 rounded-xl transition-all duration-300 border border-transparent",
+            "group relative flex items-center gap-3 rounded-xl transition-all duration-300 border border-transparent mb-1",
             isSidebarCollapsed && !isMobile
               ? "justify-center p-2 bg-transparent"
-              : "p-3 bg-[rgba(255,255,255,0.05)] hover:bg-[rgba(255,255,255,0.1)] hover:border-[rgba(255,255,255,0.05)] cursor-pointer"
+              : "p-3 bg-white/[0.03] hover:bg-white/[0.08] hover:border-white/5 cursor-pointer"
           )}>
 
-            {/* Avatar */}
+            {/* Avatar with Collapsed Logout Overlay */}
             <div className="relative shrink-0">
-              <div className="w-9 h-9 rounded-full bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center text-xs font-bold text-white shadow-lg shadow-[rgba(6,182,212,0.2)] ring-2 ring-[#020617]">
+              <div className="w-9 h-9 rounded-full bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center text-xs font-bold text-white shadow-lg shadow-cyan-500/20 ring-2 ring-[#020617]">
                 {user?.username?.substring(0, 2).toUpperCase() || <User size={14} />}
               </div>
               <span className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-emerald-500 border-[2px] border-surface-0 rounded-full animate-pulse" />
+              
+              {/* Collapsed Logout Trigger */}
+              {isSidebarCollapsed && !isMobile && (
+                <button
+                  onClick={logout}
+                  className="absolute inset-0 z-20 flex items-center justify-center bg-rose-600 rounded-full opacity-0 group-hover:opacity-100 transition-all duration-300 scale-75 group-hover:scale-100"
+                  title="Sign Out"
+                >
+                  <LogOut size={14} className="text-white" />
+                </button>
+              )}
             </div>
 
             {/* Content info */}
             {(!isSidebarCollapsed || isMobile) && (
               <div className="flex-1 overflow-hidden min-w-0">
-                <p className="text-sm font-medium truncate text-slate-200 group-hover:text-white transition-colors">
+                <p className="text-[13px] font-bold truncate text-slate-200 group-hover:text-white transition-colors">
                   {user?.username || "Admin"}
                 </p>
                 <div className="flex items-center gap-1.5 mt-0.5">
-                  <Activity size={10} className="text-emerald-500" />
-                  <p className="text-[10px] text-slate-500 truncate capitalize font-mono tracking-wide">
+                  <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.6)]" />
+                  <p className="text-[10px] text-slate-500 truncate capitalize font-mono tracking-wider">
                     {user?.role || "System Operator"}
                   </p>
                 </div>
               </div>
             )}
 
-            {/* Logout Action */}
+            {/* Expandable Logout Action */}
             {(!isSidebarCollapsed || isMobile) && (
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={logout}
-                                        className="h-8 w-8 text-slate-500 hover:text-rose-400 hover:bg-[rgba(244,63,94,0.1)] transition-colors"
-                                        style={{ opacity: 0, transitionProperty: 'color, background-color, opacity' }}
+              <button
+                type="button"
+                onClick={() => {
+                   console.log("Logout clicked");
+                   logout();
+                }}
+                className="h-9 w-9 flex items-center justify-center rounded-xl bg-rose-500/10 text-rose-500 hover:bg-rose-500 hover:text-white transition-all duration-300 border border-rose-500/20 active:scale-95 shadow-lg shadow-rose-500/5 z-30"
                 title="Sign Out"
               >
-                <LogOut size={15} />
-              </Button>
+                <LogOut size={18} strokeWidth={2.5} />
+              </button>
             )}
           </div>
         </div>

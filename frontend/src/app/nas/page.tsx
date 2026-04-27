@@ -127,15 +127,32 @@ export default function NasPage() {
     const fetchNas = useCallback(async () => {
         setLoading(true);
         try {
-            const data = await apiFetch<Nas[]>('/radius/nas');
-            setNasList(data);
+            const data = await apiFetch<any>('/radius/nas');
+            
+            // Defensive handling for NAS list
+            if (Array.isArray(data)) {
+                setNasList(data);
+            } else if (data && typeof data === 'object' && 'items' in data) {
+                setNasList((data as any).items || []);
+            } else if (data && typeof data === 'object' && 'data' in data && Array.isArray(data.data)) {
+                setNasList(data.data);
+            } else {
+                setNasList([]);
+            }
             
             // Background fetch health
-            void apiFetch<{ results: NasHealthResult[] }>('/radius/nas/health')
+            void apiFetch<any>('/radius/nas/health')
                 .then(res => {
-                    const map: Record<number, NasHealthResult> = {};
-                    res.results.forEach(r => map[r.nas_id] = r);
-                    setHealthMap(map);
+                    const healthData = res && typeof res === 'object' && 'results' in res ? res.results : res;
+                    if (Array.isArray(healthData)) {
+                        const map: Record<number, NasHealthResult> = {};
+                        healthData.forEach(r => {
+                            if (r && typeof r === 'object' && 'nas_id' in r) {
+                                map[r.nas_id] = r;
+                            }
+                        });
+                        setHealthMap(map);
+                    }
                 })
                 .catch(err => console.warn("Health poll failed", err));
 
@@ -269,8 +286,7 @@ export default function NasPage() {
                         </div>
                         {n.is_monitored && (
                             <span className="absolute -top-1 -right-1 flex h-3.5 w-3.5">
-                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                                <span className="relative inline-flex rounded-full h-3.5 w-3.5 bg-emerald-500 border-2 border-[#0B0F1A]"></span>
+                                <span className="relative inline-flex rounded-full h-3.5 w-3.5 bg-emerald-500 border-2 border-[#0B0F1A] shadow-[0_0_8px_rgba(16,185,129,0.5)]"></span>
                             </span>
                         )}
                     </div>
@@ -306,7 +322,7 @@ export default function NasPage() {
                                     <div className="flex items-center gap-2">
                                         <div className={cn(
                                             "w-2.5 h-2.5 rounded-full shadow-[0_0_8px_rgba(var(--color-glow),0.5)]",
-                                            healthMap[n.id].status === 'online' ? "bg-emerald-500 animate-pulse [--color-glow:16,185,129]" : "bg-red-500 [--color-glow:239,68,68]"
+                                            healthMap[n.id].status === 'online' ? "bg-emerald-500 [--color-glow:16,185,129]" : "bg-red-500 [--color-glow:239,68,68]"
                                         )} />
                                         <span className={cn(
                                             "text-[10px] font-black uppercase tracking-widest",
@@ -341,7 +357,7 @@ export default function NasPage() {
                             </>
                         ) : (
                             <div className="flex items-center gap-2">
-                                <div className="w-2 h-2 rounded-full bg-blue-500/50 animate-ping" />
+                                <div className="w-2 h-2 rounded-full bg-blue-500/50 shadow-[0_0_8px_rgba(59,130,246,0.4)]" />
                                 <span className="text-[10px] font-bold text-white/20 uppercase tracking-wider italic">Probing...</span>
                             </div>
                         )
@@ -389,7 +405,7 @@ export default function NasPage() {
                         <span className="bg-clip-text text-transparent bg-linear-to-r from-white via-white to-primary/60 font-black tracking-tight drop-shadow-sm">
                             NAS Inventory
                         </span>
-                        <div className="px-2 py-0.5 rounded-full bg-primary/10 border border-primary/20 text-[10px] font-black uppercase tracking-[0.2em] text-primary animate-pulse">
+                        <div className="px-2 py-0.5 rounded-full bg-primary/10 border border-primary/20 text-[10px] font-black uppercase tracking-[0.2em] text-primary">
                             Registry
                         </div>
                     </div>
@@ -398,10 +414,9 @@ export default function NasPage() {
                     <div className="flex flex-col gap-1.5">
                         <span className="max-w-3xl">High-performance Network Access Server registry for RADIUS authentication and edge security.</span>
                         <div className="flex items-center gap-2">
-                             <span className="relative flex h-1.5 w-1.5">
-                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                                <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500"></span>
-                             </span>
+                             <span className="relative flex h-1.5 w-1.5 mr-1.5">
+                                <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]"></span>
+                            </span>
                              <span className="text-[9px] text-emerald-500/70 font-black uppercase tracking-[0.25em]">Orchestration Engine Active</span>
                         </div>
                     </div>
@@ -466,9 +481,8 @@ export default function NasPage() {
                 <div className="px-8 py-5 border-b border-white/5 flex items-center justify-between bg-surface-1/30 backdrop-blur-md relative">
                     <div className="flex items-center gap-8">
                         <div className="flex items-center gap-3 px-4 py-2 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 shadow-glow-sm shadow-emerald-500/5 transition-all hover:bg-emerald-500/15 group cursor-default">
-                            <span className="relative flex h-2.5 w-2.5">
-                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+                            <span className="relative flex h-1.5 w-1.5 mr-1.5">
+                                <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]"></span>
                             </span>
                             <span className="text-[10px] font-black text-emerald-500 uppercase tracking-[0.2em] group-hover:tracking-[0.25em] transition-all">Orchestration Active</span>
                         </div>
@@ -550,12 +564,12 @@ export default function NasPage() {
                 subtitle="Configure Network Access Server parameters for secure RADIUS orchestration."
                 size="lg"
             >
-                <form onSubmit={handleSubmit} className="space-y-8 py-2">
+                <form onSubmit={handleSubmit} className="space-y-6 max-h-[70vh] overflow-y-auto px-2 pb-2">
                     {formError && (
                         <motion.div 
                             initial={{ opacity: 0, height: 0 }} 
                             animate={{ opacity: 1, height: 'auto' }} 
-                            className="rounded-xl border border-danger/20 bg-danger/5 px-4 py-3 text-sm text-danger flex items-center gap-3 font-medium"
+                            className="rounded-xl border border-danger/40 bg-danger/10 px-4 py-3 text-xs font-black uppercase tracking-widest text-danger shadow-[0_0_15px_rgba(239,68,68,0.2)] flex items-center gap-3"
                         >
                             <ShieldAlert className="w-5 h-5 shrink-0" />
                             {formError}
@@ -563,47 +577,41 @@ export default function NasPage() {
                     )}
 
                     {/* Section: Identity */}
-                    <div className="space-y-4">
-                        <div className="flex items-center gap-3 mb-2">
-                            <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary border border-primary/20">
-                                <Router className="w-4 h-4" />
-                            </div>
-                            <h3 className="text-sm font-black uppercase tracking-[0.2em] text-foreground/80">Asset Identity</h3>
-                        </div>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pl-1">
-                            <div className="space-y-2.5">
-                                <label className="text-[11px] font-black uppercase tracking-widest text-muted-foreground ml-1">IP Address / Endpoint</label>
+                    <div className="p-5 rounded-2xl bg-white/[0.02] border border-white/5 space-y-4">
+                        <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2 mb-2">
+                            <Router className="w-3.5 h-3.5" /> Asset Identity
+                        </h4>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div className="space-y-2">
+                                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter ml-1">IP Address / Endpoint</label>
                                 <Input
                                     value={formData.nasname}
                                     onChange={(e) => setFormData({ ...formData, nasname: e.target.value })}
                                     placeholder="e.g. 10.0.0.1"
                                     required
-                                    className={cn("bg-surface-subtle/50 h-11", !formData.nasname || isValidIpOrHostname(formData.nasname) ? 'border-white/5' : 'border-danger/40 ring-1 ring-danger/20')}
+                                    className={cn("bg-black/20 h-11 text-sm font-bold tracking-tight", !formData.nasname || isValidIpOrHostname(formData.nasname) ? 'border-white/5' : 'border-danger/60 shadow-[0_0_10px_rgba(239,68,68,0.2)]')}
                                 />
                             </div>
-                            <div className="space-y-2.5">
-                                <label className="text-[11px] font-black uppercase tracking-widest text-muted-foreground ml-1">Short Alias</label>
+                            <div className="space-y-2">
+                                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter ml-1">Short Alias</label>
                                 <Input
                                     value={formData.shortname || ''}
                                     onChange={(e) => setFormData({ ...formData, shortname: e.target.value })}
                                     placeholder="e.g. edge-r01"
-                                    className="bg-surface-subtle/50 h-11 border-white/5"
+                                    className="bg-black/20 border-white/5 h-11 text-sm font-bold tracking-tight"
                                 />
                             </div>
                         </div>
                     </div>
 
                     {/* Section: Security */}
-                    <div className="space-y-4 pt-2">
-                        <div className="flex items-center gap-3 mb-2">
-                            <div className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-500 border border-emerald-500/20">
-                                <ShieldCheck className="w-4 h-4" />
-                            </div>
-                            <h3 className="text-sm font-black uppercase tracking-[0.2em] text-foreground/80">Security Protocol</h3>
-                        </div>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pl-1">
+                    <div className="p-5 rounded-2xl bg-white/[0.02] border border-white/5 space-y-4">
+                        <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-500 flex items-center gap-2 mb-2">
+                            <ShieldCheck className="w-3.5 h-3.5" /> Security Protocol
+                        </h4>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                             <div className="space-y-2.5">
-                                <label className="text-[11px] font-black uppercase tracking-widest text-muted-foreground ml-1">Infrastructure Vendor</label>
+                                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter ml-1">Infrastructure Vendor</label>
                                 <div className="grid grid-cols-2 gap-2">
                                     {NAS_TYPES.map(t => {
                                         const Icon = t.value === 'mikrotik' ? Activity : t.value === 'cisco' ? ShieldCheck : t.value === 'ubiquiti' ? Layers : Router;
@@ -612,9 +620,12 @@ export default function NasPage() {
                                                 type="button"
                                                 key={t.value}
                                                 onClick={() => setFormData({ ...formData, type: t.value })}
-                                                className={`flex items-center gap-2 px-3 py-2.5 text-[10px] font-black uppercase tracking-widest rounded-xl border transition-all duration-500 ${formData.type === t.value 
-                                                    ? 'bg-primary/15 border-primary/50 text-primary shadow-glow-primary' 
-                                                    : 'bg-surface-subtle/30 border-white/5 text-muted-foreground/70 hover:bg-white/5 hover:text-foreground'}`}
+                                                className={cn(
+                                                    "flex items-center gap-2 px-3 py-2.5 text-[10px] font-black uppercase tracking-widest rounded-xl border transition-all duration-300",
+                                                    formData.type === t.value 
+                                                        ? 'bg-primary/20 border-primary/40 text-primary shadow-glow-sm shadow-primary/20' 
+                                                        : 'bg-black/20 border-white/5 text-slate-500 hover:border-white/10 hover:text-slate-300'
+                                                )}
                                             >
                                                 <Icon className="w-3.5 h-3.5" />
                                                 {t.label.split(' ')[0]}
@@ -623,24 +634,27 @@ export default function NasPage() {
                                     })}
                                 </div>
                             </div>
-                            <div className="space-y-2.5">
-                                <label className="text-[11px] font-black uppercase tracking-widest text-muted-foreground ml-1">RADIUS Shared Secret</label>
+                            <div className="space-y-2">
+                                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter ml-1">RADIUS Shared Secret</label>
                                 <Input
                                     type="password"
                                     value={formData.secret || ''}
                                     onChange={(e) => setFormData({ ...formData, secret: e.target.value })}
                                     placeholder={editingNas ? "••••••••••••" : "Min 12 characters"}
                                     required={!editingNas}
-                                    className={cn("bg-surface-subtle/50 h-11", formData.secret && formData.secret.length < 12 ? 'border-danger/40 ring-1 ring-danger/20' : 'border-white/5')}
+                                    className={cn("bg-black/20 h-11 text-sm font-bold tracking-tight", formData.secret && formData.secret.length < 12 ? 'border-danger/60 shadow-[0_0_10px_rgba(239,68,68,0.2)]' : 'border-white/5')}
                                 />
                             </div>
                         </div>
                     </div>
 
                     {/* Section: Telemetry */}
-                    <div className="p-5 rounded-2xl bg-surface-subtle/30 border border-white/5 space-y-5">
-                        <div className="flex items-center justify-between">
-                            <h4 className="flex items-center gap-3 text-[11px] font-black uppercase tracking-[0.25em] text-primary/80">
+                    <div className="p-5 rounded-2xl bg-white/[0.02] border border-white/5 space-y-4 relative overflow-hidden group/telemetry">
+                        <div className="absolute top-0 right-0 p-4 opacity-5 pointer-events-none group-hover/telemetry:opacity-10 transition-opacity">
+                            <Settings className="w-16 h-16 text-primary" />
+                        </div>
+                        <div className="flex items-center justify-between relative z-10">
+                            <h4 className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-info">
                                 <Settings className="w-3.5 h-3.5" /> Telemetry &amp; SNMP
                             </h4>
                             <div className="flex items-center gap-3">
@@ -648,23 +662,24 @@ export default function NasPage() {
                                     id="monitor"
                                     checked={formData.is_monitored}
                                     onCheckedChange={(c) => setFormData({ ...formData, is_monitored: c as boolean })}
+                                    className="border-white/20 data-[state=checked]:bg-info data-[state=checked]:border-info"
                                 />
-                                <label htmlFor="monitor" className="text-[11px] font-black uppercase tracking-widest cursor-pointer select-none text-foreground/70">Enable Polling</label>
+                                <label htmlFor="monitor" className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter cursor-pointer select-none">Enable Polling</label>
                             </div>
                         </div>
 
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-2">
-                            <div className="space-y-2.5">
-                                <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">SNMP Community</label>
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-2 relative z-10">
+                            <div className="space-y-2">
+                                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter ml-1">Community</label>
                                 <Input
                                     value={formData.community || ''}
                                     onChange={(e) => setFormData({ ...formData, community: e.target.value })}
                                     placeholder="e.g. public"
-                                    className="bg-surface-highlight/40 border-white/5 h-10 text-sm"
+                                    className="bg-black/20 border-white/5 h-10 text-xs font-mono"
                                 />
                             </div>
-                            <div className="space-y-2.5">
-                                <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Service Port</label>
+                            <div className="space-y-2">
+                                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter ml-1">Port</label>
                                 <Input
                                     type="number"
                                     value={formData.snmp_port}
@@ -672,16 +687,16 @@ export default function NasPage() {
                                         const port = parseInt(e.target.value, 10);
                                         setFormData({ ...formData, snmp_port: isNaN(port) ? 0 : port });
                                     }}
-                                    className="bg-surface-highlight/40 border-white/5 h-10 text-sm"
+                                    className="bg-black/20 border-white/5 h-10 text-xs font-mono"
                                 />
                             </div>
-                            <div className="space-y-2.5">
-                                <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Engine Version</label>
+                            <div className="space-y-2">
+                                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter ml-1">Version</label>
                                 <Select value={formData.snmp_version} onValueChange={(val) => setFormData({ ...formData, snmp_version: val })}>
-                                    <SelectTrigger className="bg-surface-highlight/40 border-white/5 h-10 text-xs">
+                                    <SelectTrigger className="bg-black/20 border-white/5 h-10 text-xs">
                                         <SelectValue placeholder="Select" />
                                     </SelectTrigger>
-                                    <SelectContent className="bg-surface border-white/10">
+                                    <SelectContent className="bg-slate-900 border-white/10">
                                         {SNMP_VERSIONS.map(v => <SelectItem key={v.value} value={v.value}>{v.label}</SelectItem>)}
                                     </SelectContent>
                                 </Select>
@@ -689,18 +704,36 @@ export default function NasPage() {
                         </div>
                     </div>
 
-                    <div className="flex justify-end gap-3 pt-4 border-t border-white/5">
-                        <Button type="button" variant="ghost" className="font-bold tracking-widest text-xs uppercase" onClick={() => setIsModalOpen(false)} disabled={isSubmitting}>Discard</Button>
-                        <Button type="submit" variant="default" className="bg-primary/10 text-primary border border-primary/20 hover:bg-primary hover:text-primary-foreground font-black tracking-widest text-xs uppercase px-8 py-5 h-auto transition-all shadow-glow-primary" disabled={isSubmitting}>
-                            {isSubmitting ? (
-                                <div className="flex items-center gap-2">
-                                    <div className="w-3 h-3 border-2 border-current border-t-transparent rounded-full animate-spin" />
-                                    <span>Syncing...</span>
-                                </div>
-                            ) : (
-                                editingNas ? 'Update Asset' : 'Commit Configuration'
-                            )}
-                        </Button>
+                    <div className="flex items-center justify-between pt-4 border-t border-white/5">
+                        <label className="flex items-center gap-2.5 cursor-pointer select-none">
+                            <Checkbox
+                                id="monitor"
+                                checked={formData.is_monitored}
+                                onCheckedChange={(c) => setFormData({ ...formData, is_monitored: c as boolean })}
+                                className="border-white/20 data-[state=checked]:bg-info data-[state=checked]:border-info"
+                            />
+                            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Enable SNMP Polling</span>
+                        </label>
+                        <div className="flex items-center gap-3">
+                            <Button type="button" variant="ghost" onClick={() => setIsModalOpen(false)} disabled={isSubmitting}
+                                className="h-9 px-5 text-[10px] font-bold uppercase tracking-widest text-slate-400 hover:text-white">
+                                Discard
+                            </Button>
+                            <Button 
+                                type="submit" 
+                                className="h-9 px-6 bg-linear-to-r from-cyan-500 to-indigo-600 border-none text-white font-black text-[10px] tracking-[0.15em] uppercase rounded-lg hover:opacity-90 hover:scale-[1.02] active:scale-[0.98] transition-all shadow-[0_0_20px_rgba(6,182,212,0.25)]" 
+                                disabled={isSubmitting}
+                            >
+                                {isSubmitting ? (
+                                    <div className="flex items-center gap-2">
+                                        <div className="w-3 h-3 border-2 border-current border-t-transparent rounded-full animate-spin" />
+                                        <span>Syncing...</span>
+                                    </div>
+                                ) : (
+                                    editingNas ? 'Update Asset' : 'Commit Config'
+                                )}
+                            </Button>
+                        </div>
                     </div>
                 </form>
             </Modal>

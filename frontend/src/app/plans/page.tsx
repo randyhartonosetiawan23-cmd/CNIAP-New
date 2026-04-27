@@ -62,11 +62,18 @@ export default function PlansPage() {
         setLoading(true);
         try {
             const [plansData, profilesData] = await Promise.all([
-                apiFetch<InternetPlan[]>('/billing/internet-plans'),
-                apiFetch<BandwidthProfile[]>('/billing/bandwidth-profiles')
+                apiFetch<any>('/billing/internet-plans'),
+                apiFetch<any>('/billing/bandwidth-profiles')
             ]);
-            setPlans(plansData);
-            setProfiles(profilesData);
+            
+            // Defensive handling for internet plans
+            const pData = plansData && typeof plansData === 'object' && 'data' in plansData ? plansData.data : plansData;
+            setPlans(Array.isArray(pData) ? pData : []);
+            
+            // Defensive handling for bandwidth profiles
+            const bData = profilesData && typeof profilesData === 'object' && 'data' in profilesData ? profilesData.data : profilesData;
+            setProfiles(Array.isArray(bData) ? bData : []);
+
         } catch (error) {
             console.error("Failed to fetch billing data", error);
             showError("Error", "Failed to load plans data");
@@ -221,127 +228,141 @@ export default function PlansPage() {
             </div>
 
             <Modal
-                isOpen={isModalOpen}
-                onClose={() => setIsModalOpen(false)}
+                open={isModalOpen}
+                onOpenChange={setIsModalOpen}
                 title={editingPlan ? 'Edit Plan' : 'Create New Plan'}
+                size="lg"
             >
-                <form onSubmit={handleSubmit} className="space-y-4">
-                    <div className="grid grid-cols-2 gap-4">
-                        <div className="space-y-2">
-                            <Label>Plan Name</Label>
-                            <Input
-                                required
-                                value={formData.name}
-                                onChange={e => {
-                                    const val = e.target.value;
-                                    setFormData({
-                                        ...formData,
-                                        name: val,
-                                        slug: val.toLowerCase().replace(/[^a-z0-9]/g, '-')
-                                    })
-                                }}
-                            />
+                <form onSubmit={handleSubmit} className="space-y-6 max-h-[75vh] overflow-y-auto px-1 py-2">
+                    <div className="p-5 rounded-2xl bg-white/[0.02] border border-white/5 space-y-4">
+                        <div className="grid grid-cols-2 gap-5">
+                            <div className="space-y-2">
+                                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter ml-1">Plan Name</label>
+                                <Input
+                                    required
+                                    value={formData.name}
+                                    onChange={e => {
+                                        const val = e.target.value;
+                                        setFormData({
+                                            ...formData,
+                                            name: val,
+                                            slug: val.toLowerCase().replace(/[^a-z0-9]/g, '-')
+                                        })
+                                    }}
+                                    className="bg-black/20 h-10 border-white/5 text-sm font-bold tracking-tight"
+                                />
+                            </div>
+                            <div className="space-y-2">
+                                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter ml-1">Slug</label>
+                                <Input
+                                    required
+                                    value={formData.slug}
+                                    readOnly
+                                    className="bg-black/40 border-white/5 h-10 text-xs font-mono text-slate-500 cursor-not-allowed"
+                                />
+                            </div>
                         </div>
-                        <div className="space-y-2">
-                            <Label>Slug</Label>
-                            <Input
-                                required
-                                value={formData.slug}
-                                readOnly
-                                className="text-muted-foreground bg-secondary/50"
-                            />
-                        </div>
-                    </div>
 
-                    <div className="grid grid-cols-2 gap-4">
-                        <div className="space-y-2">
-                            <Label>Price</Label>
-                            <Input
-                                type="number"
-                                required
-                                value={formData.price}
-                                onChange={e => setFormData({ ...formData, price: parseFloat(e.target.value) })}
-                            />
+                        <div className="grid grid-cols-2 gap-5">
+                            <div className="space-y-2">
+                                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter ml-1">Price</label>
+                                <Input
+                                    type="number"
+                                    required
+                                    value={formData.price}
+                                    onChange={e => setFormData({ ...formData, price: parseFloat(e.target.value) })}
+                                    className="bg-black/20 h-10 border-white/5 text-sm font-bold"
+                                />
+                            </div>
+                            <div className="space-y-2">
+                                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter ml-1">Type</label>
+                                <Select
+                                    value={formData.type}
+                                    onValueChange={(val) => setFormData({ ...formData, type: val as PlanType })}
+                                >
+                                    <SelectTrigger className="bg-black/20 h-10 border-white/5">
+                                        <SelectValue placeholder="Select type" />
+                                    </SelectTrigger>
+                                    <SelectContent className="bg-slate-900 border-white/10">
+                                        <SelectItem value="postpaid">Postpaid</SelectItem>
+                                        <SelectItem value="prepaid_quota">Prepaid Quota</SelectItem>
+                                        <SelectItem value="prepaid_time">Prepaid Time</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
                         </div>
+
+                        <div className="grid grid-cols-2 gap-5">
+                            <div className="space-y-2">
+                                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter ml-1">Validity (Days)</label>
+                                <Input
+                                    type="number"
+                                    required
+                                    value={formData.validity_days}
+                                    onChange={e => setFormData({ ...formData, validity_days: parseInt(e.target.value) })}
+                                    className="bg-black/20 h-10 border-white/5 text-sm font-bold text-center font-mono"
+                                />
+                            </div>
+                            <div className="space-y-2">
+                                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter ml-1">Simultaneous Use</label>
+                                <Input
+                                    type="number"
+                                    required
+                                    value={formData.simultaneous_use}
+                                    onChange={e => setFormData({ ...formData, simultaneous_use: parseInt(e.target.value) })}
+                                    className="bg-black/20 h-10 border-white/5 text-sm font-bold text-center font-mono"
+                                />
+                            </div>
+                        </div>
+
                         <div className="space-y-2">
-                            <Label>Type</Label>
+                            <label className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter ml-1">Bandwidth Profile</label>
                             <Select
-                                value={formData.type}
-                                onValueChange={(val) => setFormData({ ...formData, type: val as PlanType })}
+                                value={formData.bandwidth_profile_id?.toString() || "none"}
+                                onValueChange={(val) => setFormData({ ...formData, bandwidth_profile_id: val === "none" ? null : parseInt(val) })}
                             >
-                                <SelectTrigger>
-                                    <SelectValue placeholder="Select type" />
+                                <SelectTrigger className="bg-black/20 h-10 border-white/5">
+                                    <SelectValue placeholder="Select profile" />
                                 </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="postpaid">Postpaid</SelectItem>
-                                    <SelectItem value="prepaid_quota">Prepaid Quota</SelectItem>
-                                    <SelectItem value="prepaid_time">Prepaid Time</SelectItem>
+                                <SelectContent className="bg-slate-900 border-white/10">
+                                    <SelectItem value="none">-- No Profile --</SelectItem>
+                                    {profiles.map(p => (
+                                        <SelectItem key={p.id} value={p.id.toString()}>
+                                            {p.name} ({p.download_limit_kbps}k/{p.upload_limit_kbps}k)
+                                        </SelectItem>
+                                    ))}
                                 </SelectContent>
                             </Select>
                         </div>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-4">
-                        <div className="space-y-2">
-                            <Label>Validity (Days)</Label>
-                            <Input
-                                type="number"
-                                required
-                                value={formData.validity_days}
-                                onChange={e => setFormData({ ...formData, validity_days: parseInt(e.target.value) })}
+                    <div className="flex items-center justify-between pt-4 border-t border-white/5">
+                        <label className="flex items-center gap-2.5 cursor-pointer select-none">
+                            <Checkbox
+                                id="is_active"
+                                checked={formData.is_active}
+                                onCheckedChange={(checked) => setFormData({ ...formData, is_active: checked as boolean })}
+                                className="border-white/20 data-[state=checked]:bg-primary data-[state=checked]:border-primary"
                             />
+                            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Activate Immediately</span>
+                        </label>
+
+                        <div className="flex items-center gap-3">
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                onClick={() => setIsModalOpen(false)}
+                                className="h-9 px-5 text-[10px] font-bold uppercase tracking-widest text-slate-400 hover:text-white"
+                            >
+                                Discard
+                            </Button>
+                            <Button 
+                                type="submit"
+                                className="h-9 px-6 bg-linear-to-r from-cyan-500 to-indigo-600 border-none text-white font-black text-[10px] tracking-[0.15em] uppercase rounded-lg hover:opacity-90 hover:scale-[1.02] active:scale-[0.98] transition-all shadow-[0_0_20px_rgba(6,182,212,0.25)]"
+                            >
+                                {editingPlan ? 'Save Changes' : 'Create Plan'}
+                            </Button>
                         </div>
-                        <div className="space-y-2">
-                            <Label>Simultaneous Use</Label>
-                            <Input
-                                type="number"
-                                required
-                                value={formData.simultaneous_use}
-                                onChange={e => setFormData({ ...formData, simultaneous_use: parseInt(e.target.value) })}
-                            />
-                        </div>
-                    </div>
-
-                    <div className="space-y-2">
-                        <Label>Bandwidth Profile</Label>
-                        <Select
-                            value={formData.bandwidth_profile_id?.toString() || "none"}
-                            onValueChange={(val) => setFormData({ ...formData, bandwidth_profile_id: val === "none" ? null : parseInt(val) })}
-                        >
-                            <SelectTrigger>
-                                <SelectValue placeholder="Select profile" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="none">-- No Profile --</SelectItem>
-                                {profiles.map(p => (
-                                    <SelectItem key={p.id} value={p.id.toString()}>
-                                        {p.name} ({p.download_limit_kbps}k/{p.upload_limit_kbps}k)
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                    </div>
-
-                    <div className="flex items-center space-x-2 pt-2">
-                        <Checkbox
-                            id="is_active"
-                            checked={formData.is_active}
-                            onCheckedChange={(checked) => setFormData({ ...formData, is_active: checked as boolean })}
-                        />
-                        <Label htmlFor="is_active" className="cursor-pointer">Active Plan</Label>
-                    </div>
-
-                    <div className="flex justify-end gap-3 mt-6">
-                        <Button
-                            type="button"
-                            variant="ghost"
-                            onClick={() => setIsModalOpen(false)}
-                        >
-                            Cancel
-                        </Button>
-                        <Button type="submit">
-                            {editingPlan ? 'Update Plan' : 'Create Plan'}
-                        </Button>
                     </div>
                 </form>
             </Modal>

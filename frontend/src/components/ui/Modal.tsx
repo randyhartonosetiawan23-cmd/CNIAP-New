@@ -17,7 +17,7 @@ import { cn } from '@/lib/utils';
 interface LegacyModalProps {
     isOpen: boolean;
     onClose: () => void;
-    title: string;
+    title: React.ReactNode;
     subtitle?: string; // Standardized
     children: React.ReactNode;
     size?: 'sm' | 'md' | 'lg' | 'xl' | 'full';
@@ -29,7 +29,7 @@ interface LegacyModalProps {
 interface CniapModalProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
-    title: string;
+    title: React.ReactNode;
     subtitle?: string; // Standardized
     children: React.ReactNode;
     size?: 'sm' | 'md' | 'lg' | 'xl' | 'full';

@@ -37,6 +37,8 @@ import {
     deleteRadiusProfile 
 } from '@/services/radiusApi';
 import { apiFetch } from '@/lib/api-client';
+import { cn } from '@/lib/utils';
+import { Card } from '@/components/ui/Card';
 import { 
     Shield, 
     Plus, 
@@ -45,9 +47,12 @@ import {
     Layers, 
     Cpu,
     Globe,
-    Zap
+    Zap,
+    Download,
+    Key,
+    Info
 } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import type { RadiusProfile, RadiusProfileCreate, RadiusProfileUpdate, BandwidthProfile } from '@/types';
 
 export default function RadiusProfilesPage() {
@@ -82,10 +87,22 @@ export default function RadiusProfilesPage() {
         try {
             const [pList, bList] = await Promise.all([
                 getRadiusProfiles(),
-                apiFetch<BandwidthProfile[]>('/billing/bandwidth-profiles')
+                apiFetch<any>('/billing/bandwidth-profiles')
             ]);
-            setProfiles(pList || []);
-            setBwProfiles(bList || []);
+            
+            // Defensive handling for profile list
+            if (Array.isArray(pList)) {
+                setProfiles(pList);
+            } else if (pList && typeof pList === 'object' && 'items' in pList) {
+                setProfiles((pList as any).items || []);
+            } else {
+                setProfiles([]);
+            }
+
+            // Defensive handling for bandwidth profiles
+            const bwData = bList && typeof bList === 'object' && 'data' in bList ? bList.data : bList;
+            setBwProfiles(Array.isArray(bwData) ? bwData : []);
+
         } catch (error) {
             console.error(error);
             showError("Fetch Failed", "Could not synchronize with core services.");
@@ -150,13 +167,13 @@ export default function RadiusProfilesPage() {
         {
             header: 'Profile Identity',
             cell: (p) => (
-                <div className="flex items-center gap-3">
-                    <div className="p-2 rounded-xl bg-[rgba(6,182,212,0.1)] border border-[rgba(6,182,212,0.2)] text-primary">
-                        <Shield className="w-5 h-5" />
+                <div className="flex items-center gap-4 group/item">
+                    <div className="p-2.5 rounded-2xl bg-primary/10 border border-primary/20 text-primary group-hover/item:bg-primary/20 transition-all duration-300">
+                        <Shield className="w-5 h-5 drop-shadow-[0_0_8px_rgba(6,182,212,0.4)]" />
                     </div>
                     <div>
-                        <div className="font-bold text-foreground">{p.name}</div>
-                        <div className="text-xs text-muted-foreground italic line-clamp-1">{p.description || 'No description provided'}</div>
+                        <div className="font-black text-foreground group-hover/item:text-primary transition-colors tracking-tight uppercase text-xs">{p.name}</div>
+                        <div className="text-[10px] text-muted-foreground/60 italic line-clamp-1 mt-0.5">{p.description || 'No system metadata provided'}</div>
                     </div>
                 </div>
             )
@@ -166,28 +183,36 @@ export default function RadiusProfilesPage() {
             cell: (p) => {
                 const bw = bwProfiles.find(b => b.id === p.bandwidth_profile_id);
                 return bw ? (
-                    <div className="flex flex-col gap-0.5">
-                        <StatusBadge status="info" label={bw.name} size="sm" />
-                        <span className="text-[10px] text-muted-foreground font-mono">
-                            ↓{bw.download_limit_kbps}k / ↑{bw.upload_limit_kbps}k
+                    <div className="flex flex-col gap-1">
+                        <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-info/10 border border-info/20 w-fit">
+                            <Zap className="w-3 h-3 text-info" />
+                            <span className="text-[10px] font-black text-info uppercase tracking-widest">{bw.name}</span>
+                        </div>
+                        <span className="text-[9px] text-muted-foreground/50 font-mono tracking-tighter">
+                            DL: {bw.download_limit_kbps}K / UL: {bw.upload_limit_kbps}K
                         </span>
                     </div>
                 ) : (
-                    <span className="text-xs text-muted-foreground italic">Best Effort</span>
+                    <div className="flex items-center gap-1.5 text-muted-foreground/40 italic text-[10px]">
+                        <Info className="w-3 h-3" />
+                        <span>Best Effort (No Shaper)</span>
+                    </div>
                 );
             }
         },
         {
             header: 'Access Policy',
             cell: (p) => (
-                <div className="flex flex-col gap-1">
-                    <div className="flex items-center gap-1.5 text-xs text-foreground">
-                        <Layers className="w-3.5 h-3.5 text-warning" />
-                        <span>{p.simultaneous_use || '∞'} Session(s)</span>
+                <div className="flex flex-col gap-1.5">
+                    <div className="flex items-center gap-2 text-[10px] font-bold text-foreground/80">
+                        <div className="p-1 rounded-md bg-warning/10 border border-warning/20">
+                            <Layers className="w-3 h-3 text-warning" />
+                        </div>
+                        <span>{p.simultaneous_use || '∞'} Device Limit</span>
                     </div>
                     {p.schedule_start_time && (
-                        <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
-                            <Clock className="w-3.5 h-3.5" />
+                        <div className="flex items-center gap-2 text-[9px] text-muted-foreground/50 font-mono uppercase tracking-tight">
+                            <Clock className="w-3 h-3" />
                             <span>{p.schedule_start_time} - {p.schedule_end_time}</span>
                         </div>
                     )}
@@ -197,20 +222,37 @@ export default function RadiusProfilesPage() {
         {
             header: 'Vendor Extensions',
             cell: (p) => (
-                <div className="flex flex-wrap gap-1">
+                <div className="flex flex-wrap gap-1.5">
                     {p.mikrotik_address_list && (
-                        <StatusBadge status="warning" label={`AL: ${p.mikrotik_address_list}`} size="sm" className="text-[9px]" />
+                        <div className="px-2 py-0.5 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-500 text-[9px] font-black uppercase tracking-widest">
+                            AL: {p.mikrotik_address_list}
+                        </div>
                     )}
                     {p.mikrotik_group && (
-                        <StatusBadge status="success" label={`Grp: ${p.mikrotik_group}`} size="sm" className="text-[9px]" />
+                        <div className="px-2 py-0.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-500 text-[9px] font-black uppercase tracking-widest">
+                            GRP: {p.mikrotik_group}
+                        </div>
                     )}
-                    {!p.mikrotik_address_list && !p.mikrotik_group && <span className="text-xs text-muted-foreground">-</span>}
+                    {!p.mikrotik_address_list && !p.mikrotik_group && <span className="text-[10px] text-muted-foreground/30 font-mono">- Standard Radius -</span>}
                 </div>
             )
         },
         {
             header: 'Status',
-            cell: (p) => <StatusBadge status={p.is_active ? 'success' : 'destructive'} label={p.is_active ? 'Active' : 'Disabled'} pulse={p.is_active} />
+            cell: (p) => (
+                <div className="flex items-center gap-2">
+                    <div className={cn(
+                        "w-1.5 h-1.5 rounded-full shadow-[0_0_8px_rgba(var(--color-glow),0.5)]",
+                        p.is_active ? "bg-emerald-500 [--color-glow:16,185,129]" : "bg-red-500 [--color-glow:239,68,68]"
+                    )} />
+                    <span className={cn(
+                        "text-[10px] font-black uppercase tracking-widest",
+                        p.is_active ? "text-emerald-500" : "text-red-500"
+                    )}>
+                        {p.is_active ? 'Active' : 'Disabled'}
+                    </span>
+                </div>
+            )
         }
     ];
 
@@ -234,61 +276,113 @@ export default function RadiusProfilesPage() {
     }, [formData]);
 
     return (
-        <PageContainer>
+        <PageContainer className="relative overflow-hidden">
+            {/* Background Decorative Elements */}
+            <div className="absolute top-[-10%] right-[-10%] w-[500px] h-[500px] bg-primary/5 rounded-full blur-[120px] pointer-events-none" />
+            <div className="absolute bottom-[-10%] left-[-10%] w-[400px] h-[400px] bg-indigo-500/5 rounded-full blur-[100px] pointer-events-none" />
+
             <motion.div
-                initial={{ opacity: 0, y: 10 }}
+                initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.4 }}
                 className="space-y-6"
             >
                 <PageHeader
-                    title="RADIUS Profiles"
+                    title={
+                        <div className="flex items-center gap-3">
+                            <span className="bg-clip-text text-transparent bg-linear-to-r from-white via-white to-primary/60 font-black tracking-tight drop-shadow-sm">
+                                RADIUS Profiles
+                            </span>
+                            <div className="px-2 py-0.5 rounded-full bg-primary/10 border border-primary/20 text-[10px] font-black uppercase tracking-[0.2em] text-primary">
+                                Policies
+                            </div>
+                        </div>
+                    }
                     subtitle="Enterprise user groups with integrated QoS, security policies, and vendor-specific attributes."
                     icon={Layers}
                     breadcrumbs={[{ label: 'RADIUS' }, { label: 'Profiles' }]}
                     actions={
                         <Button 
                             variant="default" 
+                            size="sm"
                             onClick={() => { setEditingProfile(null); setFormData(initialForm); setIsModalOpen(true); }}
-                            className="shadow-xl shadow-[rgba(6,182,212,0.2)] font-black uppercase tracking-widest text-[10px]"
+                            className="bg-linear-to-r from-cyan-500 via-primary to-indigo-600 border-none shadow-[0_0_20px_rgba(6,182,212,0.3)] hover:shadow-[0_0_35px_rgba(6,182,212,0.5)] hover:scale-[1.05] active:scale-[0.98] transition-all duration-300 font-bold tracking-wide rounded-xl px-6"
                         >
-                            <Plus className="w-4 h-4 mr-2" /> New Profile
+                            <Plus className="w-5 h-5 mr-2 stroke-[3px]" /> NEW PROFILE
                         </Button>
                     }
                 />
 
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <MetricCard 
-                        title="Total Groups" 
-                        value={metrics.total.toString()} 
-                        icon={<Layers className="w-5 h-5 text-primary" />} 
-                        className="bg-white/[0.03] backdrop-blur-md border-[rgba(255,255,255,0.05)]"
-                    />
-                    <MetricCard 
-                        title="Policy Active" 
-                        value={metrics.active.toString()} 
-                        icon={<Activity className="w-5 h-5 text-success" />} 
-                        className="bg-white/[0.03] backdrop-blur-md border-[rgba(255,255,255,0.05)]"
-                    />
-                    <MetricCard 
-                        title="QoS Integrated" 
-                        value={`${Math.round((metrics.withQos / metrics.total || 0) * 100)}%`} 
-                        icon={<Zap className="w-5 h-5 text-warning" />} 
-                        className="bg-white/[0.03] backdrop-blur-md border-[rgba(255,255,255,0.05)]"
-                    />
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <motion.div 
+                        initial={{ opacity: 0, y: 20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: 0.1, duration: 0.5 }}
+                    >
+                        <MetricCard 
+                            title="Total Groups" 
+                            value={metrics.total.toString()} 
+                            icon={<Layers className="w-5 h-5" />} 
+                            color="primary"
+                            variant="compact"
+                            loading={loading}
+                        />
+                    </motion.div>
+                    <motion.div 
+                        initial={{ opacity: 0, y: 20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: 0.2, duration: 0.5 }}
+                    >
+                        <MetricCard 
+                            title="Policy Active" 
+                            value={metrics.active.toString()} 
+                            icon={<Activity className="w-5 h-5" />} 
+                            color="success"
+                            variant="compact"
+                            loading={loading}
+                        />
+                    </motion.div>
+                    <motion.div 
+                        initial={{ opacity: 0, y: 20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: 0.3, duration: 0.5 }}
+                    >
+                        <MetricCard 
+                            title="QoS Integrated" 
+                            value={`${Math.round((metrics.withQos / (metrics.total || 1)) * 100)}%`} 
+                            icon={<Zap className="w-5 h-5" />} 
+                            color="warning"
+                            variant="compact"
+                            loading={loading}
+                        />
+                    </motion.div>
                 </div>
 
-                <div className="glass-card border-[rgba(255,255,255,0.05)] overflow-hidden rounded-2xl">
-                    <DataTable
-                        title="Policy Directory"
-                        data={profiles}
-                        columns={columns}
-                        loading={loading}
-                        onRefresh={fetchData}
-                        enableSearch
-                        onEdit={openEdit}
-                        onDelete={handleDelete}
-                    />
-                </div>
+                <Card className="p-0 overflow-hidden border border-white/[0.03] bg-surface-0/40 backdrop-blur-3xl shadow-2xl rounded-2xl ring-1 ring-white/5">
+                    <div className="px-8 py-5 border-b border-white/5 flex items-center justify-between bg-surface-1/30 backdrop-blur-md relative">
+                        <div className="flex items-center gap-3 px-4 py-2 rounded-2xl bg-primary/10 border border-primary/20 shadow-glow-sm shadow-primary/5 transition-all hover:bg-primary/15 group cursor-default">
+                             <span className="relative flex h-2.5 w-2.5">
+                                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-primary shadow-[0_0_10px_rgba(34,211,238,0.4)]"></span>
+                            </span>
+                            <span className="text-[10px] font-black text-primary uppercase tracking-[0.2em] group-hover:tracking-[0.25em] transition-all">Policy Directory Active</span>
+                        </div>
+                    </div>
+
+                    <div className="p-6">
+                        <DataTable
+                            title={<div className="flex items-center gap-3 text-lg font-black tracking-tight"><Shield className="w-5 h-5 text-primary drop-shadow-[0_0_8px_rgba(6,182,212,0.4)]" /> Profile Vault <span className="text-xs bg-white/10 px-2 py-1 rounded text-white/50">{profiles.length} RECORDS</span></div>}
+                            data={profiles}
+                            columns={columns}
+                            loading={loading}
+                            onRefresh={fetchData}
+                            enableSearch
+                            searchPlaceholder="Search by name or description..."
+                            onEdit={openEdit}
+                            onDelete={handleDelete}
+                            density="normal"
+                        />
+                    </div>
+                </Card>
             </motion.div>
 
             <Modal
@@ -297,175 +391,212 @@ export default function RadiusProfilesPage() {
                 title={editingProfile ? 'Edit RADIUS Profile' : 'Configure New Profile'}
                 size="lg"
             >
-                <form onSubmit={handleSubmit} className="space-y-6 max-h-[70vh] overflow-y-auto px-1">
-                    <div className="grid grid-cols-2 gap-6">
-                        <div className="space-y-4">
-                            <h4 className="text-xs font-bold uppercase tracking-widest text-primary flex items-center gap-2">
-                                <Globe className="w-3.5 h-3.5" /> Identity & Scope
-                            </h4>
-                            <div className="space-y-2">
-                                <label className="text-sm font-medium text-foreground">Profile Name (Groupname)</label>
-                                <Input 
-                                    required
-                                    value={formData.name} 
-                                    onChange={e => setFormData({...formData, name: e.target.value})} 
-                                    placeholder="e.g. Students_Gold_20M"
-                                    disabled={!!editingProfile}
-                                />
-                                <p className="text-[10px] text-muted-foreground italic">Alphanumeric, underscores, and dots only.</p>
-                            </div>
-                            <div className="space-y-2">
-                                <label className="text-sm font-medium text-foreground">Description</label>
-                                <Textarea 
-                                    value={formData.description || ''} 
-                                    onChange={e => setFormData({...formData, description: e.target.value})} 
-                                    placeholder="Brief purpose of this profile..."
-                                    rows={2}
-                                />
+                <form onSubmit={handleSubmit} className="space-y-6 max-h-[75vh] overflow-y-auto px-1 py-2">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+                        <div className="space-y-6">
+                            <div className="p-5 rounded-2xl bg-white/[0.02] border border-white/5 space-y-5">
+                                <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2 mb-2">
+                                    <Globe className="w-3.5 h-3.5" /> Identity & Scope
+                                </h4>
+                                <div className="space-y-2">
+                                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter ml-1">Profile Name (Groupname)</label>
+                                    <Input 
+                                        required
+                                        value={formData.name} 
+                                        onChange={e => setFormData({...formData, name: e.target.value})} 
+                                        placeholder="e.g. Students_Gold_20M"
+                                        disabled={!!editingProfile}
+                                        className="bg-black/20 border-white/5 h-10 text-sm font-bold tracking-tight px-4"
+                                    />
+                                    <p className="text-[9px] text-slate-500 italic ml-1">System identifier for RADIUS group mapping.</p>
+                                </div>
+                                <div className="space-y-2 pt-1">
+                                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter ml-1">Description</label>
+                                    <Textarea 
+                                        value={formData.description || ''} 
+                                        onChange={e => setFormData({...formData, description: e.target.value})} 
+                                        placeholder="Brief purpose of this profile..."
+                                        rows={3}
+                                        className="bg-black/20 border-white/5 text-xs p-3 leading-relaxed"
+                                    />
+                                </div>
                             </div>
                             
-                            <h4 className="text-xs font-bold uppercase tracking-widest text-warning flex items-center gap-2 pt-2">
-                                <Zap className="w-3.5 h-3.5" /> QoS Policy
-                            </h4>
-                            <div className="space-y-2">
-                                <label className="text-sm font-medium text-foreground">Bandwidth Template</label>
-                                <Select 
-                                    value={formData.bandwidth_profile_id?.toString() || 'none'} 
-                                    onValueChange={v => setFormData({...formData, bandwidth_profile_id: v === 'none' ? null : parseInt(v)})}
-                                >
-                                    <SelectTrigger>
-                                        <SelectValue placeholder="Select a template..." />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="none">Best Effort (Direct Access)</SelectItem>
-                                        {bwProfiles.map(bw => (
-                                            <SelectItem key={bw.id} value={bw.id.toString()}>
-                                                {bw.name} ({bw.download_limit_kbps}kbps / {bw.upload_limit_kbps}kbps)
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
+                            <div className="p-5 rounded-2xl bg-white/[0.02] border border-white/5 space-y-4">
+                                <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-info flex items-center gap-2">
+                                    <Zap className="w-3.5 h-3.5" /> QoS Policy
+                                </h4>
+                                <div className="space-y-2">
+                                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter ml-1">Bandwidth Template</label>
+                                    <Select 
+                                        value={formData.bandwidth_profile_id?.toString() || 'none'} 
+                                        onValueChange={v => setFormData({...formData, bandwidth_profile_id: v === 'none' ? null : parseInt(v)})}
+                                    >
+                                        <SelectTrigger className="bg-black/20 border-white/5 h-10 px-4">
+                                            <SelectValue placeholder="Select a template..." />
+                                        </SelectTrigger>
+                                        <SelectContent className="bg-slate-900 border-white/10">
+                                            <SelectItem value="none">Best Effort (Direct Access)</SelectItem>
+                                            {bwProfiles.map(bw => (
+                                                <SelectItem key={bw.id} value={bw.id.toString()}>
+                                                    {bw.name} ({bw.download_limit_kbps}k / {bw.upload_limit_kbps}k)
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                </div>
                             </div>
                         </div>
 
-                        <div className="space-y-4">
-                            <h4 className="text-xs font-bold uppercase tracking-widest text-success flex items-center gap-2">
-                                <Clock className="w-3.5 h-3.5" /> Access Control
-                            </h4>
-                            <div className="grid grid-cols-2 gap-4">
-                                <div className="space-y-2">
-                                    <label className="text-sm font-medium text-foreground">Device Limit</label>
-                                    <Input 
-                                        type="number" 
-                                        value={formData.simultaneous_use || ''} 
-                                        onChange={e => setFormData({...formData, simultaneous_use: parseInt(e.target.value) || null})} 
-                                        placeholder="No Limit"
-                                    />
+                        <div className="space-y-6">
+                            <div className="p-5 rounded-2xl bg-white/[0.02] border border-white/5 space-y-4">
+                                <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-warning flex items-center gap-2">
+                                    <Clock className="w-3.5 h-3.5" /> Access Control
+                                </h4>
+
+                                {/* Device Limit + Timeout */}
+                                <div className="grid grid-cols-2 gap-4">
+                                    <div className="space-y-2">
+                                        <label className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter ml-1">Device Limit</label>
+                                        <Input 
+                                            type="number" 
+                                            value={formData.simultaneous_use || ''} 
+                                            onChange={e => setFormData({...formData, simultaneous_use: parseInt(e.target.value) || null})} 
+                                            placeholder="∞"
+                                            className="bg-black/20 border-white/5 h-9 text-center font-mono text-sm"
+                                        />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <label className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter ml-1">Timeout (s)</label>
+                                        <Input 
+                                            type="number" 
+                                            value={formData.session_timeout || ''} 
+                                            onChange={e => setFormData({...formData, session_timeout: parseInt(e.target.value) || null})} 
+                                            placeholder="∞"
+                                            className="bg-black/20 border-white/5 h-9 text-center font-mono text-sm"
+                                        />
+                                    </div>
                                 </div>
+
+                                {/* Allowed Days — forced single row via grid-cols-7 */}
                                 <div className="space-y-2">
-                                    <label className="text-sm font-medium text-foreground">Session Timeout (s)</label>
-                                    <Input 
-                                        type="number" 
-                                        value={formData.session_timeout || ''} 
-                                        onChange={e => setFormData({...formData, session_timeout: parseInt(e.target.value) || null})} 
-                                        placeholder="Infinity"
-                                    />
+                                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter ml-1">Operation Days</label>
+                                    <div className="grid grid-cols-7 gap-1.5">
+                                        {DAYS.map(day => (
+                                            <button
+                                                type="button"
+                                                key={day}
+                                                onClick={() => toggleDay(day)}
+                                                title={day}
+                                                className={cn(
+                                                    "h-9 rounded-lg border text-[10px] font-black transition-all duration-200 flex items-center justify-center",
+                                                    formData.schedule_days?.includes(day) 
+                                                        ? 'bg-primary/20 border-primary/40 text-primary' 
+                                                        : 'bg-black/20 border-white/5 text-slate-500 hover:border-white/15 hover:text-slate-300'
+                                                )}
+                                            >
+                                                {day.substring(0, 1)}
+                                            </button>
+                                        ))}
+                                    </div>
                                 </div>
-                            </div>
-                            
-                            <div className="space-y-3">
-                                <label className="text-[10px] font-black text-primary uppercase tracking-widest block mb-2">Allowed Days</label>
-                                <div className="flex flex-wrap gap-2">
-                                    {DAYS.map(day => (
-                                        <button
-                                            type="button"
-                                            key={day}
-                                            onClick={() => toggleDay(day)}
-                                            className={`w-10 h-10 rounded-xl border text-xs font-black transition-all duration-300 ${
-                                                formData.schedule_days?.includes(day) 
-                                                    ? 'bg-success/20 border-success/50 text-success shadow-[0_0_10px_rgba(34,197,94,0.2)]' 
-                                                    : 'bg-white/[0.03] border-[rgba(255,255,255,0.1)] text-gray-500 hover:border-[rgba(255,255,255,0.2)] hover:text-white'
-                                            }`}
-                                        >
-                                            {day.substring(0, 1)}
-                                        </button>
-                                    ))}
+
+                                {/* Start / End Time */}
+                                <div className="grid grid-cols-2 gap-4">
+                                    <div className="space-y-2">
+                                        <label className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter ml-1">Start</label>
+                                        <Input 
+                                            type="time" 
+                                            value={formData.schedule_start_time || '00:00'} 
+                                            onChange={e => setFormData({...formData, schedule_start_time: e.target.value})} 
+                                            className="bg-black/20 border-white/5 h-9 font-mono text-xs text-center"
+                                        />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <label className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter ml-1">End</label>
+                                        <Input 
+                                            type="time" 
+                                            value={formData.schedule_end_time || '23:59'} 
+                                            onChange={e => setFormData({...formData, schedule_end_time: e.target.value})} 
+                                            className="bg-black/20 border-white/5 h-9 font-mono text-xs text-center"
+                                        />
+                                    </div>
                                 </div>
                             </div>
 
-                            <div className="grid grid-cols-2 gap-4 pt-1">
-                                <div className="space-y-2">
-                                    <label className="text-xs font-semibold text-muted-foreground">Start Time</label>
-                                    <Input 
-                                        type="time" 
-                                        value={formData.schedule_start_time || '00:00'} 
-                                        onChange={e => setFormData({...formData, schedule_start_time: e.target.value})} 
-                                    />
-                                </div>
-                                <div className="space-y-2">
-                                    <label className="text-xs font-semibold text-muted-foreground">End Time</label>
-                                    <Input 
-                                        type="time" 
-                                        value={formData.schedule_end_time || '23:59'} 
-                                        onChange={e => setFormData({...formData, schedule_end_time: e.target.value})} 
-                                    />
-                                </div>
-                            </div>
-
-                            <h4 className="text-xs font-bold uppercase tracking-widest text-[#E63946] flex items-center gap-2 pt-2">
-                                <Cpu className="w-3.5 h-3.5" /> MikroTik Extensions
-                            </h4>
-                            <div className="grid grid-cols-2 gap-4">
-                                <div className="space-y-2">
-                                    <label className="text-[10px] font-bold text-muted-foreground uppercase">Address List</label>
-                                    <Input 
-                                        value={formData.mikrotik_address_list || ''} 
-                                        onChange={e => setFormData({...formData, mikrotik_address_list: e.target.value || null})} 
-                                        placeholder="Firewall AL Name"
-                                        className="h-8 text-xs font-mono"
-                                    />
-                                </div>
-                                <div className="space-y-2">
-                                    <label className="text-[10px] font-bold text-muted-foreground uppercase">User Group (UM)</label>
-                                    <Input 
-                                        value={formData.mikrotik_group || ''} 
-                                        onChange={e => setFormData({...formData, mikrotik_group: e.target.value || null})} 
-                                        placeholder="Group Identifier"
-                                        className="h-8 text-xs font-mono"
-                                    />
+                            {/* Vendor Extensions */}
+                            <div className="p-5 rounded-2xl bg-white/[0.02] border border-white/5 space-y-4">
+                                <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-rose-500 flex items-center gap-2">
+                                    <Cpu className="w-3.5 h-3.5" /> Vendor Extensions
+                                </h4>
+                                <div className="grid grid-cols-2 gap-4">
+                                    <div className="space-y-2">
+                                        <label className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter ml-1">Address List</label>
+                                        <Input 
+                                            value={formData.mikrotik_address_list || ''} 
+                                            onChange={e => setFormData({...formData, mikrotik_address_list: e.target.value || null})} 
+                                            placeholder="e.g. STUDENTS"
+                                            className="h-9 text-xs font-mono bg-black/20 border-white/5"
+                                        />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <label className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter ml-1">User Group</label>
+                                        <Input 
+                                            value={formData.mikrotik_group || ''} 
+                                            onChange={e => setFormData({...formData, mikrotik_group: e.target.value || null})} 
+                                            placeholder="e.g. HOTSPOT"
+                                            className="h-9 text-xs font-mono bg-black/20 border-white/5"
+                                        />
+                                    </div>
                                 </div>
                             </div>
                         </div>
                     </div>
 
-                    {/* Footer Actions */}
-                    <div className="p-5 rounded-2xl bg-[rgba(0,0,0,0.4)] backdrop-blur-md border border-[rgba(255,255,255,0.05)] relative overflow-hidden">
-                        <div className="absolute top-0 right-0 p-4 opacity-5 pointer-events-none">
-                            <Cpu className="w-16 h-16 text-primary" />
+                    {/* Policy Payload Preview */}
+                    <div className="p-4 rounded-2xl bg-black/20 border border-white/5 relative overflow-hidden group/preview">
+                        <div className="absolute top-0 right-0 p-4 opacity-[0.04] pointer-events-none group-hover/preview:opacity-[0.07] transition-opacity">
+                            <Cpu className="w-14 h-14 text-primary" />
                         </div>
-                        <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-3 relative z-10">Policy Payload Preview</p>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-[11px] font-mono relative z-10">
+                        <div className="flex items-center gap-2.5 mb-4">
+                            <div className="w-1 h-3.5 bg-primary rounded-full shadow-[0_0_6px_rgba(6,182,212,0.5)]" />
+                            <p className="text-[10px] font-black text-primary uppercase tracking-[0.25em]">Policy Payload Preview</p>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-10 gap-y-2.5 text-[11px] font-mono relative z-10">
                             {policyPreview.length > 0 ? policyPreview.map((item) => (
-                                <div key={item.key} className="flex justify-between gap-4 border-b border-[rgba(255,255,255,0.05)] py-1.5 group/attr">
-                                    <span className="text-gray-400 group-hover/attr:text-primary transition-colors">{item.key}</span>
+                                <div key={item.key} className="flex justify-between items-center gap-4 border-b border-white/[0.04] pb-2">
+                                    <span className="text-slate-500">{item.key}</span>
                                     <span className="text-primary font-black">{item.value}</span>
                                 </div>
-                            )) : <span className="text-gray-600 italic">No derived attributes yet.</span>}
+                            )) : <span className="text-slate-600 italic text-xs">No derived attributes yet.</span>}
                         </div>
                     </div>
-                    <div className="flex items-center justify-between pt-6 border-t border-border mt-4">
-                        <div className="flex items-center gap-3">
+
+                    {/* Footer action bar */}
+                    <div className="flex items-center justify-between pt-4 border-t border-white/5">
+                        <label className="flex items-center gap-2.5 cursor-pointer select-none">
                             <Checkbox 
                                 id="active" 
                                 checked={formData.is_active} 
                                 onCheckedChange={v => setFormData({...formData, is_active: !!v})} 
+                                className="border-white/20 data-[state=checked]:bg-primary data-[state=checked]:border-primary"
                             />
-                            <label htmlFor="active" className="text-sm font-medium cursor-pointer">Activate Policy Immediately</label>
-                        </div>
-                        <div className="flex gap-3">
-                            <Button type="button" variant="ghost" onClick={() => setIsModalOpen(false)}>Cancel</Button>
-                            <Button type="submit" variant="default" className="min-w-32 shadow-lg shadow-[rgba(6,182,212,0.2)]">
-                                {editingProfile ? 'Save Policy' : 'Deploy Profile'}
+                            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Activate Immediately</span>
+                        </label>
+                        <div className="flex items-center gap-3">
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                onClick={() => setIsModalOpen(false)}
+                                className="h-9 px-5 text-[10px] font-bold uppercase tracking-widest text-slate-400 hover:text-white"
+                            >
+                                Discard
+                            </Button>
+                            <Button 
+                                type="submit"
+                                className="h-9 px-6 bg-linear-to-r from-cyan-500 to-indigo-600 border-none text-white font-black text-[10px] tracking-[0.15em] uppercase rounded-lg hover:opacity-90 hover:scale-[1.02] active:scale-[0.98] transition-all shadow-[0_0_20px_rgba(6,182,212,0.25)]"
+                            >
+                                {editingProfile ? 'Save Changes' : 'Commit Policy'}
                             </Button>
                         </div>
                     </div>

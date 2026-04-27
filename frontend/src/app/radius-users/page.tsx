@@ -46,7 +46,7 @@ import type {
     RadiusProfile
 } from '@/services/radiusApi';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/Select";
-import { Activity, ChevronRight, Download, History, Key, Plus, ShieldCheck, User, Users, Wifi, X } from 'lucide-react';
+import { Activity, ChevronRight, Download, History, Key, Plus, Shield, ShieldCheck, User, Users, Wifi, X, Edit2, Layers } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useRouter } from 'next/navigation';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -120,8 +120,18 @@ export default function RadiusUsersPage() {
                 getRadiusUsers(),
                 getRadiusProfiles({ limit: 1000 })
             ]);
-            setUsers(userData);
-            setAvailableProfiles(profilesData);
+            
+            // Defensive data handling
+            setUsers(Array.isArray(userData) ? userData : []);
+            
+            // Handle both wrapped and unwrapped profile data
+            if (Array.isArray(profilesData)) {
+                setAvailableProfiles(profilesData);
+            } else if (profilesData && typeof profilesData === 'object' && 'items' in profilesData) {
+                setAvailableProfiles((profilesData as any).items || []);
+            } else {
+                setAvailableProfiles([]);
+            }
         } catch (error) {
             console.error("Failed to fetch radius data", error);
             showError("Fetch Failed", "Could not load user or profile list.");
@@ -362,9 +372,9 @@ export default function RadiusUsersPage() {
             header: 'Profile / Groups',
             cell: (u: RadiusUser) => (
                 <div className="flex flex-wrap gap-1.5">
-                    {u.groups.length > 0 ? u.groups.map(g => (
+                    {u.groups && u.groups.length > 0 ? u.groups.map(g => (
                         <StatusBadge key={g} status="info" label={g} size="sm" className="bg-primary/10 text-primary border-primary/20 font-bold tracking-wide" />
-                    )) : <span className="text-xs text-white/20 italic font-medium">No Profile Assigned</span>}
+                    )) : <span className="text-[10px] text-white/30 italic font-medium uppercase tracking-tight">No Profile Assigned</span>}
                 </div>
             )
         },
@@ -602,112 +612,161 @@ export default function RadiusUsersPage() {
             <Modal
                 open={isModalOpen}
                 onOpenChange={setIsModalOpen}
-                title={editingUser ? 'Edit Identity' : 'Create New Identity'}
-                size="md"
+                title={
+                    <div className="flex items-center gap-2">
+                        <div className="p-1.5 rounded-lg bg-primary/10 border border-primary/20">
+                            {editingUser ? <Edit2 className="w-4 h-4 text-primary" /> : <Plus className="w-4 h-4 text-primary" />}
+                        </div>
+                        <span className="font-black uppercase tracking-tight text-sm">
+                            {editingUser ? 'Modify Identity' : 'Register Identity'}
+                        </span>
+                    </div>
+                }
             >
-                <form onSubmit={handleSubmit} className="space-y-6">
-                    {userFormError && (
-                        <div className="rounded-md border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger">
-                            {userFormError}
-                        </div>
-                    )}
-
-                    <div>
-                        <label className="block text-sm font-medium mb-1">Username <span className="text-red-500">*</span></label>
-                        <div className="relative">
-                            <Input
-                                required
-                                disabled={!!editingUser}
-                                value={formData.username}
-                                onChange={e => setFormData({ ...formData, username: e.target.value })}
-                                placeholder="john.doe"
-                                className={`pl-9 ${formData.username && !usernamePattern.test(formData.username) ? 'border-danger/60' : ''}`}
-                            />
-                            <User className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                        </div>
-                    </div>
-
-                    <div>
-                        <label className="block text-sm font-medium mb-1">{editingUser ? 'Reset Password (Optional)' : 'Password'} {!editingUser && <span className="text-red-500">*</span>}</label>
-                        <div className="relative">
-                            <Input
-                                type="password"
-                                required={!editingUser}
-                                value={formData.password}
-                                onChange={e => setFormData({ ...formData, password: e.target.value })}
-                                placeholder={editingUser ? "Unchanged" : "SecurePassword123!"}
-                                className={`pl-9 ${formData.password && !isStrongPassword(formData.password) ? 'border-danger/60' : ''}`}
-                            />
-                            <Key className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                        </div>
-                    </div>
-
-                    <div className="space-y-2">
-                        <label className="text-xs font-semibold text-foreground-muted uppercase tracking-wider block">
-                            Assign Profile / Group
-                        </label>
-                        <div className="flex gap-2">
-                            <Select
-                                value={newGroup}
-                                onValueChange={setNewGroup}
-                            >
-                                <SelectTrigger className="flex-1">
-                                    <SelectValue placeholder="Select a profile..." />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {availableProfiles.length > 0 ? availableProfiles.map(p => (
-                                        <SelectItem key={p.id} value={p.name}>
-                                            {p.name}
-                                        </SelectItem>
-                                    )) : (
-                                        <SelectItem value="none" disabled>No profiles available</SelectItem>
-                                    )}
-                                </SelectContent>
-                            </Select>
-                            <Button 
-                                type="button" 
-                                variant="secondary" 
-                                onClick={addGroup} 
-                                size="icon"
-                                disabled={!newGroup || newGroup === 'none'}
-                            >
-                                <Plus className="w-4 h-4" />
-                            </Button>
-                        </div>
-                        <div className="flex flex-wrap gap-2 min-h-12 p-3 rounded-lg bg-surface-highlight border border-border">
-                            {(formData.groups || []).map(g => (
-                                <div key={g} className="flex items-center gap-1 pl-3 pr-1 py-1 rounded-full bg-[rgba(6,182,212,0.1)] text-primary text-xs font-medium border border-[rgba(6,182,212,0.2)] animate-in zoom-in duration-200">
-                                    {g}
-                                    <button
-                                        type="button"
-                                        onClick={() => removeGroup(g)}
-                                        className="hover:bg-[rgba(6,182,212,0.2)] rounded-full p-0.5 transition-colors"
-                                    >
-                                        <X className="w-3 h-3" />
-                                    </button>
+                <form onSubmit={handleSubmit} className="space-y-5 max-h-[80vh] overflow-y-auto px-1 py-2">
+                    {/* Identity Info Card */}
+                    <div className="p-5 rounded-2xl bg-white/[0.02] border border-white/5 space-y-4">
+                        <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-primary/60 flex items-center gap-2">
+                            <User className="w-3.5 h-3.5" /> Authentication Credentials
+                        </h4>
+                        
+                        <div className="grid grid-cols-1 gap-4">
+                            <div className="space-y-1.5">
+                                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter ml-1">Username / Identity</label>
+                                <div className="relative group">
+                                    <Input
+                                        disabled={!!editingUser}
+                                        value={formData.username}
+                                        onChange={e => setFormData({ ...formData, username: e.target.value })}
+                                        placeholder="Enter identity name..."
+                                        className="h-10 bg-black/20 border-white/5 pl-10 focus:border-primary/50 transition-all rounded-xl"
+                                    />
+                                    <User className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 group-focus-within:text-primary transition-colors" />
                                 </div>
-                            ))}
-                            {(!formData.groups || formData.groups.length === 0) && (
-                                <span className="text-foreground-muted text-xs italic opacity-50 flex items-center h-full">No groups assigned</span>
-                            )}
+                            </div>
+
+                            <div className="space-y-1.5">
+                                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter ml-1">
+                                    {editingUser ? 'Reset Password (Optional)' : 'Secret Password'}
+                                </label>
+                                <div className="relative group">
+                                    <Input
+                                        type="password"
+                                        required={!editingUser}
+                                        value={formData.password}
+                                        onChange={e => setFormData({ ...formData, password: e.target.value })}
+                                        placeholder={editingUser ? "Leave empty to keep current" : "Minimum 4 characters"}
+                                        className="h-10 bg-black/20 border-white/5 pl-10 focus:border-primary/50 transition-all rounded-xl"
+                                    />
+                                    <Key className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 group-focus-within:text-primary transition-colors" />
+                                </div>
+                            </div>
                         </div>
                     </div>
 
-                    <Textarea
-                        label="Internal Notes"
-                        value={formData.comment || ''}
-                        onChange={e => setFormData({ ...formData, comment: e.target.value })}
-                        placeholder="Device owner, location, or special instructions..."
-                        rows={3}
-                        className="bg-background/50 border-border focus:border-primary rounded-lg"
-                    />
+                    {/* Group Assignment Card */}
+                    <div className="p-5 rounded-2xl bg-white/[0.02] border border-white/5 space-y-4">
+                        <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-info flex items-center gap-2">
+                            <Shield className="w-3.5 h-3.5" /> Profile & Policy Assignment
+                        </h4>
+                        
+                        <div className="space-y-3">
+                            <div className="flex flex-col gap-1.5">
+                                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter ml-1">Select Profile to Add</label>
+                                <Select
+                                    value={newGroup}
+                                    onValueChange={(val) => {
+                                        if (val && val !== 'none') {
+                                            const currentGroups = formData.groups || [];
+                                            if (!currentGroups.includes(val)) {
+                                                setFormData({ ...formData, groups: [...currentGroups, val] });
+                                            }
+                                            setNewGroup(''); // Reset for next selection
+                                        }
+                                    }}
+                                >
+                                    <SelectTrigger className="h-10 bg-black/20 border-white/5 rounded-xl">
+                                        <SelectValue placeholder="Browse available profiles..." />
+                                    </SelectTrigger>
+                                    <SelectContent className="bg-slate-900 border-white/10 rounded-xl shadow-2xl">
+                                        {availableProfiles.length > 0 ? availableProfiles.map(p => (
+                                            <SelectItem key={p.id} value={p.name} className="focus:bg-primary/10 focus:text-primary">
+                                                {p.name}
+                                            </SelectItem>
+                                        )) : (
+                                            <SelectItem value="none" disabled>No profiles found</SelectItem>
+                                        )}
+                                    </SelectContent>
+                                </Select>
+                            </div>
 
-                    <div className="flex justify-end gap-3 pt-4 border-t border-[rgba(255,255,255,0.05)]">
-                        <Button type="button" variant="ghost" onClick={() => setIsModalOpen(false)}>
+                            <div className="space-y-1.5">
+                                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter ml-1">Active Group Memberships</label>
+                                <div className="flex flex-wrap gap-2 min-h-12 p-3 rounded-xl bg-black/40 border border-white/5">
+                                    {(formData.groups || []).map(g => (
+                                        <motion.div 
+                                            initial={{ opacity: 0, scale: 0.9 }}
+                                            animate={{ opacity: 1, scale: 1 }}
+                                            key={g} 
+                                            className="flex items-center gap-2 pl-3 pr-1.5 py-1 rounded-lg bg-primary/10 text-primary text-[10px] font-black uppercase tracking-wider border border-primary/20 group/badge hover:bg-primary/20 transition-all"
+                                        >
+                                            {g}
+                                            <button 
+                                                type="button" 
+                                                onClick={() => {
+                                                    setFormData({
+                                                        ...formData,
+                                                        groups: (formData.groups || []).filter(item => item !== g)
+                                                    });
+                                                }}
+                                                className="p-1 hover:bg-white/10 rounded transition-colors"
+                                            >
+                                                <X className="w-3 h-3" />
+                                            </button>
+                                        </motion.div>
+                                    ))}
+                                    {(!formData.groups || formData.groups.length === 0) && (
+                                        <div className="flex items-center justify-center w-full h-full py-2">
+                                            <span className="text-[10px] text-white/20 font-medium uppercase tracking-[0.1em] italic">No Groups Assigned</span>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Metadata Card */}
+                    <div className="p-5 rounded-2xl bg-white/[0.02] border border-white/5 space-y-4">
+                        <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-500 flex items-center gap-2">
+                            <Layers className="w-3.5 h-3.5" /> Administrative Metadata
+                        </h4>
+                        <div className="space-y-1.5">
+                            <label className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter ml-1">Internal Notes / Comment</label>
+                            <Textarea
+                                value={formData.comment || ''}
+                                onChange={e => setFormData({ ...formData, comment: e.target.value })}
+                                placeholder="Documentation for this identity..."
+                                rows={2}
+                                className="bg-black/20 border-white/5 focus:border-primary/50 transition-all rounded-xl text-xs"
+                            />
+                        </div>
+                    </div>
+
+                    <div className="flex justify-end gap-3 pt-6 mt-4 border-t border-white/5">
+                        <Button 
+                            type="button" 
+                            variant="ghost" 
+                            onClick={() => setIsModalOpen(false)}
+                            className="h-10 px-6 font-bold text-[10px] uppercase tracking-widest text-slate-400 hover:text-white"
+                        >
                             Cancel
                         </Button>
-                        <Button type="submit" variant="default" isLoading={loading && isModalOpen}>
-                            {editingUser ? 'Save Changes' : 'Create Identity'}
+                        <Button 
+                            type="submit" 
+                            className="h-10 px-8 bg-linear-to-r from-cyan-500 to-indigo-600 font-black text-[10px] uppercase tracking-[0.2em] rounded-xl shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-all"
+                            isLoading={loading && isModalOpen}
+                        >
+                            {editingUser ? 'Confirm Changes' : 'Execute Registration'}
                         </Button>
                     </div>
                 </form>

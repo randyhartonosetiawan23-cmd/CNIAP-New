@@ -61,44 +61,30 @@ export const NAVIGATION_CONFIG: NavSection[] = [
         ],
     },
     {
-        title: "Active Operations",
+        title: "RADIUS Authentication",
         items: [
             {
-                name: "Real-time Monitoring",
+                name: "RADIUS Dashboard",
                 icon: Activity,
-                path: "/monitoring",
+                path: "/radius-dashboard",
                 allowedRoles: ["admin", "engineer", "operator"],
             },
             {
-                name: "Router Analytics",
-                icon: Activity,
-                path: "/monitoring/router-bandwidth",
+                name: "NAS Registry",
+                icon: Router,
+                path: "/nas",
                 allowedRoles: ["admin", "engineer"],
             },
             {
-                name: "Zabbix Monitoring",
-                icon: Zap,
-                path: "/zabbix",
-                allowedRoles: ["admin", "engineer", "operator"],
+                name: "RADIUS Directory",
+                icon: Users,
+                path: "/radius-users",
+                allowedRoles: ["admin", "engineer"],
             },
             {
-                name: "NOC Center",
-                icon: Tv,
-                path: "/noc",
-                allowedRoles: ["admin", "engineer", "operator"],
-                children: [
-                    {
-                        name: "Wallboard",
-                        icon: Monitor,
-                        path: "/noc/wallboard",
-                        allowedRoles: ["admin", "engineer", "operator"],
-                    },
-                ],
-            },
-            {
-                name: "Network Discovery",
-                icon: Share2,
-                path: "/discovery",
+                name: "RADIUS Profiles",
+                icon: ShieldCheck,
+                path: "/radius-profiles",
                 allowedRoles: ["admin", "engineer"],
             },
             {
@@ -108,173 +94,20 @@ export const NAVIGATION_CONFIG: NavSection[] = [
                 allowedRoles: ["admin", "engineer", "operator"],
                 children: [
                     {
-                        name: "Session Dashboard",
+                        name: "Session Explorer",
                         icon: Activity,
                         path: "/dashboard/sessions",
                         allowedRoles: ["admin", "engineer", "operator"],
                     },
                 ],
             },
-            {
-                name: "Incidents & Alerts",
-                icon: BellRing,
-                path: "/alerts",
-                allowedRoles: ["admin", "engineer", "operator"],
-            },
-            {
-                name: "Network Map",
-                icon: Map,
-                path: "/network-map",
-                allowedRoles: ["admin", "engineer"],
-            },
-            {
-                name: "Network Topology",
-                icon: Workflow,
-                path: "/topology",
-                allowedRoles: ["admin", "engineer"],
-            },
-        ],
+        ]
     },
     {
-        title: "Intelligence & Analytics",
+        title: "Hotspot & Billing",
         items: [
             {
-                name: "AI Insights",
-                icon: Sparkles,
-                path: "/ai",
-                allowedRoles: ["admin", "engineer"],
-                featureFlag: "ai.recommendations",
-            },
-            {
-                name: "Executive Dashboard",
-                icon: Briefcase,
-                path: "/executive",
-                allowedRoles: ["admin", "engineer", "viewer"],
-            },
-            {
-                name: "Network Business",
-                icon: BarChart3,
-                path: "/analytics",
-                allowedRoles: ["admin", "engineer", "viewer"],
-                children: [
-                    {
-                        name: "Traffic Flows",
-                        icon: TrendingUp,
-                        path: "/analytics/flows",
-                        allowedRoles: ["admin", "engineer", "viewer"],
-                    },
-                ],
-            },
-            {
-                name: "Traffic Analysis",
-                icon: TrendingUp,
-                path: "/traffic",
-                allowedRoles: ["admin", "engineer"],
-            },
-            {
-                name: "System Reports",
-                icon: FileText,
-                path: "/analytics/reports",
-                allowedRoles: ["admin", "engineer", "viewer"],
-            },
-        ],
-    },
-    {
-        title: "Security & Management",
-        items: [
-            {
-                name: "Security Ops",
-                icon: ShieldAlert,
-                path: "/security",
-                allowedRoles: ["admin", "engineer"],
-            },
-            {
-                name: "Asset Inventory",
-                icon: Server,
-                path: "/assets",
-                allowedRoles: ["admin", "engineer"],
-            },
-            {
-                name: "NAS Infrastructure",
-                icon: Router,
-                path: "/nas",
-                allowedRoles: ["admin", "engineer"],
-            },
-            {
-                name: "Identity Protocol",
-                icon: Users,
-                path: "/radius-users",
-                allowedRoles: ["admin", "engineer"],
-            },
-            {
-                name: "RADIUS Dashboard",
-                icon: Activity,
-                path: "/radius-dashboard",
-                allowedRoles: ["admin", "engineer", "operator"],
-            },
-            {
-                name: "RADIUS Profiles",
-                icon: ShieldCheck,
-                path: "/radius-profiles",
-                allowedRoles: ["admin", "engineer"],
-            },
-            {
-                name: "Policy Framework",
-                icon: ShieldCheck,
-                path: "/policy",
-                allowedRoles: ["admin", "engineer"],
-            },
-            {
-                name: "Device Access",
-                icon: Key,
-                path: "/infrastructure/device-access",
-                allowedRoles: ["admin", "engineer"],
-            },
-        ],
-    },
-    {
-        title: "Service Provisioning",
-        items: [
-            {
-                name: "IP Address Mgmt",
-                icon: Globe,
-                path: "/ipam",
-                allowedRoles: ["admin", "engineer"],
-            },
-            {
-                name: "Provisioning (ZTP)",
-                icon: Package,
-                path: "/automation",
-                allowedRoles: ["admin", "engineer"],
-                children: [
-                    {
-                        name: "ZTP Profiles",
-                        icon: Package,
-                        path: "/automation/ztp",
-                        allowedRoles: ["admin", "engineer"],
-                    },
-                    {
-                        name: "Templates",
-                        icon: FileText,
-                        path: "/automation/templates",
-                        allowedRoles: ["admin", "engineer"],
-                    },
-                    {
-                        name: "Compliance",
-                        icon: ShieldCheck,
-                        path: "/automation/compliance",
-                        allowedRoles: ["admin", "engineer"],
-                    },
-                    {
-                        name: "Ansible",
-                        icon: Workflow,
-                        path: "/automation/ansible",
-                        allowedRoles: ["admin", "engineer"],
-                    },
-                ],
-            },
-            {
-                name: "Hotspot Overview",
+                name: "Hotspot Dashboard",
                 icon: Ticket,
                 path: "/hotspot",
                 allowedRoles: ["admin", "finance", "operator"],
@@ -311,11 +144,157 @@ export const NAVIGATION_CONFIG: NavSection[] = [
                 path: "/hotspot/sessions",
                 allowedRoles: ["admin", "engineer", "operator"],
             },
+        ]
+    },
+    {
+        title: "Network & Automation",
+        items: [
             {
-                name: "Academic Mgmt",
-                icon: GraduationCap,
-                path: "/academic",
+                name: "Network Map",
+                icon: Map,
+                path: "/network-map",
                 allowedRoles: ["admin", "engineer"],
+            },
+            {
+                name: "Network Topology",
+                icon: Workflow,
+                path: "/topology",
+                allowedRoles: ["admin", "engineer"],
+            },
+            {
+                name: "Network Discovery",
+                icon: Share2,
+                path: "/discovery",
+                allowedRoles: ["admin", "engineer"],
+            },
+            {
+                name: "Provisioning (ZTP)",
+                icon: Package,
+                path: "/automation",
+                allowedRoles: ["admin", "engineer"],
+                children: [
+                    {
+                        name: "ZTP Profiles",
+                        icon: Package,
+                        path: "/automation/ztp",
+                        allowedRoles: ["admin", "engineer"],
+                    },
+                    {
+                        name: "Templates",
+                        icon: FileText,
+                        path: "/automation/templates",
+                        allowedRoles: ["admin", "engineer"],
+                    },
+                    {
+                        name: "Compliance",
+                        icon: ShieldCheck,
+                        path: "/automation/compliance",
+                        allowedRoles: ["admin", "engineer"],
+                    },
+                    {
+                        name: "Ansible",
+                        icon: Workflow,
+                        path: "/automation/ansible",
+                        allowedRoles: ["admin", "engineer"],
+                    },
+                ],
+            },
+            {
+                name: "IP Address Mgmt",
+                icon: Globe,
+                path: "/ipam",
+                allowedRoles: ["admin", "engineer"],
+            },
+            {
+                name: "Asset Inventory",
+                icon: Server,
+                path: "/assets",
+                allowedRoles: ["admin", "engineer"],
+            },
+        ]
+    },
+    {
+        title: "Monitoring & Security",
+        items: [
+            {
+                name: "Real-time Monitoring",
+                icon: Activity,
+                path: "/monitoring",
+                allowedRoles: ["admin", "engineer", "operator"],
+            },
+            {
+                name: "Zabbix Telemetry",
+                icon: Zap,
+                path: "/zabbix",
+                allowedRoles: ["admin", "engineer", "operator"],
+            },
+            {
+                name: "Incidents & Alerts",
+                icon: BellRing,
+                path: "/alerts",
+                allowedRoles: ["admin", "engineer", "operator"],
+            },
+            {
+                name: "Security Ops",
+                icon: ShieldAlert,
+                path: "/security",
+                allowedRoles: ["admin", "engineer"],
+            },
+            {
+                name: "Policy Framework",
+                icon: ShieldCheck,
+                path: "/policy",
+                allowedRoles: ["admin", "engineer"],
+            },
+        ]
+    },
+    {
+        title: "Intelligence & Analytics",
+        items: [
+            {
+                name: "AI Insights",
+                icon: Sparkles,
+                path: "/ai",
+                allowedRoles: ["admin", "engineer"],
+                featureFlag: "ai.recommendations",
+            },
+            {
+                name: "Executive Dashboard",
+                icon: Briefcase,
+                path: "/executive",
+                allowedRoles: ["admin", "engineer", "viewer"],
+            },
+            {
+                name: "Traffic Analysis",
+                icon: TrendingUp,
+                path: "/traffic",
+                allowedRoles: ["admin", "engineer"],
+            },
+            {
+                name: "Router Analytics",
+                icon: Activity,
+                path: "/monitoring/router-bandwidth",
+                allowedRoles: ["admin", "engineer"],
+            },
+            {
+                name: "Network Business",
+                icon: BarChart3,
+                path: "/analytics",
+                allowedRoles: ["admin", "engineer", "viewer"],
+                children: [
+                    {
+                        name: "Traffic Flows",
+                        icon: TrendingUp,
+                        path: "/analytics/flows",
+                        allowedRoles: ["admin", "engineer", "viewer"],
+                    },
+                ],
+            },
+            {
+                name: "System Reports",
+                icon: FileText,
+                path: "/analytics/reports",
+                allowedRoles: ["admin", "engineer", "viewer"],
             },
         ],
     },
@@ -323,8 +302,54 @@ export const NAVIGATION_CONFIG: NavSection[] = [
         title: "Platform Administration",
         items: [
             {
+                name: "Admin Directory",
+                icon: UserCog,
+                path: "/users",
+                allowedRoles: ["admin"],
+                children: [
+                    {
+                        name: "Bulk Import",
+                        icon: Users,
+                        path: "/users/import",
+                        allowedRoles: ["admin"],
+                    },
+                ],
+            },
+            {
+                name: "Access Control",
+                icon: Lock,
+                path: "/credentials",
+                allowedRoles: ["admin"],
+            },
+            {
+                name: "Device Access",
+                icon: Key,
+                path: "/infrastructure/device-access",
+                allowedRoles: ["admin", "engineer"],
+            },
+            {
+                name: "Academic Mgmt",
+                icon: GraduationCap,
+                path: "/academic",
+                allowedRoles: ["admin", "engineer"],
+            },
+            {
+                name: "NOC Center",
+                icon: Tv,
+                path: "/noc",
+                allowedRoles: ["admin", "engineer", "operator"],
+                children: [
+                    {
+                        name: "Wallboard",
+                        icon: Monitor,
+                        path: "/noc/wallboard",
+                        allowedRoles: ["admin", "engineer", "operator"],
+                    },
+                ],
+            },
+            {
                 name: "Infrastructure Tools",
-                icon: Monitor, // Using Monitor to represent the tools hub
+                icon: Monitor,
                 path: "/infrastructure/tools",
                 allowedRoles: ["admin", "engineer"],
                 children: [
@@ -347,26 +372,6 @@ export const NAVIGATION_CONFIG: NavSection[] = [
                 icon: ClipboardList,
                 path: "/audit",
                 allowedRoles: ["admin", "engineer"],
-            },
-            {
-                name: "Access Control",
-                icon: Lock,
-                path: "/credentials",
-                allowedRoles: ["admin"],
-            },
-            {
-                name: "Admin Directory",
-                icon: UserCog,
-                path: "/users",
-                allowedRoles: ["admin"],
-                children: [
-                    {
-                        name: "Bulk Import",
-                        icon: Users,
-                        path: "/users/import",
-                        allowedRoles: ["admin"],
-                    },
-                ],
             },
             {
                 name: "System Settings",
