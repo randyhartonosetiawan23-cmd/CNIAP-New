@@ -10,7 +10,7 @@ interface GlobalContextBarProps {
     className?: string;
 }
 
-export const GlobalContextBar: React.FC<GlobalContextBarProps> = ({ scope, className }) => {
+export const ScopeContextBadge: React.FC<GlobalContextBarProps> = ({ scope, className }) => {
     const icons = {
         global: Globe,
         site: Globe,
@@ -33,3 +33,6 @@ export const GlobalContextBar: React.FC<GlobalContextBarProps> = ({ scope, class
         </div>
     );
 };
+
+// Backward compatibility for existing imports.
+export const GlobalContextBar = ScopeContextBadge;

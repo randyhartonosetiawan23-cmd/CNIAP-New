@@ -22,10 +22,9 @@ import {
     ShieldCheck,
     X,
     ArrowRight,
-    Fingerprint,
     ShieldAlert
 } from "lucide-react";
-import React, { Suspense, useState, useMemo, useEffect } from "react";
+import React, { Suspense, useState, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent, CardFooter } from "@/components/ui/Card";
@@ -66,7 +65,6 @@ function ForcePasswordChangeContent() {
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [success, setSuccess] = useState<string | null>(null);
     const [error, setError] = useState<{message: string, suggestion?: string} | null>(null);
-    const [capsLockOn, setCapsLockOn] = useState(false);
 
     const [showPassword, setShowPassword] = useState({
         current: false,
@@ -82,14 +80,6 @@ function ForcePasswordChangeContent() {
 
     // Environment Check
     const isSecure = typeof window !== 'undefined' && window.location.protocol === 'https:';
-
-    useEffect(() => {
-        const handleKeyDown = (e: KeyboardEvent) => {
-            if (e.getModifierState) setCapsLockOn(e.getModifierState('CapsLock'));
-        };
-        window.addEventListener('keydown', handleKeyDown);
-        return () => window.removeEventListener('keydown', handleKeyDown);
-    }, []);
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         setFormData({ ...formData, [e.target.name]: e.target.value });

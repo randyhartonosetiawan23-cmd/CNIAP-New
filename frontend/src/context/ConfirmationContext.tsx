@@ -104,6 +104,7 @@ export function ConfirmationProvider({ children }: { children: React.ReactNode }
                             initial={{ opacity: 0 }}
                             animate={{ opacity: 1 }}
                             exit={{ opacity: 0 }}
+                            data-testid="confirmation-backdrop"
                             className="fixed inset-0 z-50 bg-[rgba(0,0,0,0.6)] backdrop-blur-sm"
                             onClick={handleCancel}
                         />
@@ -113,6 +114,8 @@ export function ConfirmationProvider({ children }: { children: React.ReactNode }
                             initial={{ opacity: 0, scale: 0.95, y: 20 }}
                             animate={{ opacity: 1, scale: 1, y: 0 }}
                             exit={{ opacity: 0, scale: 0.95, y: 20 }}
+                            role="dialog"
+                            aria-modal="true"
                             className="fixed inset-0 z-50 flex items-center justify-center p-4"
                         >
                             <div className="w-full max-w-md bg-[#0a0a12]/95 backdrop-blur-xl border border-[rgba(255,255,255,0.1)] rounded-2xl shadow-2xl overflow-hidden">

@@ -33,6 +33,7 @@ const isProd = process.env.NODE_ENV === "production";
 const nextConfig: NextConfig = {
   serverExternalPackages: ["pino", "pino-pretty"],
   turbopack: {},
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   output: "standalone",
   basePath: "/cniap",
   productionBrowserSourceMaps: false, // Disabled to prevent 404 map errors in production console
@@ -40,7 +41,7 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
 
   experimental: {
-    useLightningcss: false,
+    useLightningcss: true,
     optimizePackageImports: ["lucide-react", "lodash", "framer-motion"],
     serverActions: {
       // [SECURITY] Allowed origins for Server Actions
@@ -195,7 +196,7 @@ const nextConfig: NextConfig = {
 
   // [ZERO-WARNING] Suppress source map warnings from third-party libraries (e.g. framer-motion)
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  webpack: (config: any, { dev }: { dev: boolean }) => {
+  webpack: (config: any, { dev: _dev }: { dev: boolean }) => {
     config.ignoreWarnings = [
       ...(config.ignoreWarnings || []),
       { module: /node_modules\/framer-motion/ },

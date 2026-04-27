@@ -34,9 +34,9 @@
     font-family: var(--font-family-sans);
     font-feature-settings: normal;
     -webkit-tap-highlight-color: transparent;
-    -webkit-text-size-adjust: 100%;
-    /* [FIX] Prevent browser console warnings */
-    text-size-adjust: 100%;
+    -webkit-text-size-adjust: none;
+    /* [FIX] Prevent browser console warnings by using 'none' instead of '100%' */
+    text-size-adjust: none;
   }
 
   body {

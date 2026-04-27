@@ -1,15 +1,6 @@
 'use client';
 
-/**
- * [ENTERPRISE] CNIAP Brand Logo Component
- * 
- * Uses the new CNIAP branding with:
- * - Navy (#0f172a) + Emerald (#059669) color palette
- * - SVG icon from /public/logo-cniap-icon.svg
- * - Clean, enterprise typography
- */
-
-import Image from 'next/image';
+import { AppLogo as BaseAppLogo } from '@/components/layout/AppLogo';
 
 interface AppLogoProps {
     variant?: 'full' | 'compact' | 'text';
@@ -18,52 +9,31 @@ interface AppLogoProps {
     className?: string;
 }
 
-const SIZES = {
-    sm: { icon: 28, text: 14, gap: 8 },
-    md: { icon: 36, text: 18, gap: 10 },
-    lg: { icon: 48, text: 22, gap: 12 },
-    xl: { icon: 64, text: 28, gap: 14 },
-};
+const SIZE_MAP = {
+    sm: 28,
+    md: 36,
+    lg: 48,
+    xl: 64,
+} as const;
 
 export function AppLogo({
     variant = 'full',
     size = 'md',
+    animated = false,
     className = '',
 }: AppLogoProps) {
-    const s = SIZES[size];
+    if (variant === 'text') {
+        const textSizeMap = { sm: 'text-sm', md: 'text-lg', lg: 'text-2xl', xl: 'text-3xl' } as const;
+        return <span className={`font-bold tracking-tight text-foreground ${textSizeMap[size]} ${className}`}>CNIAP</span>;
+    }
 
     return (
-        <div className={`flex items-center ${className}`} style={{ gap: s.gap }}>
-            {variant !== 'text' && (
-                <Image
-                    src="/logo-cniap-icon.svg"
-                    alt="CNIAP"
-                    width={s.icon}
-                    height={s.icon}
-                    className="shrink-0"
-                    priority
-                />
-            )}
-
-            {variant !== 'compact' && (
-                <div className="flex flex-col justify-center overflow-hidden">
-                    <span
-                        className="font-bold tracking-tight text-foreground"
-                        style={{ fontSize: s.text, lineHeight: 1.1 }}
-                    >
-                        CNIAP
-                    </span>
-                    {(size === 'lg' || size === 'xl') && (
-                        <span
-                            className="text-foreground-muted font-medium uppercase tracking-wider truncate"
-                            style={{ fontSize: Math.max(s.text * 0.45, 9), marginTop: 2 }}
-                        >
-                            Network Intelligence
-                        </span>
-                    )}
-                </div>
-            )}
-        </div>
+        <BaseAppLogo
+            size={SIZE_MAP[size]}
+            variant={variant === 'compact' ? 'symbol' : 'lockup'}
+            animate={animated}
+            className={className}
+        />
     );
 }
 

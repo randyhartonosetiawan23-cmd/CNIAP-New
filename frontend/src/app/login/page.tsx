@@ -122,14 +122,14 @@ export default function LoginPage() {
                 {/* Grid Overlay - Technical Infrastructure Layer */}
                 <div
                     className="absolute inset-0 bg-[linear-gradient(to_right,rgba(30,41,59,0.5)_1px,transparent_1px),linear-gradient(to_bottom,rgba(30,41,59,0.5)_1px,transparent_1px)] bg-[size:3.5rem_3.5rem] [mask-image:radial-gradient(ellipse_85%_70%_at_50%_50%,#000,transparent)]"
-                    style={{ opacity: 0.07 }}
+                    style={{ opacity: "0.07" }}
                 />
 
                 {/* Noise/Particle Grain - Visual Texture */}
                 <div 
                     className="absolute inset-0"
                     style={{
-                        opacity: 0.05,
+                        opacity: "0.05",
                         backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E")`,
                         backgroundRepeat: 'repeat',
                     }}
@@ -379,7 +379,7 @@ export default function LoginPage() {
                                         className="absolute inset-0 bg-gradient-to-r from-transparent via-[rgba(255,255,255,0.1)] to-transparent skew-x-[-20deg] pointer-events-none"
                                     />
                                     
-                                    <span aria-hidden className="absolute inset-x-0 top-0 h-px bg-[rgba(255,255,255,0.35)]" style={{ opacity: 0.7 }} />
+                                    <span aria-hidden className="absolute inset-x-0 top-0 h-px bg-[rgba(255,255,255,0.35)]" style={{ opacity: "0.7" }} />
                                     <span aria-hidden className="absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(255,255,255,0.12),transparent_62%)]" />
                                     
                                     {isSubmitting ? (

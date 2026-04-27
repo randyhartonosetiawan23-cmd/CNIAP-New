@@ -1,5 +1,8 @@
 import React from 'react';
-import { ScrollArea } from "@/components/ui/ScrollArea";
+import {
+    AuditTrailViewer as BaseAuditTrailViewer,
+    type AuditActionType as BaseAuditActionType,
+} from '@/components/features/monitoring/AuditTrailViewer';
 import { cn } from "@/lib/utils";
 
 interface AuditLogEntry {
@@ -20,31 +23,57 @@ interface AuditTrailViewerProps {
 }
 
 export const AuditTrailViewer: React.FC<AuditTrailViewerProps> = ({ logs, className, maxHeight = "300px" }) => {
+    type AuditCategory = 'auth' | 'user' | 'policy' | 'coa' | 'config' | 'system';
+
+    const mappedEntries = logs.map((log) => {
+        const actionMap: Record<AuditActionType, BaseAuditActionType> = {
+            create: 'user.create',
+            update: 'user.update',
+            delete: 'user.delete',
+            login: 'auth.login',
+            logout: 'auth.logout',
+            execute: 'system.restart',
+        };
+
+        const normalized = log.action.toLowerCase();
+        const key = (Object.keys(actionMap) as AuditActionType[]).find((candidate) => normalized.includes(candidate));
+        const action = key ? actionMap[key] : 'config.change';
+        const category: AuditCategory = action.startsWith('auth')
+            ? 'auth'
+            : action.startsWith('user')
+                ? 'user'
+                : action.startsWith('policy')
+                    ? 'policy'
+                    : action.startsWith('coa')
+                        ? 'coa'
+                        : action.startsWith('config')
+                            ? 'config'
+                            : 'system';
+
+        return {
+            id: log.id,
+            timestamp: log.timestamp,
+            action,
+            category,
+            severity: 'info' as const,
+            performer: {
+                id: log.actor,
+                name: log.actor,
+                type: 'user' as const,
+            },
+            description: log.details || log.action,
+            result: 'success' as const,
+        };
+    });
+
     return (
-        <div className={cn("border rounded-md bg-surface/30", className)}>
-            <div className="p-3 border-b bg-surface/50">
-                <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Audit Trail</h4>
-            </div>
-            <ScrollArea className="w-full" style={{ height: maxHeight }}>
-                <div className="p-2 space-y-1">
-                    {logs.length === 0 ? (
-                        <div className="text-center py-8 text-muted-foreground text-sm">No audit logs available</div>
-                    ) : (
-                        logs.map((log) => (
-                            <div key={log.id} className="text-xs p-2 hover:bg-[rgba(255,255,255,0.05)] rounded flex justify-between group">
-                                <div>
-                                    <span className="font-medium text-foreground">{log.actor}</span>
-                                    <span className="text-muted-foreground mx-1">performed</span>
-                                    <span className="text-indigo-400">{log.action}</span>
-                                </div>
-                                <span className="text-muted-foreground tabular-nums opacity-60 group-hover:opacity-100">
-                                    {new Date(log.timestamp).toLocaleTimeString()}
-                                </span>
-                            </div>
-                        ))
-                    )}
-                </div>
-            </ScrollArea>
+        <div className={cn("overflow-hidden", className)} style={{ maxHeight }}>
+            <BaseAuditTrailViewer
+                entries={mappedEntries}
+                showFilters={false}
+                showExport={false}
+                className="h-full"
+            />
         </div>
     );
 };

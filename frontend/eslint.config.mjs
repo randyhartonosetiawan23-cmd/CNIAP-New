@@ -49,6 +49,7 @@ const eslintConfig = [
   {
     ignores: [
       ".next/**",
+      ".next-local/**",
       "out/**",
       "build/**",
       "coverage/**",

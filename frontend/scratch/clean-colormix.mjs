@@ -40,4 +40,4 @@ replacements.forEach(r => {
 content = content.replace(/#000_55%/g, '#000');
 
 fs.writeFileSync(filePath, content);
-console.log("Cleaned up color-mix in page.tsx");
+console.info("Cleaned up color-mix in page.tsx");

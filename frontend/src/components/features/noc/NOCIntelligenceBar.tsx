@@ -34,6 +34,7 @@ export function NOCIntelligenceBar() {
     const [signals, setSignals] = useState<IntelSignal[]>([]);
     const [currentIndex, setCurrentIndex] = useState(0);
     const [isVisible, setIsVisible] = useState(true);
+    const [pollDelayMs, setPollDelayMs] = useState(60000);
 
     useEffect(() => {
         const fetchSignals = async () => {
@@ -72,16 +73,27 @@ export function NOCIntelligenceBar() {
                 });
 
                 setSignals(normalized);
+                // Recover quickly once upstream responds again.
+                setPollDelayMs(60000);
             } catch (e) {
-                console.error("NOC Intelligence Sync Failed", e);
+                const message = e instanceof Error ? e.message : String(e);
+                const isZabbixUpstreamUnavailable = message.includes('upstream_unavailable') && message.includes('zabbix');
+
+                if (isZabbixUpstreamUnavailable) {
+                    // Avoid high-frequency error spam while upstream is known unavailable.
+                    console.info("NOC Intelligence: Zabbix API unavailable, entering degraded polling mode.");
+                    setPollDelayMs((prev) => Math.min(prev * 2, 5 * 60 * 1000));
+                } else {
+                    console.warn("NOC Intelligence Sync Failed", e);
+                }
                 setSignals([]);
             }
         };
 
         fetchSignals();
-        const interval = setInterval(fetchSignals, 60000); // 1 min sync
+        const interval = setInterval(fetchSignals, pollDelayMs);
         return () => clearInterval(interval);
-    }, []);
+    }, [pollDelayMs]);
 
     // Cycle signals every 8 seconds
     useEffect(() => {

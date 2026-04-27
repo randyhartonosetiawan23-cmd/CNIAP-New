@@ -390,12 +390,14 @@ services:
       NODE_OPTIONS: "--max-old-space-size=4096"
       NODE_NO_WARNINGS: "1"
       NEXT_TELEMETRY_DISABLED: "1"
+      PNPM_CONFIG_STORE_DIR: "/pnpm-store"
     user: root # [FIX] Run as root to avoid volume permission issues
     command: [ "sh", "-c", "corepack enable && pnpm install && pnpm run dev" ]
     volumes:
       - ../frontend:/app
       - frontend_node_modules_dev:/app/node_modules
       - frontend_next_cache_dev:/app/.next
+      - frontend_pnpm_store_dev:/pnpm-store
     depends_on:
       backend:
         condition: service_started
@@ -627,6 +629,7 @@ volumes:
   zabbix_db_data_dev:
   frontend_node_modules_dev:
   frontend_next_cache_dev:
+  frontend_pnpm_store_dev:
 
 
 networks:

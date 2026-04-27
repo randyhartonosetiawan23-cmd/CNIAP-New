@@ -1,6 +1,11 @@
 "use client";
 
-import { CheckCircle, ChevronLeft, Key, Loader2, Lock, Mail, XCircle } from "lucide-react";
+import { PortalAuthShell } from "@/components/features/portal/PortalAuthShell";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/Alert";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
+import { Label } from "@/components/ui/Label";
+import { CheckCircle } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
@@ -78,136 +83,76 @@ function ResetForm() {
     };
 
     return (
-        <div className="w-full max-w-md">
-            {/* Header */}
-            <div className="text-center mb-8">
-                <div
-                    className="inline-flex items-center justify-center w-16 h-16 rounded-2xl shadow-2xl mb-4"
-                    style={{ background: "var(--gradient-primary)" }}
-                >
-                    <Key className="w-8 h-8 text-white" />
-                </div>
-                <h1
-                    className="text-2xl font-bold tracking-tight"
-                    style={{ color: "var(--color-foreground)" }}
-                >
-                    {isConfirmMode ? "Set New Password" : "Reset Password"}
-                </h1>
-                <p
-                    className="text-sm mt-1"
-                    style={{ color: "var(--color-foreground-muted)" }}
-                >
-                    {isConfirmMode ? "Enter your new credential" : "Enter your email to receive a link"}
-                </p>
-            </div>
-
-            {/* Card */}
-            <div
-                className="rounded-2xl p-6 shadow-2xl"
-                style={{
-                    backgroundColor: "var(--color-card)",
-                    border: "1px solid var(--color-border)",
-                }}
-            >
-                <Link
-                    href="/portal"
-                    className="inline-flex items-center text-xs mb-4 hover:underline"
-                    style={{ color: "var(--color-foreground-muted)" }}
-                >
-                    <ChevronLeft className="w-3 h-3 mr-1" />
-                    Back to Login
-                </Link>
-
-                {result?.status === "success" && isConfirmMode ? (
-                    <div className="text-center py-8">
-                        <div className="mx-auto w-12 h-12 bg-green-500/10 rounded-full flex items-center justify-center mb-4" style={{ color: "var(--color-success)" }}>
-                            <CheckCircle className="w-6 h-6" />
-                        </div>
-                        <h3 className="text-lg font-medium mb-2" style={{ color: "var(--color-foreground)" }}>Password Reset!</h3>
-                        <p className="text-sm mb-6" style={{ color: "var(--color-foreground-muted)" }}>
-                            Your password has been updated successfully.
-                        </p>
-                        <Link
-                            href="/portal"
-                            className="block w-full py-3 rounded-xl font-medium text-sm btn-primary text-center"
-                        >
-                            Login Now
-                        </Link>
+        <PortalAuthShell
+            title={isConfirmMode ? "Set New Password" : "Reset Password"}
+            subtitle={isConfirmMode ? "Enter your new credential" : "Enter your email to receive a link"}
+        >
+            {result?.status === "success" && isConfirmMode ? (
+                <div className="text-center py-4 space-y-4">
+                    <div className="mx-auto w-12 h-12 bg-[rgba(16,185,129,0.1)] rounded-full flex items-center justify-center">
+                        <CheckCircle className="w-6 h-6 text-emerald-400" />
                     </div>
-                ) : (
-                    <form onSubmit={isConfirmMode ? handleConfirmReset : handleRequestReset} className="space-y-4">
-
-                        {isConfirmMode ? (
-                            <>
-                                <div>
-                                    <label className="block text-xs font-medium mb-1.5" style={{ color: "var(--color-foreground-muted)" }}>New Password</label>
-                                    <div className="relative">
-                                        <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4" style={{ color: "var(--color-foreground-muted)" }} />
-                                        <input
-                                            type="password"
-                                            value={newPassword}
-                                            onChange={(e) => setNewPassword(e.target.value)}
-                                            className="w-full pl-10 pr-4 py-2.5 rounded-xl glass-input text-sm"
-                                            style={{ color: "var(--color-foreground)" }}
-                                            placeholder="••••••••"
-                                            minLength={8}
-                                            required
-                                        />
-                                    </div>
-                                </div>
-                                <div>
-                                    <label className="block text-xs font-medium mb-1.5" style={{ color: "var(--color-foreground-muted)" }}>Confirm Password</label>
-                                    <div className="relative">
-                                        <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4" style={{ color: "var(--color-foreground-muted)" }} />
-                                        <input
-                                            type="password"
-                                            value={confirmPassword}
-                                            onChange={(e) => setConfirmPassword(e.target.value)}
-                                            className="w-full pl-10 pr-4 py-2.5 rounded-xl glass-input text-sm"
-                                            style={{ color: "var(--color-foreground)" }}
-                                            placeholder="••••••••"
-                                            required
-                                        />
-                                    </div>
-                                </div>
-                            </>
-                        ) : (
-                            <div>
-                                <label className="block text-xs font-medium mb-1.5" style={{ color: "var(--color-foreground-muted)" }}>Email Address</label>
-                                <div className="relative">
-                                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4" style={{ color: "var(--color-foreground-muted)" }} />
-                                    <input
-                                        type="email"
-                                        value={email}
-                                        onChange={(e) => setEmail(e.target.value)}
-                                        className="w-full pl-10 pr-4 py-2.5 rounded-xl glass-input text-sm"
-                                        style={{ color: "var(--color-foreground)" }}
-                                        placeholder="john@example.com"
-                                        required
-                                    />
-                                </div>
+                    <h3 className="text-lg font-semibold text-foreground">Password Updated</h3>
+                    <p className="text-sm text-muted-foreground">Your password has been updated successfully.</p>
+                    <Button asChild className="w-full">
+                        <Link href="/portal">Login Now</Link>
+                    </Button>
+                </div>
+            ) : (
+                <form onSubmit={isConfirmMode ? handleConfirmReset : handleRequestReset} className="space-y-4">
+                    {isConfirmMode ? (
+                        <>
+                            <div className="space-y-1.5">
+                                <Label htmlFor="newPassword">New Password</Label>
+                                <Input
+                                    id="newPassword"
+                                    type="password"
+                                    value={newPassword}
+                                    onChange={(e) => setNewPassword(e.target.value)}
+                                    placeholder="••••••••"
+                                    minLength={8}
+                                    required
+                                />
                             </div>
-                        )}
-
-                        {result && (
-                            <div className={`flex items-center gap-2 p-3 rounded-xl text-sm ${result.status === "success" ? "bg-green-500/10" : "bg-red-500/10"}`}
-                                style={{ color: result.status === "success" ? "var(--color-success)" : "var(--color-danger)" }}>
-                                {result.status === "success" ? <CheckCircle className="w-4 h-4" /> : <XCircle className="w-4 h-4" />}
-                                {result.message}
+                            <div className="space-y-1.5">
+                                <Label htmlFor="confirmPassword">Confirm Password</Label>
+                                <Input
+                                    id="confirmPassword"
+                                    type="password"
+                                    value={confirmPassword}
+                                    onChange={(e) => setConfirmPassword(e.target.value)}
+                                    placeholder="••••••••"
+                                    required
+                                />
                             </div>
-                        )}
+                        </>
+                    ) : (
+                        <div className="space-y-1.5">
+                            <Label htmlFor="email">Email Address</Label>
+                            <Input
+                                id="email"
+                                type="email"
+                                value={email}
+                                onChange={(e) => setEmail(e.target.value)}
+                                placeholder="john@example.com"
+                                required
+                            />
+                        </div>
+                    )}
 
-                        <button
-                            type="submit"
-                            disabled={loading}
-                            className="w-full py-3 rounded-xl font-medium text-sm btn-primary flex items-center justify-center gap-2"
-                        >
-                            {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : (isConfirmMode ? "Set New Password" : "Send Reset Link")}
-                        </button>
-                    </form>
-                )}
-            </div>
-        </div>
+                    {result && (
+                        <Alert variant={result.status === "success" ? "success" : "destructive"}>
+                            <AlertTitle>{result.status === "success" ? "Request Submitted" : "Reset Failed"}</AlertTitle>
+                            <AlertDescription>{result.message}</AlertDescription>
+                        </Alert>
+                    )}
+
+                    <Button type="submit" disabled={loading} className="w-full" isLoading={loading}>
+                        {isConfirmMode ? "Set New Password" : "Send Reset Link"}
+                    </Button>
+                </form>
+            )}
+        </PortalAuthShell>
     );
 }
 

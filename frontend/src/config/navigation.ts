@@ -207,6 +207,12 @@ export const NAVIGATION_CONFIG: NavSection[] = [
                 allowedRoles: ["admin", "engineer"],
             },
             {
+                name: "RADIUS Dashboard",
+                icon: Activity,
+                path: "/radius-dashboard",
+                allowedRoles: ["admin", "engineer", "operator"],
+            },
+            {
                 name: "RADIUS Profiles",
                 icon: ShieldCheck,
                 path: "/radius-profiles",

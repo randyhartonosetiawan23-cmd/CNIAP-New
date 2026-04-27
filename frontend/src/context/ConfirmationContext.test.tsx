@@ -133,8 +133,8 @@ describe('ConfirmationContext', () => {
         expect(screen.getByText('Delete Item?')).toBeTruthy();
 
         // Click the backdrop (the fixed overlay div behind the dialog)
-        const backdrop = document.querySelector('.fixed.inset-0.z-50.bg-black\\/60') as HTMLElement;
-        if (backdrop) await user.click(backdrop);
+        const backdrop = screen.getByTestId('confirmation-backdrop');
+        await user.click(backdrop);
 
         await waitFor(() => {
             expect(screen.queryByText('Delete Item?')).toBeNull();

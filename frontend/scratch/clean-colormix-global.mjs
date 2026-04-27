@@ -40,7 +40,7 @@ function processFile(filePath) {
 
     if (changed) {
         fs.writeFileSync(filePath, content);
-        console.log(`Cleaned: ${filePath}`);
+        console.info(`Cleaned: ${filePath}`);
     }
 }
 

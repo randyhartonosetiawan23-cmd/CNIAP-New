@@ -32,7 +32,7 @@ function processFile(filePath) {
 
     if (changed) {
         fs.writeFileSync(filePath, content);
-        console.log(`Reverted: ${filePath}`);
+        console.info(`Reverted: ${filePath}`);
     }
 }
 

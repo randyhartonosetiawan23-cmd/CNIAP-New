@@ -500,7 +500,7 @@ export default function RadiusDashboardPage() {
 
                                 <Button 
                                     className="mt-8 w-full h-12 rounded-2xl font-black uppercase tracking-widest text-xs bg-success hover:bg-success/90 shadow-xl shadow-success/20"
-                                    onClick={() => router.push('/radius-sessions')}
+                                    onClick={() => router.push('/sessions')}
                                 >
                                     Launch Session Manager
                                     <ArrowUpRight className="w-4 h-4 ml-2" />

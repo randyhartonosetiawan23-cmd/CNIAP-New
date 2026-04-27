@@ -7,10 +7,10 @@ Scope: route integrity, navigation coverage, structural consistency, placeholder
 
 - Total pages: 73
 - Static routes: 71
-- Navigation routes: 53
+- Navigation routes: 54
 - Dead navigation routes: 0
-- Dead linked routes: 1
-- Orphan routes: 1
+- Dead linked routes: 0
+- Orphan routes: 0
 - Structural violations: 0
 - Placeholder findings: 1
 
@@ -20,11 +20,11 @@ Scope: route integrity, navigation coverage, structural consistency, placeholder
 
 ## Dead Linked Routes
 
-- /radius-sessions
+- None
 
 ## Orphan Static Routes
 
-- /radius-dashboard
+- None
 
 ## Structural Violations (Missing PageContainer and/or PageHeader)
 

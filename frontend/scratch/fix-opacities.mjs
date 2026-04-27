@@ -23,7 +23,7 @@ function processFile(filePath) {
 
     if (changed) {
         fs.writeFileSync(filePath, content);
-        console.log(`Updated: ${filePath}`);
+        console.info(`Updated: ${filePath}`);
     }
 }
 
