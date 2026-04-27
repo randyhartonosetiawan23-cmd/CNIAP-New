@@ -1,182 +1,110 @@
+"use client";
+
+import * as React from "react";
+import { cn } from "@/lib/utils";
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogHeader,
+    DialogTitle,
+} from "@/components/ui/Dialog";
+
 /**
- * @deprecated Use @cniap/ui Modal instead
- * This file is a compatibility wrapper for existing imports.
- * 
- * Migration: Replace `import { Modal } from '@/components/ui/Modal'`
- * With: `import { Modal } from '@/components/@cniap/ui'`
+ * CNIAP Unified Modal Component
+ * Now fully backed by Radix Dialog for accessibility and performance.
+ * Follows the 2026 Engineering Integrity standard.
  */
 
-'use client';
-
-import React, { useEffect, useCallback, useMemo } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { X } from 'lucide-react';
-import { cn } from '@/lib/utils';
-
-// Legacy interface (backward compatible)
-interface LegacyModalProps {
-    isOpen: boolean;
-    onClose: () => void;
-    title: React.ReactNode;
-    subtitle?: string; // Standardized
-    children: React.ReactNode;
-    size?: 'sm' | 'md' | 'lg' | 'xl' | 'full';
-    showCloseButton?: boolean;
+interface ModalProps {
+    open?: boolean;
+    onOpenChange?: (open: boolean) => void;
+    title?: React.ReactNode;
+    subtitle?: React.ReactNode;
+    children?: React.ReactNode;
     className?: string;
+    size?: "sm" | "md" | "lg" | "xl" | "2xl" | "full";
+    // Legacy support props
+    isOpen?: boolean;
+    onClose?: () => void;
 }
 
-// New @cniap/ui interface (forward compatible)
-interface CniapModalProps {
-    open: boolean;
-    onOpenChange: (open: boolean) => void;
-    title: React.ReactNode;
-    subtitle?: string; // Standardized
-    children: React.ReactNode;
-    size?: 'sm' | 'md' | 'lg' | 'xl' | 'full';
-    description?: string; // Legacy
-    destructive?: boolean;
-}
-
-type ModalProps = LegacyModalProps | CniapModalProps;
-
-const SIZE_CLASSES = {
-    sm: 'max-w-sm',
-    md: 'max-w-lg',
-    lg: 'max-w-2xl',
-    xl: 'max-w-4xl',
-    full: 'max-w-[90vw]',
+const sizeMap = {
+    sm: "sm:max-w-sm",
+    md: "sm:max-w-md",
+    lg: "sm:max-w-lg",
+    xl: "sm:max-w-xl",
+    "2xl": "sm:max-w-2xl",
+    full: "sm:max-w-[95vw] h-[95vh]",
 };
 
-function isLegacyProps(props: ModalProps): props is LegacyModalProps {
-    return 'isOpen' in props;
-}
-
-export function Modal(props: ModalProps) {
-    // Normalize props for both APIs
-    const isOpen = isLegacyProps(props) ? props.isOpen : props.open;
-    const showCloseButton = isLegacyProps(props) ? props.showCloseButton ?? true : true;
-    const { title, children, size = 'md' } = props;
-    const className = isLegacyProps(props) ? props.className : undefined;
-    const destructive = !isLegacyProps(props) && props.destructive;
-    const subtitle = props.subtitle || (!isLegacyProps(props) ? props.description : undefined);
-
-    // Memoize onClose to prevent dependency changes
-    const onOpenChange = isLegacyProps(props) ? undefined : props.onOpenChange;
-    const legacyOnClose = isLegacyProps(props) ? props.onClose : undefined;
-
-    const onClose = useMemo(() => {
-        return legacyOnClose ?? (() => onOpenChange?.(false));
-    }, [legacyOnClose, onOpenChange]);
-
-    // Handle Escape key
-    const handleKeyDown = useCallback((e: KeyboardEvent) => {
-        if (e.key === 'Escape') onClose();
-    }, [onClose]);
-
-    useEffect(() => {
-        if (isOpen) {
-            document.addEventListener('keydown', handleKeyDown);
-            document.body.style.overflow = 'hidden';
-        }
-        return () => {
-            document.removeEventListener('keydown', handleKeyDown);
-            document.body.style.overflow = '';
-        };
-    }, [isOpen, handleKeyDown]);
+export function Modal({
+    open,
+    onOpenChange,
+    isOpen,
+    onClose,
+    title,
+    subtitle,
+    children,
+    className,
+    size = "lg",
+}: ModalProps) {
+    // Sync legacy props with Radix state
+    const isDialogOpen = open !== undefined ? open : isOpen;
+    const handleOpenChange = (val: boolean) => {
+        if (onOpenChange) onOpenChange(val);
+        if (!val && onClose) onClose();
+    };
 
     return (
-        <AnimatePresence>
-            {isOpen && (
-                <>
-                    {/* Backdrop */}
-                    <motion.div
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        transition={{ duration: 0.2 }}
-                        className="fixed inset-0 z-50 bg-[rgba(0,0,0,0.8)] backdrop-blur-sm"
-                        onClick={onClose}
-                    />
-
-                    {/* Modal */}
-                    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 pointer-events-none">
-                        <motion.div
-                            initial={{ opacity: 0, scale: 0.95, y: 20 }}
-                            animate={{ opacity: 1, scale: 1, y: 0 }}
-                            exit={{ opacity: 0, scale: 0.95, y: 20 }}
-                            transition={{
-                                type: 'spring',
-                                stiffness: 400,
-                                damping: 30
-                            }}
-                            className={cn(
-                                'relative w-full max-h-[90vh] overflow-hidden pointer-events-auto',
-                                'bg-surface border border-border',
-                                'rounded-2xl shadow-2xl backdrop-blur-xl',
-                                SIZE_CLASSES[size],
-                                className
-                            )}
-                        >
-                            {/* Header */}
-                            <div className={cn(
-                                'flex justify-between items-center p-6 border-b border-border sticky top-0 bg-surface/95 backdrop-blur z-10',
-                                destructive && 'bg-danger/5'
-                            )}>
-                                <div>
-                                    <h2 className={cn(
-                                        'text-xl font-bold tracking-tight',
-                                        destructive ? 'text-danger' : 'text-foreground'
-                                    )}>
-                                        {title}
-                                    </h2>
-                                    {subtitle && (
-                                        <p className="mt-1 text-sm text-foreground-muted">
-                                            {subtitle}
-                                        </p>
-                                    )}
-                                </div>
-                                {showCloseButton && (
-                                    <motion.button
-                                        onClick={onClose}
-                                        className={cn(
-                                            'text-foreground-muted hover:text-foreground',
-                                            'transition-colors p-2 rounded-xl',
-                                            'bg-surface-highlight hover:bg-surface-highlight/80',
-                                            'border border-transparent hover:border-border'
-                                        )}
-                                        whileHover={{ scale: 1.05 }}
-                                        whileTap={{ scale: 0.95 }}
-                                    >
-                                        <X className="w-5 h-5" />
-                                    </motion.button>
-                                )}
-                            </div>
-
-                            {/* Content */}
-                            <div className="p-6 overflow-y-auto max-h-[calc(90vh-80px)]">
-                                {children}
-                            </div>
-                        </motion.div>
-                    </div>
-                </>
-            )}
-        </AnimatePresence>
+        <Dialog open={isDialogOpen} onOpenChange={handleOpenChange}>
+            <DialogContent 
+                className={cn(
+                    sizeMap[size],
+                    "p-0 gap-0 overflow-hidden border-white/5 bg-surface-subtle/95 backdrop-blur-2xl shadow-2xl",
+                    className
+                )}
+            >
+                {(title || subtitle) && (
+                    <DialogHeader className="p-6 border-b border-white/5 bg-white/[0.02]">
+                        {title && (
+                            <DialogTitle className="text-xl font-black tracking-tight text-white uppercase">
+                                {title}
+                            </DialogTitle>
+                        )}
+                        {subtitle && (
+                            <DialogDescription className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1.5">
+                                {subtitle}
+                            </DialogDescription>
+                        )}
+                    </DialogHeader>
+                )}
+                
+                <div className="flex-1 overflow-y-auto">
+                    {children}
+                </div>
+            </DialogContent>
+        </Dialog>
     );
 }
 
-// Sub-components for @cniap/ui API compatibility
 export function ModalBody({ children, className }: { children: React.ReactNode; className?: string }) {
-    return <div className={cn('py-2', className)}>{children}</div>;
-}
-
-export function ModalFooter({ children, className }: { children: React.ReactNode; className?: string }) {
     return (
-        <div className={cn('flex items-center justify-end gap-3 pt-4 border-t border-border mt-4', className)}>
+        <div className={cn("p-6", className)}>
             {children}
         </div>
     );
 }
 
+export function ModalFooter({ children, className }: { children: React.ReactNode; className?: string }) {
+    return (
+        <div className={cn("p-6 border-t border-white/5 bg-white/[0.01] flex items-center justify-end gap-3", className)}>
+            {children}
+        </div>
+    );
+}
+
+// Composition API
 Modal.Body = ModalBody;
 Modal.Footer = ModalFooter;
 

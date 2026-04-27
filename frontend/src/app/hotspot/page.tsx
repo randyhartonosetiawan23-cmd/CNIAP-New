@@ -203,7 +203,7 @@ export default function HotspotDashboard() {
                             <History className="w-5 h-5 text-amber-400" />
                             Recent Auth Events
                         </h3>
-                        <Button variant="ghost" size="sm" onClick={() => router.push('/sessions')} className="text-xs h-8 text-foreground-muted hover:text-foreground">View Trace</Button>
+                        <Button variant="ghost" size="sm" onClick={() => router.push('/radius/sessions')} className="text-xs h-8 text-foreground-muted hover:text-foreground">View Trace</Button>
                     </div>
                     <div className="flex-1 overflow-y-auto p-3 space-y-2 max-h-[400px]">
                         <AnimatePresence>

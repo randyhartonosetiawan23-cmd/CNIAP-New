@@ -1,0 +1,124 @@
+
+> cniap-frontend@0.9.0 build /home/ict-sysadmin/cniap-project/frontend
+> next build --webpack
+
+⚠ turbopack.root should be absolute, using: /home/ict-sysadmin/cniap-project/frontend
+▲ Next.js 16.2.4 (webpack)
+- Experiments (use with caution):
+  · optimizePackageImports
+  · serverActions
+
+  Creating an optimized production build ...
+ ✓ (pwa) Compiling for server...
+ ✓ (pwa) Compiling for server...
+ ✓ (pwa) Compiling for client (static)...
+ ○ (pwa) Service worker: /home/ict-sysadmin/cniap-project/frontend/public/cniap/sw.js
+ ○ (pwa)   URL: /cniap/sw.js
+ ○ (pwa)   Scope: /cniap/
+✓ Compiled successfully in 3.4min
+  Running TypeScript ...
+
+  We detected TypeScript in your project and reconfigured your tsconfig.json file for you.
+  The following suggested values were added to your tsconfig.json. These values can be changed to fit your project's needs:
+
+  	- include was updated to add '.next-build-verify-2026-04-27-1115/types/**/*.ts'
+  	- include was updated to add '.next-build-verify-2026-04-27-1115/dev/types/**/*.ts'
+
+  Finished TypeScript in 25.4s ...
+  Collecting page data using 3 workers ...
+⚠ Using edge runtime on a page currently disables static generation for that page
+  Generating static pages using 3 workers (0/2) ...
+✓ Generating static pages using 3 workers (2/2) in 299ms
+  Finalizing page optimization ...
+  Collecting build traces ...
+
+Route (app)
+┌ ƒ /
+├ ƒ /_not-found
+├ ƒ /academic
+├ ƒ /ai
+├ ƒ /alerts
+├ ƒ /analytics
+├ ƒ /analytics/flows
+├ ƒ /analytics/reports
+├ ƒ /apple-icon
+├ ƒ /assets
+├ ƒ /audit
+├ ƒ /auth/force-password-change
+├ ƒ /automation
+├ ƒ /automation/ansible
+├ ƒ /automation/compliance
+├ ƒ /automation/rollback
+├ ƒ /automation/templates
+├ ƒ /automation/ztp
+├ ƒ /credentials
+├ ƒ /dashboard
+├ ƒ /dashboard/config-demo
+├ ƒ /dashboard/sessions
+├ ƒ /dashboard/showcase
+├ ƒ /dashboard/showcase/enhanced
+├ ƒ /discovery
+├ ƒ /executive
+├ ƒ /hotspot
+├ ƒ /hotspot/plans
+├ ƒ /hotspot/plans/internet
+├ ƒ /hotspot/profiles
+├ ƒ /hotspot/sessions
+├ ƒ /hotspot/vouchers
+├ ƒ /icon
+├ ƒ /infrastructure
+├ ƒ /infrastructure/device-access
+├ ƒ /infrastructure/status
+├ ƒ /infrastructure/tools
+├ ƒ /infrastructure/zabbix
+├ ƒ /ipam
+├ ƒ /ipam/subnets/[id]
+├ ƒ /ipam/subnets/new
+├ ƒ /login
+├ ○ /manifest.webmanifest
+├ ƒ /monitoring
+├ ƒ /monitoring/router-bandwidth
+├ ƒ /nas
+├ ƒ /network-map
+├ ƒ /noc
+├ ƒ /noc/wallboard
+├ ƒ /plans
+├ ƒ /policy
+├ ƒ /portal
+├ ƒ /portal/register
+├ ƒ /portal/reset
+├ ƒ /privacy
+├ ƒ /profile
+├ ƒ /profiles
+├ ƒ /radius
+├ ƒ /radius-dashboard
+├ ƒ /radius-profiles
+├ ƒ /radius-users
+├ ƒ /radius-users/[username]
+├ ƒ /radius/nas
+├ ƒ /radius/profiles
+├ ƒ /radius/sessions
+├ ƒ /radius/users
+├ ƒ /radius/users/[username]
+├ ƒ /security
+├ ƒ /sessions
+├ ƒ /settings
+├ ƒ /settings/features
+├ ƒ /settings/general
+├ ƒ /settings/password
+├ ƒ /settings/portal
+├ ƒ /settings/sessions
+├ ƒ /settings/system
+├ ƒ /terms
+├ ƒ /topology
+├ ƒ /traffic
+├ ƒ /users
+├ ƒ /users/import
+├ ƒ /vouchers
+├ ƒ /widget-showcase
+└ ƒ /zabbix
+
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+

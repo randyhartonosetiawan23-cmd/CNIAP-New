@@ -77,19 +77,19 @@ export const EnhancedKPICard = memo(function EnhancedKPICard({
     [trend, value, previousValue]
   );
 
-  const calculatedTrendValue = useMemo(
-    () =>
-      trendValue !== undefined
-        ? trendValue
-        : previousValue !== undefined
-        ? ((value - previousValue) / previousValue) * 100
-        : 0,
-    [trendValue, value, previousValue]
-  );
+  const calculatedTrendValue = useMemo((): number => {
+    if (trendValue !== undefined) return trendValue;
+    if (previousValue === undefined || previousValue === 0) return 0;
+    
+    const change = ((value - previousValue) / previousValue) * 100;
+    return isFinite(change) ? change : 0;
+  }, [trendValue, value, previousValue]);
 
   // Format value based on format type (memoized)
   const formatValue = useMemo(() => {
-    return (val: number): string => {
+    return (val: number | null | undefined): string => {
+      if (val === null || val === undefined) return '0';
+      
       switch (format) {
         case 'percentage':
           return `${val.toFixed(1)}%`;
@@ -152,10 +152,11 @@ export const EnhancedKPICard = memo(function EnhancedKPICard({
   );
 
   // Target progress (memoized)
-  const targetProgress = useMemo(
-    () => (target ? (value / target) * 100 : undefined),
-    [target, value]
-  );
+  const targetProgress = useMemo((): number | undefined => {
+    if (!target || target === 0) return undefined;
+    const progress = (value / target) * 100;
+    return isFinite(progress) ? progress : 0;
+  }, [target, value]);
 
   if (variant === 'compact') {
     return (

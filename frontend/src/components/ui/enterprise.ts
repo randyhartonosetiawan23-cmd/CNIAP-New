@@ -11,46 +11,49 @@
 
 // Core Status Components
 export {
-    FeatureStatusBadge, FeatureStatusBanner, FeatureStatusIndicator, IntegrationStatus,
+    FeatureStatusBadge,
+    FeatureStatusBanner,
+    FeatureStatusIndicator,
+    IntegrationStatus,
     type FeatureStatus,
-    type IntegrationConnectionStatus
-} from './FeatureStatusIndicator';
-export { SeverityBadge, type Severity } from './SeverityBadge';
-export { StatusBadge, type StatusVariant } from './StatusBadge';
-export { HealthBadge, SystemHealthIndicator, type SystemHealth } from './SystemHealthIndicator';
+    type IntegrationConnectionStatus,
+} from "@/components/features/monitoring/FeatureStatusIndicator";
+export { SeverityBadge, type Severity } from "./SeverityBadge";
+export { StatusBadge, type StatusVariant } from "./StatusBadge";
+export { HealthBadge, SystemHealthIndicator, type SystemHealth } from "./SystemHealthIndicator";
 
 // Policy Components
 export {
     PolicyChip,
     PolicyEffectBadge,
-    PolicyStatusBadge, type PolicyEffect,
-    type PolicyScope, type PolicyStatus
-} from './PolicyChip';
+    PolicyStatusBadge,
+    type PolicyEffect,
+    type PolicyScope,
+    type PolicyStatus,
+} from "./PolicyChip";
 
 // Action & Confirmation
-export {
-    ConfirmActionModal,
-    type ActionSeverity
-} from './ConfirmActionModal';
+export { ConfirmActionModal, type ActionSeverity } from "./ConfirmActionModal";
 
 // Timeline & Events
 export {
-    TimelineEventItem, UnifiedTimeline, type EventCategory,
-    type EventSeverity
-} from './TimelineEvent';
+    TimelineEventItem,
+    UnifiedTimeline,
+    type EventCategory,
+    type EventSeverity,
+} from "./TimelineEvent";
 
 // Audit Trail
 export {
     AuditTrailViewer,
     type AuditActionType,
-    type AuditSeverity
-} from './AuditTrailViewer';
+    type AuditSeverity,
+} from "@/components/features/monitoring/AuditTrailViewer";
 
 // Global Context
-export { GlobalContextBar } from './GlobalContextBar';
+export { GlobalContextBar } from "@/components/layout/GlobalContextBar";
 
 // Layout Components
-export { EmptyState, type EmptyStateType } from './EmptyState';
-export { PageContainer } from './PageContainer';
-export { PageHeader } from '../layout/PageHeader';
-
+export { EmptyState, type EmptyStateType } from "./EmptyState";
+export { PageContainer } from "./PageContainer";
+export { PageHeader } from "../layout/PageHeader";

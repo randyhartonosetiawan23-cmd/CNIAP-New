@@ -80,11 +80,9 @@ export const test = base.extend<TestFixtures>({
 
         console.info(`[E2E] Seeding session for ${username}...`);
 
-        await page.goto('/cniap/dashboard');
-
-        // Wait for navigation to complete
-        console.info('[E2E] Waiting for dashboard redirect...');
-        await page.waitForURL('**/dashboard/**', { timeout: 30000 });
+        // Avoid booting the entire dashboard shell for every test — it can be slow and flaky in dev mode.
+        // Navigate to a lightweight authenticated route instead.
+        await page.goto('/cniap/radius/users', { waitUntil: 'domcontentloaded', timeout: 60000 });
 
         await testFixture(page);
     },
@@ -142,11 +140,7 @@ export const test = base.extend<TestFixtures>({
 
         console.info(`[E2E] Seeding admin session for ${username}...`);
 
-        await page.goto('/cniap/dashboard');
-
-        // Wait for navigation to complete
-        console.info('[E2E] Waiting for admin dashboard redirect...');
-        await page.waitForURL('**/dashboard/**', { timeout: 30000 });
+        await page.goto('/cniap/radius/users', { waitUntil: 'domcontentloaded', timeout: 60000 });
 
         await testFixture(page);
     },

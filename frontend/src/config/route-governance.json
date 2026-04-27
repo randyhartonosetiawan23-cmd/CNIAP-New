@@ -28,6 +28,12 @@
     "/dashboard/showcase/enhanced",
     "/dashboard/config-demo",
     "/dashboard/sessions",
+    "/radius",
+    "/radius/sessions",
+    "/radius/users",
+    "/radius/nas",
+    "/radius/profiles",
+    "/hotspot/plans/internet",
     "/widget-showcase",
     "/monitoring/router-bandwidth",
     "/infrastructure/zabbix",
@@ -51,8 +57,8 @@
     "/dashboard/config-demo",
     "/dashboard/showcase",
     "/widget-showcase",
-    "/vouchers",
-    "/hotspot/profiles"
+    "/hotspot/profiles",
+    "/hotspot/plans/internet"
   ],
   "deadLinkAllowlist": [
     "/cniap"

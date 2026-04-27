@@ -11,9 +11,9 @@
     "edge >= 80"
   ],
   "scripts": {
-    "dev": "next dev -H 0.0.0.0",
+    "dev": "next dev --webpack -H 0.0.0.0",
     "build": "next build --webpack",
-    "start": "next start",
+    "start": "node ${NEXT_DIST_DIR:-.next-local}/standalone/server.js",
     "lint": "eslint",
     "type-check": "tsc --noEmit",
     "analyze": "ANALYZE=true next build --webpack",
@@ -76,12 +76,13 @@
     "react-resizable": "3.1.3",
     "reactflow": "^11.11.4",
     "styled-jsx": "^5.1.7",
-    "tailwind-merge": "^3.5.0"
+    "tailwind-merge": "^3.5.0",
+    "tailwindcss": "^4.2.4",
+    "@tailwindcss/postcss": "^4.2.4"
   },
   "devDependencies": {
     "@next/bundle-analyzer": "^16.2.4",
     "@playwright/test": "^1.59.1",
-    "@tailwindcss/postcss": "^4.2.4",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.2",
     "@testing-library/user-event": "^14.6.1",
@@ -97,14 +98,16 @@
     "cors": "^2.8.6",
     "eslint": "^9.21.0",
     "eslint-config-next": "16.2.4",
+    "eslint-plugin-react-hooks": "^7.1.1",
     "express": "^5.2.1",
+    "happy-dom": "^20.9.0",
     "jsdom": "^29.0.2",
     "playwright": "^1.59.1",
+    "postcss-nested": "^7.0.2",
     "postcss-preset-env": "^11.2.1",
     "prettier-plugin-tailwindcss": "^0.7.3",
     "react-grid-layout": "2.2.3",
     "string-replace-loader": "^3.3.0",
-    "tailwindcss": "^4.2.4",
     "ts-node": "^10.9.2",
     "typescript": "^6.0.3",
     "vitest": "^4.1.5"

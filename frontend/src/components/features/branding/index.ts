@@ -4,7 +4,7 @@
  * Enterprise branding components and design tokens.
  */
 
-export { AppLogo } from './AppLogo';
+export { AppLogo, type AppLogoProps } from '@/components/layout/AppLogo';
 
 export {
     BRAND_COLORS,

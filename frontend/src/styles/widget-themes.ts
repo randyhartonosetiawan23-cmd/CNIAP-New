@@ -385,11 +385,16 @@ export function getMetricGradient(status: keyof typeof WidgetTheme.colors.status
 /**
  * Format large numbers with K/M/B suffixes
  */
-export function formatMetricValue(value: number, decimals = 1): string {
-  if (value >= 1e9) return `${(value / 1e9).toFixed(decimals)}B`;
-  if (value >= 1e6) return `${(value / 1e6).toFixed(decimals)}M`;
-  if (value >= 1e3) return `${(value / 1e3).toFixed(decimals)}K`;
-  return value.toFixed(decimals);
+export function formatMetricValue(value: number | null | undefined, decimals = 1): string {
+  if (value === null || value === undefined) return '0';
+  
+  const numValue = Number(value);
+  if (isNaN(numValue)) return '0';
+
+  if (numValue >= 1e9) return `${(numValue / 1e9).toFixed(decimals)}B`;
+  if (numValue >= 1e6) return `${(numValue / 1e6).toFixed(decimals)}M`;
+  if (numValue >= 1e3) return `${(numValue / 1e3).toFixed(decimals)}K`;
+  return numValue.toFixed(decimals);
 }
 
 /**

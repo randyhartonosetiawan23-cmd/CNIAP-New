@@ -1,5 +1,9 @@
 "use client";
 
+/**
+ * High-level data grid: TanStack Table + search, pagination, row selection.
+ * Low-level markup lives in `Table.tsx` primitives.
+ */
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -393,7 +397,7 @@ export function DataTable<T extends { id: number | string }>({
                                         {tableColumns.map((_, colIdx) => (
                                             <td key={`skeleton-${rowIdx}-${colIdx}`} className="px-4 py-3">
                                                 <div
-                                                    className="h-4 rounded-md bg-linear-to-r from-[rgba(255,255,255,0.05)] via-[rgba(255,255,255,0.1)] to-[rgba(255,255,255,0.05)] animate-shimmer"
+                                                    className="h-4 rounded-md bg-linear-to-r from-white/5 via-white/10 to-white/5 animate-shimmer"
                                                     style={{
                                                         width: colIdx === 0 ? '70%' : colIdx === tableColumns.length - 1 ? '50%' : '85%',
                                                         animationDelay: `${rowIdx * 100}ms`

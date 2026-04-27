@@ -263,7 +263,7 @@ export const DashboardSummaryWidget: React.FC<DashboardSummaryWidgetProps> = (pr
                         activeSessions={data.aaa.activeSessions}
                         authSuccessRate={data.aaa.authSuccessRate}
                         avgAuthLatency={data.aaa.avgAuthLatency}
-                        onViewAll={() => onNavigate?.("/radius-users")}
+                        onViewAll={() => onNavigate?.("/radius/users")}
                     />
 
                     {/* Policy Engine Section */}

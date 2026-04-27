@@ -1,0 +1,16 @@
+/**
+ * Compatibility helpers to avoid Tailwind arbitrary-value escapes that confuse
+ * Next's CSS optimizer in some environments.
+ *
+ * Prefer these helpers over `shadow-[...]`, `drop-shadow-[...]`, or arbitrary
+ * RGB(A) variables embedded in class names.
+ */
+
+.cniap-shadow-glow {
+  box-shadow: 0 0 8px rgb(var(--cniap-glow, 255 255 255) / 0.5);
+}
+
+.cniap-drop-glow {
+  filter: drop-shadow(0 0 8px rgb(var(--cniap-glow, 255 255 255) / 0.35));
+}
+

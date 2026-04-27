@@ -51,7 +51,7 @@
             margin-top: .375rem; word-break: break-all; }
         .btn {
             display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
-            width: 100%; padding: .75rem 1.25rem; background: var(--blue-secondary);
+            width: 100%; min-height: 44px; padding: .75rem 1.25rem; background: var(--blue-secondary);
             color: var(--white); border: none; border-radius: .5rem; font-size: .95rem;
             font-weight: 600; cursor: pointer; text-decoration: none;
             transition: background .2s, transform .15s;
@@ -90,13 +90,20 @@
 
             var errorMap = {
                 'invalid username or password': { t:'Kredensial Tidak Valid', s:'Username atau password yang Anda masukkan salah.', f:'Periksa username (NIM/NIP) dan password Anda, lalu coba lagi.' },
+                'invalid username': { t:'Username Tidak Valid', s:'Akun tidak dikenali oleh sistem autentikasi.', f:'Periksa penulisan username atau hubungi Tim IT.' },
+                'invalid password': { t:'Password Tidak Valid', s:'Password tidak cocok dengan akun Anda.', f:'Gunakan tombol lupa password jika tersedia, atau hubungi Tim IT.' },
+                'no more sessions': { t:'Batas Sesi Perangkat', s:'Profil Anda tidak mengizinkan sesi tambahan.', f:'Putuskan sesi di perangkat lain lalu coba lagi.' },
+                'user is disabled': { t:'Akun Dinonaktifkan', s:'Akun ini tidak diizinkan untuk login saat ini.', f:'Hubungi Tim IT untuk aktivasi kembali.' },
+                'mac': { t:'Perangkat Tidak Diizinkan', s:'Alamat MAC Anda tidak cocok dengan kebijakan akses.', f:'Gunakan perangkat yang terdaftar atau hubungi Tim IT.' },
+                'simultaneous': { t:'Login Bersamaan', s:'Terlalu banyak sesi aktif untuk akun ini.', f:'Logout dari perangkat lain atau tunggu sesi lama berakhir.' },
                 'radius': { t:'Server Autentikasi Tidak Merespons', s:'Server RADIUS tidak dapat dihubungi saat ini.', f:'Coba beberapa saat lagi atau hubungi Tim IT jika masalah berlanjut.' },
                 'session limit': { t:'Batas Sesi Tercapai', s:'Anda telah mencapai jumlah maksimum sesi aktif.', f:'Logout dari perangkat lain, lalu coba login kembali.' },
                 'uptime limit': { t:'Batas Waktu Tercapai', s:'Kuota waktu penggunaan Anda telah habis.', f:'Hubungi Tim IT untuk memperpanjang akses.' },
                 'traffic limit': { t:'Kuota Data Habis', s:'Batas pemakaian data Anda telah tercapai.', f:'Hubungi Tim IT untuk informasi lebih lanjut.' },
                 'not logged in': { t:'Sesi Tidak Ditemukan', s:'Anda belum login atau sesi telah berakhir.', f:'Silakan login kembali dari halaman utama.' },
                 'ippool': { t:'Alamat IP Tidak Tersedia', s:'Semua alamat IP sedang digunakan.', f:'Coba lagi dalam beberapa menit.' },
-                'shutting down': { t:'Layanan Sedang Dimatikan', s:'Hotspot sedang dalam pemeliharaan.', f:'Coba lagi nanti.' }
+                'shutting down': { t:'Layanan Sedang Dimatikan', s:'Hotspot sedang dalam pemeliharaan.', f:'Coba lagi nanti.' },
+                'access denied': { t:'Akses Ditolak', s:'Autentikasi ditolak oleh kebijakan jaringan.', f:'Hubungi Tim IT dengan kode error di bawah.' }
             };
 
             if (raw && raw.indexOf('$(') === -1) {

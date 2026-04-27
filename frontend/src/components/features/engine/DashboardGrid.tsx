@@ -466,10 +466,8 @@ export function DashboardGrid({ title, subtitle }: DashboardGridProps) {
                                     isEditing={isEditing}
                                 >
                                     <WidgetComponent
-                                        id={instance.id} // Fix: BaseWidget expects id, not instanceId or matching interface
-                                        instanceId={instance.id}
+                                        id={instance.id}
                                         config={instance.config}
-                                        chromeless={true} // Use WidgetContainer chrome instead of internal wrapper
                                     />
                                 </WidgetContainer>
                             </motion.div>

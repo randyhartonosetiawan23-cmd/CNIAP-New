@@ -1,0 +1,13 @@
+
+> cniap-frontend@0.9.0 test:unit /home/ict-sysadmin/cniap-project/frontend
+> vitest run
+
+
+ RUN  v4.1.5 /home/ict-sysadmin/cniap-project/frontend
+
+
+ Test Files  23 passed (23)
+      Tests  305 passed (305)
+   Start at  11:26:36
+   Duration  13.47s (transform 1.28s, setup 3.62s, import 8.16s, tests 4.61s, environment 15.62s)
+

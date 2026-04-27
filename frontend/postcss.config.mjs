@@ -1,29 +1,12 @@
+import { createRequire } from 'module';
+const require = createRequire(import.meta.url);
+
 const postcssConfig = {
   plugins: [
-    "@tailwindcss/postcss",
-    ["postcss-preset-env", {
-      stage: 0,
-      features: {
-        'color-mix': true,
-        'custom-properties': true,
-        'nesting-rules': true,
-        'color-functional-notation': true,
-        'oklab-query': true,
-        'double-position-gradients': true
-      },
-      browsers: "chrome >= 80, firefox >= 80, safari >= 13, edge >= 80",
-      preserve: false, // Force fallbacks to be the only output for maximum compatibility
-      autoprefixer: { grid: true }
-    }],
+    require.resolve("@tailwindcss/postcss"),
+    require.resolve("postcss-nested"),
     // [STABILITY] Custom fix for :host selector transformation bug
-    {
-      postcssPlugin: 'fix-host-selector-transformation',
-      Rule(rule) {
-        if (rule.selector && rule.selector.includes(':host:not(#\\#)')) {
-          rule.selector = rule.selector.replace(/:host:not\(#\\#\)/g, ':host');
-        }
-      }
-    }
+    require.resolve("./postcss-plugins/fix-host-selector-transformation.cjs")
   ],
 };
 

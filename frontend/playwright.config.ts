@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const rawBaseUrl = process.env.PLAYWRIGHT_BASE_URL || 'http://localhost:3000';
+const e2ePort = Number(process.env.PLAYWRIGHT_PORT || 3100);
+const rawBaseUrl = process.env.PLAYWRIGHT_BASE_URL || `http://localhost:${e2ePort}`;
 const normalizedBaseUrl = rawBaseUrl.includes('/cniap')
     ? rawBaseUrl.replace(/\/$/, '')
     : `${rawBaseUrl.replace(/\/$/, '')}/cniap`;
@@ -101,9 +102,11 @@ export default defineConfig({
 
     /* Run your local dev server before starting the tests */
     webServer: process.env.CI ? undefined : {
-        command: 'pnpm dev',
-        url: `${normalizedBaseUrl}/login`,
+        // Use production build for stability (avoids turbopack + PostCSS edge cases in dev mode).
+        // Also ensures NEXT_DIST_DIR is writable (some environments leave `.next/` root-owned).
+        command: `NEXT_DIST_DIR=.next-e2e pnpm build && PORT=${e2ePort} NEXT_DIST_DIR=.next-e2e pnpm start`,
+        url: `${normalizedBaseUrl}/login/`,
         reuseExistingServer: !process.env.CI,
-        timeout: 120000,
+        timeout: 900000,
     },
 });

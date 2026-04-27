@@ -232,7 +232,7 @@ export default function SystemStatusPage() {
                             <p className="text-sm text-white">Zabbix Console</p>
                         </Link>
                         <Link
-                            href="/zabbix"
+                            href="/alerts"
                             className="p-4 bg-[rgba(2,6,23,0.5)] hover:bg-[rgba(2,6,23,0.5)] rounded-lg text-center transition group"
                         >
                             <AlertTriangle className="w-8 h-8 mx-auto mb-2 text-amber-400 group-hover:scale-110 transition" />

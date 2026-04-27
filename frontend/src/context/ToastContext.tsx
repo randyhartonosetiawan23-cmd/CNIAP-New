@@ -10,6 +10,15 @@ import { createContext, useCallback, useContext, useState } from "react";
 
 type ToastType = "success" | "error" | "warning" | "info";
 
+/** Default durations (ms) — single source for operational consistency */
+export const TOAST_DURATIONS = {
+    default: 5000,
+    error: 8000,
+    warning: 6000,
+    success: 5000,
+    info: 5000,
+} as const;
+
 interface Toast {
     id: string;
     type: ToastType;
@@ -57,7 +66,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     const showToast = useCallback(
         (toast: Omit<Toast, "id">) => {
             const id = `toast-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
-            const duration = toast.duration ?? 5000;
+            const duration = toast.duration ?? TOAST_DURATIONS.default;
 
             setToasts((prev) => [...prev, { ...toast, id }]);
 
@@ -70,28 +79,28 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
     const showSuccess = useCallback(
         (title: string, message?: string) => {
-            showToast({ type: "success", title, message });
+            showToast({ type: "success", title, message, duration: TOAST_DURATIONS.success });
         },
         [showToast]
     );
 
     const showError = useCallback(
         (title: string, message?: string, requestId?: string) => {
-            showToast({ type: "error", title, message, requestId, duration: 8000 });
+            showToast({ type: "error", title, message, requestId, duration: TOAST_DURATIONS.error });
         },
         [showToast]
     );
 
     const showWarning = useCallback(
         (title: string, message?: string) => {
-            showToast({ type: "warning", title, message });
+            showToast({ type: "warning", title, message, duration: TOAST_DURATIONS.warning });
         },
         [showToast]
     );
 
     const showInfo = useCallback(
         (title: string, message?: string) => {
-            showToast({ type: "info", title, message });
+            showToast({ type: "info", title, message, duration: TOAST_DURATIONS.info });
         },
         [showToast]
     );

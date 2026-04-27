@@ -87,6 +87,19 @@ class BackgroundServiceManager:
                 "background_services.flow_stats_consumer.failed",
                 error=str(e),
             )
+        # 5. Start RADIUS Event Monitor (radacct/radpostauth polling)
+        try:
+            from app.domains.radius.services.radius_event_monitor import (
+                radius_event_monitor,
+            )
+
+            await radius_event_monitor.start()
+            logger.info("background_services.radius_monitor.started")
+        except Exception as e:
+            logger.exception(
+                "background_services.radius_monitor.failed",
+                error=str(e),
+            )
 
     async def stop_all(self) -> None:
         """Stop all background services."""
@@ -139,6 +152,19 @@ class BackgroundServiceManager:
         except Exception as e:
             logger.warning(
                 "background_services.flow_stats_consumer.stop_error",
+                error=str(e),
+            )
+        # 5. Stop RADIUS Event Monitor
+        try:
+            from app.domains.radius.services.radius_event_monitor import (
+                radius_event_monitor,
+            )
+
+            await radius_event_monitor.stop()
+            logger.info("background_services.radius_monitor.stopped")
+        except Exception as e:
+            logger.warning(
+                "background_services.radius_monitor.stop_error",
                 error=str(e),
             )
 

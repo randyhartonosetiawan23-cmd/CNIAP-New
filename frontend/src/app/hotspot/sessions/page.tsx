@@ -22,6 +22,7 @@ import type { Column } from '@/components/ui/DataTable';
 import { DataTable } from '@/components/ui/DataTable';
 import { MetricCard } from '@/components/ui/MetricCard';
 import { Button } from '@/components/ui/Button';
+import { FilterBar } from '@/components/features/monitoring/FilterBar';
 import { useToast } from '@/context/ToastContext';
 import { useConfirmAction } from '@/hooks/useConfirmAction';
 import { 
@@ -276,18 +277,23 @@ export default function HotspotSessionsPage() {
                     />
                 </div>
 
-                <div className="relative group">
-                    <div className="absolute inset-y-0 left-3 flex items-center pointer-events-none">
-                        <Search className="w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
+                <FilterBar
+                    chips={searchQuery ? [{ id: 'search', label: `Search: ${searchQuery}`, onRemove: () => setSearchQuery('') }] : []}
+                    onClearAll={searchQuery ? () => setSearchQuery('') : undefined}
+                >
+                    <div className="relative group w-full md:max-w-md">
+                        <div className="absolute inset-y-0 left-3 flex items-center pointer-events-none">
+                            <Search className="w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
+                        </div>
+                        <input 
+                            type="text" 
+                            placeholder="Search by username, IP, or Gateway..." 
+                            className="w-full bg-surface border border-border rounded-xl py-3 pl-10 pr-4 focus:outline-none focus:ring-2 focus:ring-[rgba(6,182,212,0.5)] transition-all font-medium"
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                        />
                     </div>
-                    <input 
-                        type="text" 
-                        placeholder="Search by username, IP, or Gateway..." 
-                        className="w-full bg-surface border border-border rounded-xl py-3 pl-10 pr-4 focus:outline-none focus:ring-2 focus:ring-[rgba(6,182,212,0.5)] transition-all font-medium"
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                    />
-                </div>
+                </FilterBar>
 
                 <DataTable
                     title="Active Sessions"

@@ -18,7 +18,9 @@
  * ```
  */
 
+import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
+import { AlertCircle, Loader2 } from "lucide-react";
 import type { ReactNode } from "react";
 
 interface ChartContainerProps {
@@ -29,28 +31,74 @@ interface ChartContainerProps {
     className?: string;
     /** Enable aspect ratio instead of fixed height */
     aspect?: number;
+    /** Optional header (use semantic tokens / PageHeader patterns) */
+    title?: string;
+    subtitle?: string;
+    unit?: string;
+    isLoading?: boolean;
+    errorMessage?: string | null;
+    emptyMessage?: string | null;
+    onRetry?: () => void;
 }
 
 export function ChartContainer({
     children,
     height = 200,
     className,
-    aspect
+    aspect,
+    title,
+    subtitle,
+    unit,
+    isLoading,
+    errorMessage,
+    emptyMessage,
+    onRetry,
 }: ChartContainerProps) {
-    const style = aspect
-        ? { aspectRatio: aspect }
-        : { minHeight: `${height}px` };
+    const style = aspect ? { aspectRatio: aspect } : { minHeight: `${height}px` };
+
+    const showBody = !isLoading && !errorMessage && !emptyMessage;
 
     return (
         <div
             className={cn(
-                "w-full h-full",
-                "relative", // For absolute positioned children
+                "flex w-full flex-col gap-2 rounded-xl border border-border/60 bg-card/30 p-3",
                 className
             )}
-            style={style}
         >
-            {children}
+            {(title || subtitle || unit) && (
+                <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border/40 pb-2">
+                    <div>
+                        {title && <h3 className="text-sm font-semibold text-foreground">{title}</h3>}
+                        {subtitle && <p className="text-xs text-muted-foreground">{subtitle}</p>}
+                    </div>
+                    {unit && <span className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">{unit}</span>}
+                </div>
+            )}
+            <div className={cn("relative w-full", showBody && "h-full")} style={style}>
+                {isLoading && (
+                    <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 rounded-lg bg-background/60 backdrop-blur-sm">
+                        <Loader2 className="h-6 w-6 animate-spin text-primary" />
+                        <span className="text-xs text-muted-foreground">Loading chart…</span>
+                    </div>
+                )}
+                {errorMessage && (
+                    <div className="flex h-full min-h-[120px] flex-col items-center justify-center gap-2 p-4 text-center">
+                        <AlertCircle className="h-6 w-6 text-destructive" />
+                        <p className="text-sm text-destructive">{errorMessage}</p>
+                        {onRetry && (
+                            <Button type="button" variant="outline" size="sm" onClick={onRetry}>
+                                Retry
+                            </Button>
+                        )}
+                    </div>
+                )}
+                {emptyMessage && !errorMessage && (
+                    <div className="flex h-full min-h-[120px] flex-col items-center justify-center gap-1 p-4 text-center text-sm text-muted-foreground">
+                        {emptyMessage}
+                    </div>
+                )}
+                {showBody ? children : null}
+            </div>
         </div>
     );
 }

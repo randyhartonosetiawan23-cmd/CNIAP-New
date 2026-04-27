@@ -68,11 +68,11 @@ export function PageHeader({
 
       {/* Main Header Row */}
       <div className="surface-panel enterprise-grid relative overflow-hidden flex flex-col md:flex-row md:items-center justify-between gap-4 px-5 md:px-6 py-5 md:py-6">
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[rgba(6,182,212,0.4)] to-transparent" />
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/40 to-transparent" />
         <div className="flex items-start md:items-center gap-5">
           {Icon && (
-            <div className="p-3 rounded-xl bg-gradient-to-br from-[rgba(6,182,212,0.2)] to-info/20 border border-[rgba(6,182,212,0.3)] text-primary shadow-lg shadow-[rgba(6,182,212,0.2)] shrink-0">
-              <Icon className="w-6 h-6 drop-shadow-[0_0_8px_rgba(34,211,238,0.3)]" />
+            <div className="p-3 rounded-xl bg-primary/10 border border-primary/25 text-primary shadow-lg shrink-0">
+              <Icon className="w-6 h-6 drop-shadow-md" />
             </div>
           )}
           <div>

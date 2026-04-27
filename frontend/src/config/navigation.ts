@@ -66,37 +66,37 @@ export const NAVIGATION_CONFIG: NavSection[] = [
             {
                 name: "RADIUS Dashboard",
                 icon: Activity,
-                path: "/radius-dashboard",
+                path: "/radius",
                 allowedRoles: ["admin", "engineer", "operator"],
             },
             {
                 name: "NAS Registry",
                 icon: Router,
-                path: "/nas",
+                path: "/radius/nas",
                 allowedRoles: ["admin", "engineer"],
             },
             {
                 name: "RADIUS Directory",
                 icon: Users,
-                path: "/radius-users",
+                path: "/radius/users",
                 allowedRoles: ["admin", "engineer"],
             },
             {
                 name: "RADIUS Profiles",
                 icon: ShieldCheck,
-                path: "/radius-profiles",
+                path: "/radius/profiles",
                 allowedRoles: ["admin", "engineer"],
             },
             {
                 name: "Active Sessions",
                 icon: Wifi,
-                path: "/sessions",
+                path: "/radius/sessions",
                 allowedRoles: ["admin", "engineer", "operator"],
                 children: [
                     {
                         name: "Session Explorer",
                         icon: Activity,
-                        path: "/dashboard/sessions",
+                        path: "/radius/sessions?view=explorer",
                         allowedRoles: ["admin", "engineer", "operator"],
                     },
                 ],
@@ -115,16 +115,16 @@ export const NAVIGATION_CONFIG: NavSection[] = [
                     {
                         name: "Hotspot Profiles",
                         icon: Users,
-                        path: "/profiles",
+                        path: "/hotspot/profiles",
                         allowedRoles: ["admin", "finance", "operator"],
                     },
+                    {
+                        name: "Internet billing plans",
+                        icon: CreditCard,
+                        path: "/hotspot/plans/internet",
+                        allowedRoles: ["admin", "finance"],
+                    },
                 ],
-            },
-            {
-                name: "Billing Plans",
-                icon: CreditCard,
-                path: "/plans",
-                allowedRoles: ["admin", "finance"],
             },
             {
                 name: "Hotspot Plans",
@@ -225,7 +225,7 @@ export const NAVIGATION_CONFIG: NavSection[] = [
             {
                 name: "Zabbix Telemetry",
                 icon: Zap,
-                path: "/zabbix",
+                path: "/infrastructure/zabbix",
                 allowedRoles: ["admin", "engineer", "operator"],
             },
             {

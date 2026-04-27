@@ -2,7 +2,7 @@
 
 import { ChevronDown } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useLayout } from "@/context/LayoutContext";
 import { cn } from "@/lib/utils";
@@ -15,14 +15,28 @@ interface SidebarItemProps {
     depth?: number;
 }
 
+function pathMatchesNav(navPath: string, pathname: string, searchParams: ReturnType<typeof useSearchParams>): boolean {
+    const [base, query] = navPath.split("?");
+    if (pathname !== base && !pathname.startsWith(`${base}/`)) return false;
+    if (!query) return true;
+    const expected = new URLSearchParams(query);
+    for (const [k, v] of expected.entries()) {
+        if (searchParams.get(k) !== v) return false;
+    }
+    return true;
+}
+
 export function SidebarItem({ item, collapsed = false, depth = 0 }: SidebarItemProps) {
     const pathname = usePathname();
+    const searchParams = useSearchParams();
     const { toggleSidebar, isMobile } = useLayout();
     const [isOpen, setIsOpen] = useState(false);
     const [prevPath, setPrevPath] = useState(pathname);
 
-    const isActive = pathname === item.path || (item.children && item.children.some(child => pathname === child.path));
-    const isExactActive = pathname === item.path;
+    const isActive =
+        pathMatchesNav(item.path, pathname, searchParams) ||
+        (item.children && item.children.some((child) => pathMatchesNav(child.path, pathname, searchParams)));
+    const isExactActive = pathMatchesNav(item.path, pathname, searchParams);
     const hasChildren = item.children && item.children.length > 0;
 
     // Auto-open if child is active and path has changed

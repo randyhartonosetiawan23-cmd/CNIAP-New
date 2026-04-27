@@ -8,8 +8,7 @@ import {
   ChevronRight,
   LogOut,
   X,
-  User,
-  Activity
+  User
 } from "lucide-react";
 import { AppLogo } from "./AppLogo";
 import { SidebarItem } from "./SidebarItem";
@@ -183,7 +182,7 @@ export default function Sidebar() {
               <button
                 type="button"
                 onClick={() => {
-                   console.log("Logout clicked");
+                   console.info("Logout clicked");
                    logout();
                 }}
                 className="h-9 w-9 flex items-center justify-center rounded-xl bg-rose-500/10 text-rose-500 hover:bg-rose-500 hover:text-white transition-all duration-300 border border-rose-500/20 active:scale-95 shadow-lg shadow-rose-500/5 z-30"

@@ -214,7 +214,7 @@ export const RADIUS_SCENARIOS: TestScenario[] = [
     category: 'radius',
     timeout: 60000,
     steps: [
-      { action: 'navigate', target: '/radius-users' },
+      { action: 'navigate', target: '/radius/users' },
       { action: 'click', target: '[data-testid="add-user-button"]' },
       { action: 'wait', timeout: 500 },
       { action: 'type', target: '[name="username"]', value: 'testuser001' },
@@ -286,7 +286,7 @@ export const RADIUS_SCENARIOS: TestScenario[] = [
     category: 'radius',
     timeout: 30000,
     steps: [
-      { action: 'navigate', target: '/radius-users' },
+      { action: 'navigate', target: '/radius/users' },
       { action: 'wait', timeout: 2000 },
       { action: 'click', target: '[data-testid="user-row-1"]' },
       { action: 'wait', timeout: 2000 },
@@ -412,7 +412,7 @@ export const EDGE_CASE_SCENARIOS: TestScenario[] = [
     timeout: 30000,
     steps: [
       { action: 'api-call', target: 'enable-partial-data' },
-      { action: 'navigate', target: '/radius-users/testuser' },
+      { action: 'navigate', target: '/radius/users/testuser' },
       { action: 'wait', timeout: 3000 },
       { action: 'assert', target: '[data-testid="user-info"]', value: 'visible' },
       { action: 'assert', target: '[data-testid="missing-data-indicator"]', value: 'visible' },
@@ -470,7 +470,7 @@ export const EDGE_CASE_SCENARIOS: TestScenario[] = [
     category: 'edge-cases',
     timeout: 45000,
     steps: [
-      { action: 'navigate', target: '/radius-users/testuser' },
+      { action: 'navigate', target: '/radius/users/testuser' },
       { action: 'click', target: '[data-testid="edit-button"]' },
       { action: 'api-call', target: 'simulate-external-update', value: 'testuser' },
       { action: 'type', target: '[name="email"]', value: 'new@email.com' },

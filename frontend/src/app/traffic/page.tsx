@@ -24,6 +24,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import type { CollectorStatus, CacheStats, FlowData, TopTalker } from "@/services/trafficApi";
 import trafficService from "@/services/trafficApi";
 import { useToast } from "@/context/ToastContext";
+import { FilterBar } from "@/components/features/monitoring/FilterBar";
 
 export default function TrafficPage() {
     const { showError } = useToast();
@@ -107,6 +108,31 @@ export default function TrafficPage() {
                     </div>
                 }
             />
+
+            <FilterBar
+                className="mb-6"
+                chips={[{ id: "period", label: `Window: ${period}`, onRemove: () => setPeriod("24h") }]}
+                onClearAll={() => setPeriod("24h")}
+                trailing={
+                    <span className="text-xs text-muted-foreground">
+                        Top talkers respect the selected window
+                    </span>
+                }
+            >
+                <div className="flex flex-wrap gap-2">
+                    {(["1h", "6h", "24h", "7d"] as const).map((p) => (
+                        <Button
+                            key={p}
+                            type="button"
+                            size="sm"
+                            variant={period === p ? "default" : "outline"}
+                            onClick={() => setPeriod(p)}
+                        >
+                            {p}
+                        </Button>
+                    ))}
+                </div>
+            </FilterBar>
 
             {/* Top Metric Grid */}
             <div className="grid gap-4 grid-cols-1 md:grid-cols-2 lg:grid-cols-4">

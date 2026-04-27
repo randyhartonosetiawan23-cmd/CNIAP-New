@@ -1,0 +1,11 @@
+
+> cniap-frontend@0.9.0 test:e2e /home/ict-sysadmin/cniap-project/frontend
+> playwright test "--grep" "redirect|RADIUS Users"
+
+[WebServer] ⚠ Port 3000 is in use by an unknown process, using available port 3001 instead.
+[WebServer] ⚠ turbopack.root should be absolute, using: /home/ict-sysadmin/cniap-project/frontend
+[WebServer] ⚠ Slow filesystem detected. The benchmark took 322ms. If /home/ict-sysadmin/cniap-project/frontend/.next-e2e/dev is a network drive, consider moving it to a local folder.
+[WebServer] See more: https://nextjs.org/docs/app/guides/local-development
+Error: Timed out waiting 120000ms from config.webServer.
+
+ ELIFECYCLE  Command failed with exit code 1.

@@ -5,7 +5,9 @@ import path from "path";
 export default defineConfig({
     plugins: [react()],
     test: {
-        environment: "jsdom",
+        // jsdom pulls in transitive deps that currently trigger ERR_REQUIRE_ESM in this repo's Node+Vitest combo.
+        // happy-dom is lighter and avoids that incompatibility while keeping DOM APIs for component tests.
+        environment: "happy-dom",
         globals: true,
         setupFiles: ["./src/test/setup.ts"],
         include: ["src/**/*.{test,spec}.{ts,tsx}"],

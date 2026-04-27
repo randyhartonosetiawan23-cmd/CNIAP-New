@@ -573,11 +573,20 @@ class RadAcct(SQLModel, table=True):
     servicetype: str | None = Field(sa_column=Column(Text, nullable=True))
     framedprotocol: str | None = Field(sa_column=Column(Text, nullable=True))
     framedipaddress: str | None = Field(sa_column=Column(Text, nullable=True))
+    
+    # [IPV6 SUPPORT] Standard FreeRADIUS v3 fields
+    framedipv6address: str | None = Field(sa_column=Column(Text, nullable=True))
+    framedipv6prefix: str | None = Field(sa_column=Column(Text, nullable=True))
+    framedinterfaceid: str | None = Field(sa_column=Column(Text, nullable=True))
+    delegatedipv6prefix: str | None = Field(sa_column=Column(Text, nullable=True))
 
     # [COMPATIBILITY] Standard FreeRADIUS fields restored
     acctauthentic: str | None = Field(sa_column=Column(Text, nullable=True))
     connectinfo_start: str | None = Field(sa_column=Column(Text, nullable=True))
     connectinfo_stop: str | None = Field(sa_column=Column(Text, nullable=True))
+    
+    # [FILTERING] Class attribute (used for session grouping/proxies)
+    class_: str | None = Field(sa_column=Column("class", Text, nullable=True))
 
 
 class RadPostAuth(SQLModel, table=True):
@@ -607,6 +616,10 @@ class RadPostAuth(SQLModel, table=True):
     )
 
     reply: str = Field(max_length=253, nullable=False)
+
+    # [COMPATIBILITY] Missing standard fields
+    calledstationid: str | None = Field(sa_column=Column(Text, nullable=True))
+    callingstationid: str | None = Field(sa_column=Column(Text, nullable=True))
 
     authdate: datetime = Field(
         default_factory=utcnow,
@@ -648,6 +661,19 @@ class RadIPPool(SQLModel, table=True):
     created_at: datetime = Field(
         default_factory=utcnow,
         sa_column=Column(DateTime(timezone=True), server_default=text("now()")),
+    )
+
+
+class RadNasReload(SQLModel, table=True):
+    """Table: nasreload
+    Used by FreeRADIUS to track NAS reloads for session consistency.
+    """
+
+    __tablename__ = "nasreload"
+
+    nasipaddress: str = Field(sa_column=Column(Text, primary_key=True))
+    reloadtime: datetime = Field(
+        sa_column=Column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
     )
 
 

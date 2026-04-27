@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 import bundleAnalyzer from "@next/bundle-analyzer";
 import withPWAInit from "@ducanh2912/next-pwa";
+import path from "path";
 
 const withBundleAnalyzer = bundleAnalyzer({
   enabled: process.env.ANALYZE === "true",
@@ -34,9 +35,18 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["pino", "pino-pretty"],
   turbopack: {
     // [FIX] Explicitly set root to avoid workspace inference errors in Docker
-    root: ".",
+    root: path.resolve(__dirname),
+    // [STABILITY] Suppress noisy LightningCSS optimizer warnings that can be triggered
+    // by Tailwind v4 arbitrary-value escapes. The build output remains correct, but
+    // we keep the console clean for CI and ops workflows.
+    ignoreIssue: [
+      { path: "**/*.css", description: /Found \d+ warnings while optimizing generated CSS/ },
+      { path: "**/*.css", description: /Unexpected token (Delim|Ident)\(/ },
+    ],
   },
-  distDir: process.env.NEXT_DIST_DIR || ".next",
+  // NOTE: In some dev environments `.next/` may become root-owned (e.g. after container builds),
+  // which breaks local `next build`. Default to a user-writable dir; production can override via env.
+  distDir: process.env.NEXT_DIST_DIR || ".next-local",
   output: "standalone",
   basePath: "/cniap",
   productionBrowserSourceMaps: false, // Disabled to prevent 404 map errors in production console
@@ -46,6 +56,10 @@ const nextConfig: NextConfig = {
   experimental: {
     // [STABILITY] Temporarily disabled due to color-mix and :host parsing errors in older browsers
     // useLightningcss: true,
+
+    // [STABILITY] Disable CSS optimization that emits warnings on Tailwind v4 arbitrary values
+    // in some environments. We prefer deterministic builds over marginal CSS minification.
+    optimizeCss: false,
 
     optimizePackageImports: ["lucide-react", "lodash", "framer-motion"],
     serverActions: {

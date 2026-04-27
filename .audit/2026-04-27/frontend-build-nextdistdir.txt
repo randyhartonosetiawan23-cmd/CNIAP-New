@@ -1,0 +1,51 @@
+
+> cniap-frontend@0.9.0 build /home/ict-sysadmin/cniap-project/frontend
+> next build --webpack
+
+⚠ turbopack.root should be absolute, using: /home/ict-sysadmin/cniap-project/frontend
+▲ Next.js 16.2.4 (webpack)
+- Experiments (use with caution):
+  · optimizePackageImports
+  · serverActions
+
+  Creating an optimized production build ...
+ ✓ (pwa) Compiling for server...
+ ✓ (pwa) Compiling for server...
+ ✓ (pwa) Compiling for client (static)...
+ ○ (pwa) Service worker: /home/ict-sysadmin/cniap-project/frontend/public/cniap/sw.js
+ ○ (pwa)   URL: /cniap/sw.js
+ ○ (pwa)   Scope: /cniap/
+Error: An unknown PostCSS plugin was provided ([object Object]).
+Read more: https://nextjs.org/docs/messages/postcss-shape
+Failed to compile.
+
+src/app/layout.tsx
+An error occurred in `next/font`.
+
+Error: Malformed PostCSS Configuration
+    at /home/ict-sysadmin/cniap-project/frontend/node_modules/.pnpm/next@16.2.4_@babel+core@7.29.0_@playwright+test@1.59.1_react-dom@19.2.5_react@19.2.5__react@19.2.5/node_modules/next/dist/build/webpack/config/blocks/css/plugins.js:178:41
+    at Array.forEach (<anonymous>)
+    at getPostCssPlugins (/home/ict-sysadmin/cniap-project/frontend/node_modules/.pnpm/next@16.2.4_@babel+core@7.29.0_@playwright+test@1.59.1_react-dom@19.2.5_react@19.2.5__react@19.2.5/node_modules/next/dist/build/webpack/config/blocks/css/plugins.js:141:13)
+    at async /home/ict-sysadmin/cniap-project/frontend/node_modules/.pnpm/next@16.2.4_@babel+core@7.29.0_@playwright+test@1.59.1_react-dom@19.2.5_react@19.2.5__react@19.2.5/node_modules/next/dist/build/webpack/config/blocks/css/index.js:125:36
+
+src/app/layout.tsx
+An error occurred in `next/font`.
+
+Error: Malformed PostCSS Configuration
+    at /home/ict-sysadmin/cniap-project/frontend/node_modules/.pnpm/next@16.2.4_@babel+core@7.29.0_@playwright+test@1.59.1_react-dom@19.2.5_react@19.2.5__react@19.2.5/node_modules/next/dist/build/webpack/config/blocks/css/plugins.js:178:41
+    at Array.forEach (<anonymous>)
+    at getPostCssPlugins (/home/ict-sysadmin/cniap-project/frontend/node_modules/.pnpm/next@16.2.4_@babel+core@7.29.0_@playwright+test@1.59.1_react-dom@19.2.5_react@19.2.5__react@19.2.5/node_modules/next/dist/build/webpack/config/blocks/css/plugins.js:141:13)
+    at async /home/ict-sysadmin/cniap-project/frontend/node_modules/.pnpm/next@16.2.4_@babel+core@7.29.0_@playwright+test@1.59.1_react-dom@19.2.5_react@19.2.5__react@19.2.5/node_modules/next/dist/build/webpack/config/blocks/css/index.js:125:36
+
+src/app/portal/layout.tsx
+An error occurred in `next/font`.
+
+Error: Malformed PostCSS Configuration
+    at /home/ict-sysadmin/cniap-project/frontend/node_modules/.pnpm/next@16.2.4_@babel+core@7.29.0_@playwright+test@1.59.1_react-dom@19.2.5_react@19.2.5__react@19.2.5/node_modules/next/dist/build/webpack/config/blocks/css/plugins.js:178:41
+    at Array.forEach (<anonymous>)
+    at getPostCssPlugins (/home/ict-sysadmin/cniap-project/frontend/node_modules/.pnpm/next@16.2.4_@babel+core@7.29.0_@playwright+test@1.59.1_react-dom@19.2.5_react@19.2.5__react@19.2.5/node_modules/next/dist/build/webpack/config/blocks/css/plugins.js:141:13)
+    at async /home/ict-sysadmin/cniap-project/frontend/node_modules/.pnpm/next@16.2.4_@babel+core@7.29.0_@playwright+test@1.59.1_react-dom@19.2.5_react@19.2.5__react@19.2.5/node_modules/next/dist/build/webpack/config/blocks/css/index.js:125:36
+
+
+> Build failed because of webpack errors
+ ELIFECYCLE  Command failed with exit code 1.

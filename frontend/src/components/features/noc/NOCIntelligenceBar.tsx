@@ -6,7 +6,6 @@
  */
 
 "use client";
-
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -19,7 +18,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
-import { apiFetch } from '@/lib/api-client';
+import { useRealtimeAlerts } from '@/context/RealtimeContext';
 
 interface IntelSignal {
     id: string;
@@ -31,78 +30,54 @@ interface IntelSignal {
 }
 
 export function NOCIntelligenceBar() {
-    const [signals, setSignals] = useState<IntelSignal[]>([]);
+    const { alerts } = useRealtimeAlerts();
     const [currentIndex, setCurrentIndex] = useState(0);
     const [isVisible, setIsVisible] = useState(true);
-    const [pollDelayMs, setPollDelayMs] = useState(60000);
 
-    useEffect(() => {
-        const fetchSignals = async () => {
-            try {
-                const rawList = await apiFetch<unknown[]>('/zabbix/problems?limit=5');
-                const normalized = (rawList as Record<string, unknown>[]).map((p) => {
-                    const name = String(p.name || 'Zabbix Alert');
-                    const sev = String(p.severity || '0');
-                    const clock = Number(p.clock || Date.now() / 1000);
-                    const eventId = p.eventid ? String(p.eventid) : '';
-                    const id = `zbx-${String(p.eventid || p.triggerid || name)}`;
+    const signals = React.useMemo(() => {
+        if (!alerts || alerts.length === 0) return [];
 
-                    const severity: IntelSignal['severity'] = sev === '5' || sev === '4'
-                        ? 'critical'
-                        : sev === '3' || sev === '2'
-                            ? 'warning'
-                            : 'info';
+        return alerts.map((a) => {
+            const messageLower = a.message.toLowerCase();
+            const source: IntelSignal['source'] = 
+                messageLower.includes('radius') || messageLower.includes('auth') || messageLower.includes('security')
+                    ? 'security'
+                    : messageLower.includes('traffic') || messageLower.includes('netflow') || messageLower.includes('flow')
+                        ? 'traffic'
+                        : messageLower.includes('anomaly') || messageLower.includes('ai') || messageLower.includes('ml')
+                            ? 'ai'
+                            : 'system';
 
-                    const messageLower = name.toLowerCase();
-                    const source: IntelSignal['source'] = messageLower.includes('radius') || messageLower.includes('auth')
-                        ? 'security'
-                        : messageLower.includes('traffic') || messageLower.includes('netflow')
-                            ? 'traffic'
-                            : messageLower.includes('anomaly') || messageLower.includes('ai')
-                                ? 'ai'
-                                : 'system';
+            // Map standard severities to bar's expected ones
+            const severity: IntelSignal['severity'] = 
+                a.severity === 'critical' || a.severity === 'high'
+                    ? 'critical'
+                    : a.severity === 'medium' || a.severity === 'warning'
+                        ? 'warning'
+                        : 'info';
 
-                    return {
-                        id,
-                        source,
-                        severity,
-                        message: name,
-                        timestamp: new Date(clock * 1000).toISOString(),
-                        actionHref: eventId ? `/monitoring?eventid=${eventId}` : undefined
-                    } as IntelSignal;
-                });
-
-                setSignals(normalized);
-                // Recover quickly once upstream responds again.
-                setPollDelayMs(60000);
-            } catch (e) {
-                const message = e instanceof Error ? e.message : String(e);
-                const isZabbixUpstreamUnavailable = message.includes('upstream_unavailable') && message.includes('zabbix');
-
-                if (isZabbixUpstreamUnavailable) {
-                    // Avoid high-frequency error spam while upstream is known unavailable.
-                    console.info("NOC Intelligence: Zabbix API unavailable, entering degraded polling mode.");
-                    setPollDelayMs((prev) => Math.min(prev * 2, 5 * 60 * 1000));
-                } else {
-                    console.warn("NOC Intelligence Sync Failed", e);
-                }
-                setSignals([]);
-            }
-        };
-
-        fetchSignals();
-        const interval = setInterval(fetchSignals, pollDelayMs);
-        return () => clearInterval(interval);
-    }, [pollDelayMs]);
+            return {
+                id: a.id,
+                source,
+                severity,
+                message: a.message,
+                timestamp: a.timestamp,
+                actionHref: a.source === 'zabbix' ? `/monitoring?eventid=${a.id}` : undefined
+            } as IntelSignal;
+        });
+    }, [alerts]);
 
     // Cycle signals every 8 seconds
     useEffect(() => {
-        if (signals.length <= 1) return;
+        if (signals.length <= 1) {
+            if (currentIndex !== 0) setCurrentIndex(0);
+            return;
+        }
         const interval = setInterval(() => {
             setCurrentIndex((prev) => (prev + 1) % signals.length);
         }, 8000);
         return () => clearInterval(interval);
-    }, [signals]);
+    }, [signals.length, currentIndex]);
 
     if (!isVisible || signals.length === 0) return null;
 
@@ -132,7 +107,7 @@ export function NOCIntelligenceBar() {
                 getSeverityStyles(current.severity)
             )}>
                 {/* Cinematic Background Scan line */}
-                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-[rgba(255,255,255,0.05)] to-transparent w-[200%] -translate-x-full animate-[shimmer_3s_infinite]" />
+                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent w-[200%] -translate-x-full animate-[shimmer_3s_infinite]" />
 
                 <div className="flex items-center justify-between p-3 md:p-4 gap-4">
                     <div className="flex items-center gap-4 flex-1 min-w-0">

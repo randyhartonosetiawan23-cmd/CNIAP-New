@@ -1,0 +1,40 @@
+ ❯ Object.<anonymous> node_modules/.pnpm/html-encoding-sniffer@6.0.0/node_modules/html-encoding-sniffer/lib/html-encoding-sniffer.js:2:41
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { code: 'ERR_REQUIRE_ESM' }
+
+⎯⎯⎯⎯⎯⎯ Unhandled Error ⎯⎯⎯⎯⎯⎯⎯
+Error: [vitest-pool]: Failed to start forks worker for test files /home/ict-sysadmin/cniap-project/frontend/src/components/ui/Switch.test.tsx.
+ ❯ node_modules/.pnpm/vitest@4.1.5_@types+node@25.6.0_@vitest+coverage-v8@4.1.5_jsdom@29.0.2_vite@8.0.8_@type_e34339ff8b01929552e9b4bb9ea711b3/node_modules/vitest/dist/chunks/cli-api.Cjt90eJu.js:3448:94
+ ❯ processTicksAndRejections node:internal/process/task_queues:95:5
+ ❯ Pool.schedule node_modules/.pnpm/vitest@4.1.5_@types+node@25.6.0_@vitest+coverage-v8@4.1.5_jsdom@29.0.2_vite@8.0.8_@type_e34339ff8b01929552e9b4bb9ea711b3/node_modules/vitest/dist/chunks/cli-api.Cjt90eJu.js:3448:5
+
+Caused by: Error: require() of ES Module /home/ict-sysadmin/cniap-project/frontend/node_modules/.pnpm/@exodus+bytes@1.15.0/node_modules/@exodus/bytes/encoding-lite.js from /home/ict-sysadmin/cniap-project/frontend/node_modules/.pnpm/html-encoding-sniffer@6.0.0/node_modules/html-encoding-sniffer/lib/html-encoding-sniffer.js not supported.
+Instead change the require of encoding-lite.js in /home/ict-sysadmin/cniap-project/frontend/node_modules/.pnpm/html-encoding-sniffer@6.0.0/node_modules/html-encoding-sniffer/lib/html-encoding-sniffer.js to a dynamic import() which is available in all CommonJS modules.
+ ❯ Object.<anonymous> node_modules/.pnpm/html-encoding-sniffer@6.0.0/node_modules/html-encoding-sniffer/lib/html-encoding-sniffer.js:2:41
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { code: 'ERR_REQUIRE_ESM' }
+
+⎯⎯⎯⎯⎯⎯ Unhandled Error ⎯⎯⎯⎯⎯⎯⎯
+Error: [vitest-pool]: Failed to start forks worker for test files /home/ict-sysadmin/cniap-project/frontend/src/components/ui/Spinner.test.tsx.
+ ❯ node_modules/.pnpm/vitest@4.1.5_@types+node@25.6.0_@vitest+coverage-v8@4.1.5_jsdom@29.0.2_vite@8.0.8_@type_e34339ff8b01929552e9b4bb9ea711b3/node_modules/vitest/dist/chunks/cli-api.Cjt90eJu.js:3448:94
+ ❯ processTicksAndRejections node:internal/process/task_queues:95:5
+ ❯ Pool.schedule node_modules/.pnpm/vitest@4.1.5_@types+node@25.6.0_@vitest+coverage-v8@4.1.5_jsdom@29.0.2_vite@8.0.8_@type_e34339ff8b01929552e9b4bb9ea711b3/node_modules/vitest/dist/chunks/cli-api.Cjt90eJu.js:3448:5
+
+Caused by: Error: require() of ES Module /home/ict-sysadmin/cniap-project/frontend/node_modules/.pnpm/@exodus+bytes@1.15.0/node_modules/@exodus/bytes/encoding-lite.js from /home/ict-sysadmin/cniap-project/frontend/node_modules/.pnpm/html-encoding-sniffer@6.0.0/node_modules/html-encoding-sniffer/lib/html-encoding-sniffer.js not supported.
+Instead change the require of encoding-lite.js in /home/ict-sysadmin/cniap-project/frontend/node_modules/.pnpm/html-encoding-sniffer@6.0.0/node_modules/html-encoding-sniffer/lib/html-encoding-sniffer.js to a dynamic import() which is available in all CommonJS modules.
+ ❯ Object.<anonymous> node_modules/.pnpm/html-encoding-sniffer@6.0.0/node_modules/html-encoding-sniffer/lib/html-encoding-sniffer.js:2:41
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { code: 'ERR_REQUIRE_ESM' }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+
+
+ Test Files  no tests
+      Tests  no tests
+     Errors  23 errors
+   Start at  08:33:45
+   Duration  3.12s (transform 0ms, setup 0ms, import 0ms, tests 0ms, environment 0ms)
+
+ ELIFECYCLE  Command failed with exit code 1.

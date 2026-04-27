@@ -387,16 +387,23 @@ services:
     environment:
       NODE_ENV: development
       CI: "true"
-      NODE_OPTIONS: "--max-old-space-size=4096"
+      NODE_OPTIONS: "--max-old-space-size=8192"
       NODE_NO_WARNINGS: "1"
       NEXT_TELEMETRY_DISABLED: "1"
       PNPM_CONFIG_STORE_DIR: "/pnpm-store"
-    user: root # [FIX] Run as root to avoid volume permission issues
-    command: [ "sh", "-c", "corepack enable && pnpm install && pnpm run dev" ]
+      HOME: /tmp
+      PNPM_HOME: /tmp/.pnpm
+      COREPACK_HOME: /tmp/.corepack
+      # Keep Next build artifacts off the default `.next/` to avoid root-owned workspace artifacts.
+      # This path is mounted to a named volume below.
+      NEXT_DIST_DIR: ".next-docker"
+    # Run as host user to avoid root-owned files on bind mounts (e.g. Next build artifacts).
+    # user: "${UID:-1000}:${GID:-1000}"
+    command: [ "sh", "-c", "corepack enable && pnpm install && NEXT_DIST_DIR=.next-docker pnpm run dev" ]
     volumes:
       - ../frontend:/app
       - frontend_node_modules_dev:/app/node_modules
-      - frontend_next_cache_dev:/app/.next
+      - frontend_next_cache_dev:/app/.next-docker
       - frontend_pnpm_store_dev:/pnpm-store
     depends_on:
       backend:
@@ -405,8 +412,10 @@ services:
       - nms_bridge_2026
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.cniap-frontend.rule=Host(`cniap.dev`)"
-      - "traefik.http.routers.cniap-frontend.entrypoints=web"
+      - "traefik.http.routers.cniap-frontend.rule=Host(`cniap.dev`) || Host(`acc.politala.ac.id`)"
+      - "traefik.http.routers.cniap-frontend.entrypoints=websecure"
+      - "traefik.http.routers.cniap-frontend.tls=true"
+      - "traefik.http.routers.cniap-frontend.tls.certresolver=letsencrypt"
       - "traefik.http.services.cniap-frontend.loadbalancer.server.port=3000"
     # [HEALTHCHECK] Frontend - pgrep next-server process
     healthcheck:
@@ -421,8 +430,8 @@ services:
     deploy:
       resources:
         limits:
-          cpus: "2.0" # Increased for faster dev builds
-          memory: 8G # [UPGRADED] Increased from 6G to 8G to prevent OOM and speed up HMR
+          cpus: "4.0" # Increased for faster dev builds
+          memory: 12G # [UPGRADED] Increased to 12G to prevent OOM
         reservations:
           memory: 4G # [UPGRADED] Increased from 2G
 
@@ -463,8 +472,10 @@ services:
       - nms_bridge_2026
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.cniap-backend.rule=Host(`api.cniap.dev`)"
-      - "traefik.http.routers.backend.entrypoints=web"
+      - "traefik.http.routers.cniap-backend.rule=Host(`api.cniap.dev`) || (Host(`acc.politala.ac.id`) && PathPrefix(`/api/v1`))"
+      - "traefik.http.routers.cniap-backend.entrypoints=websecure"
+      - "traefik.http.routers.cniap-backend.tls=true"
+      - "traefik.http.routers.cniap-backend.tls.certresolver=letsencrypt"
       - "traefik.http.services.cniap-backend.loadbalancer.server.port=8000"
     healthcheck:
       test: [ "CMD-SHELL", "curl -f http://127.0.0.1:8000/health || exit 1" ]

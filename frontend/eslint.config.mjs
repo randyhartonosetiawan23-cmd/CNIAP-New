@@ -1,5 +1,6 @@
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
+import reactHooks from "eslint-plugin-react-hooks";
 
 /** @type {import('eslint').Linter.Config[]} */
 const eslintConfig = [
@@ -7,6 +8,9 @@ const eslintConfig = [
   ...nextTs,
   // Strict Rules for Best Practices
   {
+    plugins: {
+      "react-hooks": reactHooks,
+    },
     rules: {
       "@typescript-eslint/no-explicit-any": "error",
       "@typescript-eslint/no-unused-vars": ["error", { "argsIgnorePattern": "^_", "varsIgnorePattern": "^_" }],
@@ -50,6 +54,9 @@ const eslintConfig = [
     ignores: [
       ".next/**",
       ".next-local/**",
+      ".next-e2e/**",
+      ".next-docker/**",
+      ".next-build-*/**",
       "out/**",
       "build/**",
       "coverage/**",

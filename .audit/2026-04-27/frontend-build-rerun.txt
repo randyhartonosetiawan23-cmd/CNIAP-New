@@ -1,0 +1,12 @@
+
+> cniap-frontend@0.9.0 build /home/ict-sysadmin/cniap-project/frontend
+> next build --webpack
+
+⚠ turbopack.root should be absolute, using: /home/ict-sysadmin/cniap-project/frontend
+uncaughtException [Error: EACCES: permission denied, open '/home/ict-sysadmin/cniap-project/frontend/.next/trace'] {
+  errno: -13,
+  code: 'EACCES',
+  syscall: 'open',
+  path: '/home/ict-sysadmin/cniap-project/frontend/.next/trace'
+}
+ ELIFECYCLE  Command failed with exit code 1.

@@ -437,7 +437,7 @@ function ForcePasswordChangeContent() {
                                     <motion.div
                                         animate={{ x: ['-100%', '200%'] }}
                                         transition={{ duration: 4, repeat: Infinity, ease: "linear", repeatDelay: 2 }}
-                                        className="absolute inset-0 bg-gradient-to-r from-transparent via-[rgba(255,255,255,0.15)] to-transparent skew-x-[-25deg] pointer-events-none"
+                                        className="absolute inset-0 bg-gradient-to-r from-transparent via-white/15 to-transparent skew-x-[-25deg] pointer-events-none"
                                     />
                                     
                                     {isSubmitting ? (

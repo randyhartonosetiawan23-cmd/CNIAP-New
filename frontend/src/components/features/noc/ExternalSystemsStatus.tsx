@@ -66,7 +66,7 @@ export function ExternalSystemsStatus({
                 latency: 45,
                 version: '6.4.0',
                 lastCheck: new Date().toISOString(),
-                url: '/zabbix',
+                url: '/infrastructure/zabbix',
             },
             {
                 name: 'Grafana',

@@ -376,7 +376,7 @@ export default function LoginPage() {
                                     <motion.div
                                         animate={{ x: ['-100%', '200%'] }}
                                         transition={{ duration: 4, repeat: Infinity, ease: "linear", repeatDelay: 2 }}
-                                        className="absolute inset-0 bg-gradient-to-r from-transparent via-[rgba(255,255,255,0.1)] to-transparent skew-x-[-20deg] pointer-events-none"
+                                        className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent skew-x-[-20deg] pointer-events-none"
                                     />
                                     
                                     <span aria-hidden className="absolute inset-x-0 top-0 h-px bg-[rgba(255,255,255,0.35)]" style={{ opacity: "0.7" }} />

@@ -1,0 +1,234 @@
+
+> cniap-frontend@0.9.0 test:e2e /home/ict-sysadmin/cniap-project/frontend
+> playwright test "--grep" "redirect|RADIUS Users"
+
+[WebServer] ⚠ turbopack.root should be absolute, using: /home/ict-sysadmin/cniap-project/frontend
+[WebServer] ⚠ Slow filesystem detected. The benchmark took 331ms. If /home/ict-sysadmin/cniap-project/frontend/.next-e2e/dev is a network drive, consider moving it to a local folder.
+[WebServer] See more: https://nextjs.org/docs/app/guides/local-development
+
+Running 8 tests using 2 workers
+
+[E2E] Seeding session for admin_core...
+(node:3403140) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [chromium] › e2e/radius/radius-routes-redirect.spec.ts:4:3 › RADIUS/Hotspot route redirects › legacy routes redirect to canonical nested routes (10.5s)
+[E2E] Seeding session for admin_core...
+(node:3403519) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  2 [chromium] › e2e/radius/radius-users.spec.ts:38:5 › RADIUS Users Management › should display the RADIUS users data table correctly (48.7s)
+[E2E] Seeding session for admin_core...
+(node:3404700) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  3 [chromium] › e2e/radius/radius-users.spec.ts:42:5 › RADIUS Users Management › should allow searching for a specific user (48.5s)
+  ✘  5 [Mobile Chrome] › e2e/radius/radius-routes-redirect.spec.ts:4:3 › RADIUS/Hotspot route redirects › legacy routes redirect to canonical nested routes (10.5s)
+[E2E] Seeding session for admin_core...
+(node:3405580) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  4 [chromium] › e2e/radius/radius-users.spec.ts:51:5 › RADIUS Users Management › should have a button to create a new user (49.2s)
+[E2E] Seeding session for admin_core...
+(node:3406340) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  6 [Mobile Chrome] › e2e/radius/radius-users.spec.ts:38:5 › RADIUS Users Management › should display the RADIUS users data table correctly (46.8s)
+[E2E] Seeding session for admin_core...
+(node:3407102) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  7 [Mobile Chrome] › e2e/radius/radius-users.spec.ts:42:5 › RADIUS Users Management › should allow searching for a specific user (46.7s)
+  ✘  8 [Mobile Chrome] › e2e/radius/radius-users.spec.ts:51:5 › RADIUS Users Management › should have a button to create a new user (44.3s)
+
+
+  1) [chromium] › e2e/radius/radius-routes-redirect.spec.ts:4:3 › RADIUS/Hotspot route redirects › legacy routes redirect to canonical nested routes 
+
+    TimeoutError: apiRequestContext.get: Timeout 10000ms exceeded.
+    Call log:
+    [2m  - → GET http://localhost:3100/cniap/radius-dashboard/[22m
+    [2m    - user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/147.0.7727.15 Safari/537.36[22m
+    [2m    - accept: */*[22m
+    [2m    - accept-encoding: gzip,deflate,br[22m
+
+
+      26 |
+      27 |       const secondPath = loc1.startsWith('/') ? loc1 : legacyPath;
+    > 28 |       const second = await request.get(secondPath, { maxRedirects: 0 });
+         |                                    ^
+      29 |       expect(second.status(), `${legacyPath} second hop should be redirect`).toBeGreaterThanOrEqual(300);
+      30 |       expect(second.status(), `${legacyPath} second hop should be redirect`).toBeLessThan(400);
+      31 |       const loc2 = second.headers()['location'] || '';
+        at /home/ict-sysadmin/cniap-project/frontend/e2e/radius/radius-routes-redirect.spec.ts:28:36
+
+    Error Context: test-results/e2e-radius-radius-routes-r-c10fa--to-canonical-nested-routes-chromium/error-context.md
+
+  2) [chromium] › e2e/radius/radius-users.spec.ts:38:5 › RADIUS Users Management › should display the RADIUS users data table correctly 
+
+    TimeoutError: page.goto: Timeout 30000ms exceeded.
+    Call log:
+    [2m  - navigating to "http://localhost:3100/cniap/dashboard", waiting until "load"[22m
+
+
+       at e2e/fixtures/helpers.ts:83
+
+      81 |         console.info(`[E2E] Seeding session for ${username}...`);
+      82 |
+    > 83 |         await page.goto('/cniap/dashboard');
+         |                    ^
+      84 |
+      85 |         // Wait for navigation to complete
+      86 |         console.info('[E2E] Waiting for dashboard redirect...');
+        at Object.authenticatedPage (/home/ict-sysadmin/cniap-project/frontend/e2e/fixtures/helpers.ts:83:20)
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results/e2e-radius-radius-users-RA-79a0d--users-data-table-correctly-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/e2e-radius-radius-users-RA-79a0d--users-data-table-correctly-chromium/error-context.md
+
+  3) [chromium] › e2e/radius/radius-users.spec.ts:42:5 › RADIUS Users Management › should allow searching for a specific user 
+
+    TimeoutError: page.goto: Timeout 30000ms exceeded.
+    Call log:
+    [2m  - navigating to "http://localhost:3100/cniap/dashboard", waiting until "load"[22m
+
+
+       at e2e/fixtures/helpers.ts:83
+
+      81 |         console.info(`[E2E] Seeding session for ${username}...`);
+      82 |
+    > 83 |         await page.goto('/cniap/dashboard');
+         |                    ^
+      84 |
+      85 |         // Wait for navigation to complete
+      86 |         console.info('[E2E] Waiting for dashboard redirect...');
+        at Object.authenticatedPage (/home/ict-sysadmin/cniap-project/frontend/e2e/fixtures/helpers.ts:83:20)
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results/e2e-radius-radius-users-RA-0fcff-arching-for-a-specific-user-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/e2e-radius-radius-users-RA-0fcff-arching-for-a-specific-user-chromium/error-context.md
+
+  4) [chromium] › e2e/radius/radius-users.spec.ts:51:5 › RADIUS Users Management › should have a button to create a new user 
+
+    TimeoutError: page.goto: Timeout 30000ms exceeded.
+    Call log:
+    [2m  - navigating to "http://localhost:3100/cniap/dashboard", waiting until "load"[22m
+
+
+       at e2e/fixtures/helpers.ts:83
+
+      81 |         console.info(`[E2E] Seeding session for ${username}...`);
+      82 |
+    > 83 |         await page.goto('/cniap/dashboard');
+         |                    ^
+      84 |
+      85 |         // Wait for navigation to complete
+      86 |         console.info('[E2E] Waiting for dashboard redirect...');
+        at Object.authenticatedPage (/home/ict-sysadmin/cniap-project/frontend/e2e/fixtures/helpers.ts:83:20)
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results/e2e-radius-radius-users-RA-9d57a-button-to-create-a-new-user-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/e2e-radius-radius-users-RA-9d57a-button-to-create-a-new-user-chromium/error-context.md
+
+  5) [Mobile Chrome] › e2e/radius/radius-routes-redirect.spec.ts:4:3 › RADIUS/Hotspot route redirects › legacy routes redirect to canonical nested routes 
+
+    TimeoutError: apiRequestContext.get: Timeout 10000ms exceeded.
+    Call log:
+    [2m  - → GET http://localhost:3100/cniap/radius-dashboard/[22m
+    [2m    - user-agent: Mozilla/5.0 (Linux; Android 11; Pixel 5) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/147.0.7727.15 Mobile Safari/537.36[22m
+    [2m    - accept: */*[22m
+    [2m    - accept-encoding: gzip,deflate,br[22m
+
+
+      26 |
+      27 |       const secondPath = loc1.startsWith('/') ? loc1 : legacyPath;
+    > 28 |       const second = await request.get(secondPath, { maxRedirects: 0 });
+         |                                    ^
+      29 |       expect(second.status(), `${legacyPath} second hop should be redirect`).toBeGreaterThanOrEqual(300);
+      30 |       expect(second.status(), `${legacyPath} second hop should be redirect`).toBeLessThan(400);
+      31 |       const loc2 = second.headers()['location'] || '';
+        at /home/ict-sysadmin/cniap-project/frontend/e2e/radius/radius-routes-redirect.spec.ts:28:36
+
+    Error Context: test-results/e2e-radius-radius-routes-r-c10fa--to-canonical-nested-routes-Mobile-Chrome/error-context.md
+
+  6) [Mobile Chrome] › e2e/radius/radius-users.spec.ts:38:5 › RADIUS Users Management › should display the RADIUS users data table correctly 
+
+    TimeoutError: page.goto: Timeout 30000ms exceeded.
+    Call log:
+    [2m  - navigating to "http://localhost:3100/cniap/dashboard", waiting until "load"[22m
+
+
+       at e2e/fixtures/helpers.ts:83
+
+      81 |         console.info(`[E2E] Seeding session for ${username}...`);
+      82 |
+    > 83 |         await page.goto('/cniap/dashboard');
+         |                    ^
+      84 |
+      85 |         // Wait for navigation to complete
+      86 |         console.info('[E2E] Waiting for dashboard redirect...');
+        at Object.authenticatedPage (/home/ict-sysadmin/cniap-project/frontend/e2e/fixtures/helpers.ts:83:20)
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results/e2e-radius-radius-users-RA-79a0d--users-data-table-correctly-Mobile-Chrome/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/e2e-radius-radius-users-RA-79a0d--users-data-table-correctly-Mobile-Chrome/error-context.md
+
+  7) [Mobile Chrome] › e2e/radius/radius-users.spec.ts:42:5 › RADIUS Users Management › should allow searching for a specific user 
+
+    TimeoutError: page.goto: Timeout 30000ms exceeded.
+    Call log:
+    [2m  - navigating to "http://localhost:3100/cniap/dashboard", waiting until "load"[22m
+
+
+       at e2e/fixtures/helpers.ts:83
+
+      81 |         console.info(`[E2E] Seeding session for ${username}...`);
+      82 |
+    > 83 |         await page.goto('/cniap/dashboard');
+         |                    ^
+      84 |
+      85 |         // Wait for navigation to complete
+      86 |         console.info('[E2E] Waiting for dashboard redirect...');
+        at Object.authenticatedPage (/home/ict-sysadmin/cniap-project/frontend/e2e/fixtures/helpers.ts:83:20)
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results/e2e-radius-radius-users-RA-0fcff-arching-for-a-specific-user-Mobile-Chrome/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/e2e-radius-radius-users-RA-0fcff-arching-for-a-specific-user-Mobile-Chrome/error-context.md
+
+  8) [Mobile Chrome] › e2e/radius/radius-users.spec.ts:51:5 › RADIUS Users Management › should have a button to create a new user 
+
+    TimeoutError: page.goto: Timeout 30000ms exceeded.
+    Call log:
+    [2m  - navigating to "http://localhost:3100/cniap/dashboard", waiting until "load"[22m
+
+
+       at e2e/fixtures/helpers.ts:83
+
+      81 |         console.info(`[E2E] Seeding session for ${username}...`);
+      82 |
+    > 83 |         await page.goto('/cniap/dashboard');
+         |                    ^
+      84 |
+      85 |         // Wait for navigation to complete
+      86 |         console.info('[E2E] Waiting for dashboard redirect...');
+        at Object.authenticatedPage (/home/ict-sysadmin/cniap-project/frontend/e2e/fixtures/helpers.ts:83:20)
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results/e2e-radius-radius-users-RA-9d57a-button-to-create-a-new-user-Mobile-Chrome/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/e2e-radius-radius-users-RA-9d57a-button-to-create-a-new-user-Mobile-Chrome/error-context.md
+
+  8 failed
+    [chromium] › e2e/radius/radius-routes-redirect.spec.ts:4:3 › RADIUS/Hotspot route redirects › legacy routes redirect to canonical nested routes 
+    [chromium] › e2e/radius/radius-users.spec.ts:38:5 › RADIUS Users Management › should display the RADIUS users data table correctly 
+    [chromium] › e2e/radius/radius-users.spec.ts:42:5 › RADIUS Users Management › should allow searching for a specific user 
+    [chromium] › e2e/radius/radius-users.spec.ts:51:5 › RADIUS Users Management › should have a button to create a new user 
+    [Mobile Chrome] › e2e/radius/radius-routes-redirect.spec.ts:4:3 › RADIUS/Hotspot route redirects › legacy routes redirect to canonical nested routes 
+    [Mobile Chrome] › e2e/radius/radius-users.spec.ts:38:5 › RADIUS Users Management › should display the RADIUS users data table correctly 
+    [Mobile Chrome] › e2e/radius/radius-users.spec.ts:42:5 › RADIUS Users Management › should allow searching for a specific user 
+    [Mobile Chrome] › e2e/radius/radius-users.spec.ts:51:5 › RADIUS Users Management › should have a button to create a new user 
+ ELIFECYCLE  Command failed with exit code 1.

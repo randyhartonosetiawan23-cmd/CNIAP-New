@@ -1,0 +1,152 @@
+
+> cniap-frontend@0.9.0 test:e2e /home/ict-sysadmin/cniap-project/frontend
+> playwright test "--grep" "redirect|RADIUS Users"
+
+
+Running 8 tests using 2 workers
+
+[E2E] Seeding session for admin_core...
+(node:2852787) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [chromium] › e2e/radius/radius-routes-redirect.spec.ts:4:3 › RADIUS/Hotspot route redirects › legacy routes redirect to canonical nested routes (455ms)
+[E2E] Waiting for dashboard redirect...
+[E2E] Seeding session for admin_core...
+(node:2853025) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[E2E] Waiting for dashboard redirect...
+  ✓  2 [chromium] › e2e/radius/radius-users.spec.ts:28:5 › RADIUS Users Management › should display the RADIUS users data table correctly (7.6s)
+[E2E] Seeding session for admin_core...
+[E2E] Waiting for dashboard redirect...
+  ✓  4 [chromium] › e2e/radius/radius-users.spec.ts:41:5 › RADIUS Users Management › should have a button to create a new user (7.1s)
+  ✘  5 [Mobile Chrome] › e2e/radius/radius-routes-redirect.spec.ts:4:3 › RADIUS/Hotspot route redirects › legacy routes redirect to canonical nested routes (686ms)
+[E2E] Seeding session for admin_core...
+(node:2854223) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  3 [chromium] › e2e/radius/radius-users.spec.ts:32:5 › RADIUS Users Management › should allow searching for a specific user (18.1s)
+[E2E] Waiting for dashboard redirect...
+[E2E] Seeding session for admin_core...
+(node:2854466) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[E2E] Waiting for dashboard redirect...
+  ✓  6 [Mobile Chrome] › e2e/radius/radius-users.spec.ts:28:5 › RADIUS Users Management › should display the RADIUS users data table correctly (6.2s)
+[E2E] Seeding session for admin_core...
+[E2E] Waiting for dashboard redirect...
+  ✓  8 [Mobile Chrome] › e2e/radius/radius-users.spec.ts:41:5 › RADIUS Users Management › should have a button to create a new user (7.5s)
+  ✘  7 [Mobile Chrome] › e2e/radius/radius-users.spec.ts:32:5 › RADIUS Users Management › should allow searching for a specific user (15.4s)
+
+
+  1) [chromium] › e2e/radius/radius-routes-redirect.spec.ts:4:3 › RADIUS/Hotspot route redirects › legacy routes redirect to canonical nested routes 
+
+    Error: /cniap/radius-users location
+
+    [2mexpect([22m[31mreceived[39m[2m).[22mtoMatch[2m([22m[32mexpected[39m[2m)[22m
+
+    Expected pattern: [32m/\/cniap\/radius\/users/[39m
+    Received string:  [31m"/cniap/radius-users/"[39m
+
+      21 |       expect(response.status(), `${legacyPath} should be redirect`).toBeLessThan(400);
+      22 |       const location = response.headers()['location'] || '';
+    > 23 |       expect(location, `${legacyPath} location`).toMatch(expected);
+         |                                                  ^
+      24 |     }
+      25 |   });
+      26 | });
+        at /home/ict-sysadmin/cniap-project/frontend/e2e/radius/radius-routes-redirect.spec.ts:23:50
+
+    Error Context: test-results/e2e-radius-radius-routes-r-c10fa--to-canonical-nested-routes-chromium/error-context.md
+
+  2) [chromium] › e2e/radius/radius-users.spec.ts:32:5 › RADIUS Users Management › should allow searching for a specific user 
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoHaveValue[2m([22m[32mexpected[39m[2m)[22m failed
+
+    Locator: locator('main input[placeholder*="username or group"]').first()
+    Expected: [32m"student01"[39m
+    Timeout: 10000ms
+    Error: element(s) not found
+
+    Call log:
+    [2m  - Expect "toHaveValue" with timeout 10000ms[22m
+    [2m  - waiting for locator('main input[placeholder*="username or group"]').first()[22m
+    [2m    2 × waiting for" http://localhost:3000/cniap/login/?unauthorized=true" navigation to finish...[22m
+    [2m      - navigated to "http://localhost:3000/cniap/login/?unauthorized=true"[22m
+
+
+      36 |         await searchInput.fill('student01');
+      37 |
+    > 38 |         await expect(searchInput).toHaveValue('student01');
+         |                                   ^
+      39 |     });
+      40 |
+      41 |     test('should have a button to create a new user', async ({ authenticatedPage: page }) => {
+        at /home/ict-sysadmin/cniap-project/frontend/e2e/radius/radius-users.spec.ts:38:35
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/e2e-radius-radius-users-RA-0fcff-arching-for-a-specific-user-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results/e2e-radius-radius-users-RA-0fcff-arching-for-a-specific-user-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/e2e-radius-radius-users-RA-0fcff-arching-for-a-specific-user-chromium/error-context.md
+
+  3) [Mobile Chrome] › e2e/radius/radius-routes-redirect.spec.ts:4:3 › RADIUS/Hotspot route redirects › legacy routes redirect to canonical nested routes 
+
+    Error: /cniap/radius-users location
+
+    [2mexpect([22m[31mreceived[39m[2m).[22mtoMatch[2m([22m[32mexpected[39m[2m)[22m
+
+    Expected pattern: [32m/\/cniap\/radius\/users/[39m
+    Received string:  [31m"/cniap/radius-users/"[39m
+
+      21 |       expect(response.status(), `${legacyPath} should be redirect`).toBeLessThan(400);
+      22 |       const location = response.headers()['location'] || '';
+    > 23 |       expect(location, `${legacyPath} location`).toMatch(expected);
+         |                                                  ^
+      24 |     }
+      25 |   });
+      26 | });
+        at /home/ict-sysadmin/cniap-project/frontend/e2e/radius/radius-routes-redirect.spec.ts:23:50
+
+    Error Context: test-results/e2e-radius-radius-routes-r-c10fa--to-canonical-nested-routes-Mobile-Chrome/error-context.md
+
+  4) [Mobile Chrome] › e2e/radius/radius-users.spec.ts:32:5 › RADIUS Users Management › should allow searching for a specific user 
+
+    TimeoutError: locator.fill: Timeout 10000ms exceeded.
+    Call log:
+    [2m  - waiting for locator('main input[placeholder*="username or group"]').first()[22m
+    [2m    - locator resolved to <input value="" placeholder="Search by username or group..." class="flex w-full rounded-xl border px-3 py-2 text-foreground ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground/75 focus-visible:ring-2 focus-visible:ring-ring/70 focus-visible:ring-offset-2 focus-visible:ring-offset-surface-0 disabled:cursor-not-allowed disabled:bg-surface-2/40 disabled:text-muted-foreground/80 pl-11 bg-surface-subtle/30 border-white/5 focus:bg-surface…/>[22m
+    [2m    - fill("student01")[22m
+    [2m  - attempting fill action[22m
+    [2m    - waiting for element to be visible, enabled and editable[22m
+    [2m  - element was detached from the DOM, retrying[22m
+    [2m    2 × waiting for" http://localhost:3000/cniap/login/?unauthorized=true" navigation to finish...[22m
+    [2m      - navigated to "http://localhost:3000/cniap/login/?unauthorized=true"[22m
+
+
+      34 |         await expect(searchInput).toBeVisible();
+      35 |
+    > 36 |         await searchInput.fill('student01');
+         |                           ^
+      37 |
+      38 |         await expect(searchInput).toHaveValue('student01');
+      39 |     });
+        at /home/ict-sysadmin/cniap-project/frontend/e2e/radius/radius-users.spec.ts:36:27
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/e2e-radius-radius-users-RA-0fcff-arching-for-a-specific-user-Mobile-Chrome/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results/e2e-radius-radius-users-RA-0fcff-arching-for-a-specific-user-Mobile-Chrome/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/e2e-radius-radius-users-RA-0fcff-arching-for-a-specific-user-Mobile-Chrome/error-context.md
+
+  4 failed
+    [chromium] › e2e/radius/radius-routes-redirect.spec.ts:4:3 › RADIUS/Hotspot route redirects › legacy routes redirect to canonical nested routes 
+    [chromium] › e2e/radius/radius-users.spec.ts:32:5 › RADIUS Users Management › should allow searching for a specific user 
+    [Mobile Chrome] › e2e/radius/radius-routes-redirect.spec.ts:4:3 › RADIUS/Hotspot route redirects › legacy routes redirect to canonical nested routes 
+    [Mobile Chrome] › e2e/radius/radius-users.spec.ts:32:5 › RADIUS Users Management › should allow searching for a specific user 
+  4 passed (41.2s)
+ ELIFECYCLE  Command failed with exit code 1.

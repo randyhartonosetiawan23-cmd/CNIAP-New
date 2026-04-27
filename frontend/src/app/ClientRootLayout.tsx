@@ -15,7 +15,7 @@ import { CommandMenu } from "@/components/layout/CommandMenu";
 import { IncidentBanner } from "@/components/layout/IncidentBanner";
 // [CLEANUP] Font is already handled in RootLayout
 import { usePathname } from "next/navigation";
-import React from "react";
+import React, { Suspense } from "react";
 
 // Layout Content Wrapper
 function AppContent({ children }: { children: React.ReactNode }) {
@@ -35,7 +35,11 @@ function AppContent({ children }: { children: React.ReactNode }) {
 
     return (
         <div className="flex min-h-screen bg-background text-foreground font-sans relative overflow-hidden">
-            {!isTheaterMode && <Sidebar />}
+            {!isTheaterMode && (
+                <Suspense fallback={null}>
+                    <Sidebar />
+                </Suspense>
+            )}
 
             <div
                 className={cn(

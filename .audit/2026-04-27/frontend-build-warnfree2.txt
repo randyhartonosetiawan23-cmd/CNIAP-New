@@ -1,0 +1,16 @@
+
+> cniap-frontend@0.9.0 build /home/ict-sysadmin/cniap-project/frontend
+> next build --webpack
+
+▲ Next.js 16.2.4 (webpack)
+- Experiments (use with caution):
+  · optimizePackageImports
+  · serverActions
+
+  Creating an optimized production build ...
+ ✓ (pwa) Compiling for server...
+ ✓ (pwa) Compiling for server...
+ ✓ (pwa) Compiling for client (static)...
+ ○ (pwa) Service worker: /home/ict-sysadmin/cniap-project/frontend/public/cniap/sw.js
+ ○ (pwa)   URL: /cniap/sw.js
+ ○ (pwa)   Scope: /cniap/

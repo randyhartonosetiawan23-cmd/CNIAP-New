@@ -1,0 +1,139 @@
+
+> cniap-frontend@0.9.0 test:e2e /home/ict-sysadmin/cniap-project/frontend
+> playwright test "--grep" "redirect|RADIUS Users"
+
+
+Running 8 tests using 2 workers
+
+  ✘  1 [chromium] › e2e/radius/radius-routes-redirect.spec.ts:31:3 › RADIUS/Hotspot route redirects › legacy routes redirect to canonical nested routes (5ms)
+  ✘  2 [chromium] › e2e/radius/radius-users.spec.ts:28:5 › RADIUS Users Management › should display the RADIUS users data table correctly (5ms)
+  ✘  3 [chromium] › e2e/radius/radius-users.spec.ts:32:5 › RADIUS Users Management › should allow searching for a specific user (5ms)
+  ✘  4 [chromium] › e2e/radius/radius-users.spec.ts:45:5 › RADIUS Users Management › should have a button to create a new user (6ms)
+  ✘  5 [Mobile Chrome] › e2e/radius/radius-users.spec.ts:28:5 › RADIUS Users Management › should display the RADIUS users data table correctly (7ms)
+  ✘  6 [Mobile Chrome] › e2e/radius/radius-routes-redirect.spec.ts:31:3 › RADIUS/Hotspot route redirects › legacy routes redirect to canonical nested routes (12ms)
+  ✘  7 [Mobile Chrome] › e2e/radius/radius-users.spec.ts:32:5 › RADIUS Users Management › should allow searching for a specific user (5ms)
+  ✘  8 [Mobile Chrome] › e2e/radius/radius-users.spec.ts:45:5 › RADIUS Users Management › should have a button to create a new user (5ms)
+
+
+  1) [chromium] › e2e/radius/radius-routes-redirect.spec.ts:31:3 › RADIUS/Hotspot route redirects › legacy routes redirect to canonical nested routes 
+
+    Error: browserType.launch: Executable doesn't exist at /home/ict-sysadmin/.cache/ms-playwright/chromium_headless_shell-1217/chrome-headless-shell-linux64/chrome-headless-shell
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results/e2e-radius-radius-routes-r-c10fa--to-canonical-nested-routes-chromium/error-context.md
+
+  2) [chromium] › e2e/radius/radius-users.spec.ts:28:5 › RADIUS Users Management › should display the RADIUS users data table correctly 
+
+    Error: browserType.launch: Executable doesn't exist at /home/ict-sysadmin/.cache/ms-playwright/chromium_headless_shell-1217/chrome-headless-shell-linux64/chrome-headless-shell
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results/e2e-radius-radius-users-RA-79a0d--users-data-table-correctly-chromium/error-context.md
+
+  3) [chromium] › e2e/radius/radius-users.spec.ts:32:5 › RADIUS Users Management › should allow searching for a specific user 
+
+    Error: browserType.launch: Executable doesn't exist at /home/ict-sysadmin/.cache/ms-playwright/chromium_headless_shell-1217/chrome-headless-shell-linux64/chrome-headless-shell
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results/e2e-radius-radius-users-RA-0fcff-arching-for-a-specific-user-chromium/error-context.md
+
+  4) [chromium] › e2e/radius/radius-users.spec.ts:45:5 › RADIUS Users Management › should have a button to create a new user 
+
+    Error: browserType.launch: Executable doesn't exist at /home/ict-sysadmin/.cache/ms-playwright/chromium_headless_shell-1217/chrome-headless-shell-linux64/chrome-headless-shell
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results/e2e-radius-radius-users-RA-9d57a-button-to-create-a-new-user-chromium/error-context.md
+
+  5) [Mobile Chrome] › e2e/radius/radius-routes-redirect.spec.ts:31:3 › RADIUS/Hotspot route redirects › legacy routes redirect to canonical nested routes 
+
+    Error: browserType.launch: Executable doesn't exist at /home/ict-sysadmin/.cache/ms-playwright/chromium_headless_shell-1217/chrome-headless-shell-linux64/chrome-headless-shell
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results/e2e-radius-radius-routes-r-c10fa--to-canonical-nested-routes-Mobile-Chrome/error-context.md
+
+  6) [Mobile Chrome] › e2e/radius/radius-users.spec.ts:28:5 › RADIUS Users Management › should display the RADIUS users data table correctly 
+
+    Error: browserType.launch: Executable doesn't exist at /home/ict-sysadmin/.cache/ms-playwright/chromium_headless_shell-1217/chrome-headless-shell-linux64/chrome-headless-shell
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results/e2e-radius-radius-users-RA-79a0d--users-data-table-correctly-Mobile-Chrome/error-context.md
+
+  7) [Mobile Chrome] › e2e/radius/radius-users.spec.ts:32:5 › RADIUS Users Management › should allow searching for a specific user 
+
+    Error: browserType.launch: Executable doesn't exist at /home/ict-sysadmin/.cache/ms-playwright/chromium_headless_shell-1217/chrome-headless-shell-linux64/chrome-headless-shell
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results/e2e-radius-radius-users-RA-0fcff-arching-for-a-specific-user-Mobile-Chrome/error-context.md
+
+  8) [Mobile Chrome] › e2e/radius/radius-users.spec.ts:45:5 › RADIUS Users Management › should have a button to create a new user 
+
+    Error: browserType.launch: Executable doesn't exist at /home/ict-sysadmin/.cache/ms-playwright/chromium_headless_shell-1217/chrome-headless-shell-linux64/chrome-headless-shell
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results/e2e-radius-radius-users-RA-9d57a-button-to-create-a-new-user-Mobile-Chrome/error-context.md
+
+  8 failed
+    [chromium] › e2e/radius/radius-routes-redirect.spec.ts:31:3 › RADIUS/Hotspot route redirects › legacy routes redirect to canonical nested routes 
+    [chromium] › e2e/radius/radius-users.spec.ts:28:5 › RADIUS Users Management › should display the RADIUS users data table correctly 
+    [chromium] › e2e/radius/radius-users.spec.ts:32:5 › RADIUS Users Management › should allow searching for a specific user 
+    [chromium] › e2e/radius/radius-users.spec.ts:45:5 › RADIUS Users Management › should have a button to create a new user 
+    [Mobile Chrome] › e2e/radius/radius-routes-redirect.spec.ts:31:3 › RADIUS/Hotspot route redirects › legacy routes redirect to canonical nested routes 
+    [Mobile Chrome] › e2e/radius/radius-users.spec.ts:28:5 › RADIUS Users Management › should display the RADIUS users data table correctly 
+    [Mobile Chrome] › e2e/radius/radius-users.spec.ts:32:5 › RADIUS Users Management › should allow searching for a specific user 
+    [Mobile Chrome] › e2e/radius/radius-users.spec.ts:45:5 › RADIUS Users Management › should have a button to create a new user 
+ ELIFECYCLE  Command failed with exit code 1.
