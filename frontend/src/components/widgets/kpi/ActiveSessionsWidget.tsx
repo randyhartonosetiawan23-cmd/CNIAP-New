@@ -54,7 +54,7 @@ export function ActiveSessionsWidget(props: BaseWidgetProps) {
             color: 'blue',
             sparklineData: data.history || [],
             target: data.peak_today,
-            subtitle: `${data.by_type.wifi} WiFi, ${data.by_type.wired} Wired, ${data.by_type.vpn} VPN`,
+            subtitle: `${data.by_type?.wifi || 0} WiFi, ${data.by_type?.wired || 0} Wired, ${data.by_type?.vpn || 0} VPN`,
         };
     }, [data]);
 

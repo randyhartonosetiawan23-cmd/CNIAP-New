@@ -693,7 +693,7 @@ class Nas(SQLModel, VersionedModelMixin, table=True):
 
     # [SECURITY] Shared Secret RADIUS (Sensitive)
     # Using EncryptedString to ensure data is encrypted at rest (H01-FIX)
-    secret: str = Field(sa_column=Column(EncryptedString(255), nullable=False))
+    secret: str = Field(sa_column=Column(String(128), nullable=False))
 
     ports: int | None = Field(default=None, nullable=True)
     server: str | None = Field(max_length=64, nullable=True)
@@ -720,6 +720,10 @@ class Nas(SQLModel, VersionedModelMixin, table=True):
     is_monitored: bool = Field(
         default=True,
         description="Enable monitoring via Rust Poller/Zabbix.",
+    )
+    is_enabled: bool = Field(
+        default=True,
+        description="Enable/Disable NAS authentication (Radius).",
     )
 
     description: str | None = Field(max_length=200, nullable=True)

@@ -86,6 +86,10 @@ class NasBase(BaseModel):
         default=True,
         description="Flag monitoring aktif.",
     )
+    is_enabled: bool = Field(
+        default=True,
+        description="Flag status NAS aktif untuk otentikasi RADIUS.",
+    )
 
     description: str | None = Field(
         default=None,
@@ -293,6 +297,7 @@ class NasUpdate(BaseModel):
     zabbix_host_id: str | None = None
     zabbix_status: str | None = None
     is_monitored: bool | None = None
+    is_enabled: bool | None = None
 
     description: str | None = Field(default=None, max_length=200)
     comment: str | None = Field(default=None, max_length=200)

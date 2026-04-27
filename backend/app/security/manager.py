@@ -87,7 +87,7 @@ def get_radius_nt_hash(password: str) -> str:
         # Try to use hashlib's MD4 (faster, native implementation)
         md4_hash = hashlib.new("md4", password_utf16le, usedforsecurity=False)
         return md4_hash.hexdigest().upper()
-    except ValueError, AttributeError:
+    except (ValueError, AttributeError):
         # Fallback to pure Python MD4 for OpenSSL 3.x compatibility
         # MD4 is considered legacy but still required for RADIUS MSCHAPv2
         from app.security._md4_compat import md4

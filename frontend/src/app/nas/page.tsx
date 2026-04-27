@@ -32,7 +32,7 @@ import {
     Plus, Activity, Settings, Trash2, 
     Edit2, Cpu, Server, Router, 
     ShieldCheck, ShieldAlert, Layers, Shield,
-    Zap, AlertCircle
+    Zap, AlertCircle, Power, PowerOff
 } from 'lucide-react';
 import { useToast } from '@/context/ToastContext';
 import { useConfirmAction } from '@/hooks/useConfirmAction';
@@ -244,6 +244,25 @@ export default function NasPage() {
         );
     };
 
+    const handleToggleEnable = async (nas: Nas) => {
+        try {
+            // Note: nas.is_enabled is not in the type definition yet if we didn't update types.ts,
+            // but we can pass it via PATCH. Wait, the API returns it now because we added it to NasRead.
+            // Let's assume nas.is_enabled exists or default to true.
+            const currentState = (nas as any).is_enabled ?? true;
+            await apiFetch(`/radius/nas/${nas.id}`, { 
+                method: 'PATCH', 
+                body: JSON.stringify({ is_enabled: !currentState }) 
+            });
+            showSuccess(currentState ? "NAS Disabled" : "NAS Enabled", `NAS ${nas.shortname || nas.nasname} has been ${currentState ? 'disabled' : 'enabled'}.`);
+            void fetchNas();
+        } catch (error) {
+            const msg = (error as Error).message;
+            showError('Toggle Failed', `Could not update NAS status: ${msg}`);
+        }
+    };
+
+
     const handleCheckHealth = async (nasId: number) => {
         setCheckingHealth(nasId);
         try {
@@ -286,7 +305,7 @@ export default function NasPage() {
                         </div>
                         {n.is_monitored && (
                             <span className="absolute -top-1 -right-1 flex h-3.5 w-3.5">
-                                <span className="relative inline-flex rounded-full h-3.5 w-3.5 bg-emerald-500 border-2 border-[#0B0F1A] shadow-[0_0_8px_rgba(16,185,129,0.5)]"></span>
+                                <span className={`relative inline-flex rounded-full h-3.5 w-3.5 border-2 border-[#0B0F1A] ${(n as any).is_enabled === false ? 'bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.5)]' : 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]'}`}></span>
                             </span>
                         )}
                     </div>
@@ -532,6 +551,13 @@ export default function NasPage() {
                                         title="Check Health"
                                     >
                                         <Activity size={14} />
+                                    </button>
+                                    <button 
+                                        onClick={() => handleToggleEnable(n)}
+                                        className={cn("p-2 hover:bg-white/10 rounded-lg transition-all text-white/40", (n as any).is_enabled === false ? "hover:text-emerald-500" : "hover:text-amber-500")}
+                                        title={(n as any).is_enabled === false ? "Enable Asset" : "Disable Asset"}
+                                    >
+                                        {(n as any).is_enabled === false ? <Power size={14} /> : <PowerOff size={14} />}
                                     </button>
                                     <button 
                                         onClick={() => openEdit(n)}

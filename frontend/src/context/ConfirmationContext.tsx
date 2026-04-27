@@ -118,7 +118,7 @@ export function ConfirmationProvider({ children }: { children: React.ReactNode }
                             aria-modal="true"
                             className="fixed inset-0 z-50 flex items-center justify-center p-4"
                         >
-                            <div className="w-full max-w-md bg-[#0a0a12]/95 backdrop-blur-xl border border-[rgba(255,255,255,0.1)] rounded-2xl shadow-2xl overflow-hidden">
+                            <div className="w-full max-w-md bg-[#0a0a12] shadow-[0_0_50px_rgba(0,0,0,0.8)] border border-[rgba(255,255,255,0.1)] rounded-2xl overflow-hidden">
                                 {/* Header */}
                                 <div className="p-6 pb-4 flex items-start gap-4">
                                     <div className={`p-3 rounded-xl ${config.iconBg}`}>

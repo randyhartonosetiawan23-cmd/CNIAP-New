@@ -103,8 +103,9 @@ class MD4:
     def digest(self) -> bytes:
         """Return the digest as bytes."""
         # Create padding
+        # The message is padded so that its length is 56 bytes (448 bits) mod 64
         mdi = self.counter % 64
-        padlen = 64 - mdi if mdi < 56 else 120 - mdi
+        padlen = (56 - mdi) if mdi < 56 else (120 - mdi)
 
         # Padding: 0x80 followed by zeros
         padding = b"\x80" + (b"\x00" * (padlen - 1))
