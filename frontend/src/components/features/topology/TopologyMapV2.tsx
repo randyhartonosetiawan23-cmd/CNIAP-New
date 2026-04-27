@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState, useMemo } from 'react';
 import type {
     Connection,
     Edge,
@@ -82,6 +82,8 @@ export default function TopologyMapV2() {
     const [loading, setLoading] = useState(true);
     const [isDemo, setIsDemo] = useState(false);
 
+    const memoizedNodeTypes = useMemo(() => nodeTypes, []);
+
     const fetchData = useCallback(async () => {
         setLoading(true);
         try {
@@ -161,7 +163,7 @@ export default function TopologyMapV2() {
                 onNodesChange={onNodesChange}
                 onEdgesChange={onEdgesChange}
                 onConnect={onConnect}
-                nodeTypes={nodeTypes}
+                nodeTypes={memoizedNodeTypes}
                 fitView
                 className="bg-[url('https://grainy-gradients.vercel.app/noise.svg')] bg-opacity-5"
             >

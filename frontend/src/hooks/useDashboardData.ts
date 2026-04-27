@@ -10,6 +10,26 @@ interface InfrastructureItem {
     version: string;
 }
 
+interface TrafficData {
+    tooltip?: Record<string, unknown>;
+    grid?: Record<string, unknown>;
+    xAxis: {
+        type?: string;
+        boundaryGap?: boolean;
+        data: string[];
+        axisLine?: Record<string, unknown>;
+    };
+    yAxis?: Record<string, unknown>;
+    series: Array<{
+        name: string;
+        type: string;
+        smooth?: boolean;
+        data: number[];
+        itemStyle?: Record<string, unknown>;
+        areaStyle?: Record<string, unknown>;
+    }>;
+}
+
 interface DashboardData {
     loading: boolean;
     metrics: {
@@ -18,10 +38,10 @@ interface DashboardData {
         threats: number;
         nasHealth: string | number;
     };
-    trafficData: Record<string, any>;
+    trafficData: TrafficData;
     infrastructure: InfrastructureItem[];
     actions: ActionItem[];
-    aiContext?: Record<string, any>;
+    aiContext?: Record<string, unknown>;
 }
 
 export function useDashboardData() {
@@ -29,7 +49,6 @@ export function useDashboardData() {
         loading: true,
         metrics: { activeUsers: 0, bandwidth: 0, threats: 0, nasHealth: 0 },
         trafficData: {
-            // Initial empty structure for ECharts
             tooltip: { trigger: 'axis' },
             grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
             xAxis: {
@@ -90,7 +109,7 @@ export function useDashboardData() {
                     ...prev.trafficData,
                     xAxis: {
                         ...prev.trafficData.xAxis,
-                        data: timestamps.length > 0 ? timestamps : prev.trafficData.xAxis.data
+                        data: (timestamps.length > 0 ? (timestamps as string[]) : prev.trafficData.xAxis.data)
                     },
                     series: [
                         { name: 'Inbound', type: 'line', smooth: true, data: inbound, itemStyle: { color: '#10b981' }, areaStyle: { opacity: 0.1, color: '#10b981' } },

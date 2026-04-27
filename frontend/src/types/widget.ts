@@ -25,7 +25,7 @@ export interface WidgetDefinition {
     description: string;
     icon: LucideIcon;
     defaultConfig: WidgetConfig;
-    component: React.ComponentType<any>;
+    component: React.ComponentType<{ config: WidgetConfig; scope?: WidgetScope; id: string }>;
     category: "monitoring" | "network" | "security" | "system" | "utility" | "traffic" | "analytics";
     type: "kpi" | "chart" | "list" | "custom" | "embed" | "map";
 }

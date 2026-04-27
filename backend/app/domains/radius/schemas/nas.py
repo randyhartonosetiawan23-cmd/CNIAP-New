@@ -1,4 +1,5 @@
 import re
+from datetime import datetime
 from typing import TYPE_CHECKING, Any, ClassVar
 
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator
@@ -6,7 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator
 from app.domains.radius.models import NasType, SnmpVersion
 
 if TYPE_CHECKING:
-    from datetime import datetime
+    pass
 
 # ============================================================================
 # Base Schema (Shared) - dipakai untuk Create/Read
@@ -76,6 +77,10 @@ class NasBase(BaseModel):
     zabbix_host_id: str | None = Field(
         default=None,
         description="ID Host di Zabbix Server.",
+    )
+    zabbix_status: str | None = Field(
+        default=None,
+        description="Status Host di Zabbix Server (1=Up, 2=Down).",
     )
     is_monitored: bool = Field(
         default=True,
@@ -286,6 +291,7 @@ class NasUpdate(BaseModel):
     snmp_version: SnmpVersion | None = None
     snmp_port: int | None = Field(default=None, ge=1, le=65535)
     zabbix_host_id: str | None = None
+    zabbix_status: str | None = None
     is_monitored: bool | None = None
 
     description: str | None = Field(default=None, max_length=200)
@@ -411,3 +417,6 @@ class NasRead(NasBase):
         Ini mencegah kebocoran shared secret via API.
         """
         return "********"
+
+# [FIX] Force Pydantic to rebuild the model to ensure all types (like datetime) are resolved
+NasRead.model_rebuild()

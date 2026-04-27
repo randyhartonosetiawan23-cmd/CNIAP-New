@@ -44,7 +44,9 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
 
   experimental: {
-    useLightningcss: false,
+    // [STABILITY] Temporarily disabled due to color-mix and :host parsing errors in older browsers
+    // useLightningcss: true,
+
     optimizePackageImports: ["lucide-react", "lodash", "framer-motion"],
     serverActions: {
       // [SECURITY] Allowed origins for Server Actions
@@ -198,7 +200,7 @@ const nextConfig: NextConfig = {
   },
 
   // [ZERO-WARNING] Suppress source map warnings from third-party libraries (e.g. framer-motion)
-  webpack: (config: { ignoreWarnings?: any[] }) => {
+  webpack: (config: { ignoreWarnings?: Array<{ module?: RegExp; message?: RegExp }> }) => {
     config.ignoreWarnings = [
       ...(config.ignoreWarnings || []),
       { module: /node_modules\/framer-motion/ },

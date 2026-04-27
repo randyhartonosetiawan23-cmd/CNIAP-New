@@ -19,7 +19,8 @@
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Save, Trash2 } from "lucide-react";
-import { useCallback, useState } from "react";
+import { useCallback, useState, useMemo } from "react";
+
 import type { Connection, Edge, Node } from "reactflow";
 import ReactFlow, {
     Background,
@@ -55,6 +56,10 @@ export function FlowEditor({ onSave }: FlowEditorProps) {
     const [nodes, setNodes, onNodesChange] = useNodesState(defaultNodes);
     const [edges, setEdges, onEdgesChange] = useEdgesState(defaultEdges);
     const [selectedNode, setSelectedNode] = useState<Node | null>(null);
+
+    const memoizedNodeTypes = useMemo(() => nodeTypes, []);
+
+
 
     // Handle new connections
     const onConnect = useCallback(
@@ -183,9 +188,10 @@ export function FlowEditor({ onSave }: FlowEditorProps) {
                 onConnect={onConnect}
                 onNodeClick={(_, node) => setSelectedNode(node)}
                 onPaneClick={() => setSelectedNode(null)}
-                nodeTypes={nodeTypes}
+                nodeTypes={memoizedNodeTypes}
                 fitView
                 className="bg-gray-950"
+
             >
                 <Background color="#374151" gap={20} />
                 <Controls className="!bg-[rgba(107,114,128,0.8)] !backdrop-blur-md !border-[rgba(107,114,128,0.5)]" />

@@ -58,7 +58,7 @@ export default function RadiusDashboardPage() {
             textStyle: { color: "#fff", fontSize: 12 },
             padding: [10, 15],
             formatter: (params: unknown) => {
-                const p = params as any[];
+                const p = params as Array<{ axisValue: string; seriesName: string; value: number; color: string }>;
                 let res = `<div style="font-weight: bold; margin-bottom: 5px; color: #9ca3af">${p[0].axisValue}</div>`;
                 p.forEach((item) => {
                     const value = item.seriesName === "Sessions" 
