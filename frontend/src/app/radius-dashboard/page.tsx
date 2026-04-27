@@ -8,7 +8,6 @@ import {
     Users, 
     Wifi, 
     Zap, 
-    TrendingUp, 
     ShieldAlert,
     ShieldCheck,
     Clock,
@@ -19,18 +18,17 @@ import { MetricCard } from "@/components/ui/MetricCard";
 import { Card } from "@/components/ui/Card";
 import { 
     useRadiusStats, 
-    useNetworkUsageTrends, 
     useFailedLogins,
     useUserDistribution 
 } from "@/hooks/useRadiusData";
 import ReactECharts from "echarts-for-react";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
-import { Spinner } from "@/components/ui/Spinner";
 import { Badge } from "@/components/ui/Badge";
 import { ScrollArea } from "@/components/ui/ScrollArea";
 import { Button } from "@/components/ui/Button";
 import { useRouter } from "next/navigation";
+import { TrafficTrendChart } from "@/components/widgets/analytics/TrafficTrendChart";
 
 export default function RadiusDashboardPage() {
     const router = useRouter();
@@ -38,127 +36,8 @@ export default function RadiusDashboardPage() {
     
     // Data Fetching
     const { data: stats, isLoading: statsLoading } = useRadiusStats();
-    const { data: trends, isLoading: trendsLoading } = useNetworkUsageTrends(granularity);
     const { data: failedLogins, isLoading: failedLoading } = useFailedLogins(10);
     const { data: distribution } = useUserDistribution();
-
-    // Chart Configuration (ECharts)
-    const usageChartOption = {
-        backgroundColor: "transparent",
-        tooltip: {
-            trigger: "axis",
-            axisPointer: { 
-                type: "line", 
-                lineStyle: { color: "rgba(139, 92, 246, 0.5)", width: 2, type: "dashed" } 
-            },
-            backgroundColor: "rgba(17, 24, 39, 0.8)",
-            backdropFilter: "blur(8px)",
-            borderColor: "rgba(139, 92, 246, 0.3)",
-            borderWidth: 1,
-            textStyle: { color: "#fff", fontSize: 12 },
-            padding: [10, 15],
-            formatter: (params: unknown) => {
-                const p = params as Array<{ axisValue: string; seriesName: string; value: number; color: string }>;
-                let res = `<div style="font-weight: bold; margin-bottom: 5px; color: #9ca3af">${p[0].axisValue}</div>`;
-                p.forEach((item) => {
-                    const value = item.seriesName === "Sessions" 
-                        ? item.value 
-                        : `${(item.value / (1024 * 1024)).toFixed(2)} MiB`;
-                    res += `
-                        <div style="display: flex; align-items: center; justify-content: space-between; gap: 20px;">
-                            <span style="display: flex; align-items: center; gap: 5px;">
-                                <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background-color:${item.color};"></span>
-                                ${item.seriesName}
-                            </span>
-                            <span style="font-weight: bold; color: #fff">${value}</span>
-                        </div>`;
-                });
-                return res;
-            }
-        },
-        legend: {
-            data: ["Download", "Upload", "Sessions"],
-            textStyle: { color: "#9ca3af", fontSize: 11 },
-            top: 0,
-            itemWidth: 12,
-            itemHeight: 12,
-            itemGap: 20
-        },
-        grid: { left: "2%", right: "2%", bottom: "3%", top: "15%", containLabel: true },
-        xAxis: [
-            {
-                type: "category",
-                boundaryGap: false,
-                data: trends?.map(t => format(new Date(t.time), granularity === "hour" ? "HH:mm" : "dd MMM")).reverse() || [],
-                axisLabel: { color: "#6b7280", fontSize: 10, margin: 15 },
-                axisLine: { show: false },
-                axisTick: { show: false }
-            }
-        ],
-        yAxis: [
-            {
-                type: "value",
-                name: "Traffic (MiB)",
-                nameTextStyle: { color: "#4b5563", fontSize: 10, padding: [0, 0, 0, 40] },
-                axisLabel: { color: "#4b5563", fontSize: 10, formatter: (value: number) => `${(value / (1024 * 1024)).toFixed(0)}` },
-                splitLine: { lineStyle: { color: "rgba(255, 255, 255, 0.03)", type: "dashed" } }
-            },
-            {
-                type: "value",
-                name: "Sessions",
-                nameTextStyle: { color: "#4b5563", fontSize: 10, padding: [0, 40, 0, 0] },
-                axisLabel: { color: "#4b5563", fontSize: 10 },
-                splitLine: { show: false }
-            }
-        ],
-        series: [
-            {
-                name: "Download",
-                type: "line",
-                smooth: true,
-                showSymbol: false,
-                lineStyle: { width: 3, color: "#10b981" },
-                areaStyle: { 
-                    opacity: 0.1, 
-                    color: {
-                        type: "linear",
-                        x: 0, y: 0, x2: 0, y2: 1,
-                        colorStops: [{ offset: 0, color: "#10b981" }, { offset: 1, color: "transparent" }]
-                    }
-                },
-                itemStyle: { color: "#10b981" },
-                data: trends?.map(t => t.download).reverse() || []
-            },
-            {
-                name: "Upload",
-                type: "line",
-                smooth: true,
-                showSymbol: false,
-                lineStyle: { width: 3, color: "#3b82f6" },
-                areaStyle: { 
-                    opacity: 0.1, 
-                    color: {
-                        type: "linear",
-                        x: 0, y: 0, x2: 0, y2: 1,
-                        colorStops: [{ offset: 0, color: "#3b82f6" }, { offset: 1, color: "transparent" }]
-                    }
-                },
-                itemStyle: { color: "#3b82f6" },
-                data: trends?.map(t => t.upload).reverse() || []
-            },
-            {
-                name: "Sessions",
-                type: "bar",
-                yAxisIndex: 1,
-                barWidth: "20%",
-                itemStyle: { 
-                    color: "rgba(245, 158, 11, 0.3)",
-                    borderRadius: [4, 4, 0, 0] 
-                },
-                data: trends?.map(t => t.sessions).reverse() || []
-            }
-        ]
-    };
 
     const distChartOption = {
         backgroundColor: "transparent",
@@ -317,33 +196,7 @@ export default function RadiusDashboardPage() {
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                     {/* Usage Trends Chart */}
                     <motion.div variants={itemVariants} className="lg:col-span-2">
-                        <Card className="p-6 overflow-hidden relative group bg-surface-subtle/30 backdrop-blur-xl border-[rgba(255,255,255,0.05)] hover:border-[rgba(255,255,255,0.1)] transition-colors">
-                            <div className="flex items-center justify-between mb-8">
-                                <div className="flex items-center gap-4">
-                                    <div className="p-2.5 bg-[rgba(6,182,212,0.1)] rounded-xl">
-                                        <TrendingUp className="w-6 h-6 text-primary" />
-                                    </div>
-                                    <div>
-                                        <h3 className="text-xl font-black tracking-tight">Network Usage Trends</h3>
-                                        <p className="text-[10px] uppercase tracking-widest text-muted-foreground font-bold">Real-time Traffic Telemetry</p>
-                                    </div>
-                                </div>
-                            </div>
-                            
-                            <div className="h-[400px] w-full">
-                                {trendsLoading ? (
-                                    <div className="h-full w-full flex items-center justify-center">
-                                        <Spinner size="lg" />
-                                    </div>
-                                ) : (
-                                    <ReactECharts 
-                                        option={usageChartOption} 
-                                        style={{ height: "100%", width: "100%" }}
-                                        theme="dark"
-                                    />
-                                )}
-                            </div>
-                        </Card>
+                        <TrafficTrendChart title="Global Network Traffic Analytics" height={350} />
                     </motion.div>
 
                     {/* User Distribution */}

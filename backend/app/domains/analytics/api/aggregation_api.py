@@ -192,3 +192,51 @@ async def get_bandwidth_by_user(
         }
         for row in results
     ]
+
+
+@router.get("/traffic/trend")
+async def get_traffic_trend(
+    session: deps.SessionDep,
+    current_user: deps.CurrentUserDep,
+    start_time: Annotated[str, Query(description="Start time in ISO format")],
+    end_time: Annotated[str, Query(description="End time in ISO format")],
+    interval: Annotated[
+        str, Query(description="Granularity (1h, 1d, 1w, 1mo, 1y)", regex="^(1h|1d|1w|1mo|1y)$")
+    ] = "1d",
+    nas_ip: Annotated[str | None, Query(description="Filter by NAS IP")] = None,
+    username: Annotated[str | None, Query(description="Filter by username")] = None,
+) -> StandardJSONResponse:
+    """Get traffic trend (download/upload) grouped by time bucket.
+
+    Parameters
+    ----------
+    - start_time: Start time in ISO format
+    - end_time: End time in ISO format
+    - interval: Time bucket interval (1h, 1d, 1w, 1mo, 1y)
+    - nas_ip: Optional filter for specific NAS
+    - username: Optional filter for specific user
+
+    Returns
+    -------
+    - Time-series data of traffic trends
+    """
+    aggregation_service = AggregationService()
+
+    try:
+        start_dt = datetime.fromisoformat(start_time)
+        end_dt = datetime.fromisoformat(end_time)
+    except ValueError:
+        raise HTTPException(
+            status_code=422,
+            detail="Invalid timestamp format. Use ISO 8601 (e.g. 2026-03-04T00:00:00)",
+        ) from None
+
+    trend_data = await aggregation_service.get_traffic_trend(
+        session,
+        start=start_dt,
+        end=end_dt,
+        interval=interval,
+        nas_ip=nas_ip,
+        username=username,
+    )
+    return StandardJSONResponse(content=trend_data)

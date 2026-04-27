@@ -52,6 +52,7 @@ import { useRouter } from 'next/navigation';
 import React, { useEffect, useMemo, useState } from 'react';
 import { BulkImportModal } from '@/components/features/radius/BulkImportModal';
 import exportService from '@/services/exportApi';
+import { TrafficTrendChart } from '@/components/widgets/analytics/TrafficTrendChart';
 
 // Usage Stats Type
 interface UsageStats {
@@ -778,7 +779,7 @@ export default function RadiusUsersPage() {
                 onOpenChange={setIsUsageModalOpen}
                 title={`Usage Analysis: ${selectedUsageUser}`}
                 subtitle="Aggregated traffic and session data for the last 30 days."
-                size="md"
+                size="xl"
             >
                 <div className="space-y-6">
                     {usageLoading ? (
@@ -819,6 +820,14 @@ export default function RadiusUsersPage() {
                                 icon={<History className="w-4 h-4 text-purple-400" />}
                                 className="bg-surface/50"
                             />
+
+                            <div className="col-span-2 mt-4">
+                                <TrafficTrendChart 
+                                    username={selectedUsageUser || undefined} 
+                                    title="Network Usage Trends" 
+                                    height={250} 
+                                />
+                            </div>
 
                             <div className="col-span-2 mt-2 p-3 rounded-lg bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.05)] flex items-start gap-2">
                                 <Activity className="w-4 h-4 text-muted-foreground mt-0.5 shrink-0" />

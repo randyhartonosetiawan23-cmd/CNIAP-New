@@ -320,6 +320,71 @@ class AggregationService:
             "peak_sessions": peak_count,
         }
 
+    async def get_traffic_trend(
+        self,
+        session: AsyncSession,
+        start: datetime,
+        end: datetime,
+        interval: str = "1d",
+        nas_ip: str | None = None,
+        username: str | None = None,
+    ) -> list[dict[str, object]]:
+        """Get traffic trend (download/upload) grouped by time bucket.
+        
+        Args:
+            session: Database session
+            start: Start time
+            end: End time
+            interval: Granularity (1h, 1d, 1w, 1mo, 1y)
+            nas_ip: Optional NAS IP filter
+            username: Optional Username filter
+        """
+        interval_map = {
+            "1h": "1 hour",
+            "1d": "1 day",
+            "1w": "1 week",
+            "1mo": "1 month",
+            "1y": "1 year",
+        }
+        pg_interval = interval_map.get(interval, "1 day")
+
+        bucket_col = func.time_bucket(pg_interval, RadAcct.acctstarttime).label("time_bucket")
+
+        stmt = (
+            select(
+                bucket_col,
+                func.sum(RadAcct.acctinputoctets).label("upload_bytes"),
+                func.sum(RadAcct.acctoutputoctets).label("download_bytes"),
+                func.count(RadAcct.radacctid).label("session_count"),
+            )
+            .where(
+                and_(
+                    RadAcct.acctstarttime >= start,
+                    RadAcct.acctstarttime <= end,
+                ),
+            )
+        )
+
+        if nas_ip:
+            stmt = stmt.where(RadAcct.nasipaddress == nas_ip)
+        if username:
+            stmt = stmt.where(RadAcct.username == username)
+
+        stmt = stmt.group_by("time_bucket").order_by("time_bucket")
+
+        result = await session.execute(stmt)
+        rows = result.all()
+
+        return [
+            {
+                "time": row[0].isoformat() if row[0] else None,
+                "upload_bytes": row[1] or 0,
+                "download_bytes": row[2] or 0,
+                "session_count": row[3] or 0,
+            }
+            for row in rows
+        ]
+
 
 # Singleton instance
 aggregation_service = AggregationService()

@@ -32,12 +32,13 @@ import {
     Plus, Activity, Settings, Trash2, 
     Edit2, Cpu, Server, Router, 
     ShieldCheck, ShieldAlert, Layers, Shield,
-    Zap, AlertCircle, Power, PowerOff
+    Zap, AlertCircle, Power, PowerOff, BarChart2
 } from 'lucide-react';
 import { useToast } from '@/context/ToastContext';
 import { useConfirmAction } from '@/hooks/useConfirmAction';
 import { MetricCard } from '@/components/ui/MetricCard';
 import { motion, AnimatePresence } from 'framer-motion';
+import { TrafficTrendChart } from '@/components/widgets/analytics/TrafficTrendChart';
 import type { Nas, NasCreate, NasUpdate, NasHealthResult } from '@/types';
 
 // Enum-like options
@@ -63,6 +64,7 @@ export default function NasPage() {
     const [filterVendor, setFilterVendor] = useState<string>('all');
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [checkingHealth, setCheckingHealth] = useState<number | null>(null);
+    const [analyticsNas, setAnalyticsNas] = useState<Nas | null>(null);
     const { showSuccess, showError, showInfo } = useToast();
     const { confirmDelete } = useConfirmAction();
 
@@ -553,6 +555,13 @@ export default function NasPage() {
                                         <Activity size={14} />
                                     </button>
                                     <button 
+                                        onClick={() => setAnalyticsNas(n)}
+                                        className="p-2 hover:bg-white/10 rounded-lg transition-all text-white/40 hover:text-indigo-400"
+                                        title="Traffic Analytics"
+                                    >
+                                        <BarChart2 size={14} />
+                                    </button>
+                                    <button 
                                         onClick={() => handleToggleEnable(n)}
                                         className={cn("p-2 hover:bg-white/10 rounded-lg transition-all text-white/40", (n as any).is_enabled === false ? "hover:text-emerald-500" : "hover:text-amber-500")}
                                         title={(n as any).is_enabled === false ? "Enable Asset" : "Disable Asset"}
@@ -762,6 +771,24 @@ export default function NasPage() {
                         </div>
                     </div>
                 </form>
+            </Modal>
+
+            <Modal
+                isOpen={!!analyticsNas}
+                onClose={() => setAnalyticsNas(null)}
+                title={analyticsNas ? `Traffic Analytics: ${analyticsNas.shortname || analyticsNas.nasname}` : 'Analytics'}
+                subtitle="Historical traffic consumption and active sessions."
+                size="xl"
+            >
+                {analyticsNas && (
+                    <div className="p-4 h-[500px]">
+                        <TrafficTrendChart 
+                            nasIp={analyticsNas.nasname} 
+                            title="NAS Network Traffic"
+                            height={350} 
+                        />
+                    </div>
+                )}
             </Modal>
         </PageContainer>
     );
