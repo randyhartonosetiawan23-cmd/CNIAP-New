@@ -46,3 +46,6 @@ __all__ = [
     "SnmpVersion",
     "TrackingMode",
 ]
+
+from datetime import datetime
+Nas.model_rebuild()

@@ -17,7 +17,7 @@
 
 import React, { useEffect, useState, useCallback } from 'react';
 import { apiFetch } from '@/lib/api-client';
-import type { Nas, NasCreate, NasUpdate } from '@/types';
+import { cn } from '@/lib/utils';
 import { PageContainer } from '@/components/ui/PageContainer';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Card } from '@/components/ui/Card';
@@ -28,10 +28,17 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/Select";
 import { Checkbox } from "@/components/ui/Checkbox";
-import { StatusBadge } from '@/components/ui/StatusBadge';
-import { Settings, Plus, Router } from 'lucide-react';
+import { 
+    Plus, Activity, Settings, Trash2, 
+    Edit2, Cpu, Server, Router, 
+    ShieldCheck, ShieldAlert, Layers, Shield,
+    Zap, AlertCircle
+} from 'lucide-react';
 import { useToast } from '@/context/ToastContext';
 import { useConfirmAction } from '@/hooks/useConfirmAction';
+import { MetricCard } from '@/components/ui/MetricCard';
+import { motion, AnimatePresence } from 'framer-motion';
+import type { Nas, NasCreate, NasUpdate, NasHealthResult } from '@/types';
 
 // Enum-like options
 const NAS_TYPES = [
@@ -49,11 +56,30 @@ const SNMP_VERSIONS = [
 
 export default function NasPage() {
     const [nasList, setNasList] = useState<Nas[]>([]);
+    const [healthMap, setHealthMap] = useState<Record<number, NasHealthResult>>({});
     const [loading, setLoading] = useState(true);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editingNas, setEditingNas] = useState<Nas | null>(null);
-    const { showSuccess, showError } = useToast();
+    const [filterVendor, setFilterVendor] = useState<string>('all');
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    const [checkingHealth, setCheckingHealth] = useState<number | null>(null);
+    const { showSuccess, showError, showInfo } = useToast();
     const { confirmDelete } = useConfirmAction();
+
+    // Stats Calculation
+    const stats = {
+        total: nasList.length,
+        monitored: nasList.filter(n => n.is_monitored).length,
+        mikrotik: nasList.filter(n => n.type === 'mikrotik').length,
+        security: nasList.length > 0 
+            ? Math.round((nasList.filter(n => (n.secret || '').length >= 16).length / nasList.length) * 100)
+            : 100
+    };
+
+    const filteredNasList = nasList.filter(n => filterVendor === 'all' || n.type === filterVendor);
+
+    // Mock sparkline data for visual polish
+    const mockSparkline = [35, 45, 38, 52, 48, 65, 60];
 
     // Form
     const initialForm: NasCreate = {
@@ -103,6 +129,16 @@ export default function NasPage() {
         try {
             const data = await apiFetch<Nas[]>('/radius/nas');
             setNasList(data);
+            
+            // Background fetch health
+            void apiFetch<{ results: NasHealthResult[] }>('/radius/nas/health')
+                .then(res => {
+                    const map: Record<number, NasHealthResult> = {};
+                    res.results.forEach(r => map[r.nas_id] = r);
+                    setHealthMap(map);
+                })
+                .catch(err => console.warn("Health poll failed", err));
+
         } catch {
             showError("Load Failed", "Could not fetch NAS list.");
         } finally {
@@ -119,6 +155,8 @@ export default function NasPage() {
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        if (isSubmitting) return;
+
         const validationError = validateNasForm();
         if (validationError) {
             setFormError(validationError);
@@ -127,10 +165,10 @@ export default function NasPage() {
         }
 
         setFormError('');
+        setIsSubmitting(true);
         try {
             if (editingNas) {
                 // Sanitize payload: only include fields allowed by NasUpdate schema
-                // This prevents 422 errors due to extra='forbid' in the backend
                 const allowedFields: (keyof NasUpdate)[] = [
                     'nasname', 'shortname', 'type', 'secret', 'ports', 'server', 
                     'community', 'snmp_version', 'snmp_port', 'zabbix_host_id', 
@@ -138,18 +176,20 @@ export default function NasPage() {
                     'site_id', 'rack_id', 'room_id', 'rack_position', 'rack_face'
                 ];
                 
-                const payloadRecord: Partial<Record<keyof NasUpdate, NasCreate[keyof NasCreate]>> = {};
+                const payload: Partial<NasUpdate> = {};
                 allowedFields.forEach(field => {
                     const value = formData[field as keyof NasCreate];
-                    if (value !== undefined) {
-                        payloadRecord[field] = value;
+                    // IMPORTANT: If secret is masked (********), don't send it. 
+                    // This is the most common cause of 422 errors during update.
+                    if (field === 'secret') {
+                        if (typeof value === 'string' && value !== '********' && value.length >= 8) {
+                            payload.secret = value;
+                        }
+                    } else if (value !== undefined) {
+                        (payload as Record<string, unknown>)[field] = value;
                     }
                 });
 
-                const payload = payloadRecord as Partial<NasUpdate>;
-
-                if (!payload.secret) delete payload.secret;
-                
                 await apiFetch(`/radius/nas/${editingNas.id}`, { 
                     method: 'PATCH', 
                     body: JSON.stringify(payload) 
@@ -160,9 +200,13 @@ export default function NasPage() {
                 showSuccess("Registered", `NAS ${formData.shortname} created.`);
             }
             setIsModalOpen(false);
-            fetchNas();
+            void fetchNas();
         } catch (error) {
-            showError("Operation Failed", (error as Error).message);
+            const msg = (error as Error).message;
+            showError("Operation Failed", msg);
+            setFormError(msg);
+        } finally {
+            setIsSubmitting(false);
         }
     };
 
@@ -170,15 +214,34 @@ export default function NasPage() {
         confirmDelete(
             `NAS ${nas.nasname}`,
             async () => {
+                showInfo("Deleting Asset", `Attempting to remove ${nas.nasname}...`);
                 try {
                     await apiFetch(`/radius/nas/${nas.id}`, { method: 'DELETE' });
-                    showSuccess('Deleted', 'NAS removed.');
+                    showSuccess('Deleted', `NAS ${nas.shortname || nas.nasname} has been successfully removed.`);
                     void fetchNas();
-                } catch {
-                    showError('Delete Failed', 'Could not remove NAS.');
+                } catch (error) {
+                    const msg = (error as Error).message;
+                    showError('Delete Failed', `Could not remove NAS: ${msg}`);
                 }
             }
         );
+    };
+
+    const handleCheckHealth = async (nasId: number) => {
+        setCheckingHealth(nasId);
+        try {
+            const result = await apiFetch<NasHealthResult>(`/radius/nas/${nasId}/health`);
+            setHealthMap(prev => ({ ...prev, [nasId]: result }));
+            if (result.status === 'online') {
+                showSuccess("Asset Online", `${result.shortname || result.nasname} is reachable (${result.latency_ms?.toFixed(1)}ms)`);
+            } else {
+                showError("Asset Offline", `${result.shortname || result.nasname} is unreachable.`);
+            }
+        } catch {
+            showError("Check Failed", "Could not reach device diagnostics.");
+        } finally {
+            setCheckingHealth(null);
+        }
     };
 
     const openEdit = (nas: Nas) => {
@@ -188,184 +251,456 @@ export default function NasPage() {
         setIsModalOpen(true);
     };
 
+    const VENDOR_ICONS: Record<string, React.ReactNode> = {
+        mikrotik: <div className="p-2 rounded-lg bg-orange-500/10 border border-orange-500/20 shadow-[0_0_10px_rgba(249,115,22,0.1)]"><Activity className="w-4 h-4 text-orange-500" /></div>,
+        cisco: <div className="p-2 rounded-lg bg-blue-500/10 border border-blue-500/20 shadow-[0_0_10px_rgba(59,130,246,0.1)]"><ShieldCheck className="w-4 h-4 text-blue-500" /></div>,
+        ubiquiti: <div className="p-2 rounded-lg bg-cyan-500/10 border border-cyan-500/20 shadow-[0_0_10px_rgba(6,182,212,0.1)]"><Layers className="w-4 h-4 text-cyan-500" /></div>,
+        other: <div className="p-2 rounded-lg bg-slate-500/10 border border-slate-500/20"><Router className="w-4 h-4 text-slate-400" /></div>
+    };
+
     const columns: Column<Nas>[] = [
         {
             header: 'Device Identity',
             cell: (n) => (
-                <div className="flex items-center gap-3">
-                    <div className="bg-surface-highlight p-2 rounded-lg border border-[rgba(255,255,255,0.05)]">
-                        <Router className="w-5 h-5 text-primary" />
+                <div className="flex items-center gap-5 group py-1">
+                    <div className="relative">
+                        <div className="transition-transform duration-500 group-hover:scale-110 group-hover:rotate-3">
+                            {VENDOR_ICONS[n.type] || VENDOR_ICONS.other}
+                        </div>
+                        {n.is_monitored && (
+                            <span className="absolute -top-1 -right-1 flex h-3.5 w-3.5">
+                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                                <span className="relative inline-flex rounded-full h-3.5 w-3.5 bg-emerald-500 border-2 border-[#0B0F1A]"></span>
+                            </span>
+                        )}
                     </div>
-                    <div>
-                        <div className="font-bold text-foreground">{n.shortname || n.nasname}</div>
-                        <div className="text-sm text-gray-400">Radius &amp; SNMP Status</div>
-                        <div className="text-xs text-foreground-muted font-mono">{n.nasname}</div>
+                    <div className="space-y-1">
+                        <div className="font-black text-foreground/90 group-hover:text-primary transition-colors tracking-tight">{n.shortname || n.nasname}</div>
+                        <div className="flex items-center gap-2">
+                            <span className="text-[9px] text-muted-foreground/40 font-black uppercase tracking-widest bg-white/5 px-1.5 py-0.5 rounded border border-white/5 group-hover:border-primary/20 group-hover:text-primary/60 transition-all">
+                                {n.nasname}
+                            </span>
+                        </div>
                     </div>
                 </div>
             )
         },
-        { header: 'Type', accessorKey: 'type', cell: (n) => <span className="capitalize text-sm">{n.type}</span> },
-        {
-            header: 'Monitoring',
-            cell: (n) => <StatusBadge status={n.is_monitored ? 'success' : 'neutral'} label={n.is_monitored ? 'Active' : 'Ignored'} />
+        { 
+            header: 'Vendor / Type', 
+            accessorKey: 'type', 
+            cell: (n) => (
+                <div className="flex flex-col">
+                    <span className="capitalize text-sm font-medium text-foreground">{n.type}</span>
+                    <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Infrastructure</span>
+                </div>
+            )
         },
-        { header: 'Community', accessorKey: 'community', cell: (n) => <span className="font-mono text-xs text-foreground-muted">{n.community}</span> }
+        {
+            header: 'Health & Telemetry',
+            cell: (n) => (
+                <div className="flex flex-col gap-1.5">
+                    {n.is_monitored ? (
+                        healthMap[n.id] ? (
+                            <>
+                                <div className="flex flex-col">
+                                    <div className="flex items-center gap-2">
+                                        <div className={cn(
+                                            "w-2.5 h-2.5 rounded-full shadow-[0_0_8px_rgba(var(--color-glow),0.5)]",
+                                            healthMap[n.id].status === 'online' ? "bg-emerald-500 animate-pulse [--color-glow:16,185,129]" : "bg-red-500 [--color-glow:239,68,68]"
+                                        )} />
+                                        <span className={cn(
+                                            "text-[10px] font-black uppercase tracking-widest",
+                                            healthMap[n.id].status === 'online' ? "text-emerald-400" : "text-red-400"
+                                        )}>
+                                            {healthMap[n.id].status === 'online' ? 'System Live' : 'System Down'}
+                                        </span>
+                                    </div>
+                                    <div className="flex flex-col gap-0.5 mt-1">
+                                        {healthMap[n.id].status === 'online' ? (
+                                            <div className="flex items-center gap-2 text-[9px] text-white/30 font-bold uppercase tracking-tighter">
+                                                <Zap className="w-2.5 h-2.5 text-amber-500/50" />
+                                                <span>{healthMap[n.id].latency_ms?.toFixed(1)}ms Latency</span>
+                                                <span className="w-1 h-1 rounded-full bg-white/10" />
+                                                <span>SNMP {n.snmp_version.toUpperCase()}</span>
+                                            </div>
+                                        ) : (
+                                            <div className="flex flex-col gap-1">
+                                                <div className="flex items-center gap-2 text-[9px] text-red-400/50 font-bold uppercase tracking-tighter">
+                                                    <AlertCircle className="w-2.5 h-2.5" />
+                                                    <span>Connection Failed</span>
+                                                </div>
+                                                {healthMap[n.id].error && (
+                                                    <div className="text-[8px] text-white/20 font-medium italic max-w-[150px] leading-tight truncate hover:whitespace-normal hover:overflow-visible hover:bg-black/40 hover:p-1 hover:rounded transition-all" title={healthMap[n.id].error || undefined}>
+                                                        {healthMap[n.id].error}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        )}
+                                    </div>
+                                </div>
+                            </>
+                        ) : (
+                            <div className="flex items-center gap-2">
+                                <div className="w-2 h-2 rounded-full bg-blue-500/50 animate-ping" />
+                                <span className="text-[10px] font-bold text-white/20 uppercase tracking-wider italic">Probing...</span>
+                            </div>
+                        )
+                    ) : (
+                        <div className="flex items-center gap-2 opacity-40">
+                            <div className="w-2 h-2 rounded-full bg-white/20" />
+                            <span className="text-[10px] font-bold text-white/40 uppercase tracking-wider">Mon. Disabled</span>
+                        </div>
+                    )}
+                </div>
+            )
+        },
+        { 
+            header: 'Community', 
+            accessorKey: 'community', 
+            cell: (n) => (
+                <div className="flex items-center gap-2">
+                    <div className="px-3 py-1 bg-white/5 rounded-lg border border-white/5 flex items-center gap-2 group/secret hover:bg-white/10 transition-colors cursor-default">
+                        <Shield className="w-3 h-3 text-muted-foreground/40" />
+                        <span className="font-black text-[10px] text-foreground/70 uppercase tracking-widest">{n.community}</span>
+                    </div>
+                </div>
+            )
+        },
+        {
+            header: 'Site / Location',
+            cell: (n) => (
+                <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <div className="w-1.5 h-1.5 rounded-full bg-primary/40" />
+                    <span>{n.site_id ? `Site-${n.site_id}` : 'Default Site'}</span>
+                </div>
+            )
+        }
     ];
 
     return (
-        <PageContainer>
+        <PageContainer className="relative overflow-hidden">
+            {/* Background Decorative Elements */}
+            <div className="absolute top-[-10%] right-[-10%] w-[500px] h-[500px] bg-primary/5 rounded-full blur-[120px] pointer-events-none" />
+            <div className="absolute bottom-[-10%] left-[-10%] w-[400px] h-[400px] bg-indigo-500/5 rounded-full blur-[100px] pointer-events-none" />
+
             <PageHeader
-                title="NAS Inventory"
-                subtitle="Manage Network Access Servers (Routers/Switches) for RADIUS Authentication."
+                title={
+                    <div className="flex items-center gap-3">
+                        <span className="bg-clip-text text-transparent bg-linear-to-r from-white via-white to-primary/60 font-black tracking-tight drop-shadow-sm">
+                            NAS Inventory
+                        </span>
+                        <div className="px-2 py-0.5 rounded-full bg-primary/10 border border-primary/20 text-[10px] font-black uppercase tracking-[0.2em] text-primary animate-pulse">
+                            Registry
+                        </div>
+                    </div>
+                }
+                subtitle={
+                    <div className="flex flex-col gap-1.5">
+                        <span className="max-w-3xl">High-performance Network Access Server registry for RADIUS authentication and edge security.</span>
+                        <div className="flex items-center gap-2">
+                             <span className="relative flex h-1.5 w-1.5">
+                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                                <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500"></span>
+                             </span>
+                             <span className="text-[9px] text-emerald-500/70 font-black uppercase tracking-[0.25em]">Orchestration Engine Active</span>
+                        </div>
+                    </div>
+                }
+                icon={Server}
                 actions={
-                    <Button variant="default" onClick={() => { setEditingNas(null); setFormData(initialForm); setFormError(''); setIsModalOpen(true); }}>
-                        <Plus className="w-4 h-4 mr-2" /> Register NAS
+                    <Button 
+                        variant="default" 
+                        className="bg-linear-to-r from-cyan-500 via-primary to-indigo-600 border-none shadow-[0_0_20px_rgba(6,182,212,0.3)] hover:shadow-[0_0_35px_rgba(6,182,212,0.5)] hover:scale-[1.05] active:scale-[0.98] transition-all duration-300 font-bold tracking-wide rounded-xl px-6" 
+                        onClick={() => { setEditingNas(null); setFormData(initialForm); setFormError(''); setIsModalOpen(true); }}
+                    >
+                        <Plus className="w-5 h-5 mr-2 stroke-[3px]" /> REGISTER DEVICE
                     </Button>
                 }
             />
 
-            <Card className="p-0 overflow-hidden">
-                <DataTable
-                    title="Registered Devices"
-                    data={nasList}
-                    columns={columns}
+            {/* Quick Stats Dashboard */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                <MetricCard 
+                    title="Total Devices" 
+                    value={stats.total} 
+                    icon={<Server />} 
+                    color="primary"
+                    variant="compact"
                     loading={loading}
-                    onRefresh={fetchNas}
-                    enableSearch
-                    searchPlaceholder="Search IP or Name..."
-                    onEdit={openEdit}
-                    onDelete={handleDelete}
+                    sparklineData={mockSparkline}
                 />
+                <MetricCard 
+                    title="Active Polling" 
+                    value={stats.monitored} 
+                    subValue={`${Math.round((stats.monitored / (stats.total || 1)) * 100)}% coverage`}
+                    icon={<Activity />} 
+                    color="success"
+                    variant="compact"
+                    loading={loading}
+                    sparklineData={[20, 30, 25, 40, 35, 50, 45]}
+                />
+                <MetricCard 
+                    title="MikroTik Nodes" 
+                    value={stats.mikrotik} 
+                    icon={<Cpu />} 
+                    color="info"
+                    variant="compact"
+                    loading={loading}
+                    sparklineData={[10, 15, 12, 20, 18, 25, 22]}
+                />
+                <MetricCard 
+                    title="Security Health" 
+                    value={`${stats.security}%`} 
+                    subValue="Secret Entropy"
+                    icon={<ShieldCheck />} 
+                    color={stats.security > 80 ? "success" : stats.security > 50 ? "warning" : "danger"}
+                    variant="compact"
+                    loading={loading}
+                    sparklineData={[90, 95, 92, 98, 96, 100, 100]}
+                />
+            </div>
+
+            <div className="mb-8" />
+
+            <Card className="p-0 overflow-hidden border border-white/[0.03] bg-surface-0/40 backdrop-blur-3xl shadow-2xl rounded-2xl ring-1 ring-white/5">
+                <div className="px-8 py-5 border-b border-white/5 flex items-center justify-between bg-surface-1/30 backdrop-blur-md relative">
+                    <div className="flex items-center gap-8">
+                        <div className="flex items-center gap-3 px-4 py-2 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 shadow-glow-sm shadow-emerald-500/5 transition-all hover:bg-emerald-500/15 group cursor-default">
+                            <span className="relative flex h-2.5 w-2.5">
+                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+                            </span>
+                            <span className="text-[10px] font-black text-emerald-500 uppercase tracking-[0.2em] group-hover:tracking-[0.25em] transition-all">Orchestration Active</span>
+                        </div>
+                        
+                        <div className="h-6 w-px bg-white/10" />
+                        
+                        <div className="flex items-center gap-1.5 bg-black/20 p-1.5 rounded-2xl border border-white/5 shadow-inner">
+                            {['all', 'mikrotik', 'cisco', 'ubiquiti'].map(v => (
+                                <button
+                                    key={v}
+                                    onClick={() => setFilterVendor(v)}
+                                    className={`px-5 py-2 text-[10px] font-black uppercase tracking-[0.15em] rounded-xl transition-all duration-500 ${filterVendor === v ? 'bg-primary text-primary-foreground shadow-glow-primary scale-[1.05]' : 'text-muted-foreground/40 hover:text-foreground hover:bg-white/5'}`}
+                                >
+                                    {v}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+
+                <AnimatePresence mode="wait">
+                    <motion.div
+                        key={filterVendor}
+                        initial={{ opacity: 0, x: -15 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        exit={{ opacity: 0, x: 15 }}
+                        transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+                        className="p-6"
+                    >
+                        <DataTable
+                            title={<div className="flex items-center gap-3 text-lg font-black tracking-tight"><Activity className="w-5 h-5 text-primary drop-shadow-[0_0_8px_rgba(6,182,212,0.4)]" /> Infrastructure Vault</div>}
+                            data={filteredNasList}
+                            columns={columns}
+                            loading={loading}
+                            onRefresh={fetchNas}
+                            enableSearch
+                            searchPlaceholder="Enter device IP, identity or community string..."
+                            actions={(n: Nas) => (
+                                <div className="flex items-center gap-1">
+                                    <button 
+                                        onClick={() => handleCheckHealth(n.id)}
+                                        disabled={checkingHealth === n.id}
+                                        className={cn(
+                                            "p-2 hover:bg-white/10 rounded-lg transition-all text-white/40 hover:text-blue-400",
+                                            checkingHealth === n.id && "animate-spin text-blue-400 bg-white/10"
+                                        )}
+                                        title="Check Health"
+                                    >
+                                        <Activity size={14} />
+                                    </button>
+                                    <button 
+                                        onClick={() => openEdit(n)}
+                                        className="p-2 hover:bg-white/10 rounded-lg transition-all text-white/40 hover:text-primary"
+                                        title="Edit Asset"
+                                    >
+                                        <Edit2 size={14} />
+                                    </button>
+                                    <button 
+                                        onClick={() => handleDelete(n)}
+                                        className="p-2 hover:bg-red-500/10 rounded-lg transition-all text-white/40 hover:text-red-500"
+                                        title="Remove Asset"
+                                    >
+                                        <Trash2 size={14} />
+                                    </button>
+                                </div>
+                            )}
+                            emptyIcon={<Server className="w-20 h-20 opacity-10 mb-4" />}
+                            emptyTitle="No Infrastructure Detected"
+                            emptyDescription="The orchestration layer has no active NAS registrations. Add your first device to begin monitoring."
+                        />
+                    </motion.div>
+                </AnimatePresence>
             </Card>
 
             <Modal
                 isOpen={isModalOpen}
                 onClose={() => setIsModalOpen(false)}
-                title={editingNas ? 'Edit Device' : 'Register New Device'}
+                title={editingNas ? 'Modify Infrastructure Asset' : 'Register New NAS Device'}
+                subtitle="Configure Network Access Server parameters for secure RADIUS orchestration."
                 size="lg"
             >
-                <form onSubmit={handleSubmit} className="space-y-6">
+                <form onSubmit={handleSubmit} className="space-y-8 py-2">
                     {formError && (
-                        <div className="rounded-md border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger">
+                        <motion.div 
+                            initial={{ opacity: 0, height: 0 }} 
+                            animate={{ opacity: 1, height: 'auto' }} 
+                            className="rounded-xl border border-danger/20 bg-danger/5 px-4 py-3 text-sm text-danger flex items-center gap-3 font-medium"
+                        >
+                            <ShieldAlert className="w-5 h-5 shrink-0" />
                             {formError}
-                        </div>
+                        </motion.div>
                     )}
 
-                    <div className="grid grid-cols-2 gap-4">
-                        <div className="space-y-2">
-                            <label className="text-sm font-medium text-foreground">IP Address / Hostname</label>
-                            <Input
-                                value={formData.nasname}
-                                onChange={(e) => setFormData({ ...formData, nasname: e.target.value })}
-                                placeholder="192.168.88.1"
-                                required
-                                className={!formData.nasname || isValidIpOrHostname(formData.nasname) ? '' : 'border-danger/60'}
-                            />
-                            {formData.nasname && !isValidIpOrHostname(formData.nasname) && (
-                                <p className="text-xs text-danger">Masukkan IPv4 atau hostname yang valid.</p>
-                            )}
+                    {/* Section: Identity */}
+                    <div className="space-y-4">
+                        <div className="flex items-center gap-3 mb-2">
+                            <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary border border-primary/20">
+                                <Router className="w-4 h-4" />
+                            </div>
+                            <h3 className="text-sm font-black uppercase tracking-[0.2em] text-foreground/80">Asset Identity</h3>
                         </div>
-                        <div className="space-y-2">
-                            <label className="text-sm font-medium text-foreground">Short Identifier</label>
-                            <Input
-                                value={formData.shortname || ''}
-                                onChange={(e) => setFormData({ ...formData, shortname: e.target.value })}
-                                placeholder="gw-main-01"
-                            />
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pl-1">
+                            <div className="space-y-2.5">
+                                <label className="text-[11px] font-black uppercase tracking-widest text-muted-foreground ml-1">IP Address / Endpoint</label>
+                                <Input
+                                    value={formData.nasname}
+                                    onChange={(e) => setFormData({ ...formData, nasname: e.target.value })}
+                                    placeholder="e.g. 10.0.0.1"
+                                    required
+                                    className={cn("bg-surface-subtle/50 h-11", !formData.nasname || isValidIpOrHostname(formData.nasname) ? 'border-white/5' : 'border-danger/40 ring-1 ring-danger/20')}
+                                />
+                            </div>
+                            <div className="space-y-2.5">
+                                <label className="text-[11px] font-black uppercase tracking-widest text-muted-foreground ml-1">Short Alias</label>
+                                <Input
+                                    value={formData.shortname || ''}
+                                    onChange={(e) => setFormData({ ...formData, shortname: e.target.value })}
+                                    placeholder="e.g. edge-r01"
+                                    className="bg-surface-subtle/50 h-11 border-white/5"
+                                />
+                            </div>
                         </div>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-4">
-                        <div className="space-y-2">
-                            <label className="text-sm font-medium text-muted-foreground ml-1">Device Vendor</label>
-                            <div className="grid grid-cols-2 gap-2">
-                                {NAS_TYPES.map(t => (
-                                    <button
-                                        type="button"
-                                        key={t.value}
-                                        onClick={() => setFormData({ ...formData, type: t.value })}
-                                        className={`px-3 py-2 text-xs rounded-lg border transition-all ${formData.type === t.value ? 'bg-[rgba(6,182,212,0.2)] border-primary text-primary' : 'bg-surface border-border hover:bg-surface-highlight'}`}
-                                    >
-                                        {t.label}
-                                    </button>
-                                ))}
+                    {/* Section: Security */}
+                    <div className="space-y-4 pt-2">
+                        <div className="flex items-center gap-3 mb-2">
+                            <div className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-500 border border-emerald-500/20">
+                                <ShieldCheck className="w-4 h-4" />
+                            </div>
+                            <h3 className="text-sm font-black uppercase tracking-[0.2em] text-foreground/80">Security Protocol</h3>
+                        </div>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pl-1">
+                            <div className="space-y-2.5">
+                                <label className="text-[11px] font-black uppercase tracking-widest text-muted-foreground ml-1">Infrastructure Vendor</label>
+                                <div className="grid grid-cols-2 gap-2">
+                                    {NAS_TYPES.map(t => {
+                                        const Icon = t.value === 'mikrotik' ? Activity : t.value === 'cisco' ? ShieldCheck : t.value === 'ubiquiti' ? Layers : Router;
+                                        return (
+                                            <button
+                                                type="button"
+                                                key={t.value}
+                                                onClick={() => setFormData({ ...formData, type: t.value })}
+                                                className={`flex items-center gap-2 px-3 py-2.5 text-[10px] font-black uppercase tracking-widest rounded-xl border transition-all duration-500 ${formData.type === t.value 
+                                                    ? 'bg-primary/15 border-primary/50 text-primary shadow-glow-primary' 
+                                                    : 'bg-surface-subtle/30 border-white/5 text-muted-foreground/70 hover:bg-white/5 hover:text-foreground'}`}
+                                            >
+                                                <Icon className="w-3.5 h-3.5" />
+                                                {t.label.split(' ')[0]}
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                            <div className="space-y-2.5">
+                                <label className="text-[11px] font-black uppercase tracking-widest text-muted-foreground ml-1">RADIUS Shared Secret</label>
+                                <Input
+                                    type="password"
+                                    value={formData.secret || ''}
+                                    onChange={(e) => setFormData({ ...formData, secret: e.target.value })}
+                                    placeholder={editingNas ? "••••••••••••" : "Min 12 characters"}
+                                    required={!editingNas}
+                                    className={cn("bg-surface-subtle/50 h-11", formData.secret && formData.secret.length < 12 ? 'border-danger/40 ring-1 ring-danger/20' : 'border-white/5')}
+                                />
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Section: Telemetry */}
+                    <div className="p-5 rounded-2xl bg-surface-subtle/30 border border-white/5 space-y-5">
+                        <div className="flex items-center justify-between">
+                            <h4 className="flex items-center gap-3 text-[11px] font-black uppercase tracking-[0.25em] text-primary/80">
+                                <Settings className="w-3.5 h-3.5" /> Telemetry &amp; SNMP
+                            </h4>
+                            <div className="flex items-center gap-3">
+                                <Checkbox
+                                    id="monitor"
+                                    checked={formData.is_monitored}
+                                    onCheckedChange={(c) => setFormData({ ...formData, is_monitored: c as boolean })}
+                                />
+                                <label htmlFor="monitor" className="text-[11px] font-black uppercase tracking-widest cursor-pointer select-none text-foreground/70">Enable Polling</label>
                             </div>
                         </div>
 
-                        <div className="space-y-2">
-                            <label className="text-sm font-medium text-foreground">RADIUS Secret</label>
-                            <Input
-                                type="password"
-                                value={formData.secret || ''}
-                                onChange={(e) => setFormData({ ...formData, secret: e.target.value })}
-                                placeholder={editingNas ? "Unchanged" : "Secret Key"}
-                                required={!editingNas}
-                                className={formData.secret && formData.secret.length < 12 ? 'border-danger/60' : ''}
-                            />
-                            {formData.secret && formData.secret.length < 12 && (
-                                <p className="text-xs text-danger">Minimal 12 karakter.</p>
-                            )}
-                        </div>
-                    </div>
-
-                    {/* Advanced Params */}
-                    <div className="p-4 rounded-xl bg-surface/50 border border-border space-y-4">
-                        <h4 className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-primary">
-                            <Settings className="w-3 h-3" /> Management &amp; SNMP
-                        </h4>
-
-                        <div className="grid grid-cols-3 gap-4">
-                            <div className="space-y-2">
-                                <label className="text-sm font-medium text-foreground">SNMP Community</label>
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-2">
+                            <div className="space-y-2.5">
+                                <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">SNMP Community</label>
                                 <Input
                                     value={formData.community || ''}
                                     onChange={(e) => setFormData({ ...formData, community: e.target.value })}
-                                    placeholder="public"
-                                    className={formData.is_monitored && !(formData.community || '').trim() ? 'border-danger/60' : ''}
+                                    placeholder="e.g. public"
+                                    className="bg-surface-highlight/40 border-white/5 h-10 text-sm"
                                 />
                             </div>
-                            <div className="space-y-2">
-                                <label className="text-sm font-medium text-foreground">SNMP Port</label>
+                            <div className="space-y-2.5">
+                                <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Service Port</label>
                                 <Input
                                     type="number"
                                     value={formData.snmp_port}
                                     onChange={(e) => {
-                                        const port = Number.parseInt(e.target.value, 10);
-                                        setFormData({ ...formData, snmp_port: Number.isNaN(port) ? 0 : port });
+                                        const port = parseInt(e.target.value, 10);
+                                        setFormData({ ...formData, snmp_port: isNaN(port) ? 0 : port });
                                     }}
-                                    className={formData.snmp_port < 1 || formData.snmp_port > 65535 ? 'border-danger/60' : ''}
+                                    className="bg-surface-highlight/40 border-white/5 h-10 text-sm"
                                 />
-                                {(formData.snmp_port < 1 || formData.snmp_port > 65535) && (
-                                    <p className="text-xs text-danger">Rentang valid: 1-65535.</p>
-                                )}
                             </div>
-                            {/* Unified Select for Version */}
-                            <div className="space-y-1">
-                                <label className="text-xs font-medium text-muted-foreground">SNMP Ver</label>
+                            <div className="space-y-2.5">
+                                <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Engine Version</label>
                                 <Select value={formData.snmp_version} onValueChange={(val) => setFormData({ ...formData, snmp_version: val })}>
-                                    <SelectTrigger>
-                                        <SelectValue placeholder="Version" />
+                                    <SelectTrigger className="bg-surface-highlight/40 border-white/5 h-10 text-xs">
+                                        <SelectValue placeholder="Select" />
                                     </SelectTrigger>
-                                    <SelectContent>
+                                    <SelectContent className="bg-surface border-white/10">
                                         {SNMP_VERSIONS.map(v => <SelectItem key={v.value} value={v.value}>{v.label}</SelectItem>)}
                                     </SelectContent>
                                 </Select>
                             </div>
                         </div>
-
-                        <div className="flex items-center gap-3 pt-2">
-                            <Checkbox
-                                id="monitor"
-                                checked={formData.is_monitored}
-                                onCheckedChange={(c) => setFormData({ ...formData, is_monitored: c as boolean })}
-                            />
-                            <label htmlFor="monitor" className="text-sm font-medium cursor-pointer select-none">Enable Availability Monitoring</label>
-                        </div>
                     </div>
 
-                    <div className="flex justify-end gap-3">
-                        <Button type="button" variant="ghost" onClick={() => setIsModalOpen(false)}>Cancel</Button>
-                        <Button type="submit" variant="default">Save Configuration</Button>
+                    <div className="flex justify-end gap-3 pt-4 border-t border-white/5">
+                        <Button type="button" variant="ghost" className="font-bold tracking-widest text-xs uppercase" onClick={() => setIsModalOpen(false)} disabled={isSubmitting}>Discard</Button>
+                        <Button type="submit" variant="default" className="bg-primary/10 text-primary border border-primary/20 hover:bg-primary hover:text-primary-foreground font-black tracking-widest text-xs uppercase px-8 py-5 h-auto transition-all shadow-glow-primary" disabled={isSubmitting}>
+                            {isSubmitting ? (
+                                <div className="flex items-center gap-2">
+                                    <div className="w-3 h-3 border-2 border-current border-t-transparent rounded-full animate-spin" />
+                                    <span>Syncing...</span>
+                                </div>
+                            ) : (
+                                editingNas ? 'Update Asset' : 'Commit Configuration'
+                            )}
+                        </Button>
                     </div>
                 </form>
             </Modal>

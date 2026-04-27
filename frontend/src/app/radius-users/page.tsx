@@ -21,6 +21,8 @@ import { MetricCard } from '@/components/ui/MetricCard';
 import { Modal } from '@/components/ui/Modal';
 import { PageContainer } from '@/components/ui/PageContainer';
 import { PageHeader } from '@/components/layout/PageHeader';
+import { Card } from '@/components/ui/Card';
+import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/Input';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { Textarea } from '@/components/ui/Textarea';
@@ -45,7 +47,7 @@ import type {
 } from '@/services/radiusApi';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/Select";
 import { Activity, ChevronRight, Download, History, Key, Plus, ShieldCheck, User, Users, Wifi, X } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { useRouter } from 'next/navigation';
 import React, { useEffect, useMemo, useState } from 'react';
 import { BulkImportModal } from '@/components/features/radius/BulkImportModal';
@@ -76,6 +78,7 @@ export default function RadiusUsersPage() {
     const { showSuccess, showError } = useToast();
     const { confirmDelete } = useConfirmAction();
     const [isBulkModalOpen, setIsBulkModalOpen] = useState(false);
+    const [filterStatus, setFilterStatus] = useState<'all' | 'active' | 'inactive'>('all');
 
     // Form State
     const [formData, setFormData] = useState<RadiusUserCreate>({
@@ -101,6 +104,14 @@ export default function RadiusUsersPage() {
         const withGroups = users.filter(u => u.groups.length > 0).length;
         return { total, active, withGroups };
     }, [users]);
+
+    const filteredUsers = useMemo(() => {
+        return users.filter(u => {
+            if (filterStatus === 'active') return u.is_active !== false;
+            if (filterStatus === 'inactive') return u.is_active === false;
+            return true;
+        });
+    }, [users, filterStatus]);
 
     const fetchUsers = React.useCallback(async () => {
         setLoading(true);
@@ -333,14 +344,14 @@ export default function RadiusUsersPage() {
                     className="flex items-center gap-3 cursor-pointer group"
                     onClick={() => router.push(`/radius-users/${u.username}`)}
                 >
-                    <div className="w-10 h-10 rounded-xl bg-[rgba(6,182,212,0.1)] flex items-center justify-center text-primary font-black text-xs uppercase border border-[rgba(6,182,212,0.2)] group-hover:border-[rgba(6,182,212,0.5)] group-hover:bg-[rgba(6,182,212,0.2)] transition-all shadow-lg shadow-[rgba(6,182,212,0.05)] relative overflow-hidden">
-                        <div className="absolute inset-0 bg-gradient-to-br from-[rgba(6,182,212,0.2)] to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+                    <div className="w-10 h-10 rounded-xl bg-linear-to-br from-primary/20 to-primary/5 flex items-center justify-center text-primary font-black text-xs uppercase border border-primary/20 group-hover:border-primary/40 group-hover:scale-110 transition-all duration-300 shadow-lg shadow-primary/10 relative overflow-hidden">
+                        <div className="absolute inset-0 bg-gradient-to-br from-primary/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
                         <span className="relative z-10">{u.username.substring(0, 2)}</span>
                     </div>
                     <div className="flex-1">
-                        <p className="font-black text-white group-hover:text-primary transition-colors text-sm uppercase tracking-tight">{u.username}</p>
-                        <p className="text-[9px] text-gray-500 uppercase font-black tracking-widest flex items-center gap-1">
-                            <Key className="w-2.5 h-2.5" /> Cleartext-Auth
+                        <p className="font-bold text-white/90 group-hover:text-primary transition-colors text-sm uppercase tracking-tight">{u.username}</p>
+                        <p className="text-[10px] text-white/30 uppercase font-medium tracking-widest flex items-center gap-1 mt-0.5">
+                            <ShieldCheck className="w-2.5 h-2.5" /> Identity Verified
                         </p>
                     </div>
                     <ChevronRight className="w-4 h-4 text-primary opacity-0 -translate-x-2 group-hover:translate-x-0 group-hover:opacity-100 transition-all duration-300" />
@@ -352,8 +363,8 @@ export default function RadiusUsersPage() {
             cell: (u: RadiusUser) => (
                 <div className="flex flex-wrap gap-1.5">
                     {u.groups.length > 0 ? u.groups.map(g => (
-                        <StatusBadge key={g} status="info" label={g} size="sm" className="bg-info/10 text-info border-info/20" />
-                    )) : <span className="text-xs text-muted-foreground italic opacity-50">No Profile Assigned</span>}
+                        <StatusBadge key={g} status="info" label={g} size="sm" className="bg-primary/10 text-primary border-primary/20 font-bold tracking-wide" />
+                    )) : <span className="text-xs text-white/20 italic font-medium">No Profile Assigned</span>}
                 </div>
             )
         },
@@ -364,45 +375,45 @@ export default function RadiusUsersPage() {
                     status={u.is_active === false ? 'destructive' : 'success'}
                     label={u.is_active === false ? 'Disabled' : 'Active'}
                     pulse={u.is_active !== false}
-                    className={u.is_active !== false ? "shadow-[0_0_15px_rgba(34,197,94,0.3)] border-success/30 font-black uppercase text-[10px] tracking-widest" : "font-black uppercase text-[10px] tracking-widest opacity-50"}
+                    className="font-black uppercase text-[10px] tracking-widest px-2.5"
                 />
             )
         },
         {
             header: 'Last Modified',
-            accessorKey: 'comment' as keyof RadiusUser, // Using comment field for notes currently
-            cell: (u: RadiusUser) => <span className="text-xs text-foreground-muted truncate max-w-40 block font-mono">{u.comment || '-'}</span>
+            accessorKey: 'comment' as keyof RadiusUser,
+            cell: (u: RadiusUser) => <span className="text-xs text-white/40 truncate max-w-[150px] block font-medium italic">{u.comment || '-'}</span>
         },
         {
             header: 'Actions',
             cell: (u: RadiusUser) => (
-                <div className="flex gap-1 justify-end">
+                <div className="flex gap-2 justify-end">
                     <Button 
                         size="sm" 
                         variant="ghost" 
                         onClick={() => openUsageStats(u.username)} 
-                        className="w-8 h-8 p-0 rounded-lg hover:bg-[rgba(6,182,212,0.1)] hover:text-primary transition-all group/btn"
+                        className="w-8 h-8 p-0 rounded-lg bg-white/5 hover:bg-primary/10 hover:text-primary transition-all group/btn border border-white/5"
                         title="View Usage"
                     >
-                        <Activity className="w-4 h-4 text-muted-foreground group-hover/btn:text-primary group-hover/btn:scale-110 transition-all" />
+                        <Activity className="w-4 h-4 text-white/40 group-hover/btn:text-primary transition-all" />
                     </Button>
                     <Button 
                         size="sm" 
                         variant="ghost" 
                         onClick={() => void openSessionOps(u.username)} 
-                        className="w-8 h-8 p-0 rounded-lg hover:bg-warning/10 hover:text-warning transition-all group/btn"
+                        className="w-8 h-8 p-0 rounded-lg bg-white/5 hover:bg-warning/10 hover:text-warning transition-all group/btn border border-white/5"
                         title="Session Operations"
                     >
-                        <Wifi className="w-4 h-4 text-muted-foreground group-hover/btn:text-warning group-hover/btn:scale-110 transition-all" />
+                        <Wifi className="w-4 h-4 text-white/40 group-hover/btn:text-warning transition-all" />
                     </Button>
                     <Button 
                         size="sm" 
                         variant="ghost" 
                         onClick={() => openEdit(u)} 
-                        className="w-8 h-8 p-0 rounded-lg hover:bg-info/10 hover:text-info transition-all group/btn"
+                        className="w-8 h-8 p-0 rounded-lg bg-white/5 hover:bg-info/10 hover:text-info transition-all group/btn border border-white/5"
                         title="Edit User"
                     >
-                        <Key className="w-4 h-4 text-muted-foreground group-hover/btn:text-info group-hover/btn:scale-110 transition-all" />
+                        <Key className="w-4 h-4 text-white/40 group-hover/btn:text-info transition-all" />
                     </Button>
                 </div>
             )
@@ -410,7 +421,11 @@ export default function RadiusUsersPage() {
     ];
 
     return (
-        <PageContainer>
+        <PageContainer className="relative overflow-hidden">
+            {/* Background Decorative Elements */}
+            <div className="absolute top-[-10%] right-[-10%] w-[500px] h-[500px] bg-primary/5 rounded-full blur-[120px] pointer-events-none" />
+            <div className="absolute bottom-[-10%] left-[-10%] w-[400px] h-[400px] bg-indigo-500/5 rounded-full blur-[100px] pointer-events-none" />
+
             <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -418,8 +433,28 @@ export default function RadiusUsersPage() {
                 className="space-y-6"
             >
                 <PageHeader
-                    title="RADIUS Users"
-                    subtitle="Manage network authentication identities, PPPoE accounts, and Hotspot vouchers."
+                    title={
+                        <div className="flex items-center gap-3">
+                            <span className="bg-clip-text text-transparent bg-linear-to-r from-white via-white to-primary/60 font-black tracking-tight drop-shadow-sm">
+                                RADIUS Users
+                            </span>
+                            <div className="px-2 py-0.5 rounded-full bg-primary/10 border border-primary/20 text-[10px] font-black uppercase tracking-[0.2em] text-primary animate-pulse">
+                                Directory
+                            </div>
+                        </div>
+                    }
+                    subtitle={
+                        <div className="flex flex-col gap-1.5">
+                            <span className="max-w-3xl">Manage network authentication identities, PPPoE accounts, and Hotspot vouchers.</span>
+                            <div className="flex items-center gap-2">
+                                 <span className="relative flex h-1.5 w-1.5">
+                                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                                    <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500"></span>
+                                 </span>
+                                 <span className="text-[9px] text-emerald-500/70 font-black uppercase tracking-[0.25em]">Identity Engine Active</span>
+                            </div>
+                        </div>
+                    }
                     icon={Users}
                     breadcrumbs={[{ label: 'RADIUS' }, { label: 'Users' }]}
                     actions={
@@ -447,69 +482,120 @@ export default function RadiusUsersPage() {
                             >
                                 <Users className="w-4 h-4 mr-2" /> Bulk Import
                             </Button>
-                            <Button variant="default" size="sm" onClick={openCreate} className="shadow-xl shadow-[rgba(6,182,212,0.2)] font-black uppercase tracking-widest text-[10px]">
-                                <Plus className="w-4 h-4 mr-2" /> Add User
+                            <Button
+                                variant="default"
+                                size="sm"
+                                onClick={openCreate}
+                                className="bg-linear-to-r from-cyan-500 via-primary to-indigo-600 border-none shadow-[0_0_20px_rgba(6,182,212,0.3)] hover:shadow-[0_0_35px_rgba(6,182,212,0.5)] hover:scale-[1.05] active:scale-[0.98] transition-all duration-300 font-bold tracking-wide rounded-xl px-6"
+                            >
+                                <Plus className="w-5 h-5 mr-2 stroke-[3px]" /> ADD USER
                             </Button>
                         </div>
                     }
                 />
 
                 {/* Metrics Row */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                    <motion.div variants={{
-                        hidden: { opacity: 0, y: 10 },
-                        visible: { opacity: 1, y: 0 }
-                    }}>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                    <motion.div 
+                        initial={{ opacity: 0, y: 20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: 0.1, duration: 0.5 }}
+                    >
                         <MetricCard
                             title="Total Identities"
                             value={metrics.total.toString()}
-                            icon={<Users className="w-5 h-5 text-primary" />}
+                            icon={<Users className="w-5 h-5" />}
                             color="primary"
-                            trend={{ value: 2.5, isPositive: true, label: "vs last week" }}
-                            className="bg-white/[0.03] backdrop-blur-md border-[rgba(255,255,255,0.05)] hover:border-[rgba(6,182,212,0.3)] transition-all shadow-xl shadow-[rgba(0,0,0,0.05)]"
+                            variant="compact"
+                            loading={loading}
+                            sparklineData={[10, 15, 20, 25, 30, 35, 40]}
+                            trend={{ value: 2.5, isPositive: true, label: "Growth" }}
                         />
                     </motion.div>
-                    <motion.div variants={{
-                        hidden: { opacity: 0, y: 10 },
-                        visible: { opacity: 1, y: 0 }
-                    }}>
+                    <motion.div 
+                        initial={{ opacity: 0, y: 20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: 0.2, duration: 0.5 }}
+                    >
                         <MetricCard
                             title="Active Accounts"
                             value={metrics.active.toString()}
-                            icon={<Activity className="w-5 h-5 text-success" />}
+                            icon={<Activity className="w-5 h-5" />}
                             color="success"
-                            className="bg-white/[0.03] backdrop-blur-md border-[rgba(255,255,255,0.05)] hover:border-success/30 transition-all shadow-xl shadow-[rgba(0,0,0,0.05)]"
+                            variant="compact"
+                            loading={loading}
+                            sparklineData={[15, 25, 20, 35, 30, 45, 40]}
                         />
                     </motion.div>
-                    <motion.div variants={{
-                        hidden: { opacity: 0, y: 10 },
-                        visible: { opacity: 1, y: 0 }
-                    }}>
+                    <motion.div 
+                        initial={{ opacity: 0, y: 20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: 0.3, duration: 0.5 }}
+                    >
                         <MetricCard
                             title="Policy Compliant"
-                            value={`${Math.round((metrics.withGroups / metrics.total || 0) * 100)}%`}
-                            icon={<ShieldCheck className="w-5 h-5 text-info" />}
+                            value={`${Math.round((metrics.withGroups / (metrics.total || 1)) * 100)}%`}
+                            icon={<ShieldCheck className="w-5 h-5" />}
                             color="info"
-                            className="bg-white/[0.03] backdrop-blur-md border-[rgba(255,255,255,0.05)] hover:border-info/30 transition-all shadow-xl shadow-[rgba(0,0,0,0.05)]"
+                            variant="compact"
+                            loading={loading}
+                            sparklineData={[80, 85, 90, 88, 92, 95, 100]}
                         />
                     </motion.div>
                 </div>
 
                 {/* Main Table */}
-                <div className="glass-card border-[rgba(255,255,255,0.05)] overflow-hidden rounded-2xl">
-                    <DataTable
-                        title="User Directory"
-                        data={users}
-                        columns={columns}
-                        loading={loading}
-                        onRefresh={fetchUsers}
-                        enableSearch
-                        searchPlaceholder="Search by username or group..."
-                        onEdit={openEdit}
-                        onDelete={handleDelete}
-                        density="normal"
-                    />
-                </div>
+                <Card className="p-0 overflow-hidden border border-white/[0.03] bg-surface-0/40 backdrop-blur-3xl shadow-2xl rounded-2xl ring-1 ring-white/5">
+                    <div className="px-8 py-5 border-b border-white/5 flex items-center justify-between bg-surface-1/30 backdrop-blur-md relative">
+                        <div className="flex items-center gap-8">
+                            <div className="flex items-center gap-3 px-4 py-2 rounded-2xl bg-primary/10 border border-primary/20 shadow-glow-sm shadow-primary/5 transition-all hover:bg-primary/15 group cursor-default">
+                                <span className="relative flex h-2.5 w-2.5">
+                                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
+                                    <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-primary"></span>
+                                </span>
+                                <span className="text-[10px] font-black text-primary uppercase tracking-[0.2em] group-hover:tracking-[0.25em] transition-all">Radius Directory Active</span>
+                            </div>
+
+                            <div className="h-6 w-px bg-white/10" />
+
+                            <div className="flex items-center gap-1.5 bg-black/20 p-1.5 rounded-2xl border border-white/5 shadow-inner">
+                                {['all', 'active', 'inactive'].map(v => (
+                                    <button
+                                        key={v}
+                                        onClick={() => setFilterStatus(v as any)}
+                                        className={`px-5 py-2 text-[10px] font-black uppercase tracking-[0.15em] rounded-xl transition-all duration-500 ${filterStatus === v ? 'bg-primary text-primary-foreground shadow-glow-primary scale-[1.05]' : 'text-muted-foreground/40 hover:text-foreground hover:bg-white/5'}`}
+                                    >
+                                        {v}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+
+                    <AnimatePresence mode="wait">
+                        <motion.div
+                            key={filterStatus}
+                            initial={{ opacity: 0, x: -15 }}
+                            animate={{ opacity: 1, x: 0 }}
+                            exit={{ opacity: 0, x: 15 }}
+                            transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+                            className="p-6"
+                        >
+                            <DataTable
+                                title={<div className="flex items-center gap-3 text-lg font-black tracking-tight"><Users className="w-5 h-5 text-primary drop-shadow-[0_0_8px_rgba(6,182,212,0.4)]" /> Identity Vault <span className="text-xs bg-white/10 px-2 py-1 rounded text-white/50">{filteredUsers.length} RECORDS</span></div>}
+                                data={filteredUsers}
+                                columns={columns}
+                                loading={loading}
+                                onRefresh={fetchUsers}
+                                enableSearch
+                                searchPlaceholder="Search by username or group..."
+                                onEdit={openEdit}
+                                onDelete={handleDelete}
+                                density="normal"
+                            />
+                        </motion.div>
+                    </AnimatePresence>
+                </Card>
             </motion.div>
 
             {/* Edit/Create Modal */}

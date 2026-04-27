@@ -74,27 +74,31 @@ class NasHealthService:
         host: str,
         timeout: int = 2,
         count: int = 1,
-    ) -> tuple[bool, float | None]:
-        """Ping a host and return status and latency.
-
-        Returns:
-            Tuple of (is_reachable, latency_ms)
-
-        """
+    ) -> tuple[bool, float | str | None]:
+        """Ping a host and return status and latency or error."""
         try:
             # Use subprocess for ping (platform-independent)
+            # [SECURITY] Input is from internal DB (nasname), but we use exec for safety
             cmd = ["ping", "-c", str(count), "-W", str(timeout), host]
 
             process = await asyncio.create_subprocess_exec(
                 *cmd,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
+                stdout=asyncio.subprocess.PIPE,
+                stderr=asyncio.subprocess.PIPE,
             )
 
-            stdout, _ = await asyncio.wait_for(
-                process.communicate(),
-                timeout=timeout + 2,
-            )
+            try:
+                stdout, stderr = await asyncio.wait_for(
+                    process.communicate(),
+                    timeout=timeout + 2,
+                )
+            except asyncio.TimeoutError:
+                if process.returncode is None:
+                    try:
+                        process.terminate()
+                    except ProcessLookupError:
+                        pass
+                return False, "Probe Timeout"
 
             if process.returncode == 0:
                 # Parse latency from output
@@ -106,17 +110,29 @@ class NasHealthService:
                 latency = float(match.group(1)) if match else None
                 return True, latency
 
-            return False, None
+            # Handle errors based on output
+            err_msg = stderr.decode().strip() or stdout.decode().strip()
+            if "Destination Host Unreachable" in err_msg:
+                return False, "Host Unreachable"
+            if "Unknown host" in err_msg:
+                return False, "DNS Resolution Failed"
+            
+            return False, err_msg[:100] or "Connection Failed"
 
-        except (TimeoutError, Exception) as e:
-            logger.debug("nas_health.ping.failed", host=host, error=str(e))
-            return False, None
+        except FileNotFoundError:
+            logger.error("nas_health.ping.binary_missing", host=host)
+            return False, "System Utility Missing (ping)"
+        except Exception as e:
+            logger.error("nas_health.ping.critical_error", host=host, error=str(e))
+            return False, f"Internal Error: {str(e)[:50]}"
 
     async def check_nas(self, nas: Nas) -> NasHealthResult:
         """Check health of a single NAS."""
-        is_online, latency = await self.ping_host(nas.nasname)
+        is_online, result = await self.ping_host(nas.nasname)
 
         status = NasHealthStatus.ONLINE if is_online else NasHealthStatus.OFFLINE
+        latency = result if is_online else None
+        error_msg = result if not is_online and isinstance(result, str) else None
 
         return NasHealthResult(
             nas_id=nas.id,
@@ -125,6 +141,7 @@ class NasHealthService:
             status=status,
             latency_ms=latency,
             last_check=datetime.now(UTC),
+            error=error_msg,
         )
 
     async def check_all_nas(

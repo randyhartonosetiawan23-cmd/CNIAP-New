@@ -39,9 +39,9 @@ from app.core.models.base import VersionedModelMixin
 from app.domains.radius.models.radius_utils import utcnow
 from app.security.encryption import EncryptedString
 
-if TYPE_CHECKING:
-    from datetime import datetime
+from datetime import datetime
 
+if TYPE_CHECKING:
     from app.domains.radius.models.radius_qos import RadiusBandwidthProfile
     from app.domains.topology.models.topology import Rack, Room, Site
 
@@ -923,3 +923,4 @@ class NetworkEndpoint(SQLModel, VersionedModelMixin, table=True):
 
         # Reformat to XX:XX:XX:XX:XX:XX
         return ":".join(clean_mac[i : i + 2] for i in range(0, 12, 2))
+Nas.model_rebuild()

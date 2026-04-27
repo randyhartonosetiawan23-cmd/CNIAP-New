@@ -204,6 +204,23 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
         except Exception as e:
             logger.exception("startup.background_services.failed", error=str(e))
 
+    # 8) [STABILITY] Pydantic 2 Model Rebuild (SQLModel Relationship Fix)
+    # Ensure all forward references are resolved after all modules are loaded.
+    try:
+        from app.domains.radius.models import Nas, NetworkEndpoint
+        from app.domains.topology.models.topology import Site, Room, Rack
+        from app.domains.radius.schemas.radius_user import RadiusUserRead
+        from app.domains.radius.schemas.radius_profile import RadiusProfileRead
+
+        for model in [Nas, NetworkEndpoint, Site, Room, Rack, RadiusUserRead, RadiusProfileRead]:
+            try:
+                model.model_rebuild()
+                logger.debug("startup.pydantic.rebuild.success", model=model.__name__)
+            except Exception as e:
+                logger.error("startup.pydantic.rebuild.failed", model=model.__name__, error=str(e))
+    except Exception as e:
+        logger.error("startup.pydantic.rebuild.import_error", error=str(e))
+
     # === Aplikasi jalan ===
     yield
 

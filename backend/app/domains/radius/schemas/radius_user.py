@@ -1,12 +1,10 @@
 import re
+from datetime import datetime
 from typing import TYPE_CHECKING
 
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator
 
-if TYPE_CHECKING:
-    from datetime import datetime
-
-    from app.domains.radius.schemas.radius_common import RadiusAttribute
+from app.domains.radius.schemas.radius_common import RadiusAttribute
 
 # ============================================================================
 # Helper internal (password policy)
@@ -269,3 +267,11 @@ class RadiusUserBulkCreate(BaseModel):
         default=None,
         description="Profile yang akan di-apply ke SEMUA user di list ini (optional).",
     )
+
+
+# [STABILITY] Pydantic 2 Model Rebuild
+RadiusUserBase.model_rebuild()
+RadiusUserCreate.model_rebuild()
+RadiusUserUpdate.model_rebuild()
+RadiusUserRead.model_rebuild()
+RadiusUserBulkCreate.model_rebuild()

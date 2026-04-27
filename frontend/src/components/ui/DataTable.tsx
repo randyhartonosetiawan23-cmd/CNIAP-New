@@ -56,7 +56,7 @@ interface DataTableProps<T> {
     onDelete?: (item: T) => void;
     onCreate?: () => void;
     onRefresh?: () => void;
-    title: string;
+    title: React.ReactNode;
     loading?: boolean;
     // Search and Filter props
     enableSearch?: boolean;
@@ -78,6 +78,8 @@ interface DataTableProps<T> {
     onSelectionChange?: (selectedItems: T[]) => void;
     // Density
     density?: 'compact' | 'normal' | 'relaxed';
+    // Custom row actions
+    actions?: (item: T) => React.ReactNode;
 }
 
 // ==============================================================================
@@ -120,6 +122,7 @@ export function DataTable<T extends { id: number | string }>({
     enableRowSelection = false,
     onSelectionChange,
     density = 'normal',
+    actions,
 }: DataTableProps<T>) {
     // State
     const [sorting, setSorting] = useState<SortingState>([]);
@@ -193,52 +196,55 @@ export function DataTable<T extends { id: number | string }>({
             enableSorting: col.sortable,
         })));
 
-        // Actions Column — kebab menu (hover-reveal, option A)
-        if (onEdit || onDelete) {
+        // Actions Column
+        if (onEdit || onDelete || actions) {
             baseCols.push({
                 id: 'actions',
                 header: '',
                 enableSorting: false,
-                size: 48,
+                size: actions ? 140 : 48,
                 cell: ({ row }) => (
-                    <div className="flex justify-end">
-                        <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                                <button
-                                    onClick={(e) => e.stopPropagation()}
-                                    className="p-1.5 rounded-lg text-slate-500 hover:text-slate-200 hover:bg-[rgba(255,255,255,0.08)] opacity-0 group-hover:opacity-100 focus:opacity-100 transition-all focus:outline-none focus-visible:ring-1 focus-visible:ring-[rgba(6,182,212,0.5)]"
-                                    aria-label="Row actions"
-                                >
-                                    <MoreVertical className="w-4 h-4" />
-                                </button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                                {onEdit && (
-                                    <DropdownMenuItem
-                                        onClick={(e) => { e.stopPropagation(); onEdit(row.original); }}
+                    <div className="flex justify-end items-center gap-2">
+                        {actions && actions(row.original)}
+                        {(onEdit || onDelete) && (
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <button
+                                        onClick={(e) => e.stopPropagation()}
+                                        className="p-1.5 rounded-lg text-slate-500 hover:text-slate-200 hover:bg-[rgba(255,255,255,0.08)] opacity-0 group-hover:opacity-100 focus:opacity-100 transition-all focus:outline-none focus-visible:ring-1 focus-visible:ring-[rgba(6,182,212,0.5)]"
+                                        aria-label="Row actions"
                                     >
-                                        <Pencil className="w-3.5 h-3.5" />
-                                        Edit
-                                    </DropdownMenuItem>
-                                )}
-                                {onEdit && onDelete && <DropdownMenuSeparator />}
-                                {onDelete && (
-                                    <DropdownMenuDestructiveItem
-                                        onClick={(e) => { e.stopPropagation(); onDelete(row.original); }}
-                                    >
-                                        <Trash2 className="w-3.5 h-3.5" />
-                                        Delete
-                                    </DropdownMenuDestructiveItem>
-                                )}
-                            </DropdownMenuContent>
-                        </DropdownMenu>
+                                        <MoreVertical className="w-4 h-4" />
+                                    </button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end">
+                                    {onEdit && (
+                                        <DropdownMenuItem
+                                            onClick={(e) => { e.stopPropagation(); onEdit(row.original); }}
+                                        >
+                                            <Pencil className="w-3.5 h-3.5" />
+                                            Edit
+                                        </DropdownMenuItem>
+                                    )}
+                                    {onEdit && onDelete && <DropdownMenuSeparator />}
+                                    {onDelete && (
+                                        <DropdownMenuDestructiveItem
+                                            onClick={(e) => { e.stopPropagation(); onDelete(row.original); }}
+                                        >
+                                            <Trash2 className="w-3.5 h-3.5" />
+                                            Delete
+                                        </DropdownMenuDestructiveItem>
+                                    )}
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+                        )}
                     </div>
                 ),
             });
         }
 
         return baseCols;
-    }, [columns, onEdit, onDelete, enableRowSelection]);
+    }, [columns, onEdit, onDelete, enableRowSelection, actions]);
 
     // Deduce pagination mode for backward compatibility
     const isClientSide = clientSidePagination || (!onPageChange && !totalCount);
@@ -295,13 +301,13 @@ export function DataTable<T extends { id: number | string }>({
     return (
         <div className="space-y-4">
             {/* Header Area */}
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                <div className="flex items-baseline gap-3">
-                    <h2 className="text-xl font-bold tracking-tight text-foreground">{title}</h2>
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6 px-1">
+                <div className="flex items-center gap-4">
+                    <div className="text-xl font-black tracking-tight text-foreground/90 drop-shadow-sm">{title}</div>
                     {(totalCount !== undefined || data.length > 0) && (
-                        <span className="px-2.5 py-0.5 rounded-full bg-surface-2/80 border border-border/70 text-xs font-medium text-muted-foreground">
+                        <div className="px-3 py-0.5 rounded-full bg-surface-subtle/50 border border-white/5 text-[10px] font-black uppercase tracking-[0.1em] text-muted-foreground/60 shadow-inner">
                             {totalCount ?? data.length} Records
-                        </span>
+                        </div>
                     )}
                 </div>
 
@@ -339,19 +345,19 @@ export function DataTable<T extends { id: number | string }>({
 
             {/* Search & Filters */}
             {(enableSearch || searchComponent) && (
-                <div className="flex flex-col sm:flex-row gap-3">
+                <div className="flex flex-col sm:flex-row gap-4 items-center">
                     {enableSearch && (
-                        <div className="relative flex-1 max-w-sm">
-                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                        <div className="relative flex-1 w-full sm:max-w-md group">
+                            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/50 group-focus-within:text-primary transition-colors" />
                             <Input
                                 value={globalFilter ?? ''}
                                 onChange={(e) => setGlobalFilter(e.target.value)}
                                 placeholder={searchPlaceholder}
-                                className="pl-9"
+                                className="pl-11 bg-surface-subtle/30 border-white/5 focus:bg-surface-subtle/50 transition-all h-10 text-sm font-medium"
                             />
                         </div>
                     )}
-                    {searchComponent && <div className="flex-1">{searchComponent}</div>}
+                    {searchComponent && <div className="flex-1 w-full">{searchComponent}</div>}
                 </div>
             )}
 

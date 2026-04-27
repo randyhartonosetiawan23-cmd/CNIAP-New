@@ -4,9 +4,11 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.domains.billing.models.billing import PlanType, VoucherStatus
 
+from datetime import datetime
+from decimal import Decimal
+
 if TYPE_CHECKING:
-    from datetime import datetime
-    from decimal import Decimal
+    pass
 
 # ==============================================================================
 # BANDWIDTH PROFILE SCHEMAS
@@ -218,3 +220,18 @@ class VoucherPublic(BaseModel):
     updated_by: str | None
 
     model_config = ConfigDict(from_attributes=True)
+
+# [STABILITY] Pydantic 2 Model Rebuild
+BandwidthProfileBase.model_rebuild()
+BandwidthProfileCreate.model_rebuild()
+BandwidthProfileUpdate.model_rebuild()
+BandwidthProfilePublic.model_rebuild()
+
+InternetPlanBase.model_rebuild()
+InternetPlanCreate.model_rebuild()
+InternetPlanUpdate.model_rebuild()
+InternetPlanPublic.model_rebuild()
+
+VoucherGenerateRequest.model_rebuild()
+VoucherBatchPublic.model_rebuild()
+VoucherPublic.model_rebuild()

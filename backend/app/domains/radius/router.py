@@ -39,13 +39,14 @@ from app.domains.radius.services.radius_coa_service import radius_coa_service
 from app.domains.radius.services.radius_profile_service import profile_service
 from app.domains.radius.services.radius_service import UsageGranularity, radius_service
 
+from app.domains.radius.schemas.radius_user import (
+    RadiusUserBulkCreate,
+    RadiusUserCreate,
+    RadiusUserRead,
+    RadiusUserUpdate,
+)
+
 if TYPE_CHECKING:
-    from app.domains.radius.schemas.radius_user import (
-        RadiusUserBulkCreate,
-        RadiusUserCreate,
-        RadiusUserRead,
-        RadiusUserUpdate,
-    )
     from app.domains.radius.services.import_service import ImportResult
     from app.domains.radius.services.nas_import_service import NasImportResult
 

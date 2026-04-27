@@ -123,6 +123,16 @@ export interface NasCreate extends Omit<Nas, 'id' | 'created_at' | 'created_by' 
 
 export type NasUpdate = Partial<NasCreate>;
 
+export interface NasHealthResult {
+    nas_id: number;
+    nasname: string;
+    shortname: string | null;
+    status: 'online' | 'offline' | 'unknown';
+    latency_ms: number | null;
+    last_check: string;
+    error: string | null;
+}
+
 // Billing Types
 export enum PlanType {
     POSTPAID = 'postpaid',

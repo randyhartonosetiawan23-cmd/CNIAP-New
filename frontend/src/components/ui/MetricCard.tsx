@@ -113,31 +113,31 @@ export const MetricCard: React.FC<MetricCardProps> = ({
     if (variant === "compact") {
         return (
             <Card className={cn(
-                "p-4 flex flex-col justify-between min-h-[110px] relative overflow-hidden transition-all duration-300 hover:scale-[1.02]",
+                "p-5 flex flex-col justify-between min-h-[120px] relative overflow-hidden transition-all duration-500 hover:scale-[1.02] hover:shadow-2xl hover:shadow-primary/5 group",
                 className
             )}>
                 {/* Header */}
-                <div className="flex items-center gap-2 mb-2 z-10">
-                    {icon && <div className={cn("p-1.5 rounded-md", colorStyles[color])}>
-                        {React.isValidElement(icon) ? React.cloneElement(icon as React.ReactElement<{ className?: string }>, { className: "w-3.5 h-3.5" }) : icon}
+                <div className="flex items-center gap-3 mb-3 z-10">
+                    {icon && <div className={cn("p-2 rounded-xl transition-all duration-500 group-hover:scale-110", colorStyles[color])}>
+                        {React.isValidElement(icon) ? React.cloneElement(icon as React.ReactElement<{ className?: string }>, { className: "w-4 h-4" }) : icon}
                     </div>}
-                    <span className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground font-semibold">{title}</span>
+                    <span className="text-[10px] uppercase tracking-[0.25em] text-muted-foreground/60 font-black">{title}</span>
                 </div>
 
                 {/* Content */}
                 <div className="flex items-end justify-between z-10">
-                    <div>
-                        <div className="text-3xl font-black tracking-tight text-foreground">{value}</div>
-                        {subValue && <div className="text-[11px] text-muted-foreground mt-0.5 uppercase tracking-[0.2em]">{subValue}</div>}
+                    <div className="space-y-1">
+                        <div className="text-3xl font-black tracking-tighter text-foreground leading-none">{value}</div>
+                        {subValue && <div className="text-[10px] text-muted-foreground/50 font-bold uppercase tracking-[0.15em]">{subValue}</div>}
                     </div>
 
                     {/* Trend Pill */}
                     {trendObj && (
                         <div className={cn(
-                            "flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded-full border",
+                            "flex items-center gap-1 text-[10px] font-black px-2.5 py-1 rounded-full border shadow-sm transition-all duration-500 group-hover:shadow-glow-sm",
                             trendObj.isPositive
-                                ? "text-success bg-success/10 border-success/20"
-                                : "text-destructive bg-destructive/10 border-destructive/20"
+                                ? "text-emerald-400 bg-emerald-500/10 border-emerald-500/20"
+                                : "text-rose-400 bg-rose-500/10 border-rose-500/20"
                         )}>
                             {trendObj.isPositive ? <ArrowUpRight className="h-3 w-3" /> : <ArrowDownRight className="h-3 w-3" />}
                             <span>{trendObj.value}%</span>
@@ -145,8 +145,15 @@ export const MetricCard: React.FC<MetricCardProps> = ({
                     )}
                 </div>
 
-                {/* Background Glow */}
-                <div className={cn("absolute -top-10 -right-10 w-32 h-32 rounded-full opacity-10 blur-3xl", colorStyles[color].split(' ')[1])} />
+                {/* Background Decor */}
+                <div className={cn(
+                    "absolute -bottom-6 -right-6 w-32 h-32 rounded-full opacity-[0.03] group-hover:opacity-[0.08] blur-3xl transition-opacity duration-700",
+                    color === 'primary' ? 'bg-cyan-500' : 
+                    color === 'success' ? 'bg-emerald-500' :
+                    color === 'warning' ? 'bg-amber-500' :
+                    color === 'danger' ? 'bg-rose-500' :
+                    color === 'info' ? 'bg-blue-500' : 'bg-slate-500'
+                )} />
             </Card>
         );
     }

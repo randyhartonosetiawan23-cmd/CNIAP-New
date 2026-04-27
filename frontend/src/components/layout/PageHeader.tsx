@@ -76,13 +76,17 @@ export function PageHeader({
             </div>
           )}
           <div>
-            <h1 className="text-2xl md:text-3xl font-semibold text-foreground tracking-tight flex items-center gap-3">
+            <div 
+              role="heading" 
+              aria-level={1} 
+              className="text-2xl md:text-3xl font-semibold text-foreground tracking-tight flex items-center gap-3"
+            >
               {title}
-            </h1>
+            </div>
             {subtitle && (
-              <p className="text-sm text-muted-foreground mt-1.5 max-w-3xl leading-relaxed">
+              <div className="text-sm text-muted-foreground mt-1.5 max-w-3xl leading-relaxed">
                 {subtitle}
-              </p>
+              </div>
             )}
           </div>
         </div>
