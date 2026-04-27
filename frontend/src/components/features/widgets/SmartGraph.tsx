@@ -20,8 +20,7 @@ export interface SmartGraphProps {
 }
 
 export function SmartGraph({ title, options, height = "300px", loading = false, aiContext, onRefresh }: SmartGraphProps) {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const chartRef = useRef<any>(null);
+    const chartRef = useRef<ReactECharts>(null);
 
     // AI Glow Effect based on status
     const glowColor = aiContext?.anomalyDetected

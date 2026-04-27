@@ -5,7 +5,7 @@ import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import { Label } from "@/components/ui/Label";
 import { useToast } from "@/context/ToastContext";
-import { bulkCreateRadiusUsers } from "@/services/radiusApi";
+import { bulkCreateRadiusUsers, type RadiusUserCreatePayload } from "@/services/radiusApi";
 import { Upload, X, FileText, CheckCircle2, AlertCircle, Loader2, ShieldAlert } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ScrollArea } from "@/components/ui/ScrollArea";
@@ -42,18 +42,16 @@ export function BulkImportModal({ isOpen, onClose, onSuccess }: BulkImportModalP
         }
     };
 
-    const parseCSV = async (file: File) => {
+    const parseCSV = async (file: File): Promise<RadiusUserCreatePayload[]> => {
         const text = await file.text();
         const lines = text.split(/\r?\n/);
         const headers = lines[0].split(",").map(h => h.trim().toLowerCase());
         
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const users: any[] = [];
+        const users: RadiusUserCreatePayload[] = [];
         for (let i = 1; i < lines.length; i++) {
             if (!lines[i].trim()) continue;
             const values = lines[i].split(",").map(v => v.trim());
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            const user: any = {};
+            const user: Record<string, string> = {};
             headers.forEach((header, index) => {
                 user[header] = values[index];
             });
@@ -63,7 +61,7 @@ export function BulkImportModal({ isOpen, onClose, onSuccess }: BulkImportModalP
                     username: user.username,
                     password: user.password,
                     comment: user.comment || "",
-                    groups: user.groups ? user.groups.split(";").map((g: string = "") => g.trim()) : []
+                    groups: user.groups ? user.groups.split(";").map((g: string) => g.trim()) : []
                 });
             }
         }

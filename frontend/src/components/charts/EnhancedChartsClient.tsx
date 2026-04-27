@@ -545,7 +545,7 @@ interface GaugeChartProps {
   max?: number;
   title?: string;
   height?: number;
-  color?: string | string[] | any /* eslint-disable-line @typescript-eslint/no-explicit-any */;
+  color?: string | echarts.graphic.LinearGradient;
   className?: string;
 }
 
@@ -559,7 +559,7 @@ export function GaugeChart({
 }: GaugeChartProps) {
   const option: EChartsOption = useMemo(
     () => {
-      const gaugeColor: string | string[] | any /* eslint-disable-line @typescript-eslint/no-explicit-any */ =
+      const gaugeColor: string | echarts.graphic.LinearGradient =
         color ??
         new echarts.graphic.LinearGradient(0, 0, 1, 0, [
           { offset: 0, color: WidgetTheme.colors.status.success.primary },

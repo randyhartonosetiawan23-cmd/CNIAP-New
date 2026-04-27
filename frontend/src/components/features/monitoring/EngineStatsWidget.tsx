@@ -55,7 +55,7 @@ export function EngineStatsWidget(props: Partial<BaseWidgetProps>) {
                 ...props.config,
                 icon: Zap,
                 description: "Real-time engine performance"
-            } as any /* eslint-disable-line @typescript-eslint/no-explicit-any */}
+            } as BaseWidgetProps["config"]}
         >
             {stats && (
                 <div className="space-y-4">

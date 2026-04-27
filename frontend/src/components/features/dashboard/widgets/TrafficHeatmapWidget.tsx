@@ -198,7 +198,7 @@ export default function TrafficHeatmapWidget(props: BaseWidgetProps) {
             config={{
                 ...props.config,
                 description: `${timeRange === 24 ? 'Last 24 Hours' : 'Last 7 Days'} • Network Flow Patterns`
-            } as any /* eslint-disable-line @typescript-eslint/no-explicit-any */}
+            } as BaseWidgetProps["config"]}
             action={<RangeSelector timeRange={timeRange} onRangeChange={setTimeRange} />}
             contentClassName="p-0 bg-transparent"
             state={widgetState}

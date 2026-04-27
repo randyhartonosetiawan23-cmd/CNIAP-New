@@ -32,7 +32,10 @@ const isProd = process.env.NODE_ENV === "production";
 
 const nextConfig: NextConfig = {
   serverExternalPackages: ["pino", "pino-pretty"],
-  turbopack: {},
+  turbopack: {
+    // [FIX] Explicitly set root to avoid workspace inference errors in Docker
+    root: ".",
+  },
   distDir: process.env.NEXT_DIST_DIR || ".next",
   output: "standalone",
   basePath: "/cniap",
@@ -41,7 +44,7 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
 
   experimental: {
-    useLightningcss: true,
+    useLightningcss: false,
     optimizePackageImports: ["lucide-react", "lodash", "framer-motion"],
     serverActions: {
       // [SECURITY] Allowed origins for Server Actions
@@ -195,8 +198,7 @@ const nextConfig: NextConfig = {
   },
 
   // [ZERO-WARNING] Suppress source map warnings from third-party libraries (e.g. framer-motion)
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  webpack: (config: any, { dev: _dev }: { dev: boolean }) => {
+  webpack: (config: { ignoreWarnings?: any[] }) => {
     config.ignoreWarnings = [
       ...(config.ignoreWarnings || []),
       { module: /node_modules\/framer-motion/ },

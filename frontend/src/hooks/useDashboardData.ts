@@ -4,6 +4,12 @@ import { apiFetch } from '@/lib/api-client';
 import { useQuery } from '@tanstack/react-query';
 import { analyticsApi } from '@/services/analyticsApi';
 
+interface InfrastructureItem {
+    name: string;
+    status: 'operational' | 'degraded' | 'down';
+    version: string;
+}
+
 interface DashboardData {
     loading: boolean;
     metrics: {
@@ -12,13 +18,10 @@ interface DashboardData {
         threats: number;
         nasHealth: string | number;
     };
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    trafficData: any;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    infrastructure: any[];
+    trafficData: Record<string, any>;
+    infrastructure: InfrastructureItem[];
     actions: ActionItem[];
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    aiContext?: any;
+    aiContext?: Record<string, any>;
 }
 
 export function useDashboardData() {
@@ -99,7 +102,7 @@ export function useDashboardData() {
                     { name: "Go Engine", status: summary.engines?.go_engine === "ok" ? "operational" : "degraded", version: "Latest" },
                     { name: "Database", status: "operational", version: "Postgres 18" },
                     { name: "Redis", status: "operational", version: "8.4" }
-                ],
+                ] as InfrastructureItem[],
                 actions: prev.actions,
                 aiContext: prev.aiContext
             }));

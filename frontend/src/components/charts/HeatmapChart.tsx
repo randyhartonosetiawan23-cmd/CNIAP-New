@@ -105,8 +105,9 @@ export function HeatmapChart({
         textStyle: {
           color: '#e2e8f0',
         },
-        formatter: (params: any /* eslint-disable-line @typescript-eslint/no-explicit-any */) => {
-          const [xIdx, yIdx, value] = params.data as [number, number, number];
+        formatter: (params: unknown) => {
+          const p = params as { data: [number, number, number] };
+          const [xIdx, yIdx, value] = p.data;
           return `${xAxis[xIdx]} - ${yAxis[yIdx]}<br/>Value: <strong>${value.toFixed(2)}</strong>`;
         },
       },
@@ -259,8 +260,9 @@ export function CalendarHeatmap({
         textStyle: {
           color: '#e2e8f0',
         },
-        formatter: (params: any /* eslint-disable-line @typescript-eslint/no-explicit-any */) => {
-          const [date, value] = params.data as [string, number];
+        formatter: (params: unknown) => {
+          const p = params as { data: [string, number] };
+          const [date, value] = p.data;
           return `${date}<br/>Value: <strong>${value}</strong>`;
         },
       },

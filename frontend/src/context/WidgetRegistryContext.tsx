@@ -387,11 +387,11 @@ const INITIAL_DEFINITIONS: WidgetDefinition[] = [
         defaultConfig: { title: "Quick Actions" },
         component: QuickActionsRegistryWidget
     }
-].map((def: any /* eslint-disable-line @typescript-eslint/no-explicit-any */) => ({
+].map((def) => ({
     ...def,
     defaultConfig: {
         ...def.defaultConfig,
-        category: def.category as any /* eslint-disable-line @typescript-eslint/no-explicit-any */,
+        category: def.category as WidgetDefinition["category"],
     },
 })) as WidgetDefinition[];
 

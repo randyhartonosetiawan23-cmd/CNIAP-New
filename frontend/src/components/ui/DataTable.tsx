@@ -188,8 +188,7 @@ export function DataTable<T extends { id: number | string }>({
             },
             cell: ({ row }: { row: { original: T } }) => {
                 if (col.cell) return col.cell(row.original);
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                return (row.original as Record<string, any>)[col.accessorKey as string] ?? '-';
+                return (row.original as Record<string, unknown>)[col.accessorKey as string] ?? '-';
             },
             enableSorting: col.sortable,
         })));

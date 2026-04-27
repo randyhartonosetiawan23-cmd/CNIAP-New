@@ -25,7 +25,6 @@ export interface WidgetDefinition {
     description: string;
     icon: LucideIcon;
     defaultConfig: WidgetConfig;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     component: React.ComponentType<any>;
     category: "monitoring" | "network" | "security" | "system" | "utility" | "traffic" | "analytics";
     type: "kpi" | "chart" | "list" | "custom" | "embed" | "map";

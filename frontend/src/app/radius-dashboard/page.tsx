@@ -14,7 +14,7 @@ import {
     Clock,
     ArrowUpRight
 } from "lucide-react";
-import { motion } from "framer-motion";
+import { motion, type Variants } from "framer-motion";
 import { MetricCard } from "@/components/ui/MetricCard";
 import { Card } from "@/components/ui/Card";
 import { 
@@ -57,11 +57,10 @@ export default function RadiusDashboardPage() {
             borderWidth: 1,
             textStyle: { color: "#fff", fontSize: 12 },
             padding: [10, 15],
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            formatter: (params: any) => {
-                let res = `<div style="font-weight: bold; margin-bottom: 5px; color: #9ca3af">${params[0].axisValue}</div>`;
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                params.forEach((item: any) => {
+            formatter: (params: unknown) => {
+                const p = params as any[];
+                let res = `<div style="font-weight: bold; margin-bottom: 5px; color: #9ca3af">${p[0].axisValue}</div>`;
+                p.forEach((item) => {
                     const value = item.seriesName === "Sessions" 
                         ? item.value 
                         : `${(item.value / (1024 * 1024)).toFixed(2)} MiB`;
@@ -221,8 +220,7 @@ export default function RadiusDashboardPage() {
         }
     };
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const itemVariants: any = {
+    const itemVariants: Variants = {
         hidden: { opacity: 0, y: 20 },
         visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: "easeOut" } }
     };
