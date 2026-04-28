@@ -69,7 +69,7 @@ export default function NasDetailPage() {
 
     return (
         <PageContainer>
-            <div className="space-y-8">
+            <div className="space-y-8 pb-20">
                 <div className="flex flex-col gap-2 mb-8">
                     <TieredBreadcrumbs 
                         currentTier="nas" 
@@ -151,7 +151,7 @@ export default function NasDetailPage() {
                         <TrafficTrendChart 
                             title="Node Traffic Velocity"
                             nasIp={nas.nasname}
-                            height={400}
+                            height={360}
                         />
                     </div>
                     <div className="lg:col-span-4">

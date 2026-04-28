@@ -15,11 +15,10 @@ from app.domains.observability.services.zabbix_service import (
     zabbix_service,
 )
 
-if TYPE_CHECKING:
-    from app.domains.observability.models.monitoring_model import (
-        AlertSeverity,
-        AlertStatus,
-    )
+from app.domains.observability.models.monitoring_model import (
+    AlertSeverity,
+    AlertStatus,
+)
 """
 Monitoring & Webhook Endpoints.
 

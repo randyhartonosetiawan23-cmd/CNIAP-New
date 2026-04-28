@@ -64,8 +64,8 @@ class RadiusQoSService:
             attributes.append(("Mikrotik-Total-Limit", ":=", str(limit_bytes)))
 
         # 6. Global Observability: Interim Interval
-        # Default to 600s (10 min) for the 1k-5k user scale to balance DB load.
-        attributes.append(("Acct-Interim-Interval", ":=", "600"))
+        # Default to 120s (2 min) for a better "real-time" dashboard feel.
+        attributes.append(("Acct-Interim-Interval", ":=", "120"))
 
         return attributes
 

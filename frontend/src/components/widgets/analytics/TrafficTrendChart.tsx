@@ -24,6 +24,7 @@ export interface TrafficTrendChartProps {
     title?: string;
     height?: number;
     granularity?: "hour" | "day" | "week" | "month";
+    onGranularityChange?: (value: "hour" | "day" | "week" | "month") => void;
 }
 
 const COLOR_SCHEMES = {
@@ -44,9 +45,17 @@ export function TrafficTrendChart({
     groupName,
     title = "Traffic Trend", 
     height = 350,
-    granularity: defaultGranularity = "day" 
+    granularity: controlledGranularity,
+    onGranularityChange,
 }: TrafficTrendChartProps) {
-    const [interval, setInterval] = useState<"hour" | "day" | "week" | "month">(defaultGranularity);
+    const [internalInterval, setInternalInterval] = useState<"hour" | "day" | "week" | "month">(controlledGranularity ?? "day");
+    const interval = controlledGranularity ?? internalInterval;
+    const handleGranularityChange = (value: "hour" | "day" | "week" | "month") => {
+        onGranularityChange?.(value);
+        if (controlledGranularity === undefined) {
+            setInternalInterval(value);
+        }
+    };
 
     const { data, isLoading } = useNetworkUsageTrends({
         granularity: interval,
@@ -109,7 +118,7 @@ export function TrafficTrendChart({
                     {(["hour", "day", "week", "month"] as const).map(i => (
                         <button
                             key={i}
-                            onClick={() => setInterval(i)}
+                            onClick={() => handleGranularityChange(i)}
                             className={cn(
                                 "px-3 py-1 text-[10px] font-black uppercase tracking-tighter rounded-lg transition-all relative overflow-hidden",
                                 interval === i ? "text-primary-foreground shadow-lg" : "text-muted-foreground hover:text-foreground"

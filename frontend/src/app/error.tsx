@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { AlertCircle, RotateCcw } from "lucide-react";
+import { IconAlertCircle as AlertCircle, IconRotate2 as RotateCcw } from "@tabler/icons-react";
 import { Button } from "@/components/ui/Button";
 
 /**

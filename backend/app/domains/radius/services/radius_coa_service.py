@@ -6,8 +6,8 @@ from pydantic import SecretStr
 from sqlalchemy import select
 from structlog import get_logger
 
-from app.common.schemas.messages_schema import CoAGenericRequest
-from app.core.rabbitmq import rabbitmq_publisher
+from app.common.schemas.messages_schema import CoAAction, CoAGenericRequest, CoARequest
+from app.core.messaging import send_to_go_engine
 from app.domains.radius.models.coa_audit import CoAAudit, CoAStatus
 
 if TYPE_CHECKING:
@@ -37,22 +37,31 @@ class RadiusCoAService:
         username: str | None = None,
         session: AsyncSession | None = None,
         request_type: str = "generic",
+        action: CoAAction | None = None,
+        acct_session_id: str | None = None,
     ) -> bool:
-        """Send CoA request payload to Go engine through RabbitMQ and log audit."""
-        # Validate NAS IP early
-        CoAGenericRequest(
-            task_id=task_id,
-            nas_ip=nas_ip,
-            secret=secret.get_secret_value(),
-            attributes={},
-        )
-
-        payload = {
-            "task_id": task_id,
-            "nas_ip": nas_ip,
-            "secret": secret.get_secret_value(),
-            "attributes": attributes or [],
-        }
+        """Send CoA request to Go engine through the unified messaging system."""
+        
+        # Prepare message based on type
+        if request_type == "disconnect" and action == CoAAction.DISCONNECT:
+            message = CoARequest(
+                task_id=task_id,
+                action=action,
+                session_id=0, # Not used in Go for now
+                nas_ip=nas_ip,
+                username=username or "unknown",
+                acct_session_id=acct_session_id or "",
+                secret=secret.get_secret_value(),
+            )
+            queue = "go.coa.requests"
+        else:
+            message = CoAGenericRequest(
+                task_id=task_id,
+                nas_ip=nas_ip,
+                secret=secret.get_secret_value(),
+                attributes=attributes or [],
+            )
+            queue = "go.coa.generic"
 
         audit_entry: CoAAudit | None = None
 
@@ -77,16 +86,12 @@ class RadiusCoAService:
         logger.info(
             "radius.coa.publish",
             nas_ip=nas_ip,
-            strategy=vendor_strategy,
-            count=len(attributes or []),
+            queue=queue,
+            task_id=task_id,
         )
 
         try:
-            await rabbitmq_publisher.publish(
-                message=payload,
-                routing_key="go.coa.requests",
-                exchange_name="campus.events",
-            )
+            await send_to_go_engine(queue=queue, message=message)
             return True
         except Exception as e:
             if session and audit_entry is not None:
@@ -244,6 +249,8 @@ class RadiusCoAService:
             username=username,
             session=session,
             request_type="disconnect",
+            action=CoAAction.DISCONNECT,
+            acct_session_id=session_id,
         )
 
     async def disconnect_user(self, session: Any, username: str) -> int:

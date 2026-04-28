@@ -506,6 +506,7 @@ class Settings(BaseSettings):
     PASSWORD_REQUIRE_DIGIT: bool = True
     PASSWORD_REQUIRE_SPECIAL: bool = True
     PASSWORD_REJECT_COMMON: bool = True  # Check common passwords list
+    PASSWORD_BREACH_CHECK: bool = False  # Check HIBP API
 
     # [SECURITY] Periodic Password Rotation
     # NIST recommends against forced rotation, but enterprise policy may differ

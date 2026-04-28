@@ -269,6 +269,36 @@ class RadReply(SQLModel, table=True):
         )
 
 
+class RadiusUserMetadata(SQLModel, VersionedModelMixin, table=True):
+    """[NMS EXTENSION] Persistent metadata for RADIUS users.
+    Logically separated from standard FreeRADIUS authentication tables.
+    """
+
+    __tablename__ = "radius_user_metadata"
+    __table_args__ = (
+        UniqueConstraint("username", name="uq_radius_user_metadata_username"),
+    )
+
+    id: int | None = Field(default=None, primary_key=True)
+    username: str = Field(max_length=64, index=True, nullable=False)
+
+    # Operational Data (Requested: "Name" column)
+    full_name: str | None = Field(
+        default=None,
+        max_length=100,
+        description="Display name for identification & management.",
+    )
+    phone_number: str | None = Field(default=None, max_length=20)
+    department: str | None = Field(default=None, max_length=100)
+
+    # Management state
+    is_active: bool = Field(default=True)
+    is_deleted: bool = Field(default=False)
+
+    def __repr__(self) -> str:
+        return f"<RadiusUserMetadata(username='{self.username}', name='{self.full_name}')>"
+
+
 # ==============================================================================
 # 2. PROFILING & GROUP MANAGEMENT (NMS-Native Abstraction)
 # ==============================================================================

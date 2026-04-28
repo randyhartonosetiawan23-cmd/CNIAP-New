@@ -19,6 +19,9 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/Button";
 
 export type MonitoringGranularity = "hour" | "day" | "week" | "month";
+export type MonitoringEntity = "all" | "nas" | "profile";
+export type MonitoringStatus = "all" | "online" | "offline";
+export type MonitoringRange = 7 | 30 | 90;
 
 interface MonitoringFilterProps {
     granularity: MonitoringGranularity;
@@ -28,6 +31,17 @@ interface MonitoringFilterProps {
     className?: string;
     showStatus?: boolean;
     showEntities?: boolean;
+    searchValue?: string;
+    onSearchChange?: (value: string) => void;
+    selectedStatus?: MonitoringStatus;
+    onStatusChange?: (value: MonitoringStatus) => void;
+    selectedEntity?: MonitoringEntity;
+    onEntityChange?: (value: MonitoringEntity) => void;
+    anomaliesOnly?: boolean;
+    onAnomaliesChange?: (value: boolean) => void;
+    lookbackDays?: MonitoringRange;
+    onLookbackChange?: (value: MonitoringRange) => void;
+    onClearAll?: () => void;
 }
 
 export function MonitoringFilter({
@@ -37,10 +51,79 @@ export function MonitoringFilter({
     isRefreshing,
     className,
     showStatus = true,
-    showEntities = true
+    showEntities = true,
+    searchValue,
+    onSearchChange,
+    selectedStatus,
+    onStatusChange,
+    selectedEntity,
+    onEntityChange,
+    anomaliesOnly,
+    onAnomaliesChange,
+    lookbackDays,
+    onLookbackChange,
+    onClearAll
 }: MonitoringFilterProps) {
-    const [selectedStatus, setSelectedStatus] = useState<"all" | "online" | "offline">("all");
-    const [selectedEntity, setSelectedEntity] = useState<"all" | "nas" | "profile">("all");
+    const [internalSearch, setInternalSearch] = useState("");
+    const [internalStatus, setInternalStatus] = useState<MonitoringStatus>("all");
+    const [internalEntity, setInternalEntity] = useState<MonitoringEntity>("all");
+    const [internalAnomaliesOnly, setInternalAnomaliesOnly] = useState(false);
+    const [internalLookbackDays, setInternalLookbackDays] = useState<MonitoringRange>(30);
+
+    const search = searchValue ?? internalSearch;
+    const status = selectedStatus ?? internalStatus;
+    const entity = selectedEntity ?? internalEntity;
+    const anomalies = anomaliesOnly ?? internalAnomaliesOnly;
+    const range = lookbackDays ?? internalLookbackDays;
+
+    const applySearch = (value: string) => {
+        onSearchChange?.(value);
+        if (searchValue === undefined) {
+            setInternalSearch(value);
+        }
+    };
+
+    const applyStatus = (value: MonitoringStatus) => {
+        onStatusChange?.(value);
+        if (selectedStatus === undefined) {
+            setInternalStatus(value);
+        }
+    };
+
+    const applyEntity = (value: MonitoringEntity) => {
+        onEntityChange?.(value);
+        if (selectedEntity === undefined) {
+            setInternalEntity(value);
+        }
+    };
+
+    const applyAnomalies = (value: boolean) => {
+        onAnomaliesChange?.(value);
+        if (anomaliesOnly === undefined) {
+            setInternalAnomaliesOnly(value);
+        }
+    };
+
+    const cycleLookback = () => {
+        const sequence: MonitoringRange[] = [7, 30, 90];
+        const next = sequence[(sequence.indexOf(range) + 1) % sequence.length];
+        onLookbackChange?.(next);
+        if (lookbackDays === undefined) {
+            setInternalLookbackDays(next);
+        }
+    };
+
+    const clearAll = () => {
+        onClearAll?.();
+        applySearch("");
+        applyStatus("all");
+        applyEntity("all");
+        applyAnomalies(false);
+        onLookbackChange?.(30);
+        if (lookbackDays === undefined) {
+            setInternalLookbackDays(30);
+        }
+    };
 
     return (
         <div className={cn("flex flex-col gap-4 p-4 bg-surface-subtle/10 backdrop-blur-3xl border border-white/[0.03] rounded-3xl relative overflow-hidden", className)}>
@@ -77,10 +160,11 @@ export function MonitoringFilter({
 
                     <Button 
                         variant="ghost" 
+                        onClick={cycleLookback}
                         className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/80 hover:text-foreground gap-3 h-12 px-6 rounded-2xl border border-white/5 bg-white/[0.02] hover:bg-white/10 transition-all"
                     >
                         <Calendar size={14} className="text-primary" />
-                        Custom Range
+                        Last {range}d
                         <ChevronDown size={12} className="opacity-40" />
                     </Button>
                 </div>
@@ -92,6 +176,8 @@ export function MonitoringFilter({
                         <input 
                             type="text" 
                             placeholder="Global Search..."
+                            value={search}
+                            onChange={e => applySearch(e.target.value)}
                             className="bg-black/30 border border-white/5 rounded-2xl py-3 pl-11 pr-6 text-[11px] font-bold tracking-tight w-64 focus:outline-none focus:border-primary/50 focus:ring-1 focus:ring-primary/20 transition-all placeholder:text-muted-foreground/20"
                         />
                     </div>
@@ -117,10 +203,10 @@ export function MonitoringFilter({
                         {(["all", "online", "offline"] as const).map((s) => (
                             <button
                                 key={s}
-                                onClick={() => setSelectedStatus(s)}
+                                onClick={() => applyStatus(s)}
                                 className={cn(
                                     "flex items-center gap-2 px-4 py-2 rounded-xl text-[9px] font-black uppercase tracking-widest border transition-all",
-                                    selectedStatus === s
+                                    status === s
                                         ? "bg-primary/10 text-primary border-primary/20 shadow-glow-sm"
                                         : "bg-black/20 text-muted-foreground/60 border-white/5 hover:border-white/10"
                                 )}
@@ -141,10 +227,10 @@ export function MonitoringFilter({
                             {(["all", "nas", "profile"] as const).map((e) => (
                                 <button
                                     key={e}
-                                    onClick={() => setSelectedEntity(e)}
+                                    onClick={() => applyEntity(e)}
                                     className={cn(
                                         "flex items-center gap-2 px-4 py-2 rounded-xl text-[9px] font-black uppercase tracking-widest border transition-all",
-                                        selectedEntity === e
+                                        entity === e
                                             ? "bg-secondary/10 text-secondary border-secondary/20 shadow-glow-sm"
                                             : "bg-black/20 text-muted-foreground/60 border-white/5 hover:border-white/10"
                                     )}
@@ -159,11 +245,19 @@ export function MonitoringFilter({
                 )}
 
                 <div className="ml-auto flex items-center gap-4">
-                    <button className="flex items-center gap-2 px-4 py-2 rounded-xl text-[9px] font-black uppercase tracking-widest bg-amber-500/10 text-amber-500 border border-amber-500/20 hover:bg-amber-500/20 transition-all group">
+                    <button
+                        onClick={() => applyAnomalies(!anomalies)}
+                        className={cn(
+                            "flex items-center gap-2 px-4 py-2 rounded-xl text-[9px] font-black uppercase tracking-widest border transition-all group",
+                            anomalies
+                                ? "bg-amber-500/20 text-amber-400 border-amber-500/30 shadow-glow-sm"
+                                : "bg-amber-500/10 text-amber-500 border-amber-500/20 hover:bg-amber-500/20"
+                        )}
+                    >
                         <Zap size={10} className="group-hover:scale-125 transition-transform" />
-                        Anomalies Only
+                        {anomalies ? "Anomalies On" : "Anomalies Only"}
                     </button>
-                    <button className="flex items-center gap-2 px-4 py-2 rounded-xl text-[9px] font-black uppercase tracking-widest bg-white/5 text-muted-foreground/60 border border-white/5 hover:text-foreground hover:bg-white/10 transition-all">
+                    <button onClick={clearAll} className="flex items-center gap-2 px-4 py-2 rounded-xl text-[9px] font-black uppercase tracking-widest bg-white/5 text-muted-foreground/60 border border-white/5 hover:text-foreground hover:bg-white/10 transition-all">
                         <Filter size={10} />
                         Clear All
                     </button>

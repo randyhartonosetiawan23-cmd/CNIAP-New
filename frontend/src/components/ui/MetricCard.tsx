@@ -85,13 +85,13 @@ export const MetricCard: React.FC<MetricCardProps> = ({
 
     // Color Styles
     const colorStyles = {
-        primary: "text-primary bg-[rgba(6,182,212,0.1)] border-[rgba(6,182,212,0.2)]",
-        success: "text-success bg-success/10 border-success/20",
-        warning: "text-warning bg-warning/10 border-warning/20",
-        danger: "text-destructive bg-destructive/10 border-destructive/20",
-        info: "text-info bg-info/10 border-info/20",
-        neutral: "text-slate-400 bg-[rgba(2,6,23,0.1)] border-[rgba(2,6,23,0.2)]",
-        secondary: "text-secondary-foreground bg-secondary/10 border-secondary/20",
+        primary: "text-primary bg-primary/[0.08]",
+        success: "text-success bg-success/[0.08]",
+        warning: "text-warning bg-warning/[0.08]",
+        danger: "text-destructive bg-destructive/[0.08]",
+        info: "text-info bg-info/[0.08]",
+        neutral: "text-slate-400 bg-white/[0.03]",
+        secondary: "text-secondary-foreground bg-secondary/[0.08]",
     };
 
     const hexColors = {
@@ -119,46 +119,48 @@ export const MetricCard: React.FC<MetricCardProps> = ({
     // Compact Variant (like MetricBox)
     if (variant === "compact") {
         return (
-            <Card 
-                onClick={onClick}
-                className={cn(
-                    "p-5 flex flex-col justify-between min-h-[120px] relative overflow-hidden transition-all duration-500 group",
-                    onClick && "cursor-pointer hover:scale-[1.02] hover:shadow-2xl hover:shadow-primary/5 active:scale-95",
-                    className
-                )}
-            >
+            <Card className={cn(
+                "relative overflow-hidden transition-all duration-500 group flex flex-col justify-between h-28 p-4 border-white/[0.04] bg-white/[0.01]",
+                onClick && "cursor-pointer hover:bg-white/[0.03]",
+                className
+            )} onClick={onClick}>
                 {/* Header */}
                 <div className="flex items-center gap-3 mb-3 z-10">
                     {icon && <div className={cn("p-2 rounded-xl transition-all duration-500 group-hover:scale-110", colorStyles[color])}>
                         {React.isValidElement(icon) ? React.cloneElement(icon as React.ReactElement<{ className?: string }>, { className: "w-4 h-4" }) : icon}
                     </div>}
-                    <span className="text-[10px] uppercase tracking-[0.25em] text-muted-foreground/60 font-black">{title}</span>
+                    <span className="text-[10px] uppercase tracking-[0.15em] text-muted-foreground/60 font-bold">{title}</span>
                 </div>
 
-                {/* Content */}
-                <div className="flex items-end justify-between z-10">
-                    <div className="space-y-1">
-                        <div className="text-3xl font-black tracking-tighter text-foreground leading-none">{value}</div>
-                        {subValue && <div className="text-[10px] text-muted-foreground/50 font-bold uppercase tracking-[0.15em]">{subValue}</div>}
+                {/* Content Area */}
+                <div className="flex flex-col gap-1 z-10">
+                    <div className="flex items-baseline gap-2">
+                        <div className="text-3xl font-extrabold tracking-tight text-foreground leading-none font-mono">{value}</div>
+                        {trendObj && (
+                            <div className={cn(
+                                "flex items-center gap-0.5 text-[9px] font-black px-1.5 py-0.5 rounded-md transition-all duration-500",
+                                trendObj.isPositive ? "text-emerald-400 bg-emerald-500/10" : "text-rose-400 bg-rose-500/10"
+                            )}>
+                                {trendObj.isPositive ? <ArrowUpRight className="h-2.5 w-2.5" /> : <ArrowDownRight className="h-2.5 w-2.5" />}
+                                <span>{trendObj.value}%</span>
+                            </div>
+                        )}
                     </div>
-
-                    {/* Trend Pill */}
-                    {trendObj && (
-                        <div className={cn(
-                            "flex items-center gap-1 text-[10px] font-black px-2.5 py-1 rounded-full border shadow-sm transition-all duration-500 group-hover:shadow-glow-sm",
-                            trendObj.isPositive
-                                ? "text-emerald-400 bg-emerald-500/10 border-emerald-500/20"
-                                : "text-rose-400 bg-rose-500/10 border-rose-500/20"
-                        )}>
-                            {trendObj.isPositive ? <ArrowUpRight className="h-3 w-3" /> : <ArrowDownRight className="h-3 w-3" />}
-                            <span>{trendObj.value}%</span>
-                        </div>
-                    )}
+                    {subValue && <div className="text-[9px] text-muted-foreground/30 font-bold uppercase tracking-[0.15em]">{subValue}</div>}
                 </div>
+
+                {/* Sparkline Overlay (Subtle) */}
+                {(sparklineData || sparkline) && (
+                    <div className="absolute bottom-0 left-0 right-0 h-10 opacity-30 group-hover:opacity-60 transition-opacity duration-700 pointer-events-none">
+                        {sparklineData ? (
+                            <MiniSparkline data={sparklineData} color={hexColors[color]} />
+                        ) : sparkline}
+                    </div>
+                )}
 
                 {/* Background Decor */}
                 <div className={cn(
-                    "absolute -bottom-6 -right-6 w-32 h-32 rounded-full opacity-[0.03] group-hover:opacity-[0.08] blur-3xl transition-opacity duration-700",
+                    "absolute -top-12 -right-12 w-24 h-24 rounded-full opacity-[0.02] group-hover:opacity-[0.05] blur-3xl transition-opacity duration-700",
                     color === 'primary' ? 'bg-cyan-500' : 
                     color === 'success' ? 'bg-emerald-500' :
                     color === 'warning' ? 'bg-amber-500' :
@@ -177,9 +179,9 @@ export const MetricCard: React.FC<MetricCardProps> = ({
                             transition={{ duration: 1.5, repeat: Infinity }}
                             className={cn(
                                 "absolute inset-0 z-0 pointer-events-none rounded-2xl",
-                                color === 'primary' ? 'bg-primary/20 shadow-[0_0_40px_rgba(6,182,212,0.3)]' : 
-                                color === 'success' ? 'bg-success/20 shadow-[0_0_40px_rgba(16,185,129,0.3)]' :
-                                color === 'danger' ? 'bg-destructive/20 shadow-[0_0_40px_rgba(244,63,94,0.3)]' : 'bg-white/10'
+                                color === 'primary' ? 'bg-primary/10 shadow-[0_0_30px_rgba(34,211,238,0.2)]' : 
+                                color === 'success' ? 'bg-success/10 shadow-[0_0_30px_rgba(16,185,129,0.2)]' :
+                                color === 'danger' ? 'bg-destructive/10 shadow-[0_0_30_rgba(244,63,94,0.2)]' : 'bg-white/5'
                             )}
                         />
                     )}
@@ -200,11 +202,11 @@ export const MetricCard: React.FC<MetricCardProps> = ({
         >
             <div className="flex justify-between items-start z-10">
                 <div className="space-y-1">
-                    <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-[0.2em]">
+                    <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.15em]">
                         {title}
                     </p>
                     <div className="flex items-baseline gap-2">
-                        <h3 className="text-4xl font-black text-foreground tracking-tight">
+                        <h3 className="text-4xl font-extrabold text-foreground tracking-tight">
                             {value}
                         </h3>
                         {subValue && <span className="text-xs text-muted-foreground uppercase tracking-[0.2em]">{subValue}</span>}
@@ -220,10 +222,10 @@ export const MetricCard: React.FC<MetricCardProps> = ({
             <div className="mt-4 flex items-end justify-between z-10">
                 {trendObj ? (
                     <div className={cn(
-                        "flex items-center text-xs font-semibold px-2.5 py-1 rounded-full border shadow-sm",
+                        "flex items-center text-xs font-semibold px-2.5 py-1 rounded-full",
                         trendObj.isPositive
-                            ? "text-emerald-400 bg-[rgba(16,185,129,0.1)] border-[rgba(16,185,129,0.2)]"
-                            : "text-rose-400 bg-[rgba(244,63,94,0.1)] border-[rgba(244,63,94,0.2)]"
+                            ? "text-emerald-400 bg-emerald-500/[0.08]"
+                            : "text-rose-400 bg-rose-500/[0.08]"
                     )}>
                         {trendObj.isPositive ? <ArrowUpRight className="h-3.5 w-3.5 mr-1" /> : <ArrowDownRight className="h-3.5 w-3.5 mr-1" />}
                         <span>{trendObj.value}%</span>

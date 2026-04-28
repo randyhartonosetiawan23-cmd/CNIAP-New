@@ -173,6 +173,13 @@ async def aggregate_traffic_stats_task() -> dict[str, Any]:
                 await conn.exec_driver_sql(
                     "CALL refresh_continuous_aggregate('netflow_hourly_stats', now() - INTERVAL '2 hours', now())",
                 )
+                # Also refresh RADIUS usage aggregates
+                await conn.exec_driver_sql(
+                    "CALL refresh_continuous_aggregate('analytics_hourly_usage', now() - INTERVAL '24 hours', now())",
+                )
+                await conn.exec_driver_sql(
+                    "CALL refresh_continuous_aggregate('analytics_daily_usage', now() - INTERVAL '7 days', now())",
+                )
 
             logger.info("maintenance.traffic_stats.success")
             return {"status": "success"}

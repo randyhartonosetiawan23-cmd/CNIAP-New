@@ -16,6 +16,7 @@ from app.domains.radius.models import (
     RadPostAuth,
     RadReply,
     RadUserGroup,
+    RadiusUserMetadata,
 )
 from app.domains.radius.schemas.radius_common import (
     RadiusAttribute,
@@ -171,7 +172,6 @@ class RadiusService:
                         created_by=created_by,
                     )
                     session.add(db_check)
-                else:
                     # REPLY
                     db_reply = RadReply(
                         username=user_in.username,
@@ -181,6 +181,14 @@ class RadiusService:
                         created_by=created_by,
                     )
                     session.add(db_reply)
+            
+            # 4. Save Metadata (Display Name, etc)
+            db_meta = RadiusUserMetadata(
+                username=user_in.username,
+                full_name=user_in.full_name,
+                created_by=created_by,
+            )
+            session.add(db_meta)
 
             # Commit ONCE for all operations (Atomic)
             await session.commit()
@@ -285,6 +293,15 @@ class RadiusService:
                         )
 
                 results["created"].append(user_in.username)
+                
+                # 5. Add Metadata
+                session.add(
+                    RadiusUserMetadata(
+                        username=user_in.username,
+                        full_name=user_in.full_name,
+                        created_by=created_by,
+                    )
+                )
 
             except Exception as e:
                 logger.exception(
@@ -399,10 +416,16 @@ class RadiusService:
                 ),
             )
 
-        # 5. Form RadiusUserRead schema
+        # 5. Fetch Metadata
+        stmt_meta = select(RadiusUserMetadata).where(RadiusUserMetadata.username == username)
+        res_meta = await session.execute(stmt_meta)
+        meta = res_meta.scalars().first()
+
+        # 6. Form RadiusUserRead schema
         user_read = RadiusUserRead(
             id=primary.id or 0,
             username=primary.username,
+            full_name=meta.full_name if meta else None,
             comment=primary.comment,
             groups=group_names,
             custom_attributes=custom_attrs,
@@ -447,7 +470,11 @@ class RadiusService:
         # 3. Fetch RadReply (Reply Attributes)
         stmt_replies = select(RadReply).where(RadReply.username.in_(usernames))
         res_replies = await session.execute(stmt_replies)
-        all_replies = res_replies.scalars().all()
+        # 4. Fetch Metadata
+        stmt_meta = select(RadiusUserMetadata).where(RadiusUserMetadata.username.in_(usernames))
+        res_meta = await session.execute(stmt_meta)
+        all_meta = res_meta.scalars().all()
+        meta_map = {m.username: m.full_name for m in all_meta}
 
         # Grouping by username
         checks_map: dict[str, list[RadCheck]] = {u: [] for u in usernames}
@@ -509,6 +536,7 @@ class RadiusService:
                 RadiusUserRead(
                     id=primary.id or 0,
                     username=username,
+                    full_name=meta_map.get(username),
                     comment=primary.comment,
                     groups=groups_map.get(username, []),
                     custom_attributes=custom_attrs,
@@ -581,7 +609,25 @@ class RadiusService:
                     )
                     session.add(db_group)
 
-            # 5. Update Custom Attributes if provided
+            # 5. Update Metadata if provided
+            if user_in.full_name is not None:
+                stmt_meta = select(RadiusUserMetadata).where(RadiusUserMetadata.username == username)
+                res_meta = await session.execute(stmt_meta)
+                db_meta = res_meta.scalars().first()
+
+                if db_meta:
+                    db_meta.full_name = user_in.full_name
+                    session.add(db_meta)
+                else:
+                    # Create if missing (for legacy users)
+                    db_meta = RadiusUserMetadata(
+                        username=username,
+                        full_name=user_in.full_name,
+                        created_by=updated_by
+                    )
+                    session.add(db_meta)
+
+            # 6. Update Custom Attributes if provided
             if user_in.custom_attributes is not None:
                 # 5a. Clear existing custom attributes (preserving password)
                 await session.execute(
@@ -733,10 +779,13 @@ class RadiusService:
         logger.info("radius.delete_user.start", username=username)
 
         try:
-            # Delete in 3 tables
+            # Delete in 4 tables (RadReply, RadUserGroup, RadCheck, RadiusUserMetadata)
             await session.execute(delete(RadReply).where(RadReply.username == username))
             await session.execute(
                 delete(RadUserGroup).where(RadUserGroup.username == username),
+            )
+            await session.execute(
+                delete(RadiusUserMetadata).where(RadiusUserMetadata.username == username),
             )
             result = await session.execute(
                 delete(RadCheck).where(RadCheck.username == username),
@@ -1213,6 +1262,9 @@ class RadiusService:
         res = await session.execute(stats_stmt)
         row = res.one()
         
+        from app.domains.radius.services.nas_health_service import nas_health_service
+        health_status = await nas_health_service.check_nas(nas)
+        
         return {
             "nas_id": nas_id,
             "nasname": nas.nasname,
@@ -1220,7 +1272,7 @@ class RadiusService:
             "unique_users": int(row.unique_users or 0),
             "total_sessions": int(row.total_sessions or 0),
             "total_bytes": int((row.upload or 0) + (row.download or 0)),
-            "health": await (await import("app.domains.radius.services.nas_health_service")).nas_health_service.check_nas(nas)
+            "health": health_status
         }
 
 

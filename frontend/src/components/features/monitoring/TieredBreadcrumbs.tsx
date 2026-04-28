@@ -34,17 +34,17 @@ export function TieredBreadcrumbs({
     ];
 
     return (
-        <nav className={cn("flex items-center gap-1.5 px-4 py-2 bg-surface-subtle/10 backdrop-blur-md border border-white/[0.05] rounded-full w-fit mb-6", className)}>
+        <nav className={cn("flex items-center gap-1.5 px-3 py-1.5 bg-white/[0.01] border border-white/[0.02] rounded-full w-fit mb-6 shadow-sm", className)}>
             <Link 
                 href="/dashboard"
-                className="p-1.5 rounded-full hover:bg-white/5 text-muted-foreground hover:text-primary transition-all"
+                className="p-1.5 rounded-full hover:bg-white/[0.03] text-muted-foreground hover:text-primary transition-all"
             >
                 <Home size={14} />
             </Link>
             
             {tiers.map((tier, idx) => (
                 <React.Fragment key={tier.id}>
-                    <ChevronRight size={12} className="text-muted-foreground/30" />
+                    <ChevronRight size={10} className="text-muted-foreground/20" />
                     <motion.div
                         initial={{ opacity: 0, x: -5 }}
                         animate={{ opacity: 1, x: 0 }}
@@ -55,8 +55,8 @@ export function TieredBreadcrumbs({
                             className={cn(
                                 "flex items-center gap-2 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest transition-all",
                                 currentTier === tier.id
-                                    ? "bg-primary/10 text-primary border border-primary/20 shadow-glow-sm"
-                                    : "text-muted-foreground/60 hover:text-foreground hover:bg-white/5"
+                                    ? "bg-primary/5 text-primary border border-primary/10"
+                                    : "text-muted-foreground/40 hover:text-foreground hover:bg-white/[0.03]"
                             )}
                         >
                             <tier.icon size={10} className={currentTier === tier.id ? "text-primary" : "opacity-40"} />

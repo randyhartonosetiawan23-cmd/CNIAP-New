@@ -15,9 +15,21 @@ interface SidebarItemProps {
     depth?: number;
 }
 
+const normalizePath = (p: string) => p.replace(/\/+$/, "") || "/";
+
 function pathMatchesNav(navPath: string, pathname: string, searchParams: ReturnType<typeof useSearchParams>): boolean {
-    const [base, query] = navPath.split("?");
-    if (pathname !== base && !pathname.startsWith(`${base}/`)) return false;
+    const [rawBase, query] = navPath.split("?");
+    const base = normalizePath(rawBase);
+    const normalizedPathname = normalizePath(pathname);
+    
+    // Exact match for root-level modules to avoid highlighting parent on all children
+    if (base === "/radius" || base === "/dashboard" || base === "/hotspot") {
+        if (normalizedPathname !== base) return false;
+    } else {
+        // Hierarchical match for other paths
+        if (normalizedPathname !== base && !normalizedPathname.startsWith(`${base}/`)) return false;
+    }
+
     if (!query) return true;
     const expected = new URLSearchParams(query);
     for (const [k, v] of expected.entries()) {
@@ -79,7 +91,7 @@ export function SidebarItem({ item, collapsed = false, depth = 0 }: SidebarItemP
 
                     // Active States
                     isExactActive && !hasChildren
-                        ? "text-white bg-primary/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.1),0_0_20px_rgba(6,182,212,0.15)] ring-1 ring-primary/40 backdrop-blur-md"
+                        ? "text-white bg-primary/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] ring-1 ring-primary/30 backdrop-blur-md"
                         : "text-slate-400 hover:bg-white/[0.06] hover:text-slate-200",
 
                     // Active Parent State
@@ -87,11 +99,11 @@ export function SidebarItem({ item, collapsed = false, depth = 0 }: SidebarItemP
                 )}
                 style={collapsed ? undefined : { marginLeft: depth > 0 ? `${depth * 12 + 8}px` : "8px" }}
             >
-                {/* Active Indicator (Left Glow) */}
+                {/* Active Indicator (Left Line) */}
                 {isExactActive && !hasChildren && !collapsed && (
                     <motion.div
                         layoutId="activeTab"
-                        className="absolute left-[-1px] top-[10%] h-[80%] w-[3px] bg-primary rounded-full shadow-[0_0_15px_rgba(34,211,238,1)]"
+                        className="absolute left-[-1px] top-[15%] h-[70%] w-[2px] bg-primary rounded-full shadow-[0_0_12px_rgba(34,211,238,0.8)]"
                     />
                 )}
 

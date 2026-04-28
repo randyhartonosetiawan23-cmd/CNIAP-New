@@ -1,17 +1,13 @@
 import asyncio
-from app.database import async_session
 from sqlalchemy import text
+from app.db.session import engine
 
-async def check():
-    try:
-        async with async_session() as session:
-            res = await session.execute(text('SELECT nasname, shortname, secret FROM nas'))
-            rows = res.all()
-            print("Registered NAS devices:")
-            for row in rows:
-                print(f"IP: {row.nasname}, Name: {row.shortname}, Secret: {row.secret}")
-    except Exception as e:
-        print(f"Error: {e}")
+async def check_nas():
+    async with engine.connect() as conn:
+        print("--- NAS Devices ---")
+        res = await conn.execute(text("SELECT nasname, shortname, type FROM nas"))
+        for row in res:
+            print(row)
 
 if __name__ == "__main__":
-    asyncio.run(check())
+    asyncio.run(check_nas())

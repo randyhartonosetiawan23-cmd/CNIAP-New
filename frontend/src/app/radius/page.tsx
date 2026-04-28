@@ -23,7 +23,8 @@ import { Card } from "@/components/ui/Card";
 import { 
     useRadiusStats, 
     useFailedLogins,
-    useUserDistribution 
+    useUserDistribution,
+    useActiveSessions 
 } from "@/hooks/useRadiusData";
 import { useRealtime } from "@/context/RealtimeContext";
 import ReactECharts from "echarts-for-react";
@@ -37,6 +38,7 @@ import { TrafficTrendChart } from "@/components/widgets/analytics/TrafficTrendCh
 import { NasHealthWidget } from "@/components/features/radius/NasHealthWidget";
 import { CoAMetricsWidget } from "@/components/features/radius/CoAMetricsWidget";
 import { MonitoringFilter, type MonitoringGranularity } from "@/components/features/monitoring/MonitoringFilter";
+import type { MonitoringEntity, MonitoringStatus, MonitoringRange } from "@/components/features/monitoring/MonitoringFilter";
 import { TieredBreadcrumbs } from "@/components/features/monitoring/TieredBreadcrumbs";
 import { UsageHeatmap } from "@/components/widgets/analytics/UsageHeatmap";
 import { TopConsumersWidget } from "@/components/features/monitoring/TopConsumersWidget";
@@ -44,11 +46,17 @@ import { TopConsumersWidget } from "@/components/features/monitoring/TopConsumer
 export default function RadiusDashboardPage() {
     const router = useRouter();
     const [granularity, setGranularity] = useState<MonitoringGranularity>("day");
+    const [searchQuery, setSearchQuery] = useState("");
+    const [selectedStatus, setSelectedStatus] = useState<MonitoringStatus>("all");
+    const [selectedEntity, setSelectedEntity] = useState<MonitoringEntity>("all");
+    const [anomaliesOnly, setAnomaliesOnly] = useState(false);
+    const [lookbackDays, setLookbackDays] = useState<MonitoringRange>(30);
     
     // Data Fetching
     const { data: stats, isLoading: statsLoading, refetch: refetchStats } = useRadiusStats();
-    const { data: failedLogins, isLoading: failedLoading, refetch: refetchFailed } = useFailedLogins(10);
+    const { data: failedLogins, isLoading: failedLoading, refetch: refetchFailed } = useFailedLogins(50);
     const { data: distribution } = useUserDistribution();
+    const { data: activeSessions, isLoading: sessionsLoading } = useActiveSessions({});
     const { pulse, clearPulse } = useRealtime();
 
     // Auto-clear pulses after a few seconds
@@ -62,6 +70,24 @@ export default function RadiusDashboardPage() {
         refetchStats();
         refetchFailed();
     };
+
+    const activeUsernames = new Set((activeSessions ?? []).map(session => session.username).filter(Boolean));
+    const isAnomalousFailure = (reason: string) => /reject|invalid|expired|locked|timeout|denied|fail/i.test(reason);
+    const filteredFailedLogins = (failedLogins ?? []).filter((log) => {
+        const matchesQuery = !searchQuery || [log.username, log.reason].some(value => value.toLowerCase().includes(searchQuery.toLowerCase()));
+        const loginDate = new Date(log.date);
+        const withinLookback = Number.isNaN(loginDate.getTime())
+            ? true
+            : Date.now() - loginDate.getTime() <= lookbackDays * 24 * 60 * 60 * 1000;
+        const matchesStatus = selectedStatus === "all"
+            || (selectedStatus === "online" && activeUsernames.has(log.username))
+            || (selectedStatus === "offline" && !activeUsernames.has(log.username));
+        const matchesAnomaly = !anomaliesOnly || isAnomalousFailure(log.reason);
+
+        return matchesQuery && withinLookback && matchesStatus && matchesAnomaly;
+    });
+
+    const topConsumersCategory: "user" | "nas" | "group" = selectedEntity === "nas" ? "nas" : selectedEntity === "profile" ? "group" : "user";
 
     const distChartOption = {
         backgroundColor: "transparent",
@@ -175,6 +201,23 @@ export default function RadiusDashboardPage() {
                         onGranularityChange={setGranularity}
                         onRefresh={handleRefresh}
                         isRefreshing={statsLoading}
+                        searchValue={searchQuery}
+                        onSearchChange={setSearchQuery}
+                        selectedStatus={selectedStatus}
+                        onStatusChange={setSelectedStatus}
+                        selectedEntity={selectedEntity}
+                        onEntityChange={setSelectedEntity}
+                        anomaliesOnly={anomaliesOnly}
+                        onAnomaliesChange={setAnomaliesOnly}
+                        lookbackDays={lookbackDays}
+                        onLookbackChange={setLookbackDays}
+                        onClearAll={() => {
+                            setSearchQuery("");
+                            setSelectedStatus("all");
+                            setSelectedEntity("all");
+                            setAnomaliesOnly(false);
+                            setLookbackDays(30);
+                        }}
                         className="mb-8"
                     />
                 </motion.div>
@@ -189,7 +232,6 @@ export default function RadiusDashboardPage() {
                             color="primary"
                             loading={statsLoading}
                             subValue="Active Identities"
-                            trend={{ value: 12, isPositive: true, label: "new users" }}
                             onClick={() => router.push('/radius/users')}
                         />
                     </motion.div>
@@ -202,7 +244,6 @@ export default function RadiusDashboardPage() {
                             loading={statsLoading}
                             isPulsing={pulse.radius}
                             subValue="Online Concurrent"
-                            trend={{ value: 5, isPositive: true }}
                             onClick={() => router.push('/radius/sessions')}
                         />
                     </motion.div>
@@ -215,18 +256,17 @@ export default function RadiusDashboardPage() {
                             loading={statsLoading}
                             isPulsing={pulse.flow}
                             subValue="MiB Consumed Today"
-                            trend={{ value: 8, isPositive: false }}
                         />
                     </motion.div>
                     <motion.div variants={itemVariants}>
                         <MetricCard 
                             title="Auth Exceptions"
-                            value={failedLogins?.length || 0}
+                            value={filteredFailedLogins.length}
                             icon={<ShieldAlert className="w-5 h-5" />}
                             color="danger"
-                            loading={failedLoading}
+                            loading={failedLoading || sessionsLoading}
                             isPulsing={pulse.alerts}
-                            subValue="Recent Rejections"
+                            subValue={`Filtered ${lookbackDays}d window`}
                             trend={{ value: 2, isPositive: false, label: "potential threats" }}
                         />
                     </motion.div>
@@ -238,6 +278,8 @@ export default function RadiusDashboardPage() {
                         <TrafficTrendChart 
                             title="Global Traffic Velocity"
                             height={400} 
+                            granularity={granularity}
+                            onGranularityChange={setGranularity}
                         />
                     </motion.div>
                     <motion.div variants={itemVariants} className="lg:col-span-4">
@@ -247,7 +289,9 @@ export default function RadiusDashboardPage() {
 
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-6">
                     <motion.div variants={itemVariants} className="lg:col-span-4">
-                        <TopConsumersWidget />
+                        <TopConsumersWidget category={topConsumersCategory} onCategoryChange={(category) => {
+                            setSelectedEntity(category === "nas" ? "nas" : category === "group" ? "profile" : "all");
+                        }} />
                     </motion.div>
                     <motion.div variants={itemVariants} className="lg:col-span-8">
                         {/* Distribution Charts */}
@@ -304,7 +348,7 @@ export default function RadiusDashboardPage() {
 
                             <ScrollArea className="flex-1 pr-4 relative z-10 max-h-[400px]">
                                 <div className="space-y-3">
-                                    {failedLogins?.map((log, idx) => (
+                                    {filteredFailedLogins.map((log, idx) => (
                                         <div 
                                             key={idx}
                                             className="flex items-center justify-between p-3 rounded-xl bg-black/20 border border-white/5 hover:border-destructive/30 hover:bg-destructive/[0.02] transition-all cursor-default group/row"
@@ -326,6 +370,12 @@ export default function RadiusDashboardPage() {
                                             </div>
                                         </div>
                                     ))}
+                                    {filteredFailedLogins.length === 0 && (
+                                        <div className="py-16 text-center text-muted-foreground/50 border border-dashed border-white/5 rounded-2xl">
+                                            <p className="text-[10px] font-black uppercase tracking-[0.3em]">No audit events match the active filters</p>
+                                            <p className="mt-2 text-[9px] font-bold uppercase tracking-[0.25em]">Try clearing the search, status, or anomaly filter.</p>
+                                        </div>
+                                    )}
                                 </div>
                             </ScrollArea>
                         </Card>

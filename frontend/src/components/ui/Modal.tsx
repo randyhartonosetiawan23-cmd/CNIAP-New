@@ -58,7 +58,7 @@ export function Modal({
 
     return (
         <Dialog open={isDialogOpen} onOpenChange={handleOpenChange}>
-            <DialogContent 
+            <DialogContent
                 className={cn(
                     sizeMap[size],
                     "p-0 gap-0 overflow-hidden border-white/5 bg-surface-subtle/95 backdrop-blur-2xl shadow-2xl",
@@ -68,18 +68,22 @@ export function Modal({
                 {(title || subtitle) && (
                     <DialogHeader className="p-6 border-b border-white/5 bg-white/[0.02]">
                         {title && (
-                            <DialogTitle className="text-xl font-black tracking-tight text-white uppercase">
+                            <DialogTitle className="text-xl font-bold tracking-tight text-white uppercase">
                                 {title}
                             </DialogTitle>
                         )}
-                        {subtitle && (
-                            <DialogDescription className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1.5">
+                        {subtitle ? (
+                            <DialogDescription className="text-[10px] text-muted-foreground font-bold uppercase tracking-wide mt-1.5">
                                 {subtitle}
+                            </DialogDescription>
+                        ) : (
+                            <DialogDescription className="sr-only">
+                                Modal content for {typeof title === 'string' ? title : 'dialog'}
                             </DialogDescription>
                         )}
                     </DialogHeader>
                 )}
-                
+
                 <div className="flex-1 overflow-y-auto">
                     {children}
                 </div>

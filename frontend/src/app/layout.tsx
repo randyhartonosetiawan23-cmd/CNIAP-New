@@ -11,7 +11,7 @@
  */
 
 import type { Metadata, Viewport } from "next";
-import { Inter, JetBrains_Mono } from "next/font/google";
+import { Inter, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import ClientRootLayout from "./ClientRootLayout";
 import "./globals.css";
 
@@ -19,6 +19,13 @@ import "./globals.css";
 export const dynamic = "force-dynamic";
 
 // === TYPOGRAPHY ENGINE ===
+const plusJakarta = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  variable: "--font-heading",
+  display: "swap",
+  preload: false,
+});
+
 const inter = Inter({
   subsets: ["latin"],
   variable: "--font-sans",
@@ -54,7 +61,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`midnight ${inter.variable} ${jetbrainsMono.variable}`}>
+    <html lang="en" className={`midnight ${plusJakarta.variable} ${inter.variable} ${jetbrainsMono.variable}`}>
       <body className="custom-scrollbar" suppressHydrationWarning>
         <ClientRootLayout>{children}</ClientRootLayout>
       </body>

@@ -20,17 +20,17 @@ import {
     useReactTable,
 } from '@tanstack/react-table';
 import {
-    ArrowUpDown,
-    ChevronLeft,
-    ChevronRight,
-    FileX2,
-    MoreVertical,
-    Pencil,
-    Plus,
-    RefreshCw,
-    Search,
-    Trash2
-} from 'lucide-react';
+    IconSelector as ArrowUpDown,
+    IconChevronLeft as ChevronLeft,
+    IconChevronRight as ChevronRight,
+    IconFileX as FileX2,
+    IconDotsVertical as MoreVertical,
+    IconPencil as Pencil,
+    IconPlus as Plus,
+    IconRefresh as RefreshCw,
+    IconSearch as Search,
+    IconTrash as Trash2
+} from '@tabler/icons-react';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -39,6 +39,7 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/DropdownMenu';
+import { IconCheck as Check, IconCircle as Circle } from "@tabler/icons-react";
 import React, { useEffect, useState } from 'react';
 
 // ==============================================================================
@@ -306,20 +307,23 @@ export function DataTable<T extends { id: number | string }>({
         <div className="space-y-4">
             {/* Header Area */}
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6 px-1">
-                <div className="flex items-center gap-4">
-                    <div className="text-xl font-black tracking-tight text-foreground/90 drop-shadow-sm">{title}</div>
+                <div className="flex flex-col gap-1.5">
+                    <div className="text-xl font-black tracking-tight text-foreground drop-shadow-sm">{title}</div>
                     {(totalCount !== undefined || data.length > 0) && (
-                        <div className="px-3 py-0.5 rounded-full bg-surface-subtle/50 border border-white/5 text-[10px] font-black uppercase tracking-[0.1em] text-muted-foreground/60 shadow-inner">
-                            {totalCount ?? data.length} Records
+                        <div className="flex items-center gap-1.5 opacity-40">
+                            <div className="w-1 h-1 rounded-full bg-primary" />
+                            <span className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">
+                                {totalCount ?? data.length} Network Nodes Detected
+                            </span>
                         </div>
                     )}
                 </div>
 
                 <div className="flex items-center gap-2 w-full sm:w-auto">
-                    {/* Bulk Actions Placeholder if selected */}
                     {Object.keys(rowSelection).length > 0 && (
-                        <div className="mr-2 px-3 py-1.5 rounded-lg bg-[rgba(6,182,212,0.1)] border border-[rgba(6,182,212,0.25)] text-xs font-medium text-primary flex items-center gap-2">
-                            <span>{Object.keys(rowSelection).length} Selected</span>
+                        <div className="mr-2 px-3 py-1.5 rounded-xl bg-primary/5 text-[10px] font-black uppercase tracking-widest text-primary flex items-center gap-2 animate-pulse">
+                            <div className="w-1.5 h-1.5 rounded-full bg-primary" />
+                            <span>{Object.keys(rowSelection).length} Orchestration Targets</span>
                         </div>
                     )}
 
@@ -366,10 +370,10 @@ export function DataTable<T extends { id: number | string }>({
             )}
 
             {/* Table Container */}
-            <Card className="p-0 overflow-hidden flex flex-col min-h-100">
+            <div className="rounded-2xl border border-white/[0.04] bg-white/[0.02] overflow-hidden flex flex-col min-h-100 shadow-2xl shadow-black/20">
                 <div className="overflow-x-auto custom-scrollbar flex-1 relative">
                     <table className="w-full text-sm text-left border-collapse">
-                        <thead className={`text-xs uppercase font-semibold text-muted-foreground bg-surface-2/75 border-b border-border/70 ${stickyHeader ? 'sticky top-0 z-10 backdrop-blur-xl' : ''}`}>
+                        <thead className={`text-[10px] uppercase font-black tracking-widest text-muted-foreground/50 bg-white/[0.01] border-b border-white/[0.04] ${stickyHeader ? 'sticky top-0 z-10 backdrop-blur-xl' : ''}`}>
                             {table.getHeaderGroups().map(headerGroup => (
                                 <tr key={headerGroup.id}>
                                     {headerGroup.headers.map(header => (
@@ -476,7 +480,7 @@ export function DataTable<T extends { id: number | string }>({
                         </Button>
                     </div>
                 </div>
-            </Card>
+            </div>
         </div>
     );
 }

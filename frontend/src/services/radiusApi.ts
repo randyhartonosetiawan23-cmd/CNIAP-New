@@ -16,6 +16,7 @@ export type { RadiusAttribute };
 export interface RadiusUser {
     id: number;
     username: string;
+    full_name?: string;
     comment?: string;
     is_active: boolean;
     groups: string[];
@@ -92,6 +93,7 @@ export async function getRadiusUser(username: string) {
 export interface RadiusUserCreatePayload {
     username: string;
     password: string;
+    full_name?: string;
     comment?: string;
     groups?: string[];
     custom_attributes?: RadiusAttribute[];
@@ -110,9 +112,11 @@ export async function createRadiusUser(data: RadiusUserCreatePayload) {
 
 export interface RadiusUserUpdatePayload {
     password?: string;
+    full_name?: string;
     comment?: string;
     groups?: string[];
     is_active?: boolean;
+    custom_attributes?: RadiusAttribute[];
 }
 
 /**

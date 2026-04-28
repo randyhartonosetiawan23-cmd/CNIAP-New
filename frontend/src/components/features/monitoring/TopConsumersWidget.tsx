@@ -17,6 +17,13 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { WidgetStates } from "@/components/widgets/states/WidgetStates";
 
+export type TopConsumersCategory = "user" | "nas" | "group";
+
+interface TopConsumersWidgetProps {
+    category?: TopConsumersCategory;
+    onCategoryChange?: (category: TopConsumersCategory) => void;
+}
+
 function formatBytes(bytes: number): string {
     if (bytes === 0) return '0 B';
     const k = 1024;
@@ -25,10 +32,11 @@ function formatBytes(bytes: number): string {
     return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
 }
 
-export function TopConsumersWidget() {
+export function TopConsumersWidget({ category, onCategoryChange }: TopConsumersWidgetProps) {
     const router = useRouter();
-    const [category, setCategory] = useState<"user" | "nas" | "group">("user");
-    const { data, isLoading } = useTopConsumers({ category, limit: 5 });
+    const [internalCategory, setInternalCategory] = useState<TopConsumersCategory>("user");
+    const activeCategory = category ?? internalCategory;
+    const { data, isLoading } = useTopConsumers({ category: activeCategory, limit: 5 });
 
     const categories = [
         { id: "user", label: "Users", icon: Users },
@@ -37,9 +45,16 @@ export function TopConsumersWidget() {
     ] as const;
 
     const handleRowClick = (identity: string) => {
-        if (category === "user") router.push(`/radius/users/${encodeURIComponent(identity)}`);
-        if (category === "nas") router.push(`/radius/nas/${encodeURIComponent(identity)}`);
-        if (category === "group") router.push(`/radius/profiles/${encodeURIComponent(identity)}`);
+        if (activeCategory === "user") router.push(`/radius/users/${encodeURIComponent(identity)}`);
+        if (activeCategory === "nas") router.push(`/radius/nas/${encodeURIComponent(identity)}`);
+        if (activeCategory === "group") router.push(`/radius/profiles/${encodeURIComponent(identity)}`);
+    };
+
+    const setCategory = (nextCategory: TopConsumersCategory) => {
+        onCategoryChange?.(nextCategory);
+        if (category === undefined) {
+            setInternalCategory(nextCategory);
+        }
     };
 
     return (
@@ -58,12 +73,12 @@ export function TopConsumersWidget() {
                             onClick={() => setCategory(cat.id)}
                             className={cn(
                                 "px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all relative overflow-hidden",
-                                category === cat.id 
+                                activeCategory === cat.id 
                                     ? "text-primary-foreground" 
                                     : "text-muted-foreground hover:text-foreground"
                             )}
                         >
-                            {category === cat.id && (
+                            {activeCategory === cat.id && (
                                 <motion.div 
                                     layoutId="top-consumers-cat"
                                     className="absolute inset-0 bg-secondary shadow-lg shadow-secondary/20 z-0"
@@ -116,9 +131,9 @@ export function TopConsumersWidget() {
                                     className="group/row flex items-center gap-4 p-3 rounded-2xl bg-white/[0.02] border border-white/[0.03] hover:bg-white/[0.05] hover:border-white/10 transition-all cursor-pointer"
                                 >
                                     <div className="w-10 h-10 rounded-xl bg-black/20 flex items-center justify-center border border-white/5 group-hover/row:border-secondary/30 transition-colors">
-                                        {category === "user" ? (
+                                        {activeCategory === "user" ? (
                                             <Users size={18} className="text-secondary/40 group-hover/row:text-secondary transition-colors" />
-                                        ) : category === "nas" ? (
+                                        ) : activeCategory === "nas" ? (
                                             <HardDrive size={18} className="text-secondary/40 group-hover/row:text-secondary transition-colors" />
                                         ) : (
                                             <LayoutGrid size={18} className="text-secondary/40 group-hover/row:text-secondary transition-colors" />

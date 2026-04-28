@@ -29,6 +29,10 @@ from app.domains.hotspot.models import (
     OAuthProvider,
     UserOAuthIdentity,
 )
+from app.domains.radius.models import (
+    RadCheck,
+    RadUserGroup,
+)
 
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
@@ -268,6 +272,7 @@ class HotspotService:
         if existing:
             if existing.oauth_identity_id == oauth_identity_id:
                 # Same user, update device
+                # Same user, update device
                 existing.status = DeviceStatus.ACTIVE
                 existing.device_name = device_name or existing.device_name
                 existing.device_type = device_type or existing.device_type
@@ -275,6 +280,12 @@ class HotspotService:
                 session.add(existing)
                 await session.commit()
                 await session.refresh(existing)
+
+                # Sync to RADIUS
+                identity = await session.get(UserOAuthIdentity, oauth_identity_id)
+                await self._sync_device_to_radius(session, existing, identity)
+                await session.commit()
+
                 return existing
             msg = f"MAC address {normalized_mac} is already registered to another user"
             raise ValueError(
@@ -296,6 +307,11 @@ class HotspotService:
         session.add(device)
         await session.commit()
         await session.refresh(device)
+
+        # Sync to RADIUS
+        identity = await session.get(UserOAuthIdentity, oauth_identity_id)
+        await self._sync_device_to_radius(session, device, identity)
+        await session.commit()
 
         logger.info(
             "hotspot.device_registered",
@@ -355,6 +371,76 @@ class HotspotService:
         result = await session.execute(stmt)
         return result.scalar() or 0
 
+    async def _sync_device_to_radius(
+        self,
+        session: AsyncSession,
+        device: AccessDevice,
+        identity: UserOAuthIdentity | None = None,
+    ) -> None:
+        """Sync a registered device to FreeRADIUS tables for MAC auth."""
+        # 1. Add/Update RadCheck (Attribute: Cleartext-Password, Value: MAC)
+        stmt = select(RadCheck).where(
+            RadCheck.username == device.mac_address,
+            RadCheck.attribute == "Cleartext-Password",
+        )
+        res = await session.execute(stmt)
+        db_check = res.scalar_one_or_none()
+
+        comment = f"MAB for {identity.username}" if identity else f"MAB for device {device.id}"
+        if not db_check:
+            db_check = RadCheck(
+                username=device.mac_address,
+                attribute="Cleartext-Password",
+                op=":=",
+                value=device.mac_address,
+                comment=comment,
+            )
+            session.add(db_check)
+        else:
+            db_check.comment = comment
+            session.add(db_check)
+
+        # 2. Add/Update RadUserGroup
+        domain = "unknown"
+        if identity and "@" in identity.email:
+            domain = identity.email.split("@")[1]
+        # Mapping policy (Hardcoded for Politala 2026 standards)
+        group_name = "Mahasiswa"
+        if domain == "politala.ac.id":
+            # For now, everything goes to Mahasiswa as it's the only profile with QoS
+            group_name = "Mahasiswa"
+
+        stmt_group = select(RadUserGroup).where(
+            RadUserGroup.username == device.mac_address,
+        )
+        res_group = await session.execute(stmt_group)
+        db_usergroup = res_group.scalar_one_or_none()
+
+        if not db_usergroup:
+            db_usergroup = RadUserGroup(
+                username=device.mac_address,
+                groupname=group_name,
+                priority=1,
+            )
+            session.add(db_usergroup)
+        else:
+            db_usergroup.groupname = group_name
+            session.add(db_usergroup)
+
+    async def _cleanup_radius_device(
+        self,
+        session: AsyncSession,
+        mac_address: str,
+    ) -> None:
+        """Delete RADIUS entries for a device."""
+        from sqlalchemy import delete
+        await session.execute(
+            delete(RadCheck).where(RadCheck.username == mac_address),
+        )
+        await session.execute(
+            delete(RadUserGroup).where(RadUserGroup.username == mac_address),
+        )
+
     async def remove_device(
         self,
         session: AsyncSession,
@@ -382,6 +468,10 @@ class HotspotService:
         device.status = DeviceStatus.BLOCKED
         device.is_auto_login_enabled = False
         session.add(device)
+        await session.commit()
+
+        # Cleanup RADIUS
+        await self._cleanup_radius_device(session, device.mac_address)
         await session.commit()
 
         logger.info("hotspot.device_removed", device_id=device_id)

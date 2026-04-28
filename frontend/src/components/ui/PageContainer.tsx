@@ -16,8 +16,8 @@ export const PageContainer: React.FC<PageContainerProps> = ({
     return (
         <div
             className={cn(
-                "mx-auto flex w-full flex-col gap-5 md:gap-6 lg:gap-8 animate-fade-in",
-                !noPadding && "px-4 py-4 sm:px-5 md:px-8 md:py-6",
+                "mx-auto flex w-full flex-col gap-2 md:gap-3 animate-fade-in",
+                !noPadding && "px-4 py-1 sm:px-5 md:px-6 md:py-1",
                 !fullWidth && "max-w-7xl",
                 className
             )}

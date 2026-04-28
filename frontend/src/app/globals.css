@@ -488,7 +488,7 @@
   --opacity-100: 1;
 
   /* [FIX] Updated to match Inter and JetBrains Mono from layout.tsx */
-  --font-family-sans: var(--font-sans), "Inter", system-ui, sans-serif;
+  --font-family-sans: var(--font-heading), var(--font-sans), "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
   --font-family-mono: var(--font-mono), "JetBrains Mono", monospace;
 
   /* Simple shadow definitions without complex var nesting if possible */

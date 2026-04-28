@@ -352,7 +352,7 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
                     host?: string;
                     triggered_at: string;
                 }
-                const alerts = await apiFetch<RawAlert[]>("/observability/alerts?limit=10&status=active");
+                const alerts = await apiFetch<RawAlert[]>("/monitoring/alerts?limit=10&status=active");
                 alerts.forEach((a) => {
                     const action = eventToAction({
                         type: "alert.new",

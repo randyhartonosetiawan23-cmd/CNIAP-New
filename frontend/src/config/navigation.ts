@@ -3,7 +3,6 @@ import {
     Wifi,
     Activity,
     BellRing,
-    Share2,
     ShieldAlert,
     Users,
     Router,
@@ -76,8 +75,8 @@ export const NAVIGATION_CONFIG: NavSection[] = [
                 allowedRoles: ["admin", "engineer", "operator"],
             },
             {
-                name: "NAS Registry",
-                icon: Server,
+                name: "NAS Inventory",
+                icon: Router,
                 path: "/radius/nas",
                 allowedRoles: ["admin", "engineer"],
             },

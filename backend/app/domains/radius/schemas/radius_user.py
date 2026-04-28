@@ -50,6 +50,13 @@ class RadiusUserBase(BaseModel):
         examples=["john.doe", "guest_01"],
     )
 
+    full_name: str | None = Field(
+        default=None,
+        max_length=100,
+        description="Nama lengkap pengguna untuk identifikasi.",
+        examples=["John Doe"],
+    )
+
     comment: str | None = Field(
         default=None,
         max_length=200,
@@ -154,6 +161,12 @@ class RadiusUserUpdate(BaseModel):
         min_length=4,
         max_length=128,
         description="Password baru (opsional).",
+    )
+
+    full_name: str | None = Field(
+        default=None,
+        max_length=100,
+        description="Update nama lengkap.",
     )
 
     comment: str | None = Field(

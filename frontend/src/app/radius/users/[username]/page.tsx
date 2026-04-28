@@ -42,10 +42,10 @@ export default function UserForensicPage() {
     if (userLoading || !user) {
         return (
             <PageContainer>
-                <div className="space-y-8 animate-pulse">
-                    <div className="h-20 bg-white/5 rounded-2xl w-full" />
+                <div className="space-y-8 animate-pulse pb-20">
+                    <div className="h-20 bg-surface-subtle/20 rounded-2xl w-full" />
                     <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-                        {[1, 2, 3, 4].map(i => <div key={i} className="h-32 bg-white/5 rounded-2xl" />)}
+                        {[1, 2, 3, 4].map(i => <div key={i} className="h-32 bg-surface-subtle/20 rounded-2xl" />)}
                     </div>
                 </div>
             </PageContainer>
@@ -130,7 +130,7 @@ export default function UserForensicPage() {
                         <TrafficTrendChart 
                             title={`${username} Usage Patterns`}
                             username={username}
-                            height={400}
+                            height={360}
                         />
                     </div>
                     <div className="lg:col-span-4">

@@ -320,8 +320,8 @@ async def _ensure_continuous_aggregates(session: AsyncSession) -> None:
             text("""
                 SELECT add_continuous_aggregate_policy('analytics_hourly_usage',
                     start_offset => INTERVAL '3 days',
-                    end_offset => INTERVAL '1 hour',
-                    schedule_interval => INTERVAL '30 minutes');
+                    end_offset => INTERVAL '2 minutes',
+                    schedule_interval => INTERVAL '5 minutes');
             """),
         )
         await session.execute(
@@ -377,8 +377,8 @@ async def _ensure_continuous_aggregates(session: AsyncSession) -> None:
             text("""
                 SELECT add_continuous_aggregate_policy('analytics_daily_usage',
                     start_offset => INTERVAL '1 month',
-                    end_offset => INTERVAL '1 day',
-                    schedule_interval => INTERVAL '1 day');
+                    end_offset => INTERVAL '1 hour',
+                    schedule_interval => INTERVAL '1 hour');
             """),
         )
         await session.execute(

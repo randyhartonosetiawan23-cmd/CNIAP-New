@@ -99,7 +99,7 @@ export default function ProfileDetailPage() {
                         <TrafficTrendChart 
                             title="Group Usage Velocity"
                             groupName={profileName}
-                            height={400}
+                            height={360}
                         />
                     </div>
                     <div className="lg:col-span-4">
@@ -143,7 +143,7 @@ export default function ProfileDetailPage() {
                     <div className="lg:col-span-8 space-y-6">
                         <TrafficTrendChart 
                             title={`${profileName} - Collective Traffic Analysis`}
-                            height={400}
+                            height={360}
                         />
 
                         <Card className="p-8 bg-surface-subtle/20 backdrop-blur-xl border-white/[0.03] relative overflow-hidden group">

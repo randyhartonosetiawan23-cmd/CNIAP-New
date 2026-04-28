@@ -56,7 +56,7 @@ function AppContent({ children }: { children: React.ReactNode }) {
                 {/* Page Content */}
                 <main className={cn(
                     "flex-1 overflow-y-auto overflow-x-hidden transition-all duration-500",
-                    isTheaterMode ? "p-0" : "p-4 md:p-6 lg:p-8"
+                    isTheaterMode ? "p-0" : "p-3 md:p-5 lg:p-6"
                 )}>
                     <div className={cn(
                         "w-full animate-fade-in mx-auto",
