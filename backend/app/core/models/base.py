@@ -12,12 +12,12 @@ class Base(DeclarativeBase):
 
 class VersionedModelMixin:
     """[ENTERPRISE] Optimistic Locking Mixin.
-    
-    Provides automated version tracking to prevent 'lost update' scenarios 
-    in high-concurrency environments. Every UPDATE operation will 
-    automatically increment the 'version' column and verify it against 
+
+    Provides automated version tracking to prevent 'lost update' scenarios
+    in high-concurrency environments. Every UPDATE operation will
+    automatically increment the 'version' column and verify it against
     the current session state.
-    
+
     Pattern: UPDATE ... WHERE id = :id AND version = :old_version
     If another process updated the row in the interim, StaleDataError is raised.
     """

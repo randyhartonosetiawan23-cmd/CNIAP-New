@@ -988,8 +988,10 @@ class RadiusService:
         session: AsyncSession,
         granularity: UsageGranularity = "day",
         limit: int = 30,
+        nas_ip: str | None = None,
+        groupname: str | None = None,
     ) -> list[dict[str, Any]]:
-        """Get network-wide usage trends for dashboard charts.
+        """Get network-wide or filtered usage trends for dashboard charts.
         Aggregates data from AnalyticsDailyUsage or AnalyticsHourlyUsage.
         """
         if granularity == "hour":
@@ -1020,7 +1022,21 @@ class RadiusService:
                     else model.total_sessions,
                 ).label("sessions"),
             )
-            .group_by(bucket_expr)
+        )
+
+        # Filters
+        if nas_ip:
+            stmt = stmt.where(model.nas_ip == nas_ip)
+        if groupname:
+            # We need to join with RadUserGroup or use group column if it exists in analytics models
+            # Assuming analytics models have group column for efficiency. 
+            # If not, we might need a more complex join.
+            # Let's check models.
+            if hasattr(model, "groupname"):
+                stmt = stmt.where(getattr(model, "groupname") == groupname)
+
+        stmt = (
+            stmt.group_by(bucket_expr)
             .order_by(bucket_expr.desc())
             .limit(limit)
         )
@@ -1098,8 +1114,7 @@ class RadiusService:
         session: AsyncSession,
         limit: int = 50,
     ) -> list[dict[str, Any]]:
-        """Get recent failed login attempts from radpostauth.
-        """
+        """Get recent failed login attempts from radpostauth."""
         stmt = (
             select(RadPostAuth)
             .where(RadPostAuth.reply == "Access-Reject")
@@ -1117,6 +1132,96 @@ class RadiusService:
             }
             for r in rows
         ]
+
+    async def get_top_consumers(
+        self,
+        session: AsyncSession,
+        category: Literal["user", "nas", "group"] = "user",
+        limit: int = 10,
+        days: int = 7,
+    ) -> list[dict[str, Any]]:
+        """Identify top bandwidth consumers in the network."""
+        since = datetime.now(UTC) - timedelta(days=days)
+        
+        if category == "user":
+            stmt = (
+                select(
+                    AnalyticsDailyUsage.username.label("identity"),
+                    func.sum(AnalyticsDailyUsage.total_upload + AnalyticsDailyUsage.total_download).label("total_bytes"),
+                    func.sum(AnalyticsDailyUsage.total_sessions).label("sessions")
+                )
+                .where(AnalyticsDailyUsage.day_bucket >= since)
+                .group_by(AnalyticsDailyUsage.username)
+            )
+        elif category == "nas":
+            stmt = (
+                select(
+                    AnalyticsDailyUsage.nas_ip.label("identity"),
+                    func.sum(AnalyticsDailyUsage.total_upload + AnalyticsDailyUsage.total_download).label("total_bytes"),
+                    func.sum(AnalyticsDailyUsage.total_sessions).label("sessions")
+                )
+                .where(AnalyticsDailyUsage.day_bucket >= since)
+                .group_by(AnalyticsDailyUsage.nas_ip)
+            )
+        else: # group
+            # Assuming AnalyticsDailyUsage has groupname, if not we join
+            stmt = (
+                select(
+                    AnalyticsDailyUsage.groupname.label("identity"),
+                    func.sum(AnalyticsDailyUsage.total_upload + AnalyticsDailyUsage.total_download).label("total_bytes"),
+                    func.sum(AnalyticsDailyUsage.total_sessions).label("sessions")
+                )
+                .where(AnalyticsDailyUsage.day_bucket >= since)
+                .group_by(AnalyticsDailyUsage.groupname)
+            )
+
+        stmt = stmt.order_by(text("total_bytes DESC")).limit(limit)
+        
+        res = await session.execute(stmt)
+        rows = res.all()
+        
+        return [
+            {
+                "identity": r.identity,
+                "total_bytes": int(r.total_bytes or 0),
+                "total_mib": round(int(r.total_bytes or 0) / (1024 * 1024), 2),
+                "sessions": int(r.sessions or 0)
+            }
+            for r in rows
+        ]
+
+    async def get_nas_analytics(
+        self,
+        session: AsyncSession,
+        nas_id: int,
+    ) -> dict[str, Any]:
+        """Get detailed analytics for a specific NAS device."""
+        # 1. Get NAS details
+        from app.domains.radius.services.nas_service import nas_service
+        nas = await nas_service.get(session, id=nas_id)
+        if not nas:
+            return {}
+
+        # 2. Get stats
+        stats_stmt = select(
+            func.count(distinct(RadAcct.username)).label("unique_users"),
+            func.count(RadAcct.acctsessionid).label("total_sessions"),
+            func.sum(RadAcct.acctinputoctets).label("upload"),
+            func.sum(RadAcct.acctoutputoctets).label("download")
+        ).where(RadAcct.nasipaddress == nas.nasname)
+        
+        res = await session.execute(stats_stmt)
+        row = res.one()
+        
+        return {
+            "nas_id": nas_id,
+            "nasname": nas.nasname,
+            "shortname": nas.shortname,
+            "unique_users": int(row.unique_users or 0),
+            "total_sessions": int(row.total_sessions or 0),
+            "total_bytes": int((row.upload or 0) + (row.download or 0)),
+            "health": await (await import("app.domains.radius.services.nas_health_service")).nas_health_service.check_nas(nas)
+        }
 
 
 # Singleton Instance

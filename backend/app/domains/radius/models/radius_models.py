@@ -15,6 +15,7 @@ Features: Rich Commenting (User Manager Style), Security Masking, Optimistic Loc
 
 import ipaddress
 import re
+from datetime import datetime
 from enum import StrEnum
 from typing import TYPE_CHECKING, Any
 
@@ -38,8 +39,6 @@ from sqlmodel import Field, Relationship, SQLModel
 from app.core.models.base import VersionedModelMixin
 from app.domains.radius.models.radius_utils import utcnow
 from app.security.encryption import EncryptedString
-
-from datetime import datetime
 
 if TYPE_CHECKING:
     from app.domains.radius.models.radius_qos import RadiusBandwidthProfile
@@ -573,7 +572,7 @@ class RadAcct(SQLModel, table=True):
     servicetype: str | None = Field(sa_column=Column(Text, nullable=True))
     framedprotocol: str | None = Field(sa_column=Column(Text, nullable=True))
     framedipaddress: str | None = Field(sa_column=Column(Text, nullable=True))
-    
+
     # [IPV6 SUPPORT] Standard FreeRADIUS v3 fields
     framedipv6address: str | None = Field(sa_column=Column(Text, nullable=True))
     framedipv6prefix: str | None = Field(sa_column=Column(Text, nullable=True))
@@ -584,7 +583,7 @@ class RadAcct(SQLModel, table=True):
     acctauthentic: str | None = Field(sa_column=Column(Text, nullable=True))
     connectinfo_start: str | None = Field(sa_column=Column(Text, nullable=True))
     connectinfo_stop: str | None = Field(sa_column=Column(Text, nullable=True))
-    
+
     # [FILTERING] Class attribute (used for session grouping/proxies)
     class_: str | None = Field(sa_column=Column("class", Text, nullable=True))
 
@@ -673,7 +672,7 @@ class RadNasReload(SQLModel, table=True):
 
     nasipaddress: str = Field(sa_column=Column(Text, primary_key=True))
     reloadtime: datetime = Field(
-        sa_column=Column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+        sa_column=Column(DateTime(timezone=True), nullable=False, server_default=text("now()")),
     )
 
 

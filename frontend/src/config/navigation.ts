@@ -29,7 +29,13 @@ import {
     ClipboardList,
     Server,
     GraduationCap,
-    CreditCard
+    CreditCard,
+    Gauge,
+    Radar,
+    MapPin,
+    ChartLine,
+    Search,
+    Signal
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
@@ -65,13 +71,13 @@ export const NAVIGATION_CONFIG: NavSection[] = [
         items: [
             {
                 name: "RADIUS Dashboard",
-                icon: Activity,
+                icon: Gauge,
                 path: "/radius",
                 allowedRoles: ["admin", "engineer", "operator"],
             },
             {
                 name: "NAS Registry",
-                icon: Router,
+                icon: Server,
                 path: "/radius/nas",
                 allowedRoles: ["admin", "engineer"],
             },
@@ -89,13 +95,13 @@ export const NAVIGATION_CONFIG: NavSection[] = [
             },
             {
                 name: "Active Sessions",
-                icon: Wifi,
+                icon: Signal,
                 path: "/radius/sessions",
                 allowedRoles: ["admin", "engineer", "operator"],
                 children: [
                     {
                         name: "Session Explorer",
-                        icon: Activity,
+                        icon: Search,
                         path: "/radius/sessions?view=explorer",
                         allowedRoles: ["admin", "engineer", "operator"],
                     },
@@ -108,7 +114,7 @@ export const NAVIGATION_CONFIG: NavSection[] = [
         items: [
             {
                 name: "Hotspot Dashboard",
-                icon: Ticket,
+                icon: Wifi,
                 path: "/hotspot",
                 allowedRoles: ["admin", "finance", "operator"],
                 children: [
@@ -163,7 +169,7 @@ export const NAVIGATION_CONFIG: NavSection[] = [
             },
             {
                 name: "Network Discovery",
-                icon: Share2,
+                icon: Radar,
                 path: "/discovery",
                 allowedRoles: ["admin", "engineer"],
             },
@@ -201,7 +207,7 @@ export const NAVIGATION_CONFIG: NavSection[] = [
             },
             {
                 name: "IP Address Mgmt",
-                icon: Globe,
+                icon: MapPin,
                 path: "/ipam",
                 allowedRoles: ["admin", "engineer"],
             },
@@ -224,7 +230,7 @@ export const NAVIGATION_CONFIG: NavSection[] = [
             },
             {
                 name: "Zabbix Telemetry",
-                icon: Zap,
+                icon: ChartLine,
                 path: "/infrastructure/zabbix",
                 allowedRoles: ["admin", "engineer", "operator"],
             },

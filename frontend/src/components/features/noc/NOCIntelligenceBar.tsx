@@ -69,19 +69,17 @@ export function NOCIntelligenceBar() {
 
     // Cycle signals every 8 seconds
     useEffect(() => {
-        if (signals.length <= 1) {
-            if (currentIndex !== 0) setCurrentIndex(0);
-            return;
-        }
+        if (signals.length <= 1) return;
+        
         const interval = setInterval(() => {
             setCurrentIndex((prev) => (prev + 1) % signals.length);
         }, 8000);
         return () => clearInterval(interval);
-    }, [signals.length, currentIndex]);
+    }, [signals.length]);
 
     if (!isVisible || signals.length === 0) return null;
 
-    const current = signals[currentIndex];
+    const current = signals[currentIndex % signals.length];
 
     const getSeverityStyles = (sev: IntelSignal['severity']) => {
         switch (sev) {

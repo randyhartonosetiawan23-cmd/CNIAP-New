@@ -1,4 +1,6 @@
 import re
+import uuid
+from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
 from pydantic import (
@@ -11,9 +13,6 @@ from pydantic import (
 )
 
 from app.domains.identity.models.auth_types_model import parse_permission_codes
-
-import uuid
-from datetime import datetime
 
 if TYPE_CHECKING:
     pass

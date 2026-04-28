@@ -4,6 +4,7 @@
 """
 
 import re
+from datetime import datetime
 from typing import TYPE_CHECKING
 
 from pydantic import (
@@ -13,8 +14,6 @@ from pydantic import (
     SecretStr,
     field_validator,
 )
-
-from datetime import datetime
 
 if TYPE_CHECKING:
     pass

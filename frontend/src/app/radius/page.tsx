@@ -11,7 +11,11 @@ import {
     ShieldAlert,
     ShieldCheck,
     Clock,
-    ArrowUpRight
+    ArrowUpRight,
+    Server,
+    LayoutGrid,
+    Search,
+    Globe
 } from "lucide-react";
 import { motion, type Variants } from "framer-motion";
 import { MetricCard } from "@/components/ui/MetricCard";
@@ -21,6 +25,7 @@ import {
     useFailedLogins,
     useUserDistribution 
 } from "@/hooks/useRadiusData";
+import { useRealtime } from "@/context/RealtimeContext";
 import ReactECharts from "echarts-for-react";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
@@ -29,15 +34,34 @@ import { ScrollArea } from "@/components/ui/ScrollArea";
 import { Button } from "@/components/ui/Button";
 import { useRouter } from "next/navigation";
 import { TrafficTrendChart } from "@/components/widgets/analytics/TrafficTrendChart";
+import { NasHealthWidget } from "@/components/features/radius/NasHealthWidget";
+import { CoAMetricsWidget } from "@/components/features/radius/CoAMetricsWidget";
+import { MonitoringFilter, type MonitoringGranularity } from "@/components/features/monitoring/MonitoringFilter";
+import { TieredBreadcrumbs } from "@/components/features/monitoring/TieredBreadcrumbs";
+import { UsageHeatmap } from "@/components/widgets/analytics/UsageHeatmap";
+import { TopConsumersWidget } from "@/components/features/monitoring/TopConsumersWidget";
 
 export default function RadiusDashboardPage() {
     const router = useRouter();
-    const [granularity, setGranularity] = useState<"hour" | "day" | "week" | "month">("day");
+    const [granularity, setGranularity] = useState<MonitoringGranularity>("day");
     
     // Data Fetching
-    const { data: stats, isLoading: statsLoading } = useRadiusStats();
-    const { data: failedLogins, isLoading: failedLoading } = useFailedLogins(10);
+    const { data: stats, isLoading: statsLoading, refetch: refetchStats } = useRadiusStats();
+    const { data: failedLogins, isLoading: failedLoading, refetch: refetchFailed } = useFailedLogins(10);
     const { data: distribution } = useUserDistribution();
+    const { pulse, clearPulse } = useRealtime();
+
+    // Auto-clear pulses after a few seconds
+    React.useEffect(() => {
+        if (pulse.radius) setTimeout(() => clearPulse("radius"), 3000);
+        if (pulse.flow) setTimeout(() => clearPulse("flow"), 3000);
+        if (pulse.alerts) setTimeout(() => clearPulse("alerts"), 3000);
+    }, [pulse.radius, pulse.flow, pulse.alerts, clearPulse]);
+
+    const handleRefresh = () => {
+        refetchStats();
+        refetchFailed();
+    };
 
     const distChartOption = {
         backgroundColor: "transparent",
@@ -52,7 +76,7 @@ export default function RadiusDashboardPage() {
         legend: { 
             bottom: "0%", 
             left: "center", 
-            textStyle: { color: "#9ca3af", fontSize: 10 },
+            textStyle: { color: "#9ca3af", fontSize: 10, fontWeight: 'bold' },
             itemWidth: 10,
             itemHeight: 10,
             icon: "circle"
@@ -74,8 +98,8 @@ export default function RadiusDashboardPage() {
                 emphasis: { 
                     label: { 
                         show: true, 
-                        fontSize: 16, 
-                        fontWeight: "bold", 
+                        fontSize: 14, 
+                        fontWeight: "900", 
                         color: "#fff",
                         formatter: "{b}\n{c} users"
                     },
@@ -110,255 +134,238 @@ export default function RadiusDashboardPage() {
                 initial="hidden" 
                 animate="visible" 
                 variants={containerVariants}
-                className="space-y-8"
+                className="space-y-8 pb-20"
             >
-                <PageHeader 
-                    title="RADIUS Enterprise Analytics"
-                    subtitle="Comprehensive monitoring of authentication traffic, session health, and network usage."
-                    icon={Activity}
-                    breadcrumbs={[{ label: "Network" }, { label: "RADIUS" }, { label: "Analytics" }]}
-                    actions={
-                        <div className="flex items-center gap-1 bg-surface-subtle/50 p-1 rounded-xl border border-[rgba(255,255,255,0.05)] backdrop-blur-md">
-                            {["hour", "day", "week", "month"].map((g) => (
-                                <button
-                                    key={g}
-                                    onClick={() => setGranularity(g as "hour" | "day" | "week" | "month")}
-                                    className={cn(
-                                        "px-4 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all relative overflow-hidden",
-                                        granularity === g 
-                                            ? "text-primary-foreground" 
-                                            : "text-muted-foreground hover:text-foreground"
-                                    )}
+                <div className="flex flex-col gap-2 mb-4">
+                    <TieredBreadcrumbs currentTier="global" />
+                    <PageHeader 
+                        title="RADIUS Global Control"
+                        subtitle="Centralized authentication telemetry and campus-wide bandwidth orchestration."
+                        icon={Globe}
+                        breadcrumbs={[
+                            { label: "Dashboard", href: "/dashboard" },
+                            { label: "RADIUS Overview" }
+                        ]}
+                        actions={
+                            <div className="flex items-center gap-3">
+                                <Button 
+                                    variant="outline" 
+                                    className="border-white/5 bg-surface-subtle/30 h-10 rounded-xl font-bold uppercase tracking-widest text-[10px]"
+                                    onClick={() => router.push('/radius/nas')}
                                 >
-                                    {granularity === g && (
-                                        <motion.div 
-                                            layoutId="active-gran"
-                                            className="absolute inset-0 bg-primary shadow-lg shadow-[rgba(6,182,212,0.2)] z-0"
-                                            transition={{ type: "spring", bounce: 0.2, duration: 0.6 }}
-                                        />
-                                    )}
-                                    <span className="relative z-10">{g}</span>
-                                </button>
-                            ))}
-                        </div>
-                    }
-                />
+                                    <Server className="w-3.5 h-3.5 mr-2 text-primary" />
+                                    NAS Inventory
+                                </Button>
+                                <Button 
+                                    variant="outline" 
+                                    className="border-white/5 bg-surface-subtle/30 h-10 rounded-xl font-bold uppercase tracking-widest text-[10px]"
+                                    onClick={() => router.push('/radius/profiles')}
+                                >
+                                    <LayoutGrid className="w-3.5 h-3.5 mr-2 text-secondary" />
+                                    Group Management
+                                </Button>
+                            </div>
+                        }
+                    />
+                </div>
 
-                {/* Top Metrics Row */}
+                <motion.div variants={itemVariants}>
+                    <MonitoringFilter 
+                        granularity={granularity}
+                        onGranularityChange={setGranularity}
+                        onRefresh={handleRefresh}
+                        isRefreshing={statsLoading}
+                        className="mb-8"
+                    />
+                </motion.div>
+
+                {/* Top Metrics Row - Bento Style */}
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                     <motion.div variants={itemVariants}>
                         <MetricCard 
-                            title="Total Radius Users"
+                            title="Total Network Users"
                             value={stats?.total_users || 0}
                             icon={<Users className="w-5 h-5" />}
                             color="primary"
                             loading={statsLoading}
-                            subValue="Provisioned Accounts"
-                            trend={{ value: 12, isPositive: true, label: "this month" }}
+                            subValue="Active Identities"
+                            trend={{ value: 12, isPositive: true, label: "new users" }}
+                            onClick={() => router.push('/radius/users')}
                         />
                     </motion.div>
                     <motion.div variants={itemVariants}>
                         <MetricCard 
-                            title="Active Sessions"
+                            title="Live Sessions"
                             value={stats?.active_sessions || 0}
                             icon={<Wifi className="w-5 h-5" />}
                             color="success"
                             loading={statsLoading}
-                            subValue="Concurrent Online"
+                            isPulsing={pulse.radius}
+                            subValue="Online Concurrent"
                             trend={{ value: 5, isPositive: true }}
+                            onClick={() => router.push('/radius/sessions')}
                         />
                     </motion.div>
                     <motion.div variants={itemVariants}>
                         <MetricCard 
-                            title="Bandwidth Today"
+                            title="Aggregate Traffic"
                             value={stats?.today_bandwidth_mib || 0}
                             icon={<Zap className="w-5 h-5" />}
                             color="info"
                             loading={statsLoading}
-                            subValue="MiB Consumed"
+                            isPulsing={pulse.flow}
+                            subValue="MiB Consumed Today"
                             trend={{ value: 8, isPositive: false }}
                         />
                     </motion.div>
                     <motion.div variants={itemVariants}>
                         <MetricCard 
-                            title="Failed Logins"
+                            title="Auth Exceptions"
                             value={failedLogins?.length || 0}
                             icon={<ShieldAlert className="w-5 h-5" />}
                             color="danger"
                             loading={failedLoading}
+                            isPulsing={pulse.alerts}
                             subValue="Recent Rejections"
-                            trend={{ value: 2, isPositive: false, label: "Access-Reject" }}
+                            trend={{ value: 2, isPositive: false, label: "potential threats" }}
                         />
                     </motion.div>
                 </div>
 
-                {/* Main Content Grid */}
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                    {/* Usage Trends Chart */}
-                    <motion.div variants={itemVariants} className="lg:col-span-2">
-                        <TrafficTrendChart title="Global Network Traffic Analytics" height={350} />
+                {/* Main Analytics Row */}
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-6">
+                    <motion.div variants={itemVariants} className="lg:col-span-8">
+                        <TrafficTrendChart 
+                            title="Global Traffic Velocity"
+                            height={400} 
+                        />
                     </motion.div>
-
-                    {/* User Distribution */}
-                    <motion.div variants={itemVariants}>
-                        <Card className="p-6 overflow-hidden flex flex-col h-full bg-surface-subtle/30 backdrop-blur-xl border-[rgba(255,255,255,0.05)] hover:border-[rgba(255,255,255,0.1)] transition-colors">
-                            <div className="flex items-center gap-4 mb-8">
-                                <div className="p-2.5 bg-info/10 rounded-xl">
-                                    <Users className="w-6 h-6 text-info" />
-                                </div>
-                                <div>
-                                    <h3 className="text-xl font-black tracking-tight">User Groups</h3>
-                                    <p className="text-[10px] uppercase tracking-widest text-muted-foreground font-bold">Profile Distribution</p>
-                                </div>
-                            </div>
-                            
-                            <div className="flex-1 min-h-[350px]">
-                                <ReactECharts 
-                                    option={distChartOption} 
-                                    style={{ height: "100%", width: "100%" }}
-                                />
-                            </div>
-                        </Card>
+                    <motion.div variants={itemVariants} className="lg:col-span-4">
+                        <UsageHeatmap isLoading={statsLoading} />
                     </motion.div>
                 </div>
 
-                {/* Bottom Row */}
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 pb-8">
-                    {/* Recent Failed Logins */}
-                    <motion.div variants={itemVariants}>
-                        <Card className="p-6 border-destructive/20 bg-destructive/[0.03] backdrop-blur-md">
-                            <div className="flex items-center justify-between mb-8">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-6">
+                    <motion.div variants={itemVariants} className="lg:col-span-4">
+                        <TopConsumersWidget />
+                    </motion.div>
+                    <motion.div variants={itemVariants} className="lg:col-span-8">
+                        {/* Distribution Charts */}
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 h-full">
+                            <Card className="p-6 bg-surface-subtle/20 backdrop-blur-xl border-white/[0.03] flex flex-col h-full">
+                                <h3 className="text-sm font-black uppercase tracking-widest text-info/80 mb-6 flex items-center gap-2">
+                                    <Users size={14} /> Group Distribution
+                                </h3>
+                                <div className="flex-1 min-h-[300px]">
+                                    <ReactECharts 
+                                        option={distChartOption} 
+                                        style={{ height: "100%", width: "100%" }}
+                                    />
+                                </div>
+                            </Card>
+                            <Card className="p-6 bg-surface-subtle/20 backdrop-blur-xl border-white/[0.03] flex flex-col h-full">
+                                <h3 className="text-sm font-black uppercase tracking-widest text-primary/80 mb-6 flex items-center gap-2">
+                                    <Activity size={14} /> Device Health Matrix
+                                </h3>
+                                <div className="flex-1">
+                                    <NasHealthWidget />
+                                </div>
+                            </Card>
+                        </div>
+                    </motion.div>
+                </div>
+
+                {/* Third Tier Grid */}
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    {/* Left: CoA Metrics */}
+                    <motion.div variants={itemVariants} className="lg:col-span-4">
+                        <CoAMetricsWidget />
+                    </motion.div>
+
+                    {/* Right: Security Audit */}
+                    <motion.div variants={itemVariants} className="lg:col-span-8">
+                        <Card className="p-6 border-destructive/10 bg-destructive/[0.02] backdrop-blur-xl h-full flex flex-col relative group overflow-hidden">
+                            <div className="absolute -left-10 -bottom-10 w-40 h-40 bg-destructive/5 blur-[50px] rounded-full pointer-events-none" />
+                            
+                            <div className="flex items-center justify-between mb-8 relative z-10">
                                 <div className="flex items-center gap-4">
-                                    <div className="p-2.5 bg-destructive/10 rounded-xl">
-                                        <ShieldAlert className="w-6 h-6 text-destructive" />
+                                    <div className="p-2.5 bg-destructive/10 rounded-xl border border-destructive/20">
+                                        <ShieldAlert className="w-5 h-5 text-destructive" />
                                     </div>
                                     <div>
-                                        <h3 className="text-xl font-black tracking-tight text-destructive">Security Audit</h3>
-                                        <p className="text-[10px] uppercase tracking-widest text-muted-foreground font-bold">Failed Login Attempts</p>
+                                        <h3 className="text-sm font-black uppercase tracking-widest text-destructive/80">Security Audit</h3>
+                                        <p className="text-[10px] font-bold text-muted-foreground/60">Rejected access attempts</p>
                                     </div>
                                 </div>
-                                <Badge variant="outline" className="border-destructive/30 text-destructive bg-destructive/10 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider">
-                                    Threat Intel
-                                </Badge>
+                                <div className="p-1 rounded-lg bg-destructive/10 border border-destructive/20 animate-pulse">
+                                    <Activity size={12} className="text-destructive" />
+                                </div>
                             </div>
 
-                            <ScrollArea className="h-[350px] pr-4">
+                            <ScrollArea className="flex-1 pr-4 relative z-10 max-h-[400px]">
                                 <div className="space-y-3">
                                     {failedLogins?.map((log, idx) => (
-                                        <motion.div 
+                                        <div 
                                             key={idx}
-                                            initial={{ opacity: 0, x: -10 }}
-                                            animate={{ opacity: 1, x: 0 }}
-                                            transition={{ delay: idx * 0.05 }}
-                                            className="flex items-center justify-between p-4 rounded-2xl bg-surface-subtle/50 border border-[rgba(255,255,255,0.05)] group hover:bg-surface-highlight/40 hover:border-[rgba(255,255,255,0.1)] transition-all cursor-default"
+                                            className="flex items-center justify-between p-3 rounded-xl bg-black/20 border border-white/5 hover:border-destructive/30 hover:bg-destructive/[0.02] transition-all cursor-default group/row"
                                         >
-                                            <div className="flex items-center gap-4">
-                                                <div className="w-10 h-10 rounded-xl bg-destructive/20 flex items-center justify-center text-xs font-black text-destructive ring-1 ring-destructive/30">
+                                            <div className="flex items-center gap-3">
+                                                <div className="w-8 h-8 rounded-lg bg-destructive/10 flex items-center justify-center text-[10px] font-black text-destructive/60 group-hover/row:text-destructive group-hover/row:bg-destructive/20 transition-all">
                                                     {log.username.substring(0, 2).toUpperCase()}
                                                 </div>
                                                 <div>
-                                                    <p className="text-sm font-black tracking-tight">{log.username}</p>
-                                                    <div className="flex items-center gap-2 mt-1">
-                                                        <span className="text-[10px] text-muted-foreground font-medium flex items-center gap-1">
-                                                            <Clock size={10} className="text-muted-foreground/50" />
-                                                            {format(new Date(log.date), "HH:mm:ss")}
-                                                        </span>
-                                                        <span className="w-1 h-1 rounded-full bg-[rgba(255,255,255,0.1)]" />
-                                                        <span className="text-[10px] text-muted-foreground font-medium uppercase tracking-tighter">
-                                                            {format(new Date(log.date), "dd MMM yyyy")}
-                                                        </span>
-                                                    </div>
+                                                    <p className="text-xs font-black tracking-tight truncate w-24 group-hover/row:text-foreground transition-colors">{log.username}</p>
+                                                    <p className="text-[9px] font-bold text-muted-foreground/40 mt-0.5">{format(new Date(log.date), "HH:mm:ss")}</p>
                                                 </div>
                                             </div>
-                                            <div className="flex flex-col items-end gap-1">
-                                                <Badge className="bg-destructive/10 text-destructive border-destructive/20 text-[9px] font-black uppercase tracking-widest px-2 py-0.5">
-                                                    {log.reason}
+                                            <div className="text-right">
+                                                <Badge className="bg-destructive/10 text-destructive border-destructive/20 text-[8px] font-black uppercase tracking-widest px-1.5 py-0">
+                                                    {log.reason.split('-')[1] || "REJECT"}
                                                 </Badge>
-                                                <span className="text-[8px] text-muted-foreground font-bold tracking-widest uppercase">Reject</span>
+                                                <p className="text-[8px] font-bold text-muted-foreground/30 mt-1 uppercase tracking-tighter">Access-Reject</p>
                                             </div>
-                                        </motion.div>
-                                    ))}
-                                    {(!failedLogins || failedLogins.length === 0) && (
-                                        <div className="flex flex-col items-center justify-center py-20 text-muted-foreground">
-                                            <ShieldCheck className="w-12 h-12 text-success/20 mb-4" />
-                                            <p className="font-bold text-sm">Security Perimeter Intact</p>
-                                            <p className="text-xs">No failed login attempts detected in recent logs.</p>
                                         </div>
-                                    )}
+                                    ))}
                                 </div>
                             </ScrollArea>
                         </Card>
                     </motion.div>
+                </div>
 
-                    {/* Active Sessions Mini Monitor */}
-                    <motion.div variants={itemVariants}>
-                        <Card className="p-6 border-success/20 bg-success/[0.03] backdrop-blur-md flex flex-col h-full">
-                             <div className="flex items-center justify-between mb-8">
-                                <div className="flex items-center gap-4">
-                                    <div className="p-2.5 bg-success/10 rounded-xl">
-                                        <Wifi className="w-6 h-6 text-success" />
+                {/* Session Launchpad */}
+                <motion.div variants={itemVariants}>
+                    <Card className="p-10 border-white/[0.03] bg-surface-subtle/20 backdrop-blur-3xl relative overflow-hidden group">
+                        <div className="absolute top-0 left-0 w-full h-full bg-[radial-gradient(circle_at_20%_20%,rgba(6,182,212,0.05),transparent_50%)]" />
+                        <div className="absolute bottom-0 right-0 w-full h-full bg-[radial-gradient(circle_at_80%_80%,rgba(139,92,246,0.05),transparent_50%)]" />
+                        
+                        <div className="flex flex-col md:flex-row items-center justify-between gap-10 relative z-10">
+                            <div className="flex-1 text-center md:text-left">
+                                <div className="flex items-center justify-center md:justify-start gap-4 mb-6">
+                                    <div className="p-4 bg-primary/10 rounded-2xl border border-primary/20 shadow-2xl shadow-primary/20 animate-pulse">
+                                        <Wifi className="w-8 h-8 text-primary" />
                                     </div>
                                     <div>
-                                        <h3 className="text-xl font-black tracking-tight text-success">Live Monitor</h3>
-                                        <p className="text-[10px] uppercase tracking-widest text-muted-foreground font-bold">Orchestration Health</p>
+                                        <h3 className="text-3xl font-black tracking-tighter text-foreground uppercase italic underline decoration-primary/30 decoration-4 underline-offset-8">Deep Control</h3>
+                                        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-primary/60 mt-1">Real-time session orchestration</p>
                                     </div>
                                 </div>
-                                <div className="flex items-center gap-2 bg-success/10 px-3 py-1 rounded-full border border-success/20">
-                                    <span className="relative flex h-2 w-2">
-                                        <span className="relative inline-flex rounded-full h-2 w-2 bg-success shadow-[0_0_8px_rgba(34,197,94,0.5)]"></span>
-                                    </span>
-                                    <span className="text-[9px] font-black text-success uppercase tracking-widest">Active</span>
-                                </div>
-                            </div>
-
-                            <div className="flex-1 flex flex-col items-center justify-center text-center px-8 relative overflow-hidden">
-                                {/* Decorative elements */}
-                                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 bg-success/5 rounded-full blur-3xl -z-10" />
-                                
-                                <div className="relative">
-                                    <motion.div 
-                                        animate={{ scale: [1, 1.05, 1] }}
-                                        transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
-                                        className="w-24 h-24 rounded-3xl bg-success/10 flex items-center justify-center mb-6 shadow-2xl shadow-success/10 border border-success/20"
-                                    >
-                                        <Activity className="w-12 h-12 text-success" />
-                                    </motion.div>
-                                    <motion.div 
-                                        className="absolute -top-2 -right-2 bg-primary p-2 rounded-full shadow-lg"
-                                        animate={{ y: [0, -5, 0] }}
-                                        transition={{ duration: 2, repeat: Infinity }}
-                                    >
-                                        <Zap className="w-4 h-4 text-primary-foreground" />
-                                    </motion.div>
-                                </div>
-                                
-                                <h4 className="text-2xl font-black tracking-tight text-success uppercase mb-2">Orchestration Engine</h4>
-                                <p className="text-xs text-muted-foreground max-w-[320px] leading-relaxed font-medium">
-                                    Advanced session lifecycle management with <span className="text-foreground font-bold italic">Change of Authorization</span> and <span className="text-foreground font-bold italic">Packet of Disconnect</span> capabilities.
+                                <p className="text-sm text-muted-foreground max-w-xl font-bold leading-relaxed opacity-80 group-hover:opacity-100 transition-opacity">
+                                    Access Tier 4 monitoring for individual session forensic analysis. Implement <span className="text-primary underline decoration-primary/20">CoA/PoD</span> overrides, dynamic bandwidth shaping, and instant disconnection across the entire NAS fleet.
                                 </p>
-                                
-                                <div className="grid grid-cols-2 gap-4 w-full mt-10">
-                                    <div className="p-4 rounded-2xl bg-surface-subtle/50 border border-[rgba(255,255,255,0.05)]">
-                                        <p className="text-lg font-black text-foreground">{stats?.active_sessions || 0}</p>
-                                        <p className="text-[8px] uppercase tracking-widest font-black text-muted-foreground mt-1">Live Users</p>
-                                    </div>
-                                    <div className="p-4 rounded-2xl bg-surface-subtle/50 border border-[rgba(255,255,255,0.05)]">
-                                        <p className="text-lg font-black text-foreground">{(stats?.today_bandwidth_mib || 0).toLocaleString()}</p>
-                                        <p className="text-[8px] uppercase tracking-widest font-black text-muted-foreground mt-1">MiB Today</p>
-                                    </div>
-                                </div>
-
+                            </div>
+                            
+                            <div className="w-full md:w-auto">
                                 <Button 
-                                    className="mt-8 w-full h-12 rounded-2xl font-black uppercase tracking-widest text-xs bg-success hover:bg-success/90 shadow-xl shadow-success/20"
+                                    className="w-full md:w-80 h-16 rounded-[2rem] font-black uppercase tracking-[0.2em] text-[11px] bg-primary hover:bg-primary/90 shadow-2xl shadow-primary/20 group/btn transition-all border border-white/10"
                                     onClick={() => router.push('/radius/sessions')}
                                 >
-                                    Launch Session Manager
-                                    <ArrowUpRight className="w-4 h-4 ml-2" />
+                                    Launch Tier 4 Session Center
+                                    <ArrowUpRight className="w-5 h-5 ml-3 group-hover/btn:translate-x-2 group-hover/btn:-translate-y-2 transition-transform duration-500" />
                                 </Button>
                             </div>
-                        </Card>
-                    </motion.div>
-                </div>
+                        </div>
+                    </Card>
+                </motion.div>
             </motion.div>
         </PageContainer>
     );

@@ -1,6 +1,6 @@
 """RADIUS Event Monitor Service.
 
-Watches radacct and radpostauth tables for new events 
+Watches radacct and radpostauth tables for new events
 and broadcasts them via WebSocket.
 """
 
@@ -12,13 +12,14 @@ from typing import TYPE_CHECKING, Any
 from sqlmodel import select
 from structlog import get_logger
 
-from app.core.websocket import notify_session_event, broadcast_event
+from app.core.websocket import broadcast_event, notify_session_event
 from app.domains.radius.models import RadAcct, RadPostAuth
 
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger("service.radius.monitor")
+
 
 class RadiusEventMonitor:
     """Monitors RADIUS tables for real-time events."""
@@ -30,7 +31,7 @@ class RadiusEventMonitor:
         self._is_running = False
         self._monitor_task: asyncio.Task[Any] | None = None
 
-    async def initialize(self, session: "AsyncSession") -> None:
+    async def initialize(self, session: AsyncSession) -> None:
         """Initialize markers to avoid processing old logs on startup."""
         if self._is_initialized:
             return
@@ -40,20 +41,30 @@ class RadiusEventMonitor:
         res_auth = await session.execute(stmt_auth)
         self._last_auth_id = res_auth.scalar() or 0
 
-        stmt_acct = select(RadAcct.radacctid).order_by(RadAcct.radacctid.desc()).limit(1)
+        stmt_acct = (
+            select(RadAcct.radacctid).order_by(RadAcct.radacctid.desc()).limit(1)
+        )
         res_acct = await session.execute(stmt_acct)
         self._last_acct_id = res_acct.scalar() or 0
 
         self._is_initialized = True
-        logger.info("radius_monitor.initialized", last_auth=self._last_auth_id, last_acct=self._last_acct_id)
+        logger.info(
+            "radius_monitor.initialized",
+            last_auth=self._last_auth_id,
+            last_acct=self._last_acct_id,
+        )
 
-    async def check_new_events(self, session: "AsyncSession") -> None:
+    async def check_new_events(self, session: AsyncSession) -> None:
         """Poll for new records since last check."""
         if not self._is_initialized:
             await self.initialize(session)
 
         # 1. Check Auth Logs
-        stmt_auth = select(RadPostAuth).where(RadPostAuth.id > self._last_auth_id).order_by(RadPostAuth.id.asc())
+        stmt_auth = (
+            select(RadPostAuth)
+            .where(RadPostAuth.id > self._last_auth_id)
+            .order_by(RadPostAuth.id.asc())
+        )
         new_auths = (await session.execute(stmt_auth)).scalars().all()
 
         for auth in new_auths:
@@ -61,7 +72,7 @@ class RadiusEventMonitor:
             reply = auth.reply or ""
             is_accept = "Accept" in reply
             severity = "success" if is_accept else "warning"
-            
+
             await broadcast_event(
                 event_type="alert.new",
                 data={
@@ -72,12 +83,16 @@ class RadiusEventMonitor:
                     "source": "radius",
                     "entity": auth.username,
                 },
-                room="dashboard"
+                room="dashboard",
             )
             self._last_auth_id = max(self._last_auth_id, auth.id or 0)
 
         # 2. Check Accounting
-        stmt_acct = select(RadAcct).where(RadAcct.radacctid > self._last_acct_id).order_by(RadAcct.radacctid.asc())
+        stmt_acct = (
+            select(RadAcct)
+            .where(RadAcct.radacctid > self._last_acct_id)
+            .order_by(RadAcct.radacctid.asc())
+        )
         new_accts = (await session.execute(stmt_acct)).scalars().all()
 
         for acct in new_accts:
@@ -85,14 +100,16 @@ class RadiusEventMonitor:
             action = "update"
             if acct.acctstoptime:
                 action = "end"
-            elif acct.acctstarttime and (datetime.now(UTC) - acct.acctstarttime) < timedelta(minutes=5):
+            elif acct.acctstarttime and (
+                datetime.now(UTC) - acct.acctstarttime
+            ) < timedelta(minutes=5):
                 action = "start"
 
             await notify_session_event(
                 session_id=acct.acctuniqueid or str(acct.radacctid),
                 username=acct.username or "unknown",
                 action=action,
-                nas_ip=acct.nasipaddress
+                nas_ip=acct.nasipaddress,
             )
             self._last_acct_id = max(self._last_acct_id, acct.radacctid or 0)
 
@@ -122,9 +139,10 @@ class RadiusEventMonitor:
                 async with get_async_session() as session:
                     await self.check_new_events(session)
                     await session.commit()
-            except Exception as e:
-                logger.exception("radius_monitor.loop_error", error=str(e))
-            
+            except Exception:
+                logger.exception("radius_monitor.loop_error")
+
             await asyncio.sleep(2)  # Poll every 2 seconds
+
 
 radius_event_monitor = RadiusEventMonitor()

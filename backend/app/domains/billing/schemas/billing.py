@@ -1,11 +1,10 @@
+from datetime import datetime
+from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.domains.billing.models.billing import PlanType, VoucherStatus
-
-from datetime import datetime
-from decimal import Decimal
 
 if TYPE_CHECKING:
     pass

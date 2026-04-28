@@ -28,6 +28,7 @@
     "test:unit:watch": "vitest",
     "test:unit:coverage": "vitest run --coverage",
     "test": "pnpm lint && pnpm type-check && pnpm test:unit",
+    "validate:icons": "node scripts/validate-icons.mjs",
     "audit:structure": "node tools/frontend-structure-audit.mjs",
     "audit:structure:strict": "node tools/frontend-structure-audit.mjs --strict"
   },
@@ -46,6 +47,8 @@
     "@radix-ui/react-tabs": "^1.1.13",
     "@radix-ui/react-tooltip": "^1.2.8",
     "@reactflow/node-resizer": "^2.2.14",
+    "@tabler/icons-react": "^3.41.1",
+    "@tailwindcss/postcss": "^4.2.4",
     "@tanstack/react-query": "^5.100.3",
     "@tanstack/react-table": "^8.21.3",
     "@tanstack/react-virtual": "3.13.24",
@@ -64,7 +67,6 @@
     "leaflet": "^1.9.4",
     "lightningcss": "^1.32.0",
     "lodash": "^4.18.1",
-    "lucide-react": "1.11.0",
     "monaco-editor": "^0.55.1",
     "next": "16.2.4",
     "next-themes": "^0.4.6",
@@ -77,8 +79,7 @@
     "reactflow": "^11.11.4",
     "styled-jsx": "^5.1.7",
     "tailwind-merge": "^3.5.0",
-    "tailwindcss": "^4.2.4",
-    "@tailwindcss/postcss": "^4.2.4"
+    "tailwindcss": "^4.2.4"
   },
   "devDependencies": {
     "@next/bundle-analyzer": "^16.2.4",

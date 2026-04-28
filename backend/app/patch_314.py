@@ -10,6 +10,10 @@ import builtins
 import typing
 from typing import Any
 
+from structlog import get_logger
+
+_patch_logger = get_logger("patch.py314")
+
 # [PATCH] Python 3.14 Compatibility fixes for introspection tools
 # 1. Global issubclass patch: Python 3.14 is stricter with non-class arguments.
 #    SQLModel and other libs often pass UnionTypes (e.g. int | None) to issubclass.
@@ -29,7 +33,6 @@ try:
     import datetime
     import ipaddress
     import sys
-    import typing
     import uuid
 
     import sqlmodel.main
@@ -48,9 +51,10 @@ try:
         # 2. Check common modules
         for mod in [uuid, datetime, ipaddress, typing]:
             mod_name = getattr(mod, "__name__", "")
-            if base.startswith(mod_name + "."):
-                sub = base[len(mod_name)+1:]
-                if hasattr(mod, sub): return getattr(mod, sub)
+            if mod_name and base.startswith(mod_name + "."):
+                sub = base[len(mod_name) + 1 :]
+                if hasattr(mod, sub):
+                    return getattr(mod, sub)
             if hasattr(mod, base):
                 return getattr(mod, base)
 
@@ -81,23 +85,16 @@ except (ImportError, AttributeError):
 
 # 1.7. Patch SQLAlchemy specifically
 try:
-    import sqlalchemy.orm.util
     import sys
-    
+
+    import sqlalchemy.orm.util
+
     _orig_extract_mapped_subtype = sqlalchemy.orm.util._extract_mapped_subtype
 
     def _safe_extract_mapped_subtype(raw_annotation: Any, *args: Any, **kwargs: Any) -> Any:
         """Patch for SQLAlchemy to handle ForwardRefs in Python 3.14."""
         # The error happens in: if raiseerr and "Mapped[" in raw_annotation:
         if hasattr(raw_annotation, "__forward_arg__"):
-            # We must return something that SQLAlchemy can handle.
-            # Usually it just wants to check if "Mapped[" is in the string representation.
-            arg = getattr(raw_annotation, "__forward_arg__", "")
-            if "Mapped[" in arg:
-                # If it's a ForwardRef to a Mapped type, we might have issues.
-                # But usually, it's just checking for the string.
-                pass
-            
             # Use a dummy proxy for the check
             class ForwardRefProxy:
                 def __init__(self, ref: Any) -> None:
@@ -111,60 +108,25 @@ try:
 
             try:
                 return _orig_extract_mapped_subtype(ForwardRefProxy(raw_annotation), *args, **kwargs)
-            except Exception:
+            except Exception: # noqa: S110
                 pass
 
         return _orig_extract_mapped_subtype(raw_annotation, *args, **kwargs)
 
     # Patch in the main module
     sqlalchemy.orm.util._extract_mapped_subtype = _safe_extract_mapped_subtype
-    
+
     # Patch in all OTHER already loaded modules to handle "from sqlalchemy.orm.util import ..."
     for name, mod in list(sys.modules.items()):
         if name.startswith("sqlalchemy."):
-            if hasattr(mod, "_extract_mapped_subtype") and getattr(mod, "_extract_mapped_subtype") is _orig_extract_mapped_subtype:
-                setattr(mod, "_extract_mapped_subtype", _safe_extract_mapped_subtype)
+            if hasattr(mod, "_extract_mapped_subtype") and mod._extract_mapped_subtype is _orig_extract_mapped_subtype:
+                mod._extract_mapped_subtype = _safe_extract_mapped_subtype
 except (ImportError, AttributeError):
     pass
 
-# 2. ForwardRef patches...
-
-try:
-    import annotationlib
-except ImportError:
-    annotationlib = None  # type: ignore
-
-def _safe_fr_hash(self: Any) -> int:
-    """Hash implementation that avoids unhashable cell errors."""
-    return hash(
-        (
-            getattr(self, "__forward_arg__", str(self)),
-            getattr(self, "__forward_module__", None),
-        ),
-    )
-
-def _safe_fr_contains(self: Any, key: Any) -> bool:
-    """Containment check that treats ForwardRef as its string argument."""
-    return key in getattr(self, "__forward_arg__", "")
-
-# Apply to all possible ForwardRef implementations
-# [SECURITY] Disabled: Monkey-patching built-in ForwardRef can cause instability/crashes in Python 3.14 (Beta)
-# for module in [typing, annotationlib]:
-#     if module and hasattr(module, "ForwardRef"):
-#         ref_class = module.ForwardRef
-#         try:
-#             # Check if it already has the method
-#             has_contains = hasattr(ref_class, "__contains__")
-# 
-#             ref_class.__hash__ = _safe_fr_hash
-#             ref_class.__contains__ = _safe_fr_contains
-# 
-#             print(f"[PATCH] Applied ForwardRef patch to {module.__name__}.ForwardRef (ID: {id(ref_class)}, Had contains: {has_contains})")
-#         except Exception as e:
-#             print(f"[PATCH] Failed to patch {module.__name__}.ForwardRef: {e}")
-
-print("[PATCH] Python 3.14 Compatibility Module Loaded")
+# [OBSERVABILITY] Use standard logger for patch status
+_patch_logger.info("python314.patch.loaded")
 
 def apply_patch() -> None:
     """Helper to ensure the module is loaded and patch applied."""
-    print("[PATCH] apply_patch() called")
+    _patch_logger.debug("python314.apply_patch.called")

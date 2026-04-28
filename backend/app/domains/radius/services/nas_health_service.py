@@ -5,7 +5,6 @@
 """
 
 import asyncio
-import subprocess  # nosec B404
 from datetime import UTC, datetime
 from enum import StrEnum
 from typing import TYPE_CHECKING
@@ -92,7 +91,7 @@ class NasHealthService:
                     process.communicate(),
                     timeout=timeout + 2,
                 )
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 if process.returncode is None:
                     try:
                         process.terminate()
@@ -116,15 +115,15 @@ class NasHealthService:
                 return False, "Host Unreachable"
             if "Unknown host" in err_msg:
                 return False, "DNS Resolution Failed"
-            
+
             return False, err_msg[:100] or "Connection Failed"
 
         except FileNotFoundError:
-            logger.error("nas_health.ping.binary_missing", host=host)
+            logger.exception("nas_health.ping.binary_missing", host=host)
             return False, "System Utility Missing (ping)"
-        except Exception as e:
-            logger.error("nas_health.ping.critical_error", host=host, error=str(e))
-            return False, f"Internal Error: {str(e)[:50]}"
+        except Exception:
+            logger.exception("nas_health.ping.critical_error", host=host)
+            return False, "Internal Error (Ping Failed)"
 
     async def check_nas(self, nas: Nas) -> NasHealthResult:
         """Check health of a single NAS."""

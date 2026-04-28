@@ -34,17 +34,16 @@ from app.domains.radius.schemas.radius_profile import (
     RadiusProfileRead,
     RadiusProfileUpdate,
 )
-from app.domains.radius.services.nas_service import nas_service
-from app.domains.radius.services.radius_coa_service import radius_coa_service
-from app.domains.radius.services.radius_profile_service import profile_service
-from app.domains.radius.services.radius_service import UsageGranularity, radius_service
-
 from app.domains.radius.schemas.radius_user import (
     RadiusUserBulkCreate,
     RadiusUserCreate,
     RadiusUserRead,
     RadiusUserUpdate,
 )
+from app.domains.radius.services.nas_service import nas_service
+from app.domains.radius.services.radius_coa_service import radius_coa_service
+from app.domains.radius.services.radius_profile_service import profile_service
+from app.domains.radius.services.radius_service import UsageGranularity, radius_service
 
 if TYPE_CHECKING:
     from app.domains.radius.services.import_service import ImportResult
@@ -1414,13 +1413,82 @@ async def get_network_usage_trends(
     session: deps.SessionDep,
     granularity: UsageGranularity = "day",
     limit: int = 30,
+    nas_ip: str | None = None,
+    groupname: str | None = None,
 ) -> list[dict[str, Any]]:
-    """Get network-wide usage trends (upload/download/sessions) for charts."""
+    """Get network-wide or filtered usage trends for charts."""
     return await radius_service.get_network_usage_stats(
         session,
         granularity=granularity,
         limit=limit,
+        nas_ip=nas_ip,
+        groupname=groupname,
     )
+
+
+@router.get(
+    "/stats/top-consumers",
+    summary="Get Top Bandwidth Consumers",
+    dependencies=[Depends(deps.PermissionChecker(Permission.RADIUS_READ))],
+)
+async def get_top_consumers(
+    session: deps.SessionDep,
+    category: Literal["user", "nas", "group"] = "user",
+    limit: int = 10,
+    days: int = 7,
+) -> list[dict[str, Any]]:
+    """Get top bandwidth consumers (Users, NAS, or Groups)."""
+    return await radius_service.get_top_consumers(
+        session,
+        category=category,
+        limit=limit,
+        days=days,
+    )
+
+
+@router.get(
+    "/nas/{nas_id}/analytics",
+    summary="Get Detailed NAS Analytics",
+    dependencies=[Depends(deps.PermissionChecker(Permission.RADIUS_READ))],
+)
+async def get_nas_analytics(
+    nas_id: int,
+    session: deps.SessionDep,
+) -> StandardJSONResponse:
+    """Get granular analytics for a specific NAS device."""
+    data = await radius_service.get_nas_analytics(session, nas_id=nas_id)
+    if not data:
+        raise HTTPException(status_code=404, detail="NAS not found")
+    return StandardJSONResponse(content=data)
+
+
+@router.get(
+    "/profiles/{name}/analytics",
+    summary="Get Detailed Profile Analytics",
+    dependencies=[Depends(deps.PermissionChecker(Permission.RADIUS_READ))],
+)
+async def get_profile_analytics(
+    name: str,
+    session: deps.SessionDep,
+) -> StandardJSONResponse:
+    """Get granular analytics for a specific RADIUS profile (group)."""
+    # Simple aggregation for profile
+    stmt = select(
+        func.count(distinct(RadUserGroup.username)).label("users"),
+        func.sum(RadAcct.acctinputoctets).label("upload"),
+        func.sum(RadAcct.acctoutputoctets).label("download"),
+        func.count(RadAcct.acctsessionid).label("sessions")
+    ).join(RadUserGroup, RadUserGroup.username == RadAcct.username).where(RadUserGroup.groupname == name)
+    
+    res = await session.execute(stmt)
+    row = res.one()
+    
+    return StandardJSONResponse(content={
+        "profile_name": name,
+        "active_users": int(row.users or 0),
+        "total_sessions": int(row.sessions or 0),
+        "total_bytes": int((row.upload or 0) + (row.download or 0))
+    })
 
 
 @router.get(

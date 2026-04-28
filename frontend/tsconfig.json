@@ -27,6 +27,9 @@
     ],
     "ignoreDeprecations": "5.0",
     "paths": {
+      "lucide-react": [
+        "./src/lib/icons/lucide-react"
+      ],
       "@/*": [
         "./src/*"
       ]

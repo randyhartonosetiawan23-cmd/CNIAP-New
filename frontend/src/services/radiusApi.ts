@@ -217,8 +217,64 @@ export async function getRadiusStats() {
     }>("/radius/stats");
 }
 
-export async function getNetworkUsageTrends(granularity: string = "day", limit: number = 30) {
-    return apiFetch<NetworkUsageTrend[]>(`/radius/stats/usage?granularity=${granularity}&limit=${limit}`);
+export async function getNetworkUsageTrends(params?: { 
+    granularity?: string; 
+    limit?: number;
+    nas_ip?: string;
+    groupname?: string;
+}) {
+    const sp = new URLSearchParams();
+    if (params?.granularity) sp.set("granularity", params.granularity);
+    if (params?.limit) sp.set("limit", params.limit.toString());
+    if (params?.nas_ip) sp.set("nas_ip", params.nas_ip);
+    if (params?.groupname) sp.set("groupname", params.groupname);
+    
+    return apiFetch<NetworkUsageTrend[]>(`/radius/stats/usage?${sp}`);
+}
+
+export interface TopConsumer {
+    identity: string;
+    total_bytes: number;
+    total_mib: number;
+    sessions: number;
+}
+
+export async function getTopConsumers(params?: {
+    category?: "user" | "nas" | "group";
+    limit?: number;
+    days?: number;
+}) {
+    const sp = new URLSearchParams();
+    if (params?.category) sp.set("category", params.category);
+    if (params?.limit) sp.set("limit", params.limit.toString());
+    if (params?.days) sp.set("days", params.days.toString());
+    
+    return apiFetch<TopConsumer[]>(`/radius/stats/top-consumers?${sp}`);
+}
+
+export interface DetailedNasAnalytics {
+    nas_id: number;
+    nasname: string;
+    shortname: string | null;
+    unique_users: number;
+    total_sessions: number;
+    total_bytes: number;
+    health: NasHealthResult;
+}
+
+export async function getNasAnalytics(nasId: number) {
+    return apiFetch<DetailedNasAnalytics>(`/radius/nas/${nasId}/analytics`);
+}
+
+export interface DetailedProfileAnalytics {
+    profile_name: string;
+    active_users: number;
+    total_sessions: number;
+    total_bytes: number;
+}
+
+export async function getProfileAnalytics(name: string) {
+    return apiFetch<DetailedProfileAnalytics>(`/radius/profiles/${encodeURIComponent(name)}/analytics`);
 }
 
 export async function getFailedLogins(limit: number = 50) {
@@ -325,4 +381,33 @@ export async function getCoAMetrics(hours: number = 24) {
  */
 export async function getUserUsage(username: string): Promise<UsageSummary> {
     return apiFetch<UsageSummary>(`/radius/users/${encodeURIComponent(username)}/usage`);
+}
+
+// ─── NAS Health ─────────────────────────────────────────────────────────────
+
+export interface NasHealthResult {
+    nas_id: number;
+    nasname: string;
+    shortname: string | null;
+    status: 'online' | 'offline' | 'unknown';
+    latency_ms: number | null;
+    last_check: string;
+    error: string | null;
+}
+
+export interface NasHealthSummary {
+    total: number;
+    online: number;
+    offline: number;
+    unknown: number;
+    results: NasHealthResult[];
+    checked_at: string;
+}
+
+/**
+ * Get health status of all NAS devices
+ * Backend: /nas/health
+ */
+export async function getNasHealth() {
+    return apiFetch<NasHealthSummary>("/radius/nas/health");
 }

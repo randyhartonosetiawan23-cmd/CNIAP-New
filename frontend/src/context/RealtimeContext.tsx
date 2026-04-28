@@ -20,6 +20,7 @@ import React, {
 } from "react";
 import { useWebSocket, type WSEvent } from "@/hooks/useWebSocket";
 import { apiFetch } from "@/lib/api-client";
+import { ApiError } from "@/lib/api-client";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -27,7 +28,9 @@ import { apiFetch } from "@/lib/api-client";
 
 export interface FlowStatsLive {
     bandwidth: number;
+    flowsPerSecond: number;
     activeUsers: number;
+    activeExporters: number;
     timestamp: string;
 }
 
@@ -70,6 +73,12 @@ export interface RealtimeState {
     alerts: LiveAlert[];
     ztpEvents: ZtpEventLive[];
     recentSessions: SessionEventLive[];
+    activeAnomalyCount: number;
+    pulse: {
+        radius: boolean;
+        alerts: boolean;
+        flow: boolean;
+    };
 }
 
 export type RealtimeAction =
@@ -78,10 +87,11 @@ export type RealtimeAction =
     | { type: "DISCONNECTED" }
     | { type: "SET_LAST_EVENT"; event: WSEvent }
     | { type: "FLOW_STATS"; stats: FlowStatsLive }
-    | { type: "ANOMALY_DETECTED"; anomaly: AnomalyLive }
+    | { type: "ANOMALY_DETECTED"; count: number; anomaly?: AnomalyLive }
     | { type: "ZTP_EVENT"; event: ZtpEventLive }
     | { type: "SESSION_UPDATE"; event: SessionEventLive }
-    | { type: "ACK_ALERT"; id: string };
+    | { type: "ACK_ALERT"; id: string }
+    | { type: "CLEAR_PULSE"; category: keyof RealtimeState["pulse"] };
 
 // ---------------------------------------------------------------------------
 // Reducer
@@ -90,11 +100,17 @@ export type RealtimeAction =
 export const initialState: RealtimeState = {
     isConnected: false,
     alerts: [],
-    flowStats: { bandwidth: 0, activeUsers: 0, timestamp: new Date().toISOString() },
+    flowStats: { bandwidth: 0, flowsPerSecond: 0, activeUsers: 0, activeExporters: 0, timestamp: new Date().toISOString() },
     lastAnomalies: [],
     ztpEvents: [],
     recentSessions: [],
     lastEvent: null,
+    activeAnomalyCount: 0,
+    pulse: {
+        radius: false,
+        alerts: false,
+        flow: false,
+    },
 };
 
 export function reducer(state: RealtimeState, action: RealtimeAction): RealtimeState {
@@ -113,7 +129,10 @@ export function reducer(state: RealtimeState, action: RealtimeAction): RealtimeS
         case "ANOMALY_DETECTED":
             return {
                 ...state,
-                lastAnomalies: [action.anomaly, ...state.lastAnomalies].slice(0, 10),
+                activeAnomalyCount: action.count,
+                lastAnomalies: action.anomaly
+                    ? [action.anomaly, ...state.lastAnomalies].slice(0, 20)
+                    : state.lastAnomalies
             };
         case "ZTP_EVENT":
             return {
@@ -132,9 +151,35 @@ export function reducer(state: RealtimeState, action: RealtimeAction): RealtimeS
             };
         case "SET_LAST_EVENT":
             return { ...state, lastEvent: action.event };
+        case "CLEAR_PULSE":
+            return {
+                ...state,
+                pulse: { ...state.pulse, [action.category]: false }
+            };
         default:
             return state;
     }
+}
+
+// ---------------------------------------------------------------------------
+// Action Handlers (Wrapped to include Pulse)
+// ---------------------------------------------------------------------------
+
+function wrapActionWithPulse(state: RealtimeState, action: RealtimeAction): RealtimeState {
+    const nextState = reducer(state, action);
+    
+    // Auto-trigger pulse based on action type
+    if (action.type === "ALERT") {
+        return { ...nextState, pulse: { ...nextState.pulse, alerts: true } };
+    } 
+    if (action.type === "SESSION_UPDATE") {
+        return { ...nextState, pulse: { ...nextState.pulse, radius: true } };
+    } 
+    if (action.type === "FLOW_STATS") {
+        return { ...nextState, pulse: { ...nextState.pulse, flow: true } };
+    }
+    
+    return nextState;
 }
 
 // ---------------------------------------------------------------------------
@@ -144,18 +189,19 @@ export function reducer(state: RealtimeState, action: RealtimeAction): RealtimeS
 interface RealtimeContextValue extends RealtimeState {
     sendMessage: (msg: Record<string, unknown>) => void;
     ackAlert: (id: string) => void;
+    clearPulse: (category: keyof RealtimeState["pulse"]) => void;
 }
 
 const RealtimeContext = createContext<RealtimeContextValue | undefined>(undefined);
 
 export function eventToAction(event: WSEvent): RealtimeAction | null {
     const d = event.data as Record<string, unknown>;
-    
+
     switch (event.type) {
         case "zabbix.problem": {
             const rawSev = String(d.severity).toLowerCase();
             let sev: LiveAlert["severity"] = "medium";
-            
+
             if (rawSev === "5" || rawSev === "critical" || rawSev === "disaster") sev = "critical";
             else if (rawSev === "4" || rawSev === "high") sev = "high";
             else if (rawSev === "3" || rawSev === "average" || rawSev === "medium") sev = "medium";
@@ -203,7 +249,9 @@ export function eventToAction(event: WSEvent): RealtimeAction | null {
                 type: "FLOW_STATS",
                 stats: {
                     bandwidth: Number(d.bytes_per_second || 0),
+                    flowsPerSecond: Number(d.flows_per_second || 0),
                     activeUsers: Number(d.active_users || 0),
+                    activeExporters: Number(d.active_exporters || 0),
                     timestamp: event.timestamp || new Date().toISOString(),
                 },
             };
@@ -235,6 +283,37 @@ export function eventToAction(event: WSEvent): RealtimeAction | null {
             };
         }
 
+        case "anomaly.detected":
+        case "anomaly_detected": {
+            return {
+                type: "ANOMALY_DETECTED",
+                count: Number(d.active_count || 1),
+                anomaly: d.id ? {
+                    id: String(d.id),
+                    type: String(d.type || "unknown"),
+                    severity: String(d.severity || "warning"),
+                    description: String(d.message || d.description || "Anomalous traffic pattern detected"),
+                    timestamp: event.timestamp || new Date().toISOString(),
+                } : undefined
+            };
+        }
+
+        case "auth.failed":
+        case "radius.reject": {
+            return {
+                type: "ALERT",
+                alert: {
+                    id: crypto.randomUUID(),
+                    severity: "critical",
+                    message: `FAILED LOGIN: ${d.username || "unknown"}`,
+                    source: "radius",
+                    entity: (d.nas_ip || d.nas_ip_address || "nas") as string,
+                    timestamp: event.timestamp || new Date().toISOString(),
+                    acked: false,
+                }
+            };
+        }
+
         default:
             return null;
     }
@@ -245,12 +324,11 @@ export function eventToAction(event: WSEvent): RealtimeAction | null {
 // ---------------------------------------------------------------------------
 
 export function RealtimeProvider({ children }: { children: ReactNode }) {
-    const [state, dispatch] = useReducer(reducer, initialState);
+    const [state, dispatch] = useReducer(wrapActionWithPulse, initialState);
 
     const { isConnected, sendMessage } = useWebSocket({
-        url: "/realtime",
-        rooms: ["dashboard", "monitoring", "alerts"],
-        onMessage: (event: WSEvent) => {
+        rooms: ["dashboard", "monitoring", "alerts", "radius"],
+        onEvent: (event: WSEvent) => {
             const action = eventToAction(event);
             if (action) dispatch(action);
             dispatch({ type: "SET_LAST_EVENT", event });
@@ -264,7 +342,17 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
     useEffect(() => {
         const fetchInitial = async () => {
             try {
-                const alerts = await apiFetch<any[]>("/observability/alerts?limit=10&status=active");
+                interface RawAlert {
+                    id: number;
+                    external_id?: string;
+                    severity: string;
+                    title: string;
+                    description?: string;
+                    source: string;
+                    host?: string;
+                    triggered_at: string;
+                }
+                const alerts = await apiFetch<RawAlert[]>("/observability/alerts?limit=10&status=active");
                 alerts.forEach((a) => {
                     const action = eventToAction({
                         type: "alert.new",
@@ -281,6 +369,9 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
                     if (action) dispatch(action);
                 });
             } catch (err) {
+                if (err instanceof ApiError && err.status === 404) {
+                    return;
+                }
                 console.warn("RealtimeProvider: Failed initial fetch", err);
             }
         };
@@ -291,12 +382,17 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
         dispatch({ type: "ACK_ALERT", id });
     }, []);
 
+    const clearPulse = useCallback((category: keyof RealtimeState["pulse"]) => {
+        dispatch({ type: "CLEAR_PULSE", category });
+    }, []);
+
     const value = useMemo(() => ({
         ...state,
         isConnected,
         sendMessage,
         ackAlert,
-    }), [state, isConnected, sendMessage, ackAlert]);
+        clearPulse,
+    }), [state, isConnected, sendMessage, ackAlert, clearPulse]);
 
     return (
         <RealtimeContext.Provider value={value}>
@@ -322,6 +418,6 @@ export function useRealtimeAlerts() {
 }
 
 export function useRealtimeDashboard() {
-    const { flowStats, lastAnomalies, isConnected } = useRealtime();
-    return { flowStats, lastAnomalies, isConnected };
+    const { flowStats, lastAnomalies, isConnected, activeAnomalyCount } = useRealtime();
+    return { flowStats, lastAnomalies, isConnected, activeAnomalyCount };
 }

@@ -16,23 +16,24 @@ import os
 import secrets
 import string
 import sys
-from datetime import UTC, datetime
 from uuid import uuid4
 
 # [PATCH] Python 3.14 Compatibility
 try:
-    import app.patch_314
+    from app import patch_314
 except ImportError:
     # If not in path, try to find backend root
-    sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
+    from pathlib import Path
+    sys.path.append(str(Path(__file__).resolve().parent.parent.parent))
     try:
-        import app.patch_314
+        from app import patch_314  # noqa: F401
     except ImportError:
         pass
 
 import structlog
 from sqlmodel import func, select
 
+from app.core.datetime_utils import utcnow
 from app.db.session import async_session_factory
 from app.domains.identity.models.user_model import AdminUser
 from app.security.manager import get_password_hash
@@ -146,7 +147,7 @@ async def _ensure_superadmin_exists_internal() -> bool:
             is_deleted=False,
             must_rotate_password=True,  # FORCE password change on first login
             require_password_change=True,  # [FIX] Ensure consistent flag for Frontend
-            created_at=datetime.now(UTC),
+            created_at=utcnow(),
         )
 
         session.add(admin)

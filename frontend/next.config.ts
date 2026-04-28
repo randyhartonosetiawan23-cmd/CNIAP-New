@@ -61,7 +61,7 @@ const nextConfig: NextConfig = {
     // in some environments. We prefer deterministic builds over marginal CSS minification.
     optimizeCss: false,
 
-    optimizePackageImports: ["lucide-react", "lodash", "framer-motion"],
+    optimizePackageImports: ["@tabler/icons-react", "lodash", "framer-motion"],
     serverActions: {
       // [SECURITY] Allowed origins for Server Actions
       // Format: "host:port" (no protocol)

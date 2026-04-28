@@ -44,6 +44,7 @@ import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { cn } from '@/lib/utils';
 import exportService from '@/services/exportApi';
+import { TieredBreadcrumbs } from '@/components/features/monitoring/TieredBreadcrumbs';
 
 interface SessionCounts {
     active_sessions: number;
@@ -278,7 +279,9 @@ export default function SessionsPage() {
 
     return (
         <PageContainer>
-            <PageHeader
+            <div className="flex flex-col gap-2 mb-8">
+                <TieredBreadcrumbs currentTier="global" />
+                <PageHeader
                 title={
                     <div className="flex items-center gap-3">
                         <span>Live Sessions</span>
@@ -335,6 +338,7 @@ export default function SessionsPage() {
                     </div>
                 }
             />
+            </div>
 
             <Tabs defaultValue={defaultTab} className="w-full space-y-6">
                 <TabsList className="w-fit">

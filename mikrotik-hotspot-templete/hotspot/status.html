@@ -31,6 +31,8 @@
             --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.07);
             --border-radius-md: 0.5rem;
             --border-radius-lg: 0.75rem;
+            --transition-duration: 0.3s;
+            --transition-timing: cubic-bezier(0.4, 0, 0.2, 1);
         }
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
         html, body { height: 100%; }
@@ -180,6 +182,37 @@
         .btn-logout:active {
             transform: translateY(-1px) scale(0.99);
         }
+
+        /* Helpdesk FAB Styles (Consolidated from login.html) */
+        .helpdesk-fab {
+            position: fixed; bottom: 2rem; right: 2rem;
+            background-color: #25D366; color: white; border-radius: 50px;
+            display: flex; align-items: center; padding: 0 1rem;
+            height: 56px; min-width: 56px;
+            box-shadow: 0 10px 25px rgba(37, 211, 102, 0.3);
+            text-decoration: none; z-index: 1002;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            animation: bounceIn 1s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .helpdesk-fab:hover { transform: scale(1.1) rotate(-3deg); background-color: #128C7E; }
+        .helpdesk-fab svg { width: 28px; height: 28px; flex-shrink: 0; }
+        .helpdesk-fab-text {
+            margin-left: 0.75rem; font-weight: 600; white-space: nowrap;
+            font-size: 0.9rem; max-width: 0; overflow: hidden;
+            transition: max-width 0.4s ease;
+        }
+        .helpdesk-fab:hover .helpdesk-fab-text { max-width: 200px; margin-right: 0.5rem; }
+        @keyframes bounceIn {
+            0% { transform: scale(0.3); opacity: 0; }
+            50% { transform: scale(1.05); opacity: 1; }
+            70% { transform: scale(0.9); }
+            100% { transform: scale(1); }
+        }
+        @media (max-width: 480px) {
+            .helpdesk-fab { bottom: 1.5rem; right: 1.5rem; }
+            .helpdesk-fab-text { display: none; }
+        }
     </style>
 </head>
 <body $(if advert-pending == 'yes') onload="openAdvert()" $(endif)>
@@ -278,6 +311,11 @@
         </div>
     </div>
 
+    <a href="https://wa.me/6285250512228" id="helpdeskFab" class="helpdesk-fab" target="_blank" rel="noopener noreferrer">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><path d="M8 12h.01"/><path d="M12 12h.01"/><path d="M16 12h.01"/></svg>
+        <span id="helpdeskText" class="helpdesk-fab-text">Bantuan ICT</span>
+    </a>
+
     <script>
         function updateClock() {
             const clockElem = document.getElementById('live-clock');
@@ -324,9 +362,28 @@
             startKeepalive();
             updateClock();
             setInterval(updateClock, 1000);
+            
+            // Language-aware Helpdesk
+            const lang = localStorage.getItem('preferredLanguage') || 'id';
+            const helpdeskFab = document.getElementById('helpdeskFab');
+            const helpdeskText = document.getElementById('helpdeskText');
+            const user = document.getElementById('currentUser')?.innerText.trim() || "";
+            
+            const messages = {
+                id: { text: "Bantuan ICT", msg: "Halo Tim ICT Politala, saya butuh bantuan terkait sesi Hotspot saya. User: " },
+                en: { text: "ICT Helpdesk", msg: "Hello Politala ICT Team, I need assistance with my Hotspot session. User: " }
+            };
+            const current = messages[lang] || messages.id;
+            
+            if (helpdeskFab && helpdeskText) {
+                helpdeskText.innerText = current.text;
+                helpdeskFab.href = `https://wa.me/6285250512228?text=${encodeURIComponent(current.msg + user)}`;
+                helpdeskFab.title = current.text;
+            }
+
             // Guest user badge
-            var user = '$(username)';
-            if (user && user.toLowerCase().indexOf('guest') === 0) {
+            var userVal = '$(username)';
+            if (userVal && userVal.toLowerCase().indexOf('guest') === 0) {
                 var h1 = document.querySelector('h1');
                 if (h1) {
                     var badge = document.createElement('span');

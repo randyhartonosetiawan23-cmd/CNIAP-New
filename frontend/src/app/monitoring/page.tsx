@@ -6,9 +6,7 @@ import { useEffect } from "react";
 import { useLayout } from "@/context/LayoutContext";
 import { useWidgetRegistry } from "@/context/WidgetRegistryContext";
 import { PageContainer } from "@/components/ui/PageContainer";
-import { PageHeader } from "@/components/layout/PageHeader";
-import { Monitor, Maximize2 } from "lucide-react";
-import { Button } from "@/components/ui/Button";
+import { TieredBreadcrumbs } from "@/components/features/monitoring/TieredBreadcrumbs";
 
 /**
  * Dedicated NOC Engineering View
@@ -37,21 +35,12 @@ function NOCController() {
     return (
         <PageContainer noPadding={isTheaterMode}>
             {!isTheaterMode && (
-                <PageHeader 
-                    title="Engineering Monitoring"
-                    subtitle="Critical infrastructure status and network performance monitoring."
-                    icon={Monitor}
-                    breadcrumbs={[{ label: "Operations" }, { label: "Monitoring" }]}
-                    actions={
-                        <Button variant="outline" size="sm" onClick={() => setTheaterMode(true)}>
-                            <Maximize2 className="w-4 h-4 mr-2" /> Theater Mode
-                        </Button>
-                    }
-                />
+                <TieredBreadcrumbs currentTier="global" className="mb-4" />
             )}
-            <div className={isTheaterMode ? "" : "mt-6"}>
-                <DashboardGrid />
-            </div>
+            <DashboardGrid 
+                title="Engineering Monitoring"
+                subtitle="Critical infrastructure status and network performance monitoring."
+            />
         </PageContainer>
     );
 }

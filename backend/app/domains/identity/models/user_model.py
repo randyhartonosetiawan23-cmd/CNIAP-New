@@ -7,7 +7,7 @@ Standard: OWASP ASVS V2 (Authentication) + V4 (Access Control).
 # Use explicit typing.Optional, typing.List, typing.Dict for compatibility.
 
 import uuid
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any, Optional
 
 from sqlalchemy import (
@@ -35,10 +35,7 @@ if TYPE_CHECKING:
 
 from app.domains.identity.models.role_model import AdminRole
 
-
-def utcnow() -> datetime:
-    """Helper: all default timestamps must be timezone-aware (UTC)."""
-    return datetime.now(UTC)
+# Redundant local utcnow removed - using app.core.datetime_utils.utcnow
 
 
 # ==============================================================================

@@ -52,6 +52,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { BulkImportModal } from '@/components/features/radius/BulkImportModal';
 import exportService from '@/services/exportApi';
 import { TrafficTrendChart } from '@/components/widgets/analytics/TrafficTrendChart';
+import { TieredBreadcrumbs } from '@/components/features/monitoring/TieredBreadcrumbs';
 
 // Usage Stats Type
 interface UsageStats {
@@ -427,7 +428,9 @@ export default function RadiusUsersPage() {
                 transition={{ duration: 0.4 }}
                 className="space-y-6"
             >
-                <PageHeader
+                <div className="flex flex-col gap-2 mb-4">
+                    <TieredBreadcrumbs currentTier="global" />
+                    <PageHeader
                     title={
                         <div className="flex items-center gap-3">
                             <span className="bg-clip-text text-transparent bg-linear-to-r from-white via-white to-primary/60 font-black tracking-tight drop-shadow-sm">
@@ -488,6 +491,7 @@ export default function RadiusUsersPage() {
                         </div>
                     }
                 />
+                </div>
 
                 {/* Metrics Row */}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">

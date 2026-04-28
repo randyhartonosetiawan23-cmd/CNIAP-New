@@ -34,8 +34,8 @@ from app.api._helpers import (
 )
 from app.core.config import settings
 from app.db.session import get_session
-from app.domains.identity.models.user_model import AdminUser
 from app.domains.identity.models.session_model import AdminSession
+from app.domains.identity.models.user_model import AdminUser
 from app.domains.identity.services.auth_utils import get_client_ip, is_private_ip
 from app.security.manager import (
     TokenError,
@@ -244,8 +244,9 @@ async def get_current_user(
         )
 
     # [PHASE 1] 5. Server-Side Session Validation
-    from app.domains.identity.services.session_service import session_service
     from sqlalchemy.orm import selectinload
+
+    from app.domains.identity.services.session_service import session_service
 
     # Determine if MFA required based on user settings
     require_mfa = user.mfa_enabled
@@ -255,7 +256,7 @@ async def get_current_user(
     result = await session.execute(
         select(AdminSession)
         .where(AdminSession.token_id == jti)
-        .options(selectinload(AdminSession.user))
+        .options(selectinload(AdminSession.user)),
     )
     admin_session = result.scalars().first()
 

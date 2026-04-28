@@ -40,6 +40,7 @@ import { MetricCard } from '@/components/ui/MetricCard';
 import { motion, AnimatePresence } from 'framer-motion';
 import { TrafficTrendChart } from '@/components/widgets/analytics/TrafficTrendChart';
 import type { Nas, NasCreate, NasUpdate, NasHealthResult } from '@/types';
+import { TieredBreadcrumbs } from '@/components/features/monitoring/TieredBreadcrumbs';
 
 /** API may include optional flags not yet on core `Nas` type */
 type NasRow = Nas & { is_enabled?: boolean };
@@ -440,7 +441,9 @@ export default function NasPage() {
             <div className="absolute top-[-10%] right-[-10%] w-[500px] h-[500px] bg-primary/5 rounded-full blur-[120px] pointer-events-none" />
             <div className="absolute bottom-[-10%] left-[-10%] w-[400px] h-[400px] bg-indigo-500/5 rounded-full blur-[100px] pointer-events-none" />
 
-            <PageHeader
+            <div className="flex flex-col gap-2 mb-4">
+                <TieredBreadcrumbs currentTier="global" />
+                <PageHeader
                 title={
                     <div className="flex items-center gap-3">
                         <span className="bg-clip-text text-transparent bg-linear-to-r from-white via-white to-primary/60 font-black tracking-tight drop-shadow-sm">
@@ -473,6 +476,7 @@ export default function NasPage() {
                     </Button>
                 }
             />
+            </div>
 
             {/* Quick Stats Dashboard */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">

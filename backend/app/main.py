@@ -24,7 +24,8 @@ try:
 except ImportError:
     # If app.patch_314 is not in path yet, we are likely running a script
     # from the scripts/ directory.
-    sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+    from pathlib import Path
+    sys.path.append(str(Path(__file__).resolve().parent.parent))
     try:
         import app.patch_314
     except ImportError:
@@ -208,18 +209,18 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     # Ensure all forward references are resolved after all modules are loaded.
     try:
         from app.domains.radius.models import Nas, NetworkEndpoint
-        from app.domains.topology.models.topology import Site, Room, Rack
-        from app.domains.radius.schemas.radius_user import RadiusUserRead
         from app.domains.radius.schemas.radius_profile import RadiusProfileRead
+        from app.domains.radius.schemas.radius_user import RadiusUserRead
+        from app.domains.topology.models.topology import Rack, Room, Site
 
         for model in [Nas, NetworkEndpoint, Site, Room, Rack, RadiusUserRead, RadiusProfileRead]:
             try:
                 model.model_rebuild()
                 logger.debug("startup.pydantic.rebuild.success", model=model.__name__)
-            except Exception as e:
-                logger.error("startup.pydantic.rebuild.failed", model=model.__name__, error=str(e))
-    except Exception as e:
-        logger.error("startup.pydantic.rebuild.import_error", error=str(e))
+            except Exception:
+                logger.exception("startup.pydantic.rebuild.failed", model=model.__name__)
+    except Exception:
+        logger.exception("startup.pydantic.rebuild.import_error")
 
     # === Aplikasi jalan ===
     yield

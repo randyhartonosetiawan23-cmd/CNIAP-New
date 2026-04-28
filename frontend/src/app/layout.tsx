@@ -36,6 +36,8 @@ export const viewport: Viewport = {
   themeColor: "#050B14",
 };
 
+const manifestPath = process.env.NODE_ENV === "production" ? "/cniap/manifest.json" : undefined;
+
 export const metadata: Metadata = {
   title: "CNIAP - Campus Network Intelligence & Automation Platform",
   description: "CNIAP — Intelligent Campus Network Orchestrator",
@@ -43,7 +45,7 @@ export const metadata: Metadata = {
     icon: "/cniap/logo-cniap-icon.svg",
     apple: "/cniap/cniap_icon.png"
   },
-  manifest: "/cniap/manifest.json",
+  ...(manifestPath ? { manifest: manifestPath } : {}),
 };
 
 export default function RootLayout({

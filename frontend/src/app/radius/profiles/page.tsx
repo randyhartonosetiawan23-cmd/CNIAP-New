@@ -51,6 +51,7 @@ import {
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import type { RadiusProfile, RadiusProfileCreate, RadiusProfileUpdate, BandwidthProfile } from '@/types';
+import { TieredBreadcrumbs } from '@/components/features/monitoring/TieredBreadcrumbs';
 
 export default function RadiusProfilesPage() {
     const [profiles, setProfiles] = useState<RadiusProfile[]>([]);
@@ -293,7 +294,9 @@ export default function RadiusProfilesPage() {
                 transition={{ duration: 0.4 }}
                 className="space-y-6"
             >
-                <PageHeader
+                <div className="flex flex-col gap-2 mb-4">
+                    <TieredBreadcrumbs currentTier="global" />
+                    <PageHeader
                     title={
                         <div className="flex items-center gap-3">
                             <span className="bg-clip-text text-transparent bg-linear-to-r from-white via-white to-primary/60 font-black tracking-tight drop-shadow-sm">
@@ -318,6 +321,7 @@ export default function RadiusProfilesPage() {
                         </Button>
                     }
                 />
+                </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                     <motion.div 

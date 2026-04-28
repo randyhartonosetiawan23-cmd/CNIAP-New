@@ -34,7 +34,8 @@ import {
     ShieldCheck,
     KeyRound,
     AlertTriangle,
-    Brain
+    Brain,
+    BarChart3
 } from "lucide-react";
 
 // Adatpers & Widgets
@@ -63,6 +64,8 @@ import { ThreatIntelligenceWidget } from "@/components/widgets/specialized/Threa
 import { SystemHealthWidget } from "@/components/widgets/specialized/SystemHealthWidget";
 import { SLARegistryWidget, AIInsightsRegistryWidget, ExternalSystemsRegistryWidget, QuickActionsRegistryWidget } from "@/components/features/noc/NOCWidgets";
 import { IncidentSummaryWidget } from "@/components/features/noc/IncidentSummaryWidget";
+import { UsageHeatmap } from "@/components/widgets/analytics/UsageHeatmap";
+import { ComparisonChart } from "@/components/widgets/analytics/ComparisonChart";
 
 // GOLDEN RADIUS OF DEFINITIONS - PRO LEVEL
 const INITIAL_DEFINITIONS: WidgetDefinition[] = [
@@ -386,6 +389,26 @@ const INITIAL_DEFINITIONS: WidgetDefinition[] = [
         type: "list",
         defaultConfig: { title: "Quick Actions" },
         component: QuickActionsRegistryWidget
+    },
+    {
+        id: "analytics.usage-heatmap",
+        name: "Usage Heatmap",
+        description: "Hourly/Daily distribution of network load",
+        icon: Grid2X2,
+        category: "analytics",
+        type: "chart",
+        defaultConfig: { title: "Network Activity Heatmap", refreshInterval: 300 },
+        component: UsageHeatmap
+    },
+    {
+        id: "analytics.performance-comparison",
+        name: "Performance Comparison",
+        description: "Cross-entity performance analysis",
+        icon: BarChart3,
+        category: "analytics",
+        type: "chart",
+        defaultConfig: { title: "Group Performance", refreshInterval: 60 },
+        component: ComparisonChart
     }
 ].map((def) => ({
     ...def,

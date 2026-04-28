@@ -4,22 +4,26 @@ import React, { useMemo, useState } from "react";
 import { ArrowDownCircle, ArrowUpCircle } from "lucide-react";
 import { LineChart } from "@/components/charts/EnhancedCharts";
 import type { LineChartData } from "@/components/charts/EnhancedCharts";
-import { useWidgetData } from "@/hooks/useWidgetData";
-import { apiFetch } from "@/lib/api-client";
+import { useNetworkUsageTrends } from "@/hooks/useRadiusData";
 import { WidgetStates } from "@/components/widgets/states/WidgetStates";
+import { cn } from "@/lib/utils";
+import { motion } from "framer-motion";
+import { Card } from "@/components/ui/Card";
 
 interface TrafficTrendPoint {
     time: string;
-    upload_bytes: number;
-    download_bytes: number;
-    session_count: number;
+    upload: number;
+    download: number;
+    sessions: number;
 }
 
 export interface TrafficTrendChartProps {
     nasIp?: string;
     username?: string;
+    groupName?: string;
     title?: string;
     height?: number;
+    granularity?: "hour" | "day" | "week" | "month";
 }
 
 const COLOR_SCHEMES = {
@@ -34,31 +38,20 @@ function formatBytes(bytes: number): string {
     return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
 }
 
-export function TrafficTrendChart({ nasIp, username, title = "Traffic Trend", height = 320 }: TrafficTrendChartProps) {
-    const [interval, setInterval] = useState<"1h" | "1d" | "1w" | "1mo">("1d");
+export function TrafficTrendChart({ 
+    nasIp, 
+    username, 
+    groupName,
+    title = "Traffic Trend", 
+    height = 350,
+    granularity: defaultGranularity = "day" 
+}: TrafficTrendChartProps) {
+    const [interval, setInterval] = useState<"hour" | "day" | "week" | "month">(defaultGranularity);
 
-    const startEnd = useMemo(() => {
-        const end = new Date();
-        const start = new Date();
-        if (interval === "1h") start.setDate(start.getDate() - 1); // last 24 hours
-        if (interval === "1d") start.setDate(start.getDate() - 30); // last 30 days
-        if (interval === "1w") start.setMonth(start.getMonth() - 3); // last 3 months
-        if (interval === "1mo") start.setFullYear(start.getFullYear() - 1); // last year
-        return { start: start.toISOString(), end: end.toISOString() };
-    }, [interval]);
-
-    const queryParams = new URLSearchParams({
-        start_time: startEnd.start,
-        end_time: startEnd.end,
-        interval,
-    });
-    if (nasIp) queryParams.append("nas_ip", nasIp);
-    if (username) queryParams.append("username", username);
-
-    const { data, isLoading } = useWidgetData<TrafficTrendPoint[]>({
-        fetchFn: () => apiFetch<TrafficTrendPoint[]>(`/analytics/traffic/trend?${queryParams.toString()}`),
-        refreshInterval: 60,
-        queryKey: ["traffic-trend", nasIp || "all", username || "all", interval],
+    const { data, isLoading } = useNetworkUsageTrends({
+        granularity: interval,
+        nas_ip: nasIp,
+        groupname: groupName,
     });
 
     const palette = COLOR_SCHEMES.blue;
@@ -70,13 +63,13 @@ export function TrafficTrendChart({ nasIp, username, title = "Traffic Trend", he
 
         let td = 0;
         let tu = 0;
-        const downloadData = data.map(d => { td += d.download_bytes; return d.download_bytes; });
-        const uploadData = data.map(d => { tu += d.upload_bytes; return d.upload_bytes; });
+        const downloadData = data.map(d => { td += d.download; return d.download; });
+        const uploadData = data.map(d => { tu += d.upload; return d.upload; });
         
         const timestamps = data.map(d => {
             const date = new Date(d.time);
-            if (interval === "1h") return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-            return date.toLocaleDateString();
+            if (interval === "hour") return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            return date.toLocaleDateString([], { month: 'short', day: 'numeric' });
         });
 
         return {
@@ -103,49 +96,78 @@ export function TrafficTrendChart({ nasIp, username, title = "Traffic Trend", he
     }, [data, interval, palette]);
 
     return (
-        <div className="rounded-xl border bg-card text-card-foreground shadow-sm flex flex-col h-full">
-            <div className="p-6 flex flex-row items-center justify-between pb-2">
-                <h3 className="tracking-tight text-sm font-medium">{title}</h3>
-                <div className="flex gap-2">
-                    {(["1h", "1d", "1w", "1mo"] as const).map(i => (
+        <Card className="flex flex-col h-full bg-surface-subtle/20 backdrop-blur-xl border-white/[0.03] overflow-hidden relative group">
+            {/* Background Glow */}
+            <div className="absolute top-0 right-0 w-64 h-64 bg-primary/5 blur-[100px] rounded-full pointer-events-none group-hover:bg-primary/10 transition-colors duration-700" />
+            
+            <div className="p-6 flex flex-row items-center justify-between relative z-10">
+                <div>
+                    <h3 className="text-sm font-black uppercase tracking-widest text-primary/80 mb-1">{title}</h3>
+                    <p className="text-[10px] font-bold text-muted-foreground/60">Network traffic analysis and bandwidth trends</p>
+                </div>
+                <div className="flex bg-black/20 p-1 rounded-xl border border-white/5">
+                    {(["hour", "day", "week", "month"] as const).map(i => (
                         <button
                             key={i}
                             onClick={() => setInterval(i)}
-                            className={`px-3 py-1 text-xs rounded-md ${interval === i ? 'bg-primary text-primary-foreground' : 'bg-muted hover:bg-muted/80'}`}
+                            className={cn(
+                                "px-3 py-1 text-[10px] font-black uppercase tracking-tighter rounded-lg transition-all relative overflow-hidden",
+                                interval === i ? "text-primary-foreground shadow-lg" : "text-muted-foreground hover:text-foreground"
+                            )}
                         >
-                            {i.toUpperCase()}
+                            {interval === i && (
+                                <motion.div 
+                                    layoutId="chart-interval"
+                                    className="absolute inset-0 bg-primary z-0"
+                                    transition={{ type: "spring", bounce: 0.2, duration: 0.6 }}
+                                />
+                            )}
+                            <span className="relative z-10">{i}</span>
                         </button>
                     ))}
                 </div>
             </div>
             
-            <div className="p-6 pt-0 flex-1 flex flex-col">
+            <div className="px-6 pb-6 pt-0 flex-1 flex flex-col relative z-10">
                 {isLoading && !data ? (
-                    <div className="flex-1 flex items-center justify-center min-h-[300px]"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div></div>
+                    <div className="flex-1 flex items-center justify-center min-h-[300px]">
+                        <div className="relative">
+                            <div className="w-12 h-12 rounded-full border-2 border-primary/20 border-t-primary animate-spin" />
+                            <div className="absolute inset-0 flex items-center justify-center">
+                                <div className="w-2 h-2 rounded-full bg-primary animate-pulse" />
+                            </div>
+                        </div>
+                    </div>
                 ) : data && data.length > 0 ? (
-                    <div className="space-y-4">
-                        <div className="grid grid-cols-2 gap-3 mt-2">
-                            <div className="flex items-center gap-3 p-3 rounded-lg" style={{ backgroundColor: palette.bgPrimary, border: `1px solid ${palette.bgPrimary}` }}>
-                                <ArrowDownCircle className="w-8 h-8" style={{ color: palette.primary }} />
-                                <div>
-                                    <p className="text-xs text-muted-foreground uppercase tracking-wider">Total Download</p>
-                                    <p className="text-xl font-bold" style={{ color: palette.primary }}>
-                                        {formatBytes(totalDown)}
+                    <div className="space-y-6">
+                        <div className="grid grid-cols-2 gap-4">
+                            <div className="relative p-4 rounded-2xl bg-black/20 border border-white/5 overflow-hidden group/item">
+                                <div className="absolute -right-2 -bottom-2 opacity-5 group-hover/item:opacity-10 transition-opacity">
+                                    <ArrowDownCircle size={64} className="text-primary" />
+                                </div>
+                                <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/60 mb-1">Inbound Traffic</p>
+                                <div className="flex items-baseline gap-2">
+                                    <p className="text-2xl font-black tracking-tight text-primary shadow-primary/20 [text-shadow:_0_0_20px_rgb(var(--primary-rgb)_/_0.2)]">
+                                        {formatBytes(totalDown).split(' ')[0]}
                                     </p>
+                                    <p className="text-xs font-bold text-primary/40 uppercase">{formatBytes(totalDown).split(' ')[1]}</p>
                                 </div>
                             </div>
-                            <div className="flex items-center gap-3 p-3 rounded-lg" style={{ backgroundColor: palette.bgSecondary, border: `1px solid ${palette.bgSecondary}` }}>
-                                <ArrowUpCircle className="w-8 h-8" style={{ color: palette.secondary }} />
-                                <div>
-                                    <p className="text-xs text-muted-foreground uppercase tracking-wider">Total Upload</p>
-                                    <p className="text-xl font-bold" style={{ color: palette.secondary }}>
-                                        {formatBytes(totalUp)}
+                            <div className="relative p-4 rounded-2xl bg-black/20 border border-white/5 overflow-hidden group/item">
+                                <div className="absolute -right-2 -bottom-2 opacity-5 group-hover/item:opacity-10 transition-opacity">
+                                    <ArrowUpCircle size={64} className="text-secondary" />
+                                </div>
+                                <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/60 mb-1">Outbound Traffic</p>
+                                <div className="flex items-baseline gap-2">
+                                    <p className="text-2xl font-black tracking-tight text-secondary shadow-secondary/20 [text-shadow:_0_0_20px_rgb(var(--secondary-rgb)_/_0.2)]">
+                                        {formatBytes(totalUp).split(' ')[0]}
                                     </p>
+                                    <p className="text-xs font-bold text-secondary/40 uppercase">{formatBytes(totalUp).split(' ')[1]}</p>
                                 </div>
                             </div>
                         </div>
 
-                        <div className="mt-4">
+                        <div className="h-[300px] w-full">
                             <LineChart
                                 data={chartData}
                                 xAxis={xAxisData}
@@ -159,12 +181,15 @@ export function TrafficTrendChart({ nasIp, username, title = "Traffic Trend", he
                         </div>
                     </div>
                 ) : (
-                    <div className="h-64">
-                        <WidgetStates.Empty title="No traffic data" message="No accounting data found for this period." />
+                    <div className="flex-1 flex items-center justify-center min-h-[300px]">
+                        <WidgetStates.Empty 
+                            title="No Traffic Found" 
+                            message="We couldn't find any network activity for this selected period." 
+                        />
                     </div>
                 )}
             </div>
-        </div>
+        </Card>
     );
 }
 

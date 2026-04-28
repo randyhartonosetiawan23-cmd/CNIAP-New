@@ -100,7 +100,7 @@ export function RealtimeStatusDot({
                                 </p>
                                 <p>
                                     <span className="text-muted-foreground">Throughput: </span>
-                                    {_formatBps(flowStats.bytesPerSecond * 8)}
+                                    {_formatBps(flowStats.bandwidth * 8)}
                                 </p>
                                 <p>
                                     <span className="text-muted-foreground">Exporters: </span>

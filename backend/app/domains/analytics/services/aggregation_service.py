@@ -330,7 +330,7 @@ class AggregationService:
         username: str | None = None,
     ) -> list[dict[str, object]]:
         """Get traffic trend (download/upload) grouped by time bucket.
-        
+
         Args:
             session: Database session
             start: Start time

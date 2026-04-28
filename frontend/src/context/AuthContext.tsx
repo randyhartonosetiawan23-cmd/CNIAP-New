@@ -190,7 +190,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
 
     // Check if MFA is required (2-step flow)
-    if ("mfa_required" in data && data.mfa_required) {
+    if (typeof data === "object" && data !== null && "mfa_required" in data && (data as MFAChallenge).mfa_required) {
       setMfaChallenge(data as MFAChallenge);
       setPendingCredentials({ username, password });
       return; // Don't redirect yet, wait for OTP

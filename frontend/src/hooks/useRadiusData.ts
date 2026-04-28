@@ -3,7 +3,12 @@ import {
     getUserDistribution, 
     getRadiusStats, 
     getNetworkUsageTrends, 
-    getFailedLogins 
+    getFailedLogins,
+    getNasHealth,
+    getCoAMetrics,
+    getTopConsumers,
+    getNasAnalytics,
+    getProfileAnalytics
 } from '@/services/radiusApi';
 
 export function useRadiusStats() {
@@ -14,10 +19,15 @@ export function useRadiusStats() {
     });
 }
 
-export function useNetworkUsageTrends(granularity: string = "day", limit: number = 30) {
+export function useNetworkUsageTrends(params?: { 
+    granularity?: string; 
+    limit?: number;
+    nas_ip?: string;
+    groupname?: string;
+}) {
     return useQuery({
-        queryKey: ['radius', 'usage-trends', granularity, limit],
-        queryFn: () => getNetworkUsageTrends(granularity, limit),
+        queryKey: ['radius', 'usage-trends', params],
+        queryFn: () => getNetworkUsageTrends(params),
         refetchInterval: 300000, // 5 mins
     });
 }
@@ -34,6 +44,77 @@ export function useUserDistribution() {
     return useQuery({
         queryKey: ['radius', 'distribution'],
         queryFn: getUserDistribution,
+        refetchInterval: 60000,
+    });
+}
+
+export function useNasHealth() {
+    return useQuery({
+        queryKey: ['radius', 'nas-health'],
+        queryFn: getNasHealth,
+        refetchInterval: 30000, // 30s
+    });
+}
+
+export function useCoAMetrics(hours: number = 24) {
+    return useQuery({
+        queryKey: ['radius', 'coa-metrics', hours],
+        queryFn: () => getCoAMetrics(hours),
+        refetchInterval: 60000,
+    });
+}
+
+export function useTopConsumers(params?: {
+    category?: "user" | "nas" | "group";
+    limit?: number;
+    days?: number;
+}) {
+    return useQuery({
+        queryKey: ['radius', 'top-consumers', params],
+        queryFn: () => getTopConsumers(params),
+        refetchInterval: 300000,
+    });
+}
+
+export function useNasAnalytics(nasId: number) {
+    return useQuery({
+        queryKey: ['radius', 'nas-analytics', nasId],
+        queryFn: () => getNasAnalytics(nasId),
+        enabled: !!nasId,
+        refetchInterval: 60000,
+    });
+}
+
+export function useProfileAnalytics(name: string) {
+    return useQuery({
+        queryKey: ['radius', 'profile-analytics', name],
+        queryFn: () => getProfileAnalytics(name),
+        enabled: !!name,
+        refetchInterval: 60000,
+    });
+}
+
+export function useRadiusUser(username: string) {
+    return useQuery({
+        queryKey: ['radius', 'user', username],
+        queryFn: () => import('@/services/radiusApi').then(m => m.getRadiusUser(username)),
+        enabled: !!username,
+    });
+}
+
+export function useActiveSessions(params: { username?: string; nas_ip?: string }) {
+    return useQuery({
+        queryKey: ['radius', 'active-sessions', params],
+        queryFn: () => import('@/services/radiusApi').then(m => m.getActiveSessions(params)),
+        refetchInterval: 15000,
+    });
+}
+
+export function useUserUsage(username: string) {
+    return useQuery({
+        queryKey: ['radius', 'user-usage', username],
+        queryFn: () => import('@/services/radiusApi').then(m => m.getUserUsage(username)),
+        enabled: !!username,
         refetchInterval: 60000,
     });
 }

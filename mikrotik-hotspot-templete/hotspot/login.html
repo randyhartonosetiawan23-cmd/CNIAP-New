@@ -37,8 +37,8 @@
             --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
             --border-radius-md: 0.5rem;
             --border-radius-lg: 0.75rem;
-            --transition-duration: 0.2s;
-            --transition-timing: ease-in-out;
+            --transition-duration: 0.3s;
+            --transition-timing: cubic-bezier(0.4, 0, 0.2, 1);
         }
 
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -459,6 +459,58 @@
             .modal-header, .modal-body, .modal-footer { padding: 1.25rem; }
             .modal-header h3 { font-size: 1.125rem; }
             .language-switcher { top: 0.75rem; right: 0.75rem; }
+            .helpdesk-fab { bottom: 1.5rem; right: 1.5rem; width: 56px; height: 56px; }
+            .helpdesk-fab-text { display: none; }
+        }
+
+        /* Helpdesk FAB Styles */
+        .helpdesk-fab {
+            position: fixed;
+            bottom: 2.5rem;
+            right: 2.5rem;
+            background-color: #25D366; /* WhatsApp Green */
+            color: white;
+            border-radius: 50px;
+            display: flex;
+            align-items: center;
+            padding: 0 1rem;
+            height: 60px;
+            min-width: 60px;
+            box-shadow: 0 10px 25px rgba(37, 211, 102, 0.3);
+            text-decoration: none;
+            z-index: 1002;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            animation: bounceIn 1s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .helpdesk-fab:hover {
+            transform: scale(1.1) rotate(-3deg);
+            background-color: #128C7E;
+            box-shadow: 0 15px 30px rgba(37, 211, 102, 0.4);
+        }
+        .helpdesk-fab img, .helpdesk-fab svg {
+            width: 32px;
+            height: 32px;
+            flex-shrink: 0;
+        }
+        .helpdesk-fab-text {
+            margin-left: 0.75rem;
+            font-weight: 600;
+            white-space: nowrap;
+            font-size: 0.9375rem;
+            max-width: 0;
+            overflow: hidden;
+            transition: max-width 0.4s ease;
+        }
+        .helpdesk-fab:hover .helpdesk-fab-text {
+            max-width: 200px;
+            margin-right: 0.5rem;
+        }
+        @keyframes bounceIn {
+            0% { transform: scale(0.3); opacity: 0; }
+            50% { transform: scale(1.05); opacity: 1; }
+            70% { transform: scale(0.9); }
+            100% { transform: scale(1); }
         }
     </style>
 </head>
@@ -572,6 +624,10 @@
                 <a href="#" class="link-btn" id="guideLink" data-translate="loginGuide">Panduan Pengguna</a>.
             </p>
         </main>
+        <a href="https://wa.me/6285250512228" id="helpdeskFab" class="helpdesk-fab" target="_blank" rel="noopener noreferrer" aria-label="Hubungi Helpdesk ICT via WhatsApp">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><path d="M8 12h.01"/><path d="M12 12h.01"/><path d="M16 12h.01"/></svg>
+            <span class="helpdesk-fab-text" data-translate="helpdeskText">Bantuan ICT</span>
+        </a>
     </div>
 
     <div class="modal-overlay" id="modalOverlay" role="dialog" aria-modal="true" aria-labelledby="modalTitle" tabindex="-1">
@@ -589,7 +645,7 @@
     </div>
     
     <footer role="contentinfo">
-        <p><span data-translate="footerText">© {year} Hotspot Politeknik Negeri Tanah Laut – Tim IT & PBL TRKJ</span></p>
+        <p><span data-translate="footerText">© {year} ICT Politeknik Negeri Tanah Laut</span></p>
     </footer>
 
     $(if chap-id)
@@ -620,11 +676,13 @@
                 termsAndConditions: "Syarat & Ketentuan",
                 agreementText2: " dan ",
                 loginGuide: "Panduan Pengguna",
-                footerText: "© {year} Hotspot Politeknik Negeri Tanah Laut – Tim IT & PBL TRKJ",
+                footerText: "© {year} ICT Politeknik Negeri Tanah Laut",
                 langIndonesianTitle: "Ganti ke Bahasa Indonesia",
                 langEnglishTitle: "Switch to English",
                 showPassword: "Tampilkan password",
                 hidePassword: "Sembunyikan password",
+                helpdeskText: "Bantuan ICT",
+                helpdeskWhatsAppMsg: "Halo ICT Politala, saya butuh bantuan untuk login ke Hotspot Politala. NIM/NIP saya: ",
 
                 // Errors & Validation
                 usernameRequired: "Username Akun Resmi wajib diisi.",
@@ -658,7 +716,7 @@
                     { judulKey: 'skTitleChanges', deskripsiHtmlKey: 'skDescChangesHTML' }
                 ],
                 skTitleIntro: "1. Penerimaan Ketentuan", skDescIntroHTML: "Dengan melanjutkan proses login dan menggunakan fasilitas jaringan internet (hotspot) Politeknik Negeri Tanah Laut ('Politala'), Anda menyatakan bahwa Anda telah membaca, memahami, dan setuju untuk terikat pada seluruh Syarat & Ketentuan yang tercantum dalam dokumen ini serta semua peraturan perundang-undangan yang berlaku. Apabila Anda tidak menyetujui ketentuan ini, Anda tidak diperkenankan untuk mengakses atau menggunakan layanan ini.",
-                skTitleUsers: "2. Pengguna Layanan & Keamanan Akun", skDescUsersHTML: "Layanan ini disediakan secara eksklusif untuk sivitas akademika Politala yang terdiri dari mahasiswa aktif, dosen, dan tenaga kependidikan yang memiliki akun resmi. Akun yang diberikan bersifat <strong>pribadi, rahasia, dan tidak dapat dipindahtangankan</strong>. Pengguna bertanggung jawab penuh atas segala aktivitas yang terjadi menggunakan akunnya. Segera laporkan kepada Tim IT jika Anda mencurigai adanya penyalahgunaan akun.",
+                skTitleUsers: "2. Pengguna Layanan & Keamanan Akun", skDescUsersHTML: "Layanan ini disediakan secara eksklusif untuk sivitas akademika Politala yang terdiri dari mahasiswa aktif, dosen, dan tenaga kependidikan yang memiliki akun resmi. Akun yang diberikan bersifat <strong>pribadi, rahasia, dan tidak dapat dipindahtangankan</strong>. Pengguna bertanggung jawab penuh atas segala aktivitas yang terjadi menggunakan akunnya. Segera laporkan kepada Tim ICT Politala jika Anda mencurigai adanya penyalahgunaan akun.",
                 skTitleObligations: "3. Kewajiban dan Tanggung Jawab Pengguna", skDescObligationsHTML: "Setiap pengguna wajib:<ul><li>Mematuhi peraturan akademik, kode etik mahasiswa, dan norma kesopanan yang berlaku di lingkungan Politala.</li><li>Menjaga keamanan kredensial login (username dan password) dari pihak yang tidak berwenang.</li><li>Memastikan perangkat yang digunakan aman dari virus, malware, atau ancaman siber lainnya sebelum terhubung ke jaringan.</li><li>Menggunakan sumber daya jaringan secara bijaksana, adil, dan tidak mengganggu performa jaringan bagi pengguna lain.</li></ul>",
                 skTitleProhibited: "4. Aktivitas yang Dilarang", skDescProhibitedHTML: "Pengguna dilarang keras menggunakan jaringan hotspot untuk:<ul><li>Terlibat dalam aktivitas yang melanggar hukum Negara Kesatuan Republik Indonesia.</li><li>Mengakses, mengunduh, menyimpan, atau mendistribusikan konten ilegal, termasuk namun tidak terbatas pada pornografi, perjudian, ujaran kebencian (SARA), radikalisme, dan konten kekerasan.</li><li>Melakukan pelanggaran Hak Atas Kekayaan Intelektual (HAKI), seperti mengunduh atau menyebarkan perangkat lunak, musik, dan film bajakan (termasuk melalui protokol peer-to-peer seperti torrents).</li><li>Menyebarkan misinformasi, disinformasi (hoax), spam, atau malware.</li><li>Melakukan segala bentuk serangan siber, termasuk peretasan (hacking), penipuan (phishing), penyadapan (sniffing), atau upaya lain yang mengancam keamanan dan integritas jaringan serta data pengguna lain.</li><li>Menggunakan jaringan untuk tujuan komersial tanpa izin tertulis dari pihak Politala.</li></ul>",
                 skTitleBandwidth: "5. Manajemen Kuota dan Kecepatan", skDescBandwidthHTML: "Untuk menjamin kualitas layanan yang adil bagi seluruh pengguna, Politala menerapkan sistem manajemen bandwidth dan/atau kuota. Kebijakan ini dapat membatasi kecepatan atau total data yang dapat digunakan dalam periode waktu tertentu. Pengguna diharapkan dapat memahami dan menyesuaikan aktivitasnya dengan kebijakan yang berlaku.",
@@ -673,7 +731,7 @@
                 ],
                 guideTitleIntro: "Selamat Datang di Portal Bantuan", guideDescIntroHTML: "<p>Halaman yang Anda lihat ini adalah <strong>Captive Portal</strong>, gerbang Anda untuk terhubung ke jaringan Wi-Fi Politala. Berikut adalah panduan untuk memastikan Anda dapat terhubung dengan lancar.</p><h4>Metode Login</h4><ul><li><strong>Login dengan Google (Sangat Disarankan):</strong> Gunakan akun Google Anda (@politala.ac.id atau pribadi). Ini adalah metode yang paling aman, cepat, dan kompatibel dengan sebagian besar perangkat.</li><li><strong>Login dengan Akun Resmi:</strong> Opsi ini tersedia jika Anda tidak dapat menggunakan Google. Gunakan Username (NIM/NIP) dan Password yang telah terdaftar di sistem akademik kami.</li></ul>",
                 guideTitleTroubleshooting: "Mengalami Masalah Saat Login?", guideDescTroubleshootingHTML: "<p>Jika Anda mengalami kendala, coba beberapa solusi umum di bawah ini:</p><ul><li><strong>Halaman Login Tidak Muncul Otomatis?</strong><br>Beberapa perangkat tidak langsung menampilkan halaman ini. Buka browser Anda (misal: Chrome, Safari) dan coba kunjungi alamat non-HTTPS seperti <code>http://captive.apple.com</code> (untuk Apple) atau <code>http://politala.ac.id</code> untuk memicu ulang portal ini.</li><li><strong>Sudah Login Tapi Belum Ada Internet?</strong><br>Putuskan koneksi Wi-Fi, tunggu 10 detik, lalu sambungkan kembali. Jika masih gagal, gunakan fitur 'Lupakan Jaringan' pada pengaturan Wi-Fi perangkat Anda, lalu sambungkan dan login ulang dari awal.</li><li><strong>Pesan Error 'Username/Password' Salah?</strong><br>Pastikan Anda memasukkan NIM/NIP dan password dengan benar. Ingat, kolom username untuk akun resmi tidak boleh berisi '@'.</li><li><strong>Peringatan 'Private DNS' atau 'Secure DNS'?</strong><br>Fitur ini terkadang dapat mengganggu proses login awal. Nonaktifkan sementara di pengaturan jaringan perangkat Anda (Contoh di Android: Pengaturan > Jaringan & Internet > DNS Pribadi > Pilih 'Mati'). Anda dapat mengaktifkannya kembali setelah berhasil terhubung.</li></ul>",
-                tsFurtherHelpTitle: "Butuh Bantuan Lebih Lanjut?", tsFurtherHelpDescHTML: "<p>Jika masalah berlanjut, jangan ragu untuk menghubungi Tim IT. Untuk mempercepat penanganan, mohon sertakan informasi berikut saat melapor:</p><ul><li><strong>NIM/NIP</strong> Anda.</li><li><strong>Jenis perangkat dan OS</strong> (misal: iPhone 13, iOS 16.5 atau Laptop Lenovo, Windows 11).</li><li><strong>Browser</strong> yang digunakan (misal: Chrome, Safari).</li><li><strong>Lokasi</strong> Anda di area kampus.</li><li><strong>Pesan error</strong> yang muncul (sertakan tangkapan layar jika memungkinkan).</li><li><strong>Langkah-langkah</strong> yang sudah Anda coba.</li></ul>"
+                tsFurtherHelpTitle: "Butuh Bantuan Lebih Lanjut?", tsFurtherHelpDescHTML: "<p>Jika masalah berlanjut, jangan ragu untuk menghubungi Tim ICT Politala. Untuk mempercepat penanganan, mohon sertakan informasi berikut saat melapor:</p><ul><li><strong>NIM/NIP</strong> Anda.</li><li><strong>Jenis perangkat dan OS</strong> (misal: iPhone 13, iOS 16.5 atau Laptop Lenovo, Windows 11).</li><li><strong>Browser</strong> yang digunakan (misal: Chrome, Safari).</li><li><strong>Lokasi</strong> Anda di area kampus.</li><li><strong>Pesan error</strong> yang muncul (sertakan tangkapan layar jika memungkinkan).</li><li><strong>Langkah-langkah</strong> yang sudah Anda coba.</li></ul>"
             },
             en: { 
                 // General
@@ -691,11 +749,13 @@
                 termsAndConditions: "Terms & Conditions",
                 agreementText2: " and ",
                 loginGuide: "User Guide",
-                footerText: "© {year} Tanah Laut State Polytechnic Hotspot – IT & TRKJ PBL Team",
+                footerText: "© {year} ICT Tanah Laut State Polytechnic",
                 langIndonesianTitle: "Ganti ke Bahasa Indonesia",
                 langEnglishTitle: "Switch to English",
                 showPassword: "Show password",
                 hidePassword: "Hide password",
+                helpdeskText: "ICT Helpdesk",
+                helpdeskWhatsAppMsg: "Hello ICT Politala, I need assistance logging into the Politala Hotspot. My Student/Employee ID: ",
 
                 // Errors & Validation
                 usernameRequired: "Official Account Username is required.",
@@ -744,7 +804,7 @@
                 ],
                 guideTitleIntro: "Welcome to the Help Portal", guideDescIntroHTML: "<p>The page you are seeing is the <strong>Captive Portal</strong>, your gateway to connecting to the Politala Wi-Fi network. Here is a guide to ensure you can connect smoothly.</p><h4>Login Methods</h4><ul><li><strong>Sign in with Google (Highly Recommended):</strong> Use your Google account (@politala.ac.id or personal). This is the most secure, fastest, and most compatible method for most devices.</li><li><strong>Login with Official Account:</strong> This option is available if you cannot use Google. Use the Username (Student/Employee ID) and Password registered in our academic system.</li></ul>",
                 guideTitleTroubleshooting: "Having Trouble Logging In?", guideDescTroubleshootingHTML: "<p>If you encounter issues, try these common solutions below:</p><ul><li><strong>Login Page Doesn't Appear Automatically?</strong><br>Some devices do not immediately display this page. Open your browser (e.g., Chrome, Safari) and try visiting a non-HTTPS address like <code>http://captive.apple.com</code> (for Apple) or <code>http://politala.ac.id</code> to re-trigger this portal.</li><li><strong>Logged In But Still No Internet?</strong><br>Disconnect from the Wi-Fi, wait 10 seconds, then reconnect. If that fails, use the 'Forget Network' feature in your device's Wi-Fi settings, then reconnect and log in again from scratch.</li><li><strong>'Invalid Username/Password' Error?</strong><br>Ensure you are entering your Student/Employee ID and password correctly. Remember, the username field for an official account must not contain an '@'.</li><li><strong>'Private DNS' or 'Secure DNS' Warning?</strong><br>This feature can sometimes interfere with the initial login process. Temporarily disable it in your device's network settings (Example on Android: Settings > Network & Internet > Private DNS > Select 'Off'). You can re-enable it after a successful connection.</li></ul>",
-                tsFurtherHelpTitle: "Need Further Assistance?", tsFurtherHelpDescHTML: "<p>If the problem persists, do not hesitate to contact the IT Team. To expedite support, please include the following information in your report:</p><ul><li>Your <strong>Student/Employee ID</strong>.</li><li><strong>Device type and OS</strong> (e.g., iPhone 13, iOS 16.5 or Lenovo Laptop, Windows 11).</li><li><strong>Browser</strong> used (e.g., Chrome, Safari).</li><li>Your <strong>location on campus</strong>.</li><li>The <strong>error message</strong> that appeared (include a screenshot if possible).</li><li>The <strong>steps</strong> you have already tried.</li></ul>"
+                tsFurtherHelpTitle: "Need Further Assistance?", tsFurtherHelpDescHTML: "<p>If the problem persists, do not hesitate to contact the Politala ICT Team. To expedite support, please include the following information in your report:</p><ul><li>Your <strong>Student/Employee ID</strong>.</li><li><strong>Device type and OS</strong> (e.g., iPhone 13, iOS 16.5 or Lenovo Laptop, Windows 11).</li><li><strong>Browser</strong> used (e.g., Chrome, Safari).</li><li>Your <strong>location on campus</strong>.</li><li>The <strong>error message</strong> that appeared (include a screenshot if possible).</li><li>The <strong>steps</strong> you have already tried.</li></ul>"
             }
         };
         if (!translations[currentLanguage]) { currentLanguage = 'id'; }
@@ -830,6 +890,17 @@
             const passToggleKey = isPasswordVisible ? 'hidePassword' : 'showPassword';
             DOMElements.passwordToggleBtn.setAttribute('aria-label', getTranslation(passToggleKey));
             DOMElements.passwordToggleBtn.title = getTranslation(passToggleKey);
+
+            // Update Helpdesk WhatsApp Link
+            const waBase = "https://wa.me/6285250512228";
+            const waMsg = encodeURIComponent(getTranslation('helpdeskWhatsAppMsg'));
+            const user = DOMElements.usernameField?.value.trim() || "";
+            const helpdeskFab = document.getElementById('helpdeskFab');
+            if (helpdeskFab) {
+                helpdeskFab.href = `${waBase}?text=${waMsg}${encodeURIComponent(user)}`;
+                helpdeskFab.title = getTranslation('helpdeskText');
+                helpdeskFab.setAttribute('aria-label', getTranslation('helpdeskText'));
+            }
         }
 
         function setButtonProcessingState(btn, isProcessing, textKey) {

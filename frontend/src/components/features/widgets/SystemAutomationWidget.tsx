@@ -74,12 +74,13 @@ export function SystemAutomationWidget(props: SystemAutomationWidgetProps) {
                 {tasks?.map((task) => {
                     const config = statusConfig[task.status];
                     const Icon = config.icon;
+                    const isAnimated = Boolean((config as { animate?: boolean } | undefined)?.animate);
                     return (
                         <div
                             key={task.id}
                             className={cn("px-3 py-2 rounded-lg flex items-center gap-3 transition-colors hover:bg-[rgba(255,255,255,0.05)]", config.bg)}
                         >
-                            <Icon className={cn("w-4 h-4 shrink-0", config.color, 'animate' in config && config.animate && "animate-spin")} />
+                            <Icon className={cn("w-4 h-4 shrink-0", config.color, isAnimated && "animate-spin")} />
                             <div className="flex-1 min-w-0">
                                 <p className="text-xs text-foreground font-medium truncate">{task.name}</p>
                                 <p className="text-[10px] text-muted-foreground font-mono">{task.target}</p>

@@ -2,6 +2,7 @@ import React from "react";
 import { Card } from "./Card";
 import { ArrowUpRight, ArrowDownRight, Activity } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { motion, AnimatePresence } from "framer-motion";
 
 export interface MetricCardProps {
     title: string;
@@ -17,9 +18,11 @@ export interface MetricCardProps {
     sparkline?: React.ReactNode; // Keep legacy support
     sparklineData?: number[]; // New standardized data support
     variant?: "default" | "compact" | "minimal";
-    color?: "primary" | "success" | "warning" | "danger" | "info" | "neutral";
+    color?: "primary" | "success" | "warning" | "danger" | "info" | "neutral" | "secondary";
     loading?: boolean;
     action?: React.ReactNode; // New interactive footer support
+    onClick?: () => void;
+    isPulsing?: boolean;
 }
 
 // Internal Sparkline Component (Mini version of GrafanaWidgets Sparkline)
@@ -70,6 +73,8 @@ export const MetricCard: React.FC<MetricCardProps> = ({
     color = "primary",
     loading = false,
     action,
+    onClick,
+    isPulsing = false,
 }) => {
     // Resolve trend object
     const trendObj = typeof trend === "number" ? {
@@ -86,6 +91,7 @@ export const MetricCard: React.FC<MetricCardProps> = ({
         danger: "text-destructive bg-destructive/10 border-destructive/20",
         info: "text-info bg-info/10 border-info/20",
         neutral: "text-slate-400 bg-[rgba(2,6,23,0.1)] border-[rgba(2,6,23,0.2)]",
+        secondary: "text-secondary-foreground bg-secondary/10 border-secondary/20",
     };
 
     const hexColors = {
@@ -95,6 +101,7 @@ export const MetricCard: React.FC<MetricCardProps> = ({
         danger: "hsl(var(--destructive))",
         info: "hsl(var(--info))",
         neutral: "hsl(var(--muted-foreground))",
+        secondary: "hsl(var(--secondary))",
     };
 
     if (loading) {
@@ -112,10 +119,14 @@ export const MetricCard: React.FC<MetricCardProps> = ({
     // Compact Variant (like MetricBox)
     if (variant === "compact") {
         return (
-            <Card className={cn(
-                "p-5 flex flex-col justify-between min-h-[120px] relative overflow-hidden transition-all duration-500 hover:scale-[1.02] hover:shadow-2xl hover:shadow-primary/5 group",
-                className
-            )}>
+            <Card 
+                onClick={onClick}
+                className={cn(
+                    "p-5 flex flex-col justify-between min-h-[120px] relative overflow-hidden transition-all duration-500 group",
+                    onClick && "cursor-pointer hover:scale-[1.02] hover:shadow-2xl hover:shadow-primary/5 active:scale-95",
+                    className
+                )}
+            >
                 {/* Header */}
                 <div className="flex items-center gap-3 mb-3 z-10">
                     {icon && <div className={cn("p-2 rounded-xl transition-all duration-500 group-hover:scale-110", colorStyles[color])}>
@@ -152,15 +163,41 @@ export const MetricCard: React.FC<MetricCardProps> = ({
                     color === 'success' ? 'bg-emerald-500' :
                     color === 'warning' ? 'bg-amber-500' :
                     color === 'danger' ? 'bg-rose-500' :
-                    color === 'info' ? 'bg-blue-500' : 'bg-slate-500'
+                    color === 'info' ? 'bg-blue-500' : 
+                    color === 'secondary' ? 'bg-indigo-500' : 'bg-slate-500'
                 )} />
+                
+                {/* Pulse Glow */}
+                <AnimatePresence>
+                    {isPulsing && (
+                        <motion.div
+                            initial={{ opacity: 0, scale: 0.8 }}
+                            animate={{ opacity: [0, 0.4, 0], scale: [0.9, 1.1, 1.2] }}
+                            exit={{ opacity: 0 }}
+                            transition={{ duration: 1.5, repeat: Infinity }}
+                            className={cn(
+                                "absolute inset-0 z-0 pointer-events-none rounded-2xl",
+                                color === 'primary' ? 'bg-primary/20 shadow-[0_0_40px_rgba(6,182,212,0.3)]' : 
+                                color === 'success' ? 'bg-success/20 shadow-[0_0_40px_rgba(16,185,129,0.3)]' :
+                                color === 'danger' ? 'bg-destructive/20 shadow-[0_0_40px_rgba(244,63,94,0.3)]' : 'bg-white/10'
+                            )}
+                        />
+                    )}
+                </AnimatePresence>
             </Card>
         );
     }
 
     // Default Variant
     return (
-        <Card className={cn("p-6 flex flex-col justify-between h-full min-h-[150px] relative group overflow-hidden", className)}>
+        <Card 
+            onClick={onClick}
+            className={cn(
+                "p-6 flex flex-col justify-between h-full min-h-[150px] relative group overflow-hidden transition-all duration-500", 
+                onClick && "cursor-pointer hover:scale-[1.02] hover:shadow-2xl hover:shadow-[rgba(255,255,255,0.02)] active:scale-95 hover:border-[rgba(255,255,255,0.1)]",
+                className
+            )}
+        >
             <div className="flex justify-between items-start z-10">
                 <div className="space-y-1">
                     <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-[0.2em]">
@@ -221,6 +258,33 @@ export const MetricCard: React.FC<MetricCardProps> = ({
             <div className="absolute top-0 right-0 p-4 opacity-2 group-hover:opacity-5 transition-opacity duration-500 pointer-events-none">
                 <Activity size={140} />
             </div>
+
+            {/* Click Hint */}
+            {onClick && (
+                <div className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity duration-500">
+                    <div className="p-1.5 rounded-full bg-foreground/5 text-foreground/40">
+                        <ArrowUpRight size={14} />
+                    </div>
+                </div>
+            )}
+
+            {/* Pulse Glow */}
+            <AnimatePresence>
+                {isPulsing && (
+                    <motion.div
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: [0, 0.2, 0] }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 1, repeat: Infinity }}
+                        className={cn(
+                            "absolute inset-0 z-0 pointer-events-none rounded-2xl ring-2 ring-inset",
+                            color === 'primary' ? 'ring-primary/40' : 
+                            color === 'success' ? 'ring-success/40' :
+                            color === 'danger' ? 'ring-destructive/40' : 'ring-white/40'
+                        )}
+                    />
+                )}
+            </AnimatePresence>
         </Card>
     );
 };
