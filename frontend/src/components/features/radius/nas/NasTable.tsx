@@ -11,7 +11,6 @@ import {
     IconRadio as Radio, 
     IconFingerprint as Fingerprint,
     IconActivity as Activity,
-    IconShield as Shield,
     IconGlobe as Globe,
     IconShieldCheck as ShieldCheck,
     IconChartLine as ChartLine
@@ -29,16 +28,16 @@ const VENDOR_ICONS: Record<string, React.ReactNode> = {
 interface NasTableProps {
     data: NasRow[];
     healthMap: Record<number, NasHealthResult>;
-    sites: any[];
+    sites: { id: number; name: string; code: string }[];
     onEdit: (nas: NasRow) => void;
     onDelete: (nas: NasRow) => void;
     onToggleEnable: (nas: NasRow) => void;
     onCheckHealth: (id: number) => void;
     onAnalytics: (nas: NasRow) => void;
     loading: boolean;
-    selectedNas: NasRow[];
-    onSelectionChange: (selected: NasRow[]) => void;
     onRefresh: () => void;
+    selectedNas?: NasRow[];
+    onSelectionChange?: (selected: NasRow[]) => void;
 }
 
 export function NasTable({
@@ -49,9 +48,9 @@ export function NasTable({
     onDelete,
     onAnalytics,
     loading,
-    selectedNas,
-    onSelectionChange,
-    onRefresh
+    onRefresh,
+    selectedNas: _selectedNas = [],
+    onSelectionChange = () => {}
 }: NasTableProps) {
     const columns: Column<NasRow>[] = [
         { 
@@ -124,7 +123,7 @@ export function NasTable({
         {
             header: 'Performance',
             cell: (n) => {
-                const extra = (n.extra_data as any) || {};
+                const extra = (n.extra_data as { current_bandwidth_mbps?: number; traffic_usage_mbps?: number; active_sessions?: number }) || {};
                 const traffic = extra.current_bandwidth_mbps || extra.traffic_usage_mbps || 0;
                 const sessions = extra.active_sessions || 0;
                 
@@ -149,7 +148,7 @@ export function NasTable({
         {
             header: 'Resources',
             cell: (n) => {
-                const extra = (n.extra_data as any) || {};
+                const extra = (n.extra_data as { cpu_usage?: number; memory_usage?: number }) || {};
                 const cpu = extra.cpu_usage || 0;
                 const ram = extra.memory_usage || 0;
                 
@@ -160,7 +159,7 @@ export function NasTable({
                                 <div className="h-full bg-primary" style={{ width: `${cpu}%` }} />
                             </div>
                             <span className="text-[8px] font-bold text-muted-foreground uppercase tracking-wider">
-                                CPU {cpu}%
+                                CPU {Math.round(cpu)}%
                             </span>
                         </div>
                         <div className="flex items-center gap-2">
@@ -168,7 +167,7 @@ export function NasTable({
                                 <div className="h-full bg-indigo-500" style={{ width: `${ram}%` }} />
                             </div>
                             <span className="text-[8px] font-bold text-muted-foreground uppercase tracking-wider">
-                                RAM {ram}%
+                                RAM {Math.round(ram)}%
                             </span>
                         </div>
                     </div>
@@ -201,7 +200,7 @@ export function NasTable({
         <Card className="p-0 overflow-hidden border border-white/[0.03] bg-surface-0/40 backdrop-blur-3xl shadow-2xl rounded-2xl ring-1 ring-white/5">
             <div className="p-6">
                 <DataTable<NasRow>
-                    title={
+                    title={(
                         <div className="flex items-center gap-4">
                             <div className="p-2.5 rounded-xl bg-primary/10 border border-primary/20 shadow-glow-sm shadow-primary/5">
                                 <ShieldCheck className="w-5 h-5 text-primary drop-shadow-glow-primary" />
@@ -214,7 +213,7 @@ export function NasTable({
                                 </div>
                             </div>
                         </div>
-                    }
+                    )}
                     data={data}
                     columns={columns}
                     loading={loading}
@@ -251,7 +250,7 @@ export function NasTable({
                         </div>
                     )}
                     enableRowSelection
-                    onSelectionChange={onSelectionChange as any}
+                    onSelectionChange={onSelectionChange}
                     enableSearch
                     searchPlaceholder="Filter infrastructure..."
                     density="compact"

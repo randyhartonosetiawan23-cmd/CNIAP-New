@@ -50,7 +50,7 @@ if (lucideDependency) {
   process.exit(1);
 }
 
-console.log(`Validated ${importedIcons.size} lucide-react imports against Tabler compatibility exports.`);
+console.info(`Validated ${importedIcons.size} lucide-react imports against Tabler compatibility exports.`);
 
 function walk(dirPath) {
   const entries = fs.readdirSync(dirPath, { withFileTypes: true });

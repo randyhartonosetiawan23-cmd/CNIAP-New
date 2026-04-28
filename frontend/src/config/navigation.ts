@@ -106,6 +106,24 @@ export const NAVIGATION_CONFIG: NavSection[] = [
                     },
                 ],
             },
+            {
+                name: "Accounting Logs",
+                icon: Activity,
+                path: "/radius/accounting",
+                allowedRoles: ["admin", "engineer"],
+            },
+            {
+                name: "Auth Logs",
+                icon: ShieldCheck,
+                path: "/radius/auth-logs",
+                allowedRoles: ["admin", "engineer"],
+            },
+            {
+                name: "Quota Management",
+                icon: Gauge,
+                path: "/radius/quotas",
+                allowedRoles: ["admin", "engineer"],
+            },
         ]
     },
     {
@@ -148,6 +166,12 @@ export const NAVIGATION_CONFIG: NavSection[] = [
                 icon: Activity,
                 path: "/hotspot/sessions",
                 allowedRoles: ["admin", "engineer", "operator"],
+            },
+            {
+                name: "Hotspot Devices",
+                icon: Monitor,
+                path: "/hotspot/devices",
+                allowedRoles: ["admin", "engineer"],
             },
         ]
     },

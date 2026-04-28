@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { PageContainer } from "@/components/ui/PageContainer";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { 
@@ -9,12 +9,9 @@ import {
     Wifi, 
     Zap, 
     ShieldAlert,
-    ShieldCheck,
-    Clock,
     ArrowUpRight,
     Server,
     LayoutGrid,
-    Search,
     Globe
 } from "lucide-react";
 import { motion, type Variants } from "framer-motion";
@@ -28,7 +25,6 @@ import {
 } from "@/hooks/useRadiusData";
 import { useRealtime } from "@/context/RealtimeContext";
 import ReactECharts from "echarts-for-react";
-import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { Badge } from "@/components/ui/Badge";
 import { ScrollArea } from "@/components/ui/ScrollArea";
@@ -58,6 +54,12 @@ export default function RadiusDashboardPage() {
     const { data: distribution } = useUserDistribution();
     const { data: activeSessions, isLoading: sessionsLoading } = useActiveSessions({});
     const { pulse, clearPulse } = useRealtime();
+    const [now, setNow] = useState(() => Date.now());
+
+    useEffect(() => {
+        const timer = setInterval(() => setNow(Date.now()), 60000);
+        return () => clearInterval(timer);
+    }, []);
 
     // Auto-clear pulses after a few seconds
     React.useEffect(() => {
@@ -78,7 +80,7 @@ export default function RadiusDashboardPage() {
         const loginDate = new Date(log.date);
         const withinLookback = Number.isNaN(loginDate.getTime())
             ? true
-            : Date.now() - loginDate.getTime() <= lookbackDays * 24 * 60 * 60 * 1000;
+            : now - loginDate.getTime() <= lookbackDays * 24 * 60 * 60 * 1000;
         const matchesStatus = selectedStatus === "all"
             || (selectedStatus === "online" && activeUsernames.has(log.username))
             || (selectedStatus === "offline" && !activeUsernames.has(log.username));

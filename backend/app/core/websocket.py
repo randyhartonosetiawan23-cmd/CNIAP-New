@@ -251,6 +251,7 @@ async def notify_session_event(
     username: str,
     action: str,
     nas_ip: str | None = None,
+    full_name: str | None = None,
 ) -> None:
     """Broadcast session events (start/end/update)."""
     event_map = {
@@ -265,6 +266,7 @@ async def notify_session_event(
         {
             "session_id": session_id,
             "username": username,
+            "full_name": full_name,
             "action": action,
             "nas_ip": nas_ip,
         },

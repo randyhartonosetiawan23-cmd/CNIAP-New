@@ -96,6 +96,7 @@ class UsageSummary(BaseModel):
     """User usage summary."""
 
     username: str
+    full_name: str | None = None
     total_bytes_in: int
     total_bytes_out: int
     total_sessions: int
@@ -907,13 +908,13 @@ async def get_active_sessions(
     limit: Annotated[int, Query(ge=1, le=500)] = 100,
     nas_ip: str | None = None,
     username: str | None = None,
-) -> list[ActiveSession]:
+) -> list[dict[str, Any]]:
     """Get currently active RADIUS sessions (sessions without acctstoptime).
 
     Zero Trust: Visibility into all active network sessions.
     """
     stmt = (
-        select(  # type: ignore[arg-type]
+        select(
             RadAcct.username,
             RadAcct.nasipaddress,
             RadAcct.framedipaddress,
@@ -921,7 +922,9 @@ async def get_active_sessions(
             RadAcct.acctstarttime,
             RadAcct.acctinputoctets,
             RadAcct.acctoutputoctets,
+            RadiusUserMetadata.full_name,
         )
+        .outerjoin(RadiusUserMetadata, RadAcct.username == RadiusUserMetadata.username)
         .where(RadAcct.acctstoptime.is_(None))  # type: ignore[union-attr]
         .order_by(RadAcct.acctstarttime.desc())  # type: ignore[union-attr]
         .limit(limit)
@@ -943,24 +946,21 @@ async def get_active_sessions(
             start_utc = (
                 row.acctstarttime.replace(tzinfo=UTC)
                 if row.acctstarttime.tzinfo is None
-                else row.acctstarttime
-            )
-            duration = int((now - start_utc).total_seconds())
+            duration = int((datetime.now(UTC) - row.acctstarttime).total_seconds())
 
-        active_sessions.append(
-            ActiveSession(
-                username=row.username,
-                nas_ip_address=row.nasipaddress,
-                framed_ip_address=row.framedipaddress,
-                acct_session_id=row.acctsessionid,
-                acct_start_time=row.acctstarttime,
-                acct_input_octets=row.acctinputoctets or 0,
-                acct_output_octets=row.acctoutputoctets or 0,
-                duration_seconds=duration,
-            ),
-        )
+        sessions_data.append({
+            "username": row.username,
+            "full_name": row.full_name,
+            "nas_ip_address": row.nasipaddress,
+            "framed_ip_address": row.framedipaddress,
+            "acct_session_id": row.acctsessionid,
+            "acct_start_time": row.acctstarttime.isoformat() if row.acctstarttime else None,
+            "acct_input_octets": row.acctinputoctets or 0,
+            "acct_output_octets": row.acctoutputoctets or 0,
+            "duration_seconds": duration,
+        })
 
-    return active_sessions
+    return sessions_data
 
 
 @router.get(
@@ -1328,8 +1328,12 @@ async def get_user_usage(
         end=end_date,
     )
 
+    # Fetch metadata for full name
+    meta = await radius_service.get_user_metadata(session, username)
+
     return UsageSummary(
         username=username,
+        full_name=meta.full_name if meta else None,
         total_bytes_in=usage_data["bytes_in"],
         total_bytes_out=usage_data["bytes_out"],
         total_sessions=usage_data["total_sessions"],

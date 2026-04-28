@@ -13,7 +13,7 @@ from sqlmodel import select
 from structlog import get_logger
 
 from app.core.websocket import broadcast_event, notify_session_event
-from app.domains.radius.models import RadAcct, RadPostAuth
+from app.domains.radius.models import RadAcct, RadPostAuth, RadiusUserMetadata
 
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
@@ -68,6 +68,10 @@ class RadiusEventMonitor:
         new_auths = (await session.execute(stmt_auth)).scalars().all()
 
         for auth in new_auths:
+            # Fetch metadata for full name
+            stmt_meta = select(RadiusUserMetadata).where(RadiusUserMetadata.username == auth.username)
+            meta = (await session.execute(stmt_meta)).scalar_one_or_none()
+            
             # Broadcast auth event as a system notification/alert
             reply = auth.reply or ""
             is_accept = "Accept" in reply
@@ -79,6 +83,7 @@ class RadiusEventMonitor:
                     "alert_id": f"auth_{auth.id}",
                     "severity": severity,
                     "title": f"RADIUS Auth: {auth.username}",
+                    "full_name": meta.full_name if meta else None,
                     "message": f"Login {reply} from {auth.callingstationid or 'unknown'}",
                     "source": "radius",
                     "entity": auth.username,
@@ -96,6 +101,10 @@ class RadiusEventMonitor:
         new_accts = (await session.execute(stmt_acct)).scalars().all()
 
         for acct in new_accts:
+            # Fetch metadata for full name
+            stmt_meta = select(RadiusUserMetadata).where(RadiusUserMetadata.username == acct.username)
+            meta = (await session.execute(stmt_meta)).scalar_one_or_none()
+
             # Determine action
             action = "update"
             if acct.acctstoptime:
@@ -108,6 +117,7 @@ class RadiusEventMonitor:
             await notify_session_event(
                 session_id=acct.acctuniqueid or str(acct.radacctid),
                 username=acct.username or "unknown",
+                full_name=meta.full_name if meta else None,
                 action=action,
                 nas_ip=acct.nasipaddress,
             )

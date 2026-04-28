@@ -1,34 +1,29 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import { useParams, useRouter } from "next/navigation";
 import { PageContainer } from "@/components/ui/PageContainer";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { 
     User, 
-    Activity, 
     ShieldCheck, 
     Clock, 
     ArrowLeft, 
     Zap, 
     Wifi, 
     History,
-    MoreHorizontal,
-    Ban,
-    RefreshCw
+    Ban
 } from "lucide-react";
-import { motion } from "framer-motion";
 import { MetricCard } from "@/components/ui/MetricCard";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { Skeleton } from "@/components/ui/Skeleton";
 import { ScrollArea } from "@/components/ui/ScrollArea";
-import { cn } from "@/lib/utils";
 import { TieredBreadcrumbs } from "@/components/features/monitoring/TieredBreadcrumbs";
 import { TrafficTrendChart } from "@/components/widgets/analytics/TrafficTrendChart";
 import { useRadiusUser, useActiveSessions, useUserUsage } from "@/hooks/useRadiusData";
 import { format } from "date-fns";
+import { CoAAuditLog } from "@/components/features/radius/CoAAuditLog";
 
 export default function UserForensicPage() {
     const params = useParams();
@@ -124,109 +119,134 @@ export default function UserForensicPage() {
                     />
                 </div>
 
-                {/* Detailed Analytics */}
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-6">
-                    <div className="lg:col-span-8">
-                        <TrafficTrendChart 
-                            title={`${username} Usage Patterns`}
-                            username={username}
-                            height={360}
-                        />
-                    </div>
-                    <div className="lg:col-span-4">
-                        <Card className="p-6 bg-surface-subtle/20 backdrop-blur-xl border-white/[0.03] h-full flex flex-col">
-                            <div className="flex items-center gap-4 mb-8">
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    {/* Left: User Bio & Quotas */}
+                    <div className="lg:col-span-2 space-y-8">
+                        {/* Quota Status Section */}
+                        <Card className="p-6 bg-surface-subtle/20 backdrop-blur-xl border-white/[0.03]">
+                            <div className="flex items-center gap-4 mb-6">
                                 <div className="p-2.5 bg-primary/10 rounded-xl border border-primary/20">
-                                    <Activity size={18} className="text-primary" />
+                                    <Zap size={18} className="text-primary" />
                                 </div>
                                 <div>
-                                    <h3 className="text-sm font-black uppercase tracking-widest text-primary/80">Active Context</h3>
-                                    <p className="text-[10px] font-bold text-muted-foreground/60">Live session details</p>
+                                    <h3 className="text-sm font-black uppercase tracking-widest text-primary/80">Quota & Usage</h3>
+                                    <p className="text-[10px] font-bold text-muted-foreground/60">Live policy enforcement metrics</p>
                                 </div>
                             </div>
 
-                            <ScrollArea className="flex-1">
-                                {sessions && sessions.length > 0 ? (
-                                    <div className="space-y-4">
-                                        {sessions.map((session: any, idx: number) => (
-                                            <div key={idx} className="p-4 rounded-2xl bg-black/20 border border-white/5 space-y-3">
-                                                <div className="flex items-center justify-between">
-                                                    <Badge className="bg-primary/10 text-primary border-primary/20 text-[8px] px-1.5 py-0">
-                                                        {session.nas_ip_address}
-                                                    </Badge>
-                                                    <span className="text-[9px] font-black text-muted-foreground/40">{session.acct_session_id?.substring(0, 8)}</span>
-                                                </div>
-                                                <div className="flex items-center justify-between">
-                                                    <div className="space-y-1">
-                                                        <p className="text-[10px] font-bold text-muted-foreground">Assigned IP</p>
-                                                        <p className="text-xs font-black">{session.framed_ip_address}</p>
-                                                    </div>
-                                                    <div className="text-right space-y-1">
-                                                        <p className="text-[10px] font-bold text-muted-foreground">Connected</p>
-                                                        <p className="text-xs font-black">{session.acct_start_time ? format(new Date(session.acct_start_time), "HH:mm") : "N/A"}</p>
-                                                    </div>
-                                                </div>
-                                                <Button size="sm" className="w-full h-8 bg-white/5 hover:bg-destructive/10 hover:text-destructive border border-white/5 transition-all text-[10px] font-black uppercase">
-                                                    Force Disconnect
-                                                </Button>
+                            {usageLoading ? (
+                                <div className="space-y-4 animate-pulse">
+                                    {[1, 2, 3].map(i => <div key={i} className="h-12 bg-white/5 rounded-xl" />)}
+                                </div>
+                            ) : usage ? (
+                                    <>
+                                        <div className="space-y-4 p-4 rounded-2xl bg-black/20 border border-white/5">
+                                            <div className="flex justify-between items-center">
+                                                <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">Total Used</span>
+                                                <span className="text-xs font-black">{((usage.total_bytes_in + usage.total_bytes_out) / (1024**2)).toFixed(1)} MB</span>
                                             </div>
-                                        ))}
-                                    </div>
-                                ) : (
-                                    <div className="flex flex-col items-center justify-center py-20 text-muted-foreground">
-                                        <Wifi size={40} className="opacity-10 mb-4" />
-                                        <p className="text-[10px] font-black uppercase tracking-widest opacity-40">No Active Sessions</p>
-                                    </div>
-                                )}
-                            </ScrollArea>
+                                            <div className="flex justify-between items-center">
+                                                <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">Upload</span>
+                                                <span className="text-xs font-black">{(usage.total_bytes_in / (1024**2)).toFixed(1)} MB</span>
+                                            </div>
+                                        </div>
+                                        <div className="space-y-4 p-4 rounded-2xl bg-black/20 border border-white/5">
+                                            <div className="flex justify-between items-center">
+                                                <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">Download</span>
+                                                <span className="text-xs font-black">{(usage.total_bytes_out / (1024**2)).toFixed(1)} MB</span>
+                                            </div>
+                                            <div className="flex justify-between items-center">
+                                                <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">Status</span>
+                                                <Badge variant="outline" className="text-[8px] uppercase tracking-widest text-success border-success/20 bg-success/5">Active</Badge>
+                                            </div>
+                                        </div>
+                                    </>
+                            ) : (
+                                <div className="text-center py-6 text-muted-foreground/40 text-[10px] font-black uppercase tracking-widest">
+                                    No quota data available
+                                </div>
+                            )}
+                        </Card>
+
+                        {/* Bandwidth Analytics */}
+                        <Card className="p-6 bg-surface-subtle/20 backdrop-blur-xl border-white/[0.03]">
+                            <TrafficTrendChart 
+                                title="Throughput Telemetry"
+                                username={username}
+                                height={300}
+                            />
                         </Card>
                     </div>
+
+                    {/* Right: Active Sessions */}
+                    <Card className="p-6 bg-surface-subtle/20 backdrop-blur-xl border-white/[0.03] flex flex-col h-full">
+                        <div className="flex items-center gap-4 mb-8">
+                            <div className="p-2.5 bg-blue-500/10 rounded-xl border border-blue-500/20">
+                                <Wifi size={18} className="text-blue-400" />
+                            </div>
+                            <div>
+                                <h3 className="text-sm font-black uppercase tracking-widest text-blue-400/80">Active Sessions</h3>
+                                <p className="text-[10px] font-bold text-muted-foreground/60">Dynamic connection state</p>
+                            </div>
+                        </div>
+
+                        <ScrollArea className="flex-1">
+                            {sessionsLoading ? (
+                                <div className="space-y-4">
+                                    {[1, 2].map(i => <div key={i} className="h-24 bg-white/5 rounded-2xl animate-pulse" />)}
+                                </div>
+                            ) : sessions && sessions.length > 0 ? (
+                                <div className="space-y-4">
+                                    {sessions.map((session, idx) => (
+                                        <div key={idx} className="p-4 rounded-2xl bg-black/20 border border-white/5 space-y-3">
+                                            <div className="flex items-center justify-between">
+                                                <Badge className="bg-primary/10 text-primary border-primary/20 text-[8px] px-1.5 py-0">
+                                                    {session.nas_ip_address}
+                                                </Badge>
+                                                <span className="text-[9px] font-black text-muted-foreground/40">{session.acct_session_id?.substring(0, 8)}</span>
+                                            </div>
+                                            <div className="flex items-center justify-between">
+                                                <div className="space-y-1">
+                                                    <p className="text-[10px] font-bold text-muted-foreground">Assigned IP</p>
+                                                    <p className="text-xs font-black">{session.framed_ip_address}</p>
+                                                </div>
+                                                <div className="text-right space-y-1">
+                                                    <p className="text-[10px] font-bold text-muted-foreground">Connected</p>
+                                                    <p className="text-xs font-black">{session.acct_start_time ? format(new Date(session.acct_start_time), "HH:mm") : "N/A"}</p>
+                                                </div>
+                                            </div>
+                                            <Button size="sm" className="w-full h-8 bg-white/5 hover:bg-destructive/10 hover:text-destructive border border-white/5 transition-all text-[10px] font-black uppercase">
+                                                Force Disconnect
+                                            </Button>
+                                        </div>
+                                    ))}
+                                </div>
+                            ) : (
+                                <div className="flex flex-col items-center justify-center py-20 text-muted-foreground">
+                                    <Wifi size={40} className="opacity-10 mb-4" />
+                                    <p className="text-[10px] font-black uppercase tracking-widest opacity-40">No Active Sessions</p>
+                                </div>
+                            )}
+                        </ScrollArea>
+                    </Card>
                 </div>
 
-                {/* Audit Logs */}
-                <Card className="p-6 bg-surface-subtle/20 backdrop-blur-xl border-white/[0.03]">
+                {/* Audit Logs / Session History */}
+                <Card className="mt-8 p-6 bg-surface-subtle/20 backdrop-blur-xl border-white/[0.03]">
                     <div className="flex items-center justify-between mb-8">
                         <div className="flex items-center gap-4">
                             <div className="p-2.5 bg-secondary/10 rounded-xl border border-secondary/20">
                                 <History size={18} className="text-secondary" />
                             </div>
                             <div>
-                                <h3 className="text-sm font-black uppercase tracking-widest text-secondary/80">Audit Trail</h3>
-                                <p className="text-[10px] font-bold text-muted-foreground/60">Historical authentication events</p>
+                                <h3 className="text-sm font-black uppercase tracking-widest text-secondary/80">Audit Trail & History</h3>
+                                <p className="text-[10px] font-bold text-muted-foreground/60">Historical accounting and auth events</p>
                             </div>
                         </div>
-                        <Button variant="ghost" size="sm" className="h-8 rounded-lg text-[10px] font-black uppercase tracking-widest">
-                            <RefreshCw size={12} className="mr-2" /> Refresh Logs
-                        </Button>
                     </div>
 
-                    <div className="rounded-2xl border border-white/5 overflow-hidden">
-                        <table className="w-full text-left border-collapse">
-                            <thead>
-                                <tr className="bg-black/40 border-b border-white/5">
-                                    <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">Timestamp</th>
-                                    <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">NAS Node</th>
-                                    <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">Action</th>
-                                    <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">Status</th>
-                                    <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">Reply Message</th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-white/5">
-                                {[1, 2, 3, 4, 5].map(i => (
-                                    <tr key={i} className="hover:bg-white/[0.02] transition-colors">
-                                        <td className="px-6 py-4 text-xs font-bold text-muted-foreground/80">{format(new Date(), "yyyy-MM-dd HH:mm:ss")}</td>
-                                        <td className="px-6 py-4 text-xs font-black">10.10.10.254</td>
-                                        <td className="px-6 py-4">
-                                            <Badge variant="outline" className="text-[8px] font-black uppercase tracking-widest border-primary/20 text-primary">Access-Request</Badge>
-                                        </td>
-                                        <td className="px-6 py-4">
-                                            <Badge className="bg-success/10 text-success border-success/20 text-[8px] font-black uppercase tracking-widest">Accept</Badge>
-                                        </td>
-                                        <td className="px-6 py-4 text-[10px] font-bold text-muted-foreground/40 italic">Login OK</td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
+                    <div className="rounded-2xl border border-white/5 overflow-hidden min-h-[400px]">
+                        <CoAAuditLog username={username} limit={10} />
                     </div>
                 </Card>
             </div>

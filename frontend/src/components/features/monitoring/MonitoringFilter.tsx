@@ -6,7 +6,6 @@ import {
     Filter, 
     ChevronDown, 
     RefreshCcw,
-    Clock,
     Search,
     ShieldCheck,
     AlertTriangle,
@@ -15,7 +14,7 @@ import {
     Zap
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import { Button } from "@/components/ui/Button";
 
 export type MonitoringGranularity = "hour" | "day" | "week" | "month";

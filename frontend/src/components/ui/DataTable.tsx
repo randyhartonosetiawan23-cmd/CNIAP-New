@@ -4,13 +4,8 @@
  * High-level data grid: TanStack Table + search, pagination, row selection.
  * Low-level markup lives in `Table.tsx` primitives.
  */
-import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
-import type {
-    ColumnDef,
-    SortingState
-} from '@tanstack/react-table';
 import {
     flexRender,
     getCoreRowModel,
@@ -18,6 +13,8 @@ import {
     getPaginationRowModel,
     getSortedRowModel,
     useReactTable,
+    type ColumnDef,
+    type SortingState
 } from '@tanstack/react-table';
 import {
     IconSelector as ArrowUpDown,
@@ -39,7 +36,6 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/DropdownMenu';
-import { IconCheck as Check, IconCircle as Circle } from "@tabler/icons-react";
 import React, { useEffect, useState } from 'react';
 
 // ==============================================================================

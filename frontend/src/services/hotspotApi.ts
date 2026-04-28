@@ -5,50 +5,30 @@
  */
 
 import { apiFetch } from "@/lib/api-client";
+import type { 
+    Voucher, 
+    VoucherBatch, 
+    MacBinding, 
+    PortalConfig, 
+    HotspotIdentity, 
+    HotspotDevice 
+} from "@/types";
 
-// ─── Types ───────────────────────────────────────────────────────────────────
+// ─── Re-exports ─────────────────────────────────────────────────────────────
+export type { 
+    Voucher, 
+    VoucherBatch, 
+    MacBinding, 
+    PortalConfig, 
+    HotspotIdentity, 
+    HotspotDevice 
+};
 
-export interface Voucher {
-    id: number;
-    code: string;
-    plan_id: number;
-    duration_minutes: number;
-    bandwidth_limit_mbps?: number;
-    is_used: boolean;
-    used_by?: string;
-    used_at?: string;
-    expires_at?: string;
-    created_at: string;
-}
-
-export interface VoucherBatch {
-    id: number;
-    name: string;
-    plan_id: number;
-    quantity: number;
-    prefix: string;
-    created_at: string;
-}
-
-export interface MacBinding {
-    id: number;
-    mac_address: string;
-    user_id?: number;
-    username?: string;
-    device_name?: string;
-    is_allowed: boolean;
-    created_at: string;
-}
-
-export interface PortalConfig {
-    id: number;
-    name: string;
-    welcome_message: string;
-    logo_url?: string;
-    background_url?: string;
-    terms_url?: string;
-    social_login_enabled: boolean;
-    voucher_login_enabled: boolean;
+export interface RouterOSReconcileResult {
+    synced: number;
+    created: number;
+    deactivated: number;
+    errors: string[];
 }
 
 // ─── API Functions ───────────────────────────────────────────────────────────
@@ -121,6 +101,7 @@ export async function getHotspotStats() {
         unique_devices: number;
         throughput_down: number;
         throughput_up: number;
+        total_users: number;
     }>("/hotspot/stats");
 }
 
@@ -145,4 +126,38 @@ export async function provisionRouterOSUser(data: {
 
 export async function reconcileRouterOSUsers() {
     return apiFetch<RouterOSReconcileResult>("/hotspot/routeros/reconcile");
+}
+
+// Identities
+export async function getHotspotIdentities(params?: { q?: string; limit?: number; offset?: number }) {
+    const sp = new URLSearchParams();
+    if (params?.q) sp.set("q", params.q);
+    if (params?.limit) sp.set("limit", params.limit.toString());
+    if (params?.offset) sp.set("offset", params.offset.toString());
+    return apiFetch<{ items: HotspotIdentity[]; total: number }>(`/hotspot/identities?${sp}`);
+}
+
+export async function getHotspotIdentity(id: number | string) {
+    return apiFetch<HotspotIdentity>(`/hotspot/identities/${id}`);
+}
+
+// Devices
+export async function getHotspotDevices(params?: { q?: string; identity_id?: number; limit?: number; offset?: number }) {
+    const sp = new URLSearchParams();
+    if (params?.q) sp.set("q", params.q);
+    if (params?.identity_id) sp.set("identity_id", params.identity_id.toString());
+    if (params?.limit) sp.set("limit", params.limit.toString());
+    if (params?.offset) sp.set("offset", params.offset.toString());
+    return apiFetch<{ items: HotspotDevice[]; total: number }>(`/hotspot/devices?${sp}`);
+}
+
+export async function updateHotspotDevice(id: number, data: Partial<HotspotDevice>) {
+    return apiFetch<HotspotDevice>(`/hotspot/devices/${id}`, {
+        method: "PATCH",
+        body: JSON.stringify(data),
+    });
+}
+
+export async function deleteHotspotDevice(id: number) {
+    return apiFetch(`/hotspot/devices/${id}`, { method: "DELETE" });
 }

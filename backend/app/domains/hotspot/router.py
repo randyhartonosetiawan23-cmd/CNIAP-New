@@ -42,6 +42,7 @@ from app.domains.hotspot.services.voucher_service import voucher_service
 from app.domains.identity.models.user_model import AdminRole
 from app.domains.observability.services.audit_service import audit_service
 from app.domains.radius.models import RadAcct
+from app.domains.analytics.models.aggregation_models import AnalyticsHourlyUsage
 
 if TYPE_CHECKING:
     from app.domains.hotspot.schemas.hotspot import (
@@ -903,32 +904,45 @@ class MacBindingCreate(BaseModel):
     device_name: str | None = None
 
 
+from app.domains.radius.models.radius_models import RadiusUserMetadata
+
 @router.get("/mac-bindings", summary="List MAC Bindings")
 async def list_mac_bindings(
     session: SessionDep,
     current_user: CurrentUserDep,
     user_id: int | None = None,
-) -> dict[str, Any]:
+) -> StandardJSONResponse:
     """List MAC address bindings, optionally filtered by user_id."""
-    stmt = select(AccessDevice)
+    # Join with OAuthIdentity and RadiusUserMetadata to get full names
+    from app.domains.hotspot.models.hotspot_models import UserOAuthIdentity
+
+    stmt = (
+        select(AccessDevice, UserOAuthIdentity, RadiusUserMetadata)
+        .join(UserOAuthIdentity, AccessDevice.oauth_identity_id == UserOAuthIdentity.id)
+        .outerjoin(RadiusUserMetadata, UserOAuthIdentity.username == RadiusUserMetadata.username)
+    )
+
     if user_id is not None:
         stmt = stmt.where(AccessDevice.oauth_identity_id == user_id)
+
     stmt = stmt.order_by(AccessDevice.created_at.desc())  # type: ignore[union-attr]
-    devices = (await session.execute(stmt)).scalars().all()
-    data = [
-        {
+
+    results = (await session.execute(stmt)).all()
+    data = []
+    for d, identity, meta in results:
+        data.append({
             "id": d.id,
             "mac_address": d.mac_address,
             "device_name": d.device_name,
             "device_type": d.device_type,
             "status": d.status.value if d.status else "active",
             "user_id": d.oauth_identity_id,
+            "username": identity.username,
+            "full_name": meta.full_name if meta else None,
             "is_auto_login_enabled": d.is_auto_login_enabled,
             "last_seen_at": d.last_seen_at.isoformat() if d.last_seen_at else None,
             "created_at": d.created_at.isoformat() if d.created_at else None,
-        }
-        for d in devices
-    ]
+        })
     return StandardJSONResponse(content=data)
 
 
@@ -1096,13 +1110,13 @@ async def get_hotspot_stats(
     """Get aggregated hotspot statistics for dashboard.
     Optimized for high-concurrency environments.
     """
-    # 1. Active Sessions (Radius RadAcct)
-    stmt_sessions = select(func.count(RadAcct.radacctid)).where(
-        RadAcct.acctstoptime.is_(None),
-    )
-    active_sessions = (await session.execute(stmt_sessions)).scalar_one()
+    from app.domains.radius.services.radius_service import radius_service
 
-    # 2. Vouchers used today
+    # 1. RADIUS Engine Stats (Atomic)
+    # This covers active_sessions, total_users, and bandwidth trends.
+    radius_stats = await radius_service.get_radius_stats(session)
+
+    # 2. Vouchers used today (Hotspot Domain)
     now = datetime.now(UTC)
     today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
     stmt_vouchers = select(func.count(HotspotVoucher.id)).where(
@@ -1117,12 +1131,29 @@ async def get_hotspot_stats(
     )
     unique_devices = (await session.execute(stmt_devices)).scalar_one()
 
+    # 4. Throughput (Aggregated from Timescale Hourly View)
+    # We take the latest hourly bucket to estimate current throughput.
+    stmt_throughput = (
+        select(
+            func.sum(AnalyticsHourlyUsage.total_download),
+            func.sum(AnalyticsHourlyUsage.total_upload),
+        )
+        .where(AnalyticsHourlyUsage.bucket >= now - timedelta(hours=1))
+    )
+    tp_res = await session.execute(stmt_throughput)
+    bytes_down, bytes_up = tp_res.one()
+    
+    # Convert bytes per hour to Mbps (Bytes * 8 bits / 3600 seconds / 1e6)
+    tp_down_mbps = round(((bytes_down or 0) * 8) / 3600 / 1_000_000, 2)
+    tp_up_mbps = round(((bytes_up or 0) * 8) / 3600 / 1_000_000, 2)
+
     return StandardJSONResponse(
         content={
-            "active_sessions": active_sessions,
+            "active_sessions": radius_stats["active_sessions"],
             "vouchers_used_today": vouchers_used_today,
             "unique_devices": unique_devices,
-            "throughput_down": 124.5,  # Mock values until Prometheus integration
-            "throughput_up": 42.8,
+            "throughput_down": tp_down_mbps,
+            "throughput_up": tp_up_mbps,
+            "total_users": radius_stats["total_users"],
         },
     )

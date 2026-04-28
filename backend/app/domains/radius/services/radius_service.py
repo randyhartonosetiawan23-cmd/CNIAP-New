@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any, Literal
 
 from sqlalchemy import distinct, func, text
@@ -1104,59 +1104,21 @@ class RadiusService:
             for row in rows
         ]
 
-    async def get_radius_stats(self, session: AsyncSession) -> dict[str, int]:
+    async def get_radius_stats(self, session: AsyncSession) -> dict[str, Any]:
         """Aggregate stats for dashboard cards.
-
-        Returns:
-        - total_users: RADIUS users (based on Cleartext-Password entries)
-        - active_sessions: radacct rows without acctstoptime
-        - total_bandwidth_today: sum of upload+download for today (bytes)
-
+        Delegates to AnalyticsService for unified metric aggregation.
         """
-        today_start = datetime.now(UTC).replace(
-            hour=0,
-            minute=0,
-            second=0,
-            microsecond=0,
-        )
-
-        total_users_stmt = select(func.count(distinct(RadCheck.username))).where(
-            RadCheck.attribute == RADCHECK_PASSWORD_ATTR,
-        )
-
-        active_sessions_stmt = select(func.count()).where(
-            RadAcct.acctstoptime.is_(None),
-        )  # type: ignore[union-attr]
-
-        bandwidth_stmt = select(
-            func.coalesce(func.sum(RadAcct.acctinputoctets), 0),
-            func.coalesce(func.sum(RadAcct.acctoutputoctets), 0),
-        ).where(RadAcct.acctstarttime >= today_start)  # type: ignore[operator]
-
-        try:
-            total_users = (await session.execute(total_users_stmt)).scalar() or 0
-            active_sessions = (
-                await session.execute(active_sessions_stmt)
-            ).scalar() or 0
-            bw_res = await session.execute(bandwidth_stmt)
-            bytes_in, bytes_out = bw_res.one()
-
-            total_bandwidth_today = int((bytes_in or 0) + (bytes_out or 0))
-
-            return {
-                "total_users": int(total_users),
-                "active_sessions": int(active_sessions),
-                "today_bandwidth_bytes": total_bandwidth_today,
-                "today_bandwidth_mib": round(total_bandwidth_today / (1024 * 1024), 2),
-            }
-        except Exception:
-            logger.exception("radius.get_stats.failed")
-            return {
-                "total_users": 0,
-                "active_sessions": 0,
-                "today_bandwidth_bytes": 0,
-                "today_bandwidth_mib": 0,
-            }
+        from app.domains.analytics.services.analytics_service import AnalyticsService
+        analytics = AnalyticsService()
+        
+        summary = await analytics.get_dashboard_summary(session)
+        
+        return {
+            "total_users": summary.get("total_users", 0),
+            "active_sessions": summary.get("active_sessions", 0),
+            "today_bandwidth_bytes": summary.get("today_bandwidth_bytes", 0),
+            "today_bandwidth_mib": summary.get("today_bandwidth_mib", 0),
+        }
 
     async def get_failed_logins(
         self,

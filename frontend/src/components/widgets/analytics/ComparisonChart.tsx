@@ -3,7 +3,7 @@
 import React, { useMemo } from "react";
 import ReactECharts from "echarts-for-react";
 import { Card } from "@/components/ui/Card";
-import { BarChart3, TrendingUp } from "lucide-react";
+import { BarChart3 } from "lucide-react";
 import { Skeleton } from "@/components/ui/Skeleton";
 
 interface ComparisonChartProps {

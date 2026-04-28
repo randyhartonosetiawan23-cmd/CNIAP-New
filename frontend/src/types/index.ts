@@ -43,6 +43,7 @@ export interface RadiusAttribute {
 export interface RadiusUser {
     id: number;
     username: string;
+    full_name: string | null;
     comment: string | null;
     is_active: boolean;
     groups: string[];
@@ -54,6 +55,7 @@ export interface RadiusUser {
 export interface RadiusUserCreate {
     username: string;
     password: string;
+    full_name?: string | null;
     comment?: string | null;
     groups: string[];
     custom_attributes: RadiusAttribute[];
@@ -61,9 +63,11 @@ export interface RadiusUserCreate {
 
 export interface RadiusUserUpdate {
     password?: string;
-    comment?: string;
+    full_name?: string | null;
+    comment?: string | null;
     groups?: string[];
     is_active?: boolean;
+    custom_attributes?: RadiusAttribute[];
 }
 
 // RADIUS Profile Types (Groups)
@@ -224,6 +228,30 @@ export interface SessionCounts {
     unique_users_today: number;
 }
 
+export interface AccountingRecord {
+    id: number;
+    username: string;
+    nas_ip_address: string | null;
+    framed_ip_address: string | null;
+    acct_session_id: string | null;
+    acct_start_time: string | null;
+    acct_stop_time: string | null;
+    acct_session_time: number | null;
+    acct_input_octets: number;
+    acct_output_octets: number;
+    acct_terminate_cause: string | null;
+    calling_station_id: string | null;
+}
+
+export interface PostAuthLog {
+    id: number;
+    username: string;
+    pass: string;         // "Access-Accept" | "Access-Reject" | "Access-Challenge"
+    reply: string;        // reject reason text
+    auth_date: string;
+    nas_ip_address: string | null;
+}
+
 export interface UsageSummary {
     username: string;
     total_bytes_in: number;
@@ -361,3 +389,74 @@ export interface IpAccessRule {
 
 export type IpAccessRuleCreate = Omit<IpAccessRule, 'id' | 'created_at' | 'updated_at'>;
 export type IpAccessRuleUpdate = Partial<IpAccessRuleCreate>;
+
+// Hotspot Types
+export interface Voucher {
+    id: number;
+    code: string;
+    plan_id: number;
+    duration_minutes: number;
+    bandwidth_limit_mbps?: number;
+    is_used: boolean;
+    used_by?: string;
+    used_at?: string;
+    expires_at?: string;
+    created_at: string;
+}
+
+export interface VoucherBatch {
+    id: number;
+    name: string;
+    plan_id: number;
+    quantity: number;
+    prefix: string;
+    created_at: string;
+}
+
+export interface MacBinding {
+    id: number;
+    mac_address: string;
+    user_id?: number;
+    username?: string;
+    device_name?: string;
+    is_allowed: boolean;
+    created_at: string;
+}
+
+export interface PortalConfig {
+    id: number;
+    name: string;
+    welcome_message: string;
+    logo_url?: string;
+    background_url?: string;
+    terms_url?: string;
+    social_login_enabled: boolean;
+    voucher_login_enabled: boolean;
+    session_timeout_hours?: number;
+}
+
+export interface HotspotIdentity {
+    id: number;
+    username: string;
+    email?: string;
+    provider: 'google' | 'facebook' | 'apple' | 'voucher' | 'manual';
+    full_name?: string;
+    avatar_url?: string;
+    last_login?: string;
+    total_sessions: number;
+    total_bytes: number;
+}
+
+export interface HotspotDevice {
+    id: number;
+    mac_address: string;
+    vendor?: string;
+    identity_id?: number;
+    identity_username?: string;
+    is_whitelisted: boolean;
+    is_blocked: boolean;
+    first_seen: string;
+    last_seen: string;
+    last_nas_ip?: string;
+    hostname?: string;
+}

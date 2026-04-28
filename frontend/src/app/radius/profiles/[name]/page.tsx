@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import { useParams, useRouter } from "next/navigation";
 import { PageContainer } from "@/components/ui/PageContainer";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -11,9 +11,6 @@ import {
     Zap, 
     ArrowLeft,
     ShieldCheck,
-    BarChart3,
-    ArrowUpCircle,
-    ArrowDownCircle,
     PieChart,
     Settings,
     MoreVertical,
@@ -26,11 +23,9 @@ import { MetricCard } from "@/components/ui/MetricCard";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { Skeleton } from "@/components/ui/Skeleton";
 import { TieredBreadcrumbs } from "@/components/features/monitoring/TieredBreadcrumbs";
 import { ComparisonChart } from "@/components/widgets/analytics/ComparisonChart";
 import { TrafficTrendChart } from "@/components/widgets/analytics/TrafficTrendChart";
-import { format } from "date-fns";
 
 export default function ProfileDetailPage() {
     const params = useParams();

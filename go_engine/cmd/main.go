@@ -39,6 +39,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/randyhartonosetiawan23-cmd/campus-nms-go-engine/internal/accounting"
 	"github.com/randyhartonosetiawan23-cmd/campus-nms-go-engine/internal/cache"
 	"github.com/randyhartonosetiawan23-cmd/campus-nms-go-engine/internal/coa"
 	"github.com/randyhartonosetiawan23-cmd/campus-nms-go-engine/internal/config"
@@ -224,6 +225,28 @@ func main() {
 	// ==================================================================
 	// START ZTP SERVICE (DHCP Layer)
 	// ==================================================================
+	// ==================================================================
+	// START RADIUS ACCOUNTING RECEIVER (UDP 1813)
+	// ==================================================================
+	acctHandler := accounting.NewHandler(publisher, cacheClient)
+	// Background loop to refresh secrets from Redis (nas:secret:*)
+	go acctHandler.StartSecretRefresh(ctx, 5*time.Minute)
+
+	acctReceiver := accounting.NewReceiver(accounting.ReceiverConfig{
+		Port:          1813,
+		SecretProvider: acctHandler.GetSecret,
+		RecordHandler: acctHandler.HandleRecord,
+		RateLimit:     100, // Packets per second per NAS
+		Workers:       8,
+	})
+
+	go func() {
+		if err := acctReceiver.Start(ctx); err != nil {
+			slog.Error("RADIUS Accounting Receiver error", "error", err)
+		}
+	}()
+	defer acctReceiver.Stop()
+
 	// ==================================================================
 	// START ZTP SERVICE (DHCP Layer)
 	// ==================================================================

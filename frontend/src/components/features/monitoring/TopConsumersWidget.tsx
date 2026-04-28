@@ -4,13 +4,11 @@ import React, { useState } from "react";
 import { Card } from "@/components/ui/Card";
 import { useTopConsumers } from "@/hooks/useRadiusData";
 import { 
-    Users, 
-    HardDrive, 
     LayoutGrid, 
-    ArrowUpRight,
     TrendingUp,
-    TrendingDown,
-    Activity
+    Activity,
+    Users,
+    HardDrive
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
@@ -24,13 +22,6 @@ interface TopConsumersWidgetProps {
     onCategoryChange?: (category: TopConsumersCategory) => void;
 }
 
-function formatBytes(bytes: number): string {
-    if (bytes === 0) return '0 B';
-    const k = 1024;
-    const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
-    const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
-}
 
 export function TopConsumersWidget({ category, onCategoryChange }: TopConsumersWidgetProps) {
     const router = useRouter();

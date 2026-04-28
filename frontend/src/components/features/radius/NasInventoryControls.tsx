@@ -9,10 +9,8 @@ import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
 import { 
     IconSearch, 
-    IconFilter, 
     IconRefresh, 
     IconX, 
-    IconChevronDown, 
     IconDeviceFloppy,
     IconAdjustmentsHorizontal
 } from '@tabler/icons-react';
@@ -69,12 +67,12 @@ export function NasInventoryControls({
         setFilters({ ...filters, [key]: value });
     }, [filters, setFilters]);
 
-    const toggleFilterArray = useCallback(<K extends keyof NasInventoryFilters>(key: K, value: any) => {
-        const current = filters[key] as any[];
+    const toggleFilterArray = useCallback(<K extends 'vendors' | 'statuses' | 'zones'>(key: K, value: string) => {
+        const current = filters[key] as string[];
         const next = current.includes(value)
             ? current.filter(v => v !== value)
             : [...current, value];
-        updateFilter(key, next as any);
+        updateFilter(key, next as unknown as NasInventoryFilters[K]);
     }, [filters, updateFilter]);
 
     const handleSavePreset = () => {
@@ -216,12 +214,12 @@ export function NasInventoryControls({
                                 <div className="space-y-3">
                                     <h4 className="text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground/40">Health Status</h4>
                                     <div className="flex flex-wrap gap-2">
-                                        {['operational', 'warning', 'offline', 'maintenance', 'unmanaged'].map(s => (
+                                        {(['operational', 'warning', 'critical', 'offline', 'maintenance', 'unmanaged'] as const).map((s) => (
                                             <FilterChip
                                                 key={s}
                                                 label={s}
-                                                active={filters.statuses.includes(s as any)}
-                                                onClick={() => toggleFilterArray('statuses', s as any)}
+                                                active={filters.statuses.includes(s)}
+                                                onClick={() => toggleFilterArray('statuses', s)}
                                             />
                                         ))}
                                     </div>

@@ -22,12 +22,6 @@ import {
 } from '@/components/features/radius/nas-inventory.types';
 import { 
     deriveStandardStatus,
-    deriveHealthBucket,
-    derivePollingBucket,
-    deriveAuthBucket,
-    deriveLatencyBucket,
-    deriveTrafficBucket,
-    deriveSeenBucket,
     matchQuery,
     extractExtraData
 } from '@/components/features/radius/nas/nas-inventory.utils';
@@ -39,7 +33,7 @@ import {
 } from '@tabler/icons-react';
 import { useToast } from '@/context/ToastContext';
 import { useConfirmAction } from '@/hooks/useConfirmAction';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import type { NasCreate, Site } from '@/types';
 import { exportToCsv } from '@/lib/export-utils';
 import { TieredBreadcrumbs } from '@/components/features/monitoring/TieredBreadcrumbs';
@@ -81,7 +75,7 @@ export default function NasPage() {
     const [savedFilters, setSavedFilters] = useState<SavedNasFilter[]>(() => readStoredJson(SAVED_FILTERS_KEY, []));
     const [recentSearches, setRecentSearches] = useState<string[]>(() => readStoredJson(RECENT_SEARCHES_KEY, []));
     const [isFilterPanelOpen, setIsFilterPanelOpen] = useState(false);
-    const [currentPage, setCurrentPage] = useState(1);
+    const [_currentPage, _setCurrentPage] = useState(1);
     const [pageSize, setPageSize] = useState(8);
     const [presetName, setPresetName] = useState('');
 
@@ -101,25 +95,25 @@ export default function NasPage() {
 
         try {
             const [nasData, sitesData] = await Promise.all([
-                apiFetch<any>('/radius/nas', {}),
-                apiFetch<any>('/topology/sites', {}).catch(() => [])
+                apiFetch<unknown>('/radius/nas', {}),
+                apiFetch<unknown>('/topology/sites', {}).catch(() => [])
             ]);
 
-            const list = Array.isArray(nasData) ? nasData : (nasData?.items || nasData?.data || []);
+            const list = (Array.isArray(nasData) ? nasData : ((nasData as { items?: NasRow[]; data?: NasRow[] })?.items || (nasData as { items?: NasRow[]; data?: NasRow[] })?.data || [])) as NasRow[];
             setNasList(list);
 
-            const siteList = Array.isArray(sitesData) ? sitesData : (sitesData?.items || []);
+            const siteList = (Array.isArray(sitesData) ? sitesData : ((sitesData as { items?: Site[] })?.items || [])) as Site[];
             setSites(siteList);
 
             // Fetch Health separately
-            apiFetch<any>('/radius/nas/health', {}).then(res => {
-                const results = Array.isArray(res) ? res : (res?.results || []);
+            apiFetch<unknown>('/radius/nas/health', {}).then(res => {
+                const results = Array.isArray(res) ? res : ((res as { results?: NasHealthResult[] })?.results || []);
                 const map: Record<number, NasHealthResult> = {};
-                results.forEach((h: any) => { map[h.nas_id] = h; });
+                results.forEach((h) => { map[h.nas_id] = h; });
                 setHealthMap(map);
             }).catch(() => {});
 
-        } catch (err) {
+        } catch {
             showError('Failed to synchronize infrastructure registry.');
         } finally {
             setLoading(false);
@@ -127,7 +121,12 @@ export default function NasPage() {
         }
     }, [showError]);
 
-    useEffect(() => { fetchNas(); }, [fetchNas]);
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            void fetchNas();
+        }, 0);
+        return () => clearTimeout(timer);
+    }, [fetchNas]);
 
     // Auto Refresh
     useEffect(() => {
@@ -140,7 +139,6 @@ export default function NasPage() {
         return nasList.filter(nas => {
             const health = healthMap[nas.id];
             const site = sites.find(s => s.id === nas.site_id);
-            const extra = extractExtraData(nas);
 
             const matchesStatus = inventoryFilters.statuses.length === 0 || inventoryFilters.statuses.includes(deriveStandardStatus(nas, health));
             const matchesVendor = inventoryFilters.vendors.length === 0 || inventoryFilters.vendors.includes(nas.type || 'other');
@@ -210,7 +208,7 @@ export default function NasPage() {
             }
             setIsModalOpen(false);
             fetchNas();
-        } catch (err: any) {
+        } catch (err) {
             throw err;
         } finally {
             setIsSubmitting(false);
@@ -223,7 +221,7 @@ export default function NasPage() {
                 await apiFetch(`/radius/nas/${n.id}`, { method: 'DELETE' });
                 showSuccess('Asset removed.');
                 fetchNas();
-            } catch (err) { showError('Failed to remove asset.'); }
+            } catch { showError('Failed to remove asset.'); }
         });
     };
 
@@ -235,7 +233,7 @@ export default function NasPage() {
                     showSuccess('Bulk decommission complete.');
                     setSelectedNas([]);
                     fetchNas();
-                } catch (err) { showError('Some operations failed.'); }
+                } catch { showError('Some operations failed.'); }
             });
             return;
         }
@@ -248,7 +246,7 @@ export default function NasPage() {
             showSuccess(`Bulk ${action} complete.`);
             setSelectedNas([]);
             fetchNas();
-        } catch (err) { showError('Bulk update failed.'); }
+        } catch { showError('Bulk update failed.'); }
     };
 
     const handleExport = () => {
@@ -344,7 +342,7 @@ export default function NasPage() {
                     activeFiltersCount={activeFiltersCount}
                     pageSize={pageSize}
                     setPageSize={setPageSize}
-                    currentPage={currentPage}
+                    currentPage={_currentPage}
                     totalPages={1}
                     filteredCount={filteredNasList.length}
                     totalCount={nasList.length}
@@ -363,7 +361,7 @@ export default function NasPage() {
                     loading={loading}
                     onEdit={(n) => { setEditingNas(n); setIsModalOpen(true); }}
                     onDelete={handleDelete}
-                    onCheckHealth={(id) => fetchNas({ silent: true })}
+                    onCheckHealth={() => fetchNas({ silent: true })}
                     onToggleEnable={() => {}}
                     onAnalytics={handleAnalytics}
                     selectedNas={selectedNas}
@@ -391,7 +389,8 @@ export default function NasPage() {
                     description: editingNas.description,
                     comment: editingNas.comment,
                     tags: editingNas.tags || [],
-                } as any : {
+                    extra_data: (editingNas as { extra_data?: Record<string, unknown> }).extra_data || {},
+                } as unknown as NasCreate : {
                     nasname: '',
                     shortname: '',
                     type: 'mikrotik',
@@ -403,8 +402,9 @@ export default function NasPage() {
                     snmp_port: 161,
                     is_monitored: true,
                     site_id: null,
-                    tags: []
-                } as any}
+                    tags: [],
+                    extra_data: {}
+                } as unknown as NasCreate}
                 isEditing={!!editingNas}
                 sites={sites}
                 isSubmitting={isSubmitting}

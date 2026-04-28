@@ -7,23 +7,29 @@
  */
 
 import { apiFetch } from "@/lib/api-client";
-import type { RadiusAttribute } from "@/types";
+import type { 
+    RadiusAttribute, 
+    RadiusUser, 
+    RadiusSession as ActiveSession,
+    AccountingRecord,
+    PostAuthLog,
+    NasHealthResult,
+    RadiusProfile,
+    RadiusProfileCreate,
+    RadiusProfileUpdate
+} from "@/types";
 
-// ─── Types (aligned with backend RadiusUserRead) ─────────────────────────────
-
-export type { RadiusAttribute };
-
-export interface RadiusUser {
-    id: number;
-    username: string;
-    full_name?: string;
-    comment?: string;
-    is_active: boolean;
-    groups: string[];
-    custom_attributes: RadiusAttribute[];
-    created_at: string | null;
-    created_by: string | null;
-}
+// ─── Re-exports ─────────────────────────────────────────────────────────────
+export type { 
+    RadiusAttribute, 
+    RadiusUser, 
+    ActiveSession, 
+    AccountingRecord, 
+    PostAuthLog,
+    RadiusProfile,
+    RadiusProfileCreate,
+    RadiusProfileUpdate
+};
 
 export interface RadiusGroup {
     id: number;
@@ -33,20 +39,9 @@ export interface RadiusGroup {
     check_attributes: Record<string, string>;
 }
 
-/** Backend: ActiveSession schema */
-export interface ActiveSession {
-    username: string;
-    nas_ip_address: string | null;
-    framed_ip_address: string | null;
-    acct_session_id: string | null;
-    acct_start_time: string | null;
-    acct_input_octets: number;
-    acct_output_octets: number;
-    duration_seconds: number | null;
-}
-
 export interface UsageSummary {
     username: string;
+    full_name?: string;
     total_bytes_in: number;
     total_bytes_out: number;
     total_sessions: number;
@@ -65,7 +60,7 @@ export interface CoAAudit {
     created_at: string;
     updated_at: string | null;
     created_by: string | null;
-    latency_ms?: number; // Note: Backend model might be missing this
+    latency_ms?: number; 
 }
 
 // ─── API Functions ───────────────────────────────────────────────────────────
@@ -145,8 +140,6 @@ export async function deleteRadiusUser(username: string) {
 }
 
 // Profiles (FreeRADIUS Groups Management)
-import type { RadiusProfile, RadiusProfileCreate, RadiusProfileUpdate } from "@/types";
-export type { RadiusProfile, RadiusProfileCreate, RadiusProfileUpdate };
 
 export async function getRadiusProfiles(params?: { skip?: number; limit?: number }) {
     const searchParams = new URLSearchParams();
@@ -179,7 +172,10 @@ export async function deleteRadiusProfile(id: number) {
     });
 }
 
-// Sessions (backend path: /sessions/active NOT /coa)
+// Sessions
+/**
+ * Shared session fetcher - Centralized in 2026 consolidation audit.
+ */
 export async function getActiveSessions(params?: {
     limit?: number;
     nas_ip?: string;
@@ -193,25 +189,17 @@ export async function getActiveSessions(params?: {
     return apiFetch<ActiveSession[]>(`/radius/sessions/active?${searchParams}`);
 }
 
+/**
+ * Unified count endpoint - Provides active session and user totals.
+ */
 export async function getSessionCounts() {
-    return apiFetch<Record<string, number>>("/radius/sessions/count");
+    return apiFetch<{ active_sessions: number; unique_users_today: number }>("/radius/sessions/count");
 }
 
-// Usage Stats
-export interface NetworkUsageTrend {
-    time: string;
-    upload: number;
-    download: number;
-    total: number;
-    sessions: number;
-}
-
-export interface FailedLogin {
-    username: string;
-    date: string;
-    reason: string;
-}
-
+// Stats
+/**
+ * Dashboard stats - Fully optimized via AnalyticsService in Backend.
+ */
 export async function getRadiusStats() {
     return apiFetch<{
         total_users: number;
@@ -221,20 +209,38 @@ export async function getRadiusStats() {
     }>("/radius/stats");
 }
 
-export async function getNetworkUsageTrends(params?: { 
-    granularity?: string; 
+export interface NetworkUsageTrend {
+    time: string;
+    upload: number;
+    download: number;
+    total: number;
+    sessions: number;
+    upload_mbps?: number;
+    download_mbps?: number;
+}
+
+export interface FailedLogin {
+    username: string;
+    date: string;
+    reason: string;
+}
+
+export async function getNetworkUsageTrends(params?: {
+    granularity?: string;
     limit?: number;
     nas_ip?: string;
     groupname?: string;
 }) {
-    const sp = new URLSearchParams();
-    if (params?.granularity) sp.set("granularity", params.granularity);
-    if (params?.limit) sp.set("limit", params.limit.toString());
-    if (params?.nas_ip) sp.set("nas_ip", params.nas_ip);
-    if (params?.groupname) sp.set("groupname", params.groupname);
-    
-    return apiFetch<NetworkUsageTrend[]>(`/radius/stats/usage?${sp}`);
+    const searchParams = new URLSearchParams();
+    if (params?.granularity) searchParams.set("granularity", params.granularity);
+    if (params?.limit) searchParams.set("limit", params.limit.toString());
+    if (params?.nas_ip) searchParams.set("nas_ip", params.nas_ip);
+    if (params?.groupname) searchParams.set("groupname", params.groupname);
+
+    return apiFetch<NetworkUsageTrend[]>(`/radius/stats/network/trends?${searchParams}`);
 }
+
+
 
 export interface TopConsumer {
     identity: string;
@@ -252,7 +258,7 @@ export async function getTopConsumers(params?: {
     if (params?.category) sp.set("category", params.category);
     if (params?.limit) sp.set("limit", params.limit.toString());
     if (params?.days) sp.set("days", params.days.toString());
-    
+
     return apiFetch<TopConsumer[]>(`/radius/stats/top-consumers?${sp}`);
 }
 
@@ -352,7 +358,7 @@ export async function getCoALogs(params?: { username?: string; limit?: number })
     const searchParams = new URLSearchParams();
     if (params?.username) searchParams.set("username", params.username);
     if (params?.limit) searchParams.set("limit", params.limit.toString());
-    
+
     return apiFetch<CoAAudit[]>(`/radius/sessions/coa-logs?${searchParams}`);
 }
 
@@ -388,16 +394,7 @@ export async function getUserUsage(username: string): Promise<UsageSummary> {
 }
 
 // ─── NAS Health ─────────────────────────────────────────────────────────────
-
-export interface NasHealthResult {
-    nas_id: number;
-    nasname: string;
-    shortname: string | null;
-    status: 'online' | 'offline' | 'unknown';
-    latency_ms: number | null;
-    last_check: string;
-    error: string | null;
-}
+export type { NasHealthResult };
 
 export interface NasHealthSummary {
     total: number;
@@ -415,3 +412,102 @@ export interface NasHealthSummary {
 export async function getNasHealth() {
     return apiFetch<NasHealthSummary>("/radius/nas/health");
 }
+
+// ─── Accounting Records (radacct) ────────────────────────────────────────────
+
+/**
+ * List radacct accounting records with optional filters
+ * Backend: /radius/accounting
+ */
+export async function getAccountingRecords(params?: {
+    username?: string;
+    nas_ip?: string;
+    limit?: number;
+    offset?: number;
+    start_date?: string;
+    end_date?: string;
+}) {
+    const sp = new URLSearchParams();
+    if (params?.username) sp.set("username", params.username);
+    if (params?.nas_ip) sp.set("nas_ip", params.nas_ip);
+    if (params?.limit) sp.set("limit", params.limit.toString());
+    if (params?.offset) sp.set("offset", params.offset.toString());
+    if (params?.start_date) sp.set("start_date", params.start_date);
+    if (params?.end_date) sp.set("end_date", params.end_date);
+    return apiFetch<{ items: AccountingRecord[]; total: number }>(`/radius/accounting?${sp}`);
+}
+
+// ─── Auth Logs (radpostauth) ─────────────────────────────────────────────────
+
+/**
+ * List radpostauth authentication logs
+ * Backend: /radius/auth-logs
+ */
+export async function getAuthLogs(params?: {
+    username?: string;
+    reply?: "accept" | "reject" | "challenge";
+    limit?: number;
+    offset?: number;
+    start_date?: string;
+    end_date?: string;
+}) {
+    const sp = new URLSearchParams();
+    if (params?.username) sp.set("username", params.username);
+    if (params?.reply) sp.set("reply", params.reply);
+    if (params?.limit) sp.set("limit", params.limit.toString());
+    if (params?.offset) sp.set("offset", params.offset.toString());
+    if (params?.start_date) sp.set("start_date", params.start_date);
+    if (params?.end_date) sp.set("end_date", params.end_date);
+    return apiFetch<{ items: PostAuthLog[]; total: number }>(`/radius/auth-logs?${sp}`);
+}
+
+// ─── Quota Management ────────────────────────────────────────────────────────
+
+export interface UserQuotaUsage {
+    daily_time_seconds: number;
+    monthly_data_bytes: number;
+    daily_data_bytes: number;
+    monthly_time_seconds: number;
+}
+
+/**
+ * Get quota usage for a specific user
+ * Backend: /radius/quotas/{username}
+ */
+export async function getUserQuotaUsage(username: string): Promise<UserQuotaUsage> {
+    return apiFetch<UserQuotaUsage>(`/radius/quotas/${encodeURIComponent(username)}`);
+}
+
+/**
+ * Trigger manual quota enforcement for all users
+ * Backend: POST /radius/quotas/enforce
+ */
+export async function enforceQuotas(): Promise<{ enforced: number; disconnected: number }> {
+    return apiFetch<{ enforced: number; disconnected: number }>("/radius/quotas/enforce", {
+        method: "POST",
+    });
+}
+
+/**
+ * Disconnect ALL active sessions for a user
+ * Backend: POST /radius/sessions/disconnect-user/{username}
+ */
+export async function disconnectUserSessions(username: string): Promise<{
+    disconnected: number;
+    total_sessions: number;
+    message: string;
+}> {
+    return apiFetch(`/radius/sessions/disconnect-user/${encodeURIComponent(username)}`, {
+        method: "POST",
+    });
+}
+
+/**
+ * Get session history (closed sessions) for a user
+ * Backend: /radius/accounting?username= (reuse accounting endpoint with filter)
+ */
+export async function getUserSessionHistory(username: string, limit = 20) {
+    const sp = new URLSearchParams({ username, limit: limit.toString() });
+    return apiFetch<{ items: AccountingRecord[]; total: number }>(`/radius/accounting?${sp}`);
+}
+

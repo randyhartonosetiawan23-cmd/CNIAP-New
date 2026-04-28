@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import { useParams, useRouter } from "next/navigation";
 import { PageContainer } from "@/components/ui/PageContainer";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -14,15 +14,11 @@ import {
     CheckCircle2,
     XCircle,
     ShieldCheck,
-    Clock,
     Signal,
-    MoreVertical,
-    BarChart3,
     ArrowUpCircle,
     ArrowDownCircle,
     History
 } from "lucide-react";
-import { motion } from "framer-motion";
 import { useNasAnalytics } from "@/hooks/useRadiusData";
 import { MetricCard } from "@/components/ui/MetricCard";
 import { Card } from "@/components/ui/Card";
@@ -30,8 +26,6 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { TrafficTrendChart } from "@/components/widgets/analytics/TrafficTrendChart";
 import { format } from "date-fns";
-import { Skeleton } from "@/components/ui/Skeleton";
-import { ScrollArea } from "@/components/ui/ScrollArea";
 import { cn } from "@/lib/utils";
 import { TieredBreadcrumbs } from "@/components/features/monitoring/TieredBreadcrumbs";
 import { UsageHeatmap } from "@/components/widgets/analytics/UsageHeatmap";
@@ -41,7 +35,6 @@ export default function NasDetailPage() {
     const router = useRouter();
     const nasId = parseInt(params.id as string);
     const { data: nas, isLoading } = useNasAnalytics(nasId);
-    const [granularity, setGranularity] = useState<"hour" | "day" | "week" | "month">("day");
 
     if (isLoading && !nas) {
         return (
@@ -59,13 +52,6 @@ export default function NasDetailPage() {
 
     if (!nas) return null;
 
-    const formatBytes = (bytes: number) => {
-        if (bytes === 0) return '0 B';
-        const k = 1024;
-        const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
-        const i = Math.floor(Math.log(bytes) / Math.log(k));
-        return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
-    };
 
     return (
         <PageContainer>

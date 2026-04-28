@@ -1,9 +1,9 @@
-import type { Nas, NasHealthResult as BaseHealthResult } from '@/types';
+import type { Nas, NasHealthResult } from '@/types';
+export type { NasHealthResult };
 
 export type NasRow = Nas & { is_enabled?: boolean };
-export type NasHealthResult = BaseHealthResult;
 
-export type NasInventoryStatus = 'operational' | 'warning' | 'critical' | 'offline' | 'unmanaged' | 'maintenance';
+export type NasInventoryStatus = 'operational' | 'warning' | 'critical' | 'offline' | 'maintenance' | 'unmanaged';
 export type NasHealthBucket = 'healthy' | 'warning' | 'critical' | 'offline' | 'unknown';
 export type NasPollingBucket = 'live' | 'lagging' | 'stale' | 'idle';
 export type NasAuthBucket = 'secure' | 'mixed' | 'legacy' | 'unknown';
@@ -41,13 +41,4 @@ export const DEFAULT_NAS_INVENTORY_FILTERS: NasInventoryFilters = {
     latencyBuckets: [],
     trafficBuckets: [],
     lastSeenBuckets: [],
-};
-
-export const NAS_STATUS_META: Record<NasInventoryStatus, { label: string; tone: string }> = {
-    operational: { label: 'Operational', tone: 'emerald' },
-    warning: { label: 'Warning', tone: 'amber' },
-    critical: { label: 'Critical', tone: 'rose' },
-    offline: { label: 'Offline', tone: 'slate' },
-    unmanaged: { label: 'Unmanaged', tone: 'indigo' },
-    maintenance: { label: 'Maintenance', tone: 'blue' },
 };

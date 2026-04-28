@@ -676,13 +676,24 @@ class AnalyticsService:
         session: AsyncSession,
     ) -> dict[str, Any]:
         """Get comprehensive dashboard summary stats.
+        Includes total users, active sessions, and today's bandwidth usage.
         """
+        from sqlalchemy import distinct
+        from app.domains.radius.models import RadAcct, RadCheck
+        from app.domains.analytics.models.aggregation_models import AnalyticsHourlyUsage
+
         now = utcnow()
         today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
 
         # Try to get real stats
         try:
-            # Active sessions (no stop time)
+            # 1. Total RADIUS users
+            total_users_stmt = select(func.count(distinct(RadCheck.username))).where(
+                RadCheck.attribute == "NT-Password",
+            )
+            total_users = (await session.execute(total_users_stmt)).scalar() or 0
+
+            # 2. Active sessions (no stop time)
             active_query = text(
                 """
                 SELECT COUNT(*) FROM radacct WHERE acctstoptime IS NULL
@@ -691,7 +702,7 @@ class AnalyticsService:
             active_result = await session.execute(active_query)
             active_sessions = active_result.scalar() or 0
 
-            # Today's sessions
+            # 3. Today's sessions & total users active today
             today_query = text(
                 """
                 SELECT
@@ -705,23 +716,37 @@ class AnalyticsService:
             today_result = await session.execute(today_query, {"today": today_start})
             today_row = today_result.fetchone()
 
-            if today_row and today_row[0] > 0:
-                return {
-                    "active_sessions": active_sessions,
-                    "today_sessions": today_row[0],
-                    "today_bytes": today_row[1],
-                    "today_users": today_row[2],
-                    "data_source": "real",
-                }
+            # 4. Today's Bandwidth (from Hourly aggregation for performance)
+            bandwidth_stmt = select(
+                func.coalesce(func.sum(AnalyticsHourlyUsage.total_upload), 0),
+                func.coalesce(func.sum(AnalyticsHourlyUsage.total_download), 0),
+            ).where(AnalyticsHourlyUsage.bucket >= today_start)
+            bw_res = await session.execute(bandwidth_stmt)
+            bytes_in, bytes_out = bw_res.one()
+            total_bandwidth_today = int((bytes_in or 0) + (bytes_out or 0))
+
+            return {
+                "total_users": int(total_users),
+                "active_sessions": int(active_sessions),
+                "today_sessions": int(today_row[0] if today_row else 0),
+                "today_bytes": int(today_row[1] if today_row else 0),
+                "today_users_active": int(today_row[2] if today_row else 0),
+                "today_bandwidth_bytes": total_bandwidth_today,
+                "today_bandwidth_mib": round(total_bandwidth_today / (1024 * 1024), 2),
+                "data_source": "real",
+            }
         except SAError as e:
             logger.warning("analytics.dashboard_summary.query_failed", error=str(e))
 
         # Return empty summary
         return {
+            "total_users": 0,
             "active_sessions": 0,
             "today_sessions": 0,
             "today_bytes": 0,
-            "today_users": 0,
+            "today_users_active": 0,
+            "today_bandwidth_bytes": 0,
+            "today_bandwidth_mib": 0,
             "data_source": "empty",
         }
 

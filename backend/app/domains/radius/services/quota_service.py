@@ -54,22 +54,22 @@ class QuotaService:
         # 1. Query for Monthly Usage (Daily View)
         monthly_stmt = text("""
             SELECT username,
-                   SUM(input_octets) as m_in,
-                   SUM(output_octets) as m_out,
-                   SUM(session_time) as m_time
-            FROM radacct_daily_usage
+                   SUM(total_upload) as m_in,
+                   SUM(total_download) as m_out,
+                   SUM(session_count) as m_time
+            FROM analytics_daily_usage
             WHERE username = ANY(:usernames)
-              AND bucket >= :month_start
+              AND day_bucket >= :month_start
             GROUP BY username
         """)
 
         # 2. Query for Daily Usage (Hourly View)
         daily_stmt = text("""
             SELECT username,
-                   SUM(input_octets) as d_in,
-                   SUM(output_octets) as d_out,
-                   SUM(session_time) as d_time
-            FROM radacct_hourly_usage
+                   SUM(total_upload) as d_in,
+                   SUM(total_download) as d_out,
+                   SUM(session_count) as d_time
+            FROM analytics_hourly_usage
             WHERE username = ANY(:usernames)
               AND bucket >= :today_start
             GROUP BY username
@@ -120,26 +120,54 @@ class QuotaService:
         - monthly_input, monthly_output, monthly_total (This Month)
         - daily_time (Seconds today)
         - monthly_time (Seconds this month)
+
+        Uses TimescaleDB Continuous Aggregates for high performance.
         """
         now = datetime.now(tz=UTC)
         today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
         month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
 
-        # Helper to query sum
-        async def query_sum(start_time: datetime) -> tuple[int, int, int]:
-            stmt = select(
-                func.coalesce(func.sum(RadAcct.acctinputoctets), 0),
-                func.coalesce(func.sum(RadAcct.acctoutputoctets), 0),
-                func.coalesce(func.sum(RadAcct.acctsessiontime), 0),
-            ).where(
-                RadAcct.username == username,
-                RadAcct.acctstarttime >= start_time,
-            )
-            res = await session.execute(stmt)
-            return res.one()
+        # 1. Query for Monthly Usage (Daily View)
+        monthly_stmt = text("""
+            SELECT SUM(total_upload) as m_in,
+                   SUM(total_download) as m_out,
+                   SUM(session_count) as m_time
+            FROM analytics_daily_usage
+            WHERE username = :username
+              AND day_bucket >= :month_start
+        """)
 
-        d_in, d_out, d_time = await query_sum(today_start)
-        m_in, m_out, m_time = await query_sum(month_start)
+        # 2. Query for Daily Usage (Hourly View)
+        daily_stmt = text("""
+            SELECT SUM(total_upload) as d_in,
+                   SUM(total_download) as d_out,
+                   SUM(session_count) as d_time
+            FROM analytics_hourly_usage
+            WHERE username = :username
+              AND bucket >= :today_start
+        """)
+
+        # Execute
+        m_res = await session.execute(
+            monthly_stmt,
+            {"username": username, "month_start": month_start},
+        )
+        m_row = m_res.one()
+
+        d_res = await session.execute(
+            daily_stmt,
+            {"username": username, "today_start": today_start},
+        )
+        d_row = d_res.one()
+
+        # Extract values (handle None)
+        m_in = int(m_row.m_in or 0)
+        m_out = int(m_row.m_out or 0)
+        m_time = int(m_row.m_time or 0)
+
+        d_in = int(d_row.d_in or 0)
+        d_out = int(d_row.d_out or 0)
+        d_time = int(d_row.d_time or 0)
 
         return {
             "Usage-Data-Daily-In": d_in,

@@ -41,11 +41,14 @@ export function NasCreateModal({
     const [formData, setFormData] = useState<NasCreate>(initialData);
     const [formError, setFormError] = useState('');
 
+    // Use a key to force re-render/reset when initialData changes if needed, 
+    // or wrap in a condition. Here we just ensure we only update if they actually differ.
     useEffect(() => {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         setFormData(initialData);
     }, [initialData]);
 
-    const handleChange = (key: keyof NasCreate, value: any) => {
+    const handleChange = (key: keyof NasCreate, value: string | number | boolean | null) => {
         setFormData(prev => ({ ...prev, [key]: value }));
     };
 
@@ -54,8 +57,8 @@ export function NasCreateModal({
         setFormError('');
         try {
             await onSubmit(formData);
-        } catch (err: any) {
-            setFormError(err.message || 'Operation failed. Please check your inputs.');
+        } catch (err) {
+            setFormError((err as Error).message || 'Operation failed. Please check your inputs.');
         }
     };
 

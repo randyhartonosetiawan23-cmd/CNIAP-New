@@ -10,13 +10,6 @@ import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
 import { Card } from "@/components/ui/Card";
 
-interface TrafficTrendPoint {
-    time: string;
-    upload: number;
-    download: number;
-    sessions: number;
-}
-
 export interface TrafficTrendChartProps {
     nasIp?: string;
     username?: string;
@@ -25,6 +18,10 @@ export interface TrafficTrendChartProps {
     height?: number;
     granularity?: "hour" | "day" | "week" | "month";
     onGranularityChange?: (value: "hour" | "day" | "week" | "month") => void;
+    showAxes?: boolean;
+    showGrid?: boolean;
+    interactive?: boolean;
+    compact?: boolean;
 }
 
 const COLOR_SCHEMES = {
@@ -41,12 +38,14 @@ function formatBytes(bytes: number): string {
 
 export function TrafficTrendChart({ 
     nasIp, 
-    username, 
     groupName,
     title = "Traffic Trend", 
     height = 350,
     granularity: controlledGranularity,
     onGranularityChange,
+    showGrid = true,
+    interactive = true,
+    compact = false,
 }: TrafficTrendChartProps) {
     const [internalInterval, setInternalInterval] = useState<"hour" | "day" | "week" | "month">(controlledGranularity ?? "day");
     const interval = controlledGranularity ?? internalInterval;
@@ -103,6 +102,28 @@ export function TrafficTrendChart({
             totalUp: tu,
         };
     }, [data, interval, palette]);
+
+    if (compact) {
+        return (
+            <div className="h-full w-full opacity-60 hover:opacity-100 transition-opacity">
+                {isLoading ? (
+                    <div className="h-full w-full flex items-center justify-center">
+                        <div className="w-1 h-1 rounded-full bg-primary/20 animate-ping" />
+                    </div>
+                ) : (
+                    <div className="h-full w-full">
+                        <LineChart
+                            data={chartData}
+                            xAxis={xAxisData}
+                            height={height}
+                            showLegend={false}
+                            showGrid={false}
+                        />
+                    </div>
+                )}
+            </div>
+        );
+    }
 
     return (
         <Card className="flex flex-col h-full bg-surface-subtle/20 backdrop-blur-xl border-white/[0.03] overflow-hidden relative group">
@@ -183,8 +204,8 @@ export function TrafficTrendChart({
                                 title=""
                                 subtitle=""
                                 height={height}
-                                showLegend={true}
-                                showGrid={true}
+                                showLegend={interactive}
+                                showGrid={showGrid}
                                 valueFormatter={(val: number) => formatBytes(val)}
                             />
                         </div>

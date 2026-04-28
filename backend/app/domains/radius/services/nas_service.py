@@ -7,6 +7,7 @@ from sqlalchemy.exc import SQLAlchemyError as SAError
 from sqlmodel import select
 from structlog import get_logger
 
+from app.core.cache import cache
 from app.domains.observability.services.zabbix_service import zabbix_service
 from app.domains.radius.models import Nas
 from app.domains.radius.schemas.nas import NasCreate, NasUpdate
@@ -187,9 +188,9 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
             type=nas.type_.value,
         )
 
-        # [ZABBIX INTEGRATION]
-        if nas.is_monitored:
-            await zabbix_service.ensure_host_registered(nas)
+        # [REDIS SYNC] Sync secret to Redis for Go Engine
+        if nas.secret:
+            await cache.set(f"nas:secret:{nas.nasname}", nas.secret, ttl=None)
 
         return nas
 
@@ -262,17 +263,12 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                 updated_by=updated_by,
             )
 
-        # [ZABBIX INTEGRATION] Sync if monitored state or config changes
-        if nas.is_monitored:
-            await zabbix_service.ensure_host_registered(nas)
-        elif monitored_before and not nas.is_monitored:
-            # Monitoring was disabled — keep DB record, skip Zabbix removal for now.
-            # Implement zabbix_service.disable_host() when Zabbix write-back is needed.
-            logger.info(
-                "nas.update.monitoring_disabled",
-                nas_id=str(nas.id),
-                note="Zabbix host not removed — implement disable_host() if needed.",
-            )
+        # [REDIS SYNC] Update secret in Redis if changed or renamed
+        if secret_rotated or nas.nasname != nasname_before:
+            if nasname_before != nas.nasname:
+                await cache.delete(f"nas:secret:{nasname_before}")
+            if nas.secret:
+                await cache.set(f"nas:secret:{nas.nasname}", nas.secret, ttl=None)
 
         return nas
 
@@ -285,10 +281,14 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
     ) -> Nas | None:
         """Override remove to cleanup Zabbix host."""
         obj = await session.get(self.model, id)
-        if obj and obj.is_monitored:
-            # Cleanup external monitoring *before* or *after* DB delete?
-            # Ideally via background job, but here inline for simplicity.
-            await zabbix_service.delete_host_if_exists(obj)
+        if obj:
+            if obj.is_monitored:
+                # Cleanup external monitoring *before* or *after* DB delete?
+                # Ideally via background job, but here inline for simplicity.
+                await zabbix_service.delete_host_if_exists(obj)
+            
+            # [REDIS SYNC] Cleanup secret from Redis
+            await cache.delete(f"nas:secret:{obj.nasname}")
 
         return await super().remove(session, id=id, hard_delete=hard_delete)
 

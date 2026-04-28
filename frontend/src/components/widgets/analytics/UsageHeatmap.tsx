@@ -3,7 +3,7 @@
 import React, { useMemo } from "react";
 import ReactECharts from "echarts-for-react";
 import { Card } from "@/components/ui/Card";
-import { Activity, Clock } from "lucide-react";
+import { Clock } from "lucide-react";
 import { Skeleton } from "@/components/ui/Skeleton";
 
 interface UsageHeatmapProps {
@@ -13,8 +13,8 @@ interface UsageHeatmapProps {
 }
 
 export function UsageHeatmap({ data, isLoading, title = "Network Activity Heatmap" }: UsageHeatmapProps) {
-    const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-    const hours = Array.from({ length: 24 }, (_, i) => `${i}:00`);
+    const days = useMemo(() => ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], []);
+    const hours = useMemo(() => Array.from({ length: 24 }, (_, i) => `${i}:00`), []);
 
     const option = useMemo(() => ({
         tooltip: {
@@ -22,7 +22,7 @@ export function UsageHeatmap({ data, isLoading, title = "Network Activity Heatma
             backgroundColor: "rgba(17, 24, 39, 0.9)",
             borderWidth: 0,
             textStyle: { color: "#fff", fontSize: 10 },
-            formatter: (params: any) => {
+            formatter: (params: { value: [number, number, number] }) => {
                 return `${days[params.value[1]]} ${params.value[0]}:00<br/>Usage: <b>${params.value[2].toFixed(2)} MiB</b>`;
             }
         },
@@ -72,7 +72,7 @@ export function UsageHeatmap({ data, isLoading, title = "Network Activity Heatma
                 }
             }
         ]
-    }), [data]);
+    }), [data, days, hours]);
 
     return (
         <Card className="p-6 bg-surface-subtle/20 backdrop-blur-xl border-white/[0.03] flex flex-col h-full group relative overflow-hidden">

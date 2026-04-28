@@ -6,21 +6,14 @@
  */
 
 import { apiFetch } from "@/lib/api-client";
+import { getActiveSessions } from "@/services/radiusApi";
 import { Activity, Clock, Globe, Loader2, Monitor, RefreshCw, Search, Wifi, WifiOff } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useToast } from "@/context/ToastContext";
 import { useConfirmAction } from "@/hooks/useConfirmAction";
 
-interface ActiveSession {
-    username: string;
-    nas_ip_address: string;
-    framed_ip_address: string;
-    acct_session_id: string;
-    acct_start_time: string;
-    acct_input_octets: number;
-    acct_output_octets: number;
-    duration_seconds: number;
-}
+import type { ActiveSession } from "@/services/radiusApi";
+
 
 export function SessionExplorerPanel() {
     const [sessions, setSessions] = useState<ActiveSession[]>([]);
@@ -34,7 +27,7 @@ export function SessionExplorerPanel() {
     const fetchSessions = async (isRefresh = false) => {
         if (isRefresh) setRefreshing(true);
         try {
-            const data = await apiFetch<ActiveSession[]>("/radius/sessions/active?limit=100");
+            const data = await getActiveSessions({ limit: 100 });
             setSessions(data);
         } catch (error) {
             console.error("Failed to fetch sessions", error);
@@ -221,7 +214,7 @@ export function SessionExplorerPanel() {
                                         <td className="px-6 py-4 text-muted-foreground font-mono">
                                             <div className="flex items-center gap-1.5 ">
                                                 <Clock className="w-3 h-3 opacity-50" />
-                                                {formatDuration(session.duration_seconds)}
+                                                {formatDuration(session.duration_seconds ?? 0)}
                                             </div>
                                         </td>
                                         <td className="px-6 py-4 text-right">
