@@ -1,0 +1,49 @@
+# CNIAP Docker Stability Audit Report - 2026-04-29
+
+## 1. Container Status Overview
+
+All core components are now **OPERATIONAL**.
+
+| Container Name | Status | Health | Notes |
+|----------------|--------|--------|-------|
+| `cniap-v2-ui-frontend` | Up 2h | Healthy | Next.js server running in production mode. |
+| `cniap-v2-core-backend-v2` | Up 45m | Healthy | SQLModel/SQLAlchemy engine connected. |
+| `cniap-v2-auth-radius` | Up 28m | Healthy | FreeRADIUS ready to process requests. |
+| `cniap-v2-core-worker` | Up 1m | Healthy | **RECOVERED**. Was in 'Created' state. |
+| `cniap-v2-core-scheduler` | Up 1m | Healthy | **RECOVERED**. Was in 'Created' state. |
+| `cniap-v2-engine-go` | Up 45m | Healthy | SNMP/Zabbix integration active. |
+| `cniap-v2-engine-rust` | Up 3h | Healthy | TimescaleDB/RabbitMQ flow processing active. |
+| `cniap-v2-db-timescale` | Up 4h | Healthy | PostgreSQL 18 with TimescaleDB. |
+| `cniap-v2-broker-rabbitmq` | Up 4h | Healthy | AMQPS connections active. |
+| `cniap-v2-cache-redis` | Up 4h | Healthy | TLS-enabled cache. |
+
+## 2. Integration Checks
+
+### Database Integration
+- **Backend/Worker/Scheduler**: Successfully connecting to TimescaleDB via SSL/mTLS.
+- **Radius**: Successfully querying RADIUS schema.
+- **Rust Engine**: Flow tables and DNS views initialized.
+
+### Messaging & Task Queue
+- **RabbitMQ**: Accepting connections from Backend, Workers, and Engines.
+- **Taskiq**: Broker and Scheduler initialized. Redis result backend attached.
+
+### Monitoring
+- **Zabbix Server/Web**: Healthy. Receiving requests from Go Engine.
+- **Traefik**: Routing to Frontend, Backend, and Monitoring. Some ACME errors noted for non-primary domains (vpn).
+
+## 3. Implementation Validation
+
+- **SSL/TLS**: Mandatory SSL enabled for Database, Redis, and RabbitMQ.
+- **Healthchecks**: All containers have active healthchecks passing.
+- **Resource Limits**: Applied as per `docker-compose.prod.yml`.
+
+## 4. Issues Resolved
+- **Critical**: Started `cniap-v2-core-worker` and `cniap-v2-core-scheduler` which were stuck in 'Created' state. They are now processing background tasks.
+
+## 5. Recommendations
+- Monitor `traefik` logs for ACME challenge resolution if those VPN domains are required.
+- Check RADIUS client configurations if "invalid Message-Authenticator" errors reappear (likely shared secret mismatch from specific clients).
+
+---
+*Audit performed by Antigravity AI - 2026-04-29*

@@ -5,7 +5,6 @@ import { Card } from "@/components/ui/Card";
 import { useTopConsumers } from "@/hooks/useRadiusData";
 import { 
     LayoutGrid, 
-    TrendingUp,
     Activity,
     Users,
     HardDrive

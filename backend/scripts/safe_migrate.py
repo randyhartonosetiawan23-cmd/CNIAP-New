@@ -174,12 +174,19 @@ async def main() -> None:
         if not alembic_exists and table_count > 0:
             logger.info(f"💾 Hybrid state detected: {table_count} tables exist but no Alembic tracking.")
             
-            # 1. Idempotently create missing tables from models
-            logger.info("🏗️ Ensuring all application tables exist (SQLModel + Base)...")
+            # 1. Idempotently create missing tables from ALL models
+            logger.info("🏗️ Ensuring all application tables exist (Combined Metadata)...")
             from app.core.models.base import Base
             async with engine.begin() as conn_begin:
+                # [CRITICAL] Create extensions first
+                await conn_begin.execute(text("CREATE EXTENSION IF NOT EXISTS timescaledb CASCADE;"))
+                # [FIX] Combine metadata to resolve Foreign Key dependencies between domains
+                # This prevents UndefinedTable errors during cross-domain references
+                for table in Base.metadata.sorted_tables:
+                    if table.name not in SQLModel.metadata.tables:
+                        SQLModel.metadata._add_table(table.name, table.schema, table)
+                
                 await conn_begin.run_sync(SQLModel.metadata.create_all)
-                await conn_begin.run_sync(Base.metadata.create_all)
             
             # 2. Stamp as the 'clean_init' baseline
             # Revision 9788a6160bec is our Clean Init that matches current models
@@ -189,8 +196,13 @@ async def main() -> None:
 
         elif not alembic_exists and table_count == 0:
             # Fresh database
-            logger.info("✨ Fresh database detected. Initializing schema...")
+            logger.info("✨ Fresh database detected. Initializing schema (Combined Metadata)...")
+            from app.core.models.base import Base
             async with engine.begin() as conn_begin:
+                await conn_begin.execute(text("CREATE EXTENSION IF NOT EXISTS timescaledb CASCADE;"))
+                for table in Base.metadata.sorted_tables:
+                    if table.name not in SQLModel.metadata.tables:
+                        SQLModel.metadata._add_table(table.name, table.schema, table)
                 await conn_begin.run_sync(SQLModel.metadata.create_all)
             subprocess.run(["alembic", "stamp", "9788a6160bec"], check=True)
             logger.info("✅ Fresh DB initialized.")

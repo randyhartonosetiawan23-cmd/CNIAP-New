@@ -62,7 +62,10 @@ const eslintConfig = [
       "coverage/**",
       "next-env.d.ts",
       "**/node_modules/**",
-      "public/*.js"
+      "public/*.js",
+      "dev/**",
+      "tmp/**",
+      "**/.*next*/**"
     ]
   }
 ];

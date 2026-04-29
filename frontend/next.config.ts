@@ -33,19 +33,7 @@ const isProd = process.env.NODE_ENV === "production";
 
 const nextConfig: NextConfig = {
   serverExternalPackages: ["pino", "pino-pretty"],
-  turbopack: {
-    // [FIX] Explicitly set root to avoid workspace inference errors in Docker
-    root: path.resolve(__dirname),
-    // [STABILITY] Suppress noisy LightningCSS optimizer warnings that can be triggered
-    // by Tailwind v4 arbitrary-value escapes. The build output remains correct, but
-    // we keep the console clean for CI and ops workflows.
-    ignoreIssue: [
-      { path: "**/*.css", description: /Found \d+ warnings while optimizing generated CSS/ },
-      { path: "**/*.css", description: /Unexpected token (Delim|Ident)\(/ },
-    ],
-  },
-  // NOTE: In some dev environments `.next/` may become root-owned (e.g. after container builds),
-  // which breaks local `next build`. Default to a user-writable dir; production can override via env.
+  // [STABILITY] Turbopack disabled to resolve Docker-specific CSS processing loops.
   distDir: process.env.NEXT_DIST_DIR || ".next-docker",
   output: "standalone",
   basePath: "/cniap",

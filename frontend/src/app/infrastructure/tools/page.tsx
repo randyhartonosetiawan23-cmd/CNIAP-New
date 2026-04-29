@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React from "react";
 import { motion } from "framer-motion";
 import { Monitor, Package, Database, ExternalLink, ShieldCheck, Activity, Server, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";

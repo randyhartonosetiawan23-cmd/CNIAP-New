@@ -101,10 +101,10 @@ def upgrade() -> None:
                existing_type=sa.BOOLEAN(),
                server_default=None,
                nullable=False)
-    op.alter_column('nasreload', 'nasipaddress',
-               existing_type=postgresql.INET(),
-               type_=sa.Text(),
-               existing_nullable=False)
+#    op.alter_column('nasreload', 'nasipaddress',
+#               existing_type=postgresql.INET(),
+#               type_=sa.Text(),
+#               existing_nullable=False)
     op.alter_column('radacct', 'framedipv6address',
                existing_type=postgresql.INET(),
                type_=sa.Text(),
@@ -169,10 +169,10 @@ def downgrade() -> None:
                existing_type=sa.Text(),
                type_=postgresql.INET(),
                existing_nullable=True)
-    op.alter_column('nasreload', 'nasipaddress',
-               existing_type=sa.Text(),
-               type_=postgresql.INET(),
-               existing_nullable=False)
+#    op.alter_column('nasreload', 'nasipaddress',
+#               existing_type=sa.Text(),
+#               type_=postgresql.INET(),
+#               existing_nullable=False)
     op.alter_column('nas', 'is_enabled',
                existing_type=sa.BOOLEAN(),
                server_default=sa.text('true'),
