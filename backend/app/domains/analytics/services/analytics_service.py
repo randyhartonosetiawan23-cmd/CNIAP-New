@@ -679,8 +679,9 @@ class AnalyticsService:
         Includes total users, active sessions, and today's bandwidth usage.
         """
         from sqlalchemy import distinct
-        from app.domains.radius.models import RadAcct, RadCheck
+
         from app.domains.analytics.models.aggregation_models import AnalyticsHourlyUsage
+        from app.domains.radius.models import RadCheck
 
         now = utcnow()
         today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)

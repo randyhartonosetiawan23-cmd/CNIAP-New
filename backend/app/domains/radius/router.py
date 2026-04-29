@@ -9,7 +9,7 @@ Security Standards:
 
 import json
 from datetime import UTC, datetime, timedelta
-from typing import TYPE_CHECKING, Annotated, Any, Literal
+from typing import Annotated, Any, Literal
 
 import structlog
 from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, status
@@ -41,13 +41,12 @@ from app.domains.radius.schemas.radius_user import (
     RadiusUserRead,
     RadiusUserUpdate,
 )
+from app.domains.radius.services.import_service import ImportResult
+from app.domains.radius.services.nas_import_service import NasImportResult
 from app.domains.radius.services.nas_service import nas_service
 from app.domains.radius.services.radius_coa_service import radius_coa_service
 from app.domains.radius.services.radius_profile_service import profile_service
 from app.domains.radius.services.radius_service import UsageGranularity, radius_service
-
-from app.domains.radius.services.import_service import ImportResult
-from app.domains.radius.services.nas_import_service import NasImportResult
 
 logger = structlog.get_logger(__name__)
 
@@ -1482,17 +1481,17 @@ async def get_profile_analytics(
         func.count(distinct(RadUserGroup.username)).label("users"),
         func.sum(RadAcct.acctinputoctets).label("upload"),
         func.sum(RadAcct.acctoutputoctets).label("download"),
-        func.count(RadAcct.acctsessionid).label("sessions")
+        func.count(RadAcct.acctsessionid).label("sessions"),
     ).join(RadUserGroup, RadUserGroup.username == RadAcct.username).where(RadUserGroup.groupname == name)
-    
+
     res = await session.execute(stmt)
     row = res.one()
-    
+
     return StandardJSONResponse(content={
         "profile_name": name,
         "active_users": int(row.users or 0),
         "total_sessions": int(row.sessions or 0),
-        "total_bytes": int((row.upload or 0) + (row.download or 0))
+        "total_bytes": int((row.upload or 0) + (row.download or 0)),
     })
 
 

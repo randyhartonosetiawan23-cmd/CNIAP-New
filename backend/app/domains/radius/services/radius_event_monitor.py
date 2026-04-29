@@ -13,7 +13,7 @@ from sqlmodel import select
 from structlog import get_logger
 
 from app.core.websocket import broadcast_event, notify_session_event
-from app.domains.radius.models import RadAcct, RadPostAuth, RadiusUserMetadata
+from app.domains.radius.models import RadAcct, RadiusUserMetadata, RadPostAuth
 
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
@@ -71,7 +71,7 @@ class RadiusEventMonitor:
             # Fetch metadata for full name
             stmt_meta = select(RadiusUserMetadata).where(RadiusUserMetadata.username == auth.username)
             meta = (await session.execute(stmt_meta)).scalar_one_or_none()
-            
+
             # Broadcast auth event as a system notification/alert
             reply = auth.reply or ""
             is_accept = "Accept" in reply

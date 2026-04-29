@@ -216,7 +216,6 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
         # Snapshot before update
         old_secret_present = bool(db_obj.secret)
         nasname_before = db_obj.nasname
-        monitored_before = db_obj.is_monitored
 
         # Get new secret value (if in payload)
         if isinstance(obj_in, dict):
@@ -286,7 +285,7 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                 # Cleanup external monitoring *before* or *after* DB delete?
                 # Ideally via background job, but here inline for simplicity.
                 await zabbix_service.delete_host_if_exists(obj)
-            
+
             # [REDIS SYNC] Cleanup secret from Redis
             await cache.delete(f"nas:secret:{obj.nasname}")
 

@@ -15,8 +15,6 @@ from structlog import get_logger
 
 from app.domains.radius.models import Nas
 
-from datetime import datetime
-
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
 

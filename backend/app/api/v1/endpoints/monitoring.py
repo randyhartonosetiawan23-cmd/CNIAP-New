@@ -1,5 +1,5 @@
 from datetime import UTC, datetime, timedelta
-from typing import TYPE_CHECKING, Any
+from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, status
@@ -9,16 +9,16 @@ from structlog import get_logger
 from app.api.deps import CurrentUserDep, SessionDep
 from app.core.rate_limit import get_rate_limit_dependencies
 from app.core.upstream import require_service
+from app.domains.observability.models.monitoring_model import (
+    AlertSeverity,
+    AlertStatus,
+)
 from app.domains.observability.services.monitoring_service import monitoring_service
 from app.domains.observability.services.zabbix_service import (
     ZabbixAPIError,
     zabbix_service,
 )
 
-from app.domains.observability.models.monitoring_model import (
-    AlertSeverity,
-    AlertStatus,
-)
 """
 Monitoring & Webhook Endpoints.
 

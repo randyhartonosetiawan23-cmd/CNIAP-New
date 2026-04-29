@@ -41,7 +41,7 @@ class RadiusCoAService:
         acct_session_id: str | None = None,
     ) -> bool:
         """Send CoA request to Go engine through the unified messaging system."""
-        
+
         # Prepare message based on type
         if request_type == "disconnect" and action == CoAAction.DISCONNECT:
             message = CoARequest(

@@ -32,12 +32,12 @@ async def task_aggregate_daily_traffic() -> dict:
     try:
         # Calculate for yesterday
         yesterday = datetime.now(UTC) - timedelta(days=1)
-        
+
         async with get_async_session() as session:
             summary = await aggregation_service.get_daily_summary(session, target_date=yesterday)
             # In a real scenario, we might save this to an AnalyticsDailyUsage table.
             # For now, we just return the summary.
-            
+
         logger.info("task.traffic_aggregation.daily.complete", date=summary["date"])
         return {"status": "success", "summary": summary}
 

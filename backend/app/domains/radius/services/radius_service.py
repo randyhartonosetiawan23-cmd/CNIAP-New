@@ -13,10 +13,10 @@ from app.domains.analytics.models.aggregation_models import (
 from app.domains.radius.models import (
     RadAcct,
     RadCheck,
+    RadiusUserMetadata,
     RadPostAuth,
     RadReply,
     RadUserGroup,
-    RadiusUserMetadata,
 )
 from app.domains.radius.schemas.radius_common import (
     RadiusAttribute,
@@ -181,7 +181,7 @@ class RadiusService:
                         created_by=created_by,
                     )
                     session.add(db_reply)
-            
+
             # 4. Save Metadata (Display Name, etc)
             db_meta = RadiusUserMetadata(
                 username=user_in.username,
@@ -293,14 +293,14 @@ class RadiusService:
                         )
 
                 results["created"].append(user_in.username)
-                
+
                 # 5. Add Metadata
                 session.add(
                     RadiusUserMetadata(
                         username=user_in.username,
                         full_name=user_in.full_name,
                         created_by=created_by,
-                    )
+                    ),
                 )
 
             except Exception as e:
@@ -624,7 +624,7 @@ class RadiusService:
                     db_meta = RadiusUserMetadata(
                         username=username,
                         full_name=user_in.full_name,
-                        created_by=updated_by
+                        created_by=updated_by,
                     )
                     session.add(db_meta)
 
@@ -1079,11 +1079,11 @@ class RadiusService:
             stmt = stmt.where(model.nas_ip == nas_ip)
         if groupname:
             # We need to join with RadUserGroup or use group column if it exists in analytics models
-            # Assuming analytics models have group column for efficiency. 
+            # Assuming analytics models have group column for efficiency.
             # If not, we might need a more complex join.
             # Let's check models.
             if hasattr(model, "groupname"):
-                stmt = stmt.where(getattr(model, "groupname") == groupname)
+                stmt = stmt.where(model.groupname == groupname)
 
         stmt = (
             stmt.group_by(bucket_expr)
@@ -1111,9 +1111,9 @@ class RadiusService:
         """
         from app.domains.analytics.services.analytics_service import AnalyticsService
         analytics = AnalyticsService()
-        
+
         summary = await analytics.get_dashboard_summary(session)
-        
+
         return {
             "total_users": summary.get("total_users", 0),
             "active_sessions": summary.get("active_sessions", 0),
@@ -1154,13 +1154,13 @@ class RadiusService:
     ) -> list[dict[str, Any]]:
         """Identify top bandwidth consumers in the network."""
         since = datetime.now(UTC) - timedelta(days=days)
-        
+
         if category == "user":
             stmt = (
                 select(
                     AnalyticsDailyUsage.username.label("identity"),
                     func.sum(AnalyticsDailyUsage.total_upload + AnalyticsDailyUsage.total_download).label("total_bytes"),
-                    func.sum(AnalyticsDailyUsage.total_sessions).label("sessions")
+                    func.sum(AnalyticsDailyUsage.total_sessions).label("sessions"),
                 )
                 .where(AnalyticsDailyUsage.day_bucket >= since)
                 .group_by(AnalyticsDailyUsage.username)
@@ -1170,7 +1170,7 @@ class RadiusService:
                 select(
                     AnalyticsDailyUsage.nas_ip.label("identity"),
                     func.sum(AnalyticsDailyUsage.total_upload + AnalyticsDailyUsage.total_download).label("total_bytes"),
-                    func.sum(AnalyticsDailyUsage.total_sessions).label("sessions")
+                    func.sum(AnalyticsDailyUsage.total_sessions).label("sessions"),
                 )
                 .where(AnalyticsDailyUsage.day_bucket >= since)
                 .group_by(AnalyticsDailyUsage.nas_ip)
@@ -1181,23 +1181,23 @@ class RadiusService:
                 select(
                     AnalyticsDailyUsage.groupname.label("identity"),
                     func.sum(AnalyticsDailyUsage.total_upload + AnalyticsDailyUsage.total_download).label("total_bytes"),
-                    func.sum(AnalyticsDailyUsage.total_sessions).label("sessions")
+                    func.sum(AnalyticsDailyUsage.total_sessions).label("sessions"),
                 )
                 .where(AnalyticsDailyUsage.day_bucket >= since)
                 .group_by(AnalyticsDailyUsage.groupname)
             )
 
         stmt = stmt.order_by(text("total_bytes DESC")).limit(limit)
-        
+
         res = await session.execute(stmt)
         rows = res.all()
-        
+
         return [
             {
                 "identity": r.identity,
                 "total_bytes": int(r.total_bytes or 0),
                 "total_mib": round(int(r.total_bytes or 0) / (1024 * 1024), 2),
-                "sessions": int(r.sessions or 0)
+                "sessions": int(r.sessions or 0),
             }
             for r in rows
         ]
@@ -1219,15 +1219,15 @@ class RadiusService:
             func.count(distinct(RadAcct.username)).label("unique_users"),
             func.count(RadAcct.acctsessionid).label("total_sessions"),
             func.sum(RadAcct.acctinputoctets).label("upload"),
-            func.sum(RadAcct.acctoutputoctets).label("download")
+            func.sum(RadAcct.acctoutputoctets).label("download"),
         ).where(RadAcct.nasipaddress == nas.nasname)
-        
+
         res = await session.execute(stats_stmt)
         row = res.one()
-        
+
         from app.domains.radius.services.nas_health_service import nas_health_service
         health_status = await nas_health_service.check_nas(nas)
-        
+
         return {
             "nas_id": nas_id,
             "nasname": nas.nasname,
@@ -1235,7 +1235,7 @@ class RadiusService:
             "unique_users": int(row.unique_users or 0),
             "total_sessions": int(row.total_sessions or 0),
             "total_bytes": int((row.upload or 0) + (row.download or 0)),
-            "health": health_status
+            "health": health_status,
         }
 
 

@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import func, text
+from sqlalchemy import text
 from sqlmodel import select
 from structlog import get_logger
 

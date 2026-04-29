@@ -26,6 +26,7 @@ from sqlmodel import distinct, func, select
 from app.api.deps import CurrentUserDep, RequestContextDep, SessionDep
 from app.core.middleware.feature_guard import FeatureGuard
 from app.core.responses import StandardJSONResponse
+from app.domains.analytics.models.aggregation_models import AnalyticsHourlyUsage
 from app.domains.hotspot.models.hotspot_models import (
     AccessDevice,
     DeviceStatus,
@@ -42,7 +43,6 @@ from app.domains.hotspot.services.voucher_service import voucher_service
 from app.domains.identity.models.user_model import AdminRole
 from app.domains.observability.services.audit_service import audit_service
 from app.domains.radius.models import RadAcct
-from app.domains.analytics.models.aggregation_models import AnalyticsHourlyUsage
 
 if TYPE_CHECKING:
     from app.domains.hotspot.schemas.hotspot import (
@@ -904,7 +904,8 @@ class MacBindingCreate(BaseModel):
     device_name: str | None = None
 
 
-from app.domains.radius.models.radius_models import RadiusUserMetadata
+from app.domains.radius.models.radius_models import RadiusUserMetadata  # noqa: E402
+
 
 @router.get("/mac-bindings", summary="List MAC Bindings")
 async def list_mac_bindings(
@@ -1142,7 +1143,7 @@ async def get_hotspot_stats(
     )
     tp_res = await session.execute(stmt_throughput)
     bytes_down, bytes_up = tp_res.one()
-    
+
     # Convert bytes per hour to Mbps (Bytes * 8 bits / 3600 seconds / 1e6)
     tp_down_mbps = round(((bytes_down or 0) * 8) / 3600 / 1_000_000, 2)
     tp_up_mbps = round(((bytes_up or 0) * 8) / 3600 / 1_000_000, 2)

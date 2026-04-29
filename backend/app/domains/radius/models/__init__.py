@@ -15,10 +15,10 @@ from app.domains.radius.models.radius_models import (
     RadIPPool,
     RadiusProfile,
     RadiusProfileAttribute,
+    RadiusUserMetadata,
     RadPostAuth,
     RadReply,
     RadUserGroup,
-    RadiusUserMetadata,
     SnmpVersion,
     TrackingMode,
 )

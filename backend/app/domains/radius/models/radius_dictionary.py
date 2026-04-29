@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import TYPE_CHECKING
 
 from sqlalchemy import Column, DateTime, UniqueConstraint, text
@@ -5,8 +6,6 @@ from sqlmodel import Field, SQLModel
 
 from app.core.models.base import VersionedModelMixin
 from app.domains.radius.models.radius_models import utcnow
-
-from datetime import datetime
 
 if TYPE_CHECKING:
     pass

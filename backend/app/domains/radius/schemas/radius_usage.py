@@ -1,4 +1,5 @@
 import re
+from datetime import datetime
 from typing import TYPE_CHECKING, Literal
 
 from pydantic import (
@@ -9,8 +10,6 @@ from pydantic import (
     field_validator,
     model_validator,
 )
-
-from datetime import datetime
 
 if TYPE_CHECKING:
     pass
