@@ -3,8 +3,8 @@ from typing import TYPE_CHECKING
 
 import pytest
 from app.domains.analytics.models.analytics_meta_model import AnalyticsUserDailyUsage
-from app.domains.analytics.services.traffic_aggregation_service import (
-    traffic_aggregation_service,
+from app.domains.analytics.services.aggregation_service import (
+    aggregation_service,
 )
 from app.domains.radius.models.radius_models import RadAcct
 from sqlmodel import select
@@ -78,7 +78,7 @@ class TestAnalyticsPipeline:
         await db_session.commit()
 
         # 3. Run Aggregation
-        processed_count = await traffic_aggregation_service.aggregate_daily(
+        processed_count = await aggregation_service.aggregate_daily(
             db_session,
             target_date,
         )
@@ -113,7 +113,7 @@ class TestAnalyticsPipeline:
         # 5. Verify Detailed Daily Usage (AnalyticsDailyUsage - table used for timeseries per NAS)
         # Note: The service might populate this too if extended, but current implementation in `traffic_aggregation_service`
         # focuses on `AnalyticsUserDailyUsage`.
-        # Let's check `traffic_aggregation_service.py` logic again to see if it populates `AnalyticsDailyUsage`.
+        # Let's check `aggregation_service.py` logic again to see if it populates `AnalyticsDailyUsage`.
 
         # Re-check service code...
         # It calls `aggregate_usage_daily` SQL function or logic.
@@ -141,7 +141,7 @@ class TestAnalyticsPipeline:
         await db_session.commit()
 
         # Re-run
-        await traffic_aggregation_service.aggregate_daily(db_session, target_date)
+        await aggregation_service.aggregate_daily(db_session, target_date)
 
         # Verify User 2 Updated
         await db_session.refresh(u2)
@@ -183,7 +183,7 @@ class TestAnalyticsPipeline:
         db_session.add_all([s1, s2])
         await db_session.commit()
 
-        count = await traffic_aggregation_service.aggregate_daily(
+        count = await aggregation_service.aggregate_daily(
             db_session,
             target_date,
         )

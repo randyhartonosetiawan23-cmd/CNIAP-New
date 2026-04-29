@@ -6,9 +6,9 @@ from sqlmodel import Field, Relationship, SQLModel
 from app.core.models.base import VersionedModelMixin
 from app.domains.radius.models.radius_utils import utcnow
 
-if TYPE_CHECKING:
-    from datetime import datetime
+from datetime import datetime
 
+if TYPE_CHECKING:
     from app.domains.radius.models.radius_models import RadiusProfile
 
 
@@ -196,3 +196,6 @@ class RadiusBandwidthProfile(RadiusBandwidthProfileBase, VersionedModelMixin, ta
 
         # Space separated
         return f"{base} {burst} {threshold} {time} {prio} {min_l}"
+
+RadiusBandwidthProfileRead.model_rebuild()
+RadiusBandwidthProfile.model_rebuild()

@@ -137,16 +137,10 @@ export function TopConsumersWidget({ category, onCategoryChange }: TopConsumersW
                                                 <Activity size={8} />
                                                 {item.sessions} sessions
                                             </div>
-                                            <div className="w-1 h-1 rounded-full bg-white/10" />
-                                            <div className="text-[9px] font-bold text-secondary/40">Active Policy</div>
                                         </div>
                                     </div>
                                     <div className="text-right">
                                         <p className="text-sm font-black tracking-tighter text-foreground">{item.total_mib} <span className="text-[10px] text-muted-foreground">MiB</span></p>
-                                        <div className="flex items-center justify-end gap-1 text-[9px] font-bold text-emerald-500/60 mt-0.5">
-                                            <TrendingUp size={8} />
-                                            +12%
-                                        </div>
                                     </div>
                                 </motion.div>
                             ))}

@@ -470,6 +470,7 @@ class RadiusService:
         # 3. Fetch RadReply (Reply Attributes)
         stmt_replies = select(RadReply).where(RadReply.username.in_(usernames))
         res_replies = await session.execute(stmt_replies)
+        all_replies = res_replies.scalars().all()
         # 4. Fetch Metadata
         stmt_meta = select(RadiusUserMetadata).where(RadiusUserMetadata.username.in_(usernames))
         res_meta = await session.execute(stmt_meta)

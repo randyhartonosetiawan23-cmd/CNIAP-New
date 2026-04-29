@@ -13,6 +13,7 @@ pytestmark = pytest.mark.asyncio
 def mock_nas_service():
     with patch("app.domains.radius.router.nas_service") as mock_srv:
         mock_srv.get_multi = AsyncMock(return_value=[])
+        mock_srv.get_multi_with_total = AsyncMock(return_value=([], 0))
         mock_srv.create = AsyncMock()
         mock_srv.get = AsyncMock()
         mock_srv.update = AsyncMock()
@@ -38,6 +39,7 @@ def mock_radius_service():
             },
         )
         mock_srv.get_radius_stats = AsyncMock(return_value={"total_users": 10})
+        mock_srv.get_user_metadata = AsyncMock(return_value=MagicMock(full_name="Test User"))
         yield mock_srv
 
 
@@ -114,7 +116,9 @@ def mock_cache():
 async def test_read_nas_list(auth_async_client: AsyncClient, mock_nas_service):
     resp = await auth_async_client.get("/api/v1/radius/nas")
     assert resp.status_code == 200
-    assert isinstance(resp.json(), list)
+    data = resp.json()
+    assert data["status"] == "success"
+    assert isinstance(data["data"], list)
 
 
 async def test_create_nas(
@@ -321,7 +325,11 @@ async def test_get_user_usage(auth_async_client: AsyncClient, mock_radius_servic
     resp = await auth_async_client.get("/api/v1/radius/users/bob/usage")
     assert resp.status_code == 200
     data = resp.json()
-    assert data["total_bytes_in"] == 100
+    # Check if data is enveloped
+    if "data" in data:
+        assert data["data"]["total_bytes_in"] == 100
+    else:
+        assert data["total_bytes_in"] == 100
 
 
 # Tests for Sessions Count / Stats

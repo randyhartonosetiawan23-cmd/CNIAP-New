@@ -154,7 +154,7 @@ class TestNasImportService:
 class TestNasHealthService:
     @pytest.mark.asyncio
     async def test_check_all_nas_health(self, db_session: AsyncSession):
-        ip = "127.0.0.1"
+        ip = get_random_ip()
         nas = Nas(nasname=ip, shortname="localhost", secret="Secret123A1")
         db_session.add(nas)
         await db_session.commit()

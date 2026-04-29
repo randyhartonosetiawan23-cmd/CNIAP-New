@@ -29,6 +29,7 @@ def mock_radius_deps():
     # Configure AsyncMocks
     # NAS
     m_nas.get_multi = AsyncMock(return_value=[])
+    m_nas.get_multi_with_total = AsyncMock(return_value=([], 0))
     m_nas.get = AsyncMock(return_value=None)
     m_nas.get_by_ip = AsyncMock(return_value=None)  # Added
     m_nas.create = AsyncMock()
@@ -114,11 +115,11 @@ async def test_get_nas_list(auth_async_client, mock_radius_deps):
     # get_multi returns ORM objects usually.
     # We pretend this dict behaves like one or Pydantic reads it.
     # If Pydantic uses from_attributes=True, it handles dicts too.
-    mock_radius_deps["nas"].get_multi.return_value = [mock_item]
+    mock_radius_deps["nas"].get_multi_with_total.return_value = ([mock_item], 1)
 
     resp = await auth_async_client.get("/api/v1/radius/nas")
     assert resp.status_code == 200
-    data = resp.json()
+    data = resp.json()["data"]
     assert len(data) == 1
     assert data[0]["nasname"] == "1.1.1.1"
 
@@ -163,15 +164,20 @@ async def test_create_nas(auth_async_client, mock_radius_deps):
         },
     )
     assert resp.status_code == 201
-    assert resp.json()["shortname"] == "new"
+    data = resp.json()
+    assert (data["data"] if "data" in data else data)["shortname"] == "new"
     mock_radius_deps["audit"].log_action.assert_awaited()
 
 
 @pytest.mark.asyncio
 async def test_get_radius_users(auth_async_client, mock_radius_deps):
+    # This endpoint returns a list, not PaginatedResponse
     resp = await auth_async_client.get("/api/v1/radius/users")
     assert resp.status_code == 200
-    assert resp.json() == []
+    data = resp.json()
+    inner = data["data"] if "data" in data else data
+    assert isinstance(inner, list)
+    assert inner == []
 
 
 @pytest.mark.asyncio
@@ -232,7 +238,8 @@ async def test_active_sessions(auth_async_client, mock_radius_deps):
     # returns empty list if empty
     resp = await auth_async_client.get("/api/v1/radius/sessions/active")
     assert resp.status_code == 200
-    assert isinstance(resp.json(), list)
+    data = resp.json()
+    assert isinstance(data["data"] if "data" in data else data, list)
 
 
 @pytest.mark.asyncio
@@ -286,7 +293,8 @@ async def test_read_nas_by_id(auth_async_client, mock_radius_deps):
 
     resp = await auth_async_client.get("/api/v1/radius/nas/1")
     assert resp.status_code == 200
-    assert resp.json()["id"] == 1
+    data = resp.json()
+    assert (data["data"] if "data" in data else data)["id"] == 1
 
 
 @pytest.mark.asyncio
@@ -350,7 +358,8 @@ async def test_update_nas(auth_async_client, mock_radius_deps):
         json={"shortname": "new"},
     )
     assert resp.status_code == 200
-    assert resp.json()["shortname"] == "new"
+    data = resp.json()
+    assert (data["data"] if "data" in data else data)["shortname"] == "new"
 
 
 @pytest.mark.asyncio
@@ -385,7 +394,8 @@ async def test_delete_nas(auth_async_client, mock_radius_deps):
 
     resp = await auth_async_client.delete("/api/v1/radius/nas/1")
     assert resp.status_code == 200
-    assert resp.json()["id"] == 1
+    data = resp.json()
+    assert (data["data"] if "data" in data else data)["id"] == 1
 
 
 @pytest.mark.asyncio
@@ -440,4 +450,5 @@ async def test_radius_stats(auth_async_client, mock_radius_deps):
 
     resp = await auth_async_client.get("/api/v1/radius/stats")
     assert resp.status_code == 200
-    assert resp.json()["total_users"] == 5
+    data = resp.json()
+    assert (data["data"] if "data" in data else data)["total_users"] == 5

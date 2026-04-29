@@ -56,7 +56,7 @@ class QuotaService:
             SELECT username,
                    SUM(total_upload) as m_in,
                    SUM(total_download) as m_out,
-                   SUM(session_count) as m_time
+                   SUM(total_sessions) as m_time
             FROM analytics_daily_usage
             WHERE username = ANY(:usernames)
               AND day_bucket >= :month_start
@@ -131,7 +131,7 @@ class QuotaService:
         monthly_stmt = text("""
             SELECT SUM(total_upload) as m_in,
                    SUM(total_download) as m_out,
-                   SUM(session_count) as m_time
+                   SUM(total_sessions) as m_time
             FROM analytics_daily_usage
             WHERE username = :username
               AND day_bucket >= :month_start

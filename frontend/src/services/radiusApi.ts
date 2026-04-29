@@ -406,11 +406,20 @@ export interface NasHealthSummary {
 }
 
 /**
- * Get health status of all NAS devices
- * Backend: /nas/health
+ * Get deep health status of all infrastructure dependencies
+ * Backend: /health/deep
  */
-export async function getNasHealth() {
-    return apiFetch<NasHealthSummary>("/radius/nas/health");
+export async function getDeepHealth() {
+    return apiFetch<{
+        overall: string;
+        timestamp: string;
+        dependencies: Record<string, {
+            status: string;
+            latency_ms?: number;
+            error?: string;
+            mode?: string;
+        }>;
+    }>("/health/deep");
 }
 
 // ─── Accounting Records (radacct) ────────────────────────────────────────────

@@ -95,10 +95,11 @@ async def test_list_bandwidth_profiles(client_qos):
     response = await client_qos.get("/api/v1/radius/qos/profiles")
     assert response.status_code == status.HTTP_200_OK
     data = response.json()
-    assert "items" in data
-    assert len(data["items"]) == 1
-    assert data["items"][0]["name"] == "Gold"
-    assert data["total"] == 1
+    inner = data["data"] if "data" in data else data
+    assert "items" in inner
+    assert len(inner["items"]) == 1
+    assert inner["items"][0]["name"] == "Gold"
+    assert inner["total"] == 1
 
 
 @pytest.mark.asyncio
@@ -111,7 +112,8 @@ async def test_list_bandwidth_profiles_error(client_qos):
     app.dependency_overrides[get_session] = get_session_error
     response = await client_qos.get("/api/v1/radius/qos/profiles")
     assert response.status_code == status.HTTP_200_OK
-    assert response.json()["items"] == []
+    data = response.json()
+    assert (data["data"] if "data" in data else data)["items"] == []
     app.dependency_overrides[get_session] = get_mock_session
 
 
@@ -119,7 +121,8 @@ async def test_list_bandwidth_profiles_error(client_qos):
 async def test_get_bandwidth_profile(client_qos):
     response = await client_qos.get("/api/v1/radius/qos/profiles/1")
     assert response.status_code == status.HTTP_200_OK
-    assert response.json()["name"] == "Gold"
+    data = response.json()
+    assert (data["data"] if "data" in data else data)["name"] == "Gold"
 
 
 @pytest.mark.asyncio
@@ -148,7 +151,8 @@ async def test_create_bandwidth_profile(client_qos):
     # Note: Mock session.execute provided returns 'Gold' profile for existing check?
     # Wait, my get_mock_session sets scalars().first() to None, so create should pass unique check.
     assert response.status_code == status.HTTP_201_CREATED
-    assert response.json()["name"] == "Silver"
+    data = response.json()
+    assert (data["data"] if "data" in data else data)["name"] == "Silver"
 
 
 @pytest.mark.asyncio
@@ -188,14 +192,16 @@ async def test_delete_bandwidth_profile(client_qos):
 async def test_list_dictionary_attributes(client_qos):
     response = await client_qos.get("/api/v1/radius/dictionary/attributes")
     assert response.status_code == status.HTTP_200_OK
-    assert len(response.json()) == 1
+    data = response.json()
+    assert len(data["data"] if "data" in data else data) == 1
 
 
 @pytest.mark.asyncio
 async def test_seed_dictionary(client_qos):
     response = await client_qos.post("/api/v1/radius/dictionary/seed")
     assert response.status_code == status.HTTP_200_OK
-    assert response.json()["message"] == "Dictionary seeded successfully"
+    data = response.json()
+    assert (data["data"] if "data" in data else data)["message"] == "Dictionary seeded successfully"
 
 
 @pytest.mark.asyncio
@@ -203,4 +209,5 @@ async def test_seed_dictionary_error(client_qos, mock_dictionary_service):
     mock_dictionary_service.seed_defaults.side_effect = Exception("DB Error")
     response = await client_qos.post("/api/v1/radius/dictionary/seed")
     assert response.status_code == status.HTTP_200_OK
-    assert "skipped" in response.json()["message"]
+    data = response.json()
+    assert "skipped" in (data["data"] if "data" in data else data)["message"]

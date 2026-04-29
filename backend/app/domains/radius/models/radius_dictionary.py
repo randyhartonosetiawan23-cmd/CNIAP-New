@@ -6,8 +6,10 @@ from sqlmodel import Field, SQLModel
 from app.core.models.base import VersionedModelMixin
 from app.domains.radius.models.radius_models import utcnow
 
+from datetime import datetime
+
 if TYPE_CHECKING:
-    from datetime import datetime
+    pass
 
 
 class RadiusDictionaryAttribute(SQLModel, VersionedModelMixin, table=True):
@@ -91,3 +93,6 @@ class RadiusDictionaryValue(SQLModel, table=True):
     )
 
     description: str | None = Field(default=None, max_length=200)
+
+RadiusDictionaryAttribute.model_rebuild()
+RadiusDictionaryValue.model_rebuild()

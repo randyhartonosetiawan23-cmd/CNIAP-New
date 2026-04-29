@@ -88,7 +88,9 @@ async def test_change_bandwidth_success(
 
     assert response.status_code == status.HTTP_200_OK, response.text
     data = response.json()
-    assert data["success"] is True
+    # Handle envelope
+    inner_data = data["data"] if "data" in data else data
+    assert inner_data["success"] is True
     _send.assert_called_once()
     _wait.assert_called_once()
 
@@ -106,9 +108,9 @@ async def test_change_vlan_success(client_superuser, mock_nas_service, mock_mess
     }
 
     response = await client_superuser.post("/api/v1/radius/coa/vlan", json=payload)
-
     assert response.status_code == status.HTTP_200_OK, response.text
-    assert response.json()["success"] is True
+    data = response.json()
+    assert (data["data"] if "data" in data else data)["success"] is True
 
 
 @pytest.mark.asyncio

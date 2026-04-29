@@ -536,6 +536,7 @@ class RadAcct(SQLModel, table=True):
             postgresql_where=text("acctstoptime IS NULL"),
         ),
         Index("ix_radacct_unique_session", "acctuniqueid", unique=True),
+        UniqueConstraint("acctuniqueid", "acctstarttime", name="uq_radacct_session_time"),
         # [PERF] MAC address lookups (device tracking, spoofing detection)
         Index("ix_radacct_callingstationid", "callingstationid"),
         # [PERF] IP address tracking (partial index for non-null IPs)
@@ -639,8 +640,8 @@ class RadPostAuth(SQLModel, table=True):
 
     # [SECURITY] FreeRADIUS stores the user-submitted password here.
     # This field must be treated as highly confidential in FreeRADIUS config.
-    pass_val: str = Field(
-        sa_column=Column("pass", String(64), nullable=False),
+    pass_val: str | None = Field(
+        sa_column=Column("pass", String(64), nullable=True),
         repr=False,  # Jangan print di debug app
     )
 

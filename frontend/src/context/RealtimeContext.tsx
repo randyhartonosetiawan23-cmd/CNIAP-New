@@ -353,21 +353,23 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
                     triggered_at: string;
                 }
                 const alerts = await apiFetch<RawAlert[]>("/monitoring/alerts?limit=10&status=active");
-                alerts.forEach((a) => {
-                    const action = eventToAction({
-                        type: "alert.new",
-                        data: {
-                            alert_id: a.external_id || String(a.id),
-                            severity: a.severity,
-                            title: a.title,
-                            message: a.description || "",
-                            source: a.source,
-                            entity: a.host,
-                        },
-                        timestamp: a.triggered_at,
+                if (Array.isArray(alerts)) {
+                    alerts.forEach((a) => {
+                        const action = eventToAction({
+                            type: "alert.new",
+                            data: {
+                                alert_id: a.external_id || String(a.id),
+                                severity: a.severity,
+                                title: a.title,
+                                message: a.description || "",
+                                source: a.source,
+                                entity: a.host,
+                            },
+                            timestamp: a.triggered_at,
+                        });
+                        if (action) dispatch(action);
                     });
-                    if (action) dispatch(action);
-                });
+                }
             } catch (err) {
                 if (err instanceof ApiError && err.status === 404) {
                     return;

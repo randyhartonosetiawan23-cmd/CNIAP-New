@@ -18,6 +18,7 @@ from app.domains.radius.models.radius_models import (
     RadPostAuth,
     RadReply,
     RadUserGroup,
+    RadiusUserMetadata,
     SnmpVersion,
     TrackingMode,
 )
@@ -43,6 +44,7 @@ __all__ = [
     "RadiusDictionaryValue",
     "RadiusProfile",
     "RadiusProfileAttribute",
+    "RadiusUserMetadata",
     "SnmpVersion",
     "TrackingMode",
 ]

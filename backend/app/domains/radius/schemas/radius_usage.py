@@ -10,8 +10,10 @@ from pydantic import (
     model_validator,
 )
 
+from datetime import datetime
+
 if TYPE_CHECKING:
-    from datetime import datetime
+    pass
 
 # Allowed Granularities
 Granularity = Literal["hour", "day", "week", "month"]
@@ -267,3 +269,7 @@ class RadiusUsageSummary(BaseModel):
         if not mbps_values:
             return None
         return max(mbps_values)
+
+# [FIX] Force Pydantic to rebuild the model to ensure all types (like datetime) are resolved
+RadiusUsageBucket.model_rebuild()
+RadiusUsageSummary.model_rebuild()

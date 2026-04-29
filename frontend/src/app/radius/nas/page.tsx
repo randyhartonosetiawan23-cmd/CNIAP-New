@@ -159,8 +159,8 @@ export default function NasPage() {
             degraded: monitored.filter(n => healthMap[n.id]?.status === 'online' && (healthMap[n.id]?.latency_ms || 0) > 100).length,
             mikrotik: nasList.filter(n => n.type === 'mikrotik').length,
             coverage: nasList.length > 0 ? Math.round((monitored.length / nasList.length) * 100) : 0,
-            reliability: 100, // Placeholder
-            security: 100,    // Placeholder
+            reliability: monitored.length > 0 ? Math.round((monitored.filter(n => healthMap[n.id]?.status === 'online').length / monitored.length) * 100) : 100,
+            security: nasList.length > 0 ? Math.round((nasList.filter(n => n.secret && n.secret !== '********').length / nasList.length) * 100) : 100,
             unmanaged: nasList.filter(n => !n.is_monitored).length,
             vendors: new Set(nasList.map(n => n.type || 'other')).size
         };

@@ -52,13 +52,13 @@ class TestTaskMetricsAggregation:
     async def test_task_aggregate_daily_traffic_success(self):
         mock_session = mock.AsyncMock()
         with (
-            mock.patch("app.tasks.traffic_aggregation.session_scope") as mock_scope,
+            mock.patch("app.tasks.traffic_aggregation.get_async_session") as mock_scope,
             mock.patch(
-                "app.tasks.traffic_aggregation.traffic_aggregation_service.aggregate_daily",
+                "app.tasks.traffic_aggregation.aggregation_service.get_daily_summary",
             ) as mock_agg,
         ):
             mock_scope.return_value.__aenter__.return_value = mock_session
-            mock_agg.return_value = 500
+            mock_agg.return_value = {"date": "2025-05-01", "total_sessions": 500}
             res = await task_aggregate_daily_traffic()
             assert res["status"] == "success"
-            assert res["processed"] == 500
+            assert res["summary"]["total_sessions"] == 500

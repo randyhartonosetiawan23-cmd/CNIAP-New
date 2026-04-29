@@ -14,9 +14,9 @@ if TYPE_CHECKING:
 @pytest.fixture
 async def mock_rabbitmq():
     with patch(
-        "app.domains.radius.services.radius_coa_service.rabbitmq_publisher",
+        "app.domains.radius.services.radius_coa_service.send_to_go_engine",
     ) as mock:
-        mock.publish = AsyncMock(return_value=True)
+        mock.return_value = True
         yield mock
 
 

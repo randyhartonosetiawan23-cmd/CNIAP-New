@@ -1,6 +1,7 @@
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING
 from unittest.mock import AsyncMock, patch
+from app.security.manager import get_radius_nt_hash
 
 import pytest
 from app.domains.radius.models import (
@@ -120,7 +121,7 @@ class TestRadiusUserManagement:
                 RadCheck.attribute == RADCHECK_PASSWORD_ATTR,
             ),
         )
-        assert res.scalars().first().value == "NewStrongPass123!"
+        assert res.scalars().first().value == get_radius_nt_hash("NewStrongPass123!")
 
     @pytest.mark.asyncio
     async def test_delete_user_cascade(self, db_session: AsyncSession, mock_cache):

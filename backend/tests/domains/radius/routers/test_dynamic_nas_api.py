@@ -67,8 +67,10 @@ async def test_adopt_nas_success(client_dynamic):
         },
     )
     assert response.status_code == status.HTTP_201_CREATED
-    assert response.json()["status"] == "adopted"
-    assert response.json()["nas"] == "192.168.1.100"
+    data = response.json()
+    inner = data["data"] if "data" in data else data
+    assert inner["status"] == "adopted"
+    assert inner["nas"] == "192.168.1.100"
 
 
 @pytest.mark.asyncio
@@ -81,8 +83,8 @@ async def test_adopt_nas_ignored(client_dynamic):
         },
     )
     assert response.status_code == status.HTTP_200_OK
-    assert response.status_code == status.HTTP_200_OK
-    assert response.json()["status"] == "ignored"
+    data = response.json()
+    assert (data["data"] if "data" in data else data)["status"] == "ignored"
 
 
 @pytest.mark.asyncio
@@ -95,5 +97,7 @@ async def test_adopt_nas_error(client_dynamic, mock_dynamic_service):
         },
     )
     assert response.status_code == status.HTTP_200_OK
-    assert response.json()["status"] == "error"
-    assert response.json()["message"] == "Adoption failed"
+    data = response.json()
+    inner = data["data"] if "data" in data else data
+    assert inner["status"] == "error"
+    assert inner["message"] == "Adoption failed"

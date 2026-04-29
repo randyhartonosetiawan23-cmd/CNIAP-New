@@ -9,7 +9,7 @@ Security Standards:
 
 import json
 from datetime import UTC, datetime, timedelta
-from typing import TYPE_CHECKING, Annotated, Any
+from typing import TYPE_CHECKING, Annotated, Any, Literal
 
 import structlog
 from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, status
@@ -26,6 +26,7 @@ from app.domains.radius.models import (
     RadAcct,
     RadCheck,
     RadiusProfile,
+    RadiusUserMetadata,
     RadUserGroup,
 )
 from app.domains.radius.schemas.nas import NasCreate, NasRead, NasUpdate
@@ -45,9 +46,8 @@ from app.domains.radius.services.radius_coa_service import radius_coa_service
 from app.domains.radius.services.radius_profile_service import profile_service
 from app.domains.radius.services.radius_service import UsageGranularity, radius_service
 
-if TYPE_CHECKING:
-    from app.domains.radius.services.import_service import ImportResult
-    from app.domains.radius.services.nas_import_service import NasImportResult
+from app.domains.radius.services.import_service import ImportResult
+from app.domains.radius.services.nas_import_service import NasImportResult
 
 logger = structlog.get_logger(__name__)
 
@@ -938,17 +938,18 @@ async def get_active_sessions(
     result = await session.execute(stmt)
     rows = result.all()
 
-    active_sessions: list[ActiveSession] = []
-    now = datetime.now(UTC)
+    active_sessions: list[dict[str, Any]] = []
     for row in rows:
         duration = None
         if row.acctstarttime:
             start_utc = (
                 row.acctstarttime.replace(tzinfo=UTC)
                 if row.acctstarttime.tzinfo is None
-            duration = int((datetime.now(UTC) - row.acctstarttime).total_seconds())
+                else row.acctstarttime
+            )
+            duration = int((datetime.now(UTC) - start_utc).total_seconds())
 
-        sessions_data.append({
+        active_sessions.append({
             "username": row.username,
             "full_name": row.full_name,
             "nas_ip_address": row.nasipaddress,
@@ -960,7 +961,7 @@ async def get_active_sessions(
             "duration_seconds": duration,
         })
 
-    return sessions_data
+    return active_sessions
 
 
 @router.get(

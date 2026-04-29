@@ -10,7 +10,7 @@ Data Sources:
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import text
+from sqlalchemy import func, text
 from sqlalchemy.exc import SQLAlchemyError as SAError
 from sqlmodel import select
 from structlog import get_logger

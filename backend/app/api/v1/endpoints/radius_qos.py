@@ -14,10 +14,10 @@ from app.domains.radius.models.radius_qos import (
 )
 from app.domains.radius.services.radius_dictionary_service import dictionary_service
 
+from app.domains.radius.models.radius_dictionary import RadiusDictionaryAttribute
+
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
-
-    from app.domains.radius.models.radius_dictionary import RadiusDictionaryAttribute
 
 router = APIRouter()
 
