@@ -116,7 +116,8 @@
   "pnpm": {
     "onlyBuiltDependencies": [
       "sharp",
-      "unrs-resolver"
+      "unrs-resolver",
+      "esbuild"
     ],
     "overrides": {
       "minimatch": ">=9.0.6",
