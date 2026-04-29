@@ -45,7 +45,11 @@
     ".next-local/types/**/*.ts",
     ".next-local/dev/types/**/*.ts",
     ".next-docker/types/**/*.ts",
-    ".next-docker/dev/types/**/*.ts"
+    ".next-docker/dev/types/**/*.ts",
+    "/tmp/.next-docker/types/**/*.ts",
+    "/tmp/.next-docker/dev/types/**/*.ts",
+    "/dev/shm/.next-docker/types/**/*.ts",
+    "/dev/shm/.next-docker/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules",

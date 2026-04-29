@@ -19,6 +19,7 @@ import React, {
     type ReactNode,
 } from "react";
 import { useWebSocket, type WSEvent } from "@/hooks/useWebSocket";
+import { useAuth } from "@/context/AuthContext";
 import { apiFetch } from "@/lib/api-client";
 import { ApiError } from "@/lib/api-client";
 
@@ -339,7 +340,11 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
         dispatch({ type: isConnected ? "CONNECTED" : "DISCONNECTED" });
     }, [isConnected]);
 
+    const { isAuthenticated } = useAuth();
+
     useEffect(() => {
+        if (!isAuthenticated) return;
+        
         const fetchInitial = async () => {
             try {
                 interface RawAlert {
@@ -378,7 +383,7 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
             }
         };
         fetchInitial();
-    }, []);
+    }, [isAuthenticated]);
 
     const ackAlert = useCallback((id: string) => {
         dispatch({ type: "ACK_ALERT", id });

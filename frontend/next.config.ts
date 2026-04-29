@@ -46,7 +46,7 @@ const nextConfig: NextConfig = {
   },
   // NOTE: In some dev environments `.next/` may become root-owned (e.g. after container builds),
   // which breaks local `next build`. Default to a user-writable dir; production can override via env.
-  distDir: process.env.NEXT_DIST_DIR || ".next-local",
+  distDir: process.env.NEXT_DIST_DIR || ".next-docker",
   output: "standalone",
   basePath: "/cniap",
   productionBrowserSourceMaps: false, // Disabled to prevent 404 map errors in production console
@@ -185,7 +185,7 @@ const nextConfig: NextConfig = {
                   "wss://api.campus-nms.politala.ac.id",
                   "wss://acc.politala.ac.id",
                 ].join(" ")
-                : "connect-src 'self' http://localhost:* ws://localhost:* https://* wss://* http://10.200.0.254:* ws://10.200.0.254:*",
+                : "connect-src 'self' http://localhost:* ws://localhost:* https://* wss://* http://10.200.0.254:* ws://10.200.0.254:* https://acc.politala.ac.id wss://acc.politala.ac.id",
               // [SECURITY] Prevent plugin-based attacks (Flash, Java, etc.)
               "object-src 'none'",
               // [SECURITY] Restrict base tag hijacking

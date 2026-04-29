@@ -44,7 +44,7 @@ class RadiusUserBase(BaseModel):
 
     username: str = Field(
         ...,
-        min_length=3,
+        min_length=1,
         max_length=64,
         description="Username RADIUS unik.",
         examples=["john.doe", "guest_01"],
@@ -75,8 +75,8 @@ class RadiusUserBase(BaseModel):
         # ^ : start of string
         # [a-zA-Z0-9._@-]+ : allowed chars
         # $ : end of string
-        if not re.match(r"^[a-zA-Z0-9._@-]+$", v):
-            msg = "Username mengandung karakter terlarang. Hanya huruf, angka, dan . _ - @ yang diizinkan."
+        if not re.match(r"^[a-zA-Z0-9._@:-]+$", v):
+            msg = "Username mengandung karakter terlarang. Hanya huruf, angka, dan . _ - @ : yang diizinkan."
             raise ValueError(msg)
 
         return v

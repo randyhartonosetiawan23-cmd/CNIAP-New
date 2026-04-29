@@ -400,13 +400,20 @@ services:
       # Keep Next build artifacts off the default `.next/` to avoid root-owned workspace artifacts.
       # This path is mounted to a named volume below.
       NEXT_DIST_DIR: ".next-docker"
+      XDG_CONFIG_HOME: /tmp/.config
+      XDG_CACHE_HOME: /tmp/.cache
+      XDG_DATA_HOME: /tmp/.local
     # Run as host user to avoid root-owned files on bind mounts (e.g. Next build artifacts).
-    # user: "${UID:-1000}:${GID:-1000}"
-    command: [ "sh", "-c", "corepack enable && pnpm install && NEXT_DIST_DIR=.next-docker pnpm run dev" ]
+    # user: "node"
+    command: [ "sh", "-c", "pnpm install && NEXT_DIST_DIR=.next-docker pnpm run dev" ]
     volumes:
       - ../frontend:/app
       - frontend_node_modules_dev:/app/node_modules
-      - frontend_next_cache_dev:/app/.next-docker
+      - type: tmpfs
+        target: /app/.next-docker
+        tmpfs:
+          size: 4G
+          mode: 1777
       - frontend_pnpm_store_dev:/pnpm-store
     depends_on:
       backend:
@@ -422,7 +429,7 @@ services:
       - "traefik.http.services.cniap-frontend.loadbalancer.server.port=3000"
     # [HEALTHCHECK] Frontend - pgrep next-server process
     healthcheck:
-      test: [ "CMD-SHELL", "pgrep -f next-server || exit 1" ]
+      test: [ "CMD-SHELL", "ps aux | grep -v grep | grep -q next-server || exit 1" ]
       interval: 30s
       timeout: 10s
       retries: 5

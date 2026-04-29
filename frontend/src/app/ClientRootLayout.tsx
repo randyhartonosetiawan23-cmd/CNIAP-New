@@ -1,6 +1,6 @@
 "use client";
 
-import "@/app/globals.css";
+
 import { AuthGuard } from "@/components/features/auth/AuthGuard";
 import Header from "@/components/layout/Header";
 import Sidebar from "@/components/layout/Sidebar";
@@ -26,7 +26,7 @@ function AppContent({ children }: { children: React.ReactNode }) {
     ) || routeGovernance.publicPrefixes.some((prefix) => pathname.startsWith(prefix));
 
     if (isPublicRoute) {
-        return <main className="font-sans">{children}</main>;
+        return <div className="font-sans">{children}</div>;
     }
 
     const sidebarOffset = isTheaterMode

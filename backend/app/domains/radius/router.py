@@ -1353,7 +1353,7 @@ async def get_user_usage(
 )
 async def get_radius_stats(
     session: deps.SessionDep,
-) -> dict[str, int]:
+) -> dict[str, Any]:
     """Get aggregated RADIUS statistics for dashboard.
 
     Returns:

@@ -1,0 +1,1286 @@
+
+> cniap-frontend@0.9.0 lint /home/ict-sysadmin/cniap-project/frontend
+> eslint
+
+
+/home/ict-sysadmin/cniap-project/frontend/dev/shm/.next-docker/dev/build/chunks/[root-of-the-server]__0d-m0h0._.js
+    2:77  error  'exports' is defined but never used. Allowed unused args must match /^_/u                                            @typescript-eslint/no-unused-vars
+    4:51  error  A `require()` style import is forbidden                                                                              @typescript-eslint/no-require-imports
+    8:75  error  'exports' is defined but never used. Allowed unused args must match /^_/u                                            @typescript-eslint/no-unused-vars
+   10:50  error  A `require()` style import is forbidden                                                                              @typescript-eslint/no-require-imports
+   14:73  error  'exports' is defined but never used. Allowed unused args must match /^_/u                                            @typescript-eslint/no-unused-vars
+   16:49  error  A `require()` style import is forbidden                                                                              @typescript-eslint/no-require-imports
+   90:1   error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+   92:1   error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+   99:21  error  'ipc' is defined but never used. Allowed unused args must match /^_/u                                                @typescript-eslint/no-unused-vars
+  133:33  error  A `require()` style import is forbidden                                                                              @typescript-eslint/no-require-imports
+
+/home/ict-sysadmin/cniap-project/frontend/dev/shm/.next-docker/dev/build/chunks/[root-of-the-server]__0ubbtyl._.js
+    2:94   error    'module' is defined but never used. Allowed unused args must match /^_/u                                             @typescript-eslint/no-unused-vars
+    2:102  error    'exports' is defined but never used. Allowed unused args must match /^_/u                                            @typescript-eslint/no-unused-vars
+    4:1    error    Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+    7:85   error    'exports' is defined but never used. Allowed unused args must match /^_/u                                            @typescript-eslint/no-unused-vars
+    9:55   error    A `require()` style import is forbidden                                                                              @typescript-eslint/no-require-imports
+   13:91   error    'exports' is defined but never used. Allowed unused args must match /^_/u                                            @typescript-eslint/no-unused-vars
+   15:58   error    A `require()` style import is forbidden                                                                              @typescript-eslint/no-require-imports
+  354:5    error    Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  355:22   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info                              no-console
+  356:5    error    Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  358:5    error    Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  359:5    warning  Unexpected console statement. Only these console methods are allowed: warn, error, info                              no-console
+  435:9    error    Do not assign to the variable `module`. See: https://nextjs.org/docs/messages/no-assign-module-variable              @next/next/no-assign-module-variable
+
+/home/ict-sysadmin/cniap-project/frontend/dev/shm/.next-docker/dev/build/chunks/[turbopack]_runtime.js
+    58:5   error    Do not assign to the variable `module`. See: https://nextjs.org/docs/messages/no-assign-module-variable              @next/next/no-assign-module-variable
+   136:5   error    Do not assign to the variable `module`. See: https://nextjs.org/docs/messages/no-assign-module-variable              @next/next/no-assign-module-variable
+   180:5   error    Do not assign to the variable `module`. See: https://nextjs.org/docs/messages/no-assign-module-variable              @next/next/no-assign-module-variable
+   196:5   error    Do not assign to the variable `module`. See: https://nextjs.org/docs/messages/no-assign-module-variable              @next/next/no-assign-module-variable
+   206:5   error    Do not assign to the variable `module`. See: https://nextjs.org/docs/messages/no-assign-module-variable              @next/next/no-assign-module-variable
+   268:5   error    Do not assign to the variable `module`. See: https://nextjs.org/docs/messages/no-assign-module-variable              @next/next/no-assign-module-variable
+   283:24  error    Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+   455:5   error    Do not assign to the variable `module`. See: https://nextjs.org/docs/messages/no-assign-module-variable              @next/next/no-assign-module-variable
+   464:13  warning  Expected an assignment or function call and instead saw an expression                                                @typescript-eslint/no-unused-expressions
+   622:1   warning  Unused eslint-disable directive (no problems were reported from '@typescript-eslint/no-unused-vars')
+   622:69  error    A `require()` style import is forbidden                                                                              @typescript-eslint/no-require-imports
+   643:1   warning  Unused eslint-disable directive (no problems were reported from '@typescript-eslint/no-unused-vars')
+   645:34  error    A `require()` style import is forbidden                                                                              @typescript-eslint/no-require-imports
+   646:26  error    A `require()` style import is forbidden                                                                              @typescript-eslint/no-require-imports
+   648:5   error    Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+   664:1   warning  Unused eslint-disable directive (no problems were reported from '@typescript-eslint/no-unused-vars')
+   673:13  error    A `require()` style import is forbidden                                                                              @typescript-eslint/no-require-imports
+   719:30  error    A `require()` style import is forbidden                                                                              @typescript-eslint/no-require-imports
+   748:34  error    A `require()` style import is forbidden                                                                              @typescript-eslint/no-require-imports
+   851:5   warning  Unused eslint-disable directive (no problems were reported from '@typescript-eslint/no-unused-vars')
+   907:9   error    Do not assign to the variable `module`. See: https://nextjs.org/docs/messages/no-assign-module-variable              @next/next/no-assign-module-variable
+  1134:9   error    Do not assign to the variable `module`. See: https://nextjs.org/docs/messages/no-assign-module-variable              @next/next/no-assign-module-variable
+  1152:5   error    Do not assign to the variable `module`. See: https://nextjs.org/docs/messages/no-assign-module-variable              @next/next/no-assign-module-variable
+  1220:9   error    Do not assign to the variable `module`. See: https://nextjs.org/docs/messages/no-assign-module-variable              @next/next/no-assign-module-variable
+  1234:1   warning  Unused eslint-disable directive (no problems were reported from '@typescript-eslint/no-unused-vars')
+  1267:5   error    Do not assign to the variable `module`. See: https://nextjs.org/docs/messages/no-assign-module-variable              @next/next/no-assign-module-variable
+  1406:9   error    Do not assign to the variable `module`. See: https://nextjs.org/docs/messages/no-assign-module-variable              @next/next/no-assign-module-variable
+  1505:1   warning  Unused eslint-disable directive (no problems were reported from '@typescript-eslint/no-unused-vars')
+  1555:5   error    Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  1569:5   error    Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  1591:1   warning  Unused eslint-disable directive (no problems were reported from '@typescript-eslint/no-unused-vars')
+  1649:13  warning  Unused eslint-disable directive (no problems were reported from 'no-eval')
+
+/home/ict-sysadmin/cniap-project/frontend/dev/shm/.next-docker/dev/build/chunks/node_modules__pnpm_0e-dfa2._.js
+     2:144  error    'exports' is defined but never used. Allowed unused args must match /^_/u                  @typescript-eslint/no-unused-vars
+    69:141  error    'exports' is defined but never used. Allowed unused args must match /^_/u                  @typescript-eslint/no-unused-vars
+   334:151  error    'exports' is defined but never used. Allowed unused args must match /^_/u                  @typescript-eslint/no-unused-vars
+   395:149  error    'exports' is defined but never used. Allowed unused args must match /^_/u                  @typescript-eslint/no-unused-vars
+   478:140  error    'exports' is defined but never used. Allowed unused args must match /^_/u                  @typescript-eslint/no-unused-vars
+   484:144  error    'exports' is defined but never used. Allowed unused args must match /^_/u                  @typescript-eslint/no-unused-vars
+   788:142  error    'exports' is defined but never used. Allowed unused args must match /^_/u                  @typescript-eslint/no-unused-vars
+   799:137  error    'exports' is defined but never used. Allowed unused args must match /^_/u                  @typescript-eslint/no-unused-vars
+   929:17   error    Unexpected aliasing of 'this' to local variable                                            @typescript-eslint/no-this-alias
+  1036:17   error    Unexpected aliasing of 'this' to local variable                                            @typescript-eslint/no-this-alias
+  1055:13   error    Unexpected aliasing of 'this' to local variable                                            @typescript-eslint/no-this-alias
+  1133:144  error    'exports' is defined but never used. Allowed unused args must match /^_/u                  @typescript-eslint/no-unused-vars
+  2470:23   error    'comparator' is defined but never used. Allowed unused args must match /^_/u               @typescript-eslint/no-unused-vars
+  2651:91   error    'aStr' is defined but never used. Allowed unused args must match /^_/u                     @typescript-eslint/no-unused-vars
+  2651:97   error    'aSourceRoot' is defined but never used. Allowed unused args must match /^_/u              @typescript-eslint/no-unused-vars
+  2982:98   error    'aSourceRoot' is defined but never used. Allowed unused args must match /^_/u              @typescript-eslint/no-unused-vars
+  2991:9    error    'cachedSegments' is assigned a value but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  3014:13   error    'str' is assigned a value but never used. Allowed unused vars must match /^_/u             @typescript-eslint/no-unused-vars
+  3492:105  error    'aStr' is defined but never used. Allowed unused args must match /^_/u                     @typescript-eslint/no-unused-vars
+  3492:111  error    'aSourceRoot' is defined but never used. Allowed unused args must match /^_/u              @typescript-eslint/no-unused-vars
+  3903:144  error    'exports' is defined but never used. Allowed unused args must match /^_/u                  @typescript-eslint/no-unused-vars
+  3939:145  error    'exports' is defined but never used. Allowed unused args must match /^_/u                  @typescript-eslint/no-unused-vars
+  4051:138  error    'exports' is defined but never used. Allowed unused args must match /^_/u                  @typescript-eslint/no-unused-vars
+  4270:146  error    'exports' is defined but never used. Allowed unused args must match /^_/u                  @typescript-eslint/no-unused-vars
+  4596:140  error    'exports' is defined but never used. Allowed unused args must match /^_/u                  @typescript-eslint/no-unused-vars
+  4609:142  error    'exports' is defined but never used. Allowed unused args must match /^_/u                  @typescript-eslint/no-unused-vars
+  4987:141  error    'exports' is defined but never used. Allowed unused args must match /^_/u                  @typescript-eslint/no-unused-vars
+  5017:142  error    'exports' is defined but never used. Allowed unused args must match /^_/u                  @typescript-eslint/no-unused-vars
+  5020:1    warning  Unused eslint-disable directive (no problems were reported from 'no-console')
+  5029:140  error    'exports' is defined but never used. Allowed unused args must match /^_/u                  @typescript-eslint/no-unused-vars
+  5062:139  error    'exports' is defined but never used. Allowed unused args must match /^_/u                  @typescript-eslint/no-unused-vars
+  5098:140  error    'exports' is defined but never used. Allowed unused args must match /^_/u                  @typescript-eslint/no-unused-vars
+  5120:137  error    'exports' is defined but never used. Allowed unused args must match /^_/u                  @typescript-eslint/no-unused-vars
+  5170:137  error    'exports' is defined but never used. Allowed unused args must match /^_/u                  @typescript-eslint/no-unused-vars
+  5229:137  error    'exports' is defined but never used. Allowed unused args must match /^_/u                  @typescript-eslint/no-unused-vars
+  5253:139  error    'exports' is defined but never used. Allowed unused args must match /^_/u                  @typescript-eslint/no-unused-vars
+  5794:138  error    'exports' is defined but never used. Allowed unused args must match /^_/u                  @typescript-eslint/no-unused-vars
+  5825:144  error    'exports' is defined but never used. Allowed unused args must match /^_/u                  @typescript-eslint/no-unused-vars
+  6019:25   warning  Unused eslint-disable directive (no problems were reported from 'no-console')
+  6025:36   warning  Unused eslint-disable directive (no problems were reported from 'no-console')
+  6316:147  error    'exports' is defined but never used. Allowed unused args must match /^_/u                  @typescript-eslint/no-unused-vars
+  6336:13   error    Unexpected aliasing of 'this' to local variable                                            @typescript-eslint/no-this-alias
+  6424:142  error    'exports' is defined but never used. Allowed unused args must match /^_/u                  @typescript-eslint/no-unused-vars
+  6479:141  error    'exports' is defined but never used. Allowed unused args must match /^_/u                  @typescript-eslint/no-unused-vars
+  6535:140  error    'exports' is defined but never used. Allowed unused args must match /^_/u                  @typescript-eslint/no-unused-vars
+  6565:9    warning  Unused eslint-disable directive (no problems were reported from 'no-console')
+  6568:13   warning  Unused eslint-disable directive (no problems were reported from 'no-console')
+  6571:40   warning  Unused eslint-disable directive (no problems were reported from 'no-console')
+
+/home/ict-sysadmin/cniap-project/frontend/dev/shm/.next-docker/dev/build/postcss.js
+  1:7  error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+
+/home/ict-sysadmin/cniap-project/frontend/dev/shm/.next-docker/dev/static/development/_buildManifest.js
+  15:3  warning  Expected an assignment or function call and instead saw an expression  @typescript-eslint/no-unused-expressions
+
+/home/ict-sysadmin/cniap-project/frontend/dev/shm/.next-docker/dev/static/development/_clientMiddlewareManifest.js
+  1:33  warning  Expected an assignment or function call and instead saw an expression  @typescript-eslint/no-unused-expressions
+
+/home/ict-sysadmin/cniap-project/frontend/dev/shm/.next-docker/dev/static/development/_ssgManifest.js
+  1:29  warning  Expected an assignment or function call and instead saw an expression  @typescript-eslint/no-unused-expressions
+
+/home/ict-sysadmin/cniap-project/frontend/dev/shm/.next-docker/dev/types/routes.d.ts
+  13:8   error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  14:16  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  15:10  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  16:14  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  17:17  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  18:23  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  19:25  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  21:14  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  22:13  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  23:34  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  24:18  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  25:18  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  26:26  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  27:29  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  28:27  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  29:28  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  30:22  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  31:19  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  32:17  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  33:29  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  34:26  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  35:26  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  36:35  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  37:17  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  38:17  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  39:15  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  40:23  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  42:21  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  43:30  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  44:24  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  45:24  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  46:24  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  47:22  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  48:36  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  49:29  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  50:28  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  51:29  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  52:12  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  54:24  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  55:13  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  56:18  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  57:35  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  58:19  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  59:11  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  60:21  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  61:14  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  62:14  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  63:23  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  64:20  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  65:15  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  66:15  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  67:14  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  69:25  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  70:24  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  71:18  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  73:23  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  75:21  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  76:23  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  77:20  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  79:16  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  80:16  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  81:25  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  82:24  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  83:25  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  84:23  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  85:25  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  86:23  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  87:13  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  88:16  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  89:15  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  90:13  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  91:20  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  92:23  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  93:14  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+
+/home/ict-sysadmin/cniap-project/frontend/dev/shm/.next-docker/dev/types/validator.ts
+    9:71   error  Unexpected any. Specify a different type                                                                             @typescript-eslint/no-explicit-any
+    9:126  error  Unexpected any. Specify a different type                                                                             @typescript-eslint/no-explicit-any
+   10:74   error  Unexpected any. Specify a different type                                                                             @typescript-eslint/no-explicit-any
+   10:83   error  Unexpected any. Specify a different type                                                                             @typescript-eslint/no-explicit-any
+   12:51   error  Unexpected any. Specify a different type                                                                             @typescript-eslint/no-explicit-any
+   14:16   error  Unexpected any. Specify a different type                                                                             @typescript-eslint/no-explicit-any
+   14:23   error  Unexpected any. Specify a different type                                                                             @typescript-eslint/no-explicit-any
+   16:51   error  Unexpected any. Specify a different type                                                                             @typescript-eslint/no-explicit-any
+   18:16   error  Unexpected any. Specify a different type                                                                             @typescript-eslint/no-explicit-any
+   18:23   error  Unexpected any. Specify a different type                                                                             @typescript-eslint/no-explicit-any
+   19:14   error  Unexpected any. Specify a different type                                                                             @typescript-eslint/no-explicit-any
+   20:14   error  Unexpected any. Specify a different type                                                                             @typescript-eslint/no-explicit-any
+   25:74   error  Unexpected any. Specify a different type                                                                             @typescript-eslint/no-explicit-any
+   25:83   error  Unexpected any. Specify a different type                                                                             @typescript-eslint/no-explicit-any
+   27:51   error  Unexpected any. Specify a different type                                                                             @typescript-eslint/no-explicit-any
+   29:16   error  Unexpected any. Specify a different type                                                                             @typescript-eslint/no-explicit-any
+   29:23   error  Unexpected any. Specify a different type                                                                             @typescript-eslint/no-explicit-any
+   31:51   error  Unexpected any. Specify a different type                                                                             @typescript-eslint/no-explicit-any
+   33:16   error  Unexpected any. Specify a different type                                                                             @typescript-eslint/no-explicit-any
+   33:23   error  Unexpected any. Specify a different type                                                                             @typescript-eslint/no-explicit-any
+   34:14   error  Unexpected any. Specify a different type                                                                             @typescript-eslint/no-explicit-any
+   35:14   error  Unexpected any. Specify a different type                                                                             @typescript-eslint/no-explicit-any
+   42:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+   42:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+   44:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+   51:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+   51:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+   53:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+   60:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+   60:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+   62:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+   69:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+   69:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+   71:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+   78:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+   78:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+   80:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+   87:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+   87:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+   89:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+   96:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+   96:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+   98:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  105:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  105:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  107:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  114:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  114:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  116:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  123:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  123:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  125:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  132:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  132:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  134:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  141:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  141:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  143:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  150:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  150:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  152:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  159:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  159:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  161:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  168:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  168:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  170:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  177:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  177:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  179:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  186:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  186:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  188:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  195:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  195:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  197:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  204:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  204:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  206:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  213:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  213:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  215:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  222:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  222:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  224:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  231:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  231:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  233:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  240:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  240:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  242:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  249:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  249:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  251:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  258:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  258:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  260:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  267:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  267:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  269:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  276:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  276:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  278:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  285:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  285:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  287:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  294:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  294:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  296:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  303:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  303:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  305:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  312:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  312:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  314:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  321:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  321:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  323:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  330:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  330:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  332:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  339:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  339:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  341:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  348:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  348:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  350:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  357:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  357:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  359:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  366:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  366:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  368:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  375:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  375:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  377:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  384:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  384:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  386:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  393:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  393:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  395:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  402:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  402:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  404:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  411:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  411:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  413:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  420:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  420:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  422:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  429:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  429:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  431:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  438:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  438:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  440:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  447:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  447:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  449:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  456:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  456:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  458:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  465:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  465:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  467:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  474:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  474:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  476:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  483:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  483:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  485:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  492:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  492:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  494:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  501:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  501:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  503:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  510:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  510:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  512:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  519:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  519:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  521:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  528:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  528:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  530:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  537:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  537:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  539:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  546:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  546:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  548:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  555:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  555:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  557:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  564:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  564:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  566:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  573:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  573:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  575:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  582:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  582:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  584:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  591:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  591:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  593:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  600:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  600:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  602:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  609:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  609:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  611:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  618:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  618:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  620:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  627:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  627:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  629:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  636:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  636:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  638:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  645:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  645:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  647:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  654:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  654:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  656:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  663:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  663:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  665:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  672:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  672:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  674:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  681:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  681:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  683:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  690:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  690:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  692:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  699:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  699:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  701:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  708:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  708:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  710:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  717:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  717:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  719:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  726:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  726:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  728:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  735:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  735:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  737:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  744:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  744:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  746:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  759:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  759:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  761:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  768:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  768:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  770:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  777:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  777:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  779:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+
+/home/ict-sysadmin/cniap-project/frontend/postcss.config.mjs
+  2:1  warning  Assign object to a variable before exporting as module default  import/no-anonymous-default-export
+
+/home/ict-sysadmin/cniap-project/frontend/src/app/infrastructure/tools/page.tsx
+  3:17  error  'useMemo' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/ict-sysadmin/cniap-project/frontend/src/components/features/monitoring/TopConsumersWidget.tsx
+  8:5  error  'TrendingUp' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/home/ict-sysadmin/cniap-project/frontend/tmp/.next-docker/dev/static/development/_buildManifest.js
+  15:3  warning  Expected an assignment or function call and instead saw an expression  @typescript-eslint/no-unused-expressions
+
+/home/ict-sysadmin/cniap-project/frontend/tmp/.next-docker/dev/static/development/_clientMiddlewareManifest.js
+  1:33  warning  Expected an assignment or function call and instead saw an expression  @typescript-eslint/no-unused-expressions
+
+/home/ict-sysadmin/cniap-project/frontend/tmp/.next-docker/dev/static/development/_ssgManifest.js
+  1:29  warning  Expected an assignment or function call and instead saw an expression  @typescript-eslint/no-unused-expressions
+
+/home/ict-sysadmin/cniap-project/frontend/tmp/.next-docker/dev/types/routes.d.ts
+  13:8   error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  14:16  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  15:10  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  16:14  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  17:17  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  18:23  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  19:25  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  21:14  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  22:13  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  23:34  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  24:18  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  25:18  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  26:26  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  27:29  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  28:27  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  29:28  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  30:22  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  31:19  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  32:17  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  33:29  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  34:26  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  35:26  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  36:35  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  37:17  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  38:17  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  39:15  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  40:23  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  42:21  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  43:30  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  44:24  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  45:24  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  46:24  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  47:22  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  48:36  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  49:29  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  50:28  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  51:29  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  52:12  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  54:24  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  55:13  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  56:18  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  57:35  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  58:19  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  59:11  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  60:21  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  61:14  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  62:14  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  63:23  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  64:20  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  65:15  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  66:15  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  67:14  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  69:25  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  70:24  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  71:18  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  73:23  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  75:21  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  76:23  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  77:20  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  79:16  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  80:16  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  81:25  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  82:24  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  83:25  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  84:23  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  85:25  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  86:23  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  87:13  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  88:16  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  89:15  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  90:13  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  91:20  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  92:23  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+  93:14  error  The `{}` ("empty object") type allows any non-nullish value, including literals like `0` and `""`.
+- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.
+- If you want a type meaning "any object", you probably want `object` instead.
+- If you want a type meaning "any value", you probably want `unknown` instead  @typescript-eslint/no-empty-object-type
+
+/home/ict-sysadmin/cniap-project/frontend/tmp/.next-docker/dev/types/validator.ts
+    9:71   error  Unexpected any. Specify a different type                                                                             @typescript-eslint/no-explicit-any
+    9:126  error  Unexpected any. Specify a different type                                                                             @typescript-eslint/no-explicit-any
+   10:74   error  Unexpected any. Specify a different type                                                                             @typescript-eslint/no-explicit-any
+   10:83   error  Unexpected any. Specify a different type                                                                             @typescript-eslint/no-explicit-any
+   12:51   error  Unexpected any. Specify a different type                                                                             @typescript-eslint/no-explicit-any
+   14:16   error  Unexpected any. Specify a different type                                                                             @typescript-eslint/no-explicit-any
+   14:23   error  Unexpected any. Specify a different type                                                                             @typescript-eslint/no-explicit-any
+   16:51   error  Unexpected any. Specify a different type                                                                             @typescript-eslint/no-explicit-any
+   18:16   error  Unexpected any. Specify a different type                                                                             @typescript-eslint/no-explicit-any
+   18:23   error  Unexpected any. Specify a different type                                                                             @typescript-eslint/no-explicit-any
+   19:14   error  Unexpected any. Specify a different type                                                                             @typescript-eslint/no-explicit-any
+   20:14   error  Unexpected any. Specify a different type                                                                             @typescript-eslint/no-explicit-any
+   25:74   error  Unexpected any. Specify a different type                                                                             @typescript-eslint/no-explicit-any
+   25:83   error  Unexpected any. Specify a different type                                                                             @typescript-eslint/no-explicit-any
+   27:51   error  Unexpected any. Specify a different type                                                                             @typescript-eslint/no-explicit-any
+   29:16   error  Unexpected any. Specify a different type                                                                             @typescript-eslint/no-explicit-any
+   29:23   error  Unexpected any. Specify a different type                                                                             @typescript-eslint/no-explicit-any
+   31:51   error  Unexpected any. Specify a different type                                                                             @typescript-eslint/no-explicit-any
+   33:16   error  Unexpected any. Specify a different type                                                                             @typescript-eslint/no-explicit-any
+   33:23   error  Unexpected any. Specify a different type                                                                             @typescript-eslint/no-explicit-any
+   34:14   error  Unexpected any. Specify a different type                                                                             @typescript-eslint/no-explicit-any
+   35:14   error  Unexpected any. Specify a different type                                                                             @typescript-eslint/no-explicit-any
+   42:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+   42:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+   44:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+   51:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+   51:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+   53:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+   60:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+   60:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+   62:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+   69:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+   69:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+   71:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+   78:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+   78:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+   80:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+   87:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+   87:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+   89:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+   96:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+   96:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+   98:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  105:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  105:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  107:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  114:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  114:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  116:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  123:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  123:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  125:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  132:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  132:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  134:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  141:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  141:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  143:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  150:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  150:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  152:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  159:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  159:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  161:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  168:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  168:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  170:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  177:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  177:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  179:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  186:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  186:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  188:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  195:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  195:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  197:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  204:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  204:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  206:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  213:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  213:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  215:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  222:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  222:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  224:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  231:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  231:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  233:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  240:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  240:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  242:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  249:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  249:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  251:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  258:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  258:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  260:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  267:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  267:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  269:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  276:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  276:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  278:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  285:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  285:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  287:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  294:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  294:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  296:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  303:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  303:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  305:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  312:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  312:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  314:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  321:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  321:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  323:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  330:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  330:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  332:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  339:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  339:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  341:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  348:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  348:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  350:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  357:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  357:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  359:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  366:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  366:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  368:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  375:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  375:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  377:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  384:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  384:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  386:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  393:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  393:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  395:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  402:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  402:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  404:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  411:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  411:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  413:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  420:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  420:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  422:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  429:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  429:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  431:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  438:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  438:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  440:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  447:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  447:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  449:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  456:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  456:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  458:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  465:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  465:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  467:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  474:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  474:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  476:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  483:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  483:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  485:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  492:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  492:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  494:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  501:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  501:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  503:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  510:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  510:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  512:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  519:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  519:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  521:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  528:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  528:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  530:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  537:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  537:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  539:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  546:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  546:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  548:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  555:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  555:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  557:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  564:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  564:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  566:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  573:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  573:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  575:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  582:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  582:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  584:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  591:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  591:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  593:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  600:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  600:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  602:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  609:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  609:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  611:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  618:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  618:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  620:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  627:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  627:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  629:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  636:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  636:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  638:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  645:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  645:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  647:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  654:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  654:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  656:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  663:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  663:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  665:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  672:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  672:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  674:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  681:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  681:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  683:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  690:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  690:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  692:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  699:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  699:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  701:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  708:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  708:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  710:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  717:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  717:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  719:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  726:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  726:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  728:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  735:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  735:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  737:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  744:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  744:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  746:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  759:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  759:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  761:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  768:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  768:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  770:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  777:9    error  'handler' is assigned a value but only used as a type. Allowed unused vars must match /^_/u                          @typescript-eslint/no-unused-vars
+  777:32   error  `import()` type annotations are forbidden                                                                            @typescript-eslint/consistent-type-imports
+  779:3    error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+
+✖ 797 problems (773 errors, 24 warnings)
+  0 errors and 14 warnings potentially fixable with the `--fix` option.
+
+ ELIFECYCLE  Command failed with exit code 1.

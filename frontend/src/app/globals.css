@@ -11,8 +11,10 @@
  */
 
 @import "tailwindcss";
-@config "../../tailwind.config.ts";
+/* @config "../../tailwind.config.ts"; */
 @source "../../src/app/**/*.{js,ts,jsx,tsx,mdx}";
+@source "../../src/components/**/*.{js,ts,jsx,tsx,mdx}";
+@source "../../src/providers/**/*.{js,ts,jsx,tsx,mdx}";
 @import "../styles/compat.css";
 
 /* Custom Clean Preflight (Sanitized for Firefox 135+ / Desktop) */
