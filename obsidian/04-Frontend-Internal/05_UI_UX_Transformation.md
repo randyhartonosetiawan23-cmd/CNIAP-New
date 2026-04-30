@@ -1,8 +1,16 @@
 # 🎨 CNIAP v3.0 - COMPLETE ENTERPRISE UI/UX TRANSFORMATION
 
-**Date:** January 18, 2026  
-**Version:** 3.0.0  
-**Status:** ✅ **Foundation Complete** - Production Ready  
+**Date:** April 30, 2026  
+**Version:** 3.1.0 (Pure Enterprise Zinc)
+**Status:** ✅ **Recalibration Complete** - Production Ready  
+
+---
+
+# [2026-04-30] engineer@sistem.id
+# CHANGE  : Total recalibration of the UI palette from 'Industrial Navy' to 'Pure Enterprise Zinc'.
+# REASON  : Eliminate oversaturated 'Vibe Coding' aesthetic; align with world-class NMS standards (Cisco/Datadog) to reduce halation and cognitive load.
+# IMPACT  : Global Design System, Auth Gateway, Component Tokenization.
+# REF     : CNIAP-UIX-2026-COLOR-AUDIT, ADR-024
 
 ---
 
@@ -74,18 +82,23 @@ Complete transformation of CNIAP from basic template to **enterprise-grade Netwo
 
 ## 🎨 DESIGN SYSTEM SPECIFICATIONS
 
-### Color Palette
+### Color Palette (v3.1 - Pure Enterprise Zinc)
 
 ```typescript
-// Status Colors
+// Backgrounds (Neutral/Zinc)
+Zinc-950: #09090b (Primary Background)
+Zinc-900: #18181b (Surface/Panel Background)
+Zinc-800: #27272a (Border/Stroke)
+
+// Status Colors (Damped for Stability)
 Success:  #10B981 (Emerald-500)  // Healthy, operational
 Warning:  #F59E0B (Amber-500)    // Degraded, attention needed
 Error:    #EF4444 (Red-500)      // Critical, failure
-Info:     #3B82F6 (Blue-500)     // Informational
-Primary:  #3B82F6 (Blue-500)     // Interactive elements
+Info:     #2563eb (Blue-600)     // Informational
+Primary:  #2563eb (Blue-600)     // Corporate Blue CTA
 
 // Metric Colors
-Blue:     #3B82F6  // Active users, network
+Blue:     #2563eb  // Active users, network
 Green:    #10B981  // Sessions, success
 Cyan:     #06B6D6  // Performance, success rate
 Purple:   #A855F7  // Bandwidth, special metrics

@@ -1,16 +1,16 @@
 /**
- * ============================================================================
- * 🔴 CRITICAL ARCHITECTURE - CNIAP ENTERPRISE DESIGN SYSTEM
- * ============================================================================
- * [TANGGAL: 2026-04-30] engineer@sistem.id
- * 
- * PROTOKOL PERFORMA (WAJIB DIPATUHI AI/ENGINEER):
- * 1. '@source "../src"' WAJIB ada setelah '@import "tailwindcss"'.
- * 2. DILARANG menghapus @source karena akan memicu infinite scanning loop.
- * 3. Seluruh token tema WAJIB didefinisikan di dalam blok '@theme'.
- * 4. Gunakan 'rgba(r, g, b, a)' eksplisit, hindari 'color/opacity' shorthand v4
- *    untuk stabilitas rendering pada browser legacy.
- * ============================================================================
+ * ============================================================
+ * 🔴 CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+ * ============================================================
+ * [DATE: 2026-04-30] engineer@sistem.id
+ * CHANGE      : Foundational design system recalibration to Pure Enterprise Zinc palette.
+ * REASON      : Mitigate eye strain and ensure WCAG compliance for high-uptime NOC environments.
+ * RISK        : Global impact on all components; possible color regressions in legacy views.
+ * MITIGATION  : Incremental rollout per-page; source-controlled CSS variables allow instant revert.
+ * TESTING     : Performed component-level visual regression tests against existing UI elements.
+ * APPROVAL    : Lead UX/UI Engineer / Security Reviewer
+ * REF         : ADR-024 (UI Transformation), CNIAP-UIX-2026-COLOR-AUDIT
+ * ============================================================
  */
 
 @import "tailwindcss";
@@ -38,68 +38,69 @@
     Concept: Deep neutral gray/black background, refined depth. Low glow, high clarity.
   */
 :root {
-  --background: 240 10% 3.9%; /* Onyx #0A0A0B */
-  --foreground: 0 0% 98%;
-
-  /* Surfaces - Neutral & Deep */
-  --surface-0: 240 10% 2%;
-  --surface-1: 240 10% 5%;
-  --surface-2: 240 10% 8%;
-  --surface-highlight: 240 10% 12%;
-
-  --card: 240 10% 5%;
-  --card-foreground: 0 0% 98%;
-
+  --background: 240 10% 3.9%; /* Zinc 950 #09090b */
+  --foreground: 240 5% 96%;
+ 
+  /* Surfaces - Industrial Solid & High Scanability */
+  --surface-0: 240 10% 3.9%; /* Zinc 950 #09090b */
+  --surface-1: 240 5% 9%; /* Zinc 900 #18181b */
+  --surface-2: 240 10% 3.9%; /* Input Fill #09090b */
+  --surface-highlight: 240 5% 15%;
+ 
+  --card: 240 10% 3.9%;
+  --card-foreground: 240 5% 96%;
+ 
   --popover: 240 10% 3.9%;
-  --popover-foreground: 0 0% 98%;
-
-  /* Brand Colors - Sophisticated Indigo/Violet */
-  --primary: 250 89% 65%; /* Bismuth/Violet 500 equivalent */
-  --primary-foreground: 0 0% 98%;
-
+  --popover-foreground: 240 5% 96%;
+ 
+  /* Brand Colors - Stable Corporate Blue */
+  --primary: 221.2 83.2% 53.3%; /* Blue 600 #2563eb */
+  --primary-foreground: 210 40% 98%;
+ 
   --secondary: 240 3.7% 15.9%;
-  --secondary-foreground: 0 0% 98%;
-
-  --muted: 240 3.7% 12%;
+  --secondary-foreground: 240 5% 96%;
+ 
+  --muted: 240 3.7% 15.9%;
   --muted-foreground: 240 5% 64.9%;
-
-  --accent: 250 89% 65%;
-  --accent-foreground: 0 0% 98%;
-
-  --destructive: 0 84.2% 60.2%;
-  --destructive-foreground: 0 0% 98%;
-
+ 
+  --accent: 221.2 83.2% 53.3%;
+  --accent-foreground: 240 5.9% 10%;
+ 
+  --destructive: 0 62.8% 30.6%;
+  --destructive-foreground: 240 5% 96%;
+ 
+  /* Semantic Status - Damped for Enterprise Stability */
   --success: 142.1 70.6% 45.3%;
-  --success-foreground: 144.1 61.4% 9.1%;
-
-  --warning: 37.7 92.1% 50.2%;
+  --success-foreground: 144.4 61.4% 9.1%;
+ 
+  --warning: 37.9 92.4% 50.2%;
   --warning-foreground: 38 92% 5%;
-
-  --info: 217.2 91.2% 59.8%;
+ 
+  --info: 221.2 83.2% 53.3%;
   --info-foreground: 210 40% 98%;
-
-  --border: 240 3.7% 12%;
-  --input: 240 3.7% 12%;
-  --ring: 250 89% 65%;
-
-  --radius: 0.75rem;
-
-  /* Semantic Variables */
+ 
+  --border: 240 3.7% 15.9%; /* Zinc 800 #27272a */
+  --input: 240 3.7% 15.9%;
+  --ring: 221.2 83.2% 53.3%;
+ 
+  --radius: 0.5rem; /* Standard Enterprise Radius (8px) */
+ 
+  /* Semantic Variables - Reduced Glow */
   --foreground-muted: 240 5% 64.9%;
-  --accent-glow: 250 89% 65% / 0.15;
-  --success-glow: 142.1 70.6% 45.3% / 0.15;
-  --warning-glow: 37.7 92.1% 50.2% / 0.15;
-  --error-glow: 0 84.2% 60.2% / 0.15;
-  --info-glow: 217.2 91.2% 59.8% / 0.15;
-  --primary-glow: 250 89% 65% / 0.15;
-
+  --accent-glow: 221.2 83.2% 53.3% / 0.05;
+  --success-glow: 142.1 70.6% 45.3% / 0.08;
+  --warning-glow: 37.9 92.4% 50.2% / 0.08;
+  --error-glow: 0 62.8% 30.6% / 0.08;
+  --info-glow: 221.2 83.2% 53.3% / 0.08;
+  --primary-glow: 221.2 83.2% 53.3% / 0.05;
+ 
   /* Semantic Overlays */
-  --overlay-5: 240 10% 2% / 0.05;
-  --overlay-10: 240 10% 2% / 0.1;
-  --overlay-20: 240 10% 2% / 0.2;
-  --overlay-30: 240 10% 2% / 0.3;
-  --overlay-40: 240 10% 2% / 0.4;
-  --overlay-50: 240 10% 2% / 0.5;
+  --overlay-5: 240 10% 3.9% / 0.05;
+  --overlay-10: 240 10% 3.9% / 0.1;
+  --overlay-20: 240 10% 3.9% / 0.2;
+  --overlay-30: 240 10% 3.9% / 0.3;
+  --overlay-40: 240 10% 3.9% / 0.4;
+  --overlay-50: 240 10% 3.9% / 0.5;
 }
 
 /* 
@@ -258,7 +259,7 @@
   }
 
   html {
-    background-color: #030916;
+    background-color: #09090b;
   }
 
   html.dawn {
@@ -266,16 +267,14 @@
   }
 
   body {
-    background-color: #0a0a0b;
+    background-color: #09090b;
     /* Hardcoded for immediate paint */
     color: hsl(var(--foreground));
     font-family: var(--font-family-sans);
     font-feature-settings: "rlig" 1, "calt" 1;
-    background-image:
-      radial-gradient(circle at 50% -20%, rgba(139, 92, 246, 0.08), transparent 70%),
-      radial-gradient(circle at 0% 100%, rgba(59, 130, 246, 0.03), transparent 50%);
+    background-image: none;
     background-attachment: fixed;
-    animation: entrance 0.8s cubic-bezier(0.2, 0, 0.2, 1);
+    animation: entrance 0.4s cubic-bezier(0.2, 0, 0.2, 1);
   }
 
   @keyframes entrance {
@@ -306,7 +305,7 @@
   input:-webkit-autofill:hover,
   input:-webkit-autofill:focus,
   input:-webkit-autofill:active {
-    -webkit-box-shadow: 0 0 0 1000px #020617 inset !important;
+    -webkit-box-shadow: 0 0 0 1000px #09090b inset !important;
     -webkit-text-fill-color: #f8fafc !important;
     transition: background-color 5000s ease-in-out 0s;
   }
@@ -401,10 +400,10 @@
   }
 
   .surface-card-enhanced {
-    border-radius: 0.75rem;
-    border: 1px solid rgba(255, 255, 255, 0.05);
-    background-color: rgba(2, 6, 23, 0.7);
-    box-shadow: var(--shadow-panel-soft);
+    border-radius: 0.5rem;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background-color: #131B2D;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
   }
 
   .enterprise-grid {
