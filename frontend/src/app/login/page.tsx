@@ -82,7 +82,7 @@ export default function LoginPage() {
 
     return (
         <main 
-            className="min-h-screen w-full flex items-center justify-center relative overflow-hidden bg-[#020617] text-slate-50" 
+            className="min-h-screen w-full flex items-center justify-center relative overflow-hidden bg-[#0a0a0b] text-slate-50" 
             style={{ colorScheme: 'dark' }}
         >
             <LoginBackground />
@@ -90,26 +90,26 @@ export default function LoginPage() {
             {/* === INTERFACE CONTENT === */}
             <div className="relative z-10 w-full max-w-[440px] px-6 py-12">
                 {/* Brand Identity */}
-                <div className="text-center mb-10">
+                <div className="text-center mb-12">
                     <motion.div
-                        initial={{ y: -20, opacity: 0 }}
-                        animate={{ y: 0, opacity: 1 }}
-                        className="relative inline-flex mb-6"
+                        initial={{ scale: 0.9, opacity: 0 }}
+                        animate={{ scale: 1, opacity: 1 }}
+                        className="relative inline-flex mb-8"
                     >
-                        <div className="absolute inset-0 bg-cyan-500/20 blur-3xl rounded-full" />
-                        <div className="relative bg-[#0f172a]/60 backdrop-blur-3xl border border-white/10 p-5 rounded-3xl">
-                            <img src="/cniap/logo-cniap-icon.svg" alt="CNIAP" className="w-12 h-12" />
+                        <div className="absolute inset-0 bg-violet-500/10 blur-2xl rounded-full" />
+                        <div className="relative bg-white/[0.03] backdrop-blur-3xl border border-white/5 p-4 rounded-2xl shadow-2xl">
+                            <img src="/logo-cniap-icon.svg" alt="CNIAP" className="w-10 h-10 grayscale opacity-80 hover:grayscale-0 hover:opacity-100 transition-all duration-500" />
                         </div>
                     </motion.div>
                     
                     <motion.div
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        transition={{ delay: 0.2 }}
-                        className="space-y-2"
+                        initial={{ y: 10, opacity: 0 }}
+                        animate={{ y: 0, opacity: 1 }}
+                        transition={{ delay: 0.1 }}
+                        className="space-y-1.5"
                     >
-                        <h1 className="text-4xl font-black tracking-tight text-white">CNIAP Console</h1>
-                        <p className="text-slate-500 text-sm font-medium uppercase tracking-widest">NOC Intelligence Gateway</p>
+                        <h1 className="text-3xl font-bold tracking-tight text-white/90">CNIAP Console</h1>
+                        <p className="text-slate-500 text-[11px] font-semibold uppercase tracking-[0.2em]">Enterprise Intelligence Gateway</p>
                     </motion.div>
                 </div>
 
@@ -117,12 +117,12 @@ export default function LoginPage() {
                 <motion.div
                     initial={{ y: 20, opacity: 0 }}
                     animate={{ y: 0, opacity: 1 }}
-                    transition={{ delay: 0.3 }}
+                    transition={{ delay: 0.2 }}
                 >
-                    <Card className="border-white/10 bg-[#020617]/70 backdrop-blur-[40px] shadow-2xl rounded-[2rem] overflow-hidden relative">
-                        <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-cyan-500/50 to-transparent" />
+                    <Card className="border-white/[0.05] bg-white/[0.02] backdrop-blur-[40px] shadow-[0_32px_64px_-16px_rgba(0,0,0,0.6)] rounded-[1.5rem] overflow-hidden relative">
+                        <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-violet-500/30 to-transparent" />
                         
-                        <CardContent className="p-8 pt-10">
+                        <CardContent className="p-10">
                             <form onSubmit={handleSubmit} className="space-y-6">
                                 <AnimatePresence mode="wait">
                                     {error && (
@@ -170,8 +170,8 @@ export default function LoginPage() {
                                 ) : (
                                     <div className="space-y-5">
                                         <div className="space-y-2">
-                                            <Label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">Identity</Label>
-                                            <div className="relative">
+                                            <Label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest ml-1">Access Identity</Label>
+                                            <div className="relative group">
                                                 <Input
                                                     name="username"
                                                     id="username"
@@ -179,16 +179,16 @@ export default function LoginPage() {
                                                     autoComplete="username"
                                                     value={username}
                                                     onChange={(e: React.ChangeEvent<HTMLInputElement>) => setUsername(e.target.value)}
-                                                    className="h-12 bg-white/5 border-white/10 focus:border-cyan-500/40 rounded-xl pl-5 transition-all focus:ring-4 focus:ring-cyan-500/10"
-                                                    placeholder="admin_core"
+                                                    className="h-12 bg-white/[0.03] border-white/5 focus:border-violet-500/30 rounded-xl pl-5 transition-all focus:ring-4 focus:ring-violet-500/5"
+                                                    placeholder="Username"
                                                 />
-                                                <Fingerprint className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-600" />
+                                                <Fingerprint className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-600 group-focus-within:text-violet-500/50 transition-colors" />
                                             </div>
                                         </div>
 
                                         <div className="space-y-2">
-                                            <Label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">Password</Label>
-                                            <div className="relative">
+                                            <Label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest ml-1">Secure Key</Label>
+                                            <div className="relative group">
                                                 <Input
                                                     name="password"
                                                     id="password"
@@ -196,43 +196,46 @@ export default function LoginPage() {
                                                     autoComplete="current-password"
                                                     value={password}
                                                     onChange={(e: React.ChangeEvent<HTMLInputElement>) => setPassword(e.target.value)}
-                                                    className="h-12 bg-white/5 border-white/10 focus:border-cyan-500/40 rounded-xl pl-5 pr-12 transition-all focus:ring-4 focus:ring-cyan-500/10"
-                                                    placeholder="••••••••••••"
+                                                    className="h-12 bg-white/[0.03] border-white/5 focus:border-violet-500/30 rounded-xl pl-5 pr-12 transition-all focus:ring-4 focus:ring-violet-500/5"
+                                                    placeholder="Password"
                                                 />
                                                 <button 
                                                     type="button" 
                                                     onClick={() => setShowPassword(!showPassword)}
-                                                    className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-600 hover:text-cyan-400"
+                                                    className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-600 hover:text-violet-400 transition-colors"
                                                 >
                                                     {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                                                 </button>
                                             </div>
                                             {capsLockOn && (
-                                                <p className="text-[9px] font-black text-amber-500 ml-1 uppercase">Caps Lock Active</p>
+                                                <p className="text-[9px] font-bold text-amber-500/80 ml-1 uppercase tracking-tighter">Caps Lock Active</p>
                                             )}
                                         </div>
                                     </div>
                                 )}
 
-                                <div className="space-y-4 pt-2">
+                                <div className="space-y-6 pt-4">
                                     <Button
                                         type="submit"
                                         disabled={isSubmitting}
-                                        className="w-full h-13 rounded-xl bg-gradient-to-r from-cyan-600 to-blue-700 hover:from-cyan-500 hover:to-blue-600 text-white font-black uppercase tracking-widest shadow-lg shadow-cyan-500/20 transition-all border-0 flex items-center justify-center gap-3"
+                                        className="w-full h-12 rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-bold uppercase tracking-widest shadow-xl shadow-violet-500/10 transition-all duration-300 border-0 flex items-center justify-center gap-3 active:scale-[0.98]"
                                     >
                                         {isSubmitting ? (
                                             <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
                                         ) : (
                                             <>
-                                                <span>{mfaChallenge ? "Verify" : "Authorize Access"}</span>
-                                                <ArrowRight size={18} />
+                                                <span>{mfaChallenge ? "Verify Code" : "Authenticate"}</span>
+                                                <ArrowRight size={16} className="opacity-50" />
                                             </>
                                         )}
                                     </Button>
 
-                                    <div className="flex items-center justify-between px-4 py-2.5 bg-white/5 border border-white/5 rounded-xl">
-                                        <span className="text-[9px] font-black text-slate-600 uppercase tracking-widest">Security Status</span>
-                                        <span className="text-[9px] font-bold text-emerald-500 uppercase tracking-widest">Secure Console</span>
+                                    <div className="flex items-center justify-between px-4 py-3 bg-white/[0.02] border border-white/[0.03] rounded-xl">
+                                        <span className="text-[10px] font-bold text-slate-600 uppercase tracking-widest">Security</span>
+                                        <div className="flex items-center gap-1.5">
+                                            <div className="w-1 h-1 bg-emerald-500 rounded-full animate-pulse" />
+                                            <span className="text-[9px] font-bold text-emerald-500/80 uppercase tracking-widest">Active</span>
+                                        </div>
                                     </div>
                                 </div>
                             </form>
@@ -248,13 +251,16 @@ export default function LoginPage() {
                 </motion.div>
 
                 {/* Footer Meta */}
-                <div className="mt-10 text-center space-y-4">
-                    <div className="flex items-center justify-center gap-4 text-[9px] font-black text-slate-700 uppercase tracking-widest">
-                        <button className="hover:text-cyan-400 transition-colors">Privacy</button>
+                <div className="mt-12 text-center space-y-6">
+                    <div className="flex items-center justify-center gap-6 text-[10px] font-bold text-slate-600 uppercase tracking-[0.2em]">
+                        <button className="hover:text-violet-400 transition-colors">Privacy</button>
                         <span className="w-1 h-1 bg-slate-800 rounded-full" />
-                        <button className="hover:text-cyan-400 transition-colors">Compliance</button>
+                        <button className="hover:text-violet-400 transition-colors">Compliance</button>
                     </div>
-                    <p className="text-[9px] font-mono text-slate-800 tracking-widest">Version {APP_VERSION}</p>
+                    <div className="flex flex-col items-center gap-1 opacity-40">
+                        <p className="text-[9px] font-mono text-slate-500 tracking-widest">v{APP_VERSION}</p>
+                        <p className="text-[8px] font-medium text-slate-700 uppercase tracking-widest">Politala Network Intelligence</p>
+                    </div>
                 </div>
             </div>
 

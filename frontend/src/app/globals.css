@@ -33,89 +33,73 @@
     THEME: MIDNIGHT GLASS (Premium Dark) 
     Concept: Deep void background, electric violet accents, glassmorphism.
   */
-:root {
-  /* 
-    THEME: MIDNIGHT (Default Dark) 
-    Concept: Deep void background, lighter cards for depth. Low border reliance.
+/* 
+    THEME: ONYX (Default Dark) 
+    Concept: Deep neutral gray/black background, refined depth. Low glow, high clarity.
   */
-  --background: 222 47% 6%;
-  /* Deepest Void #020617 */
-  --foreground: 210 40% 98%;
-  /* Bright Text #f8fafc */
+:root {
+  --background: 240 10% 3.9%; /* Onyx #0A0A0B */
+  --foreground: 0 0% 98%;
 
-  /* Surfaces - Subtle layering */
-  --surface-0: 222 47% 4%;
-  /* Almost Black */
-  --surface-1: 222 47% 8%;
-  /* Slightly Lighter */
-  --surface-2: 217 33% 13%;
-  /* Component Background */
-  --surface-highlight: 217 33% 18%;
-  /* Hover State */
+  /* Surfaces - Neutral & Deep */
+  --surface-0: 240 10% 2%;
+  --surface-1: 240 10% 5%;
+  --surface-2: 240 10% 8%;
+  --surface-highlight: 240 10% 12%;
 
-  --card: 222 47% 8%;
-  /* Matches Surface-1 */
-  --card-foreground: 210 40% 98%;
+  --card: 240 10% 5%;
+  --card-foreground: 0 0% 98%;
 
-  --popover: 222 47% 6%;
-  --popover-foreground: 210 40% 98%;
+  --popover: 240 10% 3.9%;
+  --popover-foreground: 0 0% 98%;
 
-  /* Brand Colors - Enterprise Cyan/Blue */
-  --primary: 194 86% 56%;
-  /* Cyan 500 */
-  --primary-foreground: 210 40% 98%;
+  /* Brand Colors - Sophisticated Indigo/Violet */
+  --primary: 250 89% 65%; /* Bismuth/Violet 500 equivalent */
+  --primary-foreground: 0 0% 98%;
 
-  --secondary: 217 33% 15%;
-  /* Muted Blue-Grey */
-  --secondary-foreground: 210 40% 98%;
+  --secondary: 240 3.7% 15.9%;
+  --secondary-foreground: 0 0% 98%;
 
-  --muted: 217 33% 12%;
-  --muted-foreground: 215 20% 65%;
+  --muted: 240 3.7% 12%;
+  --muted-foreground: 240 5% 64.9%;
 
-  --accent: 199 89% 48%;
-  /* Sky 500 */
-  --accent-foreground: 210 40% 98%;
+  --accent: 250 89% 65%;
+  --accent-foreground: 0 0% 98%;
 
-  --destructive: 346 84% 61%;
-  /* Rose Red */
-  --destructive-foreground: 210 40% 98%;
+  --destructive: 0 84.2% 60.2%;
+  --destructive-foreground: 0 0% 98%;
 
-  --success: 160 84% 39%;
-  /* Emerald 500 */
-  --success-foreground: 210 40% 98%;
+  --success: 142.1 70.6% 45.3%;
+  --success-foreground: 144.1 61.4% 9.1%;
 
-  --warning: 38 92% 50%;
-  /* Amber 500 */
-  --warning-foreground: 210 40% 98%;
+  --warning: 37.7 92.1% 50.2%;
+  --warning-foreground: 38 92% 5%;
 
-  --info: 199 89% 48%;
-  /* Sky 500 */
+  --info: 217.2 91.2% 59.8%;
   --info-foreground: 210 40% 98%;
 
-  --border: 217 33% 15%;
-  /* Ultra subtle */
-  --input: 217 33% 15%;
-  --ring: 194 86% 56%;
+  --border: 240 3.7% 12%;
+  --input: 240 3.7% 12%;
+  --ring: 250 89% 65%;
 
   --radius: 0.75rem;
-  /* 12px for modern feel */
 
-  /* Missing Semantic Variables */
-  --foreground-muted: 215 20% 65%;
-  --accent-glow: 199 89% 48% / 0.3;
-  --success-glow: 160 84% 39% / 0.3;
-  --warning-glow: 38 92% 50% / 0.3;
-  --error-glow: 346 84% 61% / 0.3;
-  --info-glow: 199 89% 48% / 0.3;
-  --primary-glow: 194 86% 56% / 0.3;
+  /* Semantic Variables */
+  --foreground-muted: 240 5% 64.9%;
+  --accent-glow: 250 89% 65% / 0.15;
+  --success-glow: 142.1 70.6% 45.3% / 0.15;
+  --warning-glow: 37.7 92.1% 50.2% / 0.15;
+  --error-glow: 0 84.2% 60.2% / 0.15;
+  --info-glow: 217.2 91.2% 59.8% / 0.15;
+  --primary-glow: 250 89% 65% / 0.15;
 
   /* Semantic Overlays */
-  --overlay-5: 222 47% 2% / 0.05;
-  --overlay-10: 222 47% 2% / 0.1;
-  --overlay-20: 222 47% 2% / 0.2;
-  --overlay-30: 222 47% 2% / 0.3;
-  --overlay-40: 222 47% 2% / 0.4;
-  --overlay-50: 222 47% 2% / 0.5;
+  --overlay-5: 240 10% 2% / 0.05;
+  --overlay-10: 240 10% 2% / 0.1;
+  --overlay-20: 240 10% 2% / 0.2;
+  --overlay-30: 240 10% 2% / 0.3;
+  --overlay-40: 240 10% 2% / 0.4;
+  --overlay-50: 240 10% 2% / 0.5;
 }
 
 /* 
@@ -211,12 +195,12 @@
   --color-foreground-muted: hsl(var(--foreground-muted));
   
   /* Use explicit rgba for glow to avoid color-mix/percentage issues */
-  --color-accent-glow: rgba(6, 182, 212, 0.3);
-  --color-success-glow: rgba(16, 185, 129, 0.3);
-  --color-warning-glow: rgba(245, 158, 11, 0.3);
-  --color-error-glow: rgba(244, 63, 94, 0.3);
-  --color-info-glow: rgba(6, 182, 212, 0.3);
-  --color-primary-glow: rgba(34, 211, 238, 0.3);
+  --color-accent-glow: rgba(139, 92, 246, 0.15);
+  --color-success-glow: rgba(16, 185, 129, 0.15);
+  --color-warning-glow: rgba(245, 158, 11, 0.15);
+  --color-error-glow: rgba(244, 63, 94, 0.15);
+  --color-info-glow: rgba(59, 130, 246, 0.15);
+  --color-primary-glow: rgba(139, 92, 246, 0.15);
 
   /* Semantic Overlay Colors */
   --color-overlay-5: hsl(var(--overlay-5));
@@ -257,15 +241,15 @@
   --font-family-mono: var(--font-mono), "JetBrains Mono", monospace;
 
   /* Simple shadow definitions without complex var nesting if possible */
-  --shadow-glow-primary: 0 0 24px rgba(34, 211, 238, 0.15);
-  --shadow-glow-success: 0 0 24px rgba(16, 185, 129, 0.15);
-  --shadow-glow-warning: 0 0 24px rgba(245, 158, 11, 0.15);
-  --shadow-glow-error: 0 0 24px rgba(244, 63, 94, 0.15);
-  --shadow-glow-info: 0 0 24px rgba(6, 182, 212, 0.15);
-  --shadow-glow-accent: 0 0 24px rgba(6, 182, 212, 0.15);
+  --shadow-glow-primary: 0 0 24px rgba(139, 92, 246, 0.1);
+  --shadow-glow-success: 0 0 24px rgba(16, 185, 129, 0.1);
+  --shadow-glow-warning: 0 0 24px rgba(245, 158, 11, 0.1);
+  --shadow-glow-error: 0 0 24px rgba(244, 63, 94, 0.1);
+  --shadow-glow-info: 0 0 24px rgba(59, 130, 246, 0.1);
+  --shadow-glow-accent: 0 0 24px rgba(139, 92, 246, 0.1);
 
-  --shadow-panel: 0 18px 45px rgba(2, 6, 23, 0.38);
-  --shadow-panel-soft: 0 10px 30px rgba(2, 6, 23, 0.25);
+  --shadow-panel: 0 20px 50px rgba(0, 0, 0, 0.5);
+  --shadow-panel-soft: 0 10px 30px rgba(0, 0, 0, 0.3);
 }
 
 @layer base {
@@ -282,15 +266,14 @@
   }
 
   body {
-    background-color: #020617;
+    background-color: #0a0a0b;
     /* Hardcoded for immediate paint */
     color: hsl(var(--foreground));
     font-family: var(--font-family-sans);
     font-feature-settings: "rlig" 1, "calt" 1;
     background-image:
-      radial-gradient(circle at 10% 10%, rgba(34, 211, 238, 0.12), transparent 42%),
-      radial-gradient(circle at 90% 0%, rgba(56, 189, 248, 0.1), transparent 38%),
-      linear-gradient(to bottom, rgba(2, 6, 23, 0.65), rgba(2, 6, 23, 0.95));
+      radial-gradient(circle at 50% -20%, rgba(139, 92, 246, 0.08), transparent 70%),
+      radial-gradient(circle at 0% 100%, rgba(59, 130, 246, 0.03), transparent 50%);
     background-attachment: fixed;
     animation: entrance 0.8s cubic-bezier(0.2, 0, 0.2, 1);
   }

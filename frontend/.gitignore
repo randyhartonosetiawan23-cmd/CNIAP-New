@@ -48,3 +48,23 @@ node_modules/
 /blob-report/
 /playwright/.cache/
 /playwright/.auth/
+
+# CNIAP Audit & Lint Reports
+/audit_report.json
+/final_audit_report.json
+/full_lint_report*.json
+/lint_report.json
+/lint_results.txt
+/updated_lint_report.txt
+/final_lint_check*.txt
+/final_audit_report.json
+
+# Generated CSS & Temporary Files
+/src/app/compiled-globals.css
+/src/app/test-out.css
+/src/app/globals.css.bak
+*.bak
+*.tmp
+*.old
+.pnpm-store/
+

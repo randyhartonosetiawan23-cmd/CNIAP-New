@@ -17,32 +17,27 @@ import { motion } from "framer-motion";
 export const LoginBackground = memo(() => {
     return (
         <div className="fixed inset-0 z-0 overflow-hidden pointer-events-none">
-            {/* Mesh Gradient Base */}
-            <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(34,211,238,0.12),transparent_40%),linear-gradient(180deg,#020617_0%,#020617_60%,#030712_100%)]" />
+            {/* Mesh Gradient Base - Sophisticated Onyx */}
+            <div className="absolute inset-0 bg-[#0a0a0b]" />
+            <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_-20%,rgba(139,92,246,0.08),transparent_70%)]" />
             
-            {/* Floating Orbs - Optimized Static/Subtle Animation */}
+            {/* Very Subtle Deep Glows */}
             <motion.div 
                 animate={{ 
-                    x: [0, 40, -20, 0], 
-                    y: [0, -40, 20, 0] 
+                    opacity: [0.1, 0.15, 0.1]
                 }}
-                transition={{ duration: 20, repeat: Infinity, ease: "linear" }}
-                className="absolute top-[-10%] left-[-10%] w-[600px] h-[600px] bg-[rgba(79,70,229,0.1)] rounded-full blur-[120px]" 
-            />
-            <motion.div 
-                animate={{ 
-                    x: [0, -50, 30, 0], 
-                    y: [0, 60, -30, 0] 
-                }}
-                transition={{ duration: 25, repeat: Infinity, ease: "linear" }}
-                className="absolute bottom-[-15%] right-[-10%] w-[500px] h-[500px] bg-[rgba(8,145,178,0.1)] rounded-full blur-[100px]" 
+                transition={{ duration: 10, repeat: Infinity, ease: "easeInOut" }}
+                className="absolute top-[-20%] left-[-10%] w-[800px] h-[800px] bg-violet-500/5 rounded-full blur-[160px]" 
             />
 
-            {/* Grid Overlay */}
+            {/* Grid Overlay - Ultra Subtle */}
             <div
-                className="absolute inset-0 bg-[linear-gradient(to_right,rgba(30,41,59,0.5)_1px,transparent_1px),linear-gradient(to_bottom,rgba(30,41,59,0.5)_1px,transparent_1px)] bg-[size:3.5rem_3.5rem] [mask-image:radial-gradient(ellipse_85%_70%_at_50%_50%,#000,transparent)]"
-                style={{ opacity: "0.05" }}
+                className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.02)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.02)_1px,transparent_1px)] bg-[size:4rem_4rem]"
+                style={{ maskImage: "radial-gradient(circle at 50% 50%, black, transparent)" }}
             />
+
+            {/* Noise/Grain Texture for "Premium" feel */}
+            <div className="absolute inset-0 opacity-[0.02] pointer-events-none mix-blend-overlay bg-[url('https://grainy-gradients.vercel.app/noise.svg')]" />
 
             {/* Scanline Effect */}
             <div className="scanline" />
