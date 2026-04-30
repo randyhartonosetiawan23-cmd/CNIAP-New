@@ -12,8 +12,9 @@
 
 import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import React from "react";
 import ClientRootLayout from "./ClientRootLayout";
-import "./globals.css";
+import "./compiled-globals.css";
 
 // Force all pages to be dynamically rendered (no static pre-rendering)
 export const dynamic = "force-dynamic";

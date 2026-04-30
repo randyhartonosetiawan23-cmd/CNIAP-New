@@ -3,8 +3,8 @@
  * Public page for hotspot login (no auth required)
  */
 
-import "@/app/globals.css";
 import { Outfit } from "next/font/google";
+import React from "react";
 
 const outfit = Outfit({ subsets: ["latin"], preload: false, display: "swap" });
 

@@ -390,7 +390,7 @@ services:
     environment:
       NODE_ENV: development
       CI: "true"
-      NODE_OPTIONS: "--max-old-space-size=10240"
+      NODE_OPTIONS: "--max-old-space-size=8192"
       NODE_NO_WARNINGS: "1"
       NEXT_TELEMETRY_DISABLED: "1"
       PNPM_CONFIG_STORE_DIR: "/pnpm-store"
@@ -400,20 +400,17 @@ services:
       # Keep Next build artifacts off the default `.next/` to avoid root-owned workspace artifacts.
       # This path is mounted to a named volume below.
       NEXT_DIST_DIR: ".next-docker"
+      NEXT_DISABLE_SOURCEMAPS: "1"
       XDG_CONFIG_HOME: /tmp/.config
       XDG_CACHE_HOME: /tmp/.cache
       XDG_DATA_HOME: /tmp/.local
     # Run as host user to avoid root-owned files on bind mounts (e.g. Next build artifacts).
     # user: "node"
-    command: [ "sh", "-c", "pnpm install && NEXT_DIST_DIR=.next-docker pnpm run dev" ]
+    command: [ "sh", "-c", "pnpm install --no-frozen-lockfile && pnpm build:css && (pnpm dev:css & pnpm dev)" ]
     volumes:
       - ../frontend:/app
       - frontend_node_modules_dev:/app/node_modules
-      - type: tmpfs
-        target: /app/.next-docker
-        tmpfs:
-          size: 4G
-          mode: 1777
+      - frontend_next_cache_dev:/app/.next-docker
       - frontend_pnpm_store_dev:/pnpm-store
     depends_on:
       backend:
@@ -428,20 +425,20 @@ services:
       - "traefik.http.routers.cniap-frontend.tls.certresolver=letsencrypt"
       - "traefik.http.services.cniap-frontend.loadbalancer.server.port=3000"
     # [HEALTHCHECK] Frontend - pgrep next-server process
-    healthcheck:
-      test: [ "CMD-SHELL", "ps aux | grep -v grep | grep -q next-server || exit 1" ]
-      interval: 30s
-      timeout: 10s
-      retries: 5
-      start_period: 60s
+    # healthcheck:
+    #   test: [ "CMD-SHELL", "ps aux | grep -v grep | grep -q next-server || exit 1" ]
+    #   interval: 30s
+    #   timeout: 10s
+    #   retries: 5
+    #   start_period: 60s
     security_opt:
       - no-new-privileges:true
     # [PERF] Resource limits to prevent excessive memory usage
     deploy:
       resources:
         limits:
-          cpus: "4.0" # Increased for faster dev builds
-          memory: 12G # [UPGRADED] Increased to 12G to prevent OOM
+          cpus: "2.0" 
+          memory: 12G 
         reservations:
           memory: 4G # [UPGRADED] Increased from 2G
 

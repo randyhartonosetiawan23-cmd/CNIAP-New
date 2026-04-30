@@ -6,6 +6,11 @@
  * Endpoints aligned with backend: app/domains/radius/router.py
  */
 
+// [2026-04-29] antigravity@cniap-project
+// PERUBAHAN: Menambahkan endpoint getNasHealth dan sinkronisasi tipe NasHealthSummary
+// ALASAN   : Memperbaiki error build di frontend akibat missing API export di monitoring widget
+// DAMPAK   : radiusApi, useRadiusData, NasHealthWidget
+// REF      : UI-FIX-2026-04-29
 import { apiFetch } from "@/lib/api-client";
 import type { 
     RadiusAttribute, 
@@ -420,6 +425,14 @@ export async function getDeepHealth() {
             mode?: string;
         }>;
     }>("/health/deep");
+}
+
+/**
+ * Get health status of all NAS devices
+ * Backend: /radius/nas/health
+ */
+export async function getNasHealth() {
+    return apiFetch<NasHealthSummary>("/radius/nas/health");
 }
 
 // ─── Accounting Records (radacct) ────────────────────────────────────────────

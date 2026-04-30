@@ -1,3 +1,8 @@
+// [2026-04-29] antigravity@cniap-project
+// PERUBAHAN: Sinkronisasi pemanggilan getNasHealth
+// ALASAN   : Memperbaiki referensi ke service layer yang sebelumnya hilang
+// DAMPAK   : Dashboard Monitoring Layer
+// REF      : UI-FIX-2026-04-29
 import { useQuery } from '@tanstack/react-query';
 import { 
     getUserDistribution, 
@@ -53,6 +58,8 @@ export function useNasHealth() {
         queryKey: ['radius', 'nas-health'],
         queryFn: getNasHealth,
         refetchInterval: 30000, // 30s
+        retry: 3,
+        staleTime: 10000,
     });
 }
 

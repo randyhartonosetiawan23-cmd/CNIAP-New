@@ -1,3 +1,8 @@
+// [2026-04-29] antigravity@cniap-project
+// PERUBAHAN: Penyesuaian tipe data health summary dan perbaikan rendering conditional
+// ALASAN   : Menyelesaikan error build tsc "Property results does not exist on type {}"
+// DAMPAK   : Dashboard UI (NAS Inventory Widget)
+// REF      : UI-FIX-2026-04-29
 "use client";
 
 import React from "react";
@@ -17,7 +22,7 @@ import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 
 export function NasHealthWidget() {
-    const { data: health, isLoading, refetch, isRefetching } = useNasHealth();
+    const { data: health, isLoading, isError, refetch, isRefetching } = useNasHealth();
 
     return (
         <Card className="p-6 h-full bg-surface-subtle/30 backdrop-blur-xl border-[rgba(255,255,255,0.05)] hover:border-[rgba(255,255,255,0.1)] transition-all group overflow-hidden relative">
@@ -51,6 +56,22 @@ export function NasHealthWidget() {
                     {[...Array(3)].map((_, i) => (
                         <div key={i} className="h-16 w-full rounded-2xl bg-surface-highlight/20 animate-pulse" />
                     ))}
+                </div>
+            ) : isError ? (
+                <div className="flex flex-col items-center justify-center py-10 text-center space-y-4">
+                    <div className="p-3 rounded-full bg-destructive/10 text-destructive">
+                        <AlertCircle className="w-8 h-8" />
+                    </div>
+                    <div>
+                        <p className="text-sm font-black">Connection Failed</p>
+                        <p className="text-[10px] text-muted-foreground uppercase tracking-widest mt-1">Telemetry unavailable</p>
+                    </div>
+                    <button 
+                        onClick={() => refetch()}
+                        className="px-4 py-2 rounded-xl bg-surface-highlight/30 hover:bg-surface-highlight/50 text-xs font-bold transition-all border border-[rgba(255,255,255,0.05)]"
+                    >
+                        Try Again
+                    </button>
                 </div>
             ) : (
                 <div className="space-y-3 max-h-[400px] overflow-y-auto pr-2 custom-scrollbar">

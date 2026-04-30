@@ -93,8 +93,8 @@ RUN addgroup --system --gid 1001 nodejs \
 COPY --from=builder /app/public ./public
 
 # [Build] Copy Next.js standalone output
-COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
-COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
+COPY --from=builder --chown=nextjs:nodejs /app/.next-docker/standalone ./
+COPY --from=builder --chown=nextjs:nodejs /app/.next-docker/static ./.next-docker/static
 
 # [Zero Trust] Switch to non-root user
 USER nextjs

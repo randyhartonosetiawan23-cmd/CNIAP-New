@@ -38,34 +38,51 @@ import {
     BarChart3
 } from "lucide-react";
 
-// Adatpers & Widgets
-import { RadiusUserWidget } from "@/components/features/widgets/RadiusUserWidget";
-import { ZabbixWidgetAdapter } from "@/components/features/widgets/ZabbixWidgetAdapter";
-import { KPIStatWidget } from "@/components/features/dashboard/widgets/KPIStatWidget";
-import { ResourceTrendWidget } from "@/components/features/monitoring/ResourceTrendWidget";
-import { GaugeWidget, HostNavigator, ProblemStatusWidget } from "@/components/features/monitoring/ZabbixWidgets";
-import { TopDomainsWidget } from "@/components/features/dashboard/widgets/TopDomainsWidget";
-import TrafficHeatmapWidget from "@/components/features/dashboard/widgets/TrafficHeatmapWidget";
-import { ZabbixMapWidget } from "@/components/widgets/specialized/ZabbixMapWidget";
-import { SystemResourcesWidget } from "@/components/widgets/kpi/SystemResourcesWidget";
-import { NetworkTrafficWidget } from "@/components/widgets/charts/NetworkTrafficWidget";
-import { DEFAULT_DASHBOARD, ENGINEERING_DASHBOARD, NETWORK_OPS_DASHBOARD, SECURITY_OPS_DASHBOARD, NOC_OVERVIEW_DASHBOARD } from "@/config/dashboards";
-import { HoneycombWidget } from "@/components/features/monitoring/HoneycombWidget";
-import { DashboardSummaryWidget } from "@/components/features/widgets/DashboardSummaryWidget";
+import dynamic from "next/dynamic";
 
-// New Enhanced Widgets
-import { ActiveSessionsWidget } from "@/components/widgets/kpi/ActiveSessionsWidget";
-import { AlertsFeedWidget } from "@/components/widgets/lists/AlertsFeedWidget";
-import { QuickStatsWidget } from "@/components/widgets/kpi/QuickStatsWidget";
-import { BandwidthGaugeWidget } from "@/components/widgets/charts/BandwidthGaugeWidget";
-import { PolicyComplianceWidget } from "@/components/widgets/kpi/PolicyComplianceWidget";
-import { RadiusAccountingWidget } from "@/components/widgets/kpi/RadiusAccountingWidget";
-import { ThreatIntelligenceWidget } from "@/components/widgets/specialized/ThreatIntelligenceWidget";
-import { SystemHealthWidget } from "@/components/widgets/specialized/SystemHealthWidget";
-import { SLARegistryWidget, AIInsightsRegistryWidget, ExternalSystemsRegistryWidget, QuickActionsRegistryWidget } from "@/components/features/noc/NOCWidgets";
-import { IncidentSummaryWidget } from "@/components/features/noc/IncidentSummaryWidget";
-import { UsageHeatmap } from "@/components/widgets/analytics/UsageHeatmap";
-import { ComparisonChart } from "@/components/widgets/analytics/ComparisonChart";
+// [DIAGNOSTIC] Loading Widget Registry with Dynamic Optimization
+console.info('>>> INITIALIZING DYNAMIC WIDGET REGISTRY <<<');
+
+const LoadingPlaceholder = () => (
+    <div className="w-full h-full flex items-center justify-center bg-[rgba(255,255,255,0.02)] animate-pulse rounded-xl border border-[rgba(255,255,255,0.05)]">
+        <div className="text-[10px] uppercase tracking-widest text-slate-500 font-bold">Initializing Widget...</div>
+    </div>
+);
+
+import { DEFAULT_DASHBOARD, ENGINEERING_DASHBOARD, NETWORK_OPS_DASHBOARD, SECURITY_OPS_DASHBOARD, NOC_OVERVIEW_DASHBOARD } from "@/config/dashboards";
+
+// --- DYNAMIC WIDGET ADAPTERS ---
+const RadiusUserWidget = dynamic(() => import("@/components/features/widgets/RadiusUserWidget").then(m => m.RadiusUserWidget), { loading: LoadingPlaceholder });
+const ZabbixWidgetAdapter = dynamic(() => import("@/components/features/widgets/ZabbixWidgetAdapter").then(m => m.ZabbixWidgetAdapter), { loading: LoadingPlaceholder });
+const KPIStatWidget = dynamic(() => import("@/components/features/dashboard/widgets/KPIStatWidget").then(m => m.KPIStatWidget), { loading: LoadingPlaceholder });
+const ResourceTrendWidget = dynamic(() => import("@/components/features/monitoring/ResourceTrendWidget").then(m => m.ResourceTrendWidget), { loading: LoadingPlaceholder });
+const GaugeWidget = dynamic(() => import("@/components/features/monitoring/ZabbixWidgets").then(m => m.GaugeWidget), { loading: LoadingPlaceholder });
+const HostNavigator = dynamic(() => import("@/components/features/monitoring/ZabbixWidgets").then(m => m.HostNavigator), { loading: LoadingPlaceholder });
+const ProblemStatusWidget = dynamic(() => import("@/components/features/monitoring/ZabbixWidgets").then(m => m.ProblemStatusWidget), { loading: LoadingPlaceholder });
+const TopDomainsWidget = dynamic(() => import("@/components/features/dashboard/widgets/TopDomainsWidget").then(m => m.TopDomainsWidget), { loading: LoadingPlaceholder });
+const TrafficHeatmapWidget = dynamic(() => import("@/components/features/dashboard/widgets/TrafficHeatmapWidget"), { loading: LoadingPlaceholder });
+const ZabbixMapWidget = dynamic(() => import("@/components/widgets/specialized/ZabbixMapWidget").then(m => m.ZabbixMapWidget), { loading: LoadingPlaceholder });
+const SystemResourcesWidget = dynamic(() => import("@/components/widgets/kpi/SystemResourcesWidget").then(m => m.SystemResourcesWidget), { loading: LoadingPlaceholder });
+const NetworkTrafficWidget = dynamic(() => import("@/components/widgets/charts/NetworkTrafficWidget").then(m => m.NetworkTrafficWidget), { loading: LoadingPlaceholder });
+const HoneycombWidget = dynamic(() => import("@/components/features/monitoring/HoneycombWidget").then(m => m.HoneycombWidget), { loading: LoadingPlaceholder });
+const DashboardSummaryWidget = dynamic(() => import("@/components/features/widgets/DashboardSummaryWidget").then(m => m.DashboardSummaryWidget), { loading: LoadingPlaceholder });
+
+const ActiveSessionsWidget = dynamic(() => import("@/components/widgets/kpi/ActiveSessionsWidget").then(m => m.ActiveSessionsWidget), { loading: LoadingPlaceholder });
+const AlertsFeedWidget = dynamic(() => import("@/components/widgets/lists/AlertsFeedWidget").then(m => m.AlertsFeedWidget), { loading: LoadingPlaceholder });
+const QuickStatsWidget = dynamic(() => import("@/components/widgets/kpi/QuickStatsWidget").then(m => m.QuickStatsWidget), { loading: LoadingPlaceholder });
+const BandwidthGaugeWidget = dynamic(() => import("@/components/widgets/charts/BandwidthGaugeWidget").then(m => m.BandwidthGaugeWidget), { loading: LoadingPlaceholder });
+const PolicyComplianceWidget = dynamic(() => import("@/components/widgets/kpi/PolicyComplianceWidget").then(m => m.PolicyComplianceWidget), { loading: LoadingPlaceholder });
+const RadiusAccountingWidget = dynamic(() => import("@/components/widgets/kpi/RadiusAccountingWidget").then(m => m.RadiusAccountingWidget), { loading: LoadingPlaceholder });
+const ThreatIntelligenceWidget = dynamic(() => import("@/components/widgets/specialized/ThreatIntelligenceWidget").then(m => m.ThreatIntelligenceWidget), { loading: LoadingPlaceholder });
+const SystemHealthWidget = dynamic(() => import("@/components/widgets/specialized/SystemHealthWidget").then(m => m.SystemHealthWidget), { loading: LoadingPlaceholder });
+const SLARegistryWidget = dynamic(() => import("@/components/features/noc/NOCWidgets").then(m => m.SLARegistryWidget), { loading: LoadingPlaceholder });
+const AIInsightsRegistryWidget = dynamic(() => import("@/components/features/noc/NOCWidgets").then(m => m.AIInsightsRegistryWidget), { loading: LoadingPlaceholder });
+const ExternalSystemsRegistryWidget = dynamic(() => import("@/components/features/noc/NOCWidgets").then(m => m.ExternalSystemsRegistryWidget), { loading: LoadingPlaceholder });
+const QuickActionsRegistryWidget = dynamic(() => import("@/components/features/noc/NOCWidgets").then(m => m.QuickActionsRegistryWidget), { loading: LoadingPlaceholder });
+const IncidentSummaryWidget = dynamic(() => import("@/components/features/noc/IncidentSummaryWidget").then(m => m.IncidentSummaryWidget), { loading: LoadingPlaceholder });
+const UsageHeatmap = dynamic(() => import("@/components/widgets/analytics/UsageHeatmap").then(m => m.UsageHeatmap), { loading: LoadingPlaceholder });
+const ComparisonChart = dynamic(() => import("@/components/widgets/analytics/ComparisonChart").then(m => m.ComparisonChart), { loading: LoadingPlaceholder });
+
 
 // GOLDEN RADIUS OF DEFINITIONS - PRO LEVEL
 const INITIAL_DEFINITIONS: WidgetDefinition[] = [

@@ -1,0 +1,25 @@
+
+> cniap-frontend@0.9.0 lint /home/ict-sysadmin/cniap-project/frontend
+> eslint
+
+
+/home/ict-sysadmin/cniap-project/frontend/next.config.mjs
+  163:23  error    'dev' is defined but never used. Allowed unused args must match /^_/u                    @typescript-eslint/no-unused-vars
+  163:28  error    'isServer' is defined but never used. Allowed unused args must match /^_/u               @typescript-eslint/no-unused-vars
+  184:1   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+
+/home/ict-sysadmin/cniap-project/frontend/scratch/test-postcss.mjs
+  10:3   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  12:11  error    'result' is assigned a value but never used. Allowed unused vars must match /^_/u        @typescript-eslint/no-unused-vars
+  23:5   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+
+/home/ict-sysadmin/cniap-project/frontend/src/app/login/page.tsx
+   44:11  error    'isSecure' is assigned a value but never used. Allowed unused vars must match /^_/u                                                                                                                                                                                                      @typescript-eslint/no-unused-vars
+  101:29  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+/home/ict-sysadmin/cniap-project/frontend/src/context/WidgetRegistryContext.tsx
+  44:1  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+
+✖ 9 problems (4 errors, 5 warnings)
+
+ ELIFECYCLE  Command failed with exit code 1.

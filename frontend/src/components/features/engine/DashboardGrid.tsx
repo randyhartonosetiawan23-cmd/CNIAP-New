@@ -6,13 +6,13 @@ import { WidgetContainer } from "./WidgetContainer";
 import { ScopeSelector } from "./ScopeSelector";
 import { motion, AnimatePresence } from "framer-motion";
 import { useState, useEffect, useMemo, useRef } from "react";
-import "@/app/globals.css";
 import 'react-grid-layout/css/styles.css';
 import 'react-resizable/css/styles.css';
 
 import { DashboardTabs } from "@/components/features/dashboard/DashboardTabs";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { LayoutDashboard, PenTool, CheckCircle2, Minimize, Maximize, Plus, X, Search, CloudCheck } from "lucide-react";
+import type { WidgetDefinition, WidgetInstance } from "@/types/widget";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
 import { useLayout } from "@/context/LayoutContext";
@@ -81,7 +81,7 @@ export function DashboardGrid({ title, subtitle }: DashboardGridProps) {
 
     // Filter definitions based on search query
     const categorySummary = useMemo(() => {
-        const counts = definitions.reduce<Record<string, number>>((acc, def) => {
+        const counts = definitions.reduce<Record<string, number>>((acc: Record<string, number>, def: WidgetDefinition) => {
             acc[def.category] = (acc[def.category] || 0) + 1;
             return acc;
         }, {});
@@ -93,7 +93,7 @@ export function DashboardGrid({ title, subtitle }: DashboardGridProps) {
         };
     }, [definitions]);
 
-    const filteredDefinitions = definitions.filter(def => {
+    const filteredDefinitions = definitions.filter((def: WidgetDefinition) => {
         const matchesQuery =
             def.name.toLowerCase().includes(widgetSearchQuery.toLowerCase()) ||
             def.description.toLowerCase().includes(widgetSearchQuery.toLowerCase()) ||
@@ -103,12 +103,12 @@ export function DashboardGrid({ title, subtitle }: DashboardGridProps) {
     });
 
     // Group widgets by category
-    const groupedDefinitions = filteredDefinitions.reduce((acc, def) => {
+    const groupedDefinitions = filteredDefinitions.reduce((acc: Record<string, WidgetDefinition[]>, def: WidgetDefinition) => {
         const cat = def.category;
         if (!acc[cat]) acc[cat] = [];
         acc[cat].push(def);
         return acc;
-    }, {} as Record<string, typeof definitions>);
+    }, {} as Record<string, WidgetDefinition[]>);
 
     const handleAddWidget = (defId: string) => {
         addWidgetInstance(defId);
@@ -126,7 +126,7 @@ export function DashboardGrid({ title, subtitle }: DashboardGridProps) {
 
     // Transform instances to RGL layout format
     const layouts = {
-        lg: instances.map(i => ({ i: i.id, x: i.layout.x, y: i.layout.y, w: i.layout.w, h: i.layout.h }))
+        lg: instances.map((i: WidgetInstance) => ({ i: i.id, x: i.layout.x, y: i.layout.y, w: i.layout.w, h: i.layout.h }))
     };
 
     const handleLayoutChange = (currentLayout: readonly { i: string; x: number; y: number; w: number; h: number }[]) => {
@@ -134,7 +134,7 @@ export function DashboardGrid({ title, subtitle }: DashboardGridProps) {
         if (!isMounted || !activeDashboard) return;
 
         // Map back to our WidgetInstance format
-        const newInstances = instances.map(inst => {
+        const newInstances = instances.map((inst: WidgetInstance) => {
             const layoutItem = currentLayout.find((l: { i: string; x: number; y: number; w: number; h: number }) => l.i === inst.id);
             if (layoutItem) {
                 return {
@@ -311,7 +311,7 @@ export function DashboardGrid({ title, subtitle }: DashboardGridProps) {
                                         All
                                         <span className="ml-2 text-[10px] opacity-70">{categorySummary.total}</span>
                                     </button>
-                                    {categorySummary.categories.map((cat) => (
+                                    {categorySummary.categories.map((cat: string) => (
                                         <button
                                             key={cat}
                                             onClick={() => setSelectedCategory(cat)}
@@ -335,7 +335,7 @@ export function DashboardGrid({ title, subtitle }: DashboardGridProps) {
                                         type="text"
                                         placeholder="Search widgets, categories, data sources..."
                                         value={widgetSearchQuery}
-                                        onChange={(e) => setWidgetSearchQuery(e.target.value)}
+                                        onChange={(e: React.ChangeEvent<HTMLInputElement>) => setWidgetSearchQuery(e.target.value)}
                                         className="w-full h-10 pl-10 pr-4 rounded-lg bg-[rgba(0,0,0,0.2)] border border-[rgba(255,255,255,0.1)] text-sm focus:outline-none focus:ring-2 focus:ring-[rgba(6,182,212,0.5)] focus:border-[rgba(6,182,212,0.5)] transition-all"
                                     />
                                 </div>
@@ -349,7 +349,7 @@ export function DashboardGrid({ title, subtitle }: DashboardGridProps) {
                                                 {category}
                                             </h3>
                                             <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                                                {widgets.map(def => (
+                                                {widgets.map((def: WidgetDefinition) => (
                                                     <motion.button
                                                         key={def.id}
                                                         whileHover={{ scale: 1.02 }}
@@ -435,15 +435,15 @@ export function DashboardGrid({ title, subtitle }: DashboardGridProps) {
                 breakpoints={{ lg: 1200, md: 996, sm: 768, xs: 480, xxs: 0 }}
                 cols={{ lg: 12, md: 10, sm: 6, xs: 4, xxs: 2 }}
                 rowHeight={92}
-                // @ts-expect-error - isDraggable/isResizable are valid but types may be missing
+                // @ts-expect-error - isDraggable/isResizable are valid but types may be missing in current version
                 isDraggable={isEditing}
                 isResizable={isEditing}
                 draggableHandle=".draggable-handle"
                 onLayoutChange={handleLayoutChange}
                 margin={[16, 16]}
             >
-                {instances.map((instance, idx) => {
-                    const def = definitions.find(d => d.id === instance.definitionId);
+                {instances.map((instance: WidgetInstance, idx: number) => {
+                    const def = definitions.find((d: WidgetDefinition) => d.id === instance.definitionId);
                     if (!def) return null;
 
                     const WidgetComponent = def.component;

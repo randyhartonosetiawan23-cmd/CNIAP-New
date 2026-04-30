@@ -1,7 +1,6 @@
 {
   "name": "cniap-frontend",
   "version": "0.9.0",
-  "packageManager": "pnpm@10.0.0",
   "private": true,
   "type": "module",
   "browserslist": [
@@ -11,9 +10,11 @@
     "edge >= 80"
   ],
   "scripts": {
-    "dev": "next dev --webpack -H 0.0.0.0",
-    "build": "next build",
-    "start": "node ${NEXT_DIST_DIR:-.next-local}/standalone/server.js",
+    "dev": "next dev -H 0.0.0.0",
+    "dev:css": "postcss src/app/globals.css -u @tailwindcss/postcss -o src/app/compiled-globals.css --watch",
+    "build": "pnpm build:css && next build",
+    "build:css": "postcss src/app/globals.css -u @tailwindcss/postcss -o src/app/compiled-globals.css",
+    "start": "next start",
     "lint": "eslint",
     "type-check": "tsc --noEmit",
     "analyze": "ANALYZE=true next build --webpack",
@@ -84,6 +85,8 @@
   "devDependencies": {
     "@next/bundle-analyzer": "^16.2.4",
     "@playwright/test": "^1.59.1",
+    "@tailwindcss/cli": "^4.2.4",
+    "@tailwindcss/postcss": "^4.2.4",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.2",
     "@testing-library/user-event": "^14.6.1",
@@ -104,8 +107,7 @@
     "happy-dom": "^20.9.0",
     "jsdom": "^29.0.2",
     "playwright": "^1.59.1",
-    "postcss-nested": "^7.0.2",
-    "postcss-preset-env": "^11.2.1",
+    "postcss-cli": "^11.0.1",
     "prettier-plugin-tailwindcss": "^0.7.3",
     "react-grid-layout": "2.2.3",
     "string-replace-loader": "^3.3.0",
@@ -115,9 +117,10 @@
   },
   "pnpm": {
     "onlyBuiltDependencies": [
+      "@parcel/watcher",
+      "esbuild",
       "sharp",
-      "unrs-resolver",
-      "esbuild"
+      "unrs-resolver"
     ],
     "overrides": {
       "minimatch": ">=9.0.6",
