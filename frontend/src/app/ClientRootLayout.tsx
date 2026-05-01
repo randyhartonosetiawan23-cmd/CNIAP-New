@@ -19,7 +19,7 @@ import React, { Suspense } from "react";
 
 // Layout Content Wrapper
 function AppContent({ children }: { children: React.ReactNode }) {
-    const { isSidebarCollapsed, isMobile: _isMobile, isTheaterMode } = useLayout();
+    const { isMobile: _isMobile, isTheaterMode } = useLayout();
     const pathname = usePathname();
     const isPublicRoute = routeGovernance.publicRoutes.some(
         (route) => pathname === route || pathname.startsWith(`${route}/`)
@@ -30,11 +30,16 @@ function AppContent({ children }: { children: React.ReactNode }) {
     }
 
     return (
-        <div className="flex min-h-screen bg-[#0a0b0e] text-foreground font-sans relative overflow-hidden">
+        <div className="flex min-h-screen bg-[#0a0b0e] text-foreground font-sans relative overflow-x-hidden">
             {/* Sidebar remains fixed/overlay based on its internal logic */}
             {!isTheaterMode && (
                 <Suspense fallback={null}>
                     <Sidebar />
+                    {/* [2026-05-01] Spacer for Fixed Sidebar */}
+                    <div className={cn(
+                        "hidden lg:block shrink-0 transition-all duration-300 ease-[cubic-bezier(0.25,0.1,0.25,1)]",
+                        useLayout().isSidebarCollapsed ? "w-[72px]" : "w-[240px]"
+                    )} />
                 </Suspense>
             )}
 

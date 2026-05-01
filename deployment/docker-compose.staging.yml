@@ -30,6 +30,8 @@ services:
       - backend-logs:/app/logs
     networks:
       - cniap-staging
+    cap_add:
+      - NET_RAW
     healthcheck:
       test: [ "CMD", "curl", "-f", "http://localhost:8000/health" ]
       interval: 30s

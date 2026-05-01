@@ -30,6 +30,8 @@ x-backend-defaults: &backend_defaults
     - ./environments/dev/backend.env
   # Note: Backend in DEV needs write access to volume for hot-reload
   # so we don't enable read_only: true here.
+  cap_add:
+    - NET_RAW
 
 services:
   # ==================================================================

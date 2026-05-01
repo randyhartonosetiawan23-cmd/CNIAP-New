@@ -17,32 +17,7 @@ const DASHBOARD_COLORS = [
     { name: "Amber", hex: "#f59e0b", soft: "rgba(245,158,11,0.14)", ring: "rgba(245,158,11,0.32)", legacy: "text-amber-500" },
 ];
 
-const DEFAULT_COLOR = DASHBOARD_COLORS[0];
-
-function hexToRgba(hex: string, alpha: number) {
-    const normalized = hex.replace('#', '');
-    const bigint = parseInt(normalized.length === 3 ? normalized.split('').map((c) => c + c).join('') : normalized, 16);
-    const r = (bigint >> 16) & 255;
-    const g = (bigint >> 8) & 255;
-    const b = bigint & 255;
-    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-}
-
-function resolveColor(value?: string) {
-    if (!value) return DEFAULT_COLOR;
-    const preset = DASHBOARD_COLORS.find((c) => c.hex === value || c.legacy === value);
-    if (preset) return preset;
-    if (value.startsWith('#')) {
-        return {
-            name: 'Custom',
-            hex: value,
-            soft: hexToRgba(value, 0.14),
-            ring: hexToRgba(value, 0.32),
-        };
-    }
-    return DEFAULT_COLOR;
-}
-
+// [CLEANUP] Remove unused color resolution logic
 export function DashboardTabs() {
     const {
         dashboards,

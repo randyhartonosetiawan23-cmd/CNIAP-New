@@ -37,6 +37,8 @@ x-backend-defaults: &backend_defaults
     - ./certs:/etc/cniap/certs:ro
   # Note: Backend volume mounts are read-write for application data
   # Production security hardening is handled at container runtime level
+  cap_add:
+    - NET_RAW
 
 services:
   # ==================================================================

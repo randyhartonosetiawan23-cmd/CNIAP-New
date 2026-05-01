@@ -101,7 +101,7 @@ export function SidebarItem({ item, collapsed = false, depth = 0 }: SidebarItemP
                 "group flex items-center gap-2.5 px-2 py-1.5 text-[12.5px] font-medium transition-colors duration-150 relative rounded-md mx-1",
 
                     // Layout adjustments for depth and collapse
-                    collapsed ? "justify-center px-0 py-3 mx-0 rounded-none w-full" : "",
+                    collapsed ? "justify-center px-0 py-2.5 mx-0 rounded-none w-full" : "",
 
                     // Active States
                     // [2026-05-01] CHANGE: Subtle fill only. No borders. Cisco/Splunk pattern: item highlight = bg shift, nothing more.

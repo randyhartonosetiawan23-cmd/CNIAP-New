@@ -55,15 +55,15 @@ export default function Sidebar() {
       {/* Sidebar Container */}
       <aside
         className={cn(
-          "shrink-0 h-screen sticky top-0 z-[50] flex flex-col transition-all duration-300 ease-[cubic-bezier(0.25,0.1,0.25,1)]",
+          "fixed top-0 left-0 h-screen z-[50] flex flex-col transition-all duration-300 ease-[cubic-bezier(0.25,0.1,0.25,1)] overflow-hidden",
           "bg-[#111318] border-r border-[#1f2230]",
           sidebarWidth,
-          isMobile ? cn("fixed left-0 z-[60]", mobileTranslate) : "relative"
+          isMobile && isSidebarCollapsed ? "-translate-x-full" : "translate-x-0"
         )}
       >
         {/* === HEADER / LOGO === */}
         <div className={cn(
-          "h-16 flex items-center shrink-0 transition-all duration-300",
+          "h-12 flex items-center shrink-0 transition-all duration-300",
           isSidebarCollapsed && !isMobile ? "justify-center px-0" : "justify-between px-3"
         )}>
           <div className="flex items-center gap-3 overflow-hidden">
@@ -88,7 +88,7 @@ export default function Sidebar() {
 
         {/* === NAVIGATION SCROLL AREA === */}
         {/* [2026-05-01] FINAL POLISH: py-2 and space-y-4 for optimal enterprise vertical rhythm. */}
-        <nav className="flex-1 overflow-y-auto overflow-x-hidden custom-scrollbar px-3 py-2 space-y-4">
+        <nav className="flex-1 overflow-y-auto overflow-x-hidden custom-scrollbar px-3 py-1 space-y-3">
           <LayoutGroup id="sidebar-nav">
             {NAVIGATION_CONFIG.map((section, sectionIndex) => (
               <div key={sectionIndex}>
@@ -109,7 +109,7 @@ export default function Sidebar() {
                 )}
   
                 {/* Items List */}
-                <div className="space-y-0.5">
+                <div className="space-y-0">
                   {section.items.filter(item => hasAccess(item.allowedRoles) && hasFeature(item.featureFlag)).map((item) => (
                     <SidebarItem
                       key={item.path}
@@ -124,8 +124,7 @@ export default function Sidebar() {
         </nav>
 
         {/* === FOOTER / PROFILE === */}
-        {/* [2026-05-01] CHANGE: border-t replaced with very subtle separator. No background tint — footer bleeds into sidebar (Cisco DNA Center pattern) */}
-        <div className="px-3 pb-4 pt-3 border-t border-[#1f2230]">
+        <div className="px-3 pb-4 pt-3 border-t border-[#1f2230] shrink-0 bg-[#111318]">
 
           {/* Collapse Toggle */}
           {!isMobile && (
