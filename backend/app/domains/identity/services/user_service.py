@@ -9,6 +9,7 @@ from app.domains.identity.models.user_model import AdminUser
 from app.domains.identity.schemas.user_schema import UserCreate, UserUpdate
 from app.security.manager import get_password_hash
 from app.services.base import CRUDBase
+from app.domains.identity.services.keycloak_service import keycloak_service
 
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
@@ -209,10 +210,15 @@ class UserService(CRUDBase[AdminUser, UserCreate, UserUpdate]):
 
         logger.info(
             "user.create.success",
-            user_id=db_obj.id,
-            username=db_obj.username,
             created_by=created_by,
         )
+
+        # [ENTERPRISE] Sync to Keycloak
+        try:
+            await keycloak_service.sync_user(db_obj)
+        except Exception:
+            logger.error("keycloak.sync.failed", user_id=db_obj.id, action="create")
+
         return db_obj
 
     async def update(
@@ -322,6 +328,13 @@ class UserService(CRUDBase[AdminUser, UserCreate, UserUpdate]):
             user_id=db_obj.id,
             username=getattr(db_obj, "username", None),
         )
+
+        # [ENTERPRISE] Sync to Keycloak
+        try:
+            await keycloak_service.sync_user(db_obj)
+        except Exception:
+            logger.error("keycloak.sync.failed", user_id=db_obj.id, action="update")
+
         return db_obj
 
     async def create_sso_user(
@@ -432,6 +445,14 @@ class UserService(CRUDBase[AdminUser, UserCreate, UserUpdate]):
             target_user_id=id,
             is_removal=True,
         )
+
+        # [ENTERPRISE] Sync delete to Keycloak
+        user = await session.get(AdminUser, id)
+        if user:
+            try:
+                await keycloak_service.delete_user(user.username)
+            except Exception:
+                logger.error("keycloak.sync.failed", user_id=id, action="delete")
 
         return await super().remove(session, id=id, hard_delete=hard_delete)
 

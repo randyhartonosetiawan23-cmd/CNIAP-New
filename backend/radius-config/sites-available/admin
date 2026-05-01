@@ -1,0 +1,67 @@
+# [2026-04-30] AI-ASSISTANT
+# CHANGE  : New RADIUS virtual server for Admin Management Plane
+# REASON  : Isolating management traffic and enforcing Keycloak-based SSO for admins
+# IMPACT  : Admin device authentication (Mikrotik/SSH/802.1X)
+# REF     : CNIAP-ARCH-KEYCLOAK-2026
+
+server admin {
+	# Listen on separate port for clear boundary separation
+	listen {
+		type = auth
+		ipaddr = *
+		port = 11812
+	}
+
+	listen {
+		type = acct
+		ipaddr = *
+		port = 11812
+	}
+
+	# Authentication Pipeline
+	authorize {
+		filter_username
+		preprocess
+		
+		# EAP-TTLS Support for strong encryption
+		eap {
+			ok = return
+		}
+
+		# Fallback/Direct REST to Keycloak
+		rest_keycloak
+	}
+
+	authenticate {
+		Auth-Type EAP {
+			eap
+		}
+		# PAP inside EAP-TTLS tunnel or direct PAP
+		Auth-Type PAP {
+			rest_keycloak
+		}
+	}
+
+	# Accounting Pipeline
+	accounting {
+		# Push session data to CNIAP Backend
+		rest_keycloak
+	}
+
+	# Post-Auth: Add vendor-specific attributes for Mikrotik
+	post-auth {
+		# Example: Map Keycloak roles to Mikrotik groups
+		# This can be more dynamic via rest_keycloak return attributes
+		if (rest_keycloak) {
+			update reply {
+				Mikrotik-Group := "full"
+				Service-Type := Login-User
+			}
+		}
+		
+		# Log success/failure
+		Post-Auth-Type REJECT {
+			# Log rejection
+		}
+	}
+}

@@ -1,0 +1,114 @@
+{
+  "id": "cniap-admin",
+  "realm": "cniap-admin",
+  "enabled": true,
+  "displayName": "CNIAP Enterprise Identity",
+  "displayNameHtml": "<div class=\"kc-logo-text\"><span>CNIAP</span> Enterprise</div>",
+  "loginTheme": "cniap",
+  "accountTheme": "cniap",
+  "adminTheme": "keycloak",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": true,
+  "editUsernameAllowed": false,
+  "bruteForceProtected": true,
+  "permanentLockout": false,
+  "failureFactor": 5,
+  "roles": {
+    "realm": [
+      {
+        "name": "CNIAP_NOC_ADMIN",
+        "description": "Full access to CNIAP Management Plane",
+        "composite": false,
+        "clientRole": false,
+        "containerId": "cniap-admin"
+      },
+      {
+        "name": "CNIAP_VIEWER",
+        "description": "Read-only access to monitoring data",
+        "composite": false,
+        "clientRole": false,
+        "containerId": "cniap-admin"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "freeradius",
+      "name": "FreeRADIUS Auth Client",
+      "enabled": true,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "freeradius-client-secret-2026-placeholder",
+      "redirectUris": [],
+      "webOrigins": [],
+      "notBefore": 0,
+      "bearerOnly": false,
+      "consentRequired": false,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": true,
+      "publicClient": false,
+      "protocol": "openid-connect"
+    },
+    {
+      "clientId": "cniap-backend",
+      "name": "CNIAP Backend SAML Client",
+      "enabled": true,
+      "protocol": "saml",
+      "attributes": {
+        "saml.authnrequest.signed": "false",
+        "saml.server.signature": "true",
+        "saml.force.post.binding": "true",
+        "saml.assertion.signature": "true",
+        "saml.client.signature": "false",
+        "saml.encrypt": "false"
+      },
+      "redirectUris": [
+        "https://acc.politala.ac.id/api/v1/auth/saml/callback",
+        "http://localhost:8000/api/v1/auth/saml/callback"
+      ],
+      "protocolMappers": [
+        {
+          "name": "groups",
+          "protocol": "saml",
+          "protocolMapper": "saml-group-membership-mapper",
+          "consentRequired": false,
+          "config": {
+            "single": "true",
+            "attribute.nameformat": "Basic",
+            "full.path": "false",
+            "attribute.name": "groups"
+          }
+        },
+        {
+          "name": "email",
+          "protocol": "saml",
+          "protocolMapper": "saml-user-property-mapper",
+          "consentRequired": false,
+          "config": {
+            "attribute.nameformat": "Basic",
+            "user.attribute": "email",
+            "attribute.name": "email"
+          }
+        }
+      ]
+    }
+  ],
+  "groups": [
+    { "name": "CNIAP_SUPER_ADMIN", "path": "/CNIAP_SUPER_ADMIN" },
+    { "name": "CNIAP_NET_OPS", "path": "/CNIAP_NET_OPS" },
+    { "name": "CNIAP_HELPDESK", "path": "/CNIAP_HELPDESK" },
+    { "name": "CNIAP_AUDITOR", "path": "/CNIAP_AUDITOR" },
+    { "name": "CNIAP_VIEWER", "path": "/CNIAP_VIEWER" }
+  ],
+  "browserFlow": "browser",
+  "registrationFlow": "registration",
+  "directGrantFlow": "direct grant",
+  "resetCredentialsFlow": "reset credentials",
+  "clientAuthenticationFlow": "clients",
+  "attributes": {
+    "frontend_url": "https://acc.politala.ac.id"
+  }
+}

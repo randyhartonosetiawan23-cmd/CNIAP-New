@@ -567,6 +567,7 @@ class RadAcct(SQLModel, table=True):
     realm: str | None = Field(sa_column=Column(Text, nullable=True))
 
     nasipaddress: str = Field(sa_column=Column(Text, nullable=False, index=True))
+    nas_name: str | None = Field(sa_column=Column(Text, nullable=True))
     nasportid: str | None = Field(sa_column=Column(Text, nullable=True))
     nasporttype: str | None = Field(sa_column=Column(Text, nullable=True))
 

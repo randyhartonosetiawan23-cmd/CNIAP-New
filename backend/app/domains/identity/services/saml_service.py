@@ -40,8 +40,10 @@ def _get_saml_auth(request: Request) -> Any:
         ) from exc
 
     # Build the request dict expected by python3-saml
+    # [SECURITY] Check X-Forwarded-Proto for proxy-terminated HTTPS
+    is_https = request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https"
     url_data = {
-        "https": "on" if request.url.scheme == "https" else "off",
+        "https": "on" if is_https else "off",
         "http_host": request.headers.get("host", request.url.hostname or "localhost"),
         "script_name": request.url.path,
         "get_data": dict(request.query_params),
@@ -49,7 +51,7 @@ def _get_saml_auth(request: Request) -> Any:
     }
 
     saml_settings = {
-        "strict": True,
+        "strict": settings.SAML_STRICT_MODE,
         "debug": settings.DEBUG,
         "sp": {
             "entityId": settings.SAML_SP_ENTITY_ID,

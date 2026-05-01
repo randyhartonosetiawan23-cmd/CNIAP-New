@@ -253,8 +253,9 @@ services:
     container_name: cniap-v2-auth-radius
     restart: unless-stopped
     ports:
-      - "${RADIUS_BIND_IP:-0.0.0.0}:1812:1812/udp" # [LAB] NAS reachability, enforce host firewall allowlist
-      - "${RADIUS_BIND_IP:-0.0.0.0}:1813:1813/udp" # [LAB] NAS reachability, enforce host firewall allowlist
+      - "${RADIUS_BIND_IP:-0.0.0.0}:1812:1812/udp" # [LAB] Hotspot Authentication
+      - "${RADIUS_BIND_IP:-0.0.0.0}:1813:1813/udp" # [LAB] Hotspot Accounting
+      - "${RADIUS_BIND_IP:-0.0.0.0}:11812:11812/udp" # [LAB] Admin Management (Keycloak-backed)
     env_file:
       - ./environments/shared/common.env
       - ./environments/dev/infrastructure.env
@@ -419,7 +420,7 @@ services:
       - nms_bridge_2026
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.cniap-frontend.rule=Host(`cniap.dev`) || Host(`acc.politala.ac.id`)"
+      - "traefik.http.routers.cniap-frontend.rule=Host(`cniap.dev`) || (Host(`acc.politala.ac.id`) && PathPrefix(`/cniap`))"
       - "traefik.http.routers.cniap-frontend.entrypoints=websecure"
       - "traefik.http.routers.cniap-frontend.tls=true"
       - "traefik.http.routers.cniap-frontend.tls.certresolver=letsencrypt"
@@ -635,6 +636,41 @@ services:
         limits:
           cpus: "0.5"
           memory: 512M
+
+  keycloak:
+    <<: *service_defaults
+    image: quay.io/keycloak/keycloak:26.1.0
+    container_name: cniap-v2-idp-keycloak
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8180:8180"
+    command: start-dev --http-port 8180 --proxy-headers xforwarded --import-realm --health-enabled=true
+    volumes:
+      - ./keycloak/cniap-admin-realm.json:/opt/keycloak/data/import/realm.json:ro
+      - ./keycloak/themes:/opt/keycloak/themes:ro
+    env_file:
+      - ./environments/shared/common.env
+      - ./environments/dev/keycloak.env
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - nms_bridge_2026
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.keycloak.rule=Host(`keycloak.cniap.dev`)"
+      - "traefik.http.routers.keycloak.entrypoints=websecure"
+      - "traefik.http.routers.keycloak.tls=true"
+      - "traefik.http.routers.keycloak.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.keycloak.service=keycloak"
+      - "traefik.http.services.keycloak.loadbalancer.server.port=8180"
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 2G
+        reservations:
+          memory: 1G
 
 # ====================================================================
 # VOLUMES & NETWORKS

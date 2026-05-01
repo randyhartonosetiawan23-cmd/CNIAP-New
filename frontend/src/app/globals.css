@@ -53,8 +53,8 @@
   --popover: 240 10% 3.9%;
   --popover-foreground: 240 5% 96%;
  
-  /* Brand Colors - Stable Corporate Blue */
-  --primary: 221.2 83.2% 53.3%; /* Blue 600 #2563eb */
+  /* Brand Colors - Stable Corporate Blue (Industrial Shade) */
+  --primary: 221.2 83.2% 43.3%; /* Blue 700 #1d4ed8 */
   --primary-foreground: 210 40% 98%;
  
   --secondary: 240 3.7% 15.9%;
@@ -63,7 +63,7 @@
   --muted: 240 3.7% 15.9%;
   --muted-foreground: 240 5% 64.9%;
  
-  --accent: 221.2 83.2% 53.3%;
+  --accent: 221.2 83.2% 43.3%;
   --accent-foreground: 240 5.9% 10%;
  
   --destructive: 0 62.8% 30.6%;
@@ -76,14 +76,14 @@
   --warning: 37.9 92.4% 50.2%;
   --warning-foreground: 38 92% 5%;
  
-  --info: 221.2 83.2% 53.3%;
+  --info: 221.2 83.2% 43.3%;
   --info-foreground: 210 40% 98%;
  
   --border: 240 3.7% 15.9%; /* Zinc 800 #27272a */
   --input: 240 3.7% 15.9%;
-  --ring: 221.2 83.2% 53.3%;
+  --ring: 221.2 83.2% 43.3%;
  
-  --radius: 0.5rem; /* Standard Enterprise Radius (8px) */
+  --radius: 0.25rem; /* Industrial Precision Radius (4px) */
  
   /* Semantic Variables - Reduced Glow */
   --foreground-muted: 240 5% 64.9%;

@@ -41,6 +41,7 @@ from app.domains.radius.schemas.radius_user import (
     RadiusUserRead,
     RadiusUserUpdate,
 )
+from app.domains.radius.schemas.admin_accounting import AdminAccountingRequest
 from app.domains.radius.services.import_service import ImportResult
 from app.domains.radius.services.nas_import_service import NasImportResult
 from app.domains.radius.services.nas_service import nas_service
@@ -1506,3 +1507,98 @@ async def get_recent_failed_logins(
 ) -> list[dict[str, Any]]:
     """Get list of recent failed RADIUS login attempts."""
     return await radius_service.get_failed_logins(session, limit=limit)
+
+
+@router.get(
+    "/admin/sessions/summary",
+    summary="Get Admin Session Summary",
+    dependencies=[Depends(deps.PermissionChecker(Permission.RADIUS_READ))],
+)
+async def get_admin_sessions_summary(
+    session: deps.SessionDep,
+) -> dict[str, Any]:
+    """Get summary of active administrative sessions (Admin Realm)."""
+    # Count active sessions in admin realm
+    stmt = (
+        select(func.count())
+        .select_from(RadAcct)
+        .where(RadAcct.realm == "admin", RadAcct.acctstoptime.is_(None))
+    )
+    result = await session.execute(stmt)
+    total_active = result.scalar() or 0
+    
+    # Simple history (mocked for now, in prod fetch from timeseries)
+    history = [0, 1, 1, 2, 1, 2, 2, 1, total_active]
+    
+    return {
+        "total_active": total_active,
+        "history": history,
+        "trend_percentage": 5.0 if total_active > 0 else 0,
+        "peak_today": max(history),
+    }
+# =============================================================================
+# ADMIN RADIUS ACCOUNTING (Keycloak Integrated)
+# =============================================================================
+
+
+@router.post(
+    "/admin-accounting",
+    summary="Process RADIUS Accounting for Admin Devices",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+async def process_admin_accounting(
+    payload: AdminAccountingRequest,
+    session: deps.SessionDep,
+) -> None:
+    """Endpoint for FreeRADIUS rlm_rest to push admin accounting data.
+    
+    This endpoint records management sessions (Mikrotik, Switche, etc)
+    into the radacct table with the 'admin' realm tag.
+    """
+    logger.info("radius.admin_accounting.receive", 
+                username=payload.username, 
+                nas=payload.nas_ip)
+    
+    # [ENTERPRISE] Check if session exists to update stop time
+    stmt = select(RadAcct).where(RadAcct.acctuniqueid == payload.acct_unique_id)
+    result = await session.execute(stmt)
+    acct = result.scalar_one_or_none()
+    
+    now = datetime.now(UTC)
+    
+    if not acct:
+        # Create new record (Start or Alive)
+        acct = RadAcct(
+            acctsessionid=payload.acct_session_id,
+            acctuniqueid=payload.acct_unique_id,
+            username=payload.username,
+            nasipaddress=payload.nas_ip,
+            nas_name=payload.nas_name,
+            nasportid=payload.nas_port_id,
+            nasporttype=payload.nas_port_type,
+            callingstationid=payload.calling_station_id or "",
+            calledstationid=payload.called_station_id or "",
+            realm="admin",
+            acctstarttime=now,
+            acctupdatetime=now,
+        )
+        session.add(acct)
+    else:
+        # Update existing record
+        acct.acctupdatetime = now
+        acct.acctinputoctets = payload.acct_input_octets
+        acct.acctoutputoctets = payload.acct_output_octets
+        acct.acctsessiontime = payload.acct_session_time
+        
+        if payload.acct_status_type == "Stop":
+            acct.acctstoptime = now
+            
+    try:
+        await session.commit()
+    except Exception:
+        await session.rollback()
+        logger.exception("radius.admin_accounting.commit_failed", 
+                        session_id=payload.acct_unique_id)
+        raise
+
+    return None

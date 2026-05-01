@@ -57,7 +57,7 @@ providers:
   # Docker: read labels from running containers
   docker:
     endpoint: "unix:///var/run/docker.sock"
-    network: nms_network_prod           # Only route containers on this network
+    # network: nms_network_prod           # [DEV-FIX] Allow routing across all networks
     exposedByDefault: false             # [SECURITY] Explicit opt-in per container
     watch: true                         # Hot-reload on container events
 

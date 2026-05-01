@@ -183,19 +183,19 @@ def _extract_attribute(
 
 def _map_groups_to_role(groups: list[str]) -> str:
     """Map SAML groups to application roles.
-    Default: 'user' if no specific mapping found.
+    Default: 'viewer' if no specific mapping found.
     """
-    # Example mapping - customize based on IdP group names
+    # Mapping based on Keycloak Groups
     group_role_map = {
-        "Campus-Admins": "superadmin",
-        "IT-Staff": "admin",
-        "Network-Ops": "operator",
-        "Faculty": "staff",
-        "Students": "user",
+        "CNIAP_SUPER_ADMIN": "super_admin",
+        "CNIAP_NET_OPS": "net_ops",
+        "CNIAP_HELPDESK": "helpdesk",
+        "CNIAP_AUDITOR": "auditor",
+        "CNIAP_VIEWER": "viewer",
     }
 
     for group in groups:
         if group in group_role_map:
             return group_role_map[group]
 
-    return "user"  # Default role
+    return "viewer"  # Default to safest role

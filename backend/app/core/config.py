@@ -77,6 +77,16 @@ class Settings(BaseSettings):
     SECURE_HSTS_SECONDS: int = 31536000  # 1 Year
     SECURE_HSTS_INCLUDE_SUBDOMAINS: bool = True
     SECURE_HSTS_PRELOAD: bool = True
+    
+    # [ENTERPRISE] Centralized IdP Configuration (Keycloak)
+    KEYCLOAK_URL: str | None = None
+    KEYCLOAK_REALM: str = "cniap-admin"
+    KEYCLOAK_CLIENT_ID: str = "cniap-backend"
+    KEYCLOAK_CLIENT_SECRET: SecretStr | None = None
+    KEYCLOAK_ADMIN_USERNAME: str | None = None
+    KEYCLOAK_ADMIN_PASSWORD: SecretStr | None = None
+
+    # [FEDERATION] SAML 2.0 Configuration (Consolidated in Section 6C)
 
     # ------------------------------------------------------------------
     # 2B. GLOBAL SSL/TLS TOGGLE (Master Switch for Production)
@@ -388,17 +398,15 @@ class Settings(BaseSettings):
     SAML_DEBUG: bool = False
 
     # Service Provider (SP) Settings
-    SAML_SP_ENTITY_ID: str = "https://campus-nms.politala.ac.id/metadata"
-    SAML_SP_ACS_URL: str = "https://campus-nms.politala.ac.id/api/v1/auth/saml/callback"
-    SAML_SP_SLS_URL: str = "https://campus-nms.politala.ac.id/api/v1/auth/saml/logout"
+    SAML_SP_ENTITY_ID: str = "cniap-backend"
+    SAML_SP_ACS_URL: str = "https://acc.politala.ac.id/api/v1/auth/saml/callback"
+    SAML_SP_SLS_URL: str = "https://acc.politala.ac.id/api/v1/auth/saml/logout"
     SAML_SP_CERT: str = ""  # SP X.509 certificate (PEM, no headers)
     SAML_SP_KEY: str = ""  # SP private key (PEM, no headers)
 
     # Identity Provider (IdP) Settings
     SAML_IDP_ENTITY_ID: str | None = None
     SAML_IDP_SSO_URL: str | None = None
-    SAML_IDP_SLO_URL: str | None = None
-    SAML_IDP_CERT_FINGERPRINT: str | None = None
     SAML_IDP_CERT: str | None = None
 
     # Attribute Mapping (IdP -> App)

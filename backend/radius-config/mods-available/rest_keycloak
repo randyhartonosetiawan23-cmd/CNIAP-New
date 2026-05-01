@@ -1,0 +1,44 @@
+# [2026-04-30] AI-ASSISTANT
+# CHANGE  : New FreeRADIUS REST module instance for Keycloak integration
+# REASON  : Supporting centralized IdP for Admin device authentication
+# IMPACT  : FreeRADIUS authentication pipeline
+# REF     : CNIAP-ARCH-KEYCLOAK-2026
+
+rest rest_keycloak {
+	# Keycloak Realm Endpoint
+	connect_uri = "http://keycloak:8180/realms/cniap-admin"
+
+	# [SECURITY] Connection Pooling
+	pool {
+		start = 5
+		min = 2
+		max = 10
+		spare = 2
+		uses = 0
+		retry_delay = 30
+		idle_timeout = 60
+	}
+
+	# Authentication Flow (ROPC via Keycloak)
+	authenticate {
+		uri = "${..connect_uri}/protocol/openid-connect/token"
+		method = 'post'
+		body = 'post'
+		# We exchange RADIUS credentials for a Keycloak token
+		# client_secret will be injected via env or config
+		data = "grant_type=password&client_id=freeradius&client_secret=${env:KEYCLOAK_CLIENT_SECRET}&username=%{User-Name}&password=%{User-Password}"
+		
+		# Map Keycloak response to RADIUS return codes
+		# 200 OK -> Access-Accept
+		# 401 Unauthorized -> Access-Reject
+	}
+
+	# Accounting Flow (Sync with CNIAP Backend)
+	# This part sends session data to our backend for monitoring
+	accounting {
+		uri = "http://backend:8000/api/v1/radius/admin-accounting"
+		method = 'post'
+		body = 'json'
+		data = "{\"username\":\"%{User-Name}\",\"nas_ip\":\"%{NAS-IP-Address}\",\"nas_port\":\"%{NAS-Port}\",\"session_id\":\"%{Acct-Session-Id}\",\"status\":\"%{Acct-Status-Type}\",\"realm\":\"admin\"}"
+	}
+}

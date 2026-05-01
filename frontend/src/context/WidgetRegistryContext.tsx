@@ -82,6 +82,7 @@ const QuickActionsRegistryWidget = dynamic(() => import("@/components/features/n
 const IncidentSummaryWidget = dynamic(() => import("@/components/features/noc/IncidentSummaryWidget").then(m => m.IncidentSummaryWidget), { loading: LoadingPlaceholder });
 const UsageHeatmap = dynamic(() => import("@/components/widgets/analytics/UsageHeatmap").then(m => m.UsageHeatmap), { loading: LoadingPlaceholder });
 const ComparisonChart = dynamic(() => import("@/components/widgets/analytics/ComparisonChart").then(m => m.ComparisonChart), { loading: LoadingPlaceholder });
+const AdminSessionsWidget = dynamic(() => import("@/components/widgets/kpi/AdminSessionsWidget").then(m => m.AdminSessionsWidget), { loading: LoadingPlaceholder });
 
 
 // GOLDEN RADIUS OF DEFINITIONS - PRO LEVEL
@@ -426,7 +427,17 @@ const INITIAL_DEFINITIONS: WidgetDefinition[] = [
         type: "chart",
         defaultConfig: { title: "Group Performance", refreshInterval: 60 },
         component: ComparisonChart
-    }
+    },
+    {
+        id: "sessions.admin",
+        name: "Admin Sessions",
+        description: "Active infrastructure management sessions (Admin Realm)",
+        icon: ShieldCheck,
+        category: "security",
+        type: "kpi",
+        defaultConfig: { title: "Management Access", refreshInterval: 15, dataSource: { provider: 'radius' } },
+        component: AdminSessionsWidget
+    },
 ].map((def) => ({
     ...def,
     defaultConfig: {

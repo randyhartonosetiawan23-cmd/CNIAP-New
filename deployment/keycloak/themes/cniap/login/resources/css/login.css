@@ -1,0 +1,210 @@
+/* [2026-05-01] engineer@sistem.id
+ * CHANGE  : Premium Enterprise Zinc Theme for Keycloak
+ * REASON  : Full alignment with CNIAP design system and branding requirements.
+ * IMPACT  : Keycloak Login Interface
+ */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+:root {
+    --zinc-50: #fafafa;
+    --zinc-100: #f4f4f5;
+    --zinc-200: #e4e4e7;
+    --zinc-300: #d4d4d8;
+    --zinc-400: #a1a1aa;
+    --zinc-500: #71717a;
+    --zinc-600: #52525b;
+    --zinc-700: #3f3f46;
+    --zinc-800: #27272a;
+    --zinc-900: #18181b;
+    --zinc-950: #09090b;
+    --accent: #2563eb; /* Corporate Blue */
+}
+
+body {
+    background-color: #09090b !important;
+    background-image: 
+        radial-gradient(ellipse at top, rgba(39, 39, 42, 0.4) 0%, transparent 50%),
+        radial-gradient(circle at 50% 50%, rgba(37, 99, 235, 0.05) 0%, transparent 50%) !important;
+    font-family: 'Inter', -apple-system, system-ui, sans-serif !important;
+    color: var(--zinc-300) !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    min-height: 100vh !important;
+    margin: 0 !important;
+}
+
+#kc-header {
+    display: none !important;
+}
+
+.login-pf body {
+    background: #09090b !important;
+}
+
+#kc-container-wrapper {
+    width: 100% !important;
+}
+
+#kc-content {
+    max-width: 400px !important;
+    margin: 0 auto !important;
+    padding: 20px !important;
+    position: relative !important;
+}
+
+#kc-content-wrapper {
+    background-color: rgba(24, 24, 27, 0.8) !important;
+    backdrop-filter: blur(20px) !important;
+    -webkit-backdrop-filter: blur(20px) !important;
+    border: 1px solid var(--zinc-800) !important;
+    border-radius: 16px !important;
+    padding: 40px !important;
+    box-shadow: 0 32px 64px -16px rgba(0, 0, 0, 0.8) !important;
+}
+
+/* Header/Title Refinement */
+h1#kc-page-title {
+    color: var(--zinc-100) !important;
+    font-size: 20px !important;
+    font-weight: 600 !important;
+    text-align: left !important;
+    margin-top: 0 !important;
+    margin-bottom: 24px !important;
+    letter-spacing: -0.02em !important;
+}
+
+h1#kc-page-title::before {
+    content: "CNIAP IDENTITY";
+    display: block;
+    font-size: 10px;
+    color: var(--zinc-500);
+    letter-spacing: 0.2em;
+    margin-bottom: 8px;
+    font-weight: 700;
+}
+
+/* Powered by Keycloak Footer */
+#kc-content::after {
+    content: "Powered by Keycloak Identity Server";
+    display: block;
+    text-align: center;
+    font-size: 10px;
+    color: var(--zinc-600);
+    margin-top: 32px;
+    font-family: monospace;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+/* Form Controls */
+.form-group {
+    margin-bottom: 20px !important;
+}
+
+label {
+    color: var(--zinc-400) !important;
+    font-size: 11px !important;
+    font-weight: 500 !important;
+    margin-bottom: 8px !important;
+    display: block !important;
+}
+
+input.form-control {
+    background-color: var(--zinc-950) !important;
+    border: 1px solid var(--zinc-800) !important;
+    color: var(--zinc-100) !important;
+    border-radius: 8px !important;
+    padding: 10px 14px !important;
+    font-size: 14px !important;
+    transition: all 0.2s ease !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+}
+
+input.form-control:focus {
+    border-color: var(--zinc-300) !important;
+    outline: none !important;
+    box-shadow: none !important;
+}
+
+/* Button Refinement (Matches Sign in Button) */
+#kc-login {
+    margin-top: 12px !important;
+}
+
+.btn-primary {
+    background-color: var(--accent) !important;
+    border: none !important;
+    border-radius: 8px !important;
+    padding: 12px !important;
+    font-weight: 600 !important;
+    font-size: 14px !important;
+    width: 100% !important;
+    color: white !important;
+    cursor: pointer !important;
+    transition: all 0.2s ease !important;
+    box-shadow: 0 0 20px rgba(37, 99, 235, 0.2) !important;
+}
+
+.btn-primary:hover {
+    background-color: #3b82f6 !important;
+    transform: translateY(-1px) !important;
+}
+
+.btn-primary:active {
+    transform: translateY(0) !important;
+}
+
+/* Links & Secondary Actions */
+#kc-form-options {
+    font-size: 12px !important;
+    margin-bottom: 16px !important;
+}
+
+#kc-form-options a {
+    color: var(--zinc-400) !important;
+    text-decoration: none !important;
+}
+
+#kc-form-options a:hover {
+    color: var(--zinc-200) !important;
+}
+
+.login-pf-settings {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+}
+
+/* Social Login Buttons */
+#kc-social-providers {
+    margin-top: 24px !important;
+    border-top: 1px solid var(--zinc-800) !important;
+    padding-top: 24px !important;
+}
+
+.kc-social-provider-name {
+    font-size: 12px !important;
+    color: var(--zinc-500) !important;
+    margin-bottom: 12px !important;
+    text-align: center !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.1em !important;
+}
+
+.kc-social-item {
+    background-color: transparent !important;
+    border: 1px solid var(--zinc-700) !important;
+    border-radius: 8px !important;
+    padding: 10px !important;
+    text-align: center !important;
+    margin-bottom: 8px !important;
+    transition: all 0.2s ease !important;
+}
+
+.kc-social-item:hover {
+    border-color: var(--zinc-400) !important;
+    background-color: rgba(255, 255, 255, 0.05) !important;
+}
