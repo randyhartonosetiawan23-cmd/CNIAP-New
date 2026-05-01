@@ -34,17 +34,17 @@ export function TieredBreadcrumbs({
     ];
 
     return (
-        <nav className={cn("flex items-center gap-1.5 px-3 py-1.5 bg-white/[0.01] border border-white/[0.02] rounded-full w-fit mb-6 shadow-sm", className)}>
+        <nav className={cn("flex items-center gap-1.5 px-3 py-1.5 bg-zinc-900/50 border border-zinc-800 rounded-full w-fit mb-6", className)}>
             <Link 
                 href="/dashboard"
-                className="p-1.5 rounded-full hover:bg-white/[0.03] text-muted-foreground hover:text-primary transition-all"
+                className="p-1.5 rounded-full hover:bg-zinc-800 text-zinc-500 hover:text-zinc-100 transition-all"
             >
                 <Home size={14} />
             </Link>
             
             {tiers.map((tier, idx) => (
                 <React.Fragment key={tier.id}>
-                    <ChevronRight size={10} className="text-muted-foreground/20" />
+                    <ChevronRight size={10} className="text-zinc-800" />
                     <motion.div
                         initial={{ opacity: 0, x: -5 }}
                         animate={{ opacity: 1, x: 0 }}
@@ -53,13 +53,13 @@ export function TieredBreadcrumbs({
                         <Link
                             href={tier.href}
                             className={cn(
-                                "flex items-center gap-2 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest transition-all",
+                                "flex items-center gap-2 px-3 py-1 rounded-full text-[10px] font-bold tracking-tight transition-all",
                                 currentTier === tier.id
-                                    ? "bg-primary/5 text-primary border border-primary/10"
-                                    : "text-muted-foreground/40 hover:text-foreground hover:bg-white/[0.03]"
+                                    ? "bg-zinc-800 text-zinc-100 border border-zinc-700 shadow-sm"
+                                    : "text-zinc-500 hover:text-zinc-300 hover:bg-zinc-800/50"
                             )}
                         >
-                            <tier.icon size={10} className={currentTier === tier.id ? "text-primary" : "opacity-40"} />
+                            <tier.icon size={10} className={currentTier === tier.id ? "text-zinc-100" : "opacity-40"} />
                             {tier.label}
                         </Link>
                     </motion.div>

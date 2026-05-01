@@ -1,3 +1,9 @@
+// [2026-05-01] Antigravity
+// CHANGE  : Purged 'AI Slop' (decorative blurs, flashy gradients) and standardized UI actions
+// REASON  : Meet Enterprise Grade standards and avoid 'vibe coding' aesthetic
+// IMPACT  : NasPage layout and visual hierarchy
+// REF     : UI-UX-PROFESSIONALIZATION
+
 'use client';
 
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
@@ -10,6 +16,7 @@ import { NasStats } from '@/components/features/radius/nas/NasStats';
 import { NasTable } from '@/components/features/radius/nas/NasTable';
 import { NasBulkActions } from '@/components/features/radius/nas/NasBulkActions';
 import { NasCreateModal } from '@/components/features/radius/nas/NasCreateModal';
+import { NasImportModal } from '@/components/features/radius/nas/NasImportModal';
 import { Modal } from '@/components/ui/Modal';
 import { MetricCard } from '@/components/ui/MetricCard';
 import { TrafficTrendChart } from '@/components/widgets/analytics/TrafficTrendChart';
@@ -29,7 +36,8 @@ import {
     IconPlus as Plus, 
     IconRouter as Router, 
     IconDownload as Download,
-    IconActivity as Activity
+    IconActivity as Activity,
+    IconFileImport as FileImport
 } from '@tabler/icons-react';
 import { useToast } from '@/context/ToastContext';
 import { useConfirmAction } from '@/hooks/useConfirmAction';
@@ -67,6 +75,7 @@ export default function NasPage() {
     const [loading, setLoading] = useState(true);
     const [isRefreshing, setIsRefreshing] = useState(false);
     const [isModalOpen, setIsModalOpen] = useState(false);
+    const [isImportModalOpen, setIsImportModalOpen] = useState(false);
     const [editingNas, setEditingNas] = useState<NasRow | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [selectedNas, setSelectedNas] = useState<NasRow[]>([]);
@@ -181,15 +190,6 @@ export default function NasPage() {
         return groups.reduce((count, group) => count + (group?.length || 0), 0);
     }, [inventoryFilters]);
 
-    const generateSparkline = (val: number, variance = 0.1) => {
-        const series = [];
-        let curr = val;
-        for (let i = 0; i < 7; i++) {
-            series.push(curr);
-            curr = curr * (1 + (Math.random() - 0.5) * variance);
-        }
-        return series;
-    };
 
     const handleAnalytics = (n: NasRow) => {
         setAnalyticsNas(n);
@@ -255,72 +255,74 @@ export default function NasPage() {
     };
 
     return (
-        <PageContainer className="relative overflow-hidden">
-            {/* Background Decorative Elements */}
-            <div className="absolute top-[-10%] right-[-10%] w-[600px] h-[600px] bg-primary/5 rounded-full blur-[120px] pointer-events-none animate-pulse" />
-            <div className="absolute bottom-[-10%] left-[-10%] w-[500px] h-[500px] bg-indigo-500/5 rounded-full blur-[100px] pointer-events-none" />
-            
+        <PageContainer>
             <motion.div 
-                initial={{ opacity: 0, y: 20 }}
+                initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="space-y-4 pb-20"
+                className="space-y-8 pb-20"
             >
                 <div className="flex flex-col gap-1">
                     <TieredBreadcrumbs currentTier="global" />
                     <PageHeader
                         title={
                             <div className="flex items-center gap-4">
-                                <div className="p-2.5 rounded-xl bg-linear-to-br from-primary/20 to-primary/5 border border-primary/20 shadow-glow-sm shadow-primary/5">
-                                    <Router className="w-6 h-6 text-primary" />
+                                <div className="p-2.5 rounded-xl bg-zinc-800 border border-zinc-700 shadow-sm">
+                                    <Router className="w-6 h-6 text-zinc-100" />
                                 </div>
                                 <div className="flex flex-col">
                                     <div className="flex items-center gap-3">
-                                        <span className="bg-clip-text text-transparent bg-linear-to-r from-white via-white to-primary/60 font-bold tracking-tight text-2xl uppercase">
+                                        <span className="text-zinc-100 font-bold tracking-tight text-2xl">
                                             NAS Inventory
                                         </span>
-                                        <div className="px-2 py-0.5 rounded-full bg-primary/10 border border-primary/20 text-[8px] font-bold uppercase tracking-widest text-primary shadow-glow-sm">
+                                        <div className="px-2 py-0.5 rounded-md bg-zinc-800 border border-zinc-700 text-[10px] font-bold uppercase tracking-widest text-zinc-400">
                                             Infrastructure
                                         </div>
                                     </div>
                                     <div className="flex items-center gap-2 mt-1">
-                                         <span className="relative flex h-1.5 w-1.5">
-                                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                                            <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500"></span>
+                                         <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20">
+                                             <div className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                                             <span className="text-[9px] text-emerald-500 font-bold uppercase tracking-wider">Operational</span>
+                                         </div>
+                                         <span className="text-[10px] text-zinc-500 font-medium tracking-tight ml-1">
+                                             Real-time synchronization active
                                          </span>
-                                         <span className="text-[8px] text-emerald-500/60 font-bold uppercase tracking-[0.2em]">Network Orchestration Active</span>
                                     </div>
                                 </div>
                             </div>
                         }
-                        subtitle={
-                            <p className="max-w-xl text-muted-foreground/60 font-medium leading-relaxed mt-1 uppercase text-[10px] tracking-wide">
-                                Centralized registry for Network Access Server endpoints. Manage device credentials, deployment zones, and health parameters.
-                            </p>
-                        }
+                        subtitle="Centralized registry for Network Access Server endpoints. Manage device credentials, deployment zones, and health parameters."
                         actions={(
                             <div className="flex items-center gap-3">
                                 <Button 
                                     variant="outline" 
                                     size="sm" 
-                                    onClick={handleExport} 
-                                    className="h-11 bg-white/[0.02] border-white/5 hover:bg-white/[0.05] font-bold uppercase tracking-widest text-[10px] rounded-xl px-5 transition-all"
+                                    onClick={() => setIsImportModalOpen(true)}
+                                    className="h-10 font-bold uppercase tracking-widest text-[10px] px-5 bg-zinc-800/40 border-zinc-700 text-zinc-200 hover:bg-zinc-800 hover:text-white transition-all"
                                 >
-                                    <Download className="w-4 h-4 mr-2 text-primary" /> Export
+                                    <FileImport className="w-4 h-4 mr-2" /> Bulk Import
+                                </Button>
+                                <Button 
+                                    variant="outline" 
+                                    size="sm" 
+                                    onClick={handleExport} 
+                                    className="h-10 font-bold uppercase tracking-widest text-[10px] px-5 bg-zinc-800/40 border-zinc-700 text-zinc-200 hover:bg-zinc-800 hover:text-white transition-all"
+                                >
+                                    <Download className="w-4 h-4 mr-2" /> Export
                                 </Button>
                                 <Button 
                                     variant="default" 
                                     size="sm" 
                                     onClick={() => { setEditingNas(null); setIsModalOpen(true); }} 
-                                    className="h-11 bg-linear-to-r from-cyan-500 via-primary to-indigo-600 border-none shadow-[0_0_20px_rgba(6,182,212,0.3)] hover:shadow-[0_0_35px_rgba(6,182,212,0.5)] hover:scale-[1.05] active:scale-[0.98] transition-all duration-500 font-bold tracking-[0.1em] rounded-xl px-8 uppercase text-xs"
+                                    className="h-10 font-bold tracking-wider px-6 uppercase text-[11px]"
                                 >
-                                    <Plus className="w-5 h-5 mr-2 stroke-[3px]" /> Register Asset
+                                    <Plus className="w-4 h-4 mr-2 stroke-[3px]" /> Register Asset
                                 </Button>
                             </div>
                         )}
                     />
                 </div>
 
-                <NasStats stats={stats} generateSparkline={generateSparkline} />
+                <NasStats stats={stats} />
 
                 <NasInventoryControls
                     filters={inventoryFilters}
@@ -410,19 +412,25 @@ export default function NasPage() {
                 isSubmitting={isSubmitting}
             />
 
+            <NasImportModal 
+                isOpen={isImportModalOpen}
+                onClose={() => setIsImportModalOpen(false)}
+                onSuccess={fetchNas}
+            />
+
             <Modal
                 isOpen={!!analyticsNas}
                 onClose={() => setAnalyticsNas(null)}
                 title={
                     <div className="flex items-center gap-4">
-                        <div className="p-3 rounded-2xl bg-primary/10 border border-primary/20 shadow-glow-sm shadow-primary/10">
-                            <Activity className="w-6 h-6 text-primary" />
+                        <div className="p-3 rounded-2xl bg-zinc-800 border border-zinc-700">
+                            <Activity className="w-6 h-6 text-zinc-100" />
                         </div>
                         <div className="flex flex-col">
-                            <span className="font-bold uppercase tracking-tight text-xl text-foreground">
+                            <span className="font-bold uppercase tracking-tight text-xl text-zinc-100">
                                 Infrastructure Intelligence
                             </span>
-                            <span className="text-[10px] text-white/30 uppercase font-bold tracking-widest mt-1">
+                            <span className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest mt-1">
                                 Real-time throughput analysis for {analyticsNas?.shortname || analyticsNas?.nasname}
                             </span>
                         </div>
@@ -440,7 +448,7 @@ export default function NasPage() {
                                 icon={<Activity className="w-4 h-4" />}
                                 color="primary"
                                 variant="compact"
-                                className="bg-primary/5 border-primary/20"
+                                className="bg-zinc-900 border-zinc-800"
                             />
                             <MetricCard
                                 title="Active Load"
@@ -449,7 +457,7 @@ export default function NasPage() {
                                 icon={<Router className="w-4 h-4" />}
                                 color="success"
                                 variant="compact"
-                                className="bg-success/5 border-success/10"
+                                className="bg-zinc-900 border-zinc-800"
                             />
                             <MetricCard
                                 title="Latency"
@@ -458,7 +466,7 @@ export default function NasPage() {
                                 icon={<Plus className="w-4 h-4" />}
                                 color="warning"
                                 variant="compact"
-                                className="bg-warning/5 border-warning/10"
+                                className="bg-zinc-900 border-zinc-800"
                             />
                             <MetricCard
                                 title="Resources"
@@ -467,11 +475,11 @@ export default function NasPage() {
                                 icon={<Download className="w-4 h-4" />}
                                 color="info"
                                 variant="compact"
-                                className="bg-info/5 border-info/10"
+                                className="bg-zinc-900 border-zinc-800"
                             />
                         </div>
 
-                        <div className="h-[400px]">
+                        <div className="h-[400px] border border-zinc-800 rounded-2xl bg-zinc-950/50 p-4">
                             <TrafficTrendChart 
                                 nasIp={analyticsNas.nasname} 
                                 title="Operational Throughput"
@@ -479,15 +487,15 @@ export default function NasPage() {
                             />
                         </div>
 
-                        <div className="p-4 rounded-2xl bg-white/[0.02] border border-white/5 flex items-start gap-3">
-                            <div className="p-2 rounded-xl bg-primary/10 border border-primary/20">
-                                <Activity className="w-4 h-4 text-primary" />
+                        <div className="p-4 rounded-2xl bg-zinc-900 border border-zinc-800 flex items-start gap-3">
+                            <div className="p-2 rounded-xl bg-zinc-800 border border-zinc-700">
+                                <Activity className="w-4 h-4 text-zinc-400" />
                             </div>
                             <div className="space-y-1">
-                                <p className="text-[10px] font-bold text-white uppercase tracking-wider">Operational Context</p>
-                                <p className="text-[10px] text-muted-foreground/60 leading-relaxed font-medium uppercase tracking-tight">
+                                <p className="text-[10px] font-bold text-zinc-300 uppercase tracking-wider">Operational Context</p>
+                                <p className="text-[10px] text-zinc-500 leading-relaxed font-medium uppercase tracking-tight">
                                     Metrics are polled via SNMP and REST API every 60 seconds. 
-                                    Historical trends reflect data aggregated in the <span className="text-primary/80 font-bold">CNIAP Analytics Engine</span>.
+                                    Historical trends reflect data aggregated in the <span className="text-zinc-300 font-bold">CNIAP Analytics Engine</span>.
                                 </p>
                             </div>
                         </div>

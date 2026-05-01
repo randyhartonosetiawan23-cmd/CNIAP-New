@@ -38,14 +38,14 @@
     Concept: Deep neutral gray/black background, refined depth. Low glow, high clarity.
   */
 :root {
-  --background: 240 10% 3.9%; /* Zinc 950 #09090b */
+  --background: 240 20% 3%; /* Midnight Void #07070a */
   --foreground: 240 5% 96%;
  
   /* Surfaces - Industrial Solid & High Scanability */
-  --surface-0: 240 10% 3.9%; /* Zinc 950 #09090b */
-  --surface-1: 240 5% 9%; /* Zinc 900 #18181b */
-  --surface-2: 240 10% 3.9%; /* Input Fill #09090b */
-  --surface-highlight: 240 5% 15%;
+  --surface-0: 240 20% 3%; /* Midnight Void #07070a */
+  --surface-1: 240 5% 7%; /* Deep Zinc #111114 */
+  --surface-2: 240 20% 3%; /* Input Fill #07070a */
+  --surface-highlight: 240 5% 12%;
  
   --card: 240 10% 3.9%;
   --card-foreground: 240 5% 96%;
@@ -267,7 +267,7 @@
   }
 
   body {
-    background-color: #09090b;
+    background-color: #07070a;
     /* Hardcoded for immediate paint */
     color: hsl(var(--foreground));
     font-family: var(--font-family-sans);

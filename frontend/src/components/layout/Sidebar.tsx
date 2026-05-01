@@ -150,7 +150,7 @@ export default function Sidebar() {
 
             {/* Avatar with Status */}
             <div className="relative shrink-0">
-              <div className="w-8 h-8 rounded-lg bg-blue-700 flex items-center justify-center text-[10px] font-bold text-white ring-2 ring-[#111318]">
+              <div className="w-8 h-8 rounded-lg bg-zinc-800 border border-zinc-700 flex items-center justify-center text-[10px] font-bold text-zinc-100 ring-2 ring-[#111318]">
                 {user?.username?.substring(0, 2).toUpperCase() || <User size={13} />}
               </div>
               <span className="absolute -bottom-0.5 -right-0.5 w-2 h-2 bg-emerald-500 border-[1.5px] border-[#111318] rounded-full" />

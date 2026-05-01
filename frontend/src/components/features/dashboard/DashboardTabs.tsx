@@ -8,13 +8,13 @@ import { cn } from "@/lib/utils";
 import { AnimatePresence, motion } from "framer-motion";
 
 const DASHBOARD_COLORS = [
-    { name: "Blue", hex: "#3b82f6", soft: "rgba(59,130,246,0.14)", ring: "rgba(59,130,246,0.38)", legacy: "text-blue-500" },
-    { name: "Green", hex: "#10b981", soft: "rgba(16,185,129,0.14)", ring: "rgba(16,185,129,0.32)", legacy: "text-emerald-500" },
-    { name: "Purple", hex: "#8b5cf6", soft: "rgba(139,92,246,0.14)", ring: "rgba(139,92,246,0.32)", legacy: "text-purple-500" },
-    { name: "Orange", hex: "#f97316", soft: "rgba(249,115,22,0.14)", ring: "rgba(249,115,22,0.32)", legacy: "text-orange-500" },
-    { name: "Rose", hex: "#f43f5e", soft: "rgba(244,63,94,0.14)", ring: "rgba(244,63,94,0.32)", legacy: "text-rose-500" },
-    { name: "Cyan", hex: "#06b6d4", soft: "rgba(6,182,212,0.14)", ring: "rgba(6,182,212,0.32)", legacy: "text-cyan-400" },
-    { name: "Amber", hex: "#f59e0b", soft: "rgba(245,158,11,0.14)", ring: "rgba(245,158,11,0.32)", legacy: "text-amber-500" },
+    { name: "Blue", hex: "#3b82f6", legacy: "text-blue-500" },
+    { name: "Green", hex: "#10b981", legacy: "text-emerald-500" },
+    { name: "Purple", hex: "#8b5cf6", legacy: "text-purple-500" },
+    { name: "Orange", hex: "#f97316", legacy: "text-orange-500" },
+    { name: "Rose", hex: "#f43f5e", legacy: "text-rose-500" },
+    { name: "Cyan", hex: "#06b6d4", legacy: "text-cyan-400" },
+    { name: "Amber", hex: "#f59e0b", legacy: "text-amber-500" },
 ];
 
 // [CLEANUP] Remove unused color resolution logic
@@ -72,8 +72,8 @@ export function DashboardTabs() {
                                 className={cn(
                                     "relative flex items-center gap-2 md:gap-3 px-3 md:px-4 py-2 md:py-2.5 text-[10px] md:text-[11px] font-bold uppercase tracking-widest rounded-md transition-all cursor-pointer select-none min-w-[120px] md:min-w-[150px] border",
                                     isActive
-                                        ? "bg-[#111318] border-blue-600/30 text-blue-500 shadow-2xl"
-                                        : "text-zinc-500 hover:text-zinc-300 bg-transparent border-transparent hover:bg-white/5"
+                                        ? "bg-zinc-800/50 border-zinc-700 text-zinc-100 shadow-sm"
+                                        : "text-zinc-500 hover:text-zinc-300 bg-transparent border-transparent hover:bg-zinc-800/30"
                                 )}
                             >
                                 <div className={cn(
@@ -115,13 +115,13 @@ export function DashboardTabs() {
                                 {isActive && (
                                     <motion.div
                                         layoutId="activeIndicator"
-                                        className={cn("absolute bottom-0 left-0 right-0 h-[2px] bg-blue-600 shadow-[0_0_8px_rgba(37,99,235,0.6)]")}
+                                        className={cn("absolute bottom-0 left-0 right-0 h-[2.5px] bg-zinc-100 rounded-t-sm")}
                                     />
                                 )}
                             </motion.div>
 
                             {/* Hover Menu for Quick Actions */}
-                            <div className="absolute top-1 right-1 opacity-0 group-hover:opacity-100 transition-opacity flex items-center bg-[rgba(0,0,0,0.8)] rounded-lg backdrop-blur-sm border border-[rgba(255,255,255,0.1)]">
+                            <div className="absolute top-1 right-1 opacity-0 group-hover:opacity-100 transition-opacity flex items-center bg-zinc-950 rounded-lg border border-zinc-800">
                                 <Button
                                     size="icon"
                                     variant="ghost"
@@ -130,7 +130,7 @@ export function DashboardTabs() {
                                 >
                                     <Settings2 className="w-3 h-3" />
                                 </Button>
-                                <div className="h-3 w-[1px] bg-[rgba(255,255,255,0.1)]" />
+                                <div className="h-3 w-[1px] bg-zinc-800" />
                                 {dashboards.length > 1 && (
                                     <Button
                                         size="icon"
@@ -155,7 +155,7 @@ export function DashboardTabs() {
                                         initial={{ opacity: 0, y: 10, scale: 0.95 }}
                                         animate={{ opacity: 1, y: 0, scale: 1 }}
                                         exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                                        className="absolute top-full left-0 mt-2 p-2 bg-zinc-950 border border-[rgba(255,255,255,0.1)] rounded-xl shadow-2xl z-50 min-w-[200px]"
+                                        className="absolute top-full left-0 mt-2 p-2 bg-zinc-950 border border-zinc-800 rounded-xl shadow-2xl z-50 min-w-[200px]"
                                     >
                                         <div className="text-xs font-medium text-muted-foreground mb-2 px-1">Theme Color</div>
                                         <div className="flex flex-wrap gap-1.5">
@@ -163,18 +163,18 @@ export function DashboardTabs() {
                                                 <button
                                                     key={color.name}
                                                     onClick={() => updateDashboardMetadata(dashboard.id, { color: color.hex })}
-                                                    className="w-7 h-7 rounded-full border border-[rgba(255,255,255,0.1)] transition-transform hover:scale-110 flex items-center justify-center"
-                                                    style={{ background: `radial-gradient(circle at 30% 30%, ${color.soft}, ${color.hex})`, boxShadow: dashboard.color === color.hex ? `0 0 0 2px ${color.ring}` : undefined }}
+                                                    className="w-7 h-7 rounded-full border border-zinc-800 transition-transform hover:scale-110 flex items-center justify-center"
+                                                    style={{ backgroundColor: color.hex }}
                                                     title={color.name}
                                                 >
-                                                    {dashboard.color === color.hex && <Check className="w-3 h-3 text-white" />}
+                                                    {dashboard.color === color.hex && <Check className="w-3 h-3 text-white mix-blend-difference" />}
                                                 </button>
                                             ))}
                                         </div>
                                         <div className="mt-3">
                                             <div className="text-xs font-medium text-muted-foreground mb-1.5 px-1">Tags (Comma separated)</div>
                                             <input 
-                                                className="w-full bg-[rgba(0,0,0,0.2)] border border-[rgba(255,255,255,0.1)] rounded-md px-2 py-1 text-xs text-white focus:border-[rgba(6,182,212,0.5)] outline-none"
+                                                className="w-full bg-zinc-900 border border-zinc-800 rounded-md px-2 py-1 text-xs text-zinc-100 focus:border-zinc-700 outline-none"
                                                 placeholder="ops, security, main..."
                                                 value={dashboard.tags?.join(", ") || ""}
                                                 onChange={(e) => updateDashboardMetadata(dashboard.id, { 
@@ -190,7 +190,7 @@ export function DashboardTabs() {
                 })}
 
             </div>
-            <div className="hidden md:block h-px w-full bg-[rgba(255,255,255,0.1)]" />
+            <div className="hidden md:block h-px w-full bg-zinc-800/50" />
 
             {/* Create Modal */}
             <AnimatePresence>
@@ -202,7 +202,7 @@ export function DashboardTabs() {
                             animate={{ scale: 1, opacity: 1 }}
                             exit={{ scale: 0.95, opacity: 0 }}
                             onClick={e => e.stopPropagation()}
-                            className="bg-zinc-950 border border-[rgba(255,255,255,0.1)] p-6 rounded-2xl w-full max-w-sm shadow-2xl"
+                            className="bg-zinc-950 border border-zinc-800 p-6 rounded-2xl w-full max-w-sm shadow-2xl"
                         >
                             <h3 className="text-lg font-bold mb-4">Create New Dashboard</h3>
                             <input
@@ -210,7 +210,7 @@ export function DashboardTabs() {
                                 value={newDashboardName}
                                 onChange={(e) => setNewDashboardName(e.target.value)}
                                 placeholder="Dashboard Name (e.g., Security Ops)"
-                                className="w-full bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.1)] rounded-lg px-4 py-2 mb-4 focus:outline-none focus:border-primary"
+                                className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-4 py-2 mb-4 focus:outline-none focus:border-zinc-700"
                                 onKeyDown={(e) => e.key === 'Enter' && handleCreate()}
                             />
                             <div className="flex justify-end gap-2">
