@@ -38,24 +38,24 @@ export function WidgetContainer({ instance, definition, isEditing, children }: W
     return (
         <div
             className={cn(
-                "h-full flex flex-col rounded-xl overflow-hidden relative group transition-all duration-300",
-                "glass-card border-[rgba(255,255,255,0.05)]", // Base glass style
-                !isEditing && "hover:shadow-neon hover:border-[rgba(6,182,212,0.3)]", // Hover glow effect
-                isEditing && "border-dashed border-[rgba(6,182,212,0.4)] bg-[rgba(6,182,212,0.05)]"
+                "h-full flex flex-col rounded-md overflow-hidden relative group transition-all duration-300",
+                "bg-[#111318] border border-[#1f2230]",
+                !isEditing && "hover:border-zinc-700 shadow-2xl",
+                isEditing && "border-dashed border-blue-500/40 bg-blue-500/5"
             )}
         >
             {/* DRAG HANDLE & HEADER - "Stealth" Transparency */}
             <div className={cn(
                 "px-4 pt-3 pb-2 flex items-start justify-between select-none z-20",
-                "bg-gradient-to-b from-[rgba(255,255,255,0.05)] to-transparent backdrop-blur-[2px]",
-                isEditing ? "cursor-move draggable-handle bg-[rgba(6,182,212,0.1)]" : "draggable-handle"
+                "bg-gradient-to-b from-white/5 to-transparent",
+                isEditing ? "cursor-move draggable-handle bg-blue-600/10" : "draggable-handle"
             )}>
                 <div className="flex flex-col gap-1 overflow-hidden">
                     <div className="flex items-center gap-2 overflow-hidden">
-                        <div className="p-1.5 rounded-md bg-[rgba(255,255,255,0.05)] ring-1 ring-[rgba(255,255,255,0.1)] group-hover:bg-[rgba(6,182,212,0.2)] group-hover:ring-[rgba(6,182,212,0.4)] transition-colors">
-                            <definition.icon className="w-3.5 h-3.5 text-foreground/80 group-hover:text-primary transition-colors" />
+                        <div className="p-1.5 rounded bg-zinc-800/50 ring-1 ring-[#1f2230] group-hover:bg-blue-600/20 group-hover:ring-blue-500/40 transition-colors">
+                            <definition.icon className="w-3.5 h-3.5 text-zinc-400 group-hover:text-blue-400 transition-colors" />
                         </div>
-                        <span className="text-sm font-semibold tracking-tight truncate text-foreground/90 group-hover:text-foreground transition-colors">
+                        <span className="text-xs font-bold uppercase tracking-widest text-zinc-300 group-hover:text-white transition-colors truncate">
                             {title}
                         </span>
                         <TooltipProvider>
@@ -97,17 +97,17 @@ export function WidgetContainer({ instance, definition, isEditing, children }: W
                     {hasMeta && (
                         <div className="flex flex-wrap items-center gap-1.5">
                             {scopeLabel && (
-                                <span className="text-[10px] bg-[rgba(6,182,212,0.1)] text-primary border border-[rgba(6,182,212,0.2)] px-1.5 py-0.5 rounded font-mono truncate max-w-[120px]">
+                                <span className="text-[9px] bg-blue-500/10 text-blue-400 border border-blue-500/20 px-1.5 py-0.5 rounded font-bold uppercase tracking-wider truncate max-w-[120px]">
                                     {scopeLabel}
                                 </span>
                             )}
                             {typeof refreshInterval === "number" && (
-                                <span className="text-[10px] bg-[rgba(16,185,129,0.1)] text-emerald-400 border border-[rgba(16,185,129,0.2)] px-1.5 py-0.5 rounded font-semibold">
-                                    Refresh {refreshInterval}s
+                                <span className="text-[9px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-1.5 py-0.5 rounded font-bold uppercase tracking-wider">
+                                    {refreshInterval}S Sync
                                 </span>
                             )}
                             {dataSourceProvider && (
-                                <span className="text-[10px] bg-[rgba(255,255,255,0.05)] text-muted-foreground border border-[rgba(255,255,255,0.1)] px-1.5 py-0.5 rounded uppercase tracking-wide">
+                                <span className="text-[9px] bg-zinc-800/50 text-zinc-400 border border-zinc-700/50 px-1.5 py-0.5 rounded font-bold uppercase tracking-wider">
                                     {dataSourceProvider}
                                 </span>
                             )}

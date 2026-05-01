@@ -25,9 +25,7 @@ import {
     ShieldAlert,
     ShieldCheck,
     ArrowRight,
-    Lock,
-    Cpu,
-    Server
+    Lock
 } from "lucide-react";
 import React, { Suspense, useState, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";

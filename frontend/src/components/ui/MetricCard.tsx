@@ -190,26 +190,25 @@ export const MetricCard: React.FC<MetricCardProps> = ({
         );
     }
 
-    // Default Variant
     return (
         <Card 
             onClick={onClick}
             className={cn(
-                "p-6 flex flex-col justify-between h-full min-h-[150px] relative group overflow-hidden transition-all duration-500", 
+                "p-4 md:p-6 flex flex-col justify-between h-full min-h-[140px] md:min-h-[150px] relative group overflow-hidden transition-all duration-500", 
                 onClick && "cursor-pointer hover:scale-[1.02] hover:shadow-2xl hover:shadow-[rgba(255,255,255,0.02)] active:scale-95 hover:border-[rgba(255,255,255,0.1)]",
                 className
             )}
         >
             <div className="flex justify-between items-start z-10">
                 <div className="space-y-1">
-                    <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.15em]">
+                    <p className="text-[9px] md:text-[10px] font-bold text-muted-foreground uppercase tracking-[0.15em]">
                         {title}
                     </p>
                     <div className="flex items-baseline gap-2">
-                        <h3 className="text-4xl font-extrabold text-foreground tracking-tight">
+                        <h3 className="text-2xl md:text-3xl lg:text-4xl font-extrabold text-foreground tracking-tight">
                             {value}
                         </h3>
-                        {subValue && <span className="text-xs text-muted-foreground uppercase tracking-[0.2em]">{subValue}</span>}
+                        {subValue && <span className="text-[10px] md:text-xs text-muted-foreground uppercase tracking-[0.2em]">{subValue}</span>}
                     </div>
                 </div>
                 {icon && (

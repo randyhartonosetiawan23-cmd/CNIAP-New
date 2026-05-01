@@ -75,7 +75,7 @@ export function UsageHeatmap({ data, isLoading, title = "Network Activity Heatma
     }), [data, days, hours]);
 
     return (
-        <Card className="p-6 bg-surface-subtle/20 backdrop-blur-xl border-white/[0.03] flex flex-col h-full group relative overflow-hidden">
+        <Card className="p-4 md:p-6 bg-surface-subtle/20 backdrop-blur-xl border-white/[0.03] flex flex-col h-full group relative overflow-hidden">
             <div className="absolute top-0 right-0 w-32 h-32 bg-primary/5 blur-[60px] rounded-full pointer-events-none" />
             
             <div className="flex items-center gap-4 mb-6 relative z-10">

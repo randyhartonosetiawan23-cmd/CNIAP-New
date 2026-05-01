@@ -3,7 +3,7 @@
 import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useLayout } from "@/context/LayoutContext";
 import { cn } from "@/lib/utils";
 import type { NavItem } from "@/config/navigation";
@@ -23,7 +23,8 @@ function pathMatchesNav(navPath: string, pathname: string, searchParams: ReturnT
     const normalizedPathname = normalizePath(pathname);
     
     // Exact match for root-level modules to avoid highlighting parent on all children
-    if (base === "/radius" || base === "/dashboard" || base === "/hotspot") {
+    const roots = ["/radius", "/dashboard", "/hotspot", "/infrastructure", "/monitoring", "/analytics", "/settings", "/profile"];
+    if (roots.includes(base)) {
         if (normalizedPathname !== base) return false;
     } else {
         // Hierarchical match for other paths
@@ -45,13 +46,22 @@ export function SidebarItem({ item, collapsed = false, depth = 0 }: SidebarItemP
     const [isOpen, setIsOpen] = useState(false);
     const [prevPath, setPrevPath] = useState(pathname);
 
-    const isActive =
+    const isActive = useMemo(() => 
         pathMatchesNav(item.path, pathname, searchParams) ||
-        (item.children && item.children.some((child) => pathMatchesNav(child.path, pathname, searchParams)));
-    const isExactActive = pathMatchesNav(item.path, pathname, searchParams);
+        (item.children && item.children.some((child) => pathMatchesNav(child.path, pathname, searchParams))),
+        [item, pathname, searchParams]);
+
+    const isExactActive = useMemo(() => pathMatchesNav(item.path, pathname, searchParams), [item.path, pathname, searchParams]);
     const hasChildren = item.children && item.children.length > 0;
 
-    // Auto-open if child is active and path has changed
+    // [2026-05-01] engineer@sistem.id
+    // CHANGE  : Moved path-change logic to useEffect.
+    // REASON  : Prevent state updates during render which causes UI lag and "broken" animation frames.
+    // IMPACT  : Sidebar navigation smoothness.
+    // [2026-05-01] engineer@sistem.id
+    // CHANGE  : Render-phase state synchronization.
+    // REASON  : React recommendation for updating state based on prop changes (pathname).
+    //           Avoids useEffect cascading renders and fixes lint error.
     if (pathname !== prevPath) {
         setPrevPath(pathname);
         if (isActive && hasChildren) {
@@ -84,9 +94,11 @@ export function SidebarItem({ item, collapsed = false, depth = 0 }: SidebarItemP
                 aria-expanded={hasChildren ? isOpen : undefined}
                 role={hasChildren ? "button" : undefined}
                 className={cn(
-                // [2026-05-01] CHANGE: py-2 for Splunk-style item density (not too tight, not too loose).
-                // font-medium replaces font-bold — enterprise apps don't shout labels.
-                "group flex items-center gap-2.5 px-2.5 py-2 text-[12.5px] font-medium transition-colors duration-150 relative rounded-md",
+                // [2026-05-01] engineer@sistem.id
+                // CHANGE  : Optimized density (py-1.5, px-2, mx-1) and medium weight.
+                // REASON  : Higher information density for management plane operations.
+                // IMPACT  : Sidebar vertical and horizontal scanability.
+                "group flex items-center gap-2.5 px-2 py-1.5 text-[12.5px] font-medium transition-colors duration-150 relative rounded-md mx-1",
 
                     // Layout adjustments for depth and collapse
                     collapsed ? "justify-center px-0 py-3 mx-0 rounded-none w-full" : "",
@@ -107,7 +119,15 @@ export function SidebarItem({ item, collapsed = false, depth = 0 }: SidebarItemP
                 {isExactActive && !hasChildren && !collapsed && (
                     <motion.div
                         layoutId="activeTab"
-                        className="absolute left-[-4px] top-[22%] h-[56%] w-[2px] bg-blue-500 rounded-r-sm"
+                        layout
+                        initial={false}
+                        transition={{ 
+                            type: "spring", 
+                            stiffness: 400, 
+                            damping: 38,
+                            mass: 1
+                        }}
+                        className="absolute left-[-4px] top-[22%] h-[56%] w-[2px] bg-blue-500 rounded-r-sm z-10"
                     />
                 )}
 

@@ -29,12 +29,9 @@ function AppContent({ children }: { children: React.ReactNode }) {
         return <div className="font-sans">{children}</div>;
     }
 
-    const sidebarOffset = isTheaterMode
-        ? "ml-0"
-        : (isSidebarCollapsed ? "lg:ml-[80px]" : "lg:ml-[280px]");
-
     return (
-        <div className="flex min-h-screen bg-background text-foreground font-sans relative overflow-hidden">
+        <div className="flex min-h-screen bg-[#0a0b0e] text-foreground font-sans relative overflow-hidden">
+            {/* Sidebar remains fixed/overlay based on its internal logic */}
             {!isTheaterMode && (
                 <Suspense fallback={null}>
                     <Sidebar />
@@ -43,24 +40,24 @@ function AppContent({ children }: { children: React.ReactNode }) {
 
             <div
                 className={cn(
-                    "flex-1 flex flex-col min-h-screen transition-all duration-300 ease-in-out relative z-10",
-                    sidebarOffset
+                    "flex-1 flex flex-col min-h-screen transition-all duration-300 ease-in-out relative z-10 min-w-0",
+                    isTheaterMode ? "bg-[#050505]" : ""
                 )}
             >
-                {/* Global Incident Banner (Top of stack) */}
+                {/* Global Incident Banner */}
                 <IncidentBanner />
 
-                {/* Main Header (Sticky) - Hidden in Theater Mode for max space */}
+                {/* Main Header (Sticky) */}
                 {!isTheaterMode && <Header />}
 
                 {/* Page Content */}
                 <main className={cn(
-                    "flex-1 overflow-y-auto overflow-x-hidden transition-all duration-500",
-                    isTheaterMode ? "p-0" : "p-3 md:p-5 lg:p-6"
+                    "flex-1 transition-all duration-500 w-full min-w-0 overflow-x-hidden",
+                    isTheaterMode ? "p-0" : "p-4 md:p-6 lg:p-8"
                 )}>
                     <div className={cn(
                         "w-full animate-fade-in mx-auto",
-                        isTheaterMode ? "max-w-full" : "max-w-screen-2xl"
+                        isTheaterMode ? "max-w-full" : "max-w-[1600px]"
                     )}>
                         {children}
                     </div>

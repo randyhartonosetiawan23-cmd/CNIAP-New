@@ -130,18 +130,18 @@ export function TrafficTrendChart({
             {/* Background Glow */}
             <div className="absolute top-0 right-0 w-64 h-64 bg-primary/5 blur-[100px] rounded-full pointer-events-none group-hover:bg-primary/10 transition-colors duration-700" />
             
-            <div className="p-6 flex flex-row items-center justify-between relative z-10">
+            <div className="p-4 md:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative z-10">
                 <div>
                     <h3 className="text-sm font-black uppercase tracking-widest text-primary/80 mb-1">{title}</h3>
                     <p className="text-[10px] font-bold text-muted-foreground/60">Network traffic analysis and bandwidth trends</p>
                 </div>
-                <div className="flex bg-black/20 p-1 rounded-xl border border-white/5">
+                <div className="flex bg-black/20 p-1 rounded-xl border border-white/5 w-fit">
                     {(["hour", "day", "week", "month"] as const).map(i => (
                         <button
                             key={i}
                             onClick={() => handleGranularityChange(i)}
                             className={cn(
-                                "px-3 py-1 text-[10px] font-black uppercase tracking-tighter rounded-lg transition-all relative overflow-hidden",
+                                "px-2.5 md:px-3 py-1 text-[10px] font-black uppercase tracking-tighter rounded-lg transition-all relative overflow-hidden",
                                 interval === i ? "text-primary-foreground shadow-lg" : "text-muted-foreground hover:text-foreground"
                             )}
                         >
@@ -158,7 +158,7 @@ export function TrafficTrendChart({
                 </div>
             </div>
             
-            <div className="px-6 pb-6 pt-0 flex-1 flex flex-col relative z-10">
+            <div className="px-4 md:px-6 pb-4 md:pb-6 pt-0 flex-1 flex flex-col relative z-10">
                 {isLoading && !data ? (
                     <div className="flex-1 flex items-center justify-center min-h-[300px]">
                         <div className="relative">
@@ -169,30 +169,30 @@ export function TrafficTrendChart({
                         </div>
                     </div>
                 ) : data && data.length > 0 ? (
-                    <div className="space-y-6">
-                        <div className="grid grid-cols-2 gap-4">
-                            <div className="relative p-4 rounded-2xl bg-black/20 border border-white/5 overflow-hidden group/item">
+                    <div className="space-y-4 md:space-y-6">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 md:gap-4">
+                            <div className="relative p-3 md:p-4 rounded-xl bg-black/20 border border-white/5 overflow-hidden group/item">
                                 <div className="absolute -right-2 -bottom-2 opacity-5 group-hover/item:opacity-10 transition-opacity">
-                                    <ArrowDownCircle size={64} className="text-primary" />
+                                    <ArrowDownCircle size={48} className="text-primary md:w-[64px] md:h-[64px]" />
                                 </div>
-                                <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/60 mb-1">Inbound Traffic</p>
+                                <p className="text-[9px] md:text-[10px] font-black uppercase tracking-widest text-muted-foreground/60 mb-1">Inbound Traffic</p>
                                 <div className="flex items-baseline gap-2">
-                                    <p className="text-2xl font-black tracking-tight text-primary shadow-primary/20 [text-shadow:_0_0_20px_rgb(var(--primary-rgb)_/_0.2)]">
+                                    <p className="text-xl md:text-2xl font-black tracking-tight text-primary shadow-primary/20 [text-shadow:_0_0_20px_rgb(var(--primary-rgb)_/_0.2)]">
                                         {formatBytes(totalDown).split(' ')[0]}
                                     </p>
-                                    <p className="text-xs font-bold text-primary/40 uppercase">{formatBytes(totalDown).split(' ')[1]}</p>
+                                    <p className="text-[10px] md:text-xs font-bold text-primary/40 uppercase">{formatBytes(totalDown).split(' ')[1]}</p>
                                 </div>
                             </div>
-                            <div className="relative p-4 rounded-2xl bg-black/20 border border-white/5 overflow-hidden group/item">
+                            <div className="relative p-3 md:p-4 rounded-xl bg-black/20 border border-white/5 overflow-hidden group/item">
                                 <div className="absolute -right-2 -bottom-2 opacity-5 group-hover/item:opacity-10 transition-opacity">
-                                    <ArrowUpCircle size={64} className="text-secondary" />
+                                    <ArrowUpCircle size={48} className="text-secondary md:w-[64px] md:h-[64px]" />
                                 </div>
-                                <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/60 mb-1">Outbound Traffic</p>
+                                <p className="text-[9px] md:text-[10px] font-black uppercase tracking-widest text-muted-foreground/60 mb-1">Outbound Traffic</p>
                                 <div className="flex items-baseline gap-2">
-                                    <p className="text-2xl font-black tracking-tight text-secondary shadow-secondary/20 [text-shadow:_0_0_20px_rgb(var(--secondary-rgb)_/_0.2)]">
+                                    <p className="text-xl md:text-2xl font-black tracking-tight text-secondary shadow-secondary/20 [text-shadow:_0_0_20px_rgb(var(--secondary-rgb)_/_0.2)]">
                                         {formatBytes(totalUp).split(' ')[0]}
                                     </p>
-                                    <p className="text-xs font-bold text-secondary/40 uppercase">{formatBytes(totalUp).split(' ')[1]}</p>
+                                    <p className="text-[10px] md:text-xs font-bold text-secondary/40 uppercase">{formatBytes(totalUp).split(' ')[1]}</p>
                                 </div>
                             </div>
                         </div>

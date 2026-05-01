@@ -20,6 +20,7 @@ import { NOCIntelligenceBar } from "@/components/features/noc/NOCIntelligenceBar
 import { Card } from "@/components/ui/Card";
 import { WidgetStates } from "@/components/widgets/states/WidgetStates";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/Tooltip";
+import { MonitoringFilter } from "@/components/features/monitoring/MonitoringFilter";
 
 // Custom hook to measure width for RGL
 function useWidth() {
@@ -173,14 +174,14 @@ export function DashboardGrid({ title, subtitle }: DashboardGridProps) {
 
     return (
         <div ref={containerRef} className={cn(
-            "pb-24 transition-all duration-700 min-h-screen bg-background/50 bg-[linear-gradient(to_right,#80808012_1px,transparent_1px),linear-gradient(to_bottom,#80808012_1px,transparent_1px)] bg-[size:24px_24px] rounded-xl",
-            isTheaterMode ? "pt-10 bg-[rgba(0,0,0,0.4)] px-10" : ""
+            "pb-24 transition-all duration-700 min-h-screen bg-[#0a0b0e] bg-[radial-gradient(#1f2230_1px,transparent_1px)] bg-[size:32px_32px] rounded-md",
+            isTheaterMode ? "pt-10 bg-[#050505] px-4 md:px-10" : ""
         )}>
             {/* Standardized Page Header - Hidden in Theater Mode */}
             {!isTheaterMode && (
                 <PageHeader
-                    title={title || "Operations Center"}
-                    subtitle={subtitle || "Real-time network telemetry and infrastructure health monitoring."}
+                    title={<>{title || "Operations Center"}</>}
+                    subtitle={<>{subtitle || "Real-time network telemetry and infrastructure health monitoring."}</>}
                     icon={LayoutDashboard}
                     breadcrumbs={[
                         { label: "Dashboard", href: "/dashboard" },
@@ -196,10 +197,10 @@ export function DashboardGrid({ title, subtitle }: DashboardGridProps) {
                                         initial={{ opacity: 0, x: 10 }}
                                         animate={{ opacity: 1, x: 0 }}
                                         exit={{ opacity: 0 }}
-                                        className="flex items-center gap-1.5 text-emerald-500 text-xs font-medium bg-[rgba(16,185,129,0.1)] px-3 py-1.5 rounded-full border border-[rgba(16,185,129,0.2)]"
+                                        className="flex items-center gap-1.5 text-emerald-500 text-[10px] font-bold uppercase tracking-widest bg-emerald-500/5 px-3 py-1.5 rounded-md border border-emerald-500/20"
                                     >
                                         <CloudCheck className="w-3.5 h-3.5" />
-                                        <span>Saved</span>
+                                        <span>Sync Complete</span>
                                     </motion.div>
                                 )}
                             </AnimatePresence>
@@ -207,16 +208,16 @@ export function DashboardGrid({ title, subtitle }: DashboardGridProps) {
                             <Button
                                 onClick={toggleTheaterMode}
                                 variant={isTheaterMode ? "default" : "outline"}
-                                className="gap-2"
+                                className="h-8 gap-2 bg-[#0a0b0e] border-[#1f2230] hover:bg-[#161922] text-[10px] font-bold uppercase tracking-widest rounded-md"
                             >
                                 {isTheaterMode ? (
                                     <>
-                                        <Minimize size={16} />
-                                        <span>Exit Theater Mode</span>
+                                        <Minimize size={14} />
+                                        <span>Exit NOC View</span>
                                     </>
                                 ) : (
                                     <>
-                                        <Maximize size={16} />
+                                        <Maximize size={14} />
                                         <span>NOC Theater</span>
                                     </>
                                 )}
@@ -225,16 +226,19 @@ export function DashboardGrid({ title, subtitle }: DashboardGridProps) {
                             <Button
                                 onClick={() => setIsEditing(!isEditing)}
                                 variant={isEditing ? "default" : "outline"}
-                                className="gap-2"
+                                className={cn(
+                                    "h-8 gap-2 text-[10px] font-bold uppercase tracking-widest rounded-md",
+                                    isEditing ? "bg-blue-600 hover:bg-blue-700" : "bg-[#0a0b0e] border-[#1f2230] hover:bg-[#161922]"
+                                )}
                             >
                                 {isEditing ? (
                                     <>
-                                        <CheckCircle2 size={16} />
-                                        <span>Done Editing</span>
+                                        <CheckCircle2 size={14} />
+                                        <span>Commit Layout</span>
                                     </>
                                 ) : (
                                     <>
-                                        <PenTool size={16} />
+                                        <PenTool size={14} />
                                         <span>Customize</span>
                                     </>
                                 )}
@@ -244,10 +248,10 @@ export function DashboardGrid({ title, subtitle }: DashboardGridProps) {
                                 <Button
                                     onClick={() => setIsWidgetPanelOpen(true)}
                                     variant="default"
-                                    className="gap-2"
+                                    className="h-8 gap-2 bg-blue-600 hover:bg-blue-700 text-[10px] font-bold uppercase tracking-widest rounded-md"
                                 >
-                                    <Plus size={16} />
-                                    <span>Add Widget</span>
+                                    <Plus size={14} />
+                                    <span>Add Logic</span>
                                 </Button>
                             )}
                         </div>
@@ -425,6 +429,17 @@ export function DashboardGrid({ title, subtitle }: DashboardGridProps) {
             {!isTheaterMode && (
                 <div className="mb-6">
                     <DashboardTabs />
+                </div>
+            )}
+
+            {/* Global Monitoring Filter - Hidden in Theater Mode */}
+            {!isTheaterMode && (
+                <div className="mb-6">
+                    <MonitoringFilter 
+                        granularity="day"
+                        onGranularityChange={() => {}}
+                        onRefresh={() => {}}
+                    />
                 </div>
             )}
 

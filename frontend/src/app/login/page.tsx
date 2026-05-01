@@ -257,7 +257,6 @@ export default function LoginPage() {
                                             const domain = val.split('@')[1];
                                             if (domain && institutionalDomains.includes(domain.toLowerCase())) {
                                                 setIsSubmitting(true);
-                                                // eslint-disable-next-line react-hooks/immutability
                                                 window.location.href = "/api/v1/auth/saml/login";
                                             }
                                         }}
@@ -343,7 +342,6 @@ export default function LoginPage() {
                                         type="button"
                                         onClick={() => {
                                             setIsSubmitting(true);
-                                            // eslint-disable-next-line react-hooks/immutability
                                             window.location.href = "/api/v1/auth/saml/login";
                                         }}
                                         className="w-full h-11 bg-zinc-950/40 border border-zinc-800 hover:border-zinc-600 text-zinc-300 hover:text-white rounded-xl font-semibold text-sm transition-all flex items-center justify-center gap-2 hover:bg-zinc-800/50"

@@ -23,10 +23,10 @@ export function ScopeSelector() {
     return (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm" className="h-8 gap-2 bg-background/50 backdrop-blur-sm border-dashed">
-                    <Globe className="w-3.5 h-3.5 text-muted-foreground" />
-                    <span className="text-xs font-medium">{scope.label}</span>
-                    <ChevronDown className="w-3 h-3 opacity-50" />
+                <Button variant="outline" size="sm" className="h-8 gap-2 bg-[#0a0b0e] hover:bg-[#161922] border-[#1f2230] hover:border-zinc-700 text-zinc-300 rounded-md">
+                    <Globe className="w-3.5 h-3.5 text-blue-500" />
+                    <span className="text-[11px] font-bold uppercase tracking-wider">{scope.label}</span>
+                    <ChevronDown className="w-3 h-3 text-zinc-600" />
                 </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-[200px]">

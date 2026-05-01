@@ -67,24 +67,23 @@ export function PageHeader({
       )}
 
       {/* Main Header Row */}
-      <div className="surface-panel enterprise-grid relative overflow-hidden flex flex-col md:flex-row md:items-center justify-between gap-4 px-5 md:px-6 py-5 md:py-6">
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/40 to-transparent" />
-        <div className="flex items-start md:items-center gap-5">
+      <div className="bg-[#111318] border border-[#1f2230] rounded-md relative overflow-hidden flex flex-col md:flex-row md:items-center justify-between gap-4 px-5 md:px-6 py-4 md:py-5 shadow-2xl">
+        <div className="flex items-start md:items-center gap-4">
           {Icon && (
-            <div className="p-3 rounded-xl bg-primary/10 border border-primary/25 text-primary shadow-lg shrink-0">
-              <Icon className="w-6 h-6 drop-shadow-md" />
+            <div className="p-2.5 rounded bg-blue-600/10 border border-blue-500/20 text-blue-500 shadow-lg shrink-0">
+              <Icon className="w-5 h-5 drop-shadow-md" />
             </div>
           )}
           <div>
             <div 
               role="heading" 
               aria-level={1} 
-              className="text-2xl md:text-3xl font-semibold text-foreground tracking-tight flex items-center gap-3"
+              className="text-xl md:text-2xl font-bold text-zinc-100 tracking-tight flex items-center gap-3"
             >
               {title}
             </div>
             {subtitle && (
-              <div className="text-sm text-muted-foreground mt-1.5 max-w-3xl leading-relaxed">
+              <div className="text-[11px] font-medium uppercase tracking-wider text-zinc-500 mt-1 max-w-3xl leading-relaxed">
                 {subtitle}
               </div>
             )}
@@ -93,7 +92,7 @@ export function PageHeader({
 
         {/* Actions Area */}
         {actions && (
-          <div className="flex items-center gap-3 self-start md:self-center">
+          <div className="flex flex-wrap items-center gap-3 self-start md:self-center w-full md:w-auto">
             {actions}
           </div>
         )}

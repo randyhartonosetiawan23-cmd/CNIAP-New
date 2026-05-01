@@ -15,7 +15,7 @@ import { SidebarItem } from "./SidebarItem";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
 import { NAVIGATION_CONFIG } from "@/config/navigation";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, LayoutGroup } from "framer-motion";
 
 export default function Sidebar() {
   const { logout, user } = useAuth();
@@ -34,7 +34,7 @@ export default function Sidebar() {
   };
 
   // Dynamic widths
-  const sidebarWidth = isSidebarCollapsed && !isMobile ? "w-[80px]" : "w-[280px]";
+  const sidebarWidth = isSidebarCollapsed && !isMobile ? "w-[72px]" : "w-[240px]";
   const mobileTranslate = isMobile && isSidebarCollapsed ? "-translate-x-full" : "translate-x-0";
 
   return (
@@ -55,21 +55,16 @@ export default function Sidebar() {
       {/* Sidebar Container */}
       <aside
         className={cn(
-          "fixed left-0 top-0 h-screen z-[50] flex flex-col transition-all duration-300 ease-[cubic-bezier(0.25,0.1,0.25,1)]",
-          // [2026-05-01] engineer@sistem.id
-          // CHANGE  : Background shifted to #111318 (Splunk/Cisco ops console charcoal)
-          // REASON  : Eliminate the "styled" look. Pure enterprise dark = near-black warm charcoal,
-          //           not zinc-900 which reads as generic dark UI.
-          // IMPACT  : Sidebar contrast against main content area
+          "shrink-0 h-screen sticky top-0 z-[50] flex flex-col transition-all duration-300 ease-[cubic-bezier(0.25,0.1,0.25,1)]",
           "bg-[#111318] border-r border-[#1f2230]",
           sidebarWidth,
-          mobileTranslate
+          isMobile ? cn("fixed left-0 z-[60]", mobileTranslate) : "relative"
         )}
       >
         {/* === HEADER / LOGO === */}
         <div className={cn(
           "h-16 flex items-center shrink-0 transition-all duration-300",
-          isSidebarCollapsed && !isMobile ? "justify-center px-0" : "justify-between px-4"
+          isSidebarCollapsed && !isMobile ? "justify-center px-0" : "justify-between px-3"
         )}>
           <div className="flex items-center gap-3 overflow-hidden">
             <AppLogo
@@ -92,38 +87,40 @@ export default function Sidebar() {
         </div>
 
         {/* === NAVIGATION SCROLL AREA === */}
-        {/* [2026-05-01] CHANGE: px-3 for tighter horizontal margin, space-y-5 for clear section grouping (Grafana/Cisco pattern) */}
-        <nav className="flex-1 overflow-y-auto overflow-x-hidden custom-scrollbar px-3 py-3 space-y-5">
-          {NAVIGATION_CONFIG.map((section, sectionIndex) => (
-            <div key={sectionIndex} className="animate-fade-in" style={{ animationDelay: `${sectionIndex * 40}ms` }}>
-
-              {/* Section Title */}
-              {/* [2026-05-01] CHANGE: Reduced tracking + font-semibold (not black). Splunk uses restrained small caps, not heavy labels */}
-              {section.title && (!isSidebarCollapsed || isMobile) && (
-                <div className="px-1 mb-1 flex items-center gap-2">
-                  <h3 className="text-[10px] font-semibold uppercase tracking-[0.12em] text-zinc-600 select-none">
-                    {section.title}
-                  </h3>
+        {/* [2026-05-01] FINAL POLISH: py-2 and space-y-4 for optimal enterprise vertical rhythm. */}
+        <nav className="flex-1 overflow-y-auto overflow-x-hidden custom-scrollbar px-3 py-2 space-y-4">
+          <LayoutGroup id="sidebar-nav">
+            {NAVIGATION_CONFIG.map((section, sectionIndex) => (
+              <div key={sectionIndex}>
+  
+                {/* Section Title */}
+                {/* [2026-05-01] CHANGE: Reduced tracking + font-semibold (not black). Splunk uses restrained small caps, not heavy labels */}
+                {section.title && (!isSidebarCollapsed || isMobile) && (
+                  <div className="px-1 mb-1 flex items-center gap-2">
+                    <h3 className="text-[10px] font-semibold uppercase tracking-[0.12em] text-zinc-600 select-none">
+                      {section.title}
+                    </h3>
+                  </div>
+                )}
+  
+                {/* Separator for Collapsed Mode */}
+                {section.title && isSidebarCollapsed && !isMobile && (
+                  <div className="h-px bg-[#1f2230] mx-3 my-3" />
+                )}
+  
+                {/* Items List */}
+                <div className="space-y-0.5">
+                  {section.items.filter(item => hasAccess(item.allowedRoles) && hasFeature(item.featureFlag)).map((item) => (
+                    <SidebarItem
+                      key={item.path}
+                      item={item}
+                      collapsed={isSidebarCollapsed && !isMobile}
+                    />
+                  ))}
                 </div>
-              )}
-
-              {/* Separator for Collapsed Mode */}
-              {section.title && isSidebarCollapsed && !isMobile && (
-                <div className="h-px bg-[#1f2230] mx-3 my-3" />
-              )}
-
-              {/* Items List */}
-              <div className="space-y-0.5">
-                {section.items.filter(item => hasAccess(item.allowedRoles) && hasFeature(item.featureFlag)).map((item) => (
-                  <SidebarItem
-                    key={item.path}
-                    item={item}
-                    collapsed={isSidebarCollapsed && !isMobile}
-                  />
-                ))}
               </div>
-            </div>
-          ))}
+            ))}
+          </LayoutGroup>
         </nav>
 
         {/* === FOOTER / PROFILE === */}
@@ -154,7 +151,7 @@ export default function Sidebar() {
 
             {/* Avatar with Status */}
             <div className="relative shrink-0">
-              <div className="w-8 h-8 rounded-lg bg-blue-700 flex items-center justify-center text-[10px] font-bold text-white">
+              <div className="w-8 h-8 rounded-lg bg-blue-700 flex items-center justify-center text-[10px] font-bold text-white ring-2 ring-[#111318]">
                 {user?.username?.substring(0, 2).toUpperCase() || <User size={13} />}
               </div>
               <span className="absolute -bottom-0.5 -right-0.5 w-2 h-2 bg-emerald-500 border-[1.5px] border-[#111318] rounded-full" />
