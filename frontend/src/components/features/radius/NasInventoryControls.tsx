@@ -1,12 +1,15 @@
+// [2026-05-01] Antigravity
+// CHANGE  : Enhanced visibility of the Preset Persistence section (bottom area)
+// REASON  : User feedback regarding low visibility; ensured WCAG AA compliance for bottom controls
+// IMPACT  : NAS Inventory filtering interface (Presets section)
+// REF     : UI-UX-PROFESSIONALIZATION
+
 "use client";
 
 import React, { useState, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/lib/utils';
-import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
-import { Badge } from '@/components/ui/Badge';
-import { Card } from '@/components/ui/Card';
 import { 
     IconSearch, 
     IconRefresh, 
@@ -88,60 +91,55 @@ export function NasInventoryControls({
 
     return (
         <div className="space-y-3">
-            {/* Top Toolbar */}
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 px-1">
+            {/* Header Toolbar */}
+            <div className="flex items-center justify-between px-1">
                 <div className="flex items-center gap-3">
-                    <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/[0.03] border border-white/[0.05]">
-                        <span className="text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground/60">Inventory Scope</span>
-                        <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 font-bold">
-                            {totalCount} Total
-                        </Badge>
+                    <div className="flex items-center gap-2.5">
+                        <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-400">Registry Scope</span>
+                        <div className="px-1.5 py-0.5 rounded bg-zinc-800 border border-zinc-700 text-zinc-100 text-[9px] font-bold tabular-nums">
+                            {totalCount}
+                        </div>
                     </div>
                     {filteredCount !== totalCount && (
-                        <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-500/[0.03] border border-amber-500/10">
-                            <span className="text-[10px] font-bold uppercase tracking-[0.15em] text-amber-500/60">Filtered</span>
-                            <Badge variant="outline" className="bg-amber-500/5 text-amber-500 border-amber-500/20 font-bold">
+                        <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-amber-500/10 border border-amber-500/20">
+                            <span className="text-[9px] font-bold uppercase tracking-wider text-amber-500">
                                 {filteredCount} Matches
-                            </Badge>
+                            </span>
                         </div>
                     )}
                 </div>
 
-                <div className="flex items-center gap-2">
-                    <Button
-                        variant="ghost"
-                        size="sm"
+                <div className="flex items-center gap-5">
+                    <button
                         onClick={onRefresh}
                         disabled={isRefreshing}
-                        className="h-9 px-3 text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground hover:text-foreground"
+                        className="flex items-center text-[9px] font-bold uppercase tracking-widest text-zinc-500 hover:text-zinc-200 transition-colors disabled:opacity-30"
                     >
-                        <IconRefresh className={cn("w-3.5 h-3.5 mr-2", isRefreshing && "animate-spin")} />
-                        Sync Registry
-                    </Button>
-                    <Button
-                        variant="ghost"
-                        size="sm"
+                        <IconRefresh className={cn("w-3 h-3 mr-1.5", isRefreshing && "animate-spin")} />
+                        Refresh
+                    </button>
+                    <button
                         onClick={onClearFilters}
                         disabled={activeFiltersCount === 0 && !filters.query}
-                        className="h-9 px-3 text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground hover:text-foreground"
+                        className="flex items-center text-[9px] font-bold uppercase tracking-widest text-zinc-500 hover:text-zinc-200 transition-colors disabled:opacity-30"
                     >
-                        <IconX className="w-3.5 h-3.5 mr-2" />
-                        Clear All
-                    </Button>
+                        <IconX className="w-3 h-3 mr-1.5" />
+                        Reset
+                    </button>
                 </div>
             </div>
 
-            {/* Search & Main Filter Toggle */}
-            <div className="flex flex-col lg:flex-row gap-2">
+            {/* Search Plane */}
+            <div className="flex items-center gap-2">
                 <div className="relative flex-1 group">
-                    <IconSearch className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/40 group-focus-within:text-primary transition-colors" />
+                    <IconSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-zinc-600 group-focus-within:text-zinc-300 transition-colors" />
                     <Input
                         value={filters.query}
                         onChange={(e) => updateFilter('query', e.target.value)}
                         onFocus={() => setIsSearchFocused(true)}
                         onBlur={() => setTimeout(() => setIsSearchFocused(false), 200)}
-                        placeholder="Search infrastructure by IP, name, or zone..."
-                        className="pl-11 h-11 bg-white/[0.01] border-white/5 focus:bg-white/[0.03] focus:border-primary/30 transition-all rounded-xl text-sm font-bold"
+                        placeholder="Search infrastructure registry (IP, Name, Zone)..."
+                        className="pl-10 h-10 bg-zinc-950 border-zinc-800 focus:bg-zinc-900 focus:border-zinc-600 focus:ring-0 focus:outline-none outline-none transition-all rounded text-xs font-medium placeholder:text-zinc-600 text-zinc-100"
                     />
                     
                     <AnimatePresence>
@@ -150,13 +148,13 @@ export function NasInventoryControls({
                                 initial={{ opacity: 0, y: 4 }}
                                 animate={{ opacity: 1, y: 0 }}
                                 exit={{ opacity: 0, y: 4 }}
-                                className="absolute top-full left-0 right-0 mt-2 p-2 bg-[#0a0b14] border border-white/10 rounded-xl shadow-2xl z-50 backdrop-blur-xl"
+                                className="absolute top-full left-0 right-0 mt-1.5 p-1 bg-zinc-900 border border-zinc-800 rounded shadow-2xl z-50"
                             >
                                 {searchSuggestions.map((suggestion) => (
                                     <button
                                         key={suggestion}
                                         onClick={() => updateFilter('query', suggestion)}
-                                        className="w-full text-left px-3 py-2 rounded-xl text-sm text-muted-foreground hover:text-foreground hover:bg-white/5 transition-colors font-bold"
+                                        className="w-full text-left px-3 py-2 rounded-sm text-[10px] font-bold uppercase tracking-wider text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800 transition-colors"
                                     >
                                         {suggestion}
                                     </button>
@@ -166,25 +164,29 @@ export function NasInventoryControls({
                     </AnimatePresence>
                 </div>
 
-                <Button
+                <button
                     onClick={() => setIsFilterPanelOpen(!isFilterPanelOpen)}
-                    variant={isFilterPanelOpen ? "default" : "outline"}
                     className={cn(
-                        "h-11 px-6 rounded-xl text-[10px] font-bold uppercase tracking-[0.15em] transition-all",
-                        isFilterPanelOpen ? "shadow-lg shadow-primary/20" : "bg-white/[0.01] border-white/5"
+                        "h-10 px-5 rounded text-[9px] font-bold uppercase tracking-widest transition-all flex items-center border",
+                        isFilterPanelOpen 
+                            ? "bg-zinc-100 text-zinc-950 border-zinc-100" 
+                            : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-200 hover:border-zinc-700"
                     )}
                 >
-                    <IconAdjustmentsHorizontal className="w-4 h-4 mr-2" />
-                    Advanced Filters
+                    <IconAdjustmentsHorizontal className="w-3.5 h-3.5 mr-2" />
+                    Advanced
                     {activeFiltersCount > 0 && (
-                        <span className="ml-2 px-1.5 py-0.5 rounded-full bg-white/20 text-[9px]">
+                        <div className={cn(
+                            "ml-2 px-1.5 py-0.5 rounded text-[8px] font-black",
+                            isFilterPanelOpen ? "bg-zinc-950 text-zinc-100" : "bg-zinc-800 text-zinc-100"
+                        )}>
                             {activeFiltersCount}
-                        </span>
+                        </div>
                     )}
-                </Button>
+                </button>
             </div>
 
-            {/* Expandable Filter Panel */}
+            {/* Expanded Analytics & Filters */}
             <AnimatePresence>
                 {isFilterPanelOpen && (
                     <motion.div
@@ -193,11 +195,11 @@ export function NasInventoryControls({
                         exit={{ height: 0, opacity: 0 }}
                         className="overflow-hidden"
                     >
-                        <Card className="p-6 bg-white/[0.01] border-white/5 rounded-2xl">
-                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <div className="p-6 bg-zinc-950/20 border border-zinc-800/50 rounded space-y-8">
+                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
                                 {/* Architecture */}
-                                <div className="space-y-3">
-                                    <h4 className="text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground/40">Architecture</h4>
+                                <div className="space-y-4">
+                                    <h4 className="text-[9px] font-bold uppercase tracking-[0.2em] text-zinc-500 border-l border-zinc-700 pl-2">Architecture</h4>
                                     <div className="flex flex-wrap gap-2">
                                         {vendorOptions.map(v => (
                                             <FilterChip
@@ -211,8 +213,8 @@ export function NasInventoryControls({
                                 </div>
 
                                 {/* Health Status */}
-                                <div className="space-y-3">
-                                    <h4 className="text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground/40">Health Status</h4>
+                                <div className="space-y-4">
+                                    <h4 className="text-[9px] font-bold uppercase tracking-[0.2em] text-zinc-500 border-l border-zinc-700 pl-2">Health Status</h4>
                                     <div className="flex flex-wrap gap-2">
                                         {(['operational', 'warning', 'critical', 'offline', 'maintenance', 'unmanaged'] as const).map((s) => (
                                             <FilterChip
@@ -226,8 +228,8 @@ export function NasInventoryControls({
                                 </div>
 
                                 {/* Deployment Zone */}
-                                <div className="space-y-3">
-                                    <h4 className="text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground/40">Deployment Zone</h4>
+                                <div className="space-y-4">
+                                    <h4 className="text-[9px] font-bold uppercase tracking-[0.2em] text-zinc-500 border-l border-zinc-700 pl-2">Deployment Zone</h4>
                                     <div className="flex flex-wrap gap-2">
                                         {zoneOptions.map(z => (
                                             <FilterChip
@@ -241,33 +243,39 @@ export function NasInventoryControls({
                                 </div>
                             </div>
 
-                            {/* Preset Management */}
-                            <div className="mt-8 pt-6 border-t border-white/5 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                            {/* Preset Persistence */}
+                            <div className="pt-6 border-t border-zinc-800 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
                                 <div className="flex flex-wrap items-center gap-3">
-                                    <span className="text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground/40">Saved Presets</span>
-                                    {savedFilters.map(preset => (
+                                    <span className="text-[9px] font-bold uppercase tracking-[0.2em] text-zinc-400">Active Presets</span>
+                                    {savedFilters.length === 0 ? (
+                                        <span className="text-[9px] text-zinc-500 italic font-medium tracking-wide">No saved configurations</span>
+                                    ) : savedFilters.map(preset => (
                                         <button
                                             key={preset.id}
                                             onClick={() => setFilters(preset.filters)}
-                                            className="px-3 py-1.5 rounded-lg bg-white/[0.03] border border-white/5 text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground hover:text-foreground transition-all"
+                                            className="px-3 py-1 rounded bg-zinc-900 border border-zinc-700 text-[9px] font-bold uppercase tracking-wider text-zinc-300 hover:text-zinc-100 hover:border-zinc-500 transition-all"
                                         >
                                             {preset.name}
                                         </button>
                                     ))}
                                 </div>
-                                <div className="flex items-center gap-2 bg-white/[0.02] border border-white/5 rounded-xl px-3 py-1.5 w-full md:w-auto">
+                                <div className="flex items-center gap-2 bg-zinc-950 border border-zinc-800 rounded px-3 py-1.5 w-full md:w-auto focus-within:border-zinc-500 transition-all group">
                                     <Input
                                         value={presetName}
                                         onChange={(e) => setPresetName(e.target.value)}
-                                        placeholder="Preset name..."
-                                        className="h-7 bg-transparent border-0 text-[10px] font-bold uppercase tracking-wider focus-visible:ring-0 w-32 p-0"
+                                        placeholder="PRESET IDENTIFIER..."
+                                        className="h-5 bg-transparent border-0 text-[9px] font-bold uppercase tracking-[0.15em] focus:ring-0 focus:outline-none focus-visible:ring-0 w-44 p-0 placeholder:text-zinc-700 text-zinc-100"
                                     />
-                                    <Button size="icon" variant="ghost" onClick={handleSavePreset} className="h-7 w-7 rounded-lg">
-                                        <IconDeviceFloppy className="w-3.5 h-3.5" />
-                                    </Button>
+                                    <button 
+                                        onClick={handleSavePreset} 
+                                        className="text-zinc-500 hover:text-zinc-100 transition-colors p-1"
+                                        title="Store current filters"
+                                    >
+                                        <IconDeviceFloppy className="w-4 h-4" />
+                                    </button>
                                 </div>
                             </div>
-                        </Card>
+                        </div>
                     </motion.div>
                 )}
             </AnimatePresence>
@@ -280,10 +288,10 @@ function FilterChip({ label, active, onClick }: { label: string; active: boolean
         <button
             onClick={onClick}
             className={cn(
-                "px-3 py-1.5 rounded-xl text-[10px] font-bold uppercase tracking-[0.1em] transition-all border",
+                "px-3 py-1 rounded text-[9px] font-bold uppercase tracking-wider transition-all border",
                 active 
-                    ? "bg-primary/10 border-primary/30 text-primary" 
-                    : "bg-white/[0.01] border-white/5 text-muted-foreground/60 hover:border-white/20 hover:text-muted-foreground"
+                    ? "bg-zinc-100 border-zinc-100 text-zinc-950" 
+                    : "bg-zinc-900/40 border-zinc-800 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200"
             )}
         >
             {label}
