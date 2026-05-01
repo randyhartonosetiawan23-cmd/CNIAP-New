@@ -97,11 +97,26 @@
     }
   ],
   "groups": [
-    { "name": "CNIAP_SUPER_ADMIN", "path": "/CNIAP_SUPER_ADMIN" },
-    { "name": "CNIAP_NET_OPS", "path": "/CNIAP_NET_OPS" },
-    { "name": "CNIAP_HELPDESK", "path": "/CNIAP_HELPDESK" },
-    { "name": "CNIAP_AUDITOR", "path": "/CNIAP_AUDITOR" },
-    { "name": "CNIAP_VIEWER", "path": "/CNIAP_VIEWER" }
+    {
+      "name": "CNIAP_SUPER_ADMIN",
+      "path": "/CNIAP_SUPER_ADMIN"
+    },
+    {
+      "name": "CNIAP_NET_OPS",
+      "path": "/CNIAP_NET_OPS"
+    },
+    {
+      "name": "CNIAP_HELPDESK",
+      "path": "/CNIAP_HELPDESK"
+    },
+    {
+      "name": "CNIAP_AUDITOR",
+      "path": "/CNIAP_AUDITOR"
+    },
+    {
+      "name": "CNIAP_VIEWER",
+      "path": "/CNIAP_VIEWER"
+    }
   ],
   "browserFlow": "browser",
   "registrationFlow": "registration",

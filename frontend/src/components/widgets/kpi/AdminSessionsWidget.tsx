@@ -65,7 +65,7 @@ export function AdminSessionsWidget(props: BaseWidgetProps) {
                     <EnhancedKPICard
                         metric={{
                             ...metric,
-                            color: (config.colorScheme as any) || 'cyan',
+                            color: (config.colorScheme as KPIMetric["color"]) || "cyan",
                         }}
                         variant="detailed"
                         showSparkline

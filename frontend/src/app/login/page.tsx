@@ -22,7 +22,6 @@ import { useAuth } from "@/context/AuthContext";
 import {
     Eye,
     EyeOff,
-    ShieldCheck,
     AlertCircle,
     UserCog,
     Server
@@ -57,6 +56,7 @@ export default function LoginPage() {
     const [showPassword, setShowPassword] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [error, setError] = useState<LoginError | null>(null);
+    const [loginAttempts, setLoginAttempts] = useState(0);
     const [capsLockOn, setCapsLockOn] = useState(false);
     const [showForgotModal, setShowForgotModal] = useState(false);
     const [infoModal, setInfoModal] = useState<{ open: boolean; type: 'legal' | 'privacy' | 'support' }>({ open: false, type: 'legal' });
@@ -150,7 +150,7 @@ export default function LoginPage() {
 
         if (domain && institutionalDomains.includes(domain.toLowerCase())) {
             // Kinetic Redirect to SSO
-            setIsSubmitting(true);
+            // eslint-disable-next-line react-hooks/immutability
             window.location.href = "/api/v1/auth/saml/login";
             return;
         }
@@ -175,11 +175,16 @@ export default function LoginPage() {
                 await Promise.all([login(identifier, password), minTime]);
             }
         } catch (err: unknown) {
+            const newAttempts = loginAttempts + 1;
+            setLoginAttempts(newAttempts);
+            
             const errorMessage = err instanceof Error ? err.message : 'Authentication Failed';
             setError({
                 type: 'auth',
                 message: errorMessage,
-                suggestion: "Please verify your security credentials"
+                suggestion: newAttempts >= 3 
+                    ? `Final attempt before temporary account lockout.` 
+                    : `Identity verification failed. ${5 - newAttempts} attempts remaining.`
             });
         } finally {
             setIsSubmitting(false);
@@ -189,13 +194,13 @@ export default function LoginPage() {
     if (user && !loading) return null;
 
     return (
-        <div className="min-h-screen bg-[#09090b] flex items-center justify-center font-sans text-zinc-300 selection:bg-blue-500/30 relative overflow-hidden">
+        <div className="min-h-screen bg-[#020202] flex items-center justify-center font-sans text-zinc-300 selection:bg-blue-500/30 relative overflow-hidden">
             
-            {/* Background Texture & Premium Gradients */}
-            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-zinc-800/40 via-[#111113] to-[#09090b]" />
-            <div className="absolute inset-0 opacity-[0.05] pointer-events-none"
-                style={{ backgroundImage: 'radial-gradient(#ffffff 1px, transparent 1px)', backgroundSize: '48px 48px' }} />
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[900px] h-[900px] bg-blue-500/10 rounded-full blur-[150px] pointer-events-none opacity-50" />
+            {/* Minimal Depth Gradient */}
+            <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_-20%,_#0a0a0a,_#020202)]" />
+            <div className="absolute inset-0 opacity-[0.02] pointer-events-none"
+                style={{ backgroundImage: 'radial-gradient(#ffffff 1px, transparent 1px)', backgroundSize: '64px 64px' }} />
+            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[1000px] h-[1000px] bg-blue-500/5 rounded-full blur-[120px] pointer-events-none opacity-40" />
 
             {/* ─── CENTERED CONSOLE — Authentication Module ─── */}
             <motion.div 
@@ -204,27 +209,22 @@ export default function LoginPage() {
                 transition={{ duration: 0.4, ease: "easeOut" }}
                 className="w-full max-w-[400px] z-10 px-6"
             >
-                {/* Brand Identity (Minimal) */}
-                <div className="flex flex-col items-center mb-8">
-                    <div className="flex items-center justify-center w-10 h-10 bg-zinc-900 rounded-lg border border-zinc-800 shadow-xl mb-4 group hover:border-zinc-700 transition-colors">
-                        <Image src="/logo-cniap-icon.svg" alt="CNIAP" width={20} height={20} className="brightness-[1.6]" />
+                <div className="flex flex-col items-center mb-10">
+                    <div className="flex items-center justify-center w-14 h-14 bg-zinc-900 border border-zinc-800 shadow-lg mb-5 rounded-2xl">
+                        <Image src="/logo-cniap-icon.svg" alt="CNIAP" width={32} height={32} />
                     </div>
-                    <h1 className="text-xl font-bold text-zinc-100 tracking-tight">CNIAP</h1>
-                    <p className="text-[11px] font-mono text-zinc-400 uppercase tracking-[0.3em] mt-1">Management Plane</p>
+                    <h1 className="text-3xl font-black text-zinc-100 tracking-tighter leading-none mb-2.5">CNIAP</h1>
+                    <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-[0.25em] opacity-80">Unified Core Management Plane</p>
                 </div>
 
-                <div className="bg-zinc-900/90 backdrop-blur-2xl border border-zinc-800 rounded-2xl p-8 shadow-[0_32px_64px_-16px_rgba(0,0,0,0.8)] relative overflow-hidden group">
-                    {/* Top glass reflection */}
-                    <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/10 to-transparent" />
+                <div className="bg-[#0a0a0a] border border-zinc-800 rounded-2xl p-8 shadow-[0_10px_14px_-10px_rgba(0,0,0,0.8)] relative overflow-hidden">
+                    {/* Architectural top edge highlight */}
+                    <div className="absolute inset-x-0 top-0 h-[2px] bg-white/10" />
 
                     {/* Form header */}
                     <div className="mb-6">
-                        <div className="flex items-center gap-2 mb-3">
-                            <ShieldCheck className="w-3.5 h-3.5 text-zinc-500" />
-                            <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">System Access</span>
-                        </div>
                         <h2 className="text-lg font-semibold text-zinc-100 tracking-tight">
-                            {step === 'mfa' ? "Verify identity" : "Welcome back"}
+                            {step === 'mfa' ? "Verify identity" : "Authenticate to continue"}
                         </h2>
                     </div>
 
@@ -236,7 +236,7 @@ export default function LoginPage() {
                                 animate={{ opacity: 1, x: 0 }}
                                 exit={{ opacity: 0, x: -10 }}
                                 onSubmit={handleLoginAction}
-                                className="space-y-4"
+                                className="space-y-6"
                             >
                                 <div>
                                     <Label htmlFor="identifier" className="text-[11px] font-medium text-zinc-400 mb-1.5 block">
@@ -250,16 +250,18 @@ export default function LoginPage() {
                                         onChange={(e) => {
                                             const val = e.target.value;
                                             setIdentifier(val);
+                                            if (error) setError(null);
                                             
                                             // Immediate HRD detection
                                             const institutionalDomains = ['politala.ac.id', 'campus.id', 'mitra.link'];
                                             const domain = val.split('@')[1];
                                             if (domain && institutionalDomains.includes(domain.toLowerCase())) {
                                                 setIsSubmitting(true);
+                                                // eslint-disable-next-line react-hooks/immutability
                                                 window.location.href = "/api/v1/auth/saml/login";
                                             }
                                         }}
-                                        className="block w-full h-[44px] bg-zinc-900 border border-zinc-700 focus:border-zinc-300 text-zinc-100 rounded-lg px-4 focus:outline-none focus:ring-0 transition-all placeholder:text-zinc-600 text-sm font-mono"
+                                        className={`block w-full h-[44px] bg-[#050505] border ${error ? 'border-red-500/40 focus:border-red-500' : 'border-zinc-800 focus:border-blue-500'} text-zinc-100 ${error ? 'caret-red-500' : 'caret-blue-500'} rounded-lg px-4 focus:outline-none focus:ring-1 ${error ? 'focus:ring-red-500/10' : 'focus:ring-blue-500/20'} transition-all placeholder:text-zinc-700 text-sm font-mono`}
                                         placeholder="user@organization.id"
                                         disabled={isSubmitting}
                                     />
@@ -276,8 +278,11 @@ export default function LoginPage() {
                                             id="password"
                                             type={showPassword ? "text" : "password"}
                                             value={password}
-                                            onChange={(e) => setPassword(e.target.value)}
-                                            className="block w-full h-[44px] bg-zinc-900 border border-zinc-700 focus:border-zinc-300 text-zinc-100 rounded-lg px-4 focus:outline-none focus:ring-0 transition-all placeholder:text-zinc-600 text-sm font-mono"
+                                            onChange={(e) => {
+                                                setPassword(e.target.value);
+                                                if (error) setError(null);
+                                            }}
+                                            className={`block w-full h-[44px] bg-[#050505] border ${error ? 'border-red-500/40 focus:border-red-500' : 'border-zinc-700 focus:border-blue-500'} text-zinc-100 ${error ? 'caret-red-400' : 'caret-blue-500'} rounded-lg px-4 focus:outline-none focus:ring-1 ${error ? 'focus:ring-red-400/10' : 'focus:ring-blue-500/20'} transition-all placeholder:text-zinc-700 text-sm font-mono`}
                                             placeholder="••••••••••••"
                                             disabled={isSubmitting}
                                         />
@@ -296,28 +301,52 @@ export default function LoginPage() {
                                     )}
                                 </div>
 
+                                {/* Error Display - Positioned for immediate contextual awareness */}
+                                <AnimatePresence>
+                                    {error && (
+                                        <motion.div
+                                            initial={{ opacity: 0, x: -4 }}
+                                            animate={{ opacity: 1, x: [0, -4, 4, -4, 4, 0] }}
+                                            exit={{ opacity: 0, scale: 0.95 }}
+                                            transition={{ duration: 0.4 }}
+                                            role="alert"
+                                            aria-live="assertive"
+                                            className="mb-4 p-4 bg-red-950/20 border border-red-500/30 rounded-xl flex gap-3 shadow-[0_4px_20px_-4px_rgba(239,68,68,0.2)]"
+                                        >
+                                            <div className="p-1.5 bg-red-500/20 rounded-lg shrink-0 h-fit">
+                                                <AlertCircle className="w-4 h-4 text-red-400" strokeWidth={2.5} />
+                                            </div>
+                                            <div className="space-y-1">
+                                                <p className="text-sm font-bold text-red-50 leading-none" style={{ textShadow: '0 1px 2px rgba(0,0,0,0.5)' }}>{error.message}</p>
+                                                {error.suggestion && <p className="text-[11px] text-red-300/80 leading-relaxed font-medium">{error.suggestion}</p>}
+                                            </div>
+                                        </motion.div>
+                                    )}
+                                </AnimatePresence>
+
                                 <Button
                                     type="submit"
                                     disabled={isSubmitting || !identifier || !password}
-                                    className="w-full h-[44px] bg-blue-600 hover:bg-blue-500 text-white rounded-lg font-semibold text-sm transition-all shadow-[0_0_20px_rgba(37,99,235,0.2)] disabled:opacity-50"
+                                    className="w-full h-[46px] bg-blue-600 hover:bg-blue-500 text-white rounded-xl font-bold text-sm transition-all shadow-lg active:scale-[0.98] disabled:opacity-40"
                                 >
                                     {isSubmitting ? "Signing in..." : "Sign in"}
                                 </Button>
 
-                                <div className="pt-4 flex flex-col items-center gap-3">
-                                    <div className="flex items-center gap-3 w-full">
-                                        <div className="h-px bg-zinc-800 flex-1" />
-                                        <span className="text-[10px] text-zinc-600 font-medium uppercase tracking-widest">OR</span>
-                                        <div className="h-px bg-zinc-800 flex-1" />
+                                <div className="pt-6 flex flex-col items-center gap-4">
+                                    <div className="flex items-center gap-4 w-full">
+                                        <div className="h-px bg-zinc-800/60 flex-1" />
+                                        <span className="text-[10px] text-zinc-600 font-bold uppercase tracking-[0.2em]">Platform SSO</span>
+                                        <div className="h-px bg-zinc-800/60 flex-1" />
                                     </div>
                                     
                                     <button
                                         type="button"
                                         onClick={() => {
                                             setIsSubmitting(true);
+                                            // eslint-disable-next-line react-hooks/immutability
                                             window.location.href = "/api/v1/auth/saml/login";
                                         }}
-                                        className="w-full h-11 border border-zinc-700 hover:border-zinc-400 text-zinc-300 hover:text-white rounded-lg font-semibold text-sm transition-all flex items-center justify-center gap-2"
+                                        className="w-full h-11 bg-zinc-950/40 border border-zinc-800 hover:border-zinc-600 text-zinc-300 hover:text-white rounded-xl font-semibold text-sm transition-all flex items-center justify-center gap-2 hover:bg-zinc-800/50"
                                     >
                                         <Server size={14} className="text-zinc-500" />
                                         Continue with SSO
@@ -326,7 +355,7 @@ export default function LoginPage() {
                                     <button
                                         type="button"
                                         onClick={() => setShowForgotModal(true)}
-                                        className="text-xs text-zinc-400 hover:text-zinc-200 transition-colors mt-1"
+                                        className="text-[11px] font-medium text-zinc-500 hover:text-zinc-300 transition-colors mt-1"
                                     >
                                         Forgot password?
                                     </button>
@@ -384,36 +413,20 @@ export default function LoginPage() {
                         )}
                     </AnimatePresence>
 
-                    {/* Error Display */}
-                    <AnimatePresence>
-                        {error && (
-                            <motion.div
-                                initial={{ opacity: 0, y: 4 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                exit={{ opacity: 0, y: 4 }}
-                                className="mt-4 p-3 bg-red-500/5 border border-red-500/20 rounded-lg flex gap-3"
-                            >
-                                <AlertCircle className="w-4 h-4 text-red-500 shrink-0 mt-0.5" strokeWidth={1.5} />
-                                <div className="space-y-0.5">
-                                    <p className="text-[11px] font-bold text-red-400 uppercase tracking-tight">{error.message}</p>
-                                    {error.suggestion && <p className="text-[10px] text-red-400/60 leading-tight">{error.suggestion}</p>}
-                                </div>
-                            </motion.div>
-                        )}
-                    </AnimatePresence>
+
                 </div>
 
                 {/* Footer Disclaimer */}
-                <div className="mt-6 flex flex-col items-center gap-4">
+                <div className="mt-8 flex flex-col items-center gap-5">
                     <div className="flex items-center gap-3">
                         <div className="h-px w-8 bg-zinc-800" />
-                        <span className="text-[9px] font-mono text-zinc-500 uppercase tracking-[0.3em]">Institutional Node</span>
+                        <span className="text-[10px] font-semibold text-zinc-300 tracking-wide">CNIAP Core Infrastructure</span>
                         <div className="h-px w-8 bg-zinc-800" />
                     </div>
-                    <div className="flex items-center gap-6">
-                        <button onClick={() => setInfoModal({ open: true, type: 'legal' })} className="text-[9px] text-zinc-400 hover:text-zinc-200 transition-colors uppercase tracking-widest font-mono">Legal</button>
-                        <button onClick={() => setInfoModal({ open: true, type: 'privacy' })} className="text-[9px] text-zinc-400 hover:text-zinc-200 transition-colors uppercase tracking-widest font-mono">Privacy</button>
-                        <button onClick={() => setInfoModal({ open: true, type: 'support' })} className="text-[9px] text-zinc-400 hover:text-zinc-200 transition-colors uppercase tracking-widest font-mono">Support</button>
+                    <div className="flex items-center gap-8">
+                        <button onClick={() => setInfoModal({ open: true, type: 'legal' })} className="text-[10px] font-medium text-zinc-400 hover:text-zinc-100 transition-colors tracking-wide">Legal Framework</button>
+                        <button onClick={() => setInfoModal({ open: true, type: 'privacy' })} className="text-[10px] font-medium text-zinc-400 hover:text-zinc-100 transition-colors tracking-wide">Privacy Protocol</button>
+                        <button onClick={() => setInfoModal({ open: true, type: 'support' })} className="text-[10px] font-medium text-zinc-400 hover:text-zinc-100 transition-colors tracking-wide">NOC Support</button>
                     </div>
                 </div>
             </motion.div>
@@ -434,7 +447,7 @@ export default function LoginPage() {
                     </span>
                 </div>
                 <div className="text-[9px] font-mono text-zinc-500 uppercase tracking-[0.4em]">
-                    CNIAP Management Plane v{APP_VERSION}
+                    CNIAP Platform | Core v{APP_VERSION}
                 </div>
             </div>
 

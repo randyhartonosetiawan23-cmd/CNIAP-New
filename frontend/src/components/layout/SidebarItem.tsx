@@ -84,53 +84,60 @@ export function SidebarItem({ item, collapsed = false, depth = 0 }: SidebarItemP
                 aria-expanded={hasChildren ? isOpen : undefined}
                 role={hasChildren ? "button" : undefined}
                 className={cn(
-                    "group flex items-center gap-3 px-3 py-2.5 text-[13px] font-semibold transition-all duration-300 relative rounded-xl mx-2",
+                // [2026-05-01] CHANGE: py-2 for Splunk-style item density (not too tight, not too loose).
+                // font-medium replaces font-bold — enterprise apps don't shout labels.
+                "group flex items-center gap-2.5 px-2.5 py-2 text-[12.5px] font-medium transition-colors duration-150 relative rounded-md",
 
                     // Layout adjustments for depth and collapse
                     collapsed ? "justify-center px-0 py-3 mx-0 rounded-none w-full" : "",
 
                     // Active States
+                    // [2026-05-01] CHANGE: Subtle fill only. No borders. Cisco/Splunk pattern: item highlight = bg shift, nothing more.
                     isExactActive && !hasChildren
-                        ? "text-white bg-primary/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] ring-1 ring-primary/30 backdrop-blur-md"
-                        : "text-slate-400 hover:bg-white/[0.06] hover:text-slate-200",
-
+                        ? "text-zinc-100 bg-white/[0.07]"
+                        : "text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.04]",
+ 
                     // Active Parent State
-                    isActive && hasChildren && "text-slate-200"
+                    isActive && hasChildren && "text-zinc-100"
                 )}
-                style={collapsed ? undefined : { marginLeft: depth > 0 ? `${depth * 12 + 8}px` : "8px" }}
+                // [2026-05-01] CHANGE: no mx offset needed; nav px-3 handles alignment.
+                style={collapsed ? undefined : { marginLeft: depth > 0 ? `${depth * 10}px` : "0px" }}
             >
-                {/* Active Indicator (Left Line) */}
+                {/* Active Indicator — 2px precise bar, no glow. Linear/Grafana reference. */}
                 {isExactActive && !hasChildren && !collapsed && (
                     <motion.div
                         layoutId="activeTab"
-                        className="absolute left-[-1px] top-[15%] h-[70%] w-[2px] bg-primary rounded-full shadow-[0_0_12px_rgba(34,211,238,0.8)]"
+                        className="absolute left-[-4px] top-[22%] h-[56%] w-[2px] bg-blue-500 rounded-r-sm"
                     />
                 )}
 
+                {/* Icon — 16px, consistent weight (Splunk/Cisco standard icon size) */}
                 <item.icon
                     className={cn(
-                        "shrink-0 transition-colors duration-300",
-                        collapsed ? "w-5 h-5" : "w-[18px] h-[18px]",
+                        "shrink-0 transition-colors duration-150",
+                        collapsed ? "w-[18px] h-[18px]" : "w-4 h-4",
                         isExactActive
-                            ? "text-primary drop-shadow-[0_0_10px_rgba(34,211,238,0.8)]"
-                            : "text-slate-500 group-hover:text-primary/80"
+                            ? "text-blue-400"
+                            : "text-zinc-500 group-hover:text-zinc-300"
                     )}
                 />
 
-                {/* Label (Hidden when collapsed) */}
                 {!collapsed && (
                     <div className="flex-1 flex items-center justify-between overflow-hidden">
-                        <span className={cn("truncate transition-colors", isActive ? "text-white font-bold tracking-tight drop-shadow-sm" : "text-slate-400 group-hover:text-slate-200")}>
+                        {/* [2026-05-01] CHANGE: Single font-weight. Active = brighter text, not bolder. */}
+                        <span className={cn(
+                            "truncate",
+                            isActive ? "text-zinc-100" : "text-zinc-400 group-hover:text-zinc-200"
+                        )}>
                             {item.name}
                         </span>
                         {hasChildren && (
                             <ChevronDown
-                                size={14}
+                                size={13}
                                 className={cn(
-                                    "transition-transform duration-200",
-                                    isOpen && "rotate-180 text-primary"
+                                    "transition-transform duration-200 text-zinc-600",
+                                    isOpen && "rotate-180"
                                 )}
-                                style={{ opacity: 0.5 }}
                             />
                         )}
                     </div>
@@ -147,7 +154,8 @@ export function SidebarItem({ item, collapsed = false, depth = 0 }: SidebarItemP
                         transition={{ duration: 0.2, ease: "easeInOut" }}
                         className="overflow-hidden"
                     >
-                        <div className="mt-1 mb-1 space-y-0.5 border-l border-border/70 ml-6 pl-1">
+                        {/* [2026-05-01] CHANGE: Submenu connector border matches new sidebar bg (#1f2230), no visual pollution */}
+                        <div className="mt-0.5 mb-0.5 space-y-0.5 border-l border-[#1f2230] ml-4 pl-1">
                             {item.children?.map((child) => (
                                 <SidebarItem
                                     key={child.path}
