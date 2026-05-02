@@ -29,6 +29,8 @@ export function useNetworkUsageTrends(params?: {
     limit?: number;
     nas_ip?: string;
     groupname?: string;
+    start_date?: string;
+    end_date?: string;
 }) {
     return useQuery({
         queryKey: ['radius', 'usage-trends', params],

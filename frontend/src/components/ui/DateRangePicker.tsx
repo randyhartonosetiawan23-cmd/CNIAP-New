@@ -1,8 +1,9 @@
 'use client';
 
-import { endOfDay, format, startOfDay, subDays, subMonths } from 'date-fns';
+import { endOfDay, format, isSameDay, startOfDay, subDays, subMonths } from 'date-fns';
 import { Calendar, ChevronDown } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { cn } from '@/lib/utils';
 
 // =============================================================================
 // TYPES
@@ -34,6 +35,13 @@ const presets: Preset[] = [
         getValue: () => ({
             from: startOfDay(new Date()),
             to: endOfDay(new Date()),
+        }),
+    },
+    {
+        label: 'Yesterday',
+        getValue: () => ({
+            from: startOfDay(subDays(new Date(), 1)),
+            to: endOfDay(subDays(new Date(), 1)),
         }),
     },
     {
@@ -111,58 +119,53 @@ export function DateRangePicker({ value, onChange, className = '' }: DateRangePi
             {/* Trigger Button */}
             <button
                 onClick={() => setIsOpen(!isOpen)}
-                className="flex items-center gap-2 px-4 py-2 rounded-xl border transition-all hover:border-(--color-primary)"
+                className="flex items-center gap-2 px-4 py-2 rounded-none border transition-all hover:border-zinc-100"
                 style={{
-                    backgroundColor: 'var(--color-background-secondary)',
-                    borderColor: isOpen ? 'var(--color-primary)' : 'var(--color-border)',
-                    color: 'var(--color-foreground)',
+                    backgroundColor: 'var(--color-zinc-900, #18181b)',
+                    borderColor: isOpen ? '#f4f4f5' : '#27272a',
+                    color: '#f4f4f5',
                 }}
             >
-                <Calendar className="w-4 h-4" style={{ color: 'var(--color-primary)' }} />
-                <span className="text-sm font-medium">{formatDateRange()}</span>
+                <Calendar className="w-4 h-4" style={{ color: '#fafafa' }} />
+                <span className="text-[10px] font-black uppercase tracking-widest">{formatDateRange()}</span>
                 <ChevronDown
                     className={`w-4 h-4 transition-transform ${isOpen ? 'rotate-180' : ''}`}
-                    style={{ color: 'var(--color-foreground-muted)' }}
+                    style={{ color: '#71717a' }}
                 />
             </button>
 
             {/* Dropdown */}
             {isOpen && (
                 <div
-                    className="absolute top-full left-0 mt-2 z-50 p-3 rounded-xl border shadow-xl min-w-50"
+                    className="absolute top-full right-0 mt-2 z-50 p-3 rounded-none border shadow-2xl min-w-[280px]"
                     style={{
-                        backgroundColor: 'var(--color-card)',
-                        borderColor: 'var(--color-border)',
+                        backgroundColor: '#09090b',
+                        borderColor: '#27272a',
                     }}
                 >
                     {/* Presets */}
                     <div className="space-y-1">
                         <p
-                            className="text-xs font-semibold uppercase tracking-wider mb-2 px-2"
-                            style={{ color: 'var(--color-foreground-muted)' }}
+                            className="text-[9px] font-black uppercase tracking-[0.2em] mb-3 px-2 text-zinc-500"
                         >
-                            Quick Select
+                            Quick Presets
                         </p>
-                        {presets.map((preset) => (
-                            <button
-                                key={preset.label}
-                                onClick={() => handlePresetSelect(preset)}
-                                className={`w-full text-left px-3 py-2 rounded-lg text-sm transition-colors ${selectedPreset === preset.label ? 'font-medium' : ''
-                                    }`}
-                                style={{
-                                    backgroundColor:
-                                        selectedPreset === preset.label
-                                            ? 'var(--color-primary-glow)'
-                                            : 'transparent',
-                                    color:
-                                        selectedPreset === preset.label
-                                            ? 'var(--color-primary)'
-                                            : 'var(--color-foreground)',
-                                }}
-                            >
-                                {preset.label}
-                            </button>
-                        ))}
+                        <div className="grid grid-cols-2 gap-1">
+                            {presets.map((preset) => (
+                                <button
+                                    key={preset.label}
+                                    onClick={() => handlePresetSelect(preset)}
+                                    className={cn(
+                                        "w-full text-left px-3 py-2 rounded-none text-[10px] font-bold uppercase tracking-widest transition-all",
+                                        selectedPreset === preset.label 
+                                            ? "bg-zinc-100 text-zinc-950" 
+                                            : "text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
+                                    )}
+                                >
+                                    {preset.label}
+                                </button>
+                            ))}
+                        </div>
                     </div>
 
                     {/* Divider */}
@@ -172,46 +175,60 @@ export function DateRangePicker({ value, onChange, className = '' }: DateRangePi
                     />
 
                     {/* Custom Range Inputs */}
-                    <div className="space-y-2">
                         <p
-                            className="text-xs font-semibold uppercase tracking-wider px-2"
-                            style={{ color: 'var(--color-foreground-muted)' }}
+                            className="text-[9px] font-black uppercase tracking-[0.2em] px-2 text-zinc-500"
                         >
-                            Custom Range
+                            Select Analysis Period
                         </p>
-                        <div className="grid grid-cols-2 gap-2">
-                            <input
-                                type="date"
-                                value={value ? format(value.from, 'yyyy-MM-dd') : ''}
-                                onChange={(e) => {
-                                    const from = new Date(e.target.value);
-                                    onChange({ from: startOfDay(from), to: value?.to || endOfDay(new Date()) });
-                                    setSelectedPreset(null);
-                                }}
-                                className="px-2 py-1.5 rounded-lg text-xs border outline-none focus:border-(--color-primary)"
-                                style={{
-                                    backgroundColor: 'var(--color-background-secondary)',
-                                    borderColor: 'var(--color-border)',
-                                    color: 'var(--color-foreground)',
-                                }}
-                            />
-                            <input
-                                type="date"
-                                value={value ? format(value.to, 'yyyy-MM-dd') : ''}
-                                onChange={(e) => {
-                                    const to = new Date(e.target.value);
-                                    onChange({ from: value?.from || startOfDay(new Date()), to: endOfDay(to) });
-                                    setSelectedPreset(null);
-                                }}
-                                className="px-2 py-1.5 rounded-lg text-xs border outline-none focus:border-(--color-primary)"
-                                style={{
-                                    backgroundColor: 'var(--color-background-secondary)',
-                                    borderColor: 'var(--color-border)',
-                                    color: 'var(--color-foreground)',
-                                }}
-                            />
+                        <div className="space-y-3 mt-2">
+                            {/* Single Day Picker */}
+                            <div className="flex items-center gap-2 px-2">
+                                <span className="text-[9px] font-bold text-zinc-600 uppercase w-12">Date</span>
+                                <input
+                                    type="date"
+                                    value={value && isSameDay(value.from, value.to) ? format(value.from, 'yyyy-MM-dd') : ''}
+                                    onChange={(e) => {
+                                        const date = new Date(e.target.value);
+                                        onChange({ from: startOfDay(date), to: endOfDay(date) });
+                                        setSelectedPreset(null);
+                                    }}
+                                    className="flex-1 px-2 py-1.5 rounded-none text-[10px] font-bold border border-zinc-800 bg-zinc-950 text-zinc-100 outline-none focus:border-zinc-500"
+                                    title="Pick a single day for hourly analysis"
+                                />
+                            </div>
+                            
+                            <div className="h-px bg-zinc-800/50 mx-2" />
+                            
+                            {/* Range Picker */}
+                            <div className="space-y-2">
+                                <div className="flex items-center gap-2 px-2">
+                                    <span className="text-[9px] font-bold text-zinc-600 uppercase w-12">From</span>
+                                    <input
+                                        type="date"
+                                        value={value ? format(value.from, 'yyyy-MM-dd') : ''}
+                                        onChange={(e) => {
+                                            const from = new Date(e.target.value);
+                                            onChange({ from: startOfDay(from), to: value?.to || endOfDay(new Date()) });
+                                            setSelectedPreset(null);
+                                        }}
+                                        className="flex-1 px-2 py-1.5 rounded-none text-[10px] font-bold border border-zinc-800 bg-zinc-950 text-zinc-100 outline-none focus:border-zinc-500"
+                                    />
+                                </div>
+                                <div className="flex items-center gap-2 px-2">
+                                    <span className="text-[9px] font-bold text-zinc-600 uppercase w-12">To</span>
+                                    <input
+                                        type="date"
+                                        value={value ? format(value.to, 'yyyy-MM-dd') : ''}
+                                        onChange={(e) => {
+                                            const to = new Date(e.target.value);
+                                            onChange({ from: value?.from || startOfDay(new Date()), to: endOfDay(to) });
+                                            setSelectedPreset(null);
+                                        }}
+                                        className="flex-1 px-2 py-1.5 rounded-none text-[10px] font-bold border border-zinc-800 bg-zinc-950 text-zinc-100 outline-none focus:border-zinc-500"
+                                    />
+                                </div>
+                            </div>
                         </div>
-                    </div>
                 </div>
             )}
         </div>

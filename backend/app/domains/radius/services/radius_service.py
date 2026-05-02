@@ -1040,6 +1040,8 @@ class RadiusService:
         limit: int = 30,
         nas_ip: str | None = None,
         groupname: str | None = None,
+        start_date: datetime | None = None,
+        end_date: datetime | None = None,
     ) -> list[dict[str, Any]]:
         """Get network-wide or filtered usage trends for dashboard charts.
         Aggregates data from AnalyticsDailyUsage or AnalyticsHourlyUsage.
@@ -1075,6 +1077,10 @@ class RadiusService:
         )
 
         # Filters
+        if start_date:
+            stmt = stmt.where(bucket_col >= start_date)
+        if end_date:
+            stmt = stmt.where(bucket_col <= end_date)
         if nas_ip:
             stmt = stmt.where(model.nas_ip == nas_ip)
         if groupname:

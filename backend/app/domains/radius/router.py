@@ -1425,8 +1425,9 @@ async def get_network_usage_trends(
     limit: int = 30,
     nas_ip: str | None = None,
     groupname: str | None = None,
+    start_date: datetime | None = None,
+    end_date: datetime | None = None,
 ) -> list[dict[str, Any]]:
-
     """Get network-wide or filtered usage trends for charts."""
     return await radius_service.get_network_usage_stats(
         session,
@@ -1434,6 +1435,8 @@ async def get_network_usage_trends(
         limit=limit,
         nas_ip=nas_ip,
         groupname=groupname,
+        start_date=start_date,
+        end_date=end_date,
     )
 
 

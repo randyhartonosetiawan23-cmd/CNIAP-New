@@ -235,12 +235,16 @@ export async function getNetworkUsageTrends(params?: {
     limit?: number;
     nas_ip?: string;
     groupname?: string;
+    start_date?: string;
+    end_date?: string;
 }) {
     const searchParams = new URLSearchParams();
     if (params?.granularity) searchParams.set("granularity", params.granularity);
     if (params?.limit) searchParams.set("limit", params.limit.toString());
     if (params?.nas_ip) searchParams.set("nas_ip", params.nas_ip);
     if (params?.groupname) searchParams.set("groupname", params.groupname);
+    if (params?.start_date) searchParams.set("start_date", params.start_date);
+    if (params?.end_date) searchParams.set("end_date", params.end_date);
 
     return apiFetch<NetworkUsageTrend[]>(`/radius/stats/network/trends?${searchParams}`);
 }

@@ -79,10 +79,14 @@ export const BaseChart = memo(function BaseChart({
       // Handle loading state
       if (loading) {
         chartInstance.current.showLoading('default', {
-          text: 'Loading...',
-          color: WidgetTheme.colors.brand.primary[500],
-          textColor: '#94a3b8',
-          maskColor: 'rgba(0, 0, 0, 0.3)',
+          text: 'ANALYZING...',
+          color: '#e4e4e7',
+          textColor: '#a1a1aa',
+          maskColor: 'rgba(9, 9, 11, 0.8)',
+          fontSize: 12,
+          fontWeight: 600,
+          spinnerRadius: 10,
+          lineWidth: 2,
         });
       } else {
         chartInstance.current.hideLoading();
@@ -160,46 +164,60 @@ export function LineChart({
           subtext: subtitle,
           left: 'center',
           textStyle: {
-            color: '#e2e8f0',
-            fontSize: 16,
+            color: '#fafafa',
+            fontSize: 14,
             fontWeight: 600,
+            fontFamily: 'Inter, sans-serif',
+            letterSpacing: 0.5,
           },
           subtextStyle: {
-            color: '#94a3b8',
+            color: '#a1a1aa',
             fontSize: 12,
+            fontFamily: 'Inter, sans-serif',
           },
         }
         : undefined,
       tooltip: {
         trigger: 'axis',
-        backgroundColor: 'rgba(15, 23, 42, 0.95)',
-        borderColor: 'rgba(255, 255, 255, 0.1)',
+        backgroundColor: '#09090b',
+        borderColor: '#27272a',
         borderWidth: 1,
+        padding: [10, 14],
         textStyle: {
-          color: '#e2e8f0',
+          color: '#fafafa',
+          fontFamily: 'Inter, sans-serif',
+          fontSize: 12,
+          fontWeight: 500,
         },
         valueFormatter: valueFormatter ? (val) => valueFormatter(Number(val)) : undefined,
         axisPointer: {
-          type: 'cross',
+          type: 'line',
           lineStyle: {
-            color: 'rgba(148, 163, 184, 0.3)',
+            color: '#3f3f46',
+            type: 'dashed',
           },
         },
       },
       legend: showLegend
         ? {
           data: data.map((d) => d.name),
-          top: title ? 40 : 10,
+          top: title ? 40 : 5,
           textStyle: {
-            color: '#94a3b8',
+            color: '#d4d4d8',
+            fontFamily: 'Inter, sans-serif',
+            fontSize: 12,
+            fontWeight: 600,
           },
+          itemWidth: 12,
+          itemHeight: 4,
+          icon: 'rect',
         }
         : undefined,
       grid: {
-        left: '3%',
-        right: '4%',
-        bottom: showDataZoom ? '15%' : '3%',
-        top: showLegend ? (title ? 70 : 40) : title ? 50 : 20,
+        left: 10,
+        right: 15,
+        bottom: showDataZoom ? 60 : 45,
+        top: showLegend ? (title ? 85 : 55) : (title ? 65 : 30),
         containLabel: true,
       },
       xAxis: {
@@ -208,16 +226,23 @@ export function LineChart({
         data: xAxis,
         axisLine: {
           lineStyle: {
-            color: 'rgba(148, 163, 184, 0.2)',
+            color: '#27272a',
           },
         },
         axisLabel: {
-          color: '#94a3b8',
+          show: true,
+          color: '#d4d4d8',
+          fontFamily: 'Inter, sans-serif',
+          fontSize: 11,
+          margin: 12,
+          hideOverlap: true,
         },
         splitLine: showGrid
           ? {
+            show: true,
             lineStyle: {
-              color: 'rgba(148, 163, 184, 0.1)',
+              color: '#27272a',
+              type: 'dashed',
             },
           }
           : undefined,
@@ -225,18 +250,24 @@ export function LineChart({
       yAxis: {
         type: 'value',
         axisLine: {
-          lineStyle: {
-            color: 'rgba(148, 163, 184, 0.2)',
-          },
+          show: false,
+        },
+        axisTick: {
+          show: false,
         },
         axisLabel: {
-          color: '#94a3b8',
+          color: '#d4d4d8',
+          fontFamily: 'Inter, sans-serif',
+          fontSize: 11,
+          margin: 12,
           formatter: valueFormatter ? (value: number | string) => valueFormatter(Number(value)) : undefined,
         },
         splitLine: showGrid
           ? {
+            show: true,
             lineStyle: {
-              color: 'rgba(148, 163, 184, 0.1)',
+              color: '#27272a',
+              type: 'dashed',
             },
           }
           : undefined,
@@ -251,22 +282,28 @@ export function LineChart({
           {
             start: 0,
             end: 100,
-            backgroundColor: 'rgba(15, 23, 42, 0.5)',
-            borderColor: 'rgba(148, 163, 184, 0.2)',
-            fillerColor: 'rgba(59, 130, 246, 0.2)',
+            backgroundColor: 'rgba(9, 9, 11, 0.5)',
+            borderColor: '#27272a',
+            fillerColor: 'rgba(63, 63, 70, 0.3)',
             handleStyle: {
-              color: '#3b82f6',
+              color: '#a1a1aa',
             },
             textStyle: {
-              color: '#94a3b8',
+              color: '#a1a1aa',
+              fontFamily: 'Inter, sans-serif',
             },
+            bottom: 5,
+            height: 24,
           },
         ]
         : undefined,
       series: data.map((series, index) => ({
         name: series.name,
         type: 'line',
-        smooth: series.smooth ?? true,
+        smooth: series.smooth ?? false,
+        showSymbol: false,
+        symbol: 'circle',
+        symbolSize: 6,
         data: series.data,
         lineStyle: {
           width: 2,
@@ -274,6 +311,8 @@ export function LineChart({
         },
         itemStyle: {
           color: series.color || WidgetTheme.colors.charts.categorical[index],
+          borderWidth: 2,
+          borderColor: '#09090b',
         },
         areaStyle: series.areaStyle
           ? {
@@ -281,20 +320,23 @@ export function LineChart({
               {
                 offset: 0,
                 color: series.color
-                  ? `${series.color}40`
-                  : `${WidgetTheme.colors.charts.categorical[index]}40`,
+                  ? `${series.color}15`
+                  : `${WidgetTheme.colors.charts.categorical[index]}15`,
               },
               {
                 offset: 1,
                 color: series.color
-                  ? `${series.color}10`
-                  : `${WidgetTheme.colors.charts.categorical[index]}10`,
+                  ? `${series.color}00`
+                  : `${WidgetTheme.colors.charts.categorical[index]}00`,
               },
             ]),
           }
           : undefined,
         emphasis: {
           focus: 'series',
+          lineStyle: {
+            width: 3,
+          },
         },
       })),
     }),
@@ -346,61 +388,79 @@ export function BarChart({
           subtext: subtitle,
           left: 'center',
           textStyle: {
-            color: '#e2e8f0',
-            fontSize: 16,
+            color: '#fafafa',
+            fontSize: 14,
             fontWeight: 600,
+            fontFamily: 'Inter, sans-serif',
+            letterSpacing: 0.5,
           },
           subtextStyle: {
-            color: '#94a3b8',
+            color: '#a1a1aa',
             fontSize: 12,
+            fontFamily: 'Inter, sans-serif',
           },
         }
         : undefined,
       tooltip: {
         trigger: 'axis',
-        backgroundColor: 'rgba(15, 23, 42, 0.95)',
-        borderColor: 'rgba(255, 255, 255, 0.1)',
+        backgroundColor: '#09090b',
+        borderColor: '#27272a',
         borderWidth: 1,
+        padding: [10, 14],
         textStyle: {
-          color: '#e2e8f0',
+          color: '#fafafa',
+          fontFamily: 'Inter, sans-serif',
+          fontSize: 12,
+          fontWeight: 500,
         },
         valueFormatter: valueFormatter ? (val) => valueFormatter(Number(val)) : undefined,
         axisPointer: {
           type: 'shadow',
+          shadowStyle: {
+            color: 'rgba(39, 39, 42, 0.2)',
+          },
         },
       },
       legend: showLegend
         ? {
           data: data.map((d) => d.name),
-          top: title ? 40 : 10,
+          top: title ? 40 : 5,
           textStyle: {
-            color: '#94a3b8',
+            color: '#a1a1aa',
+            fontFamily: 'Inter, sans-serif',
+            fontSize: 12,
+            fontWeight: 500,
           },
+          itemWidth: 12,
+          itemHeight: 12,
+          icon: 'rect',
         }
         : undefined,
       grid: {
-        left: '3%',
-        right: '4%',
-        bottom: '3%',
-        top: showLegend ? (title ? 70 : 40) : title ? 50 : 20,
+        left: 10,
+        right: 15,
+        bottom: 35,
+        top: showLegend ? (title ? 80 : 50) : (title ? 60 : 25),
         containLabel: true,
       },
       xAxis: horizontal
         ? {
           type: 'value',
-          axisLine: {
-            lineStyle: {
-              color: 'rgba(148, 163, 184, 0.2)',
-            },
-          },
+          axisLine: { show: false },
+          axisTick: { show: false },
           axisLabel: {
-            color: '#94a3b8',
+            color: '#a1a1aa',
+            fontFamily: 'Inter, sans-serif',
+            fontSize: 11,
+            margin: 12,
             formatter: valueFormatter ? (value: number | string) => valueFormatter(Number(value)) : undefined,
           },
           splitLine: showGrid
             ? {
+              show: true,
               lineStyle: {
-                color: 'rgba(148, 163, 184, 0.1)',
+                color: '#27272a',
+                type: 'dashed',
               },
             }
             : undefined,
@@ -409,43 +469,51 @@ export function BarChart({
           type: 'category',
           data: xAxis,
           axisLine: {
-            lineStyle: {
-              color: 'rgba(148, 163, 184, 0.2)',
-            },
+            lineStyle: { color: '#27272a' },
           },
+          axisTick: { show: false },
           axisLabel: {
-            color: '#94a3b8',
+            color: '#a1a1aa',
+            fontFamily: 'Inter, sans-serif',
+            fontSize: 11,
+            margin: 12,
             rotate: xAxis.length > 8 ? 45 : 0,
+            hideOverlap: true,
           },
+          splitLine: { show: false },
         },
       yAxis: horizontal
         ? {
           type: 'category',
           data: xAxis,
           axisLine: {
-            lineStyle: {
-              color: 'rgba(148, 163, 184, 0.2)',
-            },
+            lineStyle: { color: '#27272a' },
           },
+          axisTick: { show: false },
           axisLabel: {
-            color: '#94a3b8',
+            color: '#a1a1aa',
+            fontFamily: 'Inter, sans-serif',
+            fontSize: 11,
+            margin: 12,
           },
         }
         : {
           type: 'value',
-          axisLine: {
-            lineStyle: {
-              color: 'rgba(148, 163, 184, 0.2)',
-            },
-          },
+          axisLine: { show: false },
+          axisTick: { show: false },
           axisLabel: {
-            color: '#94a3b8',
+            color: '#a1a1aa',
+            fontFamily: 'Inter, sans-serif',
+            fontSize: 11,
+            margin: 12,
             formatter: valueFormatter ? (value: number | string) => valueFormatter(Number(value)) : undefined,
           },
           splitLine: showGrid
             ? {
+              show: true,
               lineStyle: {
-                color: 'rgba(148, 163, 184, 0.1)',
+                color: '#27272a',
+                type: 'dashed',
               },
             }
             : undefined,
@@ -455,9 +523,10 @@ export function BarChart({
         type: 'bar',
         data: series.data,
         stack: series.stack,
+        barMaxWidth: 32,
         itemStyle: {
           color: series.color || WidgetTheme.colors.charts.categorical[index],
-          borderRadius: [4, 4, 0, 0],
+          borderRadius: horizontal ? [0, 2, 2, 0] : [2, 2, 0, 0],
         },
         emphasis: {
           focus: 'series',
@@ -506,23 +575,30 @@ export function PieChart({
           left: 'center',
           top: 10,
           textStyle: {
-            color: '#e2e8f0',
-            fontSize: 16,
+            color: '#fafafa',
+            fontSize: 14,
             fontWeight: 600,
+            fontFamily: 'Inter, sans-serif',
+            letterSpacing: 0.5,
           },
           subtextStyle: {
-            color: '#94a3b8',
+            color: '#a1a1aa',
             fontSize: 12,
+            fontFamily: 'Inter, sans-serif',
           },
         }
         : undefined,
       tooltip: {
         trigger: 'item',
-        backgroundColor: 'rgba(15, 23, 42, 0.95)',
-        borderColor: 'rgba(255, 255, 255, 0.1)',
+        backgroundColor: '#09090b',
+        borderColor: '#27272a',
         borderWidth: 1,
+        padding: [10, 14],
         textStyle: {
-          color: '#e2e8f0',
+          color: '#fafafa',
+          fontFamily: 'Inter, sans-serif',
+          fontSize: 12,
+          fontWeight: 500,
         },
         formatter: '{a} <br/>{b}: {c} ({d}%)',
       },
@@ -532,16 +608,26 @@ export function PieChart({
           right: 10,
           top: 'center',
           textStyle: {
-            color: '#94a3b8',
+            color: '#a1a1aa',
+            fontFamily: 'Inter, sans-serif',
+            fontSize: 12,
+            fontWeight: 500,
           },
+          itemWidth: 12,
+          itemHeight: 12,
+          icon: 'rect',
         }
         : undefined,
       series: [
         {
           name: title || 'Data',
           type: 'pie',
-          radius: donut ? ['40%', '70%'] : '70%',
-          center: ['40%', '50%'],
+          radius: donut ? ['45%', '70%'] : '70%',
+          center: showLegend ? ['40%', '50%'] : ['50%', '50%'],
+          itemStyle: {
+            borderColor: '#09090b',
+            borderWidth: 2,
+          },
           data: data.map((item, index) => ({
             value: item.value,
             name: item.name,
@@ -551,14 +637,23 @@ export function PieChart({
           })),
           emphasis: {
             itemStyle: {
-              shadowBlur: 10,
-              shadowOffsetX: 0,
-              shadowColor: 'rgba(0, 0, 0, 0.5)',
+              shadowBlur: 0,
+              borderColor: '#fafafa',
+              borderWidth: 2,
             },
           },
           label: {
-            color: '#94a3b8',
-            formatter: '{b}: {d}%',
+            color: '#a1a1aa',
+            fontFamily: 'Inter, sans-serif',
+            fontSize: 11,
+            formatter: '{b}\n{d}%',
+            lineHeight: 16,
+          },
+          labelLine: {
+            lineStyle: {
+              color: '#3f3f46',
+            },
+            smooth: false,
           },
         },
       ],
@@ -640,29 +735,33 @@ export function GaugeChart({
               },
             },
             axisLabel: {
-              distance: -50,
-              color: '#94a3b8',
-              fontSize: 12,
+              distance: -40,
+              color: '#a1a1aa',
+              fontFamily: 'Inter, sans-serif',
+              fontSize: 10,
             },
             anchor: {
               show: false,
             },
             title: {
               show: !!title,
-              offsetCenter: [0, '70%'],
-              fontSize: 14,
-              color: '#94a3b8',
+              offsetCenter: [0, '65%'],
+              fontSize: 12,
+              fontFamily: 'Inter, sans-serif',
+              fontWeight: 500,
+              color: '#a1a1aa',
             },
             detail: {
               valueAnimation: true,
               width: '60%',
               lineHeight: 40,
-              borderRadius: 8,
-              offsetCenter: [0, '0%'],
-              fontSize: 32,
-              fontWeight: 'bolder',
+              borderRadius: 4,
+              offsetCenter: [0, '-10%'],
+              fontSize: 28,
+              fontFamily: 'Inter, sans-serif',
+              fontWeight: 700,
               formatter: '{value}',
-              color: '#e2e8f0',
+              color: '#fafafa',
             },
             data: [
               {
