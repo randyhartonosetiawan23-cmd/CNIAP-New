@@ -63,7 +63,7 @@ export default function Sidebar() {
       >
         {/* === HEADER / LOGO === */}
         <div className={cn(
-          "h-12 flex items-center shrink-0 transition-all duration-300",
+          "mt-3 mb-3 h-12 flex items-center shrink-0 transition-all duration-300",
           isSidebarCollapsed && !isMobile ? "justify-center px-0" : "justify-between px-3"
         )}>
           <div className="flex items-center gap-3 overflow-hidden">
@@ -88,11 +88,11 @@ export default function Sidebar() {
 
         {/* === NAVIGATION SCROLL AREA === */}
         {/* [2026-05-01] FINAL POLISH: py-2 and space-y-4 for optimal enterprise vertical rhythm. */}
-        <nav className="flex-1 overflow-y-auto overflow-x-hidden custom-scrollbar px-3 py-1 space-y-3">
+        <nav className="flex-1 overflow-y-auto overflow-x-hidden custom-scrollbar px-3 py-3 space-y-3">
           <LayoutGroup id="sidebar-nav">
             {NAVIGATION_CONFIG.map((section, sectionIndex) => (
               <div key={sectionIndex}>
-  
+
                 {/* Section Title */}
                 {/* [2026-05-01] CHANGE: Reduced tracking + font-semibold (not black). Splunk uses restrained small caps, not heavy labels */}
                 {section.title && (!isSidebarCollapsed || isMobile) && (
@@ -102,12 +102,12 @@ export default function Sidebar() {
                     </h3>
                   </div>
                 )}
-  
+
                 {/* Separator for Collapsed Mode */}
                 {section.title && isSidebarCollapsed && !isMobile && (
                   <div className="h-px bg-[#1f2230] mx-3 my-3" />
                 )}
-  
+
                 {/* Items List */}
                 <div className="space-y-0">
                   {section.items.filter(item => hasAccess(item.allowedRoles) && hasFeature(item.featureFlag)).map((item) => (
@@ -154,7 +154,7 @@ export default function Sidebar() {
                 {user?.username?.substring(0, 2).toUpperCase() || <User size={13} />}
               </div>
               <span className="absolute -bottom-0.5 -right-0.5 w-2 h-2 bg-emerald-500 border-[1.5px] border-[#111318] rounded-full" />
-              
+
               {/* Collapsed Logout Trigger */}
               {isSidebarCollapsed && !isMobile && (
                 <button

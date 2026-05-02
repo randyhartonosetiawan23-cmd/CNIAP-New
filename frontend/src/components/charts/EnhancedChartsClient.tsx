@@ -7,8 +7,37 @@
  */
 
 import React, { useRef, useEffect, useMemo, memo } from 'react';
-import * as echarts from 'echarts';
-import type { EChartsOption, ECharts } from 'echarts';
+import * as echarts from 'echarts/core';
+import {
+  LineChart as EchartsLineChart,
+  BarChart as EchartsBarChart,
+  PieChart as EchartsPieChart,
+  GaugeChart as EchartsGaugeChart
+} from 'echarts/charts';
+import {
+  TitleComponent,
+  TooltipComponent,
+  GridComponent,
+  LegendComponent,
+  DataZoomComponent
+} from 'echarts/components';
+import { CanvasRenderer } from 'echarts/renderers';
+import type { EChartsOption } from 'echarts';
+import type { EChartsType } from 'echarts/core';
+
+// Register echarts components
+echarts.use([
+  TitleComponent,
+  TooltipComponent,
+  GridComponent,
+  LegendComponent,
+  DataZoomComponent,
+  EchartsLineChart,
+  EchartsBarChart,
+  EchartsPieChart,
+  EchartsGaugeChart,
+  CanvasRenderer
+]);
 import { WidgetTheme } from '@/styles/widget-themes';
 import { cn } from '@/lib/utils';
 
@@ -19,7 +48,7 @@ interface BaseChartProps {
   className?: string;
   theme?: 'dark' | 'light';
   loading?: boolean;
-  onChartReady?: (chart: ECharts) => void;
+  onChartReady?: (chart: EChartsType) => void;
   height?: string | number;
 }
 
@@ -32,30 +61,32 @@ export const BaseChart = memo(function BaseChart({
   height = '100%',
 }: BaseChartProps) {
   const chartRef = useRef<HTMLDivElement>(null);
-  const chartInstance = useRef<ECharts | null>(null);
+  const chartInstance = useRef<EChartsType | null>(null);
 
   useEffect(() => {
     if (!chartRef.current) return;
 
     // Initialize chart
     if (!chartInstance.current) {
-      chartInstance.current = echarts.init(chartRef.current, theme);
+      chartInstance.current = echarts.init(chartRef.current, theme) as EChartsType;
       onChartReady?.(chartInstance.current);
     }
 
     // Update option
-    chartInstance.current.setOption(option, { notMerge: true });
+    if (chartInstance.current) {
+      chartInstance.current.setOption(option, { notMerge: true });
 
-    // Handle loading state
-    if (loading) {
-      chartInstance.current.showLoading('default', {
-        text: 'Loading...',
-        color: WidgetTheme.colors.brand.primary[500],
-        textColor: '#94a3b8',
-        maskColor: 'rgba(0, 0, 0, 0.3)',
-      });
-    } else {
-      chartInstance.current.hideLoading();
+      // Handle loading state
+      if (loading) {
+        chartInstance.current.showLoading('default', {
+          text: 'Loading...',
+          color: WidgetTheme.colors.brand.primary[500],
+          textColor: '#94a3b8',
+          maskColor: 'rgba(0, 0, 0, 0.3)',
+        });
+      } else {
+        chartInstance.current.hideLoading();
+      }
     }
 
     // Handle resize
