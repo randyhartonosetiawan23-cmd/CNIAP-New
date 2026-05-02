@@ -6,6 +6,7 @@
  */
 
 import React from 'react';
+import { cn } from '@/lib/utils';
 import { 
   Loader2, 
   AlertCircle, 
@@ -254,66 +255,69 @@ export function EmptyState({
   meta
 }: EmptyStateProps) {
   const defaultIcons = {
-    'no-data': <Database className="w-12 h-12" />,
-    'no-results': <BarChart3 className="w-12 h-12" />,
-    'no-activity': <Activity className="w-12 h-12" />,
-    'success': <Info className="w-12 h-12 text-green-400" />,
+    'no-data': <Database className="w-10 h-10" />,
+    'no-results': <BarChart3 className="w-10 h-10" />,
+    'no-activity': <Activity className="w-10 h-10" />,
+    'success': <Info className="w-10 h-10 text-emerald-400" />,
   };
 
   const displayIcon = icon || defaultIcons[variant];
 
   return (
-    <div className="flex flex-col items-center justify-center h-full py-12 px-6 text-center">
-      <div className={`mb-4 text-muted-foreground ${variant === 'success' ? '' : 'opacity-20'}`}>
+    <div className="flex flex-col items-center justify-center h-full py-16 px-6 text-center bg-zinc-950">
+      <div className={cn(
+        "mb-6 text-zinc-700",
+        variant === 'success' && "text-emerald-500/50"
+      )}>
         {displayIcon}
       </div>
 
-      <div className="flex items-center gap-2 text-[10px] uppercase tracking-[0.2em] text-muted-foreground/80 mb-2">
-        <span className="w-1.5 h-1.5 rounded-full bg-[rgba(255,255,255,0.3)]" />
+      <div className="flex items-center gap-2.5 text-[10px] font-black uppercase tracking-[0.3em] text-zinc-500 mb-2.5">
+        <div className="w-1.5 h-1.5 rounded-none bg-zinc-700" />
         Ready
         {help && (
           <Tooltip>
             <TooltipTrigger asChild>
-              <button className="ml-1 text-muted-foreground hover:text-foreground transition-colors">
-                <Info className="w-3 h-3" />
+              <button className="ml-1 text-zinc-600 hover:text-zinc-400 transition-colors">
+                <Info className="w-3.5 h-3.5" />
               </button>
             </TooltipTrigger>
-            <TooltipContent side="top" className="max-w-xs text-xs">
+            <TooltipContent side="top" className="bg-zinc-900 border-zinc-800 rounded-none text-[10px] font-bold uppercase tracking-widest p-3">
               {help}
             </TooltipContent>
           </Tooltip>
         )}
       </div>
       
-      <h3 className="text-sm font-semibold text-foreground mb-2">{title}</h3>
+      <h3 className="text-[13px] font-black text-zinc-100 uppercase tracking-[0.2em] mb-2">{title}</h3>
       
-      <p className="text-xs text-muted-foreground max-w-xs">
+      <p className="text-[11px] text-zinc-500 font-bold uppercase tracking-widest max-w-xs leading-relaxed">
         {message}
       </p>
 
       {tips && tips.length > 0 && (
-        <div className="mt-4 w-full max-w-xs space-y-1 text-left">
+        <div className="mt-8 w-full max-w-xs space-y-2 text-left">
           {tips.map((tip, index) => (
-            <div key={tip + index} className="flex items-start gap-2 text-[11px] text-muted-foreground">
-              <span className="mt-1 h-1.5 w-1.5 rounded-full bg-[rgba(255,255,255,0.2)]" />
-              <span>{tip}</span>
+            <div key={tip + index} className="flex items-start gap-3 text-[10px] text-zinc-500 font-bold uppercase tracking-widest">
+              <span className="mt-1 h-1.5 w-1.5 rounded-none bg-zinc-800" />
+              <span className="leading-tight">{tip}</span>
             </div>
           ))}
         </div>
       )}
 
       {meta && meta.length > 0 && (
-        <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+        <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
           {meta.map((item) => (
-            <div key={item.label} className="px-2 py-1 rounded-lg bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.1)] text-[10px] uppercase tracking-widest text-muted-foreground">
-              {item.label}: <span className="text-foreground/80">{item.value}</span>
+            <div key={item.label} className="px-3 py-1.5 rounded-none bg-zinc-900 border border-zinc-800 text-[9px] font-black uppercase tracking-widest text-zinc-400">
+              {item.label}: <span className="text-zinc-100 ml-1">{item.value}</span>
             </div>
           ))}
         </div>
       )}
 
       {action && (
-        <div className="mt-4">
+        <div className="mt-8">
           {action}
         </div>
       )}

@@ -1414,6 +1414,11 @@ async def reconcile_stale_sessions(
     summary="Get Network-Wide Usage Trends",
     dependencies=[Depends(deps.PermissionChecker(Permission.RADIUS_READ))],
 )
+@router.get(
+    "/stats/network/trends",
+    summary="Get Network-Wide Usage Trends (Legacy/Frontend Alias)",
+    dependencies=[Depends(deps.PermissionChecker(Permission.RADIUS_READ))],
+)
 async def get_network_usage_trends(
     session: deps.SessionDep,
     granularity: UsageGranularity = "day",
@@ -1421,6 +1426,7 @@ async def get_network_usage_trends(
     nas_ip: str | None = None,
     groupname: str | None = None,
 ) -> list[dict[str, Any]]:
+
     """Get network-wide or filtered usage trends for charts."""
     return await radius_service.get_network_usage_stats(
         session,

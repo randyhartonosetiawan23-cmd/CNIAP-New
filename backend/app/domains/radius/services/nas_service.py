@@ -118,17 +118,14 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
         # Inject back to schema so stored value is normalized
         obj_in = obj_in.model_copy(update={"nasname": nasname})
 
-        # [SECURITY] Auto-generate secret if user does not provide one
-        if obj_in.secret is None:
+        # [SECURITY] Auto-generate secret if user does not provide one (None or empty string)
+        if not obj_in.secret or not obj_in.secret.get_secret_value():
             # Generate 32 chars alphanumeric (High Entropy)
             alphabet = string.ascii_letters + string.digits
             secret_val = "".join(secrets.choice(alphabet) for _ in range(32))
-            from pydantic import (
-                SecretStr,  # Import local to avoid top-level clutter if preferred
-            )
+            from pydantic import SecretStr
 
             # Update obj_in with generated secret
-            # Note: We need to reconstruct obj_in because it's pydantic model
             obj_in = obj_in.model_copy(update={"secret": SecretStr(secret_val)})
 
         # Check duplication
@@ -224,6 +221,12 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
             payload = obj_in.model_dump(exclude_unset=True)
 
         new_secret = payload.get("secret", None)
+
+        # [UX] If secret is an empty string in an update, it means "no change"
+        if new_secret == "" or (hasattr(new_secret, "get_secret_value") and not new_secret.get_secret_value()):
+            if "secret" in payload:
+                del payload["secret"]
+            new_secret = None
 
         secret_rotated = new_secret is not None and new_secret != db_obj.secret
 

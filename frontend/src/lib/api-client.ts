@@ -72,13 +72,15 @@ export class ApiError extends Error {
   status: number;
   detail: string;
   requestId?: string;
+  meta?: any;
 
-  constructor(status: number, detail: string, requestId?: string) {
+  constructor(status: number, detail: string, requestId?: string, meta?: any) {
     super(detail);
     this.name = "ApiError";
     this.status = status;
     this.detail = detail;
     this.requestId = requestId;
+    this.meta = meta;
   }
 }
 
@@ -140,14 +142,18 @@ export async function apiFetch<T>(
     if (!response.ok) {
       let errorDetail = "An error occurred";
       let requestId: string | undefined;
+      let errorMeta: any = undefined;
 
       try {
         const errorData = await response.json();
         errorDetail = errorData.detail || errorData.message || errorDetail;
 
-        // [OBSERVABILITY] Extract Request ID from StandardJSONResponse meta
-        if (errorData.meta && errorData.meta.request_id) {
-          requestId = errorData.meta.request_id;
+        // [OBSERVABILITY] Extract Request ID and Meta
+        if (errorData.meta) {
+          errorMeta = errorData.meta;
+          if (errorData.meta.request_id) {
+            requestId = errorData.meta.request_id;
+          }
         }
       } catch {
         errorDetail = response.statusText || errorDetail;
@@ -163,7 +169,7 @@ export async function apiFetch<T>(
         }
       }
 
-      throw new ApiError(response.status, errorDetail, requestId);
+      throw new ApiError(response.status, errorDetail, requestId, errorMeta);
     }
 
     if (response.status === 204) return {} as T;

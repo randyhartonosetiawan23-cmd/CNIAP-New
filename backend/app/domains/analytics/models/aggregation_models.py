@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 
 from pydantic import ConfigDict
 from sqlalchemy import Column, DateTime
+from sqlalchemy.dialects.postgresql import INET
 from sqlmodel import Field, SQLModel
 
 if TYPE_CHECKING:
@@ -34,7 +35,7 @@ class AnalyticsHourlyUsage(SQLModel, table=True):
     )
 
     username: str = Field(primary_key=True)
-    nas_ip: str = Field(primary_key=True)
+    nas_ip: str = Field(sa_column=Column(INET, primary_key=True))
 
     total_upload: int = Field()
     total_download: int = Field()
@@ -61,7 +62,7 @@ class AnalyticsDailyUsage(SQLModel, table=True):
     )
 
     username: str = Field(primary_key=True)
-    nas_ip: str = Field(primary_key=True)
+    nas_ip: str = Field(sa_column=Column(INET, primary_key=True))
 
     total_upload: int = Field()
     total_download: int = Field()
@@ -69,3 +70,4 @@ class AnalyticsDailyUsage(SQLModel, table=True):
     avg_duration: float = Field()
 
     model_config = ConfigDict(frozen=True)
+

@@ -21,7 +21,9 @@ import {
     IconNetwork as Network,
     IconDatabase as Database,
     IconTrash as Trash,
-    IconInfoCircle as InfoCircle
+    IconInfoCircle as InfoCircle,
+    IconShieldLock as ShieldLock,
+    IconBoxModel as BoxModel
 } from '@tabler/icons-react';
 import { cn } from '@/lib/utils';
 import type { NasRow, NasHealthResult } from '../nas-inventory.types';
@@ -95,6 +97,28 @@ export function NasTable({
             )
         },
         {
+            header: 'Security',
+            accessorKey: 'has_secret',
+            cell: (n) => (
+                <div className="flex items-center gap-3 min-w-[100px]">
+                    <div className={cn(
+                        "p-1.5 rounded-none border",
+                        n.has_secret
+                            ? "bg-emerald-500/5 border-emerald-500/20 text-emerald-500"
+                            : "bg-amber-500/5 border-amber-500/20 text-amber-500"
+                    )}>
+                        {n.has_secret ? <ShieldCheck size={14} /> : <ShieldLock size={14} />}
+                    </div>
+                    <span className={cn(
+                        "text-[9px] font-bold uppercase tracking-widest",
+                        n.has_secret ? "text-emerald-500/80" : "text-amber-500/80"
+                    )}>
+                        {n.has_secret ? 'Secret Set' : 'Unsecured'}
+                    </span>
+                </div>
+            )
+        },
+        {
             header: 'Architecture',
             accessorKey: 'type',
             sortable: true,
@@ -132,35 +156,50 @@ export function NasTable({
             cell: (n) => {
                 const health = healthMap[n.id];
                 if (!n.is_monitored) return (
-                    <div className="min-w-[140px] border-l border-zinc-800 pl-6">
-                        <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Unmanaged</span>
+                    <div className="min-w-[140px] border-l border-zinc-800 pl-6 flex items-center h-full">
+                        <span className="text-[10px] font-bold text-zinc-600 uppercase tracking-[0.2em] opacity-50 italic">Unmanaged</span>
                     </div>
                 );
 
                 if (!health) return (
-                    <div className="flex items-center gap-4 text-zinc-400 animate-pulse min-w-[140px]">
-                        <Activity className="w-4.5 h-4.5" />
-                        <span className="text-[10px] font-bold uppercase tracking-[0.2em]">Polling</span>
+                    <div className="flex items-center gap-4 text-zinc-400 animate-pulse min-w-[140px] border-l border-zinc-800 pl-6">
+                        <Activity className="w-3.5 h-3.5" />
+                        <span className="text-[10px] font-bold uppercase tracking-[0.2em]">Synchronizing...</span>
                     </div>
                 );
 
                 const isOnline = health.status === 'online';
                 return (
-                    <div className="flex items-center gap-5 min-w-[160px] border-l border-zinc-800 pl-6">
+                    <div className="flex flex-col gap-3 min-w-[160px] border-l border-zinc-800 pl-6 group/health">
                         <div className={cn(
-                            "h-2 w-2 rounded-none",
-                            isOnline ? "bg-emerald-500" : "bg-rose-500"
-                        )} />
-                        <div className="flex flex-col gap-1.5">
-                            <span className={cn("text-[10px] font-black uppercase tracking-widest", isOnline ? "text-emerald-500" : "text-rose-500")}>
-                                {isOnline ? 'Operational' : 'Critical'}
+                            "inline-flex items-center gap-2 px-3 py-1 rounded-none border w-fit transition-all duration-300",
+                            isOnline
+                                ? "bg-emerald-500/5 border-emerald-500/20 text-emerald-500"
+                                : "bg-rose-500/5 border-rose-500/20 text-rose-500 animate-pulse"
+                        )} title={health.error || undefined}>
+                            <div className={cn("h-1.5 w-1.5 rounded-none", isOnline ? "bg-emerald-500" : "bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.4)]")} />
+                            <span className="text-[10px] font-black uppercase tracking-[0.15em] leading-none">
+                                {isOnline ? 'Operational' : 'Critical Fault'}
                             </span>
-                            {isOnline && health.latency_ms !== null && (
-                                <span className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest tabular-nums">
-                                    {health.latency_ms.toFixed(0)}ms latency
-                                </span>
-                            )}
                         </div>
+                        {isOnline && health.latency_ms !== null && (
+                            <div className="flex items-center gap-2 px-1">
+                                <span className={cn(
+                                    "text-[10px] font-mono font-bold uppercase tracking-widest tabular-nums leading-none",
+                                    health.latency_ms > 100 ? "text-amber-500" : "text-zinc-500"
+                                )}>
+                                    {health.latency_ms < 1
+                                        ? `${health.latency_ms.toFixed(2)}ms`
+                                        : `${health.latency_ms.toFixed(0)}ms`}
+                                    <span className="text-[8px] opacity-60 ml-2 font-black tracking-[0.2em]">RTT</span>
+                                </span>
+                            </div>
+                        )}
+                        {health.error && !isOnline && (
+                            <div className="text-[8px] font-bold text-rose-400/60 uppercase tracking-widest leading-tight line-clamp-1 max-w-[140px]">
+                                {health.error}
+                            </div>
+                        )}
                     </div>
                 );
             }
@@ -232,21 +271,40 @@ export function NasTable({
             }
         },
         {
-            header: 'Zone',
+            header: 'Physical Location',
             accessorKey: 'site_id',
             cell: (n) => {
                 const site = sites.find(s => s.id === n.site_id);
                 return (
-                    <div className="flex flex-col gap-2 min-w-[160px] pl-4">
-                        <span className="text-[11px] font-bold text-zinc-50 uppercase tracking-[0.2em] leading-none">
-                            {site ? site.name : 'Core Infrastructure'}
-                        </span>
-                        <div className="flex items-center gap-3 text-zinc-400">
+                    <div className="flex flex-col gap-3 min-w-[180px] pl-4 border-l border-zinc-800">
+                        <div className="flex items-center gap-3">
                             <Globe size={13} className="text-zinc-500" />
-                            <span className="text-[9px] font-bold uppercase tracking-[0.3em] tabular-nums leading-none text-zinc-500">
-                                {site?.code || 'DC-01'}
+                            <span className="text-[11px] font-bold text-zinc-100 uppercase tracking-[0.2em] leading-none">
+                                {site ? site.name : 'Core Infrastructure'}
                             </span>
                         </div>
+
+                        {(n.rack_id || n.room_id) ? (
+                            <div className="flex items-center gap-3 text-zinc-400">
+                                <BoxModel size={12} className="text-zinc-500" />
+                                <div className="flex flex-col gap-1">
+                                    {n.rack_id && (
+                                        <span className="text-[9px] font-bold uppercase tracking-widest text-zinc-500 leading-none">
+                                            Rack {n.rack_id} {n.rack_position ? `[Pos ${n.rack_position}U]` : ''}
+                                        </span>
+                                    )}
+                                    {n.room_id && (
+                                        <span className="text-[8px] font-bold uppercase tracking-[0.2em] text-zinc-600 leading-none">
+                                            {n.rack_face ? `Face: ${n.rack_face}` : ''}
+                                        </span>
+                                    )}
+                                </div>
+                            </div>
+                        ) : (
+                            <span className="text-[9px] font-bold uppercase tracking-widest text-zinc-600 ml-6">
+                                Unassigned Rack
+                            </span>
+                        )}
                     </div>
                 );
             }
@@ -258,15 +316,29 @@ export function NasTable({
             <div className="p-8">
                 <DataTable<NasRow>
                     title={(
-                        <div className="flex items-center gap-6 mb-2">
-                            <div className="p-3 rounded-none bg-zinc-950 border border-zinc-800">
-                                <ShieldCheck className="w-5 h-5 text-zinc-50" />
-                            </div>
-                            <div className="flex flex-col">
-                                <span className="text-lg font-bold tracking-[0.25em] uppercase text-zinc-50 leading-none">Infrastructure Registry</span>
-                                <div className="flex items-center gap-3 mt-2">
-                                    <div className="h-1.5 w-1.5 rounded-none bg-emerald-500" />
-                                    <span className="text-[10px] text-zinc-500 tracking-[0.3em] font-bold uppercase">{operationalCount} Nodes Operational</span>
+                        <div className="flex flex-col gap-6 mb-4">
+                            <div className="flex items-center justify-between">
+                                <div className="flex items-center gap-6">
+                                    <div className="p-3.5 rounded-none bg-zinc-900 border border-zinc-800 shadow-[inset_0_1px_1px_rgba(255,255,255,0.05)]">
+                                        <ShieldCheck className="w-6 h-6 text-zinc-100" />
+                                    </div>
+                                    <div className="flex flex-col">
+                                        <h2 className="text-xl font-black tracking-[0.4em] uppercase text-zinc-50 leading-none">
+                                            Asset Registry
+                                        </h2>
+                                        <div className="flex items-center gap-4 mt-2">
+                                            <div className="flex items-center gap-2">
+                                                <div className="h-1.5 w-1.5 rounded-none bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.4)]" />
+                                                <span className="text-[10px] text-zinc-400 tracking-[0.2em] font-black uppercase">
+                                                    {operationalCount} / {data.length} Nodes Online
+                                                </span>
+                                            </div>
+                                            <div className="w-px h-3 bg-zinc-800" />
+                                            <span className="text-[9px] text-zinc-500 tracking-[0.1em] font-bold uppercase italic opacity-60">
+                                                Registry synchronized with core plane
+                                            </span>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                         </div>

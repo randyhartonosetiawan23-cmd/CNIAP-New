@@ -126,74 +126,62 @@ export function TrafficTrendChart({
     }
 
     return (
-        <Card className="flex flex-col h-full bg-surface-subtle/20 backdrop-blur-xl border-white/[0.03] overflow-hidden relative group">
-            {/* Background Glow */}
-            <div className="absolute top-0 right-0 w-64 h-64 bg-primary/5 blur-[100px] rounded-full pointer-events-none group-hover:bg-primary/10 transition-colors duration-700" />
-            
-            <div className="p-4 md:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative z-10">
+        <div className="flex flex-col h-full bg-zinc-950 overflow-hidden relative group">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 relative z-10">
                 <div>
-                    <h3 className="text-sm font-black uppercase tracking-widest text-primary/80 mb-1">{title}</h3>
-                    <p className="text-[10px] font-bold text-muted-foreground/60">Network traffic analysis and bandwidth trends</p>
+                    <h3 className="text-[11px] font-black uppercase tracking-[0.3em] text-zinc-100 leading-none">{title}</h3>
+                    <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mt-1.5">Network traffic analysis and bandwidth trends</p>
                 </div>
-                <div className="flex bg-black/20 p-1 rounded-xl border border-white/5 w-fit">
+                <div className="flex bg-zinc-900 p-1 rounded-none border border-zinc-800 w-fit">
                     {(["hour", "day", "week", "month"] as const).map(i => (
                         <button
                             key={i}
                             onClick={() => handleGranularityChange(i)}
                             className={cn(
-                                "px-2.5 md:px-3 py-1 text-[10px] font-black uppercase tracking-tighter rounded-lg transition-all relative overflow-hidden",
-                                interval === i ? "text-primary-foreground shadow-lg" : "text-muted-foreground hover:text-foreground"
+                                "px-3 py-1 text-[10px] font-black uppercase tracking-widest transition-all relative",
+                                interval === i ? "text-zinc-950 bg-zinc-100" : "text-zinc-500 hover:text-zinc-200"
                             )}
                         >
-                            {interval === i && (
-                                <motion.div 
-                                    layoutId="chart-interval"
-                                    className="absolute inset-0 bg-primary z-0"
-                                    transition={{ type: "spring", bounce: 0.2, duration: 0.6 }}
-                                />
-                            )}
                             <span className="relative z-10">{i}</span>
                         </button>
                     ))}
                 </div>
             </div>
             
-            <div className="px-4 md:px-6 pb-4 md:pb-6 pt-0 flex-1 flex flex-col relative z-10">
+            <div className="flex-1 flex flex-col relative z-10">
                 {isLoading && !data ? (
                     <div className="flex-1 flex items-center justify-center min-h-[300px]">
-                        <div className="relative">
-                            <div className="w-12 h-12 rounded-full border-2 border-primary/20 border-t-primary animate-spin" />
-                            <div className="absolute inset-0 flex items-center justify-center">
-                                <div className="w-2 h-2 rounded-full bg-primary animate-pulse" />
-                            </div>
+                        <div className="flex flex-col items-center gap-4">
+                            <div className="w-8 h-8 border-2 border-zinc-800 border-t-zinc-200 animate-spin" />
+                            <span className="text-[10px] font-black uppercase tracking-widest text-zinc-500">Synchronizing Telemetry</span>
                         </div>
                     </div>
                 ) : data && data.length > 0 ? (
-                    <div className="space-y-4 md:space-y-6">
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 md:gap-4">
-                            <div className="relative p-3 md:p-4 rounded-xl bg-black/20 border border-white/5 overflow-hidden group/item">
-                                <div className="absolute -right-2 -bottom-2 opacity-5 group-hover/item:opacity-10 transition-opacity">
-                                    <ArrowDownCircle size={48} className="text-primary md:w-[64px] md:h-[64px]" />
+                    <div className="space-y-6">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div className="relative p-4 rounded-none bg-zinc-900 border border-zinc-800 group/item transition-colors hover:border-zinc-700">
+                                <div className="flex flex-col">
+                                    <p className="text-[9px] font-black uppercase tracking-widest text-zinc-500 mb-2">Inbound Traffic</p>
+                                    <div className="flex items-baseline gap-2">
+                                        <p className="text-2xl font-black tracking-tighter text-zinc-100 tabular-nums">
+                                            {formatBytes(totalDown).split(' ')[0]}
+                                        </p>
+                                        <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">{formatBytes(totalDown).split(' ')[1]}</p>
+                                    </div>
                                 </div>
-                                <p className="text-[9px] md:text-[10px] font-black uppercase tracking-widest text-muted-foreground/60 mb-1">Inbound Traffic</p>
-                                <div className="flex items-baseline gap-2">
-                                    <p className="text-xl md:text-2xl font-black tracking-tight text-primary shadow-primary/20 [text-shadow:_0_0_20px_rgb(var(--primary-rgb)_/_0.2)]">
-                                        {formatBytes(totalDown).split(' ')[0]}
-                                    </p>
-                                    <p className="text-[10px] md:text-xs font-bold text-primary/40 uppercase">{formatBytes(totalDown).split(' ')[1]}</p>
-                                </div>
+                                <ArrowDownCircle className="w-5 h-5 absolute right-4 top-4 text-zinc-700" />
                             </div>
-                            <div className="relative p-3 md:p-4 rounded-xl bg-black/20 border border-white/5 overflow-hidden group/item">
-                                <div className="absolute -right-2 -bottom-2 opacity-5 group-hover/item:opacity-10 transition-opacity">
-                                    <ArrowUpCircle size={48} className="text-secondary md:w-[64px] md:h-[64px]" />
+                            <div className="relative p-4 rounded-none bg-zinc-900 border border-zinc-800 group/item transition-colors hover:border-zinc-700">
+                                <div className="flex flex-col">
+                                    <p className="text-[9px] font-black uppercase tracking-widest text-zinc-500 mb-2">Outbound Traffic</p>
+                                    <div className="flex items-baseline gap-2">
+                                        <p className="text-2xl font-black tracking-tighter text-zinc-100 tabular-nums">
+                                            {formatBytes(totalUp).split(' ')[0]}
+                                        </p>
+                                        <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">{formatBytes(totalUp).split(' ')[1]}</p>
+                                    </div>
                                 </div>
-                                <p className="text-[9px] md:text-[10px] font-black uppercase tracking-widest text-muted-foreground/60 mb-1">Outbound Traffic</p>
-                                <div className="flex items-baseline gap-2">
-                                    <p className="text-xl md:text-2xl font-black tracking-tight text-secondary shadow-secondary/20 [text-shadow:_0_0_20px_rgb(var(--secondary-rgb)_/_0.2)]">
-                                        {formatBytes(totalUp).split(' ')[0]}
-                                    </p>
-                                    <p className="text-[10px] md:text-xs font-bold text-secondary/40 uppercase">{formatBytes(totalUp).split(' ')[1]}</p>
-                                </div>
+                                <ArrowUpCircle className="w-5 h-5 absolute right-4 top-4 text-zinc-700" />
                             </div>
                         </div>
 
@@ -219,7 +207,7 @@ export function TrafficTrendChart({
                     </div>
                 )}
             </div>
-        </Card>
+        </div>
     );
 }
 

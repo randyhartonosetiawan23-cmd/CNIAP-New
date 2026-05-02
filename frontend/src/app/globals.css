@@ -480,6 +480,15 @@
     }
   }
 
+  @keyframes pulse-subtle {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.85; }
+  }
+
+  .animate-pulse-subtle {
+    animation: pulse-subtle 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  }
+
   .animate-float-in {
     animation: floatIn 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
   }
@@ -500,3 +509,15 @@
 /* [CLEANUP] Redundant manual opacity overrides removed. 
    Normalization is now handled automatically by the normalize-opacity.cjs PostCSS plugin
    at build time, ensuring cross-browser compatibility for Tailwind v4 percentage values. */
+/* [2026-05-02] Antigravity
+   Suppress browser-native number input spinners (arrows) to maintain 
+   a strictly controlled, high-precision industrial aesthetic. */
+input::-webkit-outer-spin-button,
+input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+input[type=number] {
+  -moz-appearance: textfield;
+}

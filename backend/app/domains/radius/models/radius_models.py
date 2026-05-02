@@ -33,7 +33,7 @@ from sqlalchemy import (
 from sqlalchemy import (
     Enum as SaEnum,
 )
-from sqlalchemy.dialects.postgresql import ARRAY, JSONB
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB, INET
 from sqlmodel import Field, Relationship, SQLModel
 
 from app.core.models.base import VersionedModelMixin
@@ -566,7 +566,7 @@ class RadAcct(SQLModel, table=True):
     groupname: str | None = Field(sa_column=Column(Text, nullable=True))
     realm: str | None = Field(sa_column=Column(Text, nullable=True))
 
-    nasipaddress: str = Field(sa_column=Column(Text, nullable=False, index=True))
+    nasipaddress: str = Field(sa_column=Column(INET, nullable=False, index=True))
     nas_name: str | None = Field(sa_column=Column(Text, nullable=True))
     nasportid: str | None = Field(sa_column=Column(Text, nullable=True))
     nasporttype: str | None = Field(sa_column=Column(Text, nullable=True))
@@ -603,7 +603,7 @@ class RadAcct(SQLModel, table=True):
     acctterminatecause: str | None = Field(sa_column=Column(Text, nullable=True))
     servicetype: str | None = Field(sa_column=Column(Text, nullable=True))
     framedprotocol: str | None = Field(sa_column=Column(Text, nullable=True))
-    framedipaddress: str | None = Field(sa_column=Column(Text, nullable=True))
+    framedipaddress: str | None = Field(sa_column=Column(INET, nullable=True))
 
     # [IPV6 SUPPORT] Standard FreeRADIUS v3 fields
     framedipv6address: str | None = Field(sa_column=Column(Text, nullable=True))

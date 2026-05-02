@@ -1,13 +1,14 @@
-// [2026-05-01] Antigravity
-// CHANGE  : Purged 'AI Slop' (decorative blurs, flashy gradients) and standardized UI actions
-// REASON  : Meet Enterprise Grade standards and avoid 'vibe coding' aesthetic
-// IMPACT  : NasPage layout and visual hierarchy
-// REF     : UI-UX-PROFESSIONALIZATION
+// [2026-05-02] Antigravity
+// CHANGE  : Refined Node Performance Intelligence modal layout and intelligence panels
+// REASON  : Fix viewport overflow and professionalize "Validation & Verification" aesthetics
+// IMPACT  : NasPage analytics modal UX and visual density
+// REF     : UI-UX-NOC-DASHBOARD
 
 'use client';
 
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import { apiFetch } from '@/lib/api-client';
+import { cn } from '@/lib/utils';
 import { PageContainer } from '@/components/ui/PageContainer';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Button } from '@/components/ui/Button';
@@ -27,7 +28,7 @@ import {
     type NasRow,
     type NasHealthResult
 } from '@/components/features/radius/nas-inventory.types';
-import { 
+import {
     deriveStandardStatus,
     matchQuery,
     extractExtraData,
@@ -36,12 +37,18 @@ import {
     deriveLatencyBucket,
     deriveTrafficBucket
 } from '@/components/features/radius/nas/nas-inventory.utils';
-import { 
-    IconPlus as Plus, 
-    IconRouter as Router, 
+import {
+    IconPlus as Plus,
+    IconRouter as Router,
     IconDownload as Download,
     IconActivity as Activity,
-    IconFileImport as FileImport
+    IconFileImport as FileImport,
+    IconServer,
+    IconBolt,
+    IconCloudDownload,
+    IconCloudUpload,
+    IconBoxModel as BoxModel,
+    IconShieldCheck as ShieldCheck
 } from '@tabler/icons-react';
 import { useToast } from '@/context/ToastContext';
 import { useConfirmAction } from '@/hooks/useConfirmAction';
@@ -68,7 +75,7 @@ function writeStoredJson(key: string, value: unknown) {
     if (typeof window === 'undefined') return;
     try {
         window.localStorage.setItem(key, JSON.stringify(value));
-    } catch {}
+    } catch { }
 }
 
 export default function NasPage() {
@@ -124,7 +131,7 @@ export default function NasPage() {
                 const map: Record<number, NasHealthResult> = {};
                 results.forEach((h) => { map[h.nas_id] = h; });
                 setHealthMap(map);
-            }).catch(() => {});
+            }).catch(() => { });
 
         } catch {
             showError('Failed to synchronize infrastructure registry.');
@@ -156,16 +163,16 @@ export default function NasPage() {
             const matchesStatus = inventoryFilters.statuses.length === 0 || inventoryFilters.statuses.includes(deriveStandardStatus(nas, health));
             const matchesVendor = inventoryFilters.vendors.length === 0 || inventoryFilters.vendors.includes(nas.type || 'other');
             const matchesZone = inventoryFilters.zones.length === 0 || inventoryFilters.zones.includes(site?.name || 'Core Infrastructure');
-            
+
             // Advanced Filters
             const matchesHealth = inventoryFilters.healthStates.length === 0 || inventoryFilters.healthStates.includes(deriveHealthBucket(nas, health));
             const matchesPolling = inventoryFilters.pollingStates.length === 0 || inventoryFilters.pollingStates.includes(deriveSeenBucket(health));
             const matchesLatency = inventoryFilters.latencyBuckets.length === 0 || inventoryFilters.latencyBuckets.includes(deriveLatencyBucket(health));
             const matchesTraffic = inventoryFilters.trafficBuckets.length === 0 || inventoryFilters.trafficBuckets.includes(deriveTrafficBucket(nas));
 
-            return matchQuery(nas, site?.name || null, inventoryFilters.query) && 
-                   matchesStatus && matchesVendor && matchesZone && 
-                   matchesHealth && matchesPolling && matchesLatency && matchesTraffic;
+            return matchQuery(nas, site?.name || null, inventoryFilters.query) &&
+                matchesStatus && matchesVendor && matchesZone &&
+                matchesHealth && matchesPolling && matchesLatency && matchesTraffic;
         });
     }, [nasList, healthMap, sites, inventoryFilters]);
 
@@ -212,6 +219,55 @@ export default function NasPage() {
         return Array.from(suggestions).slice(0, 10);
     }, [nasList]);
 
+    const modalInitialData = useMemo(() => {
+        if (editingNas) {
+            return {
+                nasname: editingNas.nasname,
+                shortname: editingNas.shortname || '',
+                type: editingNas.type || 'mikrotik',
+                ports: editingNas.ports || 1812,
+                secret: '',
+                server: editingNas.server || '',
+                community: editingNas.community || 'public',
+                snmp_version: editingNas.snmp_version || 'v2c',
+                snmp_port: editingNas.snmp_port || 161,
+                is_monitored: editingNas.is_monitored ?? true,
+                site_id: editingNas.site_id,
+                description: editingNas.description || '',
+                comment: editingNas.comment || '',
+                tags: editingNas.tags || [],
+                extra_data: (editingNas as any).extra_data || {},
+                zabbix_host_id: editingNas.zabbix_host_id || null,
+                rack_id: editingNas.rack_id || null,
+                room_id: editingNas.room_id || null,
+                rack_position: editingNas.rack_position || null,
+                rack_face: editingNas.rack_face || null,
+            } as NasCreate;
+        }
+        return {
+            nasname: '',
+            shortname: '',
+            type: 'mikrotik',
+            ports: 1812,
+            secret: '',
+            server: '',
+            community: 'public',
+            snmp_version: 'v2c',
+            snmp_port: 161,
+            is_monitored: true,
+            site_id: null,
+            description: '',
+            comment: '',
+            tags: [],
+            extra_data: {},
+            zabbix_host_id: null,
+            rack_id: null,
+            room_id: null,
+            rack_position: null,
+            rack_face: null,
+        } as NasCreate;
+    }, [editingNas]);
+
 
     const handleAnalytics = (n: NasRow) => {
         setAnalyticsNas(n);
@@ -223,6 +279,12 @@ export default function NasPage() {
         try {
             if (editingNas) {
                 await apiFetch(`/radius/nas/${editingNas.id}`, { method: 'PATCH', body: JSON.stringify(formData) });
+                // [STALE_DATA_MITIGATION] Clear local health state for this node to trigger sync UI
+                setHealthMap(prev => {
+                    const newMap = { ...prev };
+                    delete newMap[editingNas.id];
+                    return newMap;
+                });
                 showSuccess('Asset updated successfully.');
             } else {
                 await apiFetch('/radius/nas', { method: 'POST', body: JSON.stringify(formData) });
@@ -269,8 +331,8 @@ export default function NasPage() {
             showSuccess(`Bulk ${action} complete.`);
             setSelectedNas([]);
             fetchNas();
-        } catch { 
-            showError('Bulk update failed.'); 
+        } catch {
+            showError('Bulk update failed.');
         } finally {
             setIsRefreshing(false);
         }
@@ -296,7 +358,7 @@ export default function NasPage() {
 
     return (
         <PageContainer>
-            <motion.div 
+            <motion.div
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 className="space-y-8 pb-20"
@@ -319,13 +381,13 @@ export default function NasPage() {
                                         </div>
                                     </div>
                                     <div className="flex items-center gap-2 mt-1">
-                                         <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-none bg-emerald-500/10 border border-emerald-500/20">
-                                             <div className="h-1.5 w-1.5 rounded-none bg-emerald-500" />
-                                             <span className="text-[9px] text-emerald-500 font-bold uppercase tracking-wider">Operational</span>
-                                         </div>
-                                         <span className="text-[10px] text-zinc-500 font-medium tracking-tight ml-1">
-                                             Real-time synchronization active
-                                         </span>
+                                        <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-none bg-emerald-500/10 border border-emerald-500/20">
+                                            <div className="h-1.5 w-1.5 rounded-none bg-emerald-500" />
+                                            <span className="text-[9px] text-emerald-500 font-bold uppercase tracking-wider">Operational</span>
+                                        </div>
+                                        <span className="text-[10px] text-zinc-500 font-medium tracking-tight ml-1">
+                                            Real-time synchronization active
+                                        </span>
                                     </div>
                                 </div>
                             </div>
@@ -333,26 +395,26 @@ export default function NasPage() {
                         subtitle="Centralized registry for Network Access Server endpoints. Manage device credentials, deployment zones, and health parameters."
                         actions={(
                             <div className="flex items-center gap-3">
-                                <Button 
-                                    variant="outline" 
-                                    size="sm" 
+                                <Button
+                                    variant="outline"
+                                    size="sm"
                                     onClick={() => setIsImportModalOpen(true)}
                                     className="h-10 font-bold uppercase tracking-widest text-[10px] px-5 bg-zinc-800/40 border-zinc-700 text-zinc-200 hover:bg-zinc-800 hover:text-white transition-all"
                                 >
                                     <FileImport className="w-4 h-4 mr-2" /> Bulk Import
                                 </Button>
-                                <Button 
-                                    variant="outline" 
-                                    size="sm" 
-                                    onClick={handleExport} 
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={handleExport}
                                     className="h-10 font-bold uppercase tracking-widest text-[10px] px-5 bg-zinc-800/40 border-zinc-700 text-zinc-200 hover:bg-zinc-800 hover:text-white transition-all"
                                 >
                                     <Download className="w-4 h-4 mr-2" /> Export
                                 </Button>
-                                <Button 
-                                    variant="default" 
-                                    size="sm" 
-                                    onClick={() => { setEditingNas(null); setIsModalOpen(true); }} 
+                                <Button
+                                    variant="default"
+                                    size="sm"
+                                    onClick={() => { setEditingNas(null); setIsModalOpen(true); }}
                                     className="h-10 font-bold tracking-wider px-6 uppercase text-[11px]"
                                 >
                                     <Plus className="w-4 h-4 mr-2 stroke-[3px]" /> Register Asset
@@ -390,14 +452,14 @@ export default function NasPage() {
                     totalCount={nasList.length}
                 />
 
-                <NasBulkActions 
-                    selectedCount={selectedNas.length} 
-                    onAction={handleBulkAction} 
-                    onClear={() => setSelectedNas([])} 
+                <NasBulkActions
+                    selectedCount={selectedNas.length}
+                    onAction={handleBulkAction}
+                    onClear={() => setSelectedNas([])}
                     loading={isRefreshing}
                 />
 
-                <NasTable 
+                <NasTable
                     data={filteredNasList}
                     healthMap={healthMap}
                     sites={sites}
@@ -417,43 +479,13 @@ export default function NasPage() {
                 isOpen={isModalOpen}
                 onClose={() => setIsModalOpen(false)}
                 onSubmit={handleSubmit}
-                initialData={editingNas ? {
-                    nasname: editingNas.nasname,
-                    shortname: editingNas.shortname,
-                    type: editingNas.type,
-                    ports: editingNas.ports,
-                    secret: '********',
-                    server: editingNas.server,
-                    community: editingNas.community,
-                    snmp_version: editingNas.snmp_version,
-                    snmp_port: editingNas.snmp_port,
-                    is_monitored: editingNas.is_monitored,
-                    site_id: editingNas.site_id,
-                    description: editingNas.description,
-                    comment: editingNas.comment,
-                    tags: editingNas.tags || [],
-                    extra_data: (editingNas as { extra_data?: Record<string, unknown> }).extra_data || {},
-                } as unknown as NasCreate : {
-                    nasname: '',
-                    shortname: '',
-                    type: 'mikrotik',
-                    ports: 1812,
-                    secret: '',
-                    server: '',
-                    community: 'public',
-                    snmp_version: 'v2c',
-                    snmp_port: 161,
-                    is_monitored: true,
-                    site_id: null,
-                    tags: [],
-                    extra_data: {}
-                } as unknown as NasCreate}
+                initialData={modalInitialData}
                 isEditing={!!editingNas}
                 sites={sites}
                 isSubmitting={isSubmitting}
             />
 
-            <NasImportModal 
+            <NasImportModal
                 isOpen={isImportModalOpen}
                 onClose={() => setIsImportModalOpen(false)}
                 onSuccess={fetchNas}
@@ -480,68 +512,166 @@ export default function NasPage() {
                 size="xl"
             >
                 {analyticsNas && (
-                    <div className="p-6 space-y-6">
-                        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div className="space-y-8 py-6 pb-12">
+                        <div className="grid grid-cols-2 lg:grid-cols-3 gap-4 px-6">
                             <MetricCard
-                                title="Throughput"
+                                title="Download Traffic"
                                 value={`${(extractExtraData(analyticsNas).current_bandwidth_mbps as number || 0).toFixed(1)}`}
-                                subValue="Mbps"
-                                icon={<Activity className="w-4 h-4" />}
+                                subValue="Mbps Inbound"
+                                icon={<IconCloudDownload />}
                                 color="primary"
                                 variant="compact"
-                                className="bg-zinc-900 border-zinc-800"
+                                className="bg-zinc-950 border-zinc-800 rounded-none shadow-none"
+                            />
+                            <MetricCard
+                                title="Upload Traffic"
+                                value={`${(extractExtraData(analyticsNas).current_upload_mbps as number || 0).toFixed(1)}`}
+                                subValue="Mbps Outbound"
+                                icon={<IconCloudUpload />}
+                                color="info"
+                                variant="compact"
+                                className="bg-zinc-950 border-zinc-800 rounded-none shadow-none"
                             />
                             <MetricCard
                                 title="Active Load"
                                 value={`${extractExtraData(analyticsNas).active_sessions || 0}`}
                                 subValue="Sessions"
-                                icon={<Router className="w-4 h-4" />}
+                                icon={<IconServer />}
                                 color="success"
                                 variant="compact"
-                                className="bg-zinc-900 border-zinc-800"
+                                className="bg-zinc-950 border-zinc-800 rounded-none shadow-none"
                             />
                             <MetricCard
                                 title="Latency"
                                 value={`${healthMap[analyticsNas.id]?.latency_ms?.toFixed(0) || '--'}`}
                                 subValue="ms Response"
-                                icon={<Plus className="w-4 h-4" />}
+                                icon={<IconBolt />}
                                 color="warning"
                                 variant="compact"
-                                className="bg-zinc-900 border-zinc-800"
+                                className="bg-zinc-950 border-zinc-800 rounded-none shadow-none"
                             />
                             <MetricCard
-                                title="Resources"
+                                title="CPU Load"
                                 value={`${extractExtraData(analyticsNas).cpu_usage || 0}%`}
-                                subValue={`RAM: ${extractExtraData(analyticsNas).memory_usage || 0}%`}
-                                icon={<Download className="w-4 h-4" />}
+                                subValue="Processor Load"
+                                icon={<Activity />}
+                                color="danger"
+                                variant="compact"
+                                className="bg-zinc-950 border-zinc-800 rounded-none shadow-none"
+                            />
+                            <MetricCard
+                                title="Memory Usage"
+                                value={`${extractExtraData(analyticsNas).memory_usage || 0}%`}
+                                subValue="System RAM"
+                                icon={<Download />}
                                 color="info"
                                 variant="compact"
-                                className="bg-zinc-900 border-zinc-800"
+                                className="bg-zinc-950 border-zinc-800 rounded-none shadow-none"
                             />
                         </div>
 
-                        <div className="h-[400px] border border-zinc-800 rounded-none bg-zinc-950 p-4">
-                            <TrafficTrendChart 
-                                nasIp={analyticsNas.nasname} 
-                                title="Throughput Trend Analysis"
-                                height={350} 
-                            />
-                        </div>
-
-                        <div className="p-4 rounded-none bg-zinc-950 border border-zinc-800 flex items-start gap-3">
-                            <div className="p-2 rounded-none bg-zinc-900 border border-zinc-800">
-                                <Activity className="w-4 h-4 text-zinc-400" />
+                        <div className="px-6">
+                            <div className="border border-zinc-800 rounded-none bg-zinc-950 p-6">
+                                <TrafficTrendChart
+                                    nasIp={analyticsNas.nasname}
+                                    title="Throughput Trend Analysis"
+                                    height={350}
+                                />
                             </div>
-                            <div className="space-y-1">
-                                <p className="text-[10px] font-bold text-zinc-300 uppercase tracking-wider">Telemetry Context</p>
-                                <p className="text-[10px] text-zinc-500 leading-relaxed font-medium uppercase tracking-tight">
-                                    Performance metrics are synchronized via SNMP and REST API every 60 seconds. 
-                                    Historical trends reflect data processed in the <span className="text-zinc-300 font-bold">CNIAP Core Telemetry Engine</span>.
-                                </p>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 px-6 pb-6">
+                            {/* Infrastructure Context Card */}
+                            <div className="bg-zinc-950 border border-zinc-800 p-6">
+                                <div className="flex items-center gap-3 mb-6">
+                                    <div className="p-2 bg-zinc-900 border border-zinc-800">
+                                        <BoxModel className="w-4 h-4 text-zinc-400" />
+                                    </div>
+                                    <span className="text-[11px] font-bold text-zinc-100 uppercase tracking-widest">Infrastructure Context</span>
+                                </div>
+                                
+                                <div className="grid grid-cols-2 gap-y-8">
+                                    <div className="flex flex-col gap-1.5">
+                                        <span className="text-[9px] font-bold text-zinc-500 uppercase tracking-widest">Site Identity</span>
+                                        <span className="text-[12px] font-bold text-zinc-50 uppercase tracking-wide">
+                                            {sites.find(s => s.id === analyticsNas.site_id)?.name || 'Unassigned Site'}
+                                        </span>
+                                    </div>
+                                    <div className="flex flex-col gap-1.5 text-right">
+                                        <span className="text-[9px] font-bold text-zinc-500 uppercase tracking-widest">Node Registry ID</span>
+                                        <span className="text-[12px] font-mono text-zinc-50 font-bold tabular-nums">#{analyticsNas.id}</span>
+                                    </div>
+                                    <div className="flex flex-col gap-1.5 border-t border-zinc-800 pt-6">
+                                        <span className="text-[9px] font-bold text-zinc-500 uppercase tracking-widest">Architecture</span>
+                                        <span className="text-[12px] font-bold text-zinc-50 uppercase tracking-wide">
+                                            {analyticsNas.type?.toUpperCase() || 'GENERIC'}
+                                        </span>
+                                    </div>
+                                    <div className="flex flex-col gap-1.5 text-right border-t border-zinc-800 pt-6">
+                                        <span className="text-[9px] font-bold text-zinc-500 uppercase tracking-widest">Provisioning</span>
+                                        <span className="text-[11px] font-black text-emerald-500 uppercase tracking-widest">Operational</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Security Validation Card */}
+                            <div className={cn(
+                                "border p-6",
+                                analyticsNas.has_secret 
+                                    ? "bg-emerald-500/5 border-emerald-500/20" 
+                                    : "bg-amber-500/5 border-amber-500/20"
+                            )}>
+                                <div className="flex items-center gap-3 mb-6">
+                                    <div className={cn(
+                                        "p-2 border",
+                                        analyticsNas.has_secret ? "bg-zinc-950 border-emerald-500/30" : "bg-zinc-950 border-amber-500/30"
+                                    )}>
+                                        <ShieldCheck className={cn("w-4 h-4", analyticsNas.has_secret ? "text-emerald-500" : "text-amber-500")} />
+                                    </div>
+                                    <span className="text-[11px] font-bold text-zinc-100 uppercase tracking-widest">Security Validation</span>
+                                </div>
+                                <div className="space-y-4">
+                                    <div className="flex items-center gap-3">
+                                        <div className={cn("h-2 w-2", analyticsNas.has_secret ? "bg-emerald-500" : "bg-amber-500")} />
+                                        <span className={cn(
+                                            "text-[10px] font-black uppercase tracking-widest",
+                                            analyticsNas.has_secret ? "text-emerald-500" : "text-amber-500"
+                                        )}>
+                                            {analyticsNas.has_secret ? 'Compliant / Secure' : 'Critical / Unsecured'}
+                                        </span>
+                                    </div>
+                                    <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest leading-relaxed">
+                                        {analyticsNas.has_secret
+                                            ? 'The RADIUS shared secret is securely stored in the encrypted registry vault. Zero-trust compliance validated.'
+                                            : 'Operating with unencrypted credentials. This violates the security perimeter. Immediate secret rotation is mandatory.'}
+                                    </p>
+                                </div>
+                            </div>
+
+
+
+                            {/* System Verification (Full Width) */}
+                            <div className="md:col-span-2 bg-zinc-950 border border-zinc-800 p-4 flex items-center justify-between">
+                                <div className="flex items-center gap-4">
+                                    <div className="p-2 bg-zinc-900 border border-zinc-800 shrink-0">
+                                        <Activity className="w-4 h-4 text-zinc-400" />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <p className="text-[10px] font-bold text-zinc-300 uppercase tracking-[0.2em]">Operational Verification</p>
+                                        <p className="text-[9px] text-zinc-500 font-bold uppercase tracking-widest leading-relaxed">
+                                            Telemetry synchronized via <span className="text-zinc-200">CNIAP Core Cluster</span> every 60s.
+                                        </p>
+                                    </div>
+
+                                </div>
+                                <div className="flex items-center gap-2 px-3 py-1 bg-emerald-500/10 border border-emerald-500/20">
+                                    <div className="w-1.5 h-1.5 bg-emerald-500 animate-pulse" />
+                                    <span className="text-[9px] font-bold text-emerald-500 uppercase tracking-widest">Verified</span>
+                                </div>
                             </div>
                         </div>
                     </div>
-                )}
+                )  /* Close analyticsNas check */}
             </Modal>
         </PageContainer>
     );

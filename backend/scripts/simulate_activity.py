@@ -44,7 +44,7 @@ async def simulate():
                 acctsessionid=f"sim-{random.randint(10000,99999)}",
                 acctuniqueid=f"uniq-{random.randint(100000,999999)}",
                 username=random.choice(USERS),
-                nasipaddress="10.10.10.1",
+                nasipaddress="10.200.0.254",
                 acctstarttime=start_time,
                 acctstoptime=None if is_active else (start_time + timedelta(minutes=random.randint(5, 60))),
                 acctinputoctets=random.randint(1_000_000, 500_000_000), # 1MB - 500MB
