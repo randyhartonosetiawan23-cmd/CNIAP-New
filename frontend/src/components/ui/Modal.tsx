@@ -61,19 +61,19 @@ export function Modal({
             <DialogContent
                 className={cn(
                     sizeMap[size],
-                    "p-0 gap-0 overflow-hidden border-white/5 bg-surface-subtle/95 backdrop-blur-2xl shadow-2xl",
+                    "p-0 gap-0 overflow-hidden border-zinc-800 bg-zinc-950 shadow-none rounded-none",
                     className
                 )}
             >
                 {(title || subtitle) && (
-                    <DialogHeader className="p-6 border-b border-white/5 bg-white/[0.02]">
+                    <DialogHeader className="p-6 border-b border-zinc-800 bg-zinc-900/50">
                         {title && (
-                            <DialogTitle className="text-xl font-bold tracking-tight text-white uppercase">
+                            <DialogTitle className="text-xl font-bold tracking-tight text-zinc-100 uppercase">
                                 {title}
                             </DialogTitle>
                         )}
                         {subtitle ? (
-                            <DialogDescription className="text-[10px] text-muted-foreground font-bold uppercase tracking-wide mt-1.5">
+                            <DialogDescription className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest mt-1.5">
                                 {subtitle}
                             </DialogDescription>
                         ) : (
@@ -84,7 +84,7 @@ export function Modal({
                     </DialogHeader>
                 )}
 
-                <div className="flex-1 overflow-y-auto">
+                <div className="flex-1 overflow-y-auto custom-scrollbar">
                     {children}
                 </div>
             </DialogContent>
@@ -94,7 +94,7 @@ export function Modal({
 
 export function ModalBody({ children, className }: { children: React.ReactNode; className?: string }) {
     return (
-        <div className={cn("p-6", className)}>
+        <div className={cn("p-6 bg-zinc-950", className)}>
             {children}
         </div>
     );
@@ -102,7 +102,7 @@ export function ModalBody({ children, className }: { children: React.ReactNode; 
 
 export function ModalFooter({ children, className }: { children: React.ReactNode; className?: string }) {
     return (
-        <div className={cn("p-6 border-t border-white/5 bg-white/[0.01] flex items-center justify-end gap-3", className)}>
+        <div className={cn("p-6 border-t border-zinc-800 bg-zinc-900/50 flex items-center justify-end gap-3", className)}>
             {children}
         </div>
     );

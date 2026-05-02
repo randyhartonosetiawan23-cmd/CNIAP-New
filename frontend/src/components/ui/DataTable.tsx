@@ -6,6 +6,7 @@
  */
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { Checkbox } from '@/components/ui/Checkbox';
 import {
     flexRender,
     getCoreRowModel,
@@ -36,6 +37,7 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/DropdownMenu';
+import { cn } from '@/lib/utils';
 import React, { useEffect, useState } from 'react';
 
 // ==============================================================================
@@ -130,15 +132,6 @@ export function DataTable<T extends { id: number | string }>({
     const [globalFilter, setGlobalFilter] = useState('');
     const [rowSelection, setRowSelection] = useState({});
 
-    // Notify parent on selection change
-    useEffect(() => {
-        if (!onSelectionChange) return;
-        // const selectedIds = Object.keys(rowSelection);
-        // const selectedItems = data.filter((item, index) => rowSelection[index] || rowSelection[item.id]);
-        // Note: TanStack uses row index or ID depending on config.
-        // We need to be careful. Let's configure getRowId.
-    }, [rowSelection, data, onSelectionChange]);
-
     // Map legacy Column props to TanStack ColumnDef
     const tableColumns = React.useMemo<ColumnDef<T>[]>(() => {
         const baseCols: ColumnDef<T>[] = [];
@@ -149,22 +142,20 @@ export function DataTable<T extends { id: number | string }>({
                 id: 'select',
                 header: ({ table }) => (
                     <div className="px-1">
-                        <input
-                            type="checkbox"
+                        <Checkbox
                             checked={table.getIsAllPageRowsSelected()}
-                            onChange={table.getToggleAllPageRowsSelectedHandler()}
-                            className="appearance-none w-4 h-4 rounded border border-(--color-border) bg-(--color-input) checked:bg-(--color-primary) checked:border-(--color-primary) focus:ring-1 focus:ring-(--color-primary)/50 transition-all cursor-pointer relative"
+                            onCheckedChange={(val) => table.toggleAllPageRowsSelected(val)}
+                            className="scale-90"
                         />
                     </div>
                 ),
                 cell: ({ row }) => (
-                    <div className="px-1">
-                        <input
-                            type="checkbox"
+                    <div className="flex items-center justify-center">
+                        <Checkbox
                             checked={row.getIsSelected()}
                             disabled={!row.getCanSelect()}
-                            onChange={row.getToggleSelectedHandler()}
-                            className="appearance-none w-4 h-4 rounded border border-(--color-border) bg-(--color-input) checked:bg-(--color-primary) checked:border-(--color-primary) focus:ring-1 focus:ring-(--color-primary)/50 transition-all cursor-pointer disabled:opacity-50"
+                            onCheckedChange={(val) => row.toggleSelected(val)}
+                            className="scale-90"
                         />
                     </div>
                 ),
@@ -177,7 +168,7 @@ export function DataTable<T extends { id: number | string }>({
         baseCols.push(...columns.map((col): ColumnDef<T> => ({
             id: col.accessorKey as string || col.header,
             accessorKey: col.accessorKey as string,
-            header: ({ column }: { column: { getIsSorted: () => boolean | 'asc' | 'desc'; toggleSorting: (asc: boolean) => void } }) => {
+            header: ({ column }) => {
                 return (
                     <div
                         className={`flex items-center gap-2 ${col.sortable ? 'cursor-pointer select-none group' : ''}`}
@@ -190,7 +181,7 @@ export function DataTable<T extends { id: number | string }>({
                     </div>
                 );
             },
-            cell: ({ row }: { row: { original: T } }) => {
+            cell: ({ row }) => {
                 if (col.cell) return col.cell(row.original);
                 return (row.original as Record<string, unknown>)[col.accessorKey as string] ?? '-';
             },
@@ -212,7 +203,7 @@ export function DataTable<T extends { id: number | string }>({
                                 <DropdownMenuTrigger asChild>
                                     <button
                                         onClick={(e) => e.stopPropagation()}
-                                        className="p-1.5 rounded-lg text-slate-500 hover:text-slate-200 hover:bg-[rgba(255,255,255,0.08)] opacity-0 group-hover:opacity-100 focus:opacity-100 transition-all focus:outline-none focus-visible:ring-1 focus-visible:ring-[rgba(6,182,212,0.5)]"
+                                        className="p-1.5 rounded-none text-slate-500 hover:text-slate-200 hover:bg-[rgba(255,255,255,0.08)] opacity-0 group-hover:opacity-100 focus:opacity-100 transition-all focus:outline-none focus-visible:ring-1 focus-visible:ring-[rgba(6,182,212,0.5)]"
                                         aria-label="Row actions"
                                     >
                                         <MoreVertical className="w-4 h-4" />
@@ -251,7 +242,6 @@ export function DataTable<T extends { id: number | string }>({
     const isClientSide = clientSidePagination || (!onPageChange && !totalCount);
 
     // Initialize Table
-    // eslint-disable-next-line react-hooks/incompatible-library
     const table = useReactTable({
         data,
         columns: tableColumns,
@@ -280,11 +270,6 @@ export function DataTable<T extends { id: number | string }>({
     // Notify parent of selection changes (Effect)
     useEffect(() => {
         if (!onSelectionChange) return;
-        // const selectedRowModel = table.getSelectedRowModel();
-        // Since we enabled getCoreRowModel we can get selected rows directly if we use getSelectedRowModel,
-        // but typically with server-side pagination we might only have IDs. 
-        // However, TanStack's getSelectedRowModel() usually works for client-side data available.
-        // For simpler use case with current page data:
         const selectedItems = table.getSelectedRowModel().rows.map(row => row.original);
         onSelectionChange(selectedItems);
     }, [rowSelection, table, onSelectionChange]);
@@ -304,22 +289,14 @@ export function DataTable<T extends { id: number | string }>({
             {/* Header Area */}
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6 px-1">
                 <div className="flex flex-col gap-1.5">
-                    <div className="text-xl font-black tracking-tight text-foreground drop-shadow-sm">{title}</div>
-                    {(totalCount !== undefined || data.length > 0) && (
-                        <div className="flex items-center gap-1.5 opacity-40">
-                            <div className="w-1 h-1 rounded-full bg-primary" />
-                            <span className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">
-                                {totalCount ?? data.length} Network Nodes Detected
-                            </span>
-                        </div>
-                    )}
+                    <div className="text-xl font-black tracking-tight text-foreground">{title}</div>
                 </div>
 
                 <div className="flex items-center gap-2 w-full sm:w-auto">
                     {Object.keys(rowSelection).length > 0 && (
-                        <div className="mr-2 px-3 py-1.5 rounded-xl bg-primary/5 text-[10px] font-black uppercase tracking-widest text-primary flex items-center gap-2 animate-pulse">
-                            <div className="w-1.5 h-1.5 rounded-full bg-primary" />
-                            <span>{Object.keys(rowSelection).length} Orchestration Targets</span>
+                        <div className="mr-2 px-3 py-1.5 rounded-none bg-primary/5 text-[10px] font-black uppercase tracking-widest text-primary flex items-center gap-2">
+                            <div className="w-1 h-1 rounded-none bg-primary" />
+                            <span>{Object.keys(rowSelection).length} Selected</span>
                         </div>
                     )}
 
@@ -366,16 +343,16 @@ export function DataTable<T extends { id: number | string }>({
             )}
 
             {/* Table Container */}
-            <div className="rounded-2xl border border-white/[0.04] bg-white/[0.02] overflow-hidden flex flex-col min-h-100 shadow-2xl shadow-black/20">
-                <div className="overflow-x-auto custom-scrollbar flex-1 relative">
-                    <table className="w-full text-sm text-left border-collapse">
-                        <thead className={`text-[10px] uppercase font-black tracking-widest text-muted-foreground/50 bg-white/[0.01] border-b border-white/[0.04] ${stickyHeader ? 'sticky top-0 z-10 backdrop-blur-xl' : ''}`}>
+            <div className="rounded-none border border-zinc-800 bg-zinc-900 overflow-hidden flex flex-col min-h-100">
+                <div className="overflow-x-auto custom-scrollbar flex-1 relative bg-zinc-900">
+                    <table className="w-full text-sm text-left border-collapse bg-zinc-900">
+                        <thead className={`text-[10px] uppercase font-bold tracking-[0.2em] text-zinc-400 bg-zinc-800 border-b border-zinc-700 ${stickyHeader ? 'sticky top-0 z-10' : ''}`}>
                             {table.getHeaderGroups().map(headerGroup => (
                                 <tr key={headerGroup.id}>
                                     {headerGroup.headers.map(header => (
                                         <th
                                             key={header.id}
-                                            className="px-6 py-3 whitespace-nowrap"
+                                            className={`${header.id === 'select' ? 'px-4' : 'px-6'} py-4 whitespace-nowrap text-left align-middle`}
                                             style={{ width: header.getSize() !== 150 ? header.getSize() : undefined }}
                                         >
                                             {header.isPlaceholder
@@ -397,7 +374,7 @@ export function DataTable<T extends { id: number | string }>({
                                         {tableColumns.map((_, colIdx) => (
                                             <td key={`skeleton-${rowIdx}-${colIdx}`} className="px-4 py-3">
                                                 <div
-                                                    className="h-4 rounded-md bg-linear-to-r from-white/5 via-white/10 to-white/5 animate-shimmer"
+                                                    className="h-4 rounded-none bg-linear-to-r from-white/5 via-white/10 to-white/5 animate-shimmer"
                                                     style={{
                                                         width: colIdx === 0 ? '70%' : colIdx === tableColumns.length - 1 ? '50%' : '85%',
                                                         animationDelay: `${rowIdx * 100}ms`
@@ -410,8 +387,8 @@ export function DataTable<T extends { id: number | string }>({
                             ) : table.getRowModel().rows.length === 0 ? (
                                 <tr>
                                     <td colSpan={tableColumns.length} className="px-6 py-24 text-center">
-                                            <div className="flex flex-col items-center gap-3 opacity-70">
-                                            <div className="p-4 rounded-full bg-surface-2/80 text-muted-foreground">
+                                        <div className="flex flex-col items-center gap-3 opacity-70">
+                                            <div className="p-4 rounded-none bg-surface-2/80 text-muted-foreground">
                                                 {emptyIcon || <FileX2 className="w-8 h-8" />}
                                             </div>
                                             <div>
@@ -425,15 +402,24 @@ export function DataTable<T extends { id: number | string }>({
                                 table.getRowModel().rows.map(row => (
                                     <tr
                                         key={row.id}
-                                        className={`group hover:bg-surface-highlight/50 transition-colors border-b border-border/60 last:border-0 ${row.getIsSelected() ? 'bg-[rgba(6,182,212,0.1)]' : ''}`}
+                                        className={cn(
+                                            "group transition-colors border-b border-zinc-800 last:border-0",
+                                            row.getIsSelected() 
+                                                ? "bg-zinc-800/60" 
+                                                : "hover:bg-zinc-800/30"
+                                        )}
                                     >
-                                        {row.getVisibleCells().map(cell => (
-                                            <td key={cell.id} className={`
-                                                ${density === 'compact' ? 'px-2 py-1.5 text-xs' : ''}
-                                                ${density === 'normal' ? 'px-4 py-3 text-sm' : ''}
-                                                ${density === 'relaxed' ? 'px-6 py-4 text-base' : ''}
-                                                text-foreground/80 group-hover:text-foreground transition-colors overflow-hidden text-ellipsis
-                                            `}>
+                                        {row.getVisibleCells().map((cell, cellIdx) => (
+                                            <td key={cell.id} className={cn(
+                                                density === 'compact' && 'px-4 py-3 text-xs',
+                                                density === 'normal' && `${cell.column.id === 'select' ? 'px-4' : 'px-6'} py-4 text-sm`,
+                                                density === 'relaxed' && 'px-6 py-4 text-base',
+                                                "text-foreground/80 group-hover:text-foreground transition-colors overflow-hidden text-ellipsis relative"
+                                            )}>
+                                                {/* Selection Indicator Accent - Placed in the first cell */}
+                                                {cellIdx === 0 && row.getIsSelected() && (
+                                                    <div className="absolute left-0 top-0 bottom-0 w-1 bg-emerald-500 z-10" />
+                                                )}
                                                 {flexRender(cell.column.columnDef.cell, cell.getContext())}
                                             </td>
                                         ))}
@@ -480,4 +466,3 @@ export function DataTable<T extends { id: number | string }>({
         </div>
     );
 }
-

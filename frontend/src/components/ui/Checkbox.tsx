@@ -54,7 +54,7 @@ const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
                     <motion.div
                         className={cn(
                             config.box,
-                            "rounded border-2 transition-all duration-200",
+                            "rounded-none border-2 transition-all duration-200",
                             "border-border bg-background",
                             "peer-checked:border-primary peer-checked:bg-primary",
                             "peer-focus-visible:ring-2 peer-focus-visible:ring-primary/50",
@@ -73,9 +73,6 @@ const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
                             <Check className={cn(config.icon, "text-white stroke-[3]")} />
                         </motion.div>
                     </motion.div>
-                    {checked && (
-                        <div className="absolute inset-0 rounded shadow-glow-accent pointer-events-none" />
-                    )}
                 </div>
 
                 {(label || description) && (

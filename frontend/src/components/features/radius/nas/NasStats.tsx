@@ -12,7 +12,8 @@ import {
     IconServer as Server, 
     IconActivity as Activity, 
     IconAlertTriangle as Alert, 
-    IconDevices as Devices 
+    IconDevices as Devices,
+    IconShieldLock as ShieldLock
 } from '@tabler/icons-react';
 import { motion } from 'framer-motion';
 
@@ -75,11 +76,12 @@ export function NasStats({ stats }: NasStatsProps) {
     };
 
     return (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="flex flex-wrap items-stretch justify-start gap-2">
             <motion.div
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.1 }}
+                className="flex-1 min-w-[200px] max-w-[260px]"
             >
                 <MetricCard
                     title="Inventory Capacity"
@@ -88,13 +90,14 @@ export function NasStats({ stats }: NasStatsProps) {
                     color="neutral"
                     icon={<Server className="w-5 h-5" />}
                     sparklineData={getFleetProfile('inventory')}
-                    className="bg-zinc-900 border-zinc-800"
+                    className="bg-zinc-900 border-zinc-800 rounded-none h-full"
                 />
             </motion.div>
             <motion.div
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.2 }}
+                className="flex-1 min-w-[200px] max-w-[260px]"
             >
                 <MetricCard
                     title="Service Availability"
@@ -103,13 +106,14 @@ export function NasStats({ stats }: NasStatsProps) {
                     color="success"
                     icon={<Activity className="w-5 h-5" />}
                     sparklineData={getFleetProfile('availability')}
-                    className="bg-zinc-900 border-zinc-800"
+                    className="bg-zinc-900 border-zinc-800 rounded-none h-full"
                 />
             </motion.div>
             <motion.div
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.3 }}
+                className="flex-1 min-w-[200px] max-w-[260px]"
             >
                 <MetricCard
                     title="Critical Events"
@@ -118,13 +122,14 @@ export function NasStats({ stats }: NasStatsProps) {
                     color={stats.offline > 0 ? "danger" : "warning"}
                     icon={<Alert className="w-5 h-5" />}
                     sparklineData={getFleetProfile('alerts')}
-                    className="bg-zinc-900 border-zinc-800"
+                    className="bg-zinc-900 border-zinc-800 rounded-none h-full"
                 />
             </motion.div>
             <motion.div
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.4 }}
+                className="flex-1 min-w-[200px] max-w-[260px]"
             >
                 <MetricCard
                     title="Infrastructure Mix"
@@ -133,10 +138,25 @@ export function NasStats({ stats }: NasStatsProps) {
                     color="info"
                     icon={<Devices className="w-5 h-5" />}
                     sparklineData={getFleetProfile('mix')}
-                    className="bg-zinc-900 border-zinc-800"
+                    className="bg-zinc-900 border-zinc-800 rounded-none h-full"
+                />
+            </motion.div>
+            <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.5 }}
+                className="flex-1 min-w-[200px] max-w-[260px]"
+            >
+                <MetricCard
+                    title="Security Compliance"
+                    value={`${stats.security}%`}
+                    subValue="Secrets Configured"
+                    color={stats.security === 100 ? "success" : "warning"}
+                    icon={<ShieldLock className="w-5 h-5" />}
+                    sparklineData={getFleetProfile('inventory')} // Placeholder
+                    className="bg-zinc-900 border-zinc-800 rounded-none h-full"
                 />
             </motion.div>
         </div>
     );
 }
-

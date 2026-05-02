@@ -1,74 +1,88 @@
 "use client";
 
 import React from 'react';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from '@/components/ui/Button';
-import { IconCircleCheck as CheckCircle, IconPower as Power, IconBoltOff as PowerOff, IconTrash as Trash2 } from '@tabler/icons-react';
+import { IconCircleCheck as CheckCircle, IconPower as Power, IconBoltOff as PowerOff, IconTrash as Trash2, IconX as Close } from '@tabler/icons-react';
 
 interface NasBulkActionsProps {
     selectedCount: number;
     onAction: (action: 'enable' | 'disable' | 'delete') => void;
     onClear: () => void;
+    loading?: boolean;
 }
 
-export function NasBulkActions({ selectedCount, onAction, onClear }: NasBulkActionsProps) {
-    if (selectedCount === 0) return null;
-
+export function NasBulkActions({ selectedCount, onAction, onClear, loading = false }: NasBulkActionsProps) {
     return (
-        <motion.div
-            initial={{ opacity: 0, y: 10, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 10, scale: 0.98 }}
-            className="rounded-2xl border border-primary/20 bg-primary/5 p-4 backdrop-blur-xl flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between shadow-[0_0_30px_rgba(34,211,238,0.1)] ring-1 ring-primary/20"
-        >
-            <div className="flex items-center gap-4">
-                <div className="w-10 h-10 rounded-xl bg-primary/20 flex items-center justify-center text-primary shadow-glow-sm shadow-primary/20 animate-pulse">
-                    <CheckCircle size={18} />
-                </div>
-                <div>
-                    <div className="text-xs font-bold uppercase tracking-[0.15em] text-foreground">
-                        {selectedCount} assets selected
+        <AnimatePresence>
+            {selectedCount > 0 && (
+                <motion.div
+                    initial={{ opacity: 0, y: -20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -20 }}
+                    className="rounded-none border border-zinc-800 bg-zinc-950 p-7 flex flex-col gap-8 xl:flex-row xl:items-center xl:justify-between shadow-2xl relative z-20"
+                >
+                    <div className="flex items-center gap-6">
+                        <div className="w-12 h-12 rounded-none bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-100">
+                            {loading ? (
+                                <div className="w-5 h-5 border-2 border-zinc-100 border-t-transparent animate-spin" />
+                            ) : (
+                                <CheckCircle size={20} className="stroke-[2.5px]" />
+                            )}
+                        </div>
+                        <div className="flex flex-col gap-1.5">
+                            <div className="text-[11px] font-black uppercase tracking-[0.2em] text-white leading-none">
+                                {selectedCount} Assets Selected
+                            </div>
+                            <div className="text-[10px] font-bold uppercase tracking-[0.1em] text-zinc-500 leading-none">
+                                Batch Operations Pending
+                            </div>
+                        </div>
                     </div>
-                    <div className="text-[10px] font-bold uppercase tracking-widest text-primary/70">
-                        Ready for bulk orchestration
+                    
+                    <div className="flex flex-wrap items-center gap-4">
+                        <Button 
+                            variant="ghost" 
+                            size="sm" 
+                            disabled={loading}
+                            className="h-11 px-6 text-[10px] font-bold uppercase tracking-widest text-emerald-500 hover:bg-emerald-500/10 border border-transparent hover:border-emerald-500/50 rounded-none transition-all disabled:opacity-50" 
+                            onClick={() => onAction('enable')}
+                        >
+                            <Power className="w-4 h-4 mr-3" /> Enable
+                        </Button>
+                        <Button 
+                            variant="ghost" 
+                            size="sm" 
+                            disabled={loading} 
+                            className="h-11 px-6 text-[10px] font-bold uppercase tracking-widest text-amber-500 hover:bg-amber-500/10 border border-transparent hover:border-amber-500/50 rounded-none transition-all" 
+                            onClick={() => onAction('disable')}
+                        >
+                            <PowerOff className="w-4 h-4 mr-3" /> Disable
+                        </Button>
+                        <Button 
+                            variant="ghost" 
+                            size="sm" 
+                            disabled={loading}
+                            className="h-11 px-6 text-[10px] font-bold uppercase tracking-widest text-rose-500 hover:bg-rose-500/10 border border-transparent hover:border-rose-500/50 rounded-none transition-all disabled:opacity-50" 
+                            onClick={() => onAction('delete')}
+                        >
+                            <Trash2 className="w-4 h-4 mr-3" /> Batch Decommission
+                        </Button>
+                        
+                        <div className="w-px h-8 bg-zinc-800 mx-4 hidden xl:block" />
+                        
+                        <Button 
+                            variant="ghost" 
+                            size="sm" 
+                            disabled={loading}
+                            className="h-11 px-6 text-[10px] font-bold uppercase tracking-widest text-zinc-500 hover:text-white hover:bg-zinc-900 border border-transparent hover:border-zinc-700 rounded-none transition-all disabled:opacity-50" 
+                            onClick={onClear}
+                        >
+                            <Close className="w-4 h-4 mr-3" /> Dismiss
+                        </Button>
                     </div>
-                </div>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-                <Button 
-                    variant="ghost" 
-                    size="sm" 
-                    className="h-10 px-4 text-[10px] font-bold uppercase tracking-wider text-emerald-400 hover:bg-emerald-400/10 rounded-xl" 
-                    onClick={() => onAction('enable')}
-                >
-                    <Power className="w-3.5 h-3.5 mr-2" /> Enable
-                </Button>
-                <Button 
-                    variant="ghost" 
-                    size="sm" 
-                    className="h-10 px-4 text-[10px] font-bold uppercase tracking-wider text-amber-400 hover:bg-amber-400/10 rounded-xl" 
-                    onClick={() => onAction('disable')}
-                >
-                    <PowerOff className="w-3.5 h-3.5 mr-2" /> Disable
-                </Button>
-                <Button 
-                    variant="ghost" 
-                    size="sm" 
-                    className="h-10 px-4 text-[10px] font-bold uppercase tracking-wider text-rose-400 hover:bg-rose-400/10 rounded-xl" 
-                    onClick={() => onAction('delete')}
-                >
-                    <Trash2 className="w-3.5 h-3.5 mr-2" /> Decommission
-                </Button>
-                <div className="w-[1px] h-6 bg-white/10 mx-2" />
-                <Button 
-                    variant="ghost" 
-                    size="sm" 
-                    className="h-10 px-4 text-[10px] font-bold uppercase tracking-wider text-white/40 hover:text-white hover:bg-white/5 rounded-xl" 
-                    onClick={onClear}
-                >
-                    Clear Selection
-                </Button>
-            </div>
-        </motion.div>
+                </motion.div>
+            )}
+        </AnimatePresence>
     );
 }

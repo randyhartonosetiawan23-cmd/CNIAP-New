@@ -2,7 +2,10 @@ import type {
     NasRow, 
     NasHealthResult, 
     NasInventoryStatus, 
-    NasSeenBucket 
+    NasSeenBucket,
+    NasHealthBucket,
+    NasLatencyBucket,
+    NasTrafficBucket
 } from '../nas-inventory.types';
 
 export function readNumber(data: Record<string, unknown> | null | undefined, keys: string[]): number | null {
@@ -48,6 +51,34 @@ export function deriveSeenBucket(health?: NasHealthResult): NasSeenBucket {
     return 'expired';
 }
 
+export function deriveHealthBucket(nas: NasRow, health?: NasHealthResult): NasHealthBucket {
+    if (!nas.is_monitored) return 'unknown';
+    if (!health) return 'offline';
+    if (health.status === 'offline') return 'offline';
+    if (health.error) return 'critical';
+    if ((health.latency_ms ?? 0) > 180) return 'critical';
+    if (health.status === 'unknown' || (health.latency_ms ?? 0) > 100) return 'warning';
+    return 'healthy';
+}
+
+export function deriveLatencyBucket(health?: NasHealthResult): NasLatencyBucket {
+    if (!health || health.status === 'offline') return 'unknown';
+    const ms = health.latency_ms ?? 0;
+    if (ms <= 30) return 'low';
+    if (ms <= 100) return 'moderate';
+    if (ms <= 200) return 'high';
+    return 'critical';
+}
+
+export function deriveTrafficBucket(nas: NasRow): NasTrafficBucket {
+    const extra = extractExtraData(nas);
+    const bw = readNumber(extra, ['current_bandwidth_mbps', 'bandwidth_mbps']) || 0;
+    if (bw === 0) return 'unknown';
+    if (bw < 10) return 'light';
+    if (bw < 100) return 'moderate';
+    return 'heavy';
+}
+
 // matchQuery... (kept)
 
 export function matchQuery(nas: NasRow, siteName: string | null, query: string) {
@@ -59,7 +90,6 @@ export function matchQuery(nas: NasRow, siteName: string | null, query: string) 
         nas.server,
         nas.community,
         siteName,
-        nas.secret,
         nas.snmp_version,
         nas.zabbix_host_id,
         nas.description,

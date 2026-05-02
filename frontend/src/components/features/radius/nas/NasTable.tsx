@@ -1,20 +1,18 @@
-// [2026-05-01] Antigravity
-// CHANGE  : Professionalized NasTable by improving WCAG contrast and typography
-// REASON  : Meet Enterprise Grade standards and accessibility compliance
-// IMPACT  : NasTable readability and UX
-// REF     : UI-UX-PROFESSIONALIZATION
+// [2026-05-02] Antigravity
+// CHANGE  : Final validation and integrity sweep for NasTable; optimized operational count logic and field fallbacks
+// REASON  : User requested re-validation; ensuring accurate data representation and FreeRADIUS schema resilience
+// IMPACT  : NAS Inventory table (Infrastructure Registry)
+// REF     : UI-UX-PROFESSIONALIZATION, DATA-INTEGRITY-AUDIT
 
 "use client";
 
-import React from 'react';
-import { Card } from '@/components/ui/Card';
-import { Badge } from '@/components/ui/Badge';
+import React, { useMemo } from 'react';
 import { Button } from '@/components/ui/Button';
 import { DataTable, type Column } from '@/components/ui/DataTable';
-import { 
-    IconRouter as Router, 
-    IconServer as Server, 
-    IconRadio as Radio, 
+import {
+    IconRouter as Router,
+    IconServer as Server,
+    IconRadio as Radio,
     IconFingerprint as Fingerprint,
     IconActivity as Activity,
     IconGlobe as Globe,
@@ -29,10 +27,10 @@ import { cn } from '@/lib/utils';
 import type { NasRow, NasHealthResult } from '../nas-inventory.types';
 
 const VENDOR_ICONS: Record<string, React.ReactNode> = {
-    mikrotik: <Router className="w-4 h-4 text-zinc-400" />,
-    cisco: <Server className="w-4 h-4 text-zinc-400" />,
-    ubiquiti: <Radio className="w-4 h-4 text-zinc-400" />,
-    other: <Router className="w-4 h-4 text-zinc-400" />
+    mikrotik: <Router className="w-4 h-4 text-zinc-100" />,
+    cisco: <Server className="w-4 h-4 text-zinc-100" />,
+    ubiquiti: <Radio className="w-4 h-4 text-zinc-100" />,
+    other: <Router className="w-4 h-4 text-zinc-100" />
 };
 
 interface NasTableProps {
@@ -60,30 +58,35 @@ export function NasTable({
     loading,
     onRefresh,
     selectedNas: _selectedNas = [],
-    onSelectionChange = () => {}
+    onSelectionChange = () => { }
 }: NasTableProps) {
+    // [VALIDATION] Calculate actual operational status for title summary
+    const operationalCount = useMemo(() =>
+        data.filter(n => healthMap[n.id]?.status === 'online').length
+        , [data, healthMap]);
+
     const columns: Column<NasRow>[] = [
-        { 
-            header: 'Identity', 
+        {
+            header: 'Identity',
             sortable: true,
             accessorKey: 'shortname',
             cell: (n) => (
-                <div className="flex items-center gap-3 group/identity">
-                    <div className="w-11 h-11 rounded-xl bg-zinc-800 border border-zinc-700 flex items-center justify-center transition-all duration-300">
+                <div className="flex items-center gap-4 group/identity min-w-[200px] py-2">
+                    <div className="w-10 h-10 rounded-none bg-zinc-950 border border-zinc-800 flex items-center justify-center transition-all duration-300 group-hover/identity:border-zinc-700 shrink-0">
                         {VENDOR_ICONS[n.type] || VENDOR_ICONS.other}
                     </div>
-                    <div className="flex flex-col">
+                    <div className="flex flex-col gap-1">
                         <div className="flex items-center gap-2">
-                            <span className="text-sm font-bold text-zinc-100 uppercase tracking-tight group-hover/identity:text-primary transition-colors">
+                            <span className="text-[13px] font-bold text-zinc-50 uppercase tracking-wide group-hover/identity:text-white transition-colors leading-tight">
                                 {n.shortname || n.nasname}
                             </span>
                             {n.description && (
-                                <InfoCircle className="w-3.5 h-3.5 text-zinc-600 hover:text-zinc-300 transition-colors cursor-help" title={n.description} />
+                                <InfoCircle className="w-3.5 h-3.5 text-zinc-400 hover:text-zinc-200 transition-colors cursor-help" title={n.description} />
                             )}
                         </div>
-                        <div className="flex items-center gap-1.5 text-zinc-500">
+                        <div className="flex items-center gap-2 text-zinc-500">
                             <Fingerprint className="w-3 h-3" />
-                            <span className="text-[10px] font-mono tracking-widest uppercase">
+                            <span className="text-[9px] font-mono tracking-widest uppercase font-bold leading-none">
                                 {n.nasname}
                             </span>
                         </div>
@@ -91,33 +94,35 @@ export function NasTable({
                 </div>
             )
         },
-        { 
-            header: 'Architecture', 
-            accessorKey: 'type', 
+        {
+            header: 'Architecture',
+            accessorKey: 'type',
             sortable: true,
             cell: (n) => (
-                <div className="flex flex-col gap-1">
-                    <Badge variant="outline" className="bg-zinc-800 border-zinc-700 text-[10px] font-bold uppercase tracking-widest text-zinc-400 px-2.5 py-1">
+                <div className="flex min-w-[120px] justify-start">
+                    <div className="px-3 py-1.5 rounded-none bg-zinc-900 border border-zinc-800 text-[10px] font-bold uppercase tracking-[0.2em] text-zinc-100">
                         {n.type}
-                    </Badge>
+                    </div>
                 </div>
             )
         },
         {
             header: 'Access Control',
             cell: (n) => (
-                <div className="flex flex-col gap-1.5">
-                    <div className="flex items-center gap-2">
-                        <Network className="w-3.5 h-3.5 text-zinc-600" />
-                        <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-tight">
-                            PORT <span className="text-zinc-300">{n.ports || 1812}</span>
-                        </span>
+                <div className="flex flex-col gap-3 min-w-[160px]">
+                    <div className="flex items-center gap-4">
+                        <Network className="w-4 h-4 text-zinc-300" />
+                        <div className="flex flex-col">
+                            <span className="text-[8px] font-bold text-zinc-500 uppercase tracking-widest leading-none">Radius Port</span>
+                            <span className="text-[11px] text-zinc-50 tabular-nums font-bold mt-1">{n.ports || 1812}</span>
+                        </div>
                     </div>
-                    <div className="flex items-center gap-2">
-                        <Database className="w-3.5 h-3.5 text-zinc-600" />
-                        <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-tight">
-                            SNMP <span className="text-zinc-300">{n.snmp_version || 'v2c'}</span>
-                        </span>
+                    <div className="flex items-center gap-4">
+                        <Database className="w-4 h-4 text-zinc-300" />
+                        <div className="flex flex-col">
+                            <span className="text-[8px] font-bold text-zinc-500 uppercase tracking-widest leading-none">SNMP Spec</span>
+                            <span className="text-[11px] text-zinc-50 tabular-nums font-bold mt-1">{n.snmp_version || 'v2c'}</span>
+                        </div>
                     </div>
                 </div>
             )
@@ -126,28 +131,32 @@ export function NasTable({
             header: 'Health State',
             cell: (n) => {
                 const health = healthMap[n.id];
-                if (!n.is_monitored) return <span className="text-[10px] font-bold text-zinc-700 uppercase tracking-widest">Unmanaged</span>;
-                
+                if (!n.is_monitored) return (
+                    <div className="min-w-[140px] border-l border-zinc-800 pl-6">
+                        <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Unmanaged</span>
+                    </div>
+                );
+
                 if (!health) return (
-                    <div className="flex items-center gap-2 text-zinc-700 animate-pulse">
-                        <Activity className="w-4 h-4" />
-                        <span className="text-[10px] font-bold uppercase tracking-widest">Polling...</span>
+                    <div className="flex items-center gap-4 text-zinc-400 animate-pulse min-w-[140px]">
+                        <Activity className="w-4.5 h-4.5" />
+                        <span className="text-[10px] font-bold uppercase tracking-[0.2em]">Polling</span>
                     </div>
                 );
 
                 const isOnline = health.status === 'online';
                 return (
-                    <div className="flex items-center gap-3">
-                        <div className="relative flex h-2 w-2">
-                            {isOnline && <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400/40 opacity-75"></span>}
-                            <span className={cn("relative inline-flex rounded-full h-2 w-2", isOnline ? "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.4)]" : "bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.4)]")}></span>
-                        </div>
-                        <div className="flex flex-col">
-                            <span className={cn("text-[10px] font-bold uppercase tracking-widest", isOnline ? "text-emerald-500" : "text-rose-500")}>
-                                {isOnline ? 'Operational' : 'Disconnected'}
+                    <div className="flex items-center gap-5 min-w-[160px] border-l border-zinc-800 pl-6">
+                        <div className={cn(
+                            "h-2 w-2 rounded-none",
+                            isOnline ? "bg-emerald-500" : "bg-rose-500"
+                        )} />
+                        <div className="flex flex-col gap-1.5">
+                            <span className={cn("text-[10px] font-black uppercase tracking-widest", isOnline ? "text-emerald-500" : "text-rose-500")}>
+                                {isOnline ? 'Operational' : 'Critical'}
                             </span>
                             {isOnline && health.latency_ms !== null && (
-                                <span className="text-[10px] text-zinc-600 font-bold uppercase tracking-widest mt-0.5">
+                                <span className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest tabular-nums">
                                     {health.latency_ms.toFixed(0)}ms latency
                                 </span>
                             )}
@@ -162,20 +171,26 @@ export function NasTable({
                 const extra = (n.extra_data as { current_bandwidth_mbps?: number; traffic_usage_mbps?: number; active_sessions?: number }) || {};
                 const traffic = extra.current_bandwidth_mbps || extra.traffic_usage_mbps || 0;
                 const sessions = extra.active_sessions || 0;
-                
+
                 return (
-                    <div className="flex flex-col gap-1.5">
-                        <div className="flex items-center gap-2">
-                            <Activity className="w-3.5 h-3.5 text-zinc-600" />
-                            <span className="text-[10px] font-bold text-zinc-100 uppercase tracking-tight">
-                                {traffic.toFixed(1)} <span className="text-zinc-500 ml-1">Mbps</span>
-                            </span>
+                    <div className="flex flex-col gap-3 min-w-[160px]">
+                        <div className="flex items-center gap-5">
+                            <Activity className="w-4 h-4 text-zinc-200" />
+                            <div className="flex flex-col">
+                                <span className="text-[8px] font-bold text-zinc-500 uppercase tracking-widest leading-none">Throughput</span>
+                                <span className="text-[11px] font-bold text-zinc-50 uppercase tracking-[0.1em] tabular-nums mt-1">
+                                    {traffic.toFixed(1)} <span className="text-zinc-400 ml-1 font-medium text-[9px]">Mbps</span>
+                                </span>
+                            </div>
                         </div>
-                        <div className="flex items-center gap-2">
-                            <Radio className="w-3.5 h-3.5 text-zinc-600" />
-                            <span className="text-[10px] font-bold text-zinc-100 uppercase tracking-tight">
-                                {sessions} <span className="text-zinc-500 ml-1">Sessions</span>
-                            </span>
+                        <div className="flex items-center gap-5">
+                            <Radio className="w-4 h-4 text-zinc-200" />
+                            <div className="flex flex-col">
+                                <span className="text-[8px] font-bold text-zinc-500 uppercase tracking-widest leading-none">Active Flows</span>
+                                <span className="text-[11px] font-bold text-zinc-50 uppercase tracking-[0.1em] tabular-nums mt-1">
+                                    {sessions} <span className="text-zinc-400 ml-1 font-medium text-[9px]">Sessions</span>
+                                </span>
+                            </div>
                         </div>
                     </div>
                 );
@@ -187,24 +202,30 @@ export function NasTable({
                 const extra = (n.extra_data as { cpu_usage?: number; memory_usage?: number }) || {};
                 const cpu = extra.cpu_usage || 0;
                 const ram = extra.memory_usage || 0;
-                
+
                 return (
-                    <div className="flex flex-col gap-2">
-                        <div className="flex items-center gap-2">
-                            <div className="w-16 h-1.5 bg-zinc-800 rounded-full overflow-hidden border border-zinc-700/50">
-                                <div className="h-full bg-zinc-400" style={{ width: `${cpu}%` }} />
+                    <div className="flex flex-col gap-5 min-w-[180px] border-l border-zinc-800 pl-6">
+                        <div className="flex flex-col gap-2.5">
+                            <div className="flex items-center justify-between">
+                                <span className="text-[9px] font-bold text-zinc-500 uppercase tracking-widest leading-none whitespace-nowrap">CPU Load</span>
+                                <span className="text-[10px] font-bold text-zinc-200 uppercase tabular-nums leading-none">
+                                    {Math.round(cpu)}%
+                                </span>
                             </div>
-                            <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest w-12">
-                                CPU {Math.round(cpu)}%
-                            </span>
+                            <div className="w-full h-1.5 bg-zinc-950 rounded-none overflow-hidden border border-zinc-800">
+                                <div className={cn("h-full transition-all duration-700", cpu > 80 ? "bg-rose-500" : "bg-zinc-200")} style={{ width: `${cpu}%` }} />
+                            </div>
                         </div>
-                        <div className="flex items-center gap-2">
-                            <div className="w-16 h-1.5 bg-zinc-800 rounded-full overflow-hidden border border-zinc-700/50">
-                                <div className="h-full bg-zinc-600" style={{ width: `${ram}%` }} />
+                        <div className="flex flex-col gap-2.5">
+                            <div className="flex items-center justify-between">
+                                <span className="text-[9px] font-bold text-zinc-500 uppercase tracking-widest leading-none whitespace-nowrap">Memory</span>
+                                <span className="text-[10px] font-bold text-zinc-200 uppercase tabular-nums leading-none">
+                                    {Math.round(ram)}%
+                                </span>
                             </div>
-                            <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest w-12">
-                                RAM {Math.round(ram)}%
-                            </span>
+                            <div className="w-full h-1.5 bg-zinc-950 rounded-none overflow-hidden border border-zinc-800">
+                                <div className={cn("h-full transition-all duration-700", ram > 90 ? "bg-rose-500" : "bg-zinc-200")} style={{ width: `${ram}%` }} />
+                            </div>
                         </div>
                     </div>
                 );
@@ -216,13 +237,13 @@ export function NasTable({
             cell: (n) => {
                 const site = sites.find(s => s.id === n.site_id);
                 return (
-                    <div className="flex flex-col">
-                        <span className="text-[10px] font-bold text-zinc-300 uppercase tracking-widest">
-                            {site ? site.name : 'Core Infra'}
+                    <div className="flex flex-col gap-2 min-w-[160px] pl-4">
+                        <span className="text-[11px] font-bold text-zinc-50 uppercase tracking-[0.2em] leading-none">
+                            {site ? site.name : 'Core Infrastructure'}
                         </span>
-                        <div className="flex items-center gap-1.5 text-zinc-600 mt-1">
-                            <Globe size={12} />
-                            <span className="text-[10px] font-bold uppercase tracking-widest">
+                        <div className="flex items-center gap-3 text-zinc-400">
+                            <Globe size={13} className="text-zinc-500" />
+                            <span className="text-[9px] font-bold uppercase tracking-[0.3em] tabular-nums leading-none text-zinc-500">
                                 {site?.code || 'DC-01'}
                             </span>
                         </div>
@@ -233,19 +254,19 @@ export function NasTable({
     ];
 
     return (
-        <Card className="p-0 overflow-hidden border border-zinc-800 bg-zinc-900/40 backdrop-blur-sm shadow-sm rounded-xl">
-            <div className="p-6">
+        <div className="rounded-none border border-zinc-800 bg-zinc-950 overflow-hidden shadow-sm">
+            <div className="p-8">
                 <DataTable<NasRow>
                     title={(
-                        <div className="flex items-center gap-4">
-                            <div className="p-2.5 rounded-xl bg-zinc-800 border border-zinc-700 shadow-sm">
-                                <ShieldCheck className="w-5 h-5 text-zinc-100" />
+                        <div className="flex items-center gap-6 mb-2">
+                            <div className="p-3 rounded-none bg-zinc-950 border border-zinc-800">
+                                <ShieldCheck className="w-5 h-5 text-zinc-50" />
                             </div>
                             <div className="flex flex-col">
-                                <span className="text-lg font-bold tracking-tight uppercase text-zinc-100">Infrastructure Registry</span>
-                                <div className="flex items-center gap-2 mt-1">
-                                    <div className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                                    <span className="text-[10px] text-zinc-500 tracking-widest font-bold uppercase">{data.length} Validated Nodes</span>
+                                <span className="text-lg font-bold tracking-[0.25em] uppercase text-zinc-50 leading-none">Infrastructure Registry</span>
+                                <div className="flex items-center gap-3 mt-2">
+                                    <div className="h-1.5 w-1.5 rounded-none bg-emerald-500" />
+                                    <span className="text-[10px] text-zinc-500 tracking-[0.3em] font-bold uppercase">{operationalCount} Nodes Operational</span>
                                 </div>
                             </div>
                         </div>
@@ -255,31 +276,31 @@ export function NasTable({
                     loading={loading}
                     onRefresh={onRefresh}
                     actions={(n: NasRow) => (
-                        <div className="flex items-center gap-1">
-                            <Button 
-                                variant="ghost" 
-                                size="icon" 
-                                onClick={() => onAnalytics(n)} 
-                                className="h-8 w-8 text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800 rounded-lg transition-colors"
-                                title="Analytics"
+                        <div className="flex items-center gap-2 px-2">
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => onAnalytics(n)}
+                                className="h-8 w-8 text-zinc-400 hover:text-white hover:bg-zinc-800 border border-transparent hover:border-zinc-500 rounded-none transition-all"
+                                title="Real-time Analytics"
                             >
                                 <ChartLine className="w-4 h-4" />
                             </Button>
-                            <Button 
-                                variant="ghost" 
-                                size="icon" 
-                                onClick={() => onEdit(n)} 
-                                className="h-8 w-8 text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800 rounded-lg transition-colors"
-                                title="Edit"
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => onEdit(n)}
+                                className="h-8 w-8 text-zinc-400 hover:text-white hover:bg-zinc-800 border border-transparent hover:border-zinc-500 rounded-none transition-all"
+                                title="FreeRADIUS Config"
                             >
                                 <Server className="w-4 h-4" />
                             </Button>
-                            <Button 
-                                variant="ghost" 
-                                size="icon" 
-                                onClick={() => onDelete(n)} 
-                                className="h-8 w-8 text-zinc-500 hover:text-rose-500 hover:bg-rose-500/10 rounded-lg transition-colors"
-                                title="Decommission"
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => onDelete(n)}
+                                className="h-8 w-8 text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 border border-transparent hover:border-rose-500/50 rounded-none transition-all"
+                                title="Decommission Node"
                             >
                                 <Trash className="w-4 h-4" />
                             </Button>
@@ -288,12 +309,10 @@ export function NasTable({
                     enableRowSelection
                     onSelectionChange={onSelectionChange}
                     enableSearch
-                    searchPlaceholder="Filter infrastructure..."
+                    searchPlaceholder="Search Infrastructure Registry..."
                     density="compact"
                 />
             </div>
-        </Card>
+        </div>
     );
 }
-
-

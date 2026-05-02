@@ -95,13 +95,13 @@ export function NasInventoryControls({
             <div className="flex items-center justify-between px-1">
                 <div className="flex items-center gap-3">
                     <div className="flex items-center gap-2.5">
-                        <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-400">Registry Scope</span>
-                        <div className="px-1.5 py-0.5 rounded bg-zinc-800 border border-zinc-700 text-zinc-100 text-[9px] font-bold tabular-nums">
+                        <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-500">Registry Scope</span>
+                        <div className="px-1.5 py-0.5 rounded-none bg-zinc-950 border border-zinc-800 text-zinc-100 text-[9px] font-bold tabular-nums">
                             {totalCount}
                         </div>
                     </div>
                     {filteredCount !== totalCount && (
-                        <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-amber-500/10 border border-amber-500/20">
+                        <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-none bg-amber-500/10 border border-amber-500/20">
                             <span className="text-[9px] font-bold uppercase tracking-wider text-amber-500">
                                 {filteredCount} Matches
                             </span>
@@ -139,7 +139,7 @@ export function NasInventoryControls({
                         onFocus={() => setIsSearchFocused(true)}
                         onBlur={() => setTimeout(() => setIsSearchFocused(false), 200)}
                         placeholder="Search infrastructure registry (IP, Name, Zone)..."
-                        className="pl-10 h-10 bg-zinc-950 border-zinc-800 focus:bg-zinc-900 focus:border-zinc-600 focus:ring-0 focus:outline-none outline-none transition-all rounded text-xs font-medium placeholder:text-zinc-600 text-zinc-100"
+                        className="pl-10 h-10 bg-zinc-950 border-zinc-800 focus:bg-zinc-900 focus:border-zinc-700 focus:ring-0 focus:outline-none outline-none transition-all rounded-none text-xs font-medium placeholder:text-zinc-700 text-zinc-100"
                     />
                     
                     <AnimatePresence>
@@ -148,7 +148,7 @@ export function NasInventoryControls({
                                 initial={{ opacity: 0, y: 4 }}
                                 animate={{ opacity: 1, y: 0 }}
                                 exit={{ opacity: 0, y: 4 }}
-                                className="absolute top-full left-0 right-0 mt-1.5 p-1 bg-zinc-900 border border-zinc-800 rounded shadow-2xl z-50"
+                                className="absolute top-full left-0 right-0 mt-1.5 p-1 bg-zinc-950 border border-zinc-800 rounded-none shadow-2xl z-50"
                             >
                                 {searchSuggestions.map((suggestion) => (
                                     <button
@@ -167,17 +167,17 @@ export function NasInventoryControls({
                 <button
                     onClick={() => setIsFilterPanelOpen(!isFilterPanelOpen)}
                     className={cn(
-                        "h-10 px-5 rounded text-[9px] font-bold uppercase tracking-widest transition-all flex items-center border",
+                        "h-10 px-5 rounded-none text-[9px] font-bold uppercase tracking-widest transition-all flex items-center border",
                         isFilterPanelOpen 
                             ? "bg-zinc-100 text-zinc-950 border-zinc-100" 
-                            : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-200 hover:border-zinc-700"
+                            : "bg-zinc-950 border-zinc-800 text-zinc-400 hover:text-zinc-200 hover:border-zinc-700"
                     )}
                 >
                     <IconAdjustmentsHorizontal className="w-3.5 h-3.5 mr-2" />
                     Advanced
                     {activeFiltersCount > 0 && (
                         <div className={cn(
-                            "ml-2 px-1.5 py-0.5 rounded text-[8px] font-black",
+                            "ml-2 px-1.5 py-0.5 rounded-none text-[8px] font-black",
                             isFilterPanelOpen ? "bg-zinc-950 text-zinc-100" : "bg-zinc-800 text-zinc-100"
                         )}>
                             {activeFiltersCount}
@@ -195,7 +195,7 @@ export function NasInventoryControls({
                         exit={{ height: 0, opacity: 0 }}
                         className="overflow-hidden"
                     >
-                        <div className="p-6 bg-zinc-950/20 border border-zinc-800/50 rounded space-y-8">
+                        <div className="p-6 bg-zinc-950 border border-zinc-800 rounded-none space-y-8 shadow-2xl">
                             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
                                 {/* Architecture */}
                                 <div className="space-y-4">
@@ -253,13 +253,13 @@ export function NasInventoryControls({
                                         <button
                                             key={preset.id}
                                             onClick={() => setFilters(preset.filters)}
-                                            className="px-3 py-1 rounded bg-zinc-900 border border-zinc-700 text-[9px] font-bold uppercase tracking-wider text-zinc-300 hover:text-zinc-100 hover:border-zinc-500 transition-all"
+                                            className="px-3 py-1 rounded-none bg-zinc-900 border border-zinc-800 text-[9px] font-bold uppercase tracking-wider text-zinc-400 hover:text-zinc-100 hover:border-zinc-600 transition-all"
                                         >
                                             {preset.name}
                                         </button>
                                     ))}
                                 </div>
-                                <div className="flex items-center gap-2 bg-zinc-950 border border-zinc-800 rounded px-3 py-1.5 w-full md:w-auto focus-within:border-zinc-500 transition-all group">
+                                <div className="flex items-center gap-2 bg-zinc-950 border border-zinc-800 rounded-none px-3 py-1.5 w-full md:w-auto focus-within:border-zinc-600 transition-all group">
                                     <Input
                                         value={presetName}
                                         onChange={(e) => setPresetName(e.target.value)}
@@ -288,10 +288,10 @@ function FilterChip({ label, active, onClick }: { label: string; active: boolean
         <button
             onClick={onClick}
             className={cn(
-                "px-3 py-1 rounded text-[9px] font-bold uppercase tracking-wider transition-all border",
+                "px-3 py-1 rounded-none text-[9px] font-bold uppercase tracking-wider transition-all border",
                 active 
                     ? "bg-zinc-100 border-zinc-100 text-zinc-950" 
-                    : "bg-zinc-900/40 border-zinc-800 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200"
+                    : "bg-zinc-950 border-zinc-800 text-zinc-500 hover:border-zinc-600 hover:text-zinc-200"
             )}
         >
             {label}

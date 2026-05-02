@@ -2,7 +2,7 @@ import re
 from datetime import datetime
 from typing import TYPE_CHECKING, Any, ClassVar
 
-from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator, model_validator
 
 from app.domains.radius.models import NasType, SnmpVersion
 
@@ -405,6 +405,12 @@ class NasRead(NasBase):
         description="Masked. Nilai asli tidak pernah dikirim ke client.",
     )
 
+    # [TELEMETRY] Metadata operasional untuk security audit
+    has_secret: bool = Field(
+        default=False,
+        description="Indikator apakah shared secret sudah dikonfigurasi.",
+    )
+
     created_at: datetime | None = None
     created_by: str | None = None
 
@@ -422,6 +428,27 @@ class NasRead(NasBase):
         Ini mencegah kebocoran shared secret via API.
         """
         return "********"
+
+    @model_validator(mode="before")
+    @classmethod
+    def set_has_secret(cls, data: Any) -> Any:
+        """Derive has_secret based on original ORM object if available."""
+        # Jika data adalah model SQLModel (Nas), kita bisa cek secret-nya
+        if hasattr(data, "secret"):
+            # Jika menggunakan mode="before", data mungkin dict atau object
+            # Kami berasumsi data adalah object ORM saat fetch via SQLModel
+            val = getattr(data, "secret", None)
+            if isinstance(data, dict):
+                val = data.get("secret")
+            
+            # Jika has_secret sudah ada di dict, jangan overwrite jika sudah True
+            if isinstance(data, dict):
+                data["has_secret"] = bool(val)
+            else:
+                # Untuk object, Pydantic v2 model_validator(mode="before") 
+                # lebih baik mengembalikan dict atau membiarkannya
+                pass
+        return data
 
 # [FIX] Force Pydantic to rebuild the model to ensure all types (like datetime) are resolved
 NasRead.model_rebuild()

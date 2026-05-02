@@ -30,7 +30,11 @@ import {
 import { 
     deriveStandardStatus,
     matchQuery,
-    extractExtraData
+    extractExtraData,
+    deriveHealthBucket,
+    deriveSeenBucket,
+    deriveLatencyBucket,
+    deriveTrafficBucket
 } from '@/components/features/radius/nas/nas-inventory.utils';
 import { 
     IconPlus as Plus, 
@@ -152,8 +156,16 @@ export default function NasPage() {
             const matchesStatus = inventoryFilters.statuses.length === 0 || inventoryFilters.statuses.includes(deriveStandardStatus(nas, health));
             const matchesVendor = inventoryFilters.vendors.length === 0 || inventoryFilters.vendors.includes(nas.type || 'other');
             const matchesZone = inventoryFilters.zones.length === 0 || inventoryFilters.zones.includes(site?.name || 'Core Infrastructure');
+            
+            // Advanced Filters
+            const matchesHealth = inventoryFilters.healthStates.length === 0 || inventoryFilters.healthStates.includes(deriveHealthBucket(nas, health));
+            const matchesPolling = inventoryFilters.pollingStates.length === 0 || inventoryFilters.pollingStates.includes(deriveSeenBucket(health));
+            const matchesLatency = inventoryFilters.latencyBuckets.length === 0 || inventoryFilters.latencyBuckets.includes(deriveLatencyBucket(health));
+            const matchesTraffic = inventoryFilters.trafficBuckets.length === 0 || inventoryFilters.trafficBuckets.includes(deriveTrafficBucket(nas));
 
-            return matchQuery(nas, site?.name || null, inventoryFilters.query) && matchesStatus && matchesVendor && matchesZone;
+            return matchQuery(nas, site?.name || null, inventoryFilters.query) && 
+                   matchesStatus && matchesVendor && matchesZone && 
+                   matchesHealth && matchesPolling && matchesLatency && matchesTraffic;
         });
     }, [nasList, healthMap, sites, inventoryFilters]);
 
@@ -169,7 +181,7 @@ export default function NasPage() {
             mikrotik: nasList.filter(n => n.type === 'mikrotik').length,
             coverage: nasList.length > 0 ? Math.round((monitored.length / nasList.length) * 100) : 0,
             reliability: monitored.length > 0 ? Math.round((monitored.filter(n => healthMap[n.id]?.status === 'online').length / monitored.length) * 100) : 100,
-            security: nasList.length > 0 ? Math.round((nasList.filter(n => n.secret && n.secret !== '********').length / nasList.length) * 100) : 100,
+            security: nasList.length > 0 ? Math.round((nasList.filter(n => n.has_secret).length / nasList.length) * 100) : 100,
             unmanaged: nasList.filter(n => !n.is_monitored).length,
             vendors: new Set(nasList.map(n => n.type || 'other')).size
         };
@@ -190,6 +202,16 @@ export default function NasPage() {
         return groups.reduce((count, group) => count + (group?.length || 0), 0);
     }, [inventoryFilters]);
 
+    const searchSuggestions = useMemo(() => {
+        const suggestions = new Set<string>();
+        nasList.forEach(n => {
+            if (n.shortname) suggestions.add(n.shortname);
+            suggestions.add(n.nasname);
+            if (n.type) suggestions.add(n.type);
+        });
+        return Array.from(suggestions).slice(0, 10);
+    }, [nasList]);
+
 
     const handleAnalytics = (n: NasRow) => {
         setAnalyticsNas(n);
@@ -200,7 +222,7 @@ export default function NasPage() {
         setIsSubmitting(true);
         try {
             if (editingNas) {
-                await apiFetch(`/radius/nas/${editingNas.id}`, { method: 'PUT', body: JSON.stringify(formData) });
+                await apiFetch(`/radius/nas/${editingNas.id}`, { method: 'PATCH', body: JSON.stringify(formData) });
                 showSuccess('Asset updated successfully.');
             } else {
                 await apiFetch('/radius/nas', { method: 'POST', body: JSON.stringify(formData) });
@@ -238,15 +260,33 @@ export default function NasPage() {
             return;
         }
 
+        setIsRefreshing(true); // Reuse refresh state as loading indicator
         try {
             await Promise.all(selectedNas.map(n => apiFetch(`/radius/nas/${n.id}`, {
-                method: 'PUT',
+                method: 'PATCH',
                 body: JSON.stringify({ is_monitored: action === 'enable' })
             })));
             showSuccess(`Bulk ${action} complete.`);
             setSelectedNas([]);
             fetchNas();
-        } catch { showError('Bulk update failed.'); }
+        } catch { 
+            showError('Bulk update failed.'); 
+        } finally {
+            setIsRefreshing(false);
+        }
+    };
+
+    const handleToggleEnable = async (n: NasRow) => {
+        try {
+            await apiFetch(`/radius/nas/${n.id}`, {
+                method: 'PATCH',
+                body: JSON.stringify({ is_monitored: !n.is_monitored })
+            });
+            showSuccess(`${n.shortname || n.nasname} ${n.is_monitored ? 'unmanaged' : 'managed'}.`);
+            fetchNas();
+        } catch {
+            showError('Status transition failed.');
+        }
     };
 
     const handleExport = () => {
@@ -266,7 +306,7 @@ export default function NasPage() {
                     <PageHeader
                         title={
                             <div className="flex items-center gap-4">
-                                <div className="p-2.5 rounded-xl bg-zinc-800 border border-zinc-700 shadow-sm">
+                                <div className="p-2.5 rounded-none bg-zinc-900 border border-zinc-800 shadow-sm">
                                     <Router className="w-6 h-6 text-zinc-100" />
                                 </div>
                                 <div className="flex flex-col">
@@ -279,8 +319,8 @@ export default function NasPage() {
                                         </div>
                                     </div>
                                     <div className="flex items-center gap-2 mt-1">
-                                         <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20">
-                                             <div className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                                         <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-none bg-emerald-500/10 border border-emerald-500/20">
+                                             <div className="h-1.5 w-1.5 rounded-none bg-emerald-500" />
                                              <span className="text-[9px] text-emerald-500 font-bold uppercase tracking-wider">Operational</span>
                                          </div>
                                          <span className="text-[10px] text-zinc-500 font-medium tracking-tight ml-1">
@@ -333,7 +373,7 @@ export default function NasPage() {
                     setPresetName={setPresetName}
                     recentSearches={recentSearches}
                     setRecentSearches={setRecentSearches}
-                    searchSuggestions={[]}
+                    searchSuggestions={searchSuggestions}
                     vendorOptions={Array.from(new Set(nasList.map(n => n.type || 'other')))}
                     zoneOptions={Array.from(new Set(['Core Infrastructure', ...sites.map(s => s.name)]))}
                     isFilterPanelOpen={isFilterPanelOpen}
@@ -345,7 +385,7 @@ export default function NasPage() {
                     pageSize={pageSize}
                     setPageSize={setPageSize}
                     currentPage={_currentPage}
-                    totalPages={1}
+                    totalPages={Math.ceil(filteredNasList.length / pageSize) || 1}
                     filteredCount={filteredNasList.length}
                     totalCount={nasList.length}
                 />
@@ -354,6 +394,7 @@ export default function NasPage() {
                     selectedCount={selectedNas.length} 
                     onAction={handleBulkAction} 
                     onClear={() => setSelectedNas([])} 
+                    loading={isRefreshing}
                 />
 
                 <NasTable 
@@ -364,7 +405,7 @@ export default function NasPage() {
                     onEdit={(n) => { setEditingNas(n); setIsModalOpen(true); }}
                     onDelete={handleDelete}
                     onCheckHealth={() => fetchNas({ silent: true })}
-                    onToggleEnable={() => {}}
+                    onToggleEnable={handleToggleEnable}
                     onAnalytics={handleAnalytics}
                     selectedNas={selectedNas}
                     onSelectionChange={setSelectedNas}
@@ -423,15 +464,15 @@ export default function NasPage() {
                 onClose={() => setAnalyticsNas(null)}
                 title={
                     <div className="flex items-center gap-4">
-                        <div className="p-3 rounded-2xl bg-zinc-800 border border-zinc-700">
+                        <div className="p-3 rounded-none bg-zinc-900 border border-zinc-800">
                             <Activity className="w-6 h-6 text-zinc-100" />
                         </div>
                         <div className="flex flex-col">
                             <span className="font-bold uppercase tracking-tight text-xl text-zinc-100">
-                                Infrastructure Intelligence
+                                Node Performance Intelligence
                             </span>
                             <span className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest mt-1">
-                                Real-time throughput analysis for {analyticsNas?.shortname || analyticsNas?.nasname}
+                                Real-time operational analysis for {analyticsNas?.shortname || analyticsNas?.nasname}
                             </span>
                         </div>
                     </div>
@@ -479,23 +520,23 @@ export default function NasPage() {
                             />
                         </div>
 
-                        <div className="h-[400px] border border-zinc-800 rounded-2xl bg-zinc-950/50 p-4">
+                        <div className="h-[400px] border border-zinc-800 rounded-none bg-zinc-950 p-4">
                             <TrafficTrendChart 
                                 nasIp={analyticsNas.nasname} 
-                                title="Operational Throughput"
+                                title="Throughput Trend Analysis"
                                 height={350} 
                             />
                         </div>
 
-                        <div className="p-4 rounded-2xl bg-zinc-900 border border-zinc-800 flex items-start gap-3">
-                            <div className="p-2 rounded-xl bg-zinc-800 border border-zinc-700">
+                        <div className="p-4 rounded-none bg-zinc-950 border border-zinc-800 flex items-start gap-3">
+                            <div className="p-2 rounded-none bg-zinc-900 border border-zinc-800">
                                 <Activity className="w-4 h-4 text-zinc-400" />
                             </div>
                             <div className="space-y-1">
-                                <p className="text-[10px] font-bold text-zinc-300 uppercase tracking-wider">Operational Context</p>
+                                <p className="text-[10px] font-bold text-zinc-300 uppercase tracking-wider">Telemetry Context</p>
                                 <p className="text-[10px] text-zinc-500 leading-relaxed font-medium uppercase tracking-tight">
-                                    Metrics are polled via SNMP and REST API every 60 seconds. 
-                                    Historical trends reflect data aggregated in the <span className="text-zinc-300 font-bold">CNIAP Analytics Engine</span>.
+                                    Performance metrics are synchronized via SNMP and REST API every 60 seconds. 
+                                    Historical trends reflect data processed in the <span className="text-zinc-300 font-bold">CNIAP Core Telemetry Engine</span>.
                                 </p>
                             </div>
                         </div>

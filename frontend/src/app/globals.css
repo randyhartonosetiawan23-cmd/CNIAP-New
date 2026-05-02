@@ -38,69 +38,69 @@
     Concept: Deep neutral gray/black background, refined depth. Low glow, high clarity.
   */
 :root {
-  --background: 240 20% 3%; /* Midnight Void #07070a */
+  --background: 240 5.9% 3.9%; /* Zinc 950 #09090b */
   --foreground: 240 5% 96%;
  
   /* Surfaces - Industrial Solid & High Scanability */
-  --surface-0: 240 20% 3%; /* Midnight Void #07070a */
-  --surface-1: 240 5% 7%; /* Deep Zinc #111114 */
-  --surface-2: 240 20% 3%; /* Input Fill #07070a */
-  --surface-highlight: 240 5% 12%;
+  --surface-0: 240 5.9% 3.9%; /* Zinc 950 */
+  --surface-1: 240 5.9% 10%;  /* Zinc 900 #18181b */
+  --surface-2: 240 5.9% 3.9%; /* Input Fill */
+  --surface-highlight: 240 5.9% 15%; /* Zinc 800 */
  
-  --card: 240 10% 3.9%;
+  --card: 240 5.9% 3.9%;
   --card-foreground: 240 5% 96%;
  
-  --popover: 240 10% 3.9%;
+  --popover: 240 5.9% 3.9%;
   --popover-foreground: 240 5% 96%;
  
-  /* Brand Colors - Stable Corporate Blue (Industrial Shade) */
-  --primary: 221.2 83.2% 43.3%; /* Blue 700 #1d4ed8 */
-  --primary-foreground: 210 40% 98%;
+  /* Brand Colors - Zinc Neutral Base */
+  --primary: 240 5% 96%; /* Zinc 50 */
+  --primary-foreground: 240 5.9% 10%;
  
-  --secondary: 240 3.7% 15.9%;
+  --secondary: 240 5.9% 10%;
   --secondary-foreground: 240 5% 96%;
  
-  --muted: 240 3.7% 15.9%;
+  --muted: 240 5.9% 10%;
   --muted-foreground: 240 5% 64.9%;
  
-  --accent: 221.2 83.2% 43.3%;
-  --accent-foreground: 240 5.9% 10%;
+  --accent: 240 5.9% 15%;
+  --accent-foreground: 240 5% 96%;
  
-  --destructive: 0 62.8% 30.6%;
-  --destructive-foreground: 240 5% 96%;
+  --destructive: 0 84.2% 60.2%;
+  --destructive-foreground: 210 40% 98%;
  
-  /* Semantic Status - Damped for Enterprise Stability */
+  /* Semantic Status - Production Grade */
   --success: 142.1 70.6% 45.3%;
   --success-foreground: 144.4 61.4% 9.1%;
  
   --warning: 37.9 92.4% 50.2%;
   --warning-foreground: 38 92% 5%;
  
-  --info: 221.2 83.2% 43.3%;
+  --info: 221.2 83.2% 53.3%;
   --info-foreground: 210 40% 98%;
  
-  --border: 240 3.7% 15.9%; /* Zinc 800 #27272a */
-  --input: 240 3.7% 15.9%;
+  --border: 240 5.9% 15%; /* Zinc 800 #27272a */
+  --input: 240 5.9% 15%;
   --ring: 240 5% 64.9%; /* Zinc 500 #a1a1aa */
  
-  --radius: 0.25rem; /* Industrial Precision Radius (4px) */
+  --radius: 0rem; /* Strictly Sharp Industrial Edge */
  
-  /* Semantic Variables - Reduced Glow */
+  /* Semantic Variables - Zero Glow Policy */
   --foreground-muted: 240 5% 64.9%;
-  --accent-glow: 221.2 83.2% 53.3% / 0.05;
+  --accent-glow: 240 5% 96% / 0.05;
   --success-glow: 142.1 70.6% 45.3% / 0.08;
   --warning-glow: 37.9 92.4% 50.2% / 0.08;
-  --error-glow: 0 62.8% 30.6% / 0.08;
+  --error-glow: 0 84.2% 60.2% / 0.08;
   --info-glow: 221.2 83.2% 53.3% / 0.08;
-  --primary-glow: 221.2 83.2% 53.3% / 0.05;
+  --primary-glow: 240 5% 96% / 0.05;
  
   /* Semantic Overlays */
-  --overlay-5: 240 10% 3.9% / 0.05;
-  --overlay-10: 240 10% 3.9% / 0.1;
-  --overlay-20: 240 10% 3.9% / 0.2;
-  --overlay-30: 240 10% 3.9% / 0.3;
-  --overlay-40: 240 10% 3.9% / 0.4;
-  --overlay-50: 240 10% 3.9% / 0.5;
+  --overlay-5: 240 5.9% 10% / 0.05;
+  --overlay-10: 240 5.9% 10% / 0.1;
+  --overlay-20: 240 5.9% 10% / 0.2;
+  --overlay-30: 240 5.9% 10% / 0.3;
+  --overlay-40: 240 5.9% 10% / 0.4;
+  --overlay-50: 240 5.9% 10% / 0.5;
 }
 
 /* 

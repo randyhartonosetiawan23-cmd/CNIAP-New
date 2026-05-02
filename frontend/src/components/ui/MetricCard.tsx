@@ -95,12 +95,12 @@ export const MetricCard: React.FC<MetricCardProps> = ({
 
     if (loading) {
         return (
-            <Card className={cn("p-6 flex flex-col gap-4 min-h-[140px] bg-zinc-900/50 border-zinc-800", className)}>
+            <Card className={cn("p-6 flex flex-col gap-4 min-h-[140px] bg-zinc-900 border-zinc-800", className)}>
                 <div className="flex justify-between">
-                    <div className="h-4 w-24 bg-zinc-800 animate-pulse rounded" />
-                    <div className="h-10 w-10 bg-zinc-800 animate-pulse rounded-lg" />
+                    <div className="h-4 w-24 bg-zinc-800 animate-pulse rounded-none" />
+                    <div className="h-10 w-10 bg-zinc-800 animate-pulse rounded-none" />
                 </div>
-                <div className="h-8 w-32 bg-zinc-800 animate-pulse rounded" />
+                <div className="h-8 w-32 bg-zinc-800 animate-pulse rounded-none" />
             </Card>
         );
     }
@@ -113,7 +113,7 @@ export const MetricCard: React.FC<MetricCardProps> = ({
                 className
             )} onClick={onClick}>
                 <div className="flex items-center gap-3 z-10">
-                    {icon && <div className={cn("p-1.5 rounded-md border", colorStyles[color])}>
+                    {icon && <div className={cn("p-1.5 rounded-none border", colorStyles[color])}>
                         {React.isValidElement(icon) ? React.cloneElement(icon as React.ReactElement<{ className?: string }>, { className: "w-3.5 h-3.5" }) : icon}
                     </div>}
                     <span className="text-[10px] uppercase tracking-widest text-zinc-500 font-bold">{title}</span>
@@ -148,26 +148,26 @@ export const MetricCard: React.FC<MetricCardProps> = ({
         <Card 
             onClick={onClick}
             className={cn(
-                "p-5 flex flex-col justify-between h-full min-h-[150px] relative group overflow-hidden border-zinc-800 bg-zinc-900", 
+                "p-5 flex flex-col justify-between h-full min-h-[140px] relative group overflow-hidden border-zinc-800 bg-zinc-900", 
                 onClick && "cursor-pointer hover:border-zinc-700 active:scale-[0.98] transition-all",
                 className
             )}
         >
             <div className="flex justify-between items-start z-10">
-                <div className="space-y-3">
-                    <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">
+                <div className="space-y-3.5">
+                    <p className="text-[9px] font-bold text-zinc-500 uppercase tracking-widest">
                         {title}
                     </p>
                     <div className="flex items-baseline gap-3">
-                        <h3 className="text-3xl font-bold text-zinc-100 tracking-tight tabular-nums">
+                        <h3 className="text-[28px] font-bold text-zinc-100 tracking-tight tabular-nums">
                             {value}
                         </h3>
-                        {subValue && <span className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest pb-0.5">{subValue}</span>}
+                        {subValue && <span className="text-[9px] text-zinc-500 font-bold uppercase tracking-widest pb-0.5">{subValue}</span>}
                     </div>
                 </div>
                 {icon && (
-                    <div className={cn("p-2 rounded-lg border", colorStyles[color])}>
-                        {React.isValidElement(icon) ? React.cloneElement(icon as React.ReactElement<{ className?: string }>, { className: "w-5 h-5" }) : icon}
+                    <div className={cn("p-1.5 rounded-none border mt-0.5", colorStyles[color])}>
+                        {React.isValidElement(icon) ? React.cloneElement(icon as React.ReactElement<{ className?: string }>, { className: "w-[18px] h-[18px]" }) : icon}
                     </div>
                 )}
             </div>
@@ -175,7 +175,7 @@ export const MetricCard: React.FC<MetricCardProps> = ({
             <div className="mt-4 flex items-end justify-between z-10">
                 {trendObj ? (
                     <div className={cn(
-                        "flex items-center text-[11px] font-bold px-2 py-0.5 rounded-md",
+                        "flex items-center text-[11px] font-bold px-2 py-0.5 rounded-none",
                         trendObj.isPositive ? "text-emerald-400 bg-emerald-400/10" : "text-rose-400 bg-rose-400/10"
                     )}>
                         {trendObj.isPositive ? <ArrowUpRight className="h-3 w-3 mr-1" /> : <ArrowDownRight className="h-3 w-3 mr-1" />}

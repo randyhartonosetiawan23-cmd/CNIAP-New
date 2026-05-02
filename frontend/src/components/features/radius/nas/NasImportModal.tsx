@@ -106,7 +106,7 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
             onOpenChange={(open) => !open && onClose()}
             title={
                 <div className="flex items-center gap-3">
-                    <div className="p-2.5 rounded-xl bg-zinc-800 border border-zinc-700">
+                    <div className="p-2.5 rounded-none bg-zinc-800 border border-zinc-700">
                         <FileImport className="w-5 h-5 text-zinc-100" />
                     </div>
                     <div className="flex flex-col">
@@ -127,7 +127,7 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
                         <div 
                             onClick={() => fileInputRef.current?.click()}
                             className={cn(
-                                "border-2 border-dashed rounded-2xl p-10 flex flex-col items-center justify-center gap-4 transition-all cursor-pointer group",
+                                "border-2 border-dashed rounded-none p-10 flex flex-col items-center justify-center gap-4 transition-all cursor-pointer group",
                                 file ? "border-zinc-500 bg-zinc-900/50" : "border-zinc-800 hover:border-zinc-600 hover:bg-zinc-900/30"
                             )}
                         >
@@ -139,7 +139,7 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
                                 className="hidden" 
                             />
                             <div className={cn(
-                                "w-16 h-16 rounded-full flex items-center justify-center transition-all",
+                                "w-16 h-16 rounded-none flex items-center justify-center transition-all",
                                 file ? "bg-zinc-100 text-zinc-950" : "bg-zinc-800 text-zinc-600 group-hover:text-zinc-400"
                             )}>
                                 {file ? <Check className="w-8 h-8" /> : <Upload className="w-8 h-8" />}
@@ -154,7 +154,7 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
                             </div>
                         </div>
 
-                        <div className="flex items-center justify-between p-4 rounded-xl bg-zinc-900/50 border border-zinc-800">
+                        <div className="flex items-center justify-between p-4 rounded-none bg-zinc-900/50 border border-zinc-800">
                             <div className="flex items-center gap-3">
                                 <Checkbox 
                                     id="skip-duplicates" 
@@ -180,7 +180,7 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
                             <Button 
                                 variant="ghost" 
                                 onClick={onClose} 
-                                className="h-11 px-6 rounded-xl text-[10px] font-bold uppercase tracking-widest text-zinc-500 hover:text-zinc-100"
+                                className="h-11 px-6 rounded-none text-[10px] font-bold uppercase tracking-widest text-zinc-500 hover:text-zinc-100"
                             >
                                 Cancel
                             </Button>
@@ -188,7 +188,7 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
                                 onClick={handleUpload} 
                                 disabled={!file || isUploading}
                                 isLoading={isUploading}
-                                className="h-11 px-8 rounded-xl bg-zinc-100 hover:bg-white text-zinc-950 text-[10px] font-bold uppercase tracking-widest shadow-sm active:scale-[0.98] transition-all"
+                                className="h-11 px-8 rounded-none bg-zinc-100 hover:bg-white text-zinc-950 text-[10px] font-bold uppercase tracking-widest shadow-sm active:scale-[0.98] transition-all"
                             >
                                 Process Manifest
                             </Button>
@@ -197,15 +197,15 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
                 ) : (
                     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4">
                         <div className="grid grid-cols-3 gap-4">
-                            <div className="p-4 rounded-2xl bg-zinc-900/50 border border-zinc-800 text-center">
+                            <div className="p-4 rounded-none bg-zinc-900/50 border border-zinc-800 text-center">
                                 <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Total</p>
                                 <p className="text-2xl font-bold mt-1 text-zinc-100">{result.total}</p>
                             </div>
-                            <div className="p-4 rounded-2xl bg-emerald-950/20 border border-emerald-900/30 text-center">
+                            <div className="p-4 rounded-none bg-emerald-950/20 border border-emerald-900/30 text-center">
                                 <p className="text-[10px] font-bold text-emerald-500 uppercase tracking-widest">Created</p>
                                 <p className="text-2xl font-bold text-emerald-400 mt-1">{result.created}</p>
                             </div>
-                            <div className="p-4 rounded-2xl bg-amber-950/20 border border-amber-900/30 text-center">
+                            <div className="p-4 rounded-none bg-amber-950/20 border border-amber-900/30 text-center">
                                 <p className="text-[10px] font-bold text-amber-500 uppercase tracking-widest">Skipped</p>
                                 <p className="text-2xl font-bold text-amber-400 mt-1">{result.skipped}</p>
                             </div>
@@ -218,7 +218,7 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
                                 </h5>
                                 <div className="max-h-[150px] overflow-y-auto space-y-2 pr-2 custom-scrollbar">
                                     {result.errors.map((err, i) => (
-                                        <div key={i} className="p-3 rounded-xl bg-rose-950/20 border border-rose-900/30 text-[10px] font-bold text-rose-300 uppercase leading-relaxed tracking-tight">
+                                        <div key={i} className="p-3 rounded-none bg-rose-950/20 border border-rose-900/30 text-[10px] font-bold text-rose-300 uppercase leading-relaxed tracking-tight">
                                             {err}
                                         </div>
                                     ))}
@@ -233,7 +233,7 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
                                     setFile(null);
                                     onClose();
                                 }} 
-                                className="h-11 px-8 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-100 text-[10px] font-bold uppercase tracking-widest transition-colors"
+                                className="h-11 px-8 rounded-none bg-zinc-800 hover:bg-zinc-700 text-zinc-100 text-[10px] font-bold uppercase tracking-widest transition-colors"
                             >
                                 Close & Sync
                             </Button>
