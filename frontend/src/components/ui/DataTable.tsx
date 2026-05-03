@@ -18,7 +18,9 @@ import {
     type SortingState
 } from '@tanstack/react-table';
 import {
-    IconSelector as ArrowUpDown,
+    IconArrowsSort as ArrowsSort,
+    IconArrowNarrowUp as ArrowUp,
+    IconArrowNarrowDown as ArrowDown,
     IconChevronLeft as ChevronLeft,
     IconChevronRight as ChevronRight,
     IconFileX as FileX2,
@@ -169,14 +171,36 @@ export function DataTable<T extends { id: number | string }>({
             id: col.accessorKey as string || col.header,
             accessorKey: col.accessorKey as string,
             header: ({ column }) => {
+                const isSorted = column.getIsSorted();
                 return (
                     <div
-                        className={`flex items-center gap-2 ${col.sortable ? 'cursor-pointer select-none group' : ''}`}
-                        onClick={() => col.sortable && column.toggleSorting(column.getIsSorted() === "asc")}
+                        className={cn(
+                            "flex items-center gap-2 transition-colors",
+                            col.sortable ? "cursor-pointer select-none group" : ""
+                        )}
+                        onClick={() => {
+                            if (!col.sortable) return;
+                            const current = column.getIsSorted();
+                            if (!current) column.toggleSorting(false);
+                            else if (current === 'asc') column.toggleSorting(true);
+                            else column.clearSorting();
+                        }}
                     >
-                        {col.header}
+                        <span className={cn(
+                            "transition-colors",
+                            isSorted ? "text-foreground" : "text-foreground-secondary group-hover:text-foreground"
+                        )}>
+                            {col.header}
+                        </span>
                         {col.sortable && (
-                            <ArrowUpDown className={`w-3 h-3 transition-opacity ${column.getIsSorted() ? 'opacity-100 text-primary' : 'opacity-20 group-hover:opacity-50'}`} />
+                            <div className={cn(
+                                "transition-all duration-200",
+                                isSorted ? "opacity-100 scale-110" : "opacity-20 group-hover:opacity-50 scale-100"
+                            )}>
+                                {isSorted === 'asc' && <ArrowUp className="w-3.5 h-3.5 text-emerald-500" />}
+                                {isSorted === 'desc' && <ArrowDown className="w-3.5 h-3.5 text-emerald-500" />}
+                                {!isSorted && <ArrowsSort className="w-3.5 h-3.5" />}
+                            </div>
                         )}
                     </div>
                 );
@@ -203,7 +227,7 @@ export function DataTable<T extends { id: number | string }>({
                                 <DropdownMenuTrigger asChild>
                                     <button
                                         onClick={(e) => e.stopPropagation()}
-                                        className="p-1.5 rounded-none text-slate-500 hover:text-slate-200 hover:bg-[rgba(255,255,255,0.08)] opacity-0 group-hover:opacity-100 focus:opacity-100 transition-all focus:outline-none focus-visible:ring-1 focus-visible:ring-[rgba(6,182,212,0.5)]"
+                                        className="p-1.5 rounded-none text-foreground-muted hover:text-foreground hover:bg-surface-highlight opacity-0 group-hover:opacity-100 focus:opacity-100 transition-all focus:outline-none focus-visible:ring-1 focus-visible:ring-primary/50"
                                         aria-label="Row actions"
                                     >
                                         <MoreVertical className="w-4 h-4" />
@@ -334,7 +358,7 @@ export function DataTable<T extends { id: number | string }>({
                                 value={globalFilter ?? ''}
                                 onChange={(e) => setGlobalFilter(e.target.value)}
                                 placeholder={searchPlaceholder}
-                                className="pl-11 bg-surface-subtle/30 border-white/5 focus:bg-surface-subtle/50 transition-all h-10 text-sm font-medium"
+                                className="pl-11 bg-surface-1 border-border focus:bg-surface-highlight transition-all h-10 text-sm font-medium"
                             />
                         </div>
                     )}
@@ -343,10 +367,10 @@ export function DataTable<T extends { id: number | string }>({
             )}
 
             {/* Table Container */}
-            <div className="rounded-none border border-zinc-800 bg-zinc-900 overflow-hidden flex flex-col min-h-100">
-                <div className="overflow-x-auto custom-scrollbar flex-1 relative bg-zinc-900">
-                    <table className="w-full text-sm text-left border-collapse bg-zinc-900">
-                        <thead className={`text-[10px] uppercase font-bold tracking-[0.2em] text-zinc-400 bg-zinc-800 border-b border-zinc-700 ${stickyHeader ? 'sticky top-0 z-10' : ''}`}>
+            <div className="rounded-none border border-border bg-surface-0 overflow-hidden flex flex-col min-h-100 shadow-sm">
+                <div className="overflow-x-auto custom-scrollbar flex-1 relative bg-surface-0">
+                    <table className="w-full text-sm text-left border-collapse bg-surface-0">
+                        <thead className={`text-[10px] uppercase font-bold tracking-[0.2em] text-foreground-secondary bg-surface-1 border-b border-border ${stickyHeader ? 'sticky top-0 z-10' : ''}`}>
                             {table.getHeaderGroups().map(headerGroup => (
                                 <tr key={headerGroup.id}>
                                     {headerGroup.headers.map(header => (
@@ -403,10 +427,10 @@ export function DataTable<T extends { id: number | string }>({
                                     <tr
                                         key={row.id}
                                         className={cn(
-                                            "group transition-colors border-b border-zinc-800 last:border-0",
+                                            "group transition-colors border-b border-border last:border-0",
                                             row.getIsSelected() 
-                                                ? "bg-zinc-800/60" 
-                                                : "hover:bg-zinc-800/30"
+                                                ? "bg-surface-highlight/30" 
+                                                : "hover:bg-surface-highlight/10"
                                         )}
                                     >
                                         {row.getVisibleCells().map((cell, cellIdx) => (
@@ -431,7 +455,7 @@ export function DataTable<T extends { id: number | string }>({
                 </div>
 
                 {/* Pagination Footer */}
-                <div className="p-4 border-t border-border/70 flex items-center justify-between text-xs text-muted-foreground bg-surface-2/45">
+                <div className="p-4 border-t border-border flex items-center justify-between text-xs text-foreground-muted bg-surface-1">
                     <div className="flex items-center gap-4">
                         <span>
                             Page {table.getState().pagination.pageIndex + 1} of {table.getPageCount() === -1 ? 1 : table.getPageCount()}

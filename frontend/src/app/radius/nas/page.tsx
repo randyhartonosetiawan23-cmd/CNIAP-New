@@ -45,8 +45,6 @@ import {
     IconFileImport as FileImport,
     IconServer,
     IconBolt,
-    IconCloudDownload,
-    IconCloudUpload,
     IconBoxModel as BoxModel,
     IconShieldCheck as ShieldCheck
 } from '@tabler/icons-react';
@@ -54,7 +52,7 @@ import { useToast } from '@/context/ToastContext';
 import { useConfirmAction } from '@/hooks/useConfirmAction';
 import { motion } from 'framer-motion';
 import type { NasCreate, Site } from '@/types';
-import { exportToCsv } from '@/lib/export-utils';
+import { exportNasXlsx } from '@/services/radiusApi';
 import { TieredBreadcrumbs } from '@/components/features/monitoring/TieredBreadcrumbs';
 
 const FILTER_STORAGE_KEY = 'nas-inventory-filters-v3';
@@ -99,7 +97,7 @@ export default function NasPage() {
     const [pageSize, setPageSize] = useState(8);
     const [presetName, setPresetName] = useState('');
 
-    const { showSuccess, showError, showInfo } = useToast();
+    const { showSuccess, showError } = useToast();
     const { confirmDelete } = useConfirmAction();
 
     // Persist Settings
@@ -236,7 +234,7 @@ export default function NasPage() {
                 description: editingNas.description || '',
                 comment: editingNas.comment || '',
                 tags: editingNas.tags || [],
-                extra_data: (editingNas as any).extra_data || {},
+                extra_data: editingNas.extra_data || {},
                 zabbix_host_id: editingNas.zabbix_host_id || null,
                 rack_id: editingNas.rack_id || null,
                 room_id: editingNas.room_id || null,
@@ -292,8 +290,8 @@ export default function NasPage() {
             }
             setIsModalOpen(false);
             fetchNas();
-        } catch (err) {
-            throw err;
+        } catch (_err) {
+            throw _err;
         } finally {
             setIsSubmitting(false);
         }
@@ -351,9 +349,13 @@ export default function NasPage() {
         }
     };
 
-    const handleExport = () => {
-        exportToCsv(filteredNasList, `nas-inventory-${new Date().toISOString().split('T')[0]}.csv`);
-        showInfo('Exported inventory records.');
+    const handleExport = async () => {
+        try {
+            await exportNasXlsx();
+            showSuccess('Exported infrastructure registry to XLSX.');
+        } catch {
+            showError('Failed to generate infrastructure export.');
+        }
     };
 
     return (
@@ -368,24 +370,24 @@ export default function NasPage() {
                     <PageHeader
                         title={
                             <div className="flex items-center gap-4">
-                                <div className="p-2.5 rounded-none bg-zinc-900 border border-zinc-800 shadow-sm">
-                                    <Router className="w-6 h-6 text-zinc-100" />
+                                <div className="p-2.5 rounded-none bg-surface-1 border border-border shadow-sm">
+                                    <Router className="w-6 h-6 text-foreground" />
                                 </div>
                                 <div className="flex flex-col">
                                     <div className="flex items-center gap-3">
-                                        <span className="text-zinc-100 font-bold tracking-tight text-2xl">
+                                        <span className="text-foreground font-bold tracking-tight text-2xl">
                                             NAS Inventory
                                         </span>
-                                        <div className="px-2 py-0.5 rounded-md bg-zinc-800 border border-zinc-700 text-[10px] font-bold uppercase tracking-widest text-zinc-400">
+                                        <div className="px-2 py-0.5 rounded-none bg-surface-highlight border border-border-strong text-[10px] font-bold uppercase tracking-widest text-foreground-secondary">
                                             Infrastructure
                                         </div>
                                     </div>
                                     <div className="flex items-center gap-2 mt-1">
-                                        <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-none bg-emerald-500/10 border border-emerald-500/20">
-                                            <div className="h-1.5 w-1.5 rounded-none bg-emerald-500" />
-                                            <span className="text-[9px] text-emerald-500 font-bold uppercase tracking-wider">Operational</span>
+                                        <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-none bg-success/10 border border-success/20">
+                                            <div className="h-1.5 w-1.5 rounded-none bg-success" />
+                                            <span className="text-[9px] text-success font-bold uppercase tracking-wider">Operational</span>
                                         </div>
-                                        <span className="text-[10px] text-zinc-500 font-medium tracking-tight ml-1">
+                                        <span className="text-[10px] text-foreground-muted font-medium tracking-tight ml-1">
                                             Real-time synchronization active
                                         </span>
                                     </div>
@@ -399,7 +401,7 @@ export default function NasPage() {
                                     variant="outline"
                                     size="sm"
                                     onClick={() => setIsImportModalOpen(true)}
-                                    className="h-10 font-bold uppercase tracking-widest text-[10px] px-5 bg-zinc-800/40 border-zinc-700 text-zinc-200 hover:bg-zinc-800 hover:text-white transition-all"
+                                    className="h-10 font-bold uppercase tracking-widest text-[10px] px-5 bg-surface-1/40 border-border text-foreground-secondary hover:bg-surface-highlight hover:text-foreground transition-all"
                                 >
                                     <FileImport className="w-4 h-4 mr-2" /> Bulk Import
                                 </Button>
@@ -407,7 +409,7 @@ export default function NasPage() {
                                     variant="outline"
                                     size="sm"
                                     onClick={handleExport}
-                                    className="h-10 font-bold uppercase tracking-widest text-[10px] px-5 bg-zinc-800/40 border-zinc-700 text-zinc-200 hover:bg-zinc-800 hover:text-white transition-all"
+                                    className="h-10 font-bold uppercase tracking-widest text-[10px] px-5 bg-surface-1/40 border-border text-foreground-secondary hover:bg-surface-highlight hover:text-foreground transition-all"
                                 >
                                     <Download className="w-4 h-4 mr-2" /> Export
                                 </Button>
@@ -496,14 +498,14 @@ export default function NasPage() {
                 onClose={() => setAnalyticsNas(null)}
                 title={
                     <div className="flex items-center gap-4">
-                        <div className="p-3 rounded-none bg-zinc-900 border border-zinc-800">
-                            <Activity className="w-6 h-6 text-zinc-100" />
+                        <div className="p-3 rounded-none bg-surface-1 border border-border">
+                            <Activity className="w-6 h-6 text-foreground" />
                         </div>
                         <div className="flex flex-col">
-                            <span className="font-bold uppercase tracking-tight text-xl text-zinc-100">
+                            <span className="font-bold uppercase tracking-tight text-xl text-foreground">
                                 Node Performance Intelligence
                             </span>
-                            <span className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest mt-1">
+                            <span className="text-[10px] text-foreground-muted uppercase font-bold tracking-widest mt-1">
                                 Real-time operational analysis for {analyticsNas?.shortname || analyticsNas?.nasname}
                             </span>
                         </div>
@@ -512,26 +514,8 @@ export default function NasPage() {
                 size="xl"
             >
                 {analyticsNas && (
-                    <div className="space-y-8 py-6 pb-12">
-                        <div className="grid grid-cols-2 lg:grid-cols-3 gap-4 px-6">
-                            <MetricCard
-                                title="Download Traffic"
-                                value={`${(extractExtraData(analyticsNas).current_bandwidth_mbps as number || 0).toFixed(1)}`}
-                                subValue="Mbps Inbound"
-                                icon={<IconCloudDownload />}
-                                color="primary"
-                                variant="compact"
-                                className="bg-zinc-950 border-zinc-800 rounded-none shadow-none"
-                            />
-                            <MetricCard
-                                title="Upload Traffic"
-                                value={`${(extractExtraData(analyticsNas).current_upload_mbps as number || 0).toFixed(1)}`}
-                                subValue="Mbps Outbound"
-                                icon={<IconCloudUpload />}
-                                color="info"
-                                variant="compact"
-                                className="bg-zinc-950 border-zinc-800 rounded-none shadow-none"
-                            />
+                    <div className="space-y-6 py-6 pb-12">
+                        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 px-6">
                             <MetricCard
                                 title="Active Load"
                                 value={`${extractExtraData(analyticsNas).active_sessions || 0}`}
@@ -539,39 +523,39 @@ export default function NasPage() {
                                 icon={<IconServer />}
                                 color="success"
                                 variant="compact"
-                                className="bg-zinc-950 border-zinc-800 rounded-none shadow-none"
+                                className="bg-surface-0 border-border rounded-none shadow-none"
                             />
                             <MetricCard
                                 title="Latency"
                                 value={`${healthMap[analyticsNas.id]?.latency_ms?.toFixed(0) || '--'}`}
-                                subValue="ms Response"
+                                subValue="ms Latency"
                                 icon={<IconBolt />}
                                 color="warning"
                                 variant="compact"
-                                className="bg-zinc-950 border-zinc-800 rounded-none shadow-none"
+                                className="bg-surface-0 border-border rounded-none shadow-none"
                             />
                             <MetricCard
                                 title="CPU Load"
                                 value={`${extractExtraData(analyticsNas).cpu_usage || 0}%`}
-                                subValue="Processor Load"
+                                subValue="System Load"
                                 icon={<Activity />}
                                 color="danger"
                                 variant="compact"
-                                className="bg-zinc-950 border-zinc-800 rounded-none shadow-none"
+                                className="bg-surface-0 border-border rounded-none shadow-none"
                             />
                             <MetricCard
-                                title="Memory Usage"
+                                title="Memory"
                                 value={`${extractExtraData(analyticsNas).memory_usage || 0}%`}
-                                subValue="System RAM"
+                                subValue="RAM Usage"
                                 icon={<Download />}
                                 color="info"
                                 variant="compact"
-                                className="bg-zinc-950 border-zinc-800 rounded-none shadow-none"
+                                className="bg-surface-0 border-border rounded-none shadow-none"
                             />
                         </div>
 
                         <div className="px-6">
-                            <div className="border border-zinc-800 rounded-none bg-zinc-950 p-6">
+                            <div className="border border-border rounded-none bg-surface-0 p-6 shadow-sm">
                                 <TrafficTrendChart
                                     nasIp={analyticsNas.nasname}
                                     title="Throughput Trend Analysis"
@@ -582,34 +566,34 @@ export default function NasPage() {
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 px-6 pb-6">
                             {/* Infrastructure Context Card */}
-                            <div className="bg-zinc-950 border border-zinc-800 p-6">
+                            <div className="bg-surface-0 border border-border p-6 shadow-sm">
                                 <div className="flex items-center gap-3 mb-6">
-                                    <div className="p-2 bg-zinc-900 border border-zinc-800">
-                                        <BoxModel className="w-4 h-4 text-zinc-400" />
+                                    <div className="p-2 bg-surface-1 border border-border">
+                                        <BoxModel className="w-4 h-4 text-foreground-muted" />
                                     </div>
-                                    <span className="text-[11px] font-bold text-zinc-100 uppercase tracking-widest">Infrastructure Context</span>
+                                    <span className="text-[11px] font-bold text-foreground uppercase tracking-widest">Infrastructure Context</span>
                                 </div>
-                                
+
                                 <div className="grid grid-cols-2 gap-y-8">
                                     <div className="flex flex-col gap-1.5">
-                                        <span className="text-[9px] font-bold text-zinc-500 uppercase tracking-widest">Site Identity</span>
-                                        <span className="text-[12px] font-bold text-zinc-50 uppercase tracking-wide">
+                                        <span className="text-[9px] font-bold text-foreground-muted uppercase tracking-widest">Site Identity</span>
+                                        <span className="text-[12px] font-bold text-foreground uppercase tracking-wide">
                                             {sites.find(s => s.id === analyticsNas.site_id)?.name || 'Unassigned Site'}
                                         </span>
                                     </div>
                                     <div className="flex flex-col gap-1.5 text-right">
-                                        <span className="text-[9px] font-bold text-zinc-500 uppercase tracking-widest">Node Registry ID</span>
-                                        <span className="text-[12px] font-mono text-zinc-50 font-bold tabular-nums">#{analyticsNas.id}</span>
+                                        <span className="text-[9px] font-bold text-foreground-muted uppercase tracking-widest">Node Registry ID</span>
+                                        <span className="text-[12px] font-mono text-foreground font-bold tabular-nums">#{analyticsNas.id}</span>
                                     </div>
-                                    <div className="flex flex-col gap-1.5 border-t border-zinc-800 pt-6">
-                                        <span className="text-[9px] font-bold text-zinc-500 uppercase tracking-widest">Architecture</span>
-                                        <span className="text-[12px] font-bold text-zinc-50 uppercase tracking-wide">
+                                    <div className="flex flex-col gap-1.5 border-t border-border pt-6">
+                                        <span className="text-[9px] font-bold text-foreground-muted uppercase tracking-widest">Architecture</span>
+                                        <span className="text-[12px] font-bold text-foreground uppercase tracking-wide">
                                             {analyticsNas.type?.toUpperCase() || 'GENERIC'}
                                         </span>
                                     </div>
-                                    <div className="flex flex-col gap-1.5 text-right border-t border-zinc-800 pt-6">
-                                        <span className="text-[9px] font-bold text-zinc-500 uppercase tracking-widest">Provisioning</span>
-                                        <span className="text-[11px] font-black text-emerald-500 uppercase tracking-widest">Operational</span>
+                                    <div className="flex flex-col gap-1.5 text-right border-t border-border pt-6">
+                                        <span className="text-[9px] font-bold text-foreground-muted uppercase tracking-widest">Provisioning</span>
+                                        <span className="text-[11px] font-black text-success uppercase tracking-widest">Operational</span>
                                     </div>
                                 </div>
                             </div>
@@ -617,30 +601,30 @@ export default function NasPage() {
                             {/* Security Validation Card */}
                             <div className={cn(
                                 "border p-6",
-                                analyticsNas.has_secret 
-                                    ? "bg-emerald-500/5 border-emerald-500/20" 
+                                analyticsNas.has_secret
+                                    ? "bg-emerald-500/5 border-emerald-500/20"
                                     : "bg-amber-500/5 border-amber-500/20"
                             )}>
                                 <div className="flex items-center gap-3 mb-6">
                                     <div className={cn(
                                         "p-2 border",
-                                        analyticsNas.has_secret ? "bg-zinc-950 border-emerald-500/30" : "bg-zinc-950 border-amber-500/30"
+                                        analyticsNas.has_secret ? "bg-surface-1 border-success/30" : "bg-surface-1 border-warning/30"
                                     )}>
-                                        <ShieldCheck className={cn("w-4 h-4", analyticsNas.has_secret ? "text-emerald-500" : "text-amber-500")} />
+                                        <ShieldCheck className={cn("w-4 h-4", analyticsNas.has_secret ? "text-success" : "text-warning")} />
                                     </div>
-                                    <span className="text-[11px] font-bold text-zinc-100 uppercase tracking-widest">Security Validation</span>
+                                    <span className="text-[11px] font-bold text-foreground uppercase tracking-widest">Security Validation</span>
                                 </div>
                                 <div className="space-y-4">
                                     <div className="flex items-center gap-3">
-                                        <div className={cn("h-2 w-2", analyticsNas.has_secret ? "bg-emerald-500" : "bg-amber-500")} />
+                                        <div className={cn("h-2 w-2", analyticsNas.has_secret ? "bg-success" : "bg-warning")} />
                                         <span className={cn(
                                             "text-[10px] font-black uppercase tracking-widest",
-                                            analyticsNas.has_secret ? "text-emerald-500" : "text-amber-500"
+                                            analyticsNas.has_secret ? "text-success" : "text-warning"
                                         )}>
                                             {analyticsNas.has_secret ? 'Compliant / Secure' : 'Critical / Unsecured'}
                                         </span>
                                     </div>
-                                    <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest leading-relaxed">
+                                    <p className="text-[10px] text-foreground-muted font-bold uppercase tracking-widest leading-relaxed">
                                         {analyticsNas.has_secret
                                             ? 'The RADIUS shared secret is securely stored in the encrypted registry vault. Zero-trust compliance validated.'
                                             : 'Operating with unencrypted credentials. This violates the security perimeter. Immediate secret rotation is mandatory.'}
@@ -651,22 +635,22 @@ export default function NasPage() {
 
 
                             {/* System Verification (Full Width) */}
-                            <div className="md:col-span-2 bg-zinc-950 border border-zinc-800 p-4 flex items-center justify-between">
+                            <div className="md:col-span-2 bg-surface-0 border border-border p-4 flex items-center justify-between shadow-sm">
                                 <div className="flex items-center gap-4">
-                                    <div className="p-2 bg-zinc-900 border border-zinc-800 shrink-0">
-                                        <Activity className="w-4 h-4 text-zinc-400" />
+                                    <div className="p-2 bg-surface-1 border border-border shrink-0">
+                                        <Activity className="w-4 h-4 text-foreground-muted" />
                                     </div>
                                     <div className="space-y-2">
-                                        <p className="text-[10px] font-bold text-zinc-300 uppercase tracking-[0.2em]">Operational Verification</p>
-                                        <p className="text-[9px] text-zinc-500 font-bold uppercase tracking-widest leading-relaxed">
-                                            Telemetry synchronized via <span className="text-zinc-200">CNIAP Core Cluster</span> every 60s.
+                                        <p className="text-[10px] font-bold text-foreground-secondary uppercase tracking-[0.2em]">Operational Verification</p>
+                                        <p className="text-[9px] text-foreground-muted font-bold uppercase tracking-widest leading-relaxed">
+                                            Telemetry synchronized via <span className="text-foreground">CNIAP Core Cluster</span> every 60s.
                                         </p>
                                     </div>
 
                                 </div>
-                                <div className="flex items-center gap-2 px-3 py-1 bg-emerald-500/10 border border-emerald-500/20">
-                                    <div className="w-1.5 h-1.5 bg-emerald-500 animate-pulse" />
-                                    <span className="text-[9px] font-bold text-emerald-500 uppercase tracking-widest">Verified</span>
+                                <div className="flex items-center gap-2 px-3 py-1 bg-success/10 border border-success/20 shadow-none">
+                                    <div className="w-1.5 h-1.5 bg-success animate-pulse" />
+                                    <span className="text-[9px] font-bold text-success uppercase tracking-widest">Verified</span>
                                 </div>
                             </div>
                         </div>

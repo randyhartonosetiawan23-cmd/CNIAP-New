@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import { ArrowDownCircle, ArrowUpCircle } from "lucide-react";
+import * as echarts from 'echarts';
 import { LineChart } from "@/components/charts/EnhancedCharts";
 import type { LineChartData } from "@/components/charts/EnhancedCharts";
 import { useNetworkUsageTrends } from "@/hooks/useRadiusData";
@@ -71,6 +72,7 @@ export function TrafficTrendChart({
     compact = false,
 }: TrafficTrendChartProps) {
     const [internalInterval, setInternalInterval] = useState<"hour" | "day" | "week" | "month" | "year" | "custom">(controlledGranularity ?? "day");
+    const [chartType, setChartType] = useState<"line" | "bar">("line");
     const [customRange, setCustomRange] = useState<DateRange | undefined>();
     
     const intervalSelection = controlledGranularity ?? internalInterval;
@@ -199,7 +201,7 @@ export function TrafficTrendChart({
             avgDown,
             avgUp,
         };
-    }, [data, effectiveInterval, palette]);
+    }, [data, effectiveInterval, palette, chartType]);
 
     if (compact) {
         return (
@@ -233,8 +235,28 @@ export function TrafficTrendChart({
                     </h3>
                     <p className="text-[10px] font-bold text-zinc-600 uppercase tracking-widest pl-4.5">High-fidelity telemetry analysis</p>
                 </div>
-                <div className="flex flex-wrap items-center gap-3">
-                    <div className="flex items-center gap-2 px-2.5 h-[30px] rounded-none border border-zinc-800 bg-zinc-900/50">
+                        <div className="flex flex-wrap items-center gap-3">
+                            <div className="flex items-center bg-zinc-900 border border-zinc-800 p-0.5">
+                                <button
+                                    onClick={() => setChartType('line')}
+                                    className={cn(
+                                        "px-3 py-1 text-[10px] font-black uppercase tracking-widest transition-all",
+                                        chartType === 'line' ? "bg-zinc-800 text-cyan-500" : "text-zinc-600 hover:text-zinc-400"
+                                    )}
+                                >
+                                    Line
+                                </button>
+                                <button
+                                    onClick={() => setChartType('bar')}
+                                    className={cn(
+                                        "px-3 py-1 text-[10px] font-black uppercase tracking-widest transition-all",
+                                        chartType === 'bar' ? "bg-zinc-800 text-blue-500" : "text-zinc-600 hover:text-zinc-400"
+                                    )}
+                                >
+                                    Bar
+                                </button>
+                            </div>
+                            <div className="flex items-center gap-2 px-2.5 h-[30px] rounded-none border border-zinc-800 bg-zinc-900/50">
                         <motion.div 
                             animate={{ opacity: [1, 0.4, 1] }}
                             transition={{ repeat: Infinity, duration: 2 }}
@@ -245,13 +267,13 @@ export function TrafficTrendChart({
                         </span>
                     </div>
 
-                    <div className="flex bg-zinc-900 p-1 rounded-none border border-zinc-800 w-fit">
+                    <div className="flex flex-wrap bg-zinc-900 p-0.5 rounded-none border border-zinc-800 w-full sm:w-fit">
                         {(["hour", "day", "week", "month", "year"] as const).map(i => (
                             <button
                                 key={i}
                                 onClick={() => handleGranularityChange(i)}
                                 className={cn(
-                                    "px-3 h-[28px] flex items-center justify-center text-[10px] font-black uppercase tracking-widest transition-all relative",
+                                    "flex-1 px-2.5 h-[26px] flex items-center justify-center text-[9px] font-black uppercase tracking-[0.15em] transition-all relative",
                                     intervalSelection === i ? "text-zinc-950 bg-zinc-100" : "text-zinc-500 hover:text-zinc-200"
                                 )}
                             >
@@ -401,10 +423,11 @@ export function TrafficTrendChart({
                             </div>
                         </div>
 
-                        <div style={{ height: `${height}px` }} className="w-full mt-8 p-4 bg-zinc-900/20 border border-zinc-800/40">
+                        <div style={{ height: `${height}px` }} className="w-full mt-6 bg-zinc-900/20 border border-zinc-800/40">
                             <LineChart
                                 data={chartData}
                                 xAxis={xAxisData}
+                                type={chartType}
                                 title=""
                                 subtitle=""
                                 height={height}

@@ -72,9 +72,9 @@ export class ApiError extends Error {
   status: number;
   detail: string;
   requestId?: string;
-  meta?: any;
+  meta?: unknown;
 
-  constructor(status: number, detail: string, requestId?: string, meta?: any) {
+  constructor(status: number, detail: string, requestId?: string, meta?: unknown) {
     super(detail);
     this.name = "ApiError";
     this.status = status;
@@ -98,6 +98,7 @@ export class ApiError extends Error {
  */
 interface ApiFetchOptions extends RequestInit {
   skipUnwrap?: boolean;
+  responseType?: 'json' | 'blob' | 'text';
 }
 
 export async function apiFetch<T>(
@@ -142,7 +143,7 @@ export async function apiFetch<T>(
     if (!response.ok) {
       let errorDetail = "An error occurred";
       let requestId: string | undefined;
-      let errorMeta: any = undefined;
+      let errorMeta: unknown = undefined;
 
       try {
         const errorData = await response.json();
@@ -173,6 +174,15 @@ export async function apiFetch<T>(
     }
 
     if (response.status === 204) return {} as T;
+    
+    // Handle different response types
+    if (options.responseType === 'blob') {
+      return (await response.blob()) as unknown as T;
+    }
+    if (options.responseType === 'text') {
+      return (await response.text()) as unknown as T;
+    }
+
     const json = await response.json();
 
     // [COMPATIBILITY] Unwrap 'data' envelope if present, unless skipped

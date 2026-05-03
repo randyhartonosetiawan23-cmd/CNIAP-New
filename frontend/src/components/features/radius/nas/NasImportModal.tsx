@@ -1,8 +1,8 @@
-// [2026-05-01] Antigravity
-// CHANGE  : Professionalized NasImportModal by removing 'AI Slop' (glows, blurs) and ensuring WCAG contrast
-// REASON  : Meet Enterprise Grade standards and accessibility compliance
-// IMPACT  : NasImportModal UI consistency
-// REF     : UI-UX-PROFESSIONALIZATION
+// [2026-05-03] Antigravity
+// CHANGE  : Professionalized NasImportModal with structural guidance for provisioning manifests
+// REASON  : User requested smart and best-practice implementation
+// IMPACT  : NAS Provisioning UI
+// REF     : UI-UX-GUIDANCE
 
 "use client";
 
@@ -16,9 +16,12 @@ import {
     IconDownload as Download, 
     IconAlertCircle as AlertCircle,
     IconCheck as Check,
-    IconUpload as Upload
+    IconUpload as Upload,
+    IconFileSpreadsheet,
+    IconListDetails,
+    IconBulb
 } from '@tabler/icons-react';
-import { apiFetch } from '@/lib/api-client';
+import { importNasBulk, getNasImportTemplate } from '@/services/radiusApi';
 import { useToast } from '@/context/ToastContext';
 import { cn } from '@/lib/utils';
 
@@ -29,10 +32,11 @@ interface NasImportModalProps {
 }
 
 interface ImportResult {
-    total: number;
+    total_rows: number;
     created: number;
     skipped: number;
-    errors: string[];
+    failed: number;
+    errors: Array<{ row: number; nasname: string; error: string }>;
 }
 
 export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalProps) {
@@ -41,15 +45,20 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
     const [skipDuplicates, setSkipDuplicates] = useState(true);
     const [result, setResult] = useState<ImportResult | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
-    const { showSuccess, showError } = useToast();
+    const { showSuccess, showError, showInfo } = useToast();
 
     const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const selectedFile = e.target.files?.[0];
-        if (selectedFile && selectedFile.type === 'text/csv') {
+        if (!selectedFile) return;
+
+        const isCSV = selectedFile.name.endsWith('.csv');
+        const isXLSX = selectedFile.name.endsWith('.xlsx');
+
+        if (isCSV || isXLSX) {
             setFile(selectedFile);
             setResult(null);
-        } else if (selectedFile) {
-            showError('Please upload a valid CSV file.');
+        } else {
+            showError('Please upload a valid CSV or XLSX manifest.');
         }
     };
 
@@ -57,47 +66,27 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
         if (!file) return;
 
         setIsUploading(true);
-        const formData = new FormData();
-        formData.append('file', file);
-
         try {
-            const data = await apiFetch<ImportResult>(`/radius/nas/import?skip_duplicates=${skipDuplicates}`, {
-                method: 'POST',
-                body: formData,
-            });
+            const data = await importNasBulk(file, skipDuplicates);
 
             setResult(data);
             if (data.created > 0) {
                 showSuccess(`Successfully provisioned ${data.created} assets.`);
                 onSuccess();
             } else if (data.errors.length > 0) {
-                showError('Import completed with errors.');
+                showError('Import completed with exceptions.');
+            } else if (data.skipped > 0) {
+                showInfo(`Processed file. ${data.skipped} items were skipped (duplicates).`);
             }
         } catch (err) {
-            showError((err as Error).message || 'Failed to process import.');
+            showError((err as Error).message || 'Failed to process infrastructure manifest.');
         } finally {
             setIsUploading(false);
         }
     };
 
-    const downloadTemplate = async () => {
-        try {
-            const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || ''}/api/v1/radius/nas/import/template`, {
-                headers: {
-                    'Authorization': `Bearer ${localStorage.getItem('token')}`
-                }
-            });
-            const blob = await response.blob();
-            const url = window.URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = 'nas_import_template.csv';
-            document.body.appendChild(a);
-            a.click();
-            window.URL.revokeObjectURL(url);
-        } catch (err) {
-            showError('Failed to download template.');
-        }
+    const handleDownloadTemplate = (format: 'csv' | 'xlsx') => {
+        getNasImportTemplate(format).catch(() => showError('Failed to retrieve template manifest.'));
     };
 
     return (
@@ -105,16 +94,16 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
             open={isOpen}
             onOpenChange={(open) => !open && onClose()}
             title={
-                <div className="flex items-center gap-3">
-                    <div className="p-2.5 rounded-none bg-zinc-800 border border-zinc-700">
-                        <FileImport className="w-5 h-5 text-zinc-100" />
+                <div className="flex items-center gap-4">
+                    <div className="p-3 rounded-none bg-surface-1 border border-border">
+                        <FileImport className="w-5 h-5 text-foreground" />
                     </div>
                     <div className="flex flex-col">
-                        <span className="font-bold uppercase tracking-tight text-lg text-zinc-100">
+                        <span className="font-bold uppercase tracking-tight text-xl text-foreground">
                             Bulk Infrastructure Provisioning
                         </span>
-                        <span className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest mt-1">
-                            Import NAS endpoints via CSV Manifest
+                        <span className="text-[10px] text-foreground-muted uppercase font-bold tracking-widest mt-1">
+                            Ingest network assets via standardized manifest
                         </span>
                     </div>
                 </div>
@@ -124,63 +113,106 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
             <div className="space-y-6 p-1">
                 {!result ? (
                     <>
-                        <div 
-                            onClick={() => fileInputRef.current?.click()}
-                            className={cn(
-                                "border-2 border-dashed rounded-none p-10 flex flex-col items-center justify-center gap-4 transition-all cursor-pointer group",
-                                file ? "border-zinc-500 bg-zinc-900/50" : "border-zinc-800 hover:border-zinc-600 hover:bg-zinc-900/30"
-                            )}
-                        >
-                            <input 
-                                type="file" 
-                                ref={fileInputRef} 
-                                onChange={handleFileChange} 
-                                accept=".csv" 
-                                className="hidden" 
-                            />
-                            <div className={cn(
-                                "w-16 h-16 rounded-none flex items-center justify-center transition-all",
-                                file ? "bg-zinc-100 text-zinc-950" : "bg-zinc-800 text-zinc-600 group-hover:text-zinc-400"
-                            )}>
-                                {file ? <Check className="w-8 h-8" /> : <Upload className="w-8 h-8" />}
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div className="space-y-4">
+                                <div 
+                                    onClick={() => fileInputRef.current?.click()}
+                                    className={cn(
+                                        "border-2 border-dashed rounded-none h-52 flex flex-col items-center justify-center gap-4 transition-all cursor-pointer group",
+                                        file ? "border-primary bg-primary/5" : "border-border bg-surface-0 hover:border-primary/50 hover:bg-surface-highlight/20"
+                                    )}
+                                >
+                                    <input 
+                                        type="file" 
+                                        ref={fileInputRef} 
+                                        onChange={handleFileChange} 
+                                        accept=".csv,.xlsx" 
+                                        className="hidden" 
+                                    />
+                                    <div className={cn(
+                                        "w-12 h-12 rounded-none flex items-center justify-center transition-all border",
+                                        file ? "bg-primary border-primary text-primary-foreground" : "bg-surface-1 border-border text-foreground-muted group-hover:text-foreground"
+                                    )}>
+                                        {file ? (
+                                            file.name.endsWith('.xlsx') ? <IconFileSpreadsheet className="w-6 h-6" /> : <Check className="w-6 h-6" />
+                                        ) : <Upload className="w-6 h-6" />}
+                                    </div>
+                                    <div className="text-center px-4">
+                                        <p className="text-[11px] font-bold text-foreground truncate max-w-[200px]">
+                                            {file ? file.name : "Select Infrastructure Manifest"}
+                                        </p>
+                                        <p className="text-[9px] text-foreground-muted uppercase font-black tracking-widest mt-1.5">
+                                            XLSX / CSV (UTF-8)
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <div className="flex items-center justify-between p-4 rounded-none bg-surface-0 border border-border shadow-sm">
+                                    <div className="flex items-center gap-3">
+                                        <Checkbox 
+                                            id="skip-duplicates" 
+                                            checked={skipDuplicates} 
+                                            onCheckedChange={(val) => setSkipDuplicates(!!val)}
+                                            className="border-border-strong data-[state=checked]:bg-primary data-[state=checked]:border-primary"
+                                        />
+                                        <Label htmlFor="skip-duplicates" className="text-[10px] font-bold uppercase tracking-widest text-foreground-secondary cursor-pointer hover:text-foreground transition-colors">
+                                            Skip Duplicates
+                                        </Label>
+                                    </div>
+                                    <div className="flex items-center gap-1">
+                                        <Button 
+                                            variant="ghost" 
+                                            size="sm" 
+                                            onClick={() => handleDownloadTemplate('xlsx')}
+                                            className="h-8 text-[9px] font-bold uppercase tracking-widest text-foreground-muted hover:text-foreground px-3"
+                                        >
+                                            <Download className="w-3.5 h-3.5 mr-2" /> Template
+                                        </Button>
+                                    </div>
+                                </div>
                             </div>
-                            <div className="text-center">
-                                <p className="text-sm font-bold text-zinc-100">
-                                    {file ? file.name : "Drop manifest here or click to browse"}
-                                </p>
-                                <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest mt-1">
-                                    Supported format: RFC 4180 CSV (.csv)
-                                </p>
+
+                            <div className="space-y-4">
+                                <div className="p-6 bg-surface-0 border border-border rounded-none h-full shadow-sm">
+                                    <div className="flex items-center gap-3 mb-6">
+                                        <div className="p-2 bg-surface-1 border border-border">
+                                            <IconListDetails className="w-4 h-4 text-primary" />
+                                        </div>
+                                        <span className="text-[11px] font-bold uppercase tracking-widest text-foreground">Manifest Specification</span>
+                                    </div>
+                                    <div className="space-y-4">
+                                        {[
+                                            { h: 'nasname', d: 'IPv4 Address or FQDN', req: true },
+                                            { h: 'shortname', d: 'Device Alias (e.g. CORE-GW)' },
+                                            { h: 'type', d: 'Vendor (mikrotik, cisco...)' },
+                                            { h: 'secret', d: 'Auto-generated if empty' },
+                                            { h: 'site_code', d: 'Smart mapping to Building' },
+                                            { h: 'tags', d: 'Comma separated labels' },
+                                        ].map((item, i) => (
+                                            <div key={i} className="flex flex-col gap-1 border-l-2 border-border pl-3">
+                                                <div className="flex items-center justify-between">
+                                                    <span className="text-[10px] font-mono font-bold text-foreground">{item.h}</span>
+                                                    {item.req && <span className="text-[9px] font-black text-primary uppercase tracking-widest">Required</span>}
+                                                </div>
+                                                <span className="text-[9px] text-foreground-muted uppercase tracking-wide font-medium">{item.d}</span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                    <div className="mt-8 pt-4 border-t border-border flex items-start gap-3">
+                                        <IconBulb className="w-4 h-4 text-info shrink-0" />
+                                        <p className="text-[9px] text-foreground-muted leading-relaxed font-bold uppercase tracking-tight">
+                                            Smart Provisioning: site_code, room, and rack are automatically mapped to existing topology.
+                                        </p>
+                                    </div>
+                                </div>
                             </div>
                         </div>
 
-                        <div className="flex items-center justify-between p-4 rounded-none bg-zinc-900/50 border border-zinc-800">
-                            <div className="flex items-center gap-3">
-                                <Checkbox 
-                                    id="skip-duplicates" 
-                                    checked={skipDuplicates} 
-                                    onCheckedChange={(val) => setSkipDuplicates(!!val)}
-                                    className="border-zinc-700 data-[state=checked]:bg-zinc-100 data-[state=checked]:border-zinc-100 data-[state=checked]:text-zinc-950"
-                                />
-                                <Label htmlFor="skip-duplicates" className="text-[10px] font-bold uppercase tracking-widest text-zinc-400 cursor-pointer hover:text-zinc-300">
-                                    Skip duplicate identities
-                                </Label>
-                            </div>
-                            <Button 
-                                variant="ghost" 
-                                size="sm" 
-                                onClick={downloadTemplate}
-                                className="h-8 text-[10px] font-bold uppercase tracking-widest text-zinc-400 hover:text-zinc-100"
-                            >
-                                <Download className="w-3.5 h-3.5 mr-1.5" /> Template
-                            </Button>
-                        </div>
-
-                        <div className="flex justify-end gap-3 pt-4 border-t border-zinc-800">
+                        <div className="flex justify-end gap-3 pt-6 border-t border-border">
                             <Button 
                                 variant="ghost" 
                                 onClick={onClose} 
-                                className="h-11 px-6 rounded-none text-[10px] font-bold uppercase tracking-widest text-zinc-500 hover:text-zinc-100"
+                                className="h-11 px-8 rounded-none text-[11px] font-bold uppercase tracking-widest text-foreground-muted hover:text-foreground transition-all"
                             >
                                 Cancel
                             </Button>
@@ -188,54 +220,59 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
                                 onClick={handleUpload} 
                                 disabled={!file || isUploading}
                                 isLoading={isUploading}
-                                className="h-11 px-8 rounded-none bg-zinc-100 hover:bg-white text-zinc-950 text-[10px] font-bold uppercase tracking-widest shadow-sm active:scale-[0.98] transition-all"
+                                className="h-11 px-10 rounded-none bg-primary hover:bg-primary/90 text-primary-foreground text-[11px] font-bold uppercase tracking-widest shadow-lg shadow-primary/10 active:scale-[0.98] transition-all"
                             >
-                                Process Manifest
+                                Process Provisioning
                             </Button>
                         </div>
                     </>
                 ) : (
                     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4">
-                        <div className="grid grid-cols-3 gap-4">
-                            <div className="p-4 rounded-none bg-zinc-900/50 border border-zinc-800 text-center">
-                                <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Total</p>
-                                <p className="text-2xl font-bold mt-1 text-zinc-100">{result.total}</p>
+                        <div className="grid grid-cols-4 gap-3">
+                            <div className="p-4 rounded-none bg-surface-0 border border-border text-center shadow-sm">
+                                <p className="text-[10px] font-bold text-foreground-muted uppercase tracking-widest">Total Rows</p>
+                                <p className="text-2xl font-bold mt-1 text-foreground">{result.total_rows}</p>
                             </div>
-                            <div className="p-4 rounded-none bg-emerald-950/20 border border-emerald-900/30 text-center">
-                                <p className="text-[10px] font-bold text-emerald-500 uppercase tracking-widest">Created</p>
-                                <p className="text-2xl font-bold text-emerald-400 mt-1">{result.created}</p>
+                            <div className="p-4 rounded-none bg-success/5 border border-success/20 text-center shadow-sm">
+                                <p className="text-[10px] font-bold text-success uppercase tracking-widest">Provisioned</p>
+                                <p className="text-2xl font-bold text-success mt-1">{result.created}</p>
                             </div>
-                            <div className="p-4 rounded-none bg-amber-950/20 border border-amber-900/30 text-center">
-                                <p className="text-[10px] font-bold text-amber-500 uppercase tracking-widest">Skipped</p>
-                                <p className="text-2xl font-bold text-amber-400 mt-1">{result.skipped}</p>
+                            <div className="p-4 rounded-none bg-warning/5 border border-warning/20 text-center shadow-sm">
+                                <p className="text-[10px] font-bold text-warning uppercase tracking-widest">Skipped</p>
+                                <p className="text-2xl font-bold text-warning mt-1">{result.skipped}</p>
+                            </div>
+                            <div className="p-4 rounded-none bg-destructive/5 border border-destructive/20 text-center shadow-sm">
+                                <p className="text-[10px] font-bold text-destructive uppercase tracking-widest">Exceptions</p>
+                                <p className="text-2xl font-bold text-destructive mt-1">{result.failed}</p>
                             </div>
                         </div>
 
                         {result.errors.length > 0 && (
-                            <div className="space-y-3">
-                                <h5 className="text-[10px] font-bold uppercase tracking-widest text-rose-400 flex items-center gap-2">
-                                    <AlertCircle className="w-4 h-4" /> Processing Exceptions
+                            <div className="space-y-4">
+                                <h5 className="text-[11px] font-bold uppercase tracking-widest text-destructive flex items-center gap-2">
+                                    <AlertCircle className="w-4 h-4" /> Provisioning Exceptions
                                 </h5>
-                                <div className="max-h-[150px] overflow-y-auto space-y-2 pr-2 custom-scrollbar">
+                                <div className="max-h-[180px] overflow-y-auto space-y-2 pr-2 custom-scrollbar border border-destructive/20 bg-destructive/5 p-3">
                                     {result.errors.map((err, i) => (
-                                        <div key={i} className="p-3 rounded-none bg-rose-950/20 border border-rose-900/30 text-[10px] font-bold text-rose-300 uppercase leading-relaxed tracking-tight">
-                                            {err}
+                                        <div key={i} className="p-3 rounded-none bg-surface-highlight/10 border border-destructive/10 text-[10px] font-bold text-destructive uppercase leading-relaxed tracking-tight">
+                                            <span className="text-destructive font-black mr-2">Row {err.row}:</span>
+                                            {err.nasname} - {err.error}
                                         </div>
                                     ))}
                                 </div>
                             </div>
                         )}
 
-                        <div className="flex justify-end pt-4 border-t border-zinc-800">
+                        <div className="flex justify-end pt-6 border-t border-border">
                             <Button 
                                 onClick={() => {
                                     setResult(null);
                                     setFile(null);
                                     onClose();
                                 }} 
-                                className="h-11 px-8 rounded-none bg-zinc-800 hover:bg-zinc-700 text-zinc-100 text-[10px] font-bold uppercase tracking-widest transition-colors"
+                                className="h-11 px-10 rounded-none bg-surface-highlight hover:bg-surface-highlight/80 text-foreground text-[11px] font-bold uppercase tracking-widest transition-all"
                             >
-                                Close & Sync
+                                Close & Sync Registry
                             </Button>
                         </div>
                     </div>

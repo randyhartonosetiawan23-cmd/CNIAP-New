@@ -10,7 +10,7 @@ const Table = React.forwardRef<
     HTMLTableElement,
     React.HTMLAttributes<HTMLTableElement>
 >(({ className, ...props }, ref) => (
-    <div className="relative w-full overflow-auto custom-scrollbar rounded-none border border-border/70 bg-surface-1/60">
+    <div className="relative w-full overflow-auto custom-scrollbar rounded-none border border-border bg-surface-0 shadow-sm">
         <table
             ref={ref}
             className={cn("w-full caption-bottom text-sm", className)}
@@ -24,7 +24,7 @@ const TableHeader = React.forwardRef<
     HTMLTableSectionElement,
     React.HTMLAttributes<HTMLTableSectionElement>
 >(({ className, ...props }, ref) => (
-    <thead ref={ref} className={cn("bg-surface-2/60", className)} {...props} />
+    <thead ref={ref} className={cn("bg-surface-1 border-b border-border", className)} {...props} />
 ))
 TableHeader.displayName = "TableHeader"
 
@@ -47,7 +47,7 @@ const TableFooter = React.forwardRef<
     <tfoot
         ref={ref}
         className={cn(
-            "border-t border-border/70 bg-surface-2/50 font-medium",
+            "border-t border-border bg-surface-1 font-medium",
             className
         )}
         {...props}
@@ -62,7 +62,7 @@ const TableRow = React.forwardRef<
     <tr
         ref={ref}
         className={cn(
-            "border-b border-border/60 transition-colors hover:bg-surface-highlight/55 data-[state=selected]:bg-[rgba(6,182,212,0.1)]",
+            "border-b border-border transition-colors hover:bg-surface-highlight/20 data-[state=selected]:bg-surface-highlight/40",
             className
         )}
         {...props}
@@ -77,7 +77,7 @@ const TableHead = React.forwardRef<
     <th
         ref={ref}
         className={cn(
-            "h-11 px-3 text-left align-middle font-semibold text-muted-foreground uppercase tracking-[0.08em] text-[11px] [&:has([role=checkbox])]:pr-0",
+            "h-12 px-4 text-left align-middle font-bold text-foreground-secondary uppercase tracking-[0.15em] text-[10px] [&:has([role=checkbox])]:pr-0",
             className
         )}
         {...props}

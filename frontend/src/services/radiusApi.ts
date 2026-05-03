@@ -537,3 +537,65 @@ export async function getUserSessionHistory(username: string, limit = 20) {
     return apiFetch<{ items: AccountingRecord[]; total: number }>(`/radius/accounting?${sp}`);
 }
 
+/**
+ * Download sample template for NAS import
+ */
+export async function getNasImportTemplate(format: 'csv' | 'xlsx' = 'xlsx') {
+    const response = await apiFetch<Blob>(`/radius/nas/import/template?format=${format}`, {
+        responseType: 'blob'
+    });
+    const url = window.URL.createObjectURL(response);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `nas_import_template.${format}`;
+    document.body.appendChild(a);
+    a.click();
+    
+    // [FIX] Delay revocation to prevent corruption in some browsers
+    setTimeout(() => {
+        window.URL.revokeObjectURL(url);
+        document.body.removeChild(a);
+    }, 100);
+}
+
+/**
+ * Bulk import NAS from file (CSV or XLSX)
+ */
+export async function importNasBulk(file: File, skipDuplicates = true) {
+    const formData = new FormData();
+    formData.append('file', file);
+    
+    return apiFetch<{
+        total_rows: number;
+        created: number;
+        skipped: number;
+        failed: number;
+        errors: Array<{ row: number; nasname: string; error: string }>;
+    }>(`/radius/nas/import?skip_duplicates=${skipDuplicates}`, {
+        method: 'POST',
+        body: formData,
+        // apiFetch handles FormData correctly if we don't set Content-Type
+    });
+}
+
+/**
+ * Export all NAS to XLSX
+ */
+export async function exportNasXlsx() {
+    const response = await apiFetch<Blob>('/radius/nas/export/xlsx', {
+        responseType: 'blob'
+    });
+    const url = window.URL.createObjectURL(response);
+    const a = document.createElement('a');
+    a.href = url;
+    const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 16);
+    a.download = `nas_registry_export_${timestamp}.xlsx`;
+    document.body.appendChild(a);
+    a.click();
+
+    // [FIX] Delay revocation to prevent corruption in some browsers
+    setTimeout(() => {
+        window.URL.revokeObjectURL(url);
+        document.body.removeChild(a);
+    }, 100);
+}

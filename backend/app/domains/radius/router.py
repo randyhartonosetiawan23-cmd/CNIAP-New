@@ -21,14 +21,15 @@ from app.api import deps
 from app.core.responses import StandardJSONResponse
 from app.domains.identity.models.auth_types_model import Permission
 from app.domains.observability.services.audit_service import audit_service
-from app.domains.radius.models import (
     CoAAudit,
+    Nas,
     RadAcct,
     RadCheck,
     RadiusProfile,
     RadiusUserMetadata,
     RadUserGroup,
 )
+from app.domains.radius.schemas.admin_accounting import AdminAccountingRequest
 from app.domains.radius.schemas.nas import NasCreate, NasRead, NasUpdate
 from app.domains.radius.schemas.radius_profile import (
     RadiusProfileCreate,
@@ -41,7 +42,6 @@ from app.domains.radius.schemas.radius_user import (
     RadiusUserRead,
     RadiusUserUpdate,
 )
-from app.domains.radius.schemas.admin_accounting import AdminAccountingRequest
 from app.domains.radius.services.import_service import ImportResult
 from app.domains.radius.services.nas_import_service import NasImportResult
 from app.domains.radius.services.nas_service import nas_service
@@ -317,10 +317,10 @@ async def check_nas_health(
 
 @router.post(
     "/nas/import",
-    summary="Bulk Import NAS Devices (CSV)",
+    summary="Bulk Import NAS Devices (CSV/XLSX)",
     dependencies=[Depends(deps.PermissionChecker(Permission.RADIUS_WRITE))],
 )
-async def import_nas_csv(
+async def import_nas_bulk(
     *,
     session: deps.SessionDep,
     file: UploadFile,
@@ -331,41 +331,29 @@ async def import_nas_csv(
         Query(description="Skip existing NAS instead of error"),
     ] = True,
 ) -> NasImportResult:
-    """Bulk import NAS devices from CSV file.
+    """Bulk import NAS devices from CSV or XLSX file.
 
-    CSV Format:
-    ```
+    [CSV Format]:
     nasname,shortname,type,description,secret
     203.0.113.1,CORE-GW,mikrotik,Core Gateway,
     203.0.113.2,AP-LAB-01,ubiquiti,AP Lab TIK,MySecret123
-    ```
 
-    - **nasname**: Required, IP or hostname
-    - **shortname**: Optional, short alias
-    - **type**: mikrotik, cisco, ubiquiti, other (default: mikrotik)
-    - **description**: Optional
-    - **secret**: Optional, auto-generated if empty
+    [XLSX Format]:
+    Same columns as CSV in the first sheet.
     """
     from app.domains.radius.services.nas_import_service import (
         nas_import_service,
     )
 
-    # Validate file type
-    if not file.filename or not file.filename.endswith(".csv"):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="File must be a CSV file (.csv extension)",
-        )
+    filename = file.filename or ""
+    is_xlsx = filename.endswith(".xlsx")
+    is_csv = filename.endswith(".csv")
 
-    # Read file content
-    try:
-        content = await file.read()
-        csv_content = content.decode("utf-8")
-    except UnicodeDecodeError as e:
+    if not is_xlsx and not is_csv:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="File must be UTF-8 encoded",
-        ) from e
+            detail="File must be a CSV (.csv) or XLSX (.xlsx) file",
+        )
 
     # Audit logging
     await audit_service.log_action(
@@ -376,36 +364,115 @@ async def import_nas_csv(
         entity_type="Nas",
         entity_id="bulk",
         ip_address=request_context.get("client_ip"),
-        details={"filename": file.filename, "skip_duplicates": skip_duplicates},
+        details={"filename": filename, "skip_duplicates": skip_duplicates},
     )
 
     # Perform import
-    return await nas_import_service.import_nas_from_csv(
+    if is_xlsx:
+        content = await file.read()
+        return await nas_import_service.import_nas_from_xlsx(
+            session,
+            file_content=content,
+            skip_duplicates=skip_duplicates,
+            created_by=current_user.username,
+        )
+    else:
+        try:
+            content = await file.read()
+            csv_content = content.decode("utf-8")
+        except UnicodeDecodeError as e:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="CSV file must be UTF-8 encoded",
+            ) from e
+
+        return await nas_import_service.import_nas_from_csv(
+            session,
+            csv_content=csv_content,
+            skip_duplicates=skip_duplicates,
+            created_by=current_user.username,
+        )
+
+
+@router.get(
+    "/nas/export/xlsx",
+    summary="Export All NAS to XLSX",
+    response_class=Response,
+    dependencies=[Depends(deps.PermissionChecker(Permission.RADIUS_READ))],
+)
+async def export_nas_xlsx(
+    *,
+    session: deps.SessionDep,
+    current_user: deps.CurrentUserDep,
+    request_context: deps.RequestContextDep,
+) -> Any:
+    """Export all registered NAS devices to XLSX format."""
+    from fastapi.responses import Response
+
+    from app.domains.radius.services.nas_import_service import (
+        nas_import_service,
+    )
+
+    # Get all NAS (excluding deleted) with pre-fetched site relationship
+    from sqlalchemy.orm import selectinload
+    stmt = select(Nas).options(selectinload(Nas.site)).where(Nas.is_deleted == False)
+    result = await session.execute(stmt)
+    filtered = list(result.scalars().all())
+
+    # Audit logging
+    await audit_service.log_action(
         session,
-        csv_content=csv_content,
-        skip_duplicates=skip_duplicates,
-        created_by=current_user.username,
+        action="nas.export",
+        user_id=current_user.id,
+        username=current_user.username,
+        entity_type="Nas",
+        entity_id="bulk_export",
+        ip_address=request_context.get("client_ip"),
+        details={"count": len(filtered), "format": "xlsx"},
+    )
+
+    xlsx_content = await nas_import_service.export_nas_to_xlsx(filtered)
+
+    from datetime import UTC
+    timestamp = datetime.now(UTC).strftime("%Y%m%d_%H%M")
+    filename = f"nas_registry_export_{timestamp}.xlsx"
+
+    return Response(
+        content=xlsx_content,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
 
 
 @router.get(
     "/nas/import/template",
     summary="Download NAS Import Template",
+    response_class=Response,
     dependencies=[Depends(deps.PermissionChecker(Permission.RADIUS_READ))],
 )
-async def get_nas_import_template() -> Any:
-    """Get sample CSV template for bulk NAS import.
-    """
+async def get_nas_import_template(
+    format: Literal["csv", "xlsx"] = "xlsx",
+) -> Any:
+    """Get sample template for bulk NAS import (CSV or XLSX)."""
     from fastapi.responses import Response
 
-    from app.domains.radius.services.nas_import_service import nas_import_service
+    from app.domains.radius.services.nas_import_service import (
+        nas_import_service,
+    )
 
-    csv_content = nas_import_service.generate_sample_csv()
+    if format == "xlsx":
+        content = nas_import_service.generate_sample_xlsx()
+        media_type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        filename = "nas_import_template.xlsx"
+    else:
+        content = nas_import_service.generate_sample_csv()
+        media_type = "text/csv"
+        filename = "nas_import_template.csv"
 
     return Response(
-        content=csv_content,
-        media_type="text/csv",
-        headers={"Content-Disposition": "attachment; filename=nas_import_template.csv"},
+        content=content,
+        media_type=media_type,
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
 
 
@@ -1535,10 +1602,10 @@ async def get_admin_sessions_summary(
     )
     result = await session.execute(stmt)
     total_active = result.scalar() or 0
-    
+
     # Simple history (mocked for now, in prod fetch from timeseries)
     history = [0, 1, 1, 2, 1, 2, 2, 1, total_active]
-    
+
     return {
         "total_active": total_active,
         "history": history,
@@ -1560,21 +1627,21 @@ async def process_admin_accounting(
     session: deps.SessionDep,
 ) -> None:
     """Endpoint for FreeRADIUS rlm_rest to push admin accounting data.
-    
+
     This endpoint records management sessions (Mikrotik, Switche, etc)
     into the radacct table with the 'admin' realm tag.
     """
-    logger.info("radius.admin_accounting.receive", 
-                username=payload.username, 
+    logger.info("radius.admin_accounting.receive",
+                username=payload.username,
                 nas=payload.nas_ip)
-    
+
     # [ENTERPRISE] Check if session exists to update stop time
     stmt = select(RadAcct).where(RadAcct.acctuniqueid == payload.acct_unique_id)
     result = await session.execute(stmt)
     acct = result.scalar_one_or_none()
-    
+
     now = datetime.now(UTC)
-    
+
     if not acct:
         # Create new record (Start or Alive)
         acct = RadAcct(
@@ -1598,15 +1665,15 @@ async def process_admin_accounting(
         acct.acctinputoctets = payload.acct_input_octets
         acct.acctoutputoctets = payload.acct_output_octets
         acct.acctsessiontime = payload.acct_session_time
-        
+
         if payload.acct_status_type == "Stop":
             acct.acctstoptime = now
-            
+
     try:
         await session.commit()
     except Exception:
         await session.rollback()
-        logger.exception("radius.admin_accounting.commit_failed", 
+        logger.exception("radius.admin_accounting.commit_failed",
                         session_id=payload.acct_unique_id)
         raise
 

@@ -125,7 +125,7 @@ export const BaseChart = memo(function BaseChart({
 
 export interface LineChartData {
   name: string;
-  data: number[];
+  data: (number | null)[];
   smooth?: boolean;
   areaStyle?: boolean;
   color?: string;
@@ -134,9 +134,10 @@ export interface LineChartData {
 interface LineChartProps {
   data: LineChartData[];
   xAxis: string[];
+  type?: 'line' | 'bar';
   title?: string;
   subtitle?: string;
-  height?: number;
+  height?: number | string;
   showLegend?: boolean;
   showGrid?: boolean;
   showDataZoom?: boolean;
@@ -144,9 +145,10 @@ interface LineChartProps {
   className?: string;
 }
 
-export function LineChart({
+export const LineChart = memo(function LineChart({
   data,
   xAxis,
+  type = 'line',
   title,
   subtitle,
   height = 300,
@@ -191,7 +193,7 @@ export function LineChart({
         },
         valueFormatter: valueFormatter ? (val) => valueFormatter(Number(val)) : undefined,
         axisPointer: {
-          type: 'line',
+          type: type === 'bar' ? 'shadow' : 'line',
           lineStyle: {
             color: '#3f3f46',
             type: 'dashed',
@@ -214,15 +216,15 @@ export function LineChart({
         }
         : undefined,
       grid: {
-        left: 10,
-        right: 15,
-        bottom: showDataZoom ? 60 : 45,
-        top: showLegend ? (title ? 85 : 55) : (title ? 65 : 30),
+        left: 15,
+        right: 25,
+        bottom: showDataZoom ? 65 : 45,
+        top: showLegend ? (title ? 95 : 65) : (title ? 75 : 35),
         containLabel: true,
       },
       xAxis: {
         type: 'category',
-        boundaryGap: false,
+        boundaryGap: true,
         data: xAxis,
         axisLine: {
           lineStyle: {
@@ -299,39 +301,34 @@ export function LineChart({
         : undefined,
       series: data.map((series, index) => ({
         name: series.name,
-        type: 'line',
-        smooth: series.smooth ?? false,
-        showSymbol: false,
-        symbol: 'circle',
-        symbolSize: 6,
+        type: type,
         data: series.data,
+        symbol: 'circle',
+        symbolSize: type === 'bar' ? 0 : 4,
+        showSymbol: type === 'line',
+        smooth: type === 'line' ? 0.4 : false,
         lineStyle: {
-          width: 2,
+          width: 2.5,
           color: series.color || WidgetTheme.colors.charts.categorical[index],
         },
         itemStyle: {
           color: series.color || WidgetTheme.colors.charts.categorical[index],
-          borderWidth: 2,
+          borderRadius: type === 'bar' ? [2, 2, 0, 0] : 0,
+          borderWidth: type === 'bar' ? 0 : 2,
           borderColor: '#09090b',
         },
-        areaStyle: series.areaStyle
-          ? {
-            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-              {
-                offset: 0,
-                color: series.color
-                  ? `${series.color}15`
-                  : `${WidgetTheme.colors.charts.categorical[index]}15`,
-              },
-              {
-                offset: 1,
-                color: series.color
-                  ? `${series.color}00`
-                  : `${WidgetTheme.colors.charts.categorical[index]}00`,
-              },
-            ]),
-          }
-          : undefined,
+        areaStyle: type === 'line' ? {
+          color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+            {
+              offset: 0,
+              color: series.color ? `${series.color}33` : `${WidgetTheme.colors.charts.categorical[index]}33`
+            },
+            {
+              offset: 1,
+              color: 'transparent'
+            },
+          ]),
+        } : undefined,
         emphasis: {
           focus: 'series',
           lineStyle: {
@@ -340,11 +337,11 @@ export function LineChart({
         },
       })),
     }),
-    [data, xAxis, title, subtitle, showLegend, showGrid, showDataZoom, valueFormatter]
+    [data, xAxis, title, subtitle, showLegend, showGrid, showDataZoom, valueFormatter, type]
   );
 
   return <BaseChart option={option} height={height} className={className} />;
-}
+});
 
 // === BAR / COLUMN CHART ===
 

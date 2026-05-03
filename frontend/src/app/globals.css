@@ -39,68 +39,59 @@
   */
 :root {
   --background: 240 5.9% 3.9%; /* Zinc 950 #09090b */
-  --foreground: 240 5% 96%;
+  --foreground: 240 5% 96%;   /* Zinc 100 #f4f4f5 */
  
-  /* Surfaces - Industrial Solid & High Scanability */
-  --surface-0: 240 5.9% 3.9%; /* Zinc 950 */
-  --surface-1: 240 5.9% 10%;  /* Zinc 900 #18181b */
-  --surface-2: 240 5.9% 3.9%; /* Input Fill */
-  --surface-highlight: 240 5.9% 15%; /* Zinc 800 */
+  /* Surfaces - Industrial Structural Planes */
+  --surface-0: 240 5.9% 3.9%; /* Canvas: Zinc 950 */
+  --surface-1: 240 5.9% 6%;   /* Panel: #0f0f12 */
+  --surface-2: 240 5.9% 10%;  /* Card/Surface: Zinc 900 #18181b */
+  --surface-highlight: 240 5.9% 15%; /* Active: Zinc 800 #27272a */
  
-  --card: 240 5.9% 3.9%;
+  --card: 240 5.9% 6%;
   --card-foreground: 240 5% 96%;
  
   --popover: 240 5.9% 3.9%;
   --popover-foreground: 240 5% 96%;
  
-  /* Brand Colors - Zinc Neutral Base */
-  --primary: 240 5% 96%; /* Zinc 50 */
-  --primary-foreground: 240 5.9% 10%;
+  /* Brand Accents - Professional Enterprise Blue (WCAG AA Compliant) */
+  --primary: 213.3 93.9% 67.8%; /* Blue 400 #60a5fa (7.4:1 contrast on Zinc 950) */
+  --primary-foreground: 240 5.9% 3.9%;
  
-  --secondary: 240 5.9% 10%;
+  --secondary: 240 5.9% 10%; /* Zinc 900 */
   --secondary-foreground: 240 5% 96%;
  
+  /* Typography Hierarchy */
   --muted: 240 5.9% 10%;
-  --muted-foreground: 240 5% 64.9%;
+  --muted-foreground: 240 5% 64.9%; /* Zinc 400 #a1a1aa */
+  --foreground-secondary: 240 5% 64.9%; /* Zinc 400 */
+  --foreground-muted: 240 3.7% 43.9%;   /* Zinc 500 #71717a */
  
-  --accent: 240 5.9% 15%;
+  --accent: 240 5.9% 15%; /* Zinc 800 */
   --accent-foreground: 240 5% 96%;
  
-  --destructive: 0 84.2% 60.2%;
-  --destructive-foreground: 210 40% 98%;
+  --destructive: 346.8 87.2% 59.8%; /* Rose 500 */
+  --destructive-foreground: 240 5% 96%;
  
-  /* Semantic Status - Production Grade */
-  --success: 142.1 70.6% 45.3%;
-  --success-foreground: 144.4 61.4% 9.1%;
+  /* Semantic Status - NOC Standards */
+  --success: 158.1 64.4% 51.6%; /* Emerald 400 */
+  --success-foreground: 240 5.9% 3.9%;
  
-  --warning: 37.9 92.4% 50.2%;
-  --warning-foreground: 38 92% 5%;
+  --warning: 45.4 93.4% 56.5%; /* Amber 400 */
+  --warning-foreground: 240 5.9% 3.9%;
  
-  --info: 221.2 83.2% 53.3%;
-  --info-foreground: 210 40% 98%;
+  --info: 199.1 88.7% 48.4%; /* Sky 500 */
+  --info-foreground: 240 5.9% 3.9%;
  
   --border: 240 5.9% 15%; /* Zinc 800 #27272a */
-  --input: 240 5.9% 15%;
-  --ring: 240 5% 64.9%; /* Zinc 500 #a1a1aa */
+  --border-strong: 240 5.9% 25%; /* Zinc 700 #3f3f46 */
+  --input: 240 5.9% 10%;
+  --ring: 213.3 93.9% 67.8%; /* Blue 400 */
  
   --radius: 0rem; /* Strictly Sharp Industrial Edge */
  
-  /* Semantic Variables - Zero Glow Policy */
-  --foreground-muted: 240 5% 64.9%;
-  --accent-glow: 240 5% 96% / 0.05;
-  --success-glow: 142.1 70.6% 45.3% / 0.08;
-  --warning-glow: 37.9 92.4% 50.2% / 0.08;
-  --error-glow: 0 84.2% 60.2% / 0.08;
-  --info-glow: 221.2 83.2% 53.3% / 0.08;
-  --primary-glow: 240 5% 96% / 0.05;
- 
-  /* Semantic Overlays */
-  --overlay-5: 240 5.9% 10% / 0.05;
-  --overlay-10: 240 5.9% 10% / 0.1;
-  --overlay-20: 240 5.9% 10% / 0.2;
-  --overlay-30: 240 5.9% 10% / 0.3;
-  --overlay-40: 240 5.9% 10% / 0.4;
-  --overlay-50: 240 5.9% 10% / 0.5;
+  /* Removed Glow Policies - Focus on Solid Structural Integrity */
+  --accent-glow: 0 0% 100% / 0;
+  --primary-glow: 213.3 93.9% 67.8% / 0.05;
 }
 
 /* 
@@ -158,6 +149,8 @@
 @theme {
   --color-background: hsl(var(--background));
   --color-foreground: hsl(var(--foreground));
+  --color-foreground-secondary: hsl(var(--foreground-secondary));
+  --color-foreground-muted: hsl(var(--foreground-muted));
 
   --color-card: hsl(var(--card));
   --color-card-foreground: hsl(var(--card-foreground));
@@ -181,6 +174,7 @@
   --color-destructive-foreground: hsl(var(--destructive-foreground));
 
   --color-border: hsl(var(--border));
+  --color-border-strong: hsl(var(--border-strong));
   --color-input: hsl(var(--input));
   --color-ring: hsl(var(--ring));
 
@@ -193,64 +187,15 @@
   --color-surface-2: hsl(var(--surface-2));
   --color-surface-highlight: hsl(var(--surface-highlight));
 
-  --color-foreground-muted: hsl(var(--foreground-muted));
-  
-  /* Use explicit rgba for glow to avoid color-mix/percentage issues */
-  --color-accent-glow: rgba(139, 92, 246, 0.15);
-  --color-success-glow: rgba(16, 185, 129, 0.15);
-  --color-warning-glow: rgba(245, 158, 11, 0.15);
-  --color-error-glow: rgba(244, 63, 94, 0.15);
-  --color-info-glow: rgba(59, 130, 246, 0.15);
-  --color-primary-glow: rgba(139, 92, 246, 0.15);
-
-  /* Semantic Overlay Colors */
-  --color-overlay-5: hsl(var(--overlay-5));
-  --color-overlay-10: hsl(var(--overlay-10));
-  --color-overlay-20: hsl(var(--overlay-20));
-  --color-overlay-30: hsl(var(--overlay-30));
-  --color-overlay-40: hsl(var(--overlay-40));
-  --color-overlay-50: hsl(var(--overlay-50));
-
   --radius-lg: var(--radius);
   --radius-md: calc(var(--radius) - 2px);
   --radius-sm: calc(var(--radius) - 4px);
 
-  /* [FIX] Force decimal opacities for all utilities to prevent browser parsing errors with percentages */
-  --opacity-5: 0.05;
-  --opacity-10: 0.1;
-  --opacity-15: 0.15;
-  --opacity-20: 0.2;
-  --opacity-25: 0.25;
-  --opacity-30: 0.3;
-  --opacity-35: 0.35;
-  --opacity-40: 0.4;
-  --opacity-45: 0.45;
-  --opacity-50: 0.5;
-  --opacity-55: 0.55;
-  --opacity-60: 0.6;
-  --opacity-65: 0.65;
-  --opacity-70: 0.7;
-  --opacity-75: 0.75;
-  --opacity-80: 0.8;
-  --opacity-85: 0.85;
-  --opacity-90: 0.9;
-  --opacity-95: 0.95;
-  --opacity-100: 1;
-
-  /* [FIX] Updated to match Inter and JetBrains Mono from layout.tsx */
   --font-family-sans: var(--font-heading), var(--font-sans), "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
   --font-family-mono: var(--font-mono), "JetBrains Mono", monospace;
 
-  /* Simple shadow definitions without complex var nesting if possible */
-  --shadow-glow-primary: 0 0 24px rgba(139, 92, 246, 0.1);
-  --shadow-glow-success: 0 0 24px rgba(16, 185, 129, 0.1);
-  --shadow-glow-warning: 0 0 24px rgba(245, 158, 11, 0.1);
-  --shadow-glow-error: 0 0 24px rgba(244, 63, 94, 0.1);
-  --shadow-glow-info: 0 0 24px rgba(59, 130, 246, 0.1);
-  --shadow-glow-accent: 0 0 24px rgba(139, 92, 246, 0.1);
-
-  --shadow-panel: 0 20px 50px rgba(0, 0, 0, 0.5);
-  --shadow-panel-soft: 0 10px 30px rgba(0, 0, 0, 0.3);
+  --shadow-panel: 0 20px 50px rgba(0, 0, 0, 0.6);
+  --shadow-panel-soft: 0 10px 30px rgba(0, 0, 0, 0.4);
 }
 
 @layer base {
@@ -388,22 +333,19 @@
   }
 
   .surface-panel {
-    border-radius: 1rem;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    background-color: rgba(2, 6, 23, 0.8);
-    backdrop-filter: blur(24px);
+    border: 1px solid var(--border-strong);
+    background-color: var(--surface-1);
     box-shadow: var(--shadow-panel);
   }
 
   .surface-panel-soft {
-    @apply rounded-xl border border-white/5 bg-surface-0/70 shadow-panel-soft;
+    @apply border border-border bg-surface-2 shadow-panel-soft;
   }
 
   .surface-card-enhanced {
-    border-radius: 0.5rem;
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    background-color: #131B2D;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+    border: 1px solid var(--border);
+    background-color: var(--surface-1);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
   }
 
   .enterprise-grid {
