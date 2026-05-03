@@ -107,6 +107,7 @@ export interface Nas {
     snmp_port: number;
     zabbix_host_id: string | null;
     is_monitored: boolean;
+    is_enabled: boolean;
     description: string | null;
     comment: string | null;
     tags: string[];

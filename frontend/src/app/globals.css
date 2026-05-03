@@ -38,14 +38,14 @@
     Concept: Deep neutral gray/black background, refined depth. Low glow, high clarity.
   */
 :root {
-  --background: 240 5.9% 3.9%; /* Zinc 950 #09090b */
-  --foreground: 240 5% 96%;   /* Zinc 100 #f4f4f5 */
+  --background: 240 10% 2%;  /* Black canvas */
+  --foreground: 240 5% 80%;   /* Muted Zinc (Zinc-300 equivalent) - Primary Text */
  
   /* Surfaces - Industrial Structural Planes with clearly defined depth */
-  --surface-0: 240 10% 2%;    /* Deepest Black for underlying canvas */
-  --surface-1: 240 5.9% 4.9%; /* Primary Surface: Zinc 950 slightly raised */
-  --surface-2: 240 5.9% 8%;   /* Secondary/Card: Zinc 900 variant */
-  --surface-highlight: 240 5.9% 12%; /* Active/Hover: Zinc 850 variant */
+  --surface-0: 240 10% 2%;    /* Background Canvas: Deepest Black */
+  --surface-1: 240 6% 6%;     /* Raised Container: Zinc 950 variant */
+  --surface-2: 240 6% 9%;     /* Nested Elements/Cards: Zinc 900 variant */
+  --surface-highlight: 240 6% 14%; /* Active/Hover/Header: Zinc 850 variant */
  
   --card: 240 5.9% 6%;
   --card-foreground: 240 5% 96%;
@@ -53,18 +53,18 @@
   --popover: 240 5.9% 3.9%;
   --popover-foreground: 240 5% 96%;
  
-  /* Brand Accents - Enterprise Blue (WCAG AA Compliant 4.5:1+) */
-  --primary: 213.3 93.9% 67.8%; /* Blue 400 #60a5fa */
-  --primary-foreground: 240 5.9% 3.9%;
+  /* Brand Accents - Enterprise Blue (Vibrant & Professional) */
+  --primary: 217 91% 60%; 
+  --primary-foreground: 0 0% 100%;
  
   --secondary: 240 5.9% 10%; /* Zinc 900 */
   --secondary-foreground: 240 5% 96%;
  
   /* Typography Hierarchy - Calibrated for high-uptime readability */
   --muted: 240 5.9% 10%;
-  --muted-foreground: 240 5% 64.9%; /* Zinc 400 #a1a1aa */
-  --foreground-secondary: 240 5% 75%; /* Zinc 300 - High Contrast for Metadata */
-  --foreground-muted: 240 3.7% 50%;   /* Zinc 500 - Clear Labels */
+  --muted-foreground: 240 5% 45%;   /* Zinc 500 - Dull Metadata */
+  --foreground-secondary: 240 5% 65%; /* Zinc 400 - Secondary Info */
+  --foreground-muted: 240 4% 40%;     /* Zinc 600 - Tertiary Labels */
  
   --accent: 240 5.9% 15%; /* Zinc 800 */
   --accent-foreground: 240 5% 96%;
@@ -82,10 +82,10 @@
   --info: 199.1 88.7% 48.4%; /* Sky 500 */
   --info-foreground: 240 5.9% 3.9%;
  
-  --border: 240 5.9% 12%; /* Zinc 850 #1e1e22 */
-  --border-strong: 240 5.9% 20%; /* Zinc 800 #27272a */
+  --border: 240 5% 10%; /* Very dark, integrated border */
+  --border-strong: 240 5% 15%; /* Subtle Zinc-900 variant */
   --input: 240 5.9% 8%;
-  --ring: 213.3 93.9% 67.8%; /* Blue 400 */
+  --ring: 217 91% 60%; /* Sync with primary */
  
   --radius: 0rem; /* Strictly Sharp Industrial Edge */
  
@@ -118,8 +118,8 @@
   --popover: 0 0% 100%;
   --popover-foreground: 222 47% 11%;
 
-  --primary: 221 83% 53%;
-  /* Corporate Blue */
+  --primary: 187 85% 45%;
+  /* Corporate Cyan */
   --primary-foreground: 0 0% 100%;
 
   --secondary: 210 40% 96%;
@@ -200,7 +200,7 @@
 
 @layer base {
   * {
-    border-color: var(--border);
+    border-color: hsl(var(--border) / 0.1);
   }
 
   html {
@@ -461,5 +461,6 @@ input::-webkit-inner-spin-button {
 }
 
 input[type=number] {
+  appearance: textfield;
   -moz-appearance: textfield;
 }

@@ -230,6 +230,7 @@ export default function NasPage() {
                 snmp_version: editingNas.snmp_version || 'v2c',
                 snmp_port: editingNas.snmp_port || 161,
                 is_monitored: editingNas.is_monitored ?? true,
+                is_enabled: editingNas.is_enabled ?? true,
                 site_id: editingNas.site_id,
                 description: editingNas.description || '',
                 comment: editingNas.comment || '',
@@ -253,6 +254,7 @@ export default function NasPage() {
             snmp_version: 'v2c',
             snmp_port: 161,
             is_monitored: true,
+            is_enabled: true,
             site_id: null,
             description: '',
             comment: '',
@@ -324,7 +326,7 @@ export default function NasPage() {
         try {
             await Promise.all(selectedNas.map(n => apiFetch(`/radius/nas/${n.id}`, {
                 method: 'PATCH',
-                body: JSON.stringify({ is_monitored: action === 'enable' })
+                body: JSON.stringify({ is_enabled: action === 'enable' })
             })));
             showSuccess(`Bulk ${action} complete.`);
             setSelectedNas([]);
@@ -340,9 +342,9 @@ export default function NasPage() {
         try {
             await apiFetch(`/radius/nas/${n.id}`, {
                 method: 'PATCH',
-                body: JSON.stringify({ is_monitored: !n.is_monitored })
+                body: JSON.stringify({ is_enabled: !n.is_enabled })
             });
-            showSuccess(`${n.shortname || n.nasname} ${n.is_monitored ? 'unmanaged' : 'managed'}.`);
+            showSuccess(`${n.shortname || n.nasname} ${!n.is_enabled ? 'enabled' : 'disabled'}.`);
             fetchNas();
         } catch {
             showError('Status transition failed.');

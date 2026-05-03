@@ -315,7 +315,9 @@ class NasImportService:
             raise ValueError(f"XLSX Structure Fault: {e!s}") from None
 
     async def export_nas_to_xlsx(self, devices: list[Nas]) -> bytes:
-        """Professional export of Infrastructure Registry to XLSX."""
+        """Professional export of Infrastructure Registry to XLSX.
+        Hardened to handle empty data and lazy-loading relationship edge cases.
+        """
         wb = Workbook()
         ws = wb.active
         ws.title = "Infrastructure Registry"
@@ -337,34 +339,55 @@ class NasImportService:
             cell.font = header_font
             cell.alignment = Alignment(horizontal="center")
 
-        for nas in devices:
-            # Derive site name/code if available
-            # Use getattr to safely check for relationship without triggering lazy load issues if already loaded via selectinload
-            site_obj = getattr(nas, "site", None)
-            site_display = site_obj.code if site_obj else (nas.site_id or "")
+        if not devices:
+            logger.warning("nas_export.empty", detail="Export requested for empty infrastructure registry")
+        else:
+            for nas in devices:
+                try:
+                    # 1. Site Logic - Safe access to selectinload or site_id
+                    site_display = ""
+                    try:
+                        # Attempt to access site relationship (should be loaded via selectinload)
+                        site_obj = getattr(nas, "site", None)
+                        if site_obj and hasattr(site_obj, "code"):
+                            site_display = site_obj.code
+                        elif nas.site_id:
+                            site_display = f"ID:{nas.site_id}"
+                    except Exception:
+                        site_display = f"ID:{nas.site_id}" if nas.site_id else ""
 
-            # Robust handling for Enum and Secret types
-            nas_type = nas.type_.value if hasattr(nas.type_, "value") else str(nas.type_)
-            snmp_v = nas.snmp_version.value if hasattr(nas.snmp_version, "value") else str(nas.snmp_version)
+                    # 2. Enum & Secret Normalization
+                    # Using .value if it's an Enum, otherwise str()
+                    nas_type = nas.type_.value if hasattr(nas.type_, "value") else str(nas.type_)
+                    snmp_v = nas.snmp_version.value if hasattr(nas.snmp_version, "value") else str(nas.snmp_version)
 
-            ws.append([
-                nas.nasname,
-                nas.shortname or "",
-                nas_type,
-                nas.description or "",
-                "ENABLED" if nas.is_enabled else "DISABLED",
-                "YES" if nas.is_monitored else "NO",
-                "********" if nas.community else "",
-                snmp_v,
-                site_display,
-                ", ".join(nas.tags) if nas.tags else "",
-                nas.comment or "",
-            ])
+                    ws.append([
+                        nas.nasname,
+                        nas.shortname or "",
+                        nas_type,
+                        nas.description or "",
+                        "ENABLED" if nas.is_enabled else "DISABLED",
+                        "YES" if nas.is_monitored else "NO",
+                        "********" if nas.community else "",
+                        snmp_v,
+                        site_display,
+                        ", ".join(nas.tags) if nas.tags else "",
+                        nas.comment or "",
+                    ])
+                except Exception as e:
+                    logger.error("nas_export.row_error", nasname=nas.nasname, error=str(e))
+                    # Still append a row with error info to prevent sheet corruption
+                    ws.append([nas.nasname, "EXPORT_ERROR", str(e)])
 
-        # Smart column resizing
-        for column in ws.columns:
-            max_len = max([len(str(cell.value or "")) for cell in column])
-            ws.column_dimensions[column[0].column_letter].width = min(max_len + 4, 50)
+        # Smart column resizing - Handled with list safety
+        try:
+            for column in ws.columns:
+                lengths = [len(str(cell.value or "")) for cell in column]
+                if lengths:
+                    max_len = max(lengths)
+                    ws.column_dimensions[column[0].column_letter].width = min(max_len + 4, 50)
+        except Exception as e:
+            logger.error("nas_export.resize_error", error=str(e))
 
         output = io.BytesIO()
         wb.save(output)

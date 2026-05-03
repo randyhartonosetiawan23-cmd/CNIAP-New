@@ -200,8 +200,13 @@ async def get_traffic_trend(
     current_user: deps.CurrentUserDep,
     start_time: Annotated[str, Query(description="Start time in ISO format")],
     end_time: Annotated[str, Query(description="End time in ISO format")],
+    # [2026-05-03] Antigravity
+    # CHANGE  : Replaced deprecated `regex=` with `pattern=` in Query()
+    # REASON  : FastAPI deprecation warning — `regex` removed in favour of Pydantic v2 `pattern`
+    # IMPACT  : /analytics/traffic/trend endpoint validation
+    # REF     : FastAPI migration guide — Pydantic v2 compat
     interval: Annotated[
-        str, Query(description="Granularity (1h, 1d, 1w, 1mo, 1y)", regex="^(1h|1d|1w|1mo|1y)$"),
+        str, Query(description="Granularity (1h, 1d, 1w, 1mo, 1y)", pattern="^(1h|1d|1w|1mo|1y)$"),
     ] = "1d",
     nas_ip: Annotated[str | None, Query(description="Filter by NAS IP")] = None,
     username: Annotated[str | None, Query(description="Filter by username")] = None,

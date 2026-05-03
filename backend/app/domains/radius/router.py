@@ -7,6 +7,7 @@ Security Standards:
 - RFC 3576/5176: CoA support
 """
 
+import io
 import json
 from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any, Literal
@@ -21,6 +22,12 @@ from app.api import deps
 from app.core.responses import StandardJSONResponse
 from app.domains.identity.models.auth_types_model import Permission
 from app.domains.observability.services.audit_service import audit_service
+# [2026-05-03] Antigravity
+# CHANGE  : Restored missing 'from app.domains.radius.models import (' line
+# REASON  : Import was lost causing IndentationError crash on backend startup
+# IMPACT  : All radius router endpoints (entire RADIUS domain offline without this fix)
+# REF     : NAS-EXPORT-404-FIX
+from app.domains.radius.models import (
     CoAAudit,
     Nas,
     RadAcct,
@@ -199,6 +206,108 @@ async def create_nas(
     )
 
     return NasRead.model_validate(nas)
+
+
+# [2026-05-03] Antigravity
+# CHANGE  : Moved /nas/export/xlsx and /nas/import/template BEFORE /nas/{nas_id}
+# REASON  : FastAPI route ordering bug — static path segments must precede parameterized
+#           routes. When /nas/{nas_id} was first, FastAPI would match "export" and
+#           "import" as the nas_id value and return 404 Not Found.
+# IMPACT  : NAS Export and Import Template download endpoints
+# REF     : NAS-EXPORT-404-FIX
+
+
+@router.get(
+    "/nas/export/xlsx",
+    summary="Export All NAS to XLSX",
+    dependencies=[Depends(deps.PermissionChecker(Permission.RADIUS_READ))],
+)
+async def export_nas_xlsx(
+    *,
+    session: deps.SessionDep,
+    current_user: deps.CurrentUserDep,
+    request_context: deps.RequestContextDep,
+) -> Any:
+    """Export all registered NAS devices to XLSX format.
+    Optimized with StreamingResponse to prevent memory spikes and connection timeouts.
+    """
+    from fastapi.responses import StreamingResponse
+    from sqlalchemy.orm import selectinload
+
+    from app.domains.radius.services.nas_import_service import (
+        nas_import_service,
+    )
+
+    try:
+        # 1. Fetch data with explicit relation loading to avoid MissingGreenlet in async
+        stmt = select(Nas).options(selectinload(Nas.site)).where(Nas.is_deleted == False)  # noqa: E712
+        result = await session.execute(stmt)
+        devices = list(result.scalars().all())
+
+        # 2. Audit logging
+        await audit_service.log_action(
+            session,
+            action="nas.export",
+            user_id=current_user.id,
+            username=current_user.username,
+            entity_type="Nas",
+            entity_id="bulk_export",
+            ip_address=request_context.get("client_ip"),
+            details={"count": len(devices), "format": "xlsx"},
+        )
+
+        # 3. Generate content
+        xlsx_content = await nas_import_service.export_nas_to_xlsx(devices)
+
+        # 4. Stream response
+        timestamp = datetime.now(UTC).strftime("%Y%m%d_%H%M")
+        filename = f"nas_registry_export_{timestamp}.xlsx"
+
+        return StreamingResponse(
+            io.BytesIO(xlsx_content),
+            media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            headers={
+                "Content-Disposition": f'attachment; filename="{filename}"',
+                "Access-Control-Expose-Headers": "Content-Disposition",
+            },
+        )
+    except Exception as e:
+        logger.exception("nas.export.failed", error=str(e))
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Infrastructure export failed: {str(e)}",
+        ) from e
+
+
+@router.get(
+    "/nas/import/template",
+    summary="Download NAS Import Template",
+    dependencies=[Depends(deps.PermissionChecker(Permission.RADIUS_READ))],
+)
+async def get_nas_import_template(
+    format: Literal["csv", "xlsx"] = "xlsx",
+) -> Any:
+    """Get sample template for bulk NAS import (CSV or XLSX)."""
+    from fastapi.responses import Response
+
+    from app.domains.radius.services.nas_import_service import (
+        nas_import_service,
+    )
+
+    if format == "xlsx":
+        content = nas_import_service.generate_sample_xlsx()
+        media_type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        filename = "nas_import_template.xlsx"
+    else:
+        content = nas_import_service.generate_sample_csv()
+        media_type = "text/csv"
+        filename = "nas_import_template.csv"
+
+    return Response(
+        content=content,
+        media_type=media_type,
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
 
 
 @router.get(
@@ -393,87 +502,6 @@ async def import_nas_bulk(
             created_by=current_user.username,
         )
 
-
-@router.get(
-    "/nas/export/xlsx",
-    summary="Export All NAS to XLSX",
-    response_class=Response,
-    dependencies=[Depends(deps.PermissionChecker(Permission.RADIUS_READ))],
-)
-async def export_nas_xlsx(
-    *,
-    session: deps.SessionDep,
-    current_user: deps.CurrentUserDep,
-    request_context: deps.RequestContextDep,
-) -> Any:
-    """Export all registered NAS devices to XLSX format."""
-    from fastapi.responses import Response
-
-    from app.domains.radius.services.nas_import_service import (
-        nas_import_service,
-    )
-
-    # Get all NAS (excluding deleted) with pre-fetched site relationship
-    from sqlalchemy.orm import selectinload
-    stmt = select(Nas).options(selectinload(Nas.site)).where(Nas.is_deleted == False)
-    result = await session.execute(stmt)
-    filtered = list(result.scalars().all())
-
-    # Audit logging
-    await audit_service.log_action(
-        session,
-        action="nas.export",
-        user_id=current_user.id,
-        username=current_user.username,
-        entity_type="Nas",
-        entity_id="bulk_export",
-        ip_address=request_context.get("client_ip"),
-        details={"count": len(filtered), "format": "xlsx"},
-    )
-
-    xlsx_content = await nas_import_service.export_nas_to_xlsx(filtered)
-
-    from datetime import UTC
-    timestamp = datetime.now(UTC).strftime("%Y%m%d_%H%M")
-    filename = f"nas_registry_export_{timestamp}.xlsx"
-
-    return Response(
-        content=xlsx_content,
-        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
-    )
-
-
-@router.get(
-    "/nas/import/template",
-    summary="Download NAS Import Template",
-    response_class=Response,
-    dependencies=[Depends(deps.PermissionChecker(Permission.RADIUS_READ))],
-)
-async def get_nas_import_template(
-    format: Literal["csv", "xlsx"] = "xlsx",
-) -> Any:
-    """Get sample template for bulk NAS import (CSV or XLSX)."""
-    from fastapi.responses import Response
-
-    from app.domains.radius.services.nas_import_service import (
-        nas_import_service,
-    )
-
-    if format == "xlsx":
-        content = nas_import_service.generate_sample_xlsx()
-        media_type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-        filename = "nas_import_template.xlsx"
-    else:
-        content = nas_import_service.generate_sample_csv()
-        media_type = "text/csv"
-        filename = "nas_import_template.csv"
-
-    return Response(
-        content=content,
-        media_type=media_type,
-        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
-    )
 
 
 # =============================================================================

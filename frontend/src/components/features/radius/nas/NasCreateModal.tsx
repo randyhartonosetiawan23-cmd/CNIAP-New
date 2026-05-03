@@ -497,19 +497,36 @@ export function NasCreateModal({
                                 </div>
                             </IndustrialField>
 
-                            <div className="lg:col-span-2 flex items-center gap-4 pt-2 px-1 relative">
-                                <Checkbox
-                                    id="monitored"
-                                    checked={formData.is_monitored}
-                                    onCheckedChange={(val) => handleChange('is_monitored', !!val)}
-                                    className={cn(
-                                        "border-zinc-700 data-[state=checked]:bg-zinc-100 data-[state=checked]:text-zinc-950 rounded-none",
-                                        fieldErrors.is_monitored && "border-rose-600"
-                                    )}
-                                />
-                                <Label htmlFor="monitored" className="text-[11px] font-black uppercase tracking-widest text-zinc-500 cursor-pointer hover:text-white transition-colors select-none">
-                                    Enable Real-time Health Probes
-                                </Label>
+                            <div className="lg:col-span-2 flex flex-col gap-4 pt-2">
+                                <div className="flex items-center gap-4 px-1 relative">
+                                    <Checkbox
+                                        id="enabled"
+                                        checked={formData.is_enabled}
+                                        onCheckedChange={(val) => handleChange('is_enabled', !!val)}
+                                        className={cn(
+                                            "border-zinc-700 data-[state=checked]:bg-primary data-[state=checked]:text-white rounded-none",
+                                            fieldErrors.is_enabled && "border-rose-600"
+                                        )}
+                                    />
+                                    <Label htmlFor="enabled" className="text-[11px] font-black uppercase tracking-widest text-zinc-100 cursor-pointer hover:text-white transition-colors select-none">
+                                        Enable RADIUS Authentication
+                                    </Label>
+                                </div>
+
+                                <div className="flex items-center gap-4 px-1 relative">
+                                    <Checkbox
+                                        id="monitored"
+                                        checked={formData.is_monitored}
+                                        onCheckedChange={(val) => handleChange('is_monitored', !!val)}
+                                        className={cn(
+                                            "border-zinc-700 data-[state=checked]:bg-zinc-100 data-[state=checked]:text-zinc-950 rounded-none",
+                                            fieldErrors.is_monitored && "border-rose-600"
+                                        )}
+                                    />
+                                    <Label htmlFor="monitored" className="text-[11px] font-black uppercase tracking-widest text-zinc-500 cursor-pointer hover:text-white transition-colors select-none">
+                                        Enable Real-time Health Probes
+                                    </Label>
+                                </div>
                             </div>
                         </div>
                     </div>

@@ -197,9 +197,9 @@ export function DataTable<T extends { id: number | string }>({
                                 "transition-all duration-200",
                                 isSorted ? "opacity-100 scale-110" : "opacity-20 group-hover:opacity-50 scale-100"
                             )}>
-                                {isSorted === 'asc' && <ArrowUp className="w-3.5 h-3.5 text-emerald-500" />}
-                                {isSorted === 'desc' && <ArrowDown className="w-3.5 h-3.5 text-emerald-500" />}
-                                {!isSorted && <ArrowsSort className="w-3.5 h-3.5" />}
+                                {isSorted === 'asc' && <ArrowUp className="w-3.5 h-3.5 text-primary brightness-125" />}
+                                {isSorted === 'desc' && <ArrowDown className="w-3.5 h-3.5 text-primary brightness-125" />}
+                                {!isSorted && <ArrowsSort className="w-3.5 h-3.5 text-foreground-muted" />}
                             </div>
                         )}
                     </div>
@@ -358,7 +358,7 @@ export function DataTable<T extends { id: number | string }>({
                                 value={globalFilter ?? ''}
                                 onChange={(e) => setGlobalFilter(e.target.value)}
                                 placeholder={searchPlaceholder}
-                                className="pl-11 bg-surface-1 border-border focus:bg-surface-highlight transition-all h-10 text-sm font-medium"
+                                className="pl-11 bg-surface-2 focus:bg-surface-highlight transition-all h-10 text-sm font-medium rounded-none border-none"
                             />
                         </div>
                     )}
@@ -367,10 +367,10 @@ export function DataTable<T extends { id: number | string }>({
             )}
 
             {/* Table Container */}
-            <div className="rounded-none border border-border bg-surface-0 overflow-hidden flex flex-col min-h-100 shadow-sm">
-                <div className="overflow-x-auto custom-scrollbar flex-1 relative bg-surface-0">
-                    <table className="w-full text-sm text-left border-collapse bg-surface-0">
-                        <thead className={`text-[10px] uppercase font-bold tracking-[0.2em] text-foreground-secondary bg-surface-1 border-b border-border ${stickyHeader ? 'sticky top-0 z-10' : ''}`}>
+            <div className="rounded-none bg-surface-1 overflow-hidden flex flex-col min-h-100 shadow-none">
+                <div className="overflow-x-auto custom-scrollbar flex-1 relative bg-surface-1">
+                    <table className="w-full text-sm text-left border-collapse bg-surface-1">
+                        <thead className={`text-[10px] uppercase font-bold tracking-[0.25em] text-foreground-secondary bg-surface-highlight border-b border-border-strong ${stickyHeader ? 'sticky top-0 z-10' : ''}`}>
                             {table.getHeaderGroups().map(headerGroup => (
                                 <tr key={headerGroup.id}>
                                     {headerGroup.headers.map(header => (
@@ -390,7 +390,7 @@ export function DataTable<T extends { id: number | string }>({
                                 </tr>
                             ))}
                         </thead>
-                        <tbody className="divide-y divide-border/60">
+                        <tbody className="divide-y divide-border/30">
                             {loading ? (
                                 // Premium Skeleton Loading Rows
                                 Array.from({ length: 5 }).map((_, rowIdx) => (
@@ -442,7 +442,7 @@ export function DataTable<T extends { id: number | string }>({
                                             )}>
                                                 {/* Selection Indicator Accent - Placed in the first cell */}
                                                 {cellIdx === 0 && row.getIsSelected() && (
-                                                    <div className="absolute left-0 top-0 bottom-0 w-1 bg-emerald-500 z-10" />
+                                                    <div className="absolute left-0 top-0 bottom-0 w-1 bg-primary z-10" />
                                                 )}
                                                 {flexRender(cell.column.columnDef.cell, cell.getContext())}
                                             </td>
@@ -461,7 +461,7 @@ export function DataTable<T extends { id: number | string }>({
                             Page {table.getState().pagination.pageIndex + 1} of {table.getPageCount() === -1 ? 1 : table.getPageCount()}
                         </span>
                         {Object.keys(rowSelection).length > 0 && (
-                            <span className="text-primary">{Object.keys(rowSelection).length} selected</span>
+                            <span className="text-primary/90 font-bold tracking-tight">{Object.keys(rowSelection).length} SELECTED</span>
                         )}
                     </div>
 
