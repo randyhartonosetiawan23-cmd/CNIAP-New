@@ -338,18 +338,7 @@ export default function NasPage() {
         }
     };
 
-    const handleToggleEnable = async (n: NasRow) => {
-        try {
-            await apiFetch(`/radius/nas/${n.id}`, {
-                method: 'PATCH',
-                body: JSON.stringify({ is_enabled: !n.is_enabled })
-            });
-            showSuccess(`${n.shortname || n.nasname} ${!n.is_enabled ? 'enabled' : 'disabled'}.`);
-            fetchNas();
-        } catch {
-            showError('Status transition failed.');
-        }
-    };
+
 
     const handleExport = async () => {
         try {
@@ -372,7 +361,7 @@ export default function NasPage() {
                     <PageHeader
                         title={
                             <div className="flex items-center gap-4">
-                                <div className="p-2.5 rounded-none bg-surface-1 border border-border shadow-sm">
+                                <div className="p-2.5 rounded-none bg-zinc-950 border border-border shadow-sm">
                                     <Router className="w-6 h-6 text-foreground" />
                                 </div>
                                 <div className="flex flex-col">
@@ -380,7 +369,7 @@ export default function NasPage() {
                                         <span className="text-foreground font-bold tracking-tight text-2xl">
                                             NAS Inventory
                                         </span>
-                                        <div className="px-2 py-0.5 rounded-none bg-surface-highlight border border-border-strong text-[10px] font-bold uppercase tracking-widest text-foreground-secondary">
+                                        <div className="px-2 py-0.5 rounded-none bg-zinc-800 border border-border-strong text-[10px] font-bold uppercase tracking-widest text-foreground-secondary">
                                             Infrastructure
                                         </div>
                                     </div>
@@ -403,7 +392,7 @@ export default function NasPage() {
                                     variant="outline"
                                     size="sm"
                                     onClick={() => setIsImportModalOpen(true)}
-                                    className="h-10 font-bold uppercase tracking-widest text-[10px] px-5 bg-surface-1/40 border-border text-foreground-secondary hover:bg-surface-highlight hover:text-foreground transition-all"
+                                    className="h-10 font-bold uppercase tracking-widest text-[10px] px-5 bg-zinc-950 border-border text-foreground-secondary hover:bg-zinc-800 hover:text-foreground transition-all"
                                 >
                                     <FileImport className="w-4 h-4 mr-2" /> Bulk Import
                                 </Button>
@@ -411,7 +400,7 @@ export default function NasPage() {
                                     variant="outline"
                                     size="sm"
                                     onClick={handleExport}
-                                    className="h-10 font-bold uppercase tracking-widest text-[10px] px-5 bg-surface-1/40 border-border text-foreground-secondary hover:bg-surface-highlight hover:text-foreground transition-all"
+                                    className="h-10 font-bold uppercase tracking-widest text-[10px] px-5 bg-zinc-950 border-border text-foreground-secondary hover:bg-zinc-800 hover:text-foreground transition-all"
                                 >
                                     <Download className="w-4 h-4 mr-2" /> Export
                                 </Button>
@@ -470,8 +459,6 @@ export default function NasPage() {
                     loading={loading}
                     onEdit={(n) => { setEditingNas(n); setIsModalOpen(true); }}
                     onDelete={handleDelete}
-                    onCheckHealth={() => fetchNas({ silent: true })}
-                    onToggleEnable={handleToggleEnable}
                     onAnalytics={handleAnalytics}
                     selectedNas={selectedNas}
                     onSelectionChange={setSelectedNas}
@@ -500,7 +487,7 @@ export default function NasPage() {
                 onClose={() => setAnalyticsNas(null)}
                 title={
                     <div className="flex items-center gap-4">
-                        <div className="p-3 rounded-none bg-surface-1 border border-border">
+                        <div className="p-3 rounded-none bg-zinc-800 border border-border">
                             <Activity className="w-6 h-6 text-foreground" />
                         </div>
                         <div className="flex flex-col">
@@ -516,7 +503,7 @@ export default function NasPage() {
                 size="xl"
             >
                 {analyticsNas && (
-                    <div className="space-y-6 py-6 pb-12">
+                    <div className="space-y-6 py-6 pb-12 bg-black">
                         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 px-6">
                             <MetricCard
                                 title="Active Load"
@@ -525,7 +512,7 @@ export default function NasPage() {
                                 icon={<IconServer />}
                                 color="success"
                                 variant="compact"
-                                className="bg-surface-0 border-border rounded-none shadow-none"
+                                className="bg-zinc-900 border-border rounded-none shadow-none"
                             />
                             <MetricCard
                                 title="Latency"
@@ -534,7 +521,7 @@ export default function NasPage() {
                                 icon={<IconBolt />}
                                 color="warning"
                                 variant="compact"
-                                className="bg-surface-0 border-border rounded-none shadow-none"
+                                className="bg-zinc-900 border-border rounded-none shadow-none"
                             />
                             <MetricCard
                                 title="CPU Load"
@@ -543,7 +530,7 @@ export default function NasPage() {
                                 icon={<Activity />}
                                 color="danger"
                                 variant="compact"
-                                className="bg-surface-0 border-border rounded-none shadow-none"
+                                className="bg-zinc-900 border-border rounded-none shadow-none"
                             />
                             <MetricCard
                                 title="Memory"
@@ -552,12 +539,12 @@ export default function NasPage() {
                                 icon={<Download />}
                                 color="info"
                                 variant="compact"
-                                className="bg-surface-0 border-border rounded-none shadow-none"
+                                className="bg-zinc-900 border-border rounded-none shadow-none"
                             />
                         </div>
 
                         <div className="px-6">
-                            <div className="border border-border rounded-none bg-surface-0 p-6 shadow-sm">
+                            <div className="border border-border rounded-none bg-zinc-950 p-6 shadow-sm">
                                 <TrafficTrendChart
                                     nasIp={analyticsNas.nasname}
                                     title="Throughput Trend Analysis"
@@ -568,9 +555,9 @@ export default function NasPage() {
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 px-6 pb-6">
                             {/* Infrastructure Context Card */}
-                            <div className="bg-surface-0 border border-border p-6 shadow-sm">
+                            <div className="bg-zinc-950 border border-border p-6 shadow-sm">
                                 <div className="flex items-center gap-3 mb-6">
-                                    <div className="p-2 bg-surface-1 border border-border">
+                                    <div className="p-2 bg-zinc-800 border border-border">
                                         <BoxModel className="w-4 h-4 text-foreground-muted" />
                                     </div>
                                     <span className="text-[11px] font-bold text-foreground uppercase tracking-widest">Infrastructure Context</span>
@@ -610,7 +597,7 @@ export default function NasPage() {
                                 <div className="flex items-center gap-3 mb-6">
                                     <div className={cn(
                                         "p-2 border",
-                                        analyticsNas.has_secret ? "bg-surface-1 border-success/30" : "bg-surface-1 border-warning/30"
+                                        analyticsNas.has_secret ? "bg-zinc-800 border-success/30" : "bg-zinc-800 border-warning/30"
                                     )}>
                                         <ShieldCheck className={cn("w-4 h-4", analyticsNas.has_secret ? "text-success" : "text-warning")} />
                                     </div>
@@ -637,9 +624,9 @@ export default function NasPage() {
 
 
                             {/* System Verification (Full Width) */}
-                            <div className="md:col-span-2 bg-surface-0 border border-border p-4 flex items-center justify-between shadow-sm">
+                            <div className="md:col-span-2 bg-zinc-950 border border-border p-4 flex items-center justify-between shadow-sm">
                                 <div className="flex items-center gap-4">
-                                    <div className="p-2 bg-surface-1 border border-border shrink-0">
+                                    <div className="p-2 bg-zinc-800 border border-border shrink-0">
                                         <Activity className="w-4 h-4 text-foreground-muted" />
                                     </div>
                                     <div className="space-y-2">

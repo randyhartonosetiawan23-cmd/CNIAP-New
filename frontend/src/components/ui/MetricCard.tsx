@@ -79,8 +79,8 @@ export const MetricCard: React.FC<MetricCardProps> = ({
         warning: "text-amber-400 bg-amber-400/10 border-amber-400/20",
         danger: "text-rose-400 bg-rose-400/10 border-rose-400/20",
         info: "text-blue-400 bg-blue-400/10 border-blue-400/20",
-        neutral: "text-zinc-400 bg-zinc-800 border-zinc-700",
-        secondary: "text-zinc-500 bg-zinc-800/50 border-zinc-700",
+        neutral: "text-zinc-300 bg-zinc-800 border-zinc-700",
+        secondary: "text-zinc-400 bg-zinc-800/50 border-zinc-700",
     };
 
     const hexColors = {
@@ -108,20 +108,20 @@ export const MetricCard: React.FC<MetricCardProps> = ({
     if (variant === "compact") {
         return (
             <Card className={cn(
-                "relative overflow-hidden transition-all group flex flex-col justify-between h-28 p-4 border-zinc-800 bg-zinc-900",
-                onClick && "cursor-pointer hover:bg-zinc-800/60 active:scale-[0.98]",
+                "relative overflow-hidden transition-all group flex flex-col justify-between h-28 p-4 border-border bg-zinc-900",
+                onClick && "cursor-pointer hover:bg-zinc-800 active:scale-[0.98]",
                 className
             )} onClick={onClick}>
                 <div className="flex items-center gap-3 z-10">
                     {icon && <div className={cn("p-1.5 rounded-none border", colorStyles[color])}>
                         {React.isValidElement(icon) ? React.cloneElement(icon as React.ReactElement<{ className?: string }>, { className: "w-3.5 h-3.5" }) : icon}
                     </div>}
-                    <span className="text-[10px] uppercase tracking-widest text-zinc-500 font-bold">{title}</span>
+                    <span className="text-[10px] uppercase tracking-widest text-foreground-muted/90 font-bold">{title}</span>
                 </div>
 
                 <div className="flex flex-col gap-0.5 z-10">
                     <div className="flex items-baseline gap-2">
-                        <div className="text-2xl font-bold tracking-tight text-zinc-100 font-mono tabular-nums">{value}</div>
+                        <div className="text-2xl font-bold tracking-tight text-foreground font-mono tabular-nums">{value}</div>
                         {trendObj && (
                             <div className={cn(
                                 "flex items-center gap-0.5 text-[10px] font-bold",
@@ -132,7 +132,7 @@ export const MetricCard: React.FC<MetricCardProps> = ({
                             </div>
                         )}
                     </div>
-                    {subValue && <div className="text-[10px] text-zinc-500 font-bold uppercase tracking-wider mt-0.5">{subValue}</div>}
+                    {subValue && <div className="text-[10px] text-foreground-muted/90 font-bold uppercase tracking-wider mt-0.5">{subValue}</div>}
                 </div>
 
                 {sparklineData && (
@@ -148,21 +148,21 @@ export const MetricCard: React.FC<MetricCardProps> = ({
         <Card 
             onClick={onClick}
             className={cn(
-                "p-5 flex flex-col justify-between h-full min-h-[140px] relative group overflow-hidden border-zinc-800 bg-zinc-900", 
-                onClick && "cursor-pointer hover:border-zinc-700 active:scale-[0.98] transition-all",
+                "p-5 flex flex-col justify-between h-full min-h-[140px] relative group overflow-hidden border-border bg-zinc-900", 
+                onClick && "cursor-pointer hover:border-border-strong active:scale-[0.98] transition-all",
                 className
             )}
         >
             <div className="flex justify-between items-start z-10">
                 <div className="space-y-3.5">
-                    <p className="text-[9px] font-bold text-zinc-500 uppercase tracking-widest">
+                    <p className="text-[10px] font-bold text-foreground-muted/90 uppercase tracking-widest">
                         {title}
                     </p>
                     <div className="flex items-baseline gap-3">
-                        <h3 className="text-[28px] font-bold text-zinc-100 tracking-tight tabular-nums">
+                        <h3 className="text-[28px] font-bold text-foreground tracking-tight tabular-nums">
                             {value}
                         </h3>
-                        {subValue && <span className="text-[9px] text-zinc-500 font-bold uppercase tracking-widest pb-0.5">{subValue}</span>}
+                        {subValue && <span className="text-[10px] text-foreground-muted/90 font-bold uppercase tracking-widest pb-0.5">{subValue}</span>}
                     </div>
                 </div>
                 {icon && (
@@ -191,7 +191,7 @@ export const MetricCard: React.FC<MetricCardProps> = ({
             </div>
 
             {action && (
-                <div className="mt-4 pt-3 border-t border-zinc-800 z-20">
+                <div className="mt-4 pt-3 border-t border-border z-20">
                     {action}
                 </div>
             )}

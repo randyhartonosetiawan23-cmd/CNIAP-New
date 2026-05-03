@@ -61,20 +61,20 @@ export function Modal({
             <DialogContent
                 className={cn(
                     sizeMap[size],
-                    "p-0 gap-0 overflow-hidden border-zinc-800 bg-black shadow-none rounded-none flex flex-col",
+                    "p-0 gap-0 overflow-hidden border-border bg-background shadow-none rounded-none flex flex-col",
                     "h-auto max-h-[98vh]",
                     className
                 )}
             >
                 {(title || subtitle) && (
-                    <DialogHeader className="flex-none p-6 border-b border-zinc-800 bg-zinc-900/50">
+                    <DialogHeader className="flex-none p-6 border-b border-border bg-surface-1/50">
                         {title && (
-                            <DialogTitle className="text-xl font-bold tracking-tight text-zinc-100 uppercase">
+                            <DialogTitle className="text-xl font-bold tracking-tight text-foreground uppercase">
                                 {title}
                             </DialogTitle>
                         )}
                         {subtitle ? (
-                            <DialogDescription className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest mt-1.5">
+                            <DialogDescription className="text-[10px] text-foreground-muted font-bold uppercase tracking-widest mt-1.5">
                                 {subtitle}
                             </DialogDescription>
                         ) : (
@@ -95,7 +95,7 @@ export function Modal({
 
 export function ModalBody({ children, className }: { children: React.ReactNode; className?: string }) {
     return (
-        <div className={cn("p-6 bg-zinc-950", className)}>
+        <div className={cn("p-6 bg-surface-0", className)}>
             {children}
         </div>
     );
@@ -103,7 +103,7 @@ export function ModalBody({ children, className }: { children: React.ReactNode; 
 
 export function ModalFooter({ children, className }: { children: React.ReactNode; className?: string }) {
     return (
-        <div className={cn("p-6 border-t border-zinc-800 bg-zinc-900/50 flex items-center justify-end gap-3", className)}>
+        <div className={cn("p-6 border-t border-border bg-surface-1/50 flex items-center justify-end gap-3", className)}>
             {children}
         </div>
     );

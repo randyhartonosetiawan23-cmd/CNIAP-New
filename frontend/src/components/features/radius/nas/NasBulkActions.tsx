@@ -34,7 +34,7 @@ export function NasBulkActions({ selectedCount, onAction, onClear, loading = fal
                             <div className="text-[11px] font-black uppercase tracking-[0.2em] text-white leading-none">
                                 {selectedCount} Assets Selected
                             </div>
-                            <div className="text-[10px] font-bold uppercase tracking-[0.1em] text-zinc-500 leading-none">
+                            <div className="text-[10px] font-bold uppercase tracking-[0.1em] text-zinc-400 leading-none">
                                 Batch Operations Pending
                             </div>
                         </div>
@@ -75,7 +75,7 @@ export function NasBulkActions({ selectedCount, onAction, onClear, loading = fal
                             variant="ghost" 
                             size="sm" 
                             disabled={loading}
-                            className="h-11 px-6 text-[10px] font-bold uppercase tracking-widest text-zinc-500 hover:text-white hover:bg-zinc-900 border border-transparent hover:border-zinc-700 rounded-none transition-all disabled:opacity-50" 
+                            className="h-11 px-6 text-[10px] font-bold uppercase tracking-widest text-zinc-400 hover:text-white hover:bg-zinc-900 border border-transparent hover:border-zinc-700 rounded-none transition-all disabled:opacity-50" 
                             onClick={onClear}
                         >
                             <Close className="w-4 h-4 mr-3" /> Dismiss

@@ -1,8 +1,6 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { ArrowDownCircle, ArrowUpCircle } from "lucide-react";
-import * as echarts from 'echarts';
 import { LineChart } from "@/components/charts/EnhancedCharts";
 import type { LineChartData } from "@/components/charts/EnhancedCharts";
 import { useNetworkUsageTrends } from "@/hooks/useRadiusData";
@@ -19,10 +17,6 @@ import {
     eachWeekOfInterval,
     eachMonthOfInterval,
     eachYearOfInterval,
-    isSameHour,
-    isSameDay,
-    isSameMonth,
-    isSameYear,
     startOfDay,
     endOfDay,
     startOfWeek
@@ -56,14 +50,14 @@ function formatBytes(bytes: number): string {
     if (bytes === 0) return '0 B';
     const k = 1024;
     const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
-    const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+    // Ensure index doesn't go below 0 for very small positive values
+    const i = Math.max(0, Math.floor(Math.log(Math.abs(bytes)) / Math.log(k)));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + (sizes[i] || 'B');
 }
 
 export function TrafficTrendChart({ 
     nasIp, 
     groupName,
-    title = "Traffic Trend", 
     height = 350,
     granularity: controlledGranularity,
     onGranularityChange,
@@ -79,13 +73,18 @@ export function TrafficTrendChart({
     
     // Auto-determine granularity for custom range
     const effectiveInterval = useMemo(() => {
-        if (intervalSelection !== "custom" || !customRange) return intervalSelection;
-        const days = differenceInDays(customRange.to, customRange.from);
-        if (days <= 1) return "hour";
-        if (days <= 60) return "day";
-        if (days <= 365) return "week";
-        return "month";
-    }, [intervalSelection, customRange]);
+        if (intervalSelection !== "custom" || !customRange?.from || !customRange?.to) return intervalSelection;
+        
+        try {
+            const days = differenceInDays(customRange.to, customRange.from);
+            if (days <= 1) return "hour";
+            if (days <= 60) return "day";
+            if (days <= 365) return "week";
+            return "month";
+        } catch {
+            return "day";
+        }
+    }, [intervalSelection, customRange?.from, customRange?.to]);
 
     const [isExpanded, setIsExpanded] = useState(false);
     
@@ -115,7 +114,7 @@ export function TrafficTrendChart({
         try {
             const intervalObj = { 
                 start: effectiveInterval === "hour" ? startOfDay(start) : start, 
-                end: effectiveInterval === "hour" ? endOfDay(start) : end 
+                end: effectiveInterval === "hour" ? (customRange?.to ? end : endOfDay(start)) : end 
             };
             
             if (effectiveInterval === "hour") fullTimeline = eachHourOfInterval(intervalObj);
@@ -124,7 +123,7 @@ export function TrafficTrendChart({
             else if (effectiveInterval === "month") fullTimeline = eachMonthOfInterval(intervalObj);
             else if (effectiveInterval === "year") fullTimeline = eachYearOfInterval(intervalObj);
             else fullTimeline = eachDayOfInterval(intervalObj);
-        } catch (e) {
+        } catch {
             fullTimeline = [];
         }
 
@@ -158,10 +157,11 @@ export function TrafficTrendChart({
             return match || { time: time.toISOString(), download: 0, upload: 0 };
         });
 
-        let td = 0;
-        let tu = 0;
-        const downloadData = filledData.map(d => { td += d.download; return d.download; });
-        const uploadData = filledData.map(d => { tu += d.upload; return d.upload; });
+        const downloadData = filledData.map(d => d.download);
+        const uploadData = filledData.map(d => d.upload);
+        
+        const td = downloadData.reduce((acc, val) => acc + val, 0);
+        const tu = uploadData.reduce((acc, val) => acc + val, 0);
         
         const timestamps = filledData.map(d => {
             const date = new Date(d.time);
@@ -201,7 +201,7 @@ export function TrafficTrendChart({
             avgDown,
             avgUp,
         };
-    }, [data, effectiveInterval, palette, chartType]);
+    }, [data, effectiveInterval, palette, customRange]);
 
     if (compact) {
         return (
@@ -227,81 +227,79 @@ export function TrafficTrendChart({
 
     return (
         <div className="flex flex-col h-full bg-zinc-950 relative group">
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-8">
-                <div className="space-y-1">
-                    <h3 className="text-[14px] font-black uppercase tracking-[0.4em] text-zinc-100 flex items-center gap-3">
-                        <div className="w-1.5 h-4 bg-cyan-500" />
-                        Node Performance Trends
-                    </h3>
-                    <p className="text-[10px] font-bold text-zinc-600 uppercase tracking-widest pl-4.5">High-fidelity telemetry analysis</p>
+            <div className="flex flex-col lg:flex-row items-start justify-between gap-6 mb-10 pb-6 border-b border-zinc-800/50">
+                <div className="flex gap-4">
+                    <div className="w-1.5 h-12 bg-primary shrink-0" />
+                    <div className="space-y-1">
+                        <h3 className="text-[16px] font-black uppercase tracking-[0.3em] text-zinc-100 leading-tight">
+                            Network Analytics Engine
+                        </h3>
+                        <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-[0.2em] max-w-sm leading-relaxed">
+                            Autonomous Infrastructure Monitoring & Telemetry
+                        </p>
+                    </div>
                 </div>
-                        <div className="flex flex-wrap items-center gap-3">
-                            <div className="flex items-center bg-zinc-900 border border-zinc-800 p-0.5">
-                                <button
-                                    onClick={() => setChartType('line')}
-                                    className={cn(
-                                        "px-3 py-1 text-[10px] font-black uppercase tracking-widest transition-all",
-                                        chartType === 'line' ? "bg-zinc-800 text-cyan-500" : "text-zinc-600 hover:text-zinc-400"
-                                    )}
-                                >
-                                    Line
-                                </button>
-                                <button
-                                    onClick={() => setChartType('bar')}
-                                    className={cn(
-                                        "px-3 py-1 text-[10px] font-black uppercase tracking-widest transition-all",
-                                        chartType === 'bar' ? "bg-zinc-800 text-blue-500" : "text-zinc-600 hover:text-zinc-400"
-                                    )}
-                                >
-                                    Bar
-                                </button>
-                            </div>
-                            <div className="flex items-center gap-2 px-2.5 h-[30px] rounded-none border border-zinc-800 bg-zinc-900/50">
-                        <motion.div 
-                            animate={{ opacity: [1, 0.4, 1] }}
-                            transition={{ repeat: Infinity, duration: 2 }}
-                            className={cn("w-1.5 h-1.5 rounded-none", isLoading ? "bg-zinc-600" : "bg-emerald-500")} 
-                        />
-                        <span className="text-[8px] font-black uppercase tracking-[0.2em] text-zinc-400">
-                            {isLoading ? "Syncing" : "Live Stream"}
-                        </span>
+
+                <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto justify-start lg:justify-end">
+                    {/* TYPE SWITCHER */}
+                    <div className="flex items-center bg-zinc-900 border border-zinc-800 h-8 p-0.5">
+                        <button
+                            onClick={() => setChartType('line')}
+                            className={cn(
+                                "px-3 h-full text-[9px] font-black uppercase tracking-widest transition-all",
+                                chartType === 'line' ? "bg-zinc-800 text-primary" : "text-zinc-600 hover:text-zinc-400"
+                            )}
+                        >
+                            Line
+                        </button>
+                        <button
+                            onClick={() => setChartType('bar')}
+                            className={cn(
+                                "px-3 h-full text-[9px] font-black uppercase tracking-widest transition-all",
+                                chartType === 'bar' ? "bg-zinc-800 text-primary/80" : "text-zinc-600 hover:text-zinc-400"
+                            )}
+                        >
+                            Bar
+                        </button>
                     </div>
 
-                    <div className="flex flex-wrap bg-zinc-900 p-0.5 rounded-none border border-zinc-800 w-full sm:w-fit">
+                    {/* INTERVAL SELECTOR */}
+                    <div className="flex items-center bg-zinc-900 h-8 p-0.5 border border-zinc-800">
                         {(["hour", "day", "week", "month", "year"] as const).map(i => (
                             <button
                                 key={i}
                                 onClick={() => handleGranularityChange(i)}
                                 className={cn(
-                                    "flex-1 px-2.5 h-[26px] flex items-center justify-center text-[9px] font-black uppercase tracking-[0.15em] transition-all relative",
+                                    "px-2.5 h-full flex items-center justify-center text-[9px] font-black uppercase tracking-[0.1em] transition-all",
                                     intervalSelection === i ? "text-zinc-950 bg-zinc-100" : "text-zinc-500 hover:text-zinc-200"
                                 )}
                             >
-                                <span className="relative z-10">{i}</span>
+                                {i}
                             </button>
                         ))}
                     </div>
                     
+                    {/* ACTIONS */}
                     <div className="flex items-center gap-2">
                         <button
                             onClick={() => handleGranularityChange("custom")}
                             className={cn(
-                                "flex items-center gap-2 px-3 h-[30px] text-[10px] font-black uppercase tracking-widest border transition-all",
+                                "flex items-center gap-2 px-3 h-8 text-[9px] font-black uppercase tracking-widest border transition-all",
                                 intervalSelection === "custom" 
                                     ? "bg-zinc-100 text-zinc-950 border-zinc-100" 
                                     : "bg-zinc-900 text-zinc-500 border-zinc-800 hover:border-zinc-700 hover:text-zinc-200"
                             )}
                         >
                             <CalendarIcon className="w-3 h-3" />
-                            <span>Custom</span>
+                            <span>Range</span>
                         </button>
 
                         <button
                             onClick={() => refetch()}
-                            className="flex items-center justify-center w-[30px] h-[30px] bg-zinc-900 text-zinc-600 border border-zinc-800 hover:text-zinc-200 hover:border-zinc-700 transition-all"
+                            className="flex items-center justify-center w-8 h-8 bg-zinc-900 text-zinc-600 border border-zinc-800 hover:text-zinc-200 hover:border-zinc-700 transition-all group"
                             title="Refresh Stream"
                         >
-                            <RefreshCcw className={cn("w-3.5 h-3.5", isLoading && "animate-spin text-cyan-500")} />
+                            <RefreshCcw className={cn("w-3 h-3", isLoading && "animate-spin text-primary")} />
                         </button>
                     </div>
                 </div>
@@ -319,7 +317,7 @@ export function TrafficTrendChart({
                     >
                         <div className="p-4 bg-zinc-900/50 border border-zinc-800 flex flex-col sm:flex-row items-center justify-between gap-4">
                             <div className="flex items-center gap-3">
-                                <div className="w-1.5 h-1.5 bg-cyan-500" />
+                                <div className="w-1.5 h-1.5 bg-primary" />
                                 <span className="text-[10px] font-black uppercase tracking-widest text-zinc-400">Select custom observation period</span>
                             </div>
                             <DateRangePicker 
@@ -361,69 +359,102 @@ export function TrafficTrendChart({
                     </div>
                 ) : xAxisData.length > 0 ? (
                     <div className="space-y-6">
-                        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-                            <div className="lg:col-span-1 grid grid-cols-1 gap-4">
-                                <div className="p-5 bg-zinc-900 border border-zinc-800 transition-all hover:bg-zinc-900/80 hover:border-zinc-700">
-                                    <div className="flex flex-col gap-5">
-                                        <div className="flex items-center gap-2.5">
-                                            <div className="w-1.5 h-1.5 bg-cyan-600" />
-                                            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500">Inbound Traffic</p>
-                                        </div>
-                                        <div className="flex items-end justify-between">
-                                            <div className="flex items-baseline gap-2">
-                                                <p className="text-[29px] font-black tracking-tighter text-zinc-100 font-mono">
-                                                    {formatBytes(totalDown).split(' ')[0]}
-                                                </p>
-                                                <p className="text-[11px] font-bold text-zinc-600 uppercase tracking-widest">
-                                                    {formatBytes(totalDown).split(' ')[1]}
-                                                </p>
+                        <div className="space-y-4">
+                            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                                {/* SECTION: RX TELEMETRY */}
+                                <div className="p-5 bg-zinc-900 border border-zinc-800 border-t-2 border-t-primary/40 flex flex-col justify-between min-h-[130px] relative overflow-hidden">
+                                    <div className="space-y-4">
+                                        <div className="flex items-center justify-between">
+                                            <div className="flex items-center gap-2.5">
+                                                <div className="w-1 h-3 bg-primary" />
+                                                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500">RX Traffic</p>
                                             </div>
-                                            <ArrowDown className="w-4 h-4 text-zinc-700 mb-1" />
+                                            <ArrowDown className="w-3.5 h-3.5 text-primary animate-pulse" />
+                                        </div>
+                                        <div className="flex items-baseline gap-2">
+                                            <p className="text-[32px] font-black tracking-tight text-zinc-100 font-mono leading-none">
+                                                {formatBytes(totalDown).split(' ')[0]}
+                                            </p>
+                                            <p className="text-[12px] font-bold text-zinc-500 uppercase tracking-widest">
+                                                {formatBytes(totalDown).split(' ')[1]}
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <div className="grid grid-cols-2 gap-4 pt-4 border-t border-zinc-800/60">
+                                        <div className="flex flex-col">
+                                            <span className="text-[8px] font-black uppercase tracking-widest text-zinc-600 mb-0.5">Peak RX</span>
+                                            <span className="text-[11px] font-bold font-mono text-primary">{formatBytes(peakDown)}/s</span>
+                                        </div>
+                                        <div className="flex flex-col">
+                                            <span className="text-[8px] font-black uppercase tracking-widest text-zinc-600 mb-0.5">Avg RX</span>
+                                            <span className="text-[11px] font-bold font-mono text-zinc-400">{formatBytes(avgDown)}/s</span>
                                         </div>
                                     </div>
                                 </div>
 
-                                <div className="p-5 bg-zinc-900 border border-zinc-800 transition-all hover:bg-zinc-900/80 hover:border-zinc-700">
-                                    <div className="flex flex-col gap-5">
-                                        <div className="flex items-center gap-2.5">
-                                            <div className="w-1.5 h-1.5 bg-blue-600" />
-                                            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500">Outbound Traffic</p>
-                                        </div>
-                                        <div className="flex items-end justify-between">
-                                            <div className="flex items-baseline gap-2">
-                                                <p className="text-[29px] font-black tracking-tighter text-zinc-100 font-mono">
-                                                    {formatBytes(totalUp).split(' ')[0]}
-                                                </p>
-                                                <p className="text-[11px] font-bold text-zinc-600 uppercase tracking-widest">
-                                                    {formatBytes(totalUp).split(' ')[1]}
-                                                </p>
+                                {/* SECTION: TX TELEMETRY */}
+                                <div className="p-5 bg-zinc-900 border border-zinc-800 border-t-2 border-t-primary/20 flex flex-col justify-between min-h-[130px] relative overflow-hidden">
+                                    <div className="space-y-4">
+                                        <div className="flex items-center justify-between">
+                                            <div className="flex items-center gap-2.5">
+                                                <div className="w-1 h-3 bg-primary/60" />
+                                                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500">TX Traffic</p>
                                             </div>
-                                            <ArrowUp className="w-4 h-4 text-zinc-700 mb-1" />
+                                            <ArrowUp className="w-3.5 h-3.5 text-primary/60" />
+                                        </div>
+                                        <div className="flex items-baseline gap-2">
+                                            <p className="text-[32px] font-black tracking-tight text-zinc-100 font-mono leading-none">
+                                                {formatBytes(totalUp).split(' ')[0]}
+                                            </p>
+                                            <p className="text-[12px] font-bold text-zinc-500 uppercase tracking-widest">
+                                                {formatBytes(totalUp).split(' ')[1]}
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <div className="grid grid-cols-2 gap-4 pt-4 border-t border-zinc-800/60">
+                                        <div className="flex flex-col">
+                                            <span className="text-[8px] font-black uppercase tracking-widest text-zinc-600 mb-0.5">Peak TX</span>
+                                            <span className="text-[11px] font-bold font-mono text-primary/80">{formatBytes(peakUp)}/s</span>
+                                        </div>
+                                        <div className="flex flex-col">
+                                            <span className="text-[8px] font-black uppercase tracking-widest text-zinc-600 mb-0.5">Avg TX</span>
+                                            <span className="text-[11px] font-bold font-mono text-zinc-400">{formatBytes(avgUp)}/s</span>
                                         </div>
                                     </div>
                                 </div>
                             </div>
 
-                            <div className="lg:col-span-2 grid grid-cols-2 sm:grid-cols-4 gap-3">
-                                {[
-                                    { label: 'Peak In', val: formatBytes(peakDown) + '/s', color: 'text-cyan-500' },
-                                    { label: 'Peak Out', val: formatBytes(peakUp) + '/s', color: 'text-blue-500' },
-                                    { label: 'Avg In', val: formatBytes(avgDown) + '/s', color: 'text-zinc-300' },
-                                    { label: 'Avg Out', val: formatBytes(avgUp) + '/s', color: 'text-zinc-300' },
-                                    { label: 'Samples', val: xAxisData.length, color: 'text-zinc-400' },
-                                    { label: 'Resolution', val: effectiveInterval === 'hour' ? '60m' : '24h', color: 'text-zinc-400' },
-                                    { label: 'NAS IP', val: nasIp || 'GLOBAL', color: 'text-zinc-400' },
-                                    { label: 'Stream', val: 'Active', color: 'text-green-800' },
-                                ].map((item, i) => (
-                                    <div key={i} className="p-4 bg-zinc-900 border border-zinc-800/80 flex flex-col gap-2">
-                                        <span className="text-[8px] font-black uppercase tracking-[0.2em] text-zinc-500">{item.label}</span>
-                                        <span className={cn("text-[11px] font-bold font-mono tracking-tight", item.color)}>{item.val}</span>
+                            {/* SECTION: NODE CONTEXT */}
+                            <div className="p-5 bg-zinc-900 border border-zinc-800 border-l-2 border-l-zinc-700">
+                                <div className="flex items-center gap-2.5 mb-6">
+                                    <div className="w-1 h-3 bg-zinc-700" />
+                                    <p className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500">Node Monitoring Details</p>
+                                </div>
+                                <div className="grid grid-cols-2 lg:grid-cols-[1fr_1fr_1.2fr_1fr] gap-y-6 lg:gap-0">
+                                    <div className="flex flex-col border-r border-zinc-800/50 pr-4">
+                                        <span className="text-[8px] font-black uppercase tracking-widest text-zinc-600 mb-1 whitespace-nowrap">Data Points</span>
+                                        <span className="text-[12px] font-bold font-mono text-zinc-300">{xAxisData.length} pts</span>
                                     </div>
-                                ))}
+                                    <div className="flex flex-col lg:border-r border-zinc-800/50 lg:px-6">
+                                        <span className="text-[8px] font-black uppercase tracking-widest text-zinc-600 mb-1 whitespace-nowrap">Sampling</span>
+                                        <span className="text-[12px] font-bold font-mono text-zinc-300">{effectiveInterval === 'hour' ? '60m' : '24h'}</span>
+                                    </div>
+                                    <div className="flex flex-col border-r border-zinc-800/50 lg:px-6">
+                                        <span className="text-[8px] font-black uppercase tracking-widest text-zinc-600 mb-1 whitespace-nowrap">NAS IP</span>
+                                        <span className="text-[12px] font-bold font-mono text-zinc-400">{nasIp || '127.0.0.1'}</span>
+                                    </div>
+                                    <div className="flex flex-col lg:pl-6">
+                                        <span className="text-[8px] font-black uppercase tracking-widest text-zinc-600 mb-1 whitespace-nowrap">Link Status</span>
+                                        <div className="flex items-center gap-2">
+                                            <div className="w-1.5 h-1.5 bg-success animate-pulse" />
+                                            <span className="text-[11px] font-bold font-mono text-success uppercase tracking-widest">Connected</span>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
                         </div>
 
-                        <div style={{ height: `${height}px` }} className="w-full mt-6 bg-zinc-900/20 border border-zinc-800/40">
+                        <div className="w-full mt-4 bg-zinc-900/20 border border-zinc-800/40 relative">
                             <LineChart
                                 data={chartData}
                                 xAxis={xAxisData}

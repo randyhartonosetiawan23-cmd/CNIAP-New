@@ -95,14 +95,14 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
             onOpenChange={(open) => !open && onClose()}
             title={
                 <div className="flex items-center gap-4">
-                    <div className="p-3 rounded-none bg-surface-1 border border-border">
+                    <div className="p-3 rounded-none bg-zinc-800 border border-border">
                         <FileImport className="w-5 h-5 text-foreground" />
                     </div>
                     <div className="flex flex-col">
                         <span className="font-bold uppercase tracking-tight text-xl text-foreground">
                             Bulk Infrastructure Provisioning
                         </span>
-                        <span className="text-[10px] text-foreground-muted uppercase font-bold tracking-widest mt-1">
+                        <span className="text-[10px] text-foreground-muted/90 uppercase font-bold tracking-widest mt-1">
                             Ingest network assets via standardized manifest
                         </span>
                     </div>
@@ -110,174 +110,182 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
             }
             size="md"
         >
-            <div className="space-y-6 p-1">
-                {!result ? (
-                    <>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            <div className="space-y-4">
-                                <div 
-                                    onClick={() => fileInputRef.current?.click()}
-                                    className={cn(
-                                        "border-2 border-dashed rounded-none h-52 flex flex-col items-center justify-center gap-4 transition-all cursor-pointer group",
-                                        file ? "border-primary bg-primary/5" : "border-border bg-surface-0 hover:border-primary/50 hover:bg-surface-highlight/20"
-                                    )}
-                                >
-                                    <input 
-                                        type="file" 
-                                        ref={fileInputRef} 
-                                        onChange={handleFileChange} 
-                                        accept=".csv,.xlsx" 
-                                        className="hidden" 
-                                    />
-                                    <div className={cn(
-                                        "w-12 h-12 rounded-none flex items-center justify-center transition-all border",
-                                        file ? "bg-primary border-primary text-primary-foreground" : "bg-surface-1 border-border text-foreground-muted group-hover:text-foreground"
-                                    )}>
-                                        {file ? (
-                                            file.name.endsWith('.xlsx') ? <IconFileSpreadsheet className="w-6 h-6" /> : <Check className="w-6 h-6" />
-                                        ) : <Upload className="w-6 h-6" />}
+            <Modal.Body className="bg-black p-0">
+                <div className="space-y-6 p-6">
+                    {!result ? (
+                        <>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div className="space-y-4">
+                                    <div 
+                                        onClick={() => fileInputRef.current?.click()}
+                                        className={cn(
+                                            "border-2 border-dashed rounded-none h-52 flex flex-col items-center justify-center gap-4 transition-all cursor-pointer group",
+                                            file ? "border-primary bg-primary/5" : "border-border bg-zinc-950 hover:border-primary/50 hover:bg-zinc-900/20"
+                                        )}
+                                    >
+                                        <input 
+                                            type="file" 
+                                            ref={fileInputRef} 
+                                            onChange={handleFileChange} 
+                                            accept=".csv,.xlsx" 
+                                            className="hidden" 
+                                        />
+                                        <div className={cn(
+                                            "w-12 h-12 rounded-none flex items-center justify-center transition-all border",
+                                            file ? "bg-primary border-primary text-primary-foreground" : "bg-zinc-800 border-border text-foreground-muted group-hover:text-foreground"
+                                        )}>
+                                            {file ? (
+                                                file.name.endsWith('.xlsx') ? <IconFileSpreadsheet className="w-6 h-6" /> : <Check className="w-6 h-6" />
+                                            ) : <Upload className="w-6 h-6" />}
+                                        </div>
+                                        <div className="text-center px-4">
+                                            <p className="text-[11px] font-bold text-foreground truncate max-w-[200px]">
+                                                {file ? file.name : "Select Infrastructure Manifest"}
+                                            </p>
+                                            <p className="text-[9px] text-foreground-muted/90 uppercase font-black tracking-widest mt-1.5">
+                                                XLSX / CSV (UTF-8)
+                                            </p>
+                                        </div>
                                     </div>
-                                    <div className="text-center px-4">
-                                        <p className="text-[11px] font-bold text-foreground truncate max-w-[200px]">
-                                            {file ? file.name : "Select Infrastructure Manifest"}
-                                        </p>
-                                        <p className="text-[9px] text-foreground-muted uppercase font-black tracking-widest mt-1.5">
-                                            XLSX / CSV (UTF-8)
-                                        </p>
+    
+                                    <div className="flex items-center justify-between p-4 rounded-none bg-zinc-950 border border-border shadow-sm">
+                                        <div className="flex items-center gap-3">
+                                            <Checkbox 
+                                                id="skip-duplicates" 
+                                                checked={skipDuplicates} 
+                                                onCheckedChange={(val) => setSkipDuplicates(!!val)}
+                                                className="border-border-strong data-[state=checked]:bg-primary data-[state=checked]:border-primary"
+                                            />
+                                            <Label htmlFor="skip-duplicates" className="text-[10px] font-bold uppercase tracking-widest text-zinc-400 cursor-pointer hover:text-foreground transition-colors">
+                                                Skip Duplicates
+                                            </Label>
+                                        </div>
+                                        <div className="flex items-center gap-1">
+                                            <Button 
+                                                variant="ghost" 
+                                                size="sm" 
+                                                onClick={() => handleDownloadTemplate('xlsx')}
+                                                className="h-8 text-[9px] font-bold uppercase tracking-widest text-foreground-muted/90 hover:text-foreground px-3 hover:bg-zinc-800"
+                                            >
+                                                <Download className="w-3.5 h-3.5 mr-2" /> Template
+                                            </Button>
+                                        </div>
                                     </div>
                                 </div>
-
-                                <div className="flex items-center justify-between p-4 rounded-none bg-surface-0 border border-border shadow-sm">
-                                    <div className="flex items-center gap-3">
-                                        <Checkbox 
-                                            id="skip-duplicates" 
-                                            checked={skipDuplicates} 
-                                            onCheckedChange={(val) => setSkipDuplicates(!!val)}
-                                            className="border-border-strong data-[state=checked]:bg-primary data-[state=checked]:border-primary"
-                                        />
-                                        <Label htmlFor="skip-duplicates" className="text-[10px] font-bold uppercase tracking-widest text-foreground-secondary cursor-pointer hover:text-foreground transition-colors">
-                                            Skip Duplicates
-                                        </Label>
-                                    </div>
-                                    <div className="flex items-center gap-1">
-                                        <Button 
-                                            variant="ghost" 
-                                            size="sm" 
-                                            onClick={() => handleDownloadTemplate('xlsx')}
-                                            className="h-8 text-[9px] font-bold uppercase tracking-widest text-foreground-muted hover:text-foreground px-3"
-                                        >
-                                            <Download className="w-3.5 h-3.5 mr-2" /> Template
-                                        </Button>
+    
+                                <div className="space-y-4">
+                                    <div className="p-6 bg-zinc-950 border border-border rounded-none h-full shadow-sm">
+                                        <div className="flex items-center gap-3 mb-6">
+                                            <div className="p-2 bg-zinc-800 border border-border">
+                                                <IconListDetails className="w-4 h-4 text-primary" />
+                                            </div>
+                                            <span className="text-[11px] font-bold uppercase tracking-widest text-foreground">Manifest Specification</span>
+                                        </div>
+                                        <div className="space-y-4">
+                                            {[
+                                                { h: 'nasname', d: 'IPv4 Address or FQDN', req: true },
+                                                { h: 'shortname', d: 'Device Alias (e.g. CORE-GW)' },
+                                                { h: 'type', d: 'Vendor (mikrotik, cisco...)' },
+                                                { h: 'secret', d: 'Auto-generated if empty' },
+                                                { h: 'site_code', d: 'Smart mapping to Building' },
+                                                { h: 'tags', d: 'Comma separated labels' },
+                                            ].map((item, i) => (
+                                                <div key={i} className="flex flex-col gap-1 relative pl-4 group/item">
+                                                    <div className="absolute left-0 top-0 bottom-0 w-[1px] bg-border group-hover/item:bg-primary/50 transition-colors" />
+                                                    <div className="flex items-center justify-between">
+                                                        <span className="text-[10px] font-mono font-bold text-foreground/90 group-hover/item:text-primary transition-colors">{item.h}</span>
+                                                        {item.req && <span className="text-[9px] font-black text-primary uppercase tracking-widest">Required</span>}
+                                                    </div>
+                                                    <span className="text-[9px] text-foreground-muted uppercase tracking-wide font-medium">{item.d}</span>
+                                                </div>
+                                            ))}
+                                        </div>
+                                        <div className="mt-8 pt-4 border-t border-border flex items-start gap-3 p-4 bg-info/5 border-l-2 border-l-info/40">
+                                            <IconBulb className="w-4 h-4 text-info shrink-0" />
+                                            <p className="text-[9px] text-info/90 leading-relaxed font-bold uppercase tracking-tight">
+                                                Smart Provisioning: site_code, room, and rack are automatically mapped to existing topology.
+                                            </p>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
-
-                            <div className="space-y-4">
-                                <div className="p-6 bg-surface-0 border border-border rounded-none h-full shadow-sm">
-                                    <div className="flex items-center gap-3 mb-6">
-                                        <div className="p-2 bg-surface-1 border border-border">
-                                            <IconListDetails className="w-4 h-4 text-primary" />
-                                        </div>
-                                        <span className="text-[11px] font-bold uppercase tracking-widest text-foreground">Manifest Specification</span>
-                                    </div>
-                                    <div className="space-y-4">
-                                        {[
-                                            { h: 'nasname', d: 'IPv4 Address or FQDN', req: true },
-                                            { h: 'shortname', d: 'Device Alias (e.g. CORE-GW)' },
-                                            { h: 'type', d: 'Vendor (mikrotik, cisco...)' },
-                                            { h: 'secret', d: 'Auto-generated if empty' },
-                                            { h: 'site_code', d: 'Smart mapping to Building' },
-                                            { h: 'tags', d: 'Comma separated labels' },
-                                        ].map((item, i) => (
-                                            <div key={i} className="flex flex-col gap-1 border-l-2 border-border pl-3">
-                                                <div className="flex items-center justify-between">
-                                                    <span className="text-[10px] font-mono font-bold text-foreground">{item.h}</span>
-                                                    {item.req && <span className="text-[9px] font-black text-primary uppercase tracking-widest">Required</span>}
-                                                </div>
-                                                <span className="text-[9px] text-foreground-muted uppercase tracking-wide font-medium">{item.d}</span>
+                        </>
+                    ) : (
+                        <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4">
+                            <div className="grid grid-cols-4 gap-3">
+                                <div className="p-4 rounded-none bg-zinc-950 border border-border text-center shadow-sm">
+                                    <p className="text-[10px] font-bold text-foreground-muted/90 uppercase tracking-widest">Total Rows</p>
+                                    <p className="text-2xl font-bold mt-1 text-foreground">{result.total_rows}</p>
+                                </div>
+                                <div className="p-4 rounded-none bg-success/5 border border-success/20 text-center shadow-sm">
+                                    <p className="text-[10px] font-bold text-success uppercase tracking-widest">Provisioned</p>
+                                    <p className="text-2xl font-bold text-success mt-1">{result.created}</p>
+                                </div>
+                                <div className="p-4 rounded-none bg-warning/5 border border-warning/20 text-center shadow-sm">
+                                    <p className="text-[10px] font-bold text-warning uppercase tracking-widest">Skipped</p>
+                                    <p className="text-2xl font-bold text-warning mt-1">{result.skipped}</p>
+                                </div>
+                                <div className="p-4 rounded-none bg-destructive/5 border border-destructive/20 text-center shadow-sm">
+                                    <p className="text-[10px] font-bold text-destructive uppercase tracking-widest">Exceptions</p>
+                                    <p className="text-2xl font-bold text-destructive mt-1">{result.failed}</p>
+                                </div>
+                            </div>
+    
+                            {result.errors.length > 0 && (
+                                <div className="space-y-4">
+                                    <h5 className="text-[11px] font-bold uppercase tracking-widest text-destructive flex items-center gap-2">
+                                        <AlertCircle className="w-4 h-4" /> Provisioning Exceptions
+                                    </h5>
+                                    <div className="max-h-[180px] overflow-y-auto space-y-2 pr-2 custom-scrollbar border border-destructive/20 bg-destructive/5 p-3">
+                                        {result.errors.map((err, i) => (
+                                        <div key={i} className="flex items-stretch bg-zinc-900 border border-destructive/20 transition-colors hover:border-destructive/40">
+                                            <div className="w-1 bg-destructive/60 shrink-0" />
+                                            <div className="p-3 text-[10px] font-bold text-destructive uppercase leading-relaxed tracking-tight">
+                                                <span className="text-destructive font-black mr-2">Row {err.row}:</span>
+                                                {err.nasname} - {err.error}
                                             </div>
+                                        </div>
                                         ))}
                                     </div>
-                                    <div className="mt-8 pt-4 border-t border-border flex items-start gap-3">
-                                        <IconBulb className="w-4 h-4 text-info shrink-0" />
-                                        <p className="text-[9px] text-foreground-muted leading-relaxed font-bold uppercase tracking-tight">
-                                            Smart Provisioning: site_code, room, and rack are automatically mapped to existing topology.
-                                        </p>
-                                    </div>
                                 </div>
-                            </div>
+                            )}
                         </div>
-
-                        <div className="flex justify-end gap-3 pt-6 border-t border-border">
-                            <Button 
-                                variant="ghost" 
-                                onClick={onClose} 
-                                className="h-11 px-8 rounded-none text-[11px] font-bold uppercase tracking-widest text-foreground-muted hover:text-foreground transition-all"
-                            >
-                                Cancel
-                            </Button>
-                            <Button 
-                                onClick={handleUpload} 
-                                disabled={!file || isUploading}
-                                isLoading={isUploading}
-                                className="h-11 px-10 rounded-none bg-primary hover:bg-primary/90 text-primary-foreground text-[11px] font-bold uppercase tracking-widest shadow-lg shadow-primary/10 active:scale-[0.98] transition-all"
-                            >
-                                Process Provisioning
-                            </Button>
-                        </div>
-                    </>
-                ) : (
-                    <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4">
-                        <div className="grid grid-cols-4 gap-3">
-                            <div className="p-4 rounded-none bg-surface-0 border border-border text-center shadow-sm">
-                                <p className="text-[10px] font-bold text-foreground-muted uppercase tracking-widest">Total Rows</p>
-                                <p className="text-2xl font-bold mt-1 text-foreground">{result.total_rows}</p>
-                            </div>
-                            <div className="p-4 rounded-none bg-success/5 border border-success/20 text-center shadow-sm">
-                                <p className="text-[10px] font-bold text-success uppercase tracking-widest">Provisioned</p>
-                                <p className="text-2xl font-bold text-success mt-1">{result.created}</p>
-                            </div>
-                            <div className="p-4 rounded-none bg-warning/5 border border-warning/20 text-center shadow-sm">
-                                <p className="text-[10px] font-bold text-warning uppercase tracking-widest">Skipped</p>
-                                <p className="text-2xl font-bold text-warning mt-1">{result.skipped}</p>
-                            </div>
-                            <div className="p-4 rounded-none bg-destructive/5 border border-destructive/20 text-center shadow-sm">
-                                <p className="text-[10px] font-bold text-destructive uppercase tracking-widest">Exceptions</p>
-                                <p className="text-2xl font-bold text-destructive mt-1">{result.failed}</p>
-                            </div>
-                        </div>
-
-                        {result.errors.length > 0 && (
-                            <div className="space-y-4">
-                                <h5 className="text-[11px] font-bold uppercase tracking-widest text-destructive flex items-center gap-2">
-                                    <AlertCircle className="w-4 h-4" /> Provisioning Exceptions
-                                </h5>
-                                <div className="max-h-[180px] overflow-y-auto space-y-2 pr-2 custom-scrollbar border border-destructive/20 bg-destructive/5 p-3">
-                                    {result.errors.map((err, i) => (
-                                        <div key={i} className="p-3 rounded-none bg-surface-highlight/10 border border-destructive/10 text-[10px] font-bold text-destructive uppercase leading-relaxed tracking-tight">
-                                            <span className="text-destructive font-black mr-2">Row {err.row}:</span>
-                                            {err.nasname} - {err.error}
-                                        </div>
-                                    ))}
-                                </div>
-                            </div>
-                        )}
-
-                        <div className="flex justify-end pt-6 border-t border-border">
-                            <Button 
-                                onClick={() => {
-                                    setResult(null);
-                                    setFile(null);
-                                    onClose();
-                                }} 
-                                className="h-11 px-10 rounded-none bg-surface-highlight hover:bg-surface-highlight/80 text-foreground text-[11px] font-bold uppercase tracking-widest transition-all"
-                            >
-                                Close & Sync Registry
-                            </Button>
-                        </div>
+                    )}
+                </div>
+            </Modal.Body>
+    
+            <Modal.Footer>
+                {!result ? (
+                    <div className="flex items-center gap-3">
+                        <Button 
+                            variant="ghost" 
+                            onClick={onClose} 
+                            className="h-11 px-8 rounded-none text-[11px] font-bold uppercase tracking-widest text-foreground-muted/90 hover:text-foreground hover:bg-zinc-800 transition-all"
+                        >
+                            Cancel
+                        </Button>
+                        <Button 
+                            onClick={handleUpload} 
+                            disabled={!file || isUploading}
+                            isLoading={isUploading}
+                            className="h-11 px-10 rounded-none bg-primary hover:bg-primary/90 text-primary-foreground text-[11px] font-bold uppercase tracking-widest shadow-lg shadow-primary/10 active:scale-[0.98] transition-all"
+                        >
+                            Process Provisioning
+                        </Button>
                     </div>
+                ) : (
+                    <Button 
+                        onClick={() => {
+                            setResult(null);
+                            setFile(null);
+                            onClose();
+                        }} 
+                        className="h-11 px-10 rounded-none bg-zinc-800 hover:bg-zinc-700 text-foreground text-[11px] font-bold uppercase tracking-widest transition-all"
+                    >
+                        Close & Sync Registry
+                    </Button>
                 )}
-            </div>
+            </Modal.Footer>
         </Modal>
     );
 }

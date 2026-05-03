@@ -15,8 +15,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Label } from "@/components/ui/Label";
 import {
-    IconAlertTriangle as AlertTriangle,
-    IconRouter as Router,
     IconKey as Key,
     IconMapPin as MapPin,
     IconSettings as Settings,
@@ -25,7 +23,6 @@ import {
     IconGlobe as Globe,
     IconNetwork as Network,
     IconDatabase as Database,
-    IconInfoCircle as InfoCircle,
     IconAlertCircle as AlertCircle,
     IconFingerprint as Fingerprint,
     IconShieldLock as ShieldLock,
@@ -49,12 +46,12 @@ interface IndustrialFieldProps {
 const IndustrialField = ({ label, hint, error, children, className }: IndustrialFieldProps) => {
     return (
         <div className={cn("flex flex-col gap-1.5 group/field relative min-w-0", className)}>
-            <div className="flex items-baseline justify-between min-h-[14px] px-0.5 mb-0.5 gap-4">
-                <label className="text-[10px] font-black text-zinc-300 uppercase tracking-widest leading-none truncate pr-4">
+            <div className="flex items-baseline justify-between min-h-[14px] px-0.5 mb-1 gap-4">
+                <label className="text-[10px] font-bold text-foreground/95 uppercase tracking-widest leading-none truncate pr-4">
                     {label}
                 </label>
                 {hint && !error && (
-                    <span className="text-[8px] font-bold text-zinc-500 uppercase tracking-tighter opacity-70 leading-none whitespace-nowrap">
+                    <span className="text-[8px] font-bold text-foreground-muted/90 uppercase tracking-tighter leading-none whitespace-nowrap">
                         {hint}
                     </span>
                 )}
@@ -64,7 +61,7 @@ const IndustrialField = ({ label, hint, error, children, className }: Industrial
                 {/* Industrial Status Bar */}
                 <div className={cn(
                     "absolute left-0 top-0 bottom-0 w-[2px] z-20 transition-colors",
-                    error ? "bg-rose-500" : "bg-zinc-800 group-focus-within/field:bg-zinc-400"
+                    error ? "bg-destructive" : "bg-border group-focus-within/field:bg-primary"
                 )} />
 
                 <div className="relative overflow-visible">
@@ -74,11 +71,11 @@ const IndustrialField = ({ label, hint, error, children, className }: Industrial
                 {/* Industrial Error Plane (High-Fidelity) */}
                 {error && (
                     <div className="absolute top-full left-0 right-0 z-50 pt-1 animate-in slide-in-from-top-1 duration-150">
-                        <div className="bg-zinc-950 border border-rose-900/30 flex items-stretch shadow-[0_12px_24px_rgba(0,0,0,0.6)]">
-                            <div className="w-1 bg-rose-600 shrink-0" />
+                        <div className="bg-zinc-800 border border-destructive/30 flex items-stretch shadow-[0_12px_24px_rgba(0,0,0,0.6)]">
+                            <div className="w-1 bg-destructive shrink-0" />
                             <div className="flex items-center gap-2.5 px-3 py-2">
-                                <AlertCircle className="w-3.5 h-3.5 text-rose-500 shrink-0" />
-                                <span className="text-[9px] font-black text-rose-100 uppercase tracking-[0.15em] leading-tight">
+                                <AlertCircle className="w-3.5 h-3.5 text-destructive shrink-0" />
+                                <span className="text-[9px] font-bold text-destructive-foreground uppercase tracking-[0.15em] leading-tight">
                                     {error}
                                 </span>
                             </div>
@@ -115,30 +112,33 @@ export function NasCreateModal({
 
     useEffect(() => {
         if (isOpen) {
+            // [REASON] Synchronous state reset is required here to ensure the form accurately reflects the current target 
+            // (new vs existing asset) upon modal transition, preventing data leakage between sessions.
             setFormData(initialData);
             setFieldErrors({});
+
         }
     }, [isOpen, initialData]);
 
-    const validateField = (key: string, value: any) => {
+    const validateField = (key: string, value: string | number | boolean | null) => {
         let error = "";
         switch (key) {
             case 'nasname':
                 if (!value) error = "IP Address or FQDN is required";
-                else if (!/^[a-zA-Z0-9.-]+$/.test(value)) error = "Invalid format (use IP or domain)";
+                else if (typeof value === 'string' && !/^[a-zA-Z0-9.-]+$/.test(value)) error = "Invalid format (use IP or domain)";
                 break;
             case 'shortname':
                 if (!value) error = "Short Name is required for registry identity";
-                else if (value.length > 32) error = "Identity string too long (max 32)";
+                else if (typeof value === 'string' && value.length > 32) error = "Identity string too long (max 32)";
                 break;
             case 'secret':
-                if (!isEditing && value && value.length < 8) error = "Security policy requires min. 8 characters";
+                if (!isEditing && typeof value === 'string' && value && value.length < 8) error = "Security policy requires min. 8 characters";
                 break;
             case 'ports':
-                if (value && (value < 1 || value > 65535)) error = "Invalid port range (1-65535)";
+                if (typeof value === 'number' && (value < 1 || value > 65535)) error = "Invalid port range (1-65535)";
                 break;
             case 'snmp_port':
-                if (value && (value < 1 || value > 65535)) error = "Invalid SNMP port range";
+                if (typeof value === 'number' && (value < 1 || value > 65535)) error = "Invalid SNMP port range";
                 break;
         }
 
@@ -151,7 +151,7 @@ export function NasCreateModal({
         return !error;
     };
 
-    const handleChange = (key: keyof NasCreate, value: any) => {
+    const handleChange = (key: keyof NasCreate, value: string | number | boolean | null) => {
         setFormData(prev => ({ ...prev, [key]: value }));
 
         // [REAL-TIME VALIDATION] Provide authoritative feedback as the user types
@@ -193,16 +193,17 @@ export function NasCreateModal({
 
         try {
             // [VALIDATION] Cleanse data for submission
-            const submissionData = { ...formData };
+            const submissionData: Partial<NasCreate> & { secret?: string } = { ...formData };
             if (isEditing && !submissionData.secret) {
-                delete (submissionData as any).secret;
+                delete submissionData.secret;
             }
-            await onSubmit(submissionData);
-        } catch (err: any) {
+            await onSubmit(submissionData as NasCreate);
+        } catch (err: unknown) {
+            const errorObj = err as { status?: number; meta?: { details?: Array<{ loc: string[]; msg: string }> }; detail?: string; message?: string };
             // Handle FastAPI validation errors (422) via StandardJSONResponse meta
-            if (err.status === 422 && err.meta && Array.isArray(err.meta.details)) {
+            if (errorObj.status === 422 && errorObj.meta && Array.isArray(errorObj.meta.details)) {
                 const errors: Record<string, string> = {};
-                err.meta.details.forEach((error: any) => {
+                errorObj.meta.details.forEach((error) => {
                     // loc[0] is body, loc[1] is the field name
                     const field = error.loc[error.loc.length - 1];
                     errors[field] = error.msg;
@@ -210,7 +211,7 @@ export function NasCreateModal({
                 setFieldErrors(errors);
                 setFormError('Validation failed. Please correct the highlighted fields.');
             } else {
-                setFormError(err.detail || err.message || 'Operation failed. Please check your inputs.');
+                setFormError(errorObj.detail || errorObj.message || 'Operation failed. Please check your inputs.');
             }
         }
     };
@@ -221,362 +222,343 @@ export function NasCreateModal({
             onOpenChange={(open) => !open && onClose()}
             title={
                 <div className="flex items-center gap-4">
-                    <div className="p-3 rounded-none bg-zinc-900 border border-zinc-800">
-                        {isEditing ? <Edit2 className="w-5 h-5 text-zinc-100" /> : <Plus className="w-5 h-5 text-zinc-100" />}
+                    <div className="p-3 rounded-none bg-zinc-800 border border-border">
+                        {isEditing ? <Edit2 className="w-6 h-6 text-foreground" /> : <Plus className="w-6 h-6 text-foreground" />}
                     </div>
                     <div className="flex flex-col">
-                        <span className="font-black uppercase tracking-[0.3em] text-[18px] text-zinc-50 leading-none">
+                        <span className="font-bold uppercase tracking-tight text-xl text-foreground">
                             {isEditing ? 'Asset Modification' : 'Asset Registration'}
                         </span>
-                        <div className="flex items-center gap-3 mt-2">
-                            <div className="flex items-center gap-1.5 px-2 py-0.5 bg-zinc-900 border border-zinc-800">
-                                <span className="text-[8px] font-black text-zinc-500 uppercase tracking-widest">MODE:</span>
-                                <span className={cn(
-                                    "text-[8px] font-black uppercase tracking-widest",
-                                    isEditing ? "text-amber-500" : "text-emerald-500"
-                                )}>
-                                    {isEditing ? 'PATCH_DELTA' : 'PROVISION_NEW'}
-                                </span>
-                            </div>
-                            {isEditing && (
-                                <div className="flex items-center gap-1.5 px-2 py-0.5 bg-zinc-900 border border-zinc-800">
-                                    <span className="text-[8px] font-black text-zinc-500 uppercase tracking-widest">TARGET:</span>
-                                    <span className="text-[8px] font-black text-zinc-100 uppercase tracking-widest">
-                                        {formData.shortname || formData.nasname}
-                                    </span>
-                                </div>
-                            )}
-                        </div>
+                        <span className="text-[10px] text-foreground-muted uppercase font-bold tracking-widest mt-1">
+                            {isEditing
+                                ? `Updating configuration for ${formData.shortname || formData.nasname}`
+                                : 'Initialize network access server registration protocol'
+                            }
+                        </span>
                     </div>
                 </div>
             }
-            size="lg"
+            size="xl"
         >
-            <style dangerouslySetInnerHTML={{
-                __html: `
-                input::-webkit-outer-spin-button,
-                input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
-                input[type=number] { -moz-appearance: textfield; }
-            `}} />
-            <form onSubmit={handleSubmit} noValidate className="space-y-8 px-8 py-10 bg-black">
-                {formError && (
-                    <div className="bg-zinc-950 border border-rose-900/30 flex items-stretch animate-in fade-in slide-in-from-top-1 duration-300">
-                        <div className="w-1.5 bg-rose-600 shrink-0" />
-                        <div className="flex items-center gap-6 p-5">
-                            <div className="w-12 h-12 bg-rose-600/10 border border-rose-600/20 flex items-center justify-center shrink-0">
-                                <AlertTriangle className="w-6 h-6 text-rose-500" />
-                            </div>
-                            <div className="flex flex-col">
-                                <span className="text-[11px] font-black text-rose-500 uppercase tracking-[0.3em] leading-none mb-2">Configuration Fault</span>
-                                <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest leading-relaxed">
-                                    {formError}
-                                </p>
-                            </div>
+            <form onSubmit={handleSubmit} className="flex flex-col h-full">
+                <Modal.Body className="space-y-5 bg-black">
+                    {formError && (
+                        <div className="p-4 bg-destructive/10 border border-destructive/20 flex items-center gap-3">
+                            <AlertCircle className="w-4 h-4 text-destructive" />
+                            <p className="text-[10px] font-bold text-destructive uppercase tracking-widest">{formError}</p>
                         </div>
-                    </div>
-                )}
+                    )}
 
-                {/* Unified Form Container */}
-                <div className="space-y-8">
-                    {/* Identity Section */}
-                    <div className="p-6 rounded-none bg-zinc-950 border border-zinc-800 space-y-6 relative group/card transition-colors hover:border-zinc-700">
-                        <div className="flex items-center gap-4">
-                            <div className="flex-none w-10 h-10 bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-100">
-                                <Fingerprint className="w-5 h-5" />
-                            </div>
-                            <div className="flex flex-col">
-                                <h4 className="text-[12px] font-black uppercase tracking-[0.3em] text-zinc-50 leading-tight">Identity Registry</h4>
-                                <p className="text-[9px] font-bold text-zinc-500 uppercase tracking-widest leading-none mt-1.5 opacity-80">Network addressing and nomenclature</p>
-                            </div>
-                        </div>
-
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-12">
-                            <IndustrialField
-                                label="IP Address / FQDN"
-                                hint="v4/FQDN"
-                                error={fieldErrors.nasname}
-                            >
-                                <div className="relative group/input">
-                                    <Input
-                                        placeholder="e.g., 10.0.0.1"
-                                        value={formData.nasname}
-                                        onChange={(e) => handleChange('nasname', e.target.value)}
-                                        required
-                                        className={cn(
-                                            "h-10 bg-black border-zinc-800 px-10 focus:border-zinc-100 focus:bg-zinc-100 focus:text-zinc-950 transition-all rounded-none font-bold text-[13px] text-zinc-100 placeholder:text-zinc-700 outline-none focus:ring-0",
-                                            fieldErrors.nasname && "border-rose-400 bg-rose-950/20 focus:bg-rose-950/40 focus:text-rose-100 focus:border-rose-300"
-                                        )}
-                                    />
-                                    <Globe className="w-3.5 h-3.5 absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-600 group-focus-within/input:text-zinc-800 transition-colors" />
+                    {/* Unified Form Container */}
+                    <div className="space-y-5">
+                        {/* Identity Section */}
+                        <div className="p-6 rounded-none bg-zinc-950 border border-border space-y-5 relative group/card transition-colors hover:border-border-strong">
+                            <div className="flex items-center gap-4">
+                                <div className="flex-none w-10 h-10  bg-zinc-800 border border-border flex items-center justify-center text-foreground">
+                                    <Fingerprint className="w-6 h-6" />
                                 </div>
-                            </IndustrialField>
-
-                            <IndustrialField
-                                label="Short Name"
-                                hint="Alphanumeric"
-                                error={fieldErrors.shortname}
-                            >
-                                <div className="relative group/input">
-                                    <Input
-                                        placeholder="e.g., Core-Router-01"
-                                        value={formData.shortname || ''}
-                                        onChange={(e) => handleChange('shortname', e.target.value)}
-                                        className={cn(
-                                            "h-10 bg-black border-zinc-800 px-10 focus:border-zinc-100 focus:bg-zinc-100 focus:text-zinc-950 transition-all rounded-none font-bold text-[13px] text-zinc-100 placeholder:text-zinc-700 outline-none focus:ring-0",
-                                            fieldErrors.shortname && "border-rose-400 bg-rose-950/20 focus:bg-rose-950/40 focus:text-rose-100 focus:border-rose-300"
-                                        )}
-                                    />
-                                    <MapPin className="w-3.5 h-3.5 absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-600 group-focus-within/input:text-zinc-800 transition-colors" />
+                                <div className="flex flex-col">
+                                    <h4 className="text-[10px] font-bold uppercase tracking-widest text-foreground leading-tight">Identity Registry</h4>
+                                    <p className="text-[9px] font-bold text-foreground-muted uppercase tracking-widest leading-none mt-1 opacity-80">Network addressing and nomenclature</p>
                                 </div>
-                            </IndustrialField>
-                        </div>
-                    </div>
-
-                    {/* Security Section */}
-                    <div className="p-6 rounded-none bg-zinc-950 border border-zinc-800 space-y-6 relative group/card transition-colors hover:border-zinc-700">
-                        <div className="flex items-center gap-4">
-                            <div className="flex-none w-10 h-10 bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-100">
-                                <ShieldLock className="w-5 h-5" />
                             </div>
-                            <div className="flex flex-col">
-                                <h4 className="text-[12px] font-black uppercase tracking-[0.3em] text-zinc-50 leading-tight">Security Plane</h4>
-                                <p className="text-[9px] font-bold text-zinc-500 uppercase tracking-widest leading-none mt-1.5 opacity-80">Authentication policy and shared secrets</p>
+
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <IndustrialField
+                                    label="IP Address / FQDN"
+                                    hint="v4/FQDN"
+                                    error={fieldErrors.nasname}
+                                >
+                                    <div className="relative group/input">
+                                        <Input
+                                            placeholder="e.g., 10.0.0.1"
+                                            value={formData.nasname}
+                                            onChange={(e) => handleChange('nasname', e.target.value)}
+                                            required
+                                            className={cn(
+                                                "h-10 bg-zinc-800 border-border px-10 focus:border-primary transition-all rounded-none font-bold text-[13px] text-foreground placeholder:text-foreground-muted/30 outline-none focus:ring-0",
+                                                fieldErrors.nasname && "border-destructive bg-destructive/10 focus:border-destructive"
+                                            )}
+                                        />
+                                        <div className="absolute left-0 top-0 bottom-0 w-10 flex items-center justify-center">
+                                            <Globe className="w-3.5 h-3.5 text-foreground-muted group-focus-within/input:text-foreground transition-colors" />
+                                        </div>
+                                    </div>
+                                </IndustrialField>
+
+                                <IndustrialField
+                                    label="Short Name"
+                                    hint="Alphanumeric"
+                                    error={fieldErrors.shortname}
+                                >
+                                    <div className="relative group/input">
+                                        <Input
+                                            placeholder="e.g., Core-Router-01"
+                                            value={formData.shortname || ''}
+                                            onChange={(e) => handleChange('shortname', e.target.value)}
+                                            className={cn(
+                                                "h-10 bg-zinc-800 border-border px-10 focus:border-primary transition-all rounded-none font-bold text-[13px] text-foreground placeholder:text-foreground-muted/30 outline-none focus:ring-0",
+                                                fieldErrors.shortname && "border-destructive bg-destructive/10 focus:border-destructive"
+                                            )}
+                                        />
+                                        <div className="absolute left-0 top-0 bottom-0 w-10 flex items-center justify-center">
+                                            <MapPin className="w-3.5 h-3.5 text-foreground-muted group-focus-within/input:text-foreground transition-colors" />
+                                        </div>
+                                    </div>
+                                </IndustrialField>
                             </div>
                         </div>
 
-                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-10 gap-y-12">
-                            <IndustrialField label="Vendor Profile" error={fieldErrors.type}>
-                                <div className="relative">
-                                    <Select
-                                        value={formData.type || 'mikrotik'}
-                                        onValueChange={(val) => handleChange('type', val)}
-                                    >
-                                        <SelectTrigger className={cn(
-                                            "h-10 bg-black border-zinc-800 rounded-none px-3.5 flex items-center hover:bg-zinc-100 hover:text-zinc-950 focus:bg-zinc-100 focus:text-zinc-950 transition-colors text-zinc-100 font-bold text-[11px] uppercase tracking-wide outline-none",
-                                            fieldErrors.type && "border-rose-400 bg-rose-950/20 focus:bg-rose-950/40 focus:text-rose-100 focus:border-rose-300"
-                                        )}>
-                                            <SelectValue placeholder="Select Profile" />
-                                        </SelectTrigger>
-                                        <SelectContent className="bg-zinc-950 border-zinc-800">
-                                            <SelectItem value="mikrotik" className="text-zinc-100 font-bold uppercase tracking-tight text-[10px]">MikroTik RouterOS</SelectItem>
-                                            <SelectItem value="cisco" className="text-zinc-100 font-bold uppercase tracking-tight text-[10px]">Cisco IOS</SelectItem>
-                                            <SelectItem value="ubiquiti" className="text-zinc-100 font-bold uppercase tracking-tight text-[10px]">Ubiquiti UniFi</SelectItem>
-                                            <SelectItem value="other" className="text-zinc-100 font-bold uppercase tracking-tight text-[10px]">Other / Generic</SelectItem>
-                                        </SelectContent>
-                                    </Select>
+                        {/* Security Section */}
+                        <div className="p-6 rounded-none bg-zinc-950 border border-border space-y-5 relative group/card transition-colors hover:border-border-strong">
+                            <div className="flex items-center gap-4">
+                                <div className="flex-none w-10 h-10 bg-zinc-800 border border-border flex items-center justify-center text-foreground">
+                                    <ShieldLock className="w-6 h-6" />
                                 </div>
-                            </IndustrialField>
+                                <div className="flex flex-col">
+                                    <h4 className="text-[10px] font-bold uppercase tracking-widest text-foreground leading-tight">Security Plane</h4>
+                                    <p className="text-[9px] font-bold text-foreground-muted uppercase tracking-widest leading-none mt-1 opacity-80">Authentication policy and shared secrets</p>
+                                </div>
+                            </div>
 
-                            <IndustrialField label="RADIUS Port" hint="Standard 1812" error={fieldErrors.ports}>
-                                <div className="relative group/input">
-                                    <Input
-                                        type="number"
-                                        placeholder="1812"
-                                        value={formData.ports || ''}
-                                        onChange={(e) => handleChange('ports', e.target.value ? Number(e.target.value) : null)}
-                                        className={cn(
-                                            "h-10 bg-black border-zinc-800 px-10 focus:border-zinc-100 focus:bg-zinc-100 focus:text-zinc-950 transition-all rounded-none font-bold text-[13px] text-zinc-100 placeholder:text-zinc-700 outline-none focus:ring-0",
-                                            fieldErrors.ports && "border-rose-400 bg-rose-950/20 focus:bg-rose-950/40 focus:text-rose-100 focus:border-rose-300"
-                                        )}
-                                    />
-                                    <div className="absolute left-0 top-0 bottom-0 w-10 flex items-center justify-center">
-                                        <Network className="w-3.5 h-3.5 text-zinc-600 group-focus-within/input:text-zinc-800 transition-colors" />
+                            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                                <IndustrialField label="Vendor Profile" error={fieldErrors.type}>
+                                    <div className="relative">
+                                        <Select
+                                            value={formData.type || 'mikrotik'}
+                                            onValueChange={(val) => handleChange('type', val)}
+                                        >
+                                            <SelectTrigger className={cn(
+                                                "h-10 bg-zinc-800 border-border rounded-none px-3.5 flex items-center hover:bg-zinc-700/50 focus:border-primary transition-colors text-foreground font-bold text-[11px] uppercase tracking-wide outline-none",
+                                                fieldErrors.type && "border-destructive bg-destructive/10 focus:border-destructive"
+                                            )}>
+                                                <SelectValue placeholder="Select Profile" />
+                                            </SelectTrigger>
+                                            <SelectContent className="bg-zinc-800 border-border">
+                                                <SelectItem value="mikrotik" className="text-foreground font-bold uppercase tracking-tight text-[10px]">MikroTik RouterOS</SelectItem>
+                                                <SelectItem value="cisco" className="text-foreground font-bold uppercase tracking-tight text-[10px]">Cisco IOS</SelectItem>
+                                                <SelectItem value="ubiquiti" className="text-foreground font-bold uppercase tracking-tight text-[10px]">Ubiquiti UniFi</SelectItem>
+                                                <SelectItem value="other" className="text-foreground font-bold uppercase tracking-tight text-[10px]">Other / Generic</SelectItem>
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                </IndustrialField>
+
+                                <IndustrialField label="RADIUS Port" hint="Standard 1812" error={fieldErrors.ports}>
+                                    <div className="relative group/input">
+                                        <Input
+                                            type="number"
+                                            placeholder="1812"
+                                            value={formData.ports || ''}
+                                            onChange={(e) => handleChange('ports', e.target.value ? Number(e.target.value) : null)}
+                                            className={cn(
+                                                "h-10 bg-zinc-800 border-border px-10 focus:border-primary transition-all rounded-none font-bold text-[13px] text-foreground placeholder:text-foreground-muted/30 outline-none focus:ring-0",
+                                                fieldErrors.ports && "border-destructive bg-destructive/10 focus:border-destructive"
+                                            )}
+                                        />
+                                        <div className="absolute left-0 top-0 bottom-0 w-10 flex items-center justify-center">
+                                            <Network className="w-3.5 h-3.5 text-foreground-muted group-focus-within/input:text-foreground transition-colors" />
+                                        </div>
+                                    </div>
+                                </IndustrialField>
+
+                                <IndustrialField
+                                    label="Shared Secret"
+                                    hint={isEditing ? "Keep Current" : "Auto-gen"}
+                                    error={fieldErrors.secret}
+                                    className="lg:col-span-2"
+                                >
+                                    <div className="relative group/input">
+                                        <Input
+                                            type="password"
+                                            placeholder={isEditing ? "••••••••" : "Min. 8 characters"}
+                                            value={formData.secret || ''}
+                                            onChange={(e) => handleChange('secret', e.target.value)}
+                                            className={cn(
+                                                "h-10 bg-zinc-800 border-border px-10 focus:border-primary transition-all rounded-none font-bold text-[13px] text-foreground placeholder:text-foreground-muted/30 outline-none focus:ring-0",
+                                                fieldErrors.secret && "border-destructive bg-destructive/10 focus:border-destructive"
+                                            )}
+                                        />
+                                        <div className="absolute left-0 top-0 bottom-0 w-10 flex items-center justify-center">
+                                            <Key className="w-3.5 h-3.5 text-foreground-muted group-focus-within/input:text-foreground transition-colors" />
+                                        </div>
+                                    </div>
+                                </IndustrialField>
+                            </div>
+                        </div>
+
+                        {/* Management Section */}
+                        <div className="p-6 rounded-none bg-zinc-950 border border-border space-y-5 relative group/card transition-colors hover:border-border-strong">
+                            <div className="flex items-center gap-4">
+                                <div className="flex-none w-10 h-10 bg-zinc-800 border border-border flex items-center justify-center text-foreground">
+                                    <Activity className="w-6 h-6" />
+                                </div>
+                                <div className="flex flex-col">
+                                    <h4 className="text-[10px] font-bold uppercase tracking-widest text-foreground leading-tight">Management Layer</h4>
+                                    <p className="text-[9px] font-bold text-foreground-muted uppercase tracking-widest leading-none mt-1 opacity-80">Topology zone and health monitoring</p>
+                                </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                                <IndustrialField label="Deployment Zone" error={fieldErrors.site_id} className="lg:col-span-2 md:col-span-1">
+                                    <div className="relative">
+                                        <Select
+                                            value={String(formData.site_id || 'null')}
+                                            onValueChange={(val) => handleChange('site_id', val === 'null' ? null : Number(val))}
+                                        >
+                                            <SelectTrigger className={cn(
+                                                "h-10 bg-zinc-800 border-border rounded-none text-foreground font-bold text-[11px] uppercase tracking-wide hover:bg-zinc-700/50 focus:border-primary transition-colors",
+                                                fieldErrors.site_id && "border-destructive bg-destructive/10"
+                                            )}>
+                                                <SelectValue placeholder="Select zone" />
+                                            </SelectTrigger>
+                                            <SelectContent className="bg-zinc-800 border-border">
+                                                <SelectItem value="null" className="text-foreground font-bold uppercase tracking-tight text-[10px]">Unassigned</SelectItem>
+                                                {sites.map(site => (
+                                                    <SelectItem key={site.id} value={String(site.id)} className="text-foreground font-bold uppercase tracking-tight text-[10px]">{site.name}</SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                </IndustrialField>
+
+                                <IndustrialField label="SNMP Version" error={fieldErrors.snmp_version}>
+                                    <div className="relative">
+                                        <Select
+                                            value={formData.snmp_version || 'v2c'}
+                                            onValueChange={(val) => handleChange('snmp_version', val)}
+                                        >
+                                            <SelectTrigger className={cn(
+                                                "h-10 bg-zinc-800 border-border rounded-none text-foreground font-bold text-[11px] uppercase tracking-wide hover:bg-zinc-700/50 focus:border-primary transition-colors",
+                                                fieldErrors.snmp_version && "border-destructive bg-destructive/10"
+                                            )}>
+                                                <SelectValue placeholder="v2c" />
+                                            </SelectTrigger>
+                                            <SelectContent className="bg-zinc-800 border-border">
+                                                <SelectItem value="v1" className="text-foreground font-bold uppercase tracking-tight text-[10px]">SNMP v1</SelectItem>
+                                                <SelectItem value="v2c" className="text-foreground font-bold uppercase tracking-tight text-[10px]">SNMP v2c</SelectItem>
+                                                <SelectItem value="v3" className="text-foreground font-bold uppercase tracking-tight text-[10px]">SNMP v3</SelectItem>
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                </IndustrialField>
+
+                                <IndustrialField label="SNMP Port" error={fieldErrors.snmp_port}>
+                                    <div className="relative group/input">
+                                        <Input
+                                            type="number"
+                                            placeholder="161"
+                                            value={formData.snmp_port || ''}
+                                            onChange={(e) => handleChange('snmp_port', e.target.value ? Number(e.target.value) : null)}
+                                            className={cn(
+                                                "h-10 bg-zinc-800 border-border pl-10 pr-10 focus:border-primary transition-all rounded-none font-bold text-[13px] text-foreground placeholder:text-foreground-muted/30 outline-none focus:ring-0",
+                                                fieldErrors.snmp_port && "border-destructive bg-destructive/10 focus:border-destructive"
+                                            )}
+                                        />
+                                        <div className="absolute left-0 top-0 bottom-0 w-10 flex items-center justify-center">
+                                            <Settings className="w-3.5 h-3.5 text-foreground-muted group-focus-within/input:text-foreground transition-colors" />
+                                        </div>
+                                    </div>
+                                </IndustrialField>
+
+                                <IndustrialField label="SNMP Community" error={fieldErrors.community} className="lg:col-span-2">
+                                    <div className="relative group/input">
+                                        <Input
+                                            placeholder="public"
+                                            value={formData.community || ''}
+                                            onChange={(e) => handleChange('community', e.target.value)}
+                                            className={cn(
+                                                "h-10 bg-zinc-800 border-border pl-10 pr-10 focus:border-primary transition-all rounded-none font-bold text-[13px] text-foreground placeholder:text-foreground-muted/30 outline-none focus:ring-0",
+                                                fieldErrors.community && "border-destructive bg-destructive/10 focus:border-destructive"
+                                            )}
+                                        />
+                                        <div className="absolute left-0 top-0 bottom-0 w-10 flex items-center justify-center">
+                                            <Database className="w-3.5 h-3.5 text-foreground-muted group-focus-within/input:text-foreground transition-colors" />
+                                        </div>
+                                    </div>
+                                </IndustrialField>
+
+                                <div className="lg:col-span-2 flex flex-col gap-3 pt-2">
+                                    <div className="flex items-center gap-4 relative">
+                                        <Checkbox
+                                            id="enabled"
+                                            checked={formData.is_enabled}
+                                            onCheckedChange={(val) => handleChange('is_enabled', !!val)}
+                                            className={cn(
+                                                "border-border data-[state=checked]:bg-primary data-[state=checked]:text-background rounded-none",
+                                                fieldErrors.is_enabled && "border-destructive"
+                                            )}
+                                        />
+                                        <Label htmlFor="enabled" className="text-[11px] font-bold uppercase tracking-widest text-foreground cursor-pointer hover:text-primary transition-colors select-none">
+                                            Enable RADIUS Authentication
+                                        </Label>
+                                    </div>
+
+                                    <div className="flex items-center gap-4 relative">
+                                        <Checkbox
+                                            id="monitored"
+                                            checked={formData.is_monitored}
+                                            onCheckedChange={(val) => handleChange('is_monitored', !!val)}
+                                            className={cn(
+                                                "border-border data-[state=checked]:bg-foreground data-[state=checked]:text-background rounded-none",
+                                                fieldErrors.is_monitored && "border-destructive"
+                                            )}
+                                        />
+                                        <Label htmlFor="monitored" className="text-[11px] font-bold uppercase tracking-widest text-foreground cursor-pointer hover:text-foreground transition-colors select-none">
+                                            Enable Real-time Health Probes
+                                        </Label>
                                     </div>
                                 </div>
-                            </IndustrialField>
+                            </div>
+                        </div>
 
-                            <IndustrialField
-                                label="Shared Secret"
-                                hint={isEditing ? "Keep Current" : "Auto-gen"}
-                                error={fieldErrors.secret}
-                                className="lg:col-span-2 mt-4"
-                            >
+                        {/* Notes Section */}
+                        <div className="p-6 rounded-none bg-zinc-950 border border-border space-y-6 relative group/card transition-colors hover:border-border-strong">
+                            <div className="flex items-center gap-4">
+                                <div className="flex-none w-10 h-10 bg-zinc-800 border border-border flex items-center justify-center text-foreground">
+                                    <FileDescription className="w-6 h-6" />
+                                </div>
+                                <div className="flex flex-col">
+                                    <h4 className="text-[10px] font-bold uppercase tracking-widest text-foreground leading-tight">Documentation</h4>
+                                    <p className="text-[9px] font-bold text-foreground-muted uppercase tracking-widest leading-none mt-1 opacity-80">Operational notes and physical location</p>
+                                </div>
+                            </div>
+
+                            <IndustrialField label="Asset Description" hint="Optional Meta" error={fieldErrors.description}>
                                 <div className="relative group/input">
-                                    <Input
-                                        type="password"
-                                        placeholder={isEditing ? "••••••••" : "Min. 8 characters"}
-                                        value={formData.secret || ''}
-                                        onChange={(e) => handleChange('secret', e.target.value)}
+                                    <textarea
+                                        placeholder="Operational details, physical location, or asset tags..."
+                                        value={formData.description || ''}
+                                        onChange={(e) => handleChange('description', e.target.value)}
                                         className={cn(
-                                            "h-10 bg-black border-zinc-800 px-10 focus:border-zinc-100 focus:bg-zinc-100 focus:text-zinc-950 transition-all rounded-none font-bold text-[13px] text-zinc-100 placeholder:text-zinc-700 outline-none focus:ring-0",
-                                            fieldErrors.secret && "border-rose-400 bg-rose-950/20 focus:bg-rose-950/40 focus:text-rose-100 focus:border-rose-300"
+                                            "w-full min-h-[100px] bg-zinc-900 border border-border p-4 focus:border-primary transition-all rounded-none font-bold text-sm text-foreground-foreground placeholder:text-foreground-muted/30 custom-scrollbar outline-none focus:ring-0",
+                                            fieldErrors.description && "border-destructive/40 bg-destructive/10 focus:border-destructive"
                                         )}
                                     />
-                                    <div className="absolute left-0 top-0 bottom-0 w-10 flex items-center justify-center">
-                                        <Key className="w-3.5 h-3.5 text-zinc-600 group-focus-within/input:text-zinc-800 transition-colors" />
-                                    </div>
                                 </div>
                             </IndustrialField>
                         </div>
                     </div>
+                </Modal.Body>
 
-                    {/* Management Section */}
-                    <div className="p-6 rounded-none bg-zinc-950 border border-zinc-800 space-y-6 relative group/card transition-colors hover:border-zinc-700">
-                        <div className="flex items-center gap-4">
-                            <div className="flex-none w-10 h-10 bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-100">
-                                <Activity className="w-5 h-5" />
-                            </div>
-                            <div className="flex flex-col">
-                                <h4 className="text-[12px] font-black uppercase tracking-[0.3em] text-zinc-50 leading-tight">Management Layer</h4>
-                                <p className="text-[9px] font-bold text-zinc-500 uppercase tracking-widest leading-none mt-1.5 opacity-80">Topology zone and health monitoring</p>
-                            </div>
-                        </div>
-
-                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-10 gap-y-12">
-                            <IndustrialField label="Deployment Zone" error={fieldErrors.site_id} className="lg:col-span-2 md:col-span-1">
-                                <div className="relative">
-                                    <Select
-                                        value={String(formData.site_id || 'null')}
-                                        onValueChange={(val) => handleChange('site_id', val === 'null' ? null : Number(val))}
-                                    >
-                                        <SelectTrigger className={cn(
-                                            "h-10 bg-black border-zinc-800 rounded-none text-zinc-100 font-bold text-[11px] uppercase tracking-wide hover:bg-zinc-100 hover:text-zinc-950 transition-colors",
-                                            fieldErrors.site_id && "border-rose-500 bg-rose-950/20 ring-2 ring-rose-500/50 shadow-[0_0_20px_rgba(244,63,94,0.3)] focus:bg-rose-950/40 focus:text-rose-100 focus:border-rose-400 focus:ring-rose-400"
-                                        )}>
-                                            <SelectValue placeholder="Select zone" />
-                                        </SelectTrigger>
-                                        <SelectContent className="bg-zinc-950 border-zinc-800">
-                                            <SelectItem value="null" className="text-zinc-100 font-bold uppercase tracking-tight text-[10px]">Unassigned</SelectItem>
-                                            {sites.map(site => (
-                                                <SelectItem key={site.id} value={String(site.id)} className="text-zinc-100 font-bold uppercase tracking-tight text-[10px]">{site.name}</SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-                            </IndustrialField>
-
-                            <IndustrialField label="SNMP Version" error={fieldErrors.snmp_version} className="mt-4">
-                                <div className="relative">
-                                    <Select
-                                        value={formData.snmp_version || 'v2c'}
-                                        onValueChange={(val) => handleChange('snmp_version', val)}
-                                    >
-                                        <SelectTrigger className={cn(
-                                            "h-10 bg-black border-zinc-800 rounded-none text-zinc-100 font-bold text-[11px] uppercase tracking-wide hover:bg-zinc-100 hover:text-zinc-950 transition-colors",
-                                            fieldErrors.snmp_version && "border-rose-500 bg-rose-950/20 ring-2 ring-rose-500/50 shadow-[0_0_20px_rgba(244,63,94,0.3)] focus:bg-rose-950/40 focus:text-rose-100 focus:border-rose-400 focus:ring-rose-400"
-                                        )}>
-                                            <SelectValue placeholder="v2c" />
-                                        </SelectTrigger>
-                                        <SelectContent className="bg-zinc-950 border-zinc-800">
-                                            <SelectItem value="v1" className="text-zinc-100 font-bold uppercase tracking-tight text-[10px]">SNMP v1</SelectItem>
-                                            <SelectItem value="v2c" className="text-zinc-100 font-bold uppercase tracking-tight text-[10px]">SNMP v2c</SelectItem>
-                                            <SelectItem value="v3" className="text-zinc-100 font-bold uppercase tracking-tight text-[10px]">SNMP v3</SelectItem>
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-                            </IndustrialField>
-
-                            <IndustrialField label="SNMP Port" error={fieldErrors.snmp_port} className="mt-4">
-                                <div className="relative group/input">
-                                    <Input
-                                        type="number"
-                                        placeholder="161"
-                                        value={formData.snmp_port || ''}
-                                        onChange={(e) => handleChange('snmp_port', e.target.value ? Number(e.target.value) : null)}
-                                        className={cn(
-                                            "h-10 bg-black border-zinc-800 pl-10 pr-10 focus:border-zinc-100 focus:bg-zinc-100 focus:text-zinc-950 transition-all rounded-none font-bold text-[13px] text-zinc-100 placeholder:text-zinc-700 outline-none focus:ring-0",
-                                            fieldErrors.snmp_port && "border-rose-400 bg-rose-950/20 focus:bg-rose-950/40 focus:text-rose-100 focus:border-rose-300"
-                                        )}
-                                    />
-                                    <Settings className="w-3.5 h-3.5 absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-600 group-focus-within/input:text-zinc-800 transition-colors" />
-                                </div>
-                            </IndustrialField>
-
-                            <IndustrialField label="SNMP Community" error={fieldErrors.community} className="lg:col-span-2 mt-4">
-                                <div className="relative group/input">
-                                    <Input
-                                        placeholder="public"
-                                        value={formData.community || ''}
-                                        onChange={(e) => handleChange('community', e.target.value)}
-                                        className={cn(
-                                            "h-10 bg-black border-zinc-800 pl-10 pr-10 focus:border-zinc-100 focus:bg-zinc-100 focus:text-zinc-950 transition-all rounded-none font-bold text-[13px] text-zinc-100 placeholder:text-zinc-700 outline-none focus:ring-0",
-                                            fieldErrors.community && "border-rose-400 bg-rose-950/20 focus:bg-rose-950/40 focus:text-rose-100 focus:border-rose-300"
-                                        )}
-                                    />
-                                    <Database className="w-3.5 h-3.5 absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-600 group-focus-within/input:text-zinc-800 transition-colors" />
-                                </div>
-                            </IndustrialField>
-
-                            <div className="lg:col-span-2 flex flex-col gap-4 pt-2">
-                                <div className="flex items-center gap-4 px-1 relative">
-                                    <Checkbox
-                                        id="enabled"
-                                        checked={formData.is_enabled}
-                                        onCheckedChange={(val) => handleChange('is_enabled', !!val)}
-                                        className={cn(
-                                            "border-zinc-700 data-[state=checked]:bg-primary data-[state=checked]:text-white rounded-none",
-                                            fieldErrors.is_enabled && "border-rose-600"
-                                        )}
-                                    />
-                                    <Label htmlFor="enabled" className="text-[11px] font-black uppercase tracking-widest text-zinc-100 cursor-pointer hover:text-white transition-colors select-none">
-                                        Enable RADIUS Authentication
-                                    </Label>
-                                </div>
-
-                                <div className="flex items-center gap-4 px-1 relative">
-                                    <Checkbox
-                                        id="monitored"
-                                        checked={formData.is_monitored}
-                                        onCheckedChange={(val) => handleChange('is_monitored', !!val)}
-                                        className={cn(
-                                            "border-zinc-700 data-[state=checked]:bg-zinc-100 data-[state=checked]:text-zinc-950 rounded-none",
-                                            fieldErrors.is_monitored && "border-rose-600"
-                                        )}
-                                    />
-                                    <Label htmlFor="monitored" className="text-[11px] font-black uppercase tracking-widest text-zinc-500 cursor-pointer hover:text-white transition-colors select-none">
-                                        Enable Real-time Health Probes
-                                    </Label>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Notes Section */}
-                    <div className="p-6 rounded-none bg-zinc-950 border border-zinc-800 space-y-6 relative group/card transition-colors hover:border-zinc-700">
-                        <div className="flex items-center gap-4">
-                            <div className="flex-none w-10 h-10 bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-100">
-                                <FileDescription className="w-5 h-5" />
-                            </div>
-                            <div className="flex flex-col">
-                                <h4 className="text-[12px] font-black uppercase tracking-[0.3em] text-zinc-50 leading-tight">Documentation</h4>
-                                <p className="text-[9px] font-bold text-zinc-500 uppercase tracking-widest leading-none mt-1.5 opacity-80">Operational notes and physical location</p>
-                            </div>
-                        </div>
-
-                        <IndustrialField label="Asset Description" hint="Optional Meta" error={fieldErrors.description}>
-                            <div className="relative group/input">
-                                <textarea
-                                    placeholder="Operational details, physical location, or asset tags..."
-                                    value={formData.description || ''}
-                                    onChange={(e) => handleChange('description', e.target.value)}
-                                    className={cn(
-                                        "w-full min-h-[100px] bg-black border border-zinc-800 p-4 focus:border-zinc-100 focus:bg-zinc-100 focus:text-zinc-950 transition-all rounded-none font-bold text-sm text-zinc-100 placeholder:text-zinc-700 custom-scrollbar outline-none focus:ring-0",
-                                        fieldErrors.description && "border-rose-400 bg-rose-950/20 focus:bg-rose-950/40 focus:text-rose-100 focus:border-rose-300"
-                                    )}
-                                />
-                            </div>
-                        </IndustrialField>
-                    </div>
-                </div>
-
-                <div className="sticky bottom-0 pt-8 pb-10 border-t border-zinc-800 flex justify-end gap-6 bg-black shadow-[0_-16px_32px_rgba(0,0,0,0.8)] z-50 px-8 -mx-8">
+                <Modal.Footer>
                     <Button
                         variant="ghost"
                         type="button"
                         onClick={onClose}
                         disabled={isSubmitting}
-                        className="h-11 rounded-none px-8 font-black uppercase tracking-[0.2em] text-[10px] text-zinc-500 hover:text-zinc-100 hover:bg-zinc-900 transition-all"
+                        className="h-11 rounded-none px-8 font-bold uppercase tracking-widest text-[11px] text-foreground-muted hover:text-foreground hover:bg-zinc-800 transition-all"
                     >
                         Cancel
                     </Button>
                     <Button
                         type="submit"
                         isLoading={isSubmitting}
-                        className="h-11 bg-zinc-100 hover:bg-white text-zinc-950 rounded-none px-12 font-black uppercase tracking-[0.25em] text-[11px] shadow-sm active:scale-[0.98] transition-all"
+                        className="h-11 bg-foreground hover:bg-foreground/90 text-background rounded-none px-12 font-bold uppercase tracking-widest text-[11px] shadow-sm active:scale-[0.98] transition-all"
                     >
                         {isEditing ? "Save Changes" : "Register Asset"}
                     </Button>
-                </div>
+                </Modal.Footer>
 
             </form>
         </Modal>

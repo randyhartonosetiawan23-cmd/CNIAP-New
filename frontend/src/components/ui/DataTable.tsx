@@ -1,57 +1,45 @@
-"use client";
+// [2026-05-03] engineer@sistem.id
+// CHANGE  : Implemented true column-level styling and structural grid integrity.
+// REASON  : Resolve the 'div-heavy' visual inconsistency and ensure vertical borders span full row height.
+// IMPACT  : All DataTables across the system; improves architectural clarity and alignment.
+// REF     : NOC-UI-TABLE-STRUCT
 
-/**
- * High-level data grid: TanStack Table + search, pagination, row selection.
- * Low-level markup lives in `Table.tsx` primitives.
- */
-import { Button } from '@/components/ui/Button';
-import { Input } from '@/components/ui/Input';
-import { Checkbox } from '@/components/ui/Checkbox';
+import React, { useState, useEffect } from 'react';
 import {
     flexRender,
     getCoreRowModel,
+    getSortedRowModel,
     getFilteredRowModel,
     getPaginationRowModel,
-    getSortedRowModel,
     useReactTable,
+    type SortingState,
     type ColumnDef,
-    type SortingState
 } from '@tanstack/react-table';
-import {
-    IconArrowsSort as ArrowsSort,
-    IconArrowNarrowUp as ArrowUp,
-    IconArrowNarrowDown as ArrowDown,
-    IconChevronLeft as ChevronLeft,
-    IconChevronRight as ChevronRight,
-    IconFileX as FileX2,
-    IconDotsVertical as MoreVertical,
-    IconPencil as Pencil,
-    IconPlus as Plus,
-    IconRefresh as RefreshCw,
-    IconSearch as Search,
-    IconTrash as Trash2
-} from '@tabler/icons-react';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuDestructiveItem,
-    DropdownMenuItem,
-    DropdownMenuSeparator,
-    DropdownMenuTrigger,
-} from '@/components/ui/DropdownMenu';
+import { 
+    ChevronLeft, 
+    ChevronRight, 
+    Search, 
+    Plus, 
+    RefreshCw,
+    ArrowUp,
+    ArrowDown,
+    FileX2,
+    Trash2,
+    Pencil
+} from 'lucide-react';
+import { IconArrowsSort as ArrowsSort } from '@tabler/icons-react';
+import { Button } from './Button';
+import { Input } from './Input';
+import { Checkbox } from './Checkbox';
 import { cn } from '@/lib/utils';
-import React, { useEffect, useState } from 'react';
-
-// ==============================================================================
-// TYPES
-// ==============================================================================
 
 export interface Column<T> {
     header: string;
     accessorKey?: keyof T;
     cell?: (item: T) => React.ReactNode;
     sortable?: boolean;
-    width?: string; // Optional width hint
+    width?: string;
+    className?: string; // Additional classes for td/th
 }
 
 interface DataTableProps<T> {
@@ -63,46 +51,25 @@ interface DataTableProps<T> {
     onRefresh?: () => void;
     title: React.ReactNode;
     loading?: boolean;
-    // Search and Filter props
     enableSearch?: boolean;
     searchPlaceholder?: string;
     searchComponent?: React.ReactNode;
     emptyIcon?: React.ReactNode;
     emptyTitle?: string;
     emptyDescription?: string;
-    // Pagination
     totalCount?: number;
     page?: number;
     pageSize?: number;
     onPageChange?: (page: number) => void;
     clientSidePagination?: boolean;
-    // Display options
     stickyHeader?: boolean;
-    // Selection props
     enableRowSelection?: boolean;
     onSelectionChange?: (selectedItems: T[]) => void;
-    // Density
+    selectedRows?: T[];
     density?: 'compact' | 'normal' | 'relaxed';
-    // Custom row actions
     actions?: (item: T) => React.ReactNode;
 }
 
-// ==============================================================================
-// COMPONENT
-// ==============================================================================
-
-/**
- * Data Table Component.
- *
- * Features:
- * - Pagination (Client/Server)
- * - Sorting
- * - Filtering
- * - Selection
- *
- * @param data - Array of data objects
- * @param columns - Column definitions
- */
 export function DataTable<T extends { id: number | string }>({
     data,
     columns,
@@ -126,19 +93,17 @@ export function DataTable<T extends { id: number | string }>({
     stickyHeader = true,
     enableRowSelection = false,
     onSelectionChange,
+    selectedRows = [],
     density = 'normal',
     actions,
 }: DataTableProps<T>) {
-    // State
     const [sorting, setSorting] = useState<SortingState>([]);
     const [globalFilter, setGlobalFilter] = useState('');
     const [rowSelection, setRowSelection] = useState({});
 
-    // Map legacy Column props to TanStack ColumnDef
     const tableColumns = React.useMemo<ColumnDef<T>[]>(() => {
         const baseCols: ColumnDef<T>[] = [];
 
-        // Checkbox Column
         if (enableRowSelection) {
             baseCols.push({
                 id: 'select',
@@ -166,7 +131,6 @@ export function DataTable<T extends { id: number | string }>({
             });
         }
 
-        // Data Columns
         baseCols.push(...columns.map((col): ColumnDef<T> => ({
             id: col.accessorKey as string || col.header,
             accessorKey: col.accessorKey as string,
@@ -210,49 +174,38 @@ export function DataTable<T extends { id: number | string }>({
                 return (row.original as Record<string, unknown>)[col.accessorKey as string] ?? '-';
             },
             enableSorting: col.sortable,
+            meta: { className: col.className }
         })));
 
-        // Actions Column
-        if (onEdit || onDelete || actions) {
+        if (actions || onEdit || onDelete) {
             baseCols.push({
                 id: 'actions',
-                header: '',
-                enableSorting: false,
-                size: actions ? 140 : 48,
+                header: 'Actions',
                 cell: ({ row }) => (
-                    <div className="flex justify-end items-center gap-2">
-                        {actions && actions(row.original)}
-                        {(onEdit || onDelete) && (
-                            <DropdownMenu>
-                                <DropdownMenuTrigger asChild>
-                                    <button
-                                        onClick={(e) => e.stopPropagation()}
-                                        className="p-1.5 rounded-none text-foreground-muted hover:text-foreground hover:bg-surface-highlight opacity-0 group-hover:opacity-100 focus:opacity-100 transition-all focus:outline-none focus-visible:ring-1 focus-visible:ring-primary/50"
-                                        aria-label="Row actions"
+                    <div className="flex items-center justify-end gap-2 px-2">
+                        {actions ? actions(row.original) : (
+                            <div className="flex items-center gap-1">
+                                {onEdit && (
+                                    <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        onClick={() => onEdit(row.original)}
+                                        className="h-8 w-8 text-foreground-muted hover:text-primary hover:bg-primary/10"
                                     >
-                                        <MoreVertical className="w-4 h-4" />
-                                    </button>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end">
-                                    {onEdit && (
-                                        <DropdownMenuItem
-                                            onClick={(e) => { e.stopPropagation(); onEdit(row.original); }}
-                                        >
-                                            <Pencil className="w-3.5 h-3.5" />
-                                            Edit
-                                        </DropdownMenuItem>
-                                    )}
-                                    {onEdit && onDelete && <DropdownMenuSeparator />}
-                                    {onDelete && (
-                                        <DropdownMenuDestructiveItem
-                                            onClick={(e) => { e.stopPropagation(); onDelete(row.original); }}
-                                        >
-                                            <Trash2 className="w-3.5 h-3.5" />
-                                            Delete
-                                        </DropdownMenuDestructiveItem>
-                                    )}
-                                </DropdownMenuContent>
-                            </DropdownMenu>
+                                        <Pencil className="w-4 h-4" />
+                                    </Button>
+                                )}
+                                {onDelete && (
+                                    <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        onClick={() => onDelete(row.original)}
+                                        className="h-8 w-8 text-foreground-muted hover:text-destructive hover:bg-destructive/10"
+                                    >
+                                        <Trash2 className="w-4 h-4" />
+                                    </Button>
+                                )}
+                            </div>
                         )}
                     </div>
                 ),
@@ -262,10 +215,8 @@ export function DataTable<T extends { id: number | string }>({
         return baseCols;
     }, [columns, onEdit, onDelete, enableRowSelection, actions]);
 
-    // Deduce pagination mode for backward compatibility
     const isClientSide = clientSidePagination || (!onPageChange && !totalCount);
 
-    // Initialize Table
     const table = useReactTable({
         data,
         columns: tableColumns,
@@ -278,7 +229,7 @@ export function DataTable<T extends { id: number | string }>({
                 pageSize: pageSize,
             },
         },
-        getRowId: (row) => String(row.id), // Use ID for selection stability
+        getRowId: (row) => String(row.id),
         onSortingChange: setSorting,
         onGlobalFilterChange: setGlobalFilter,
         onRowSelectionChange: setRowSelection,
@@ -291,15 +242,12 @@ export function DataTable<T extends { id: number | string }>({
         enableRowSelection: enableRowSelection,
     });
 
-    // Notify parent of selection changes (Effect)
     useEffect(() => {
         if (!onSelectionChange) return;
         const selectedItems = table.getSelectedRowModel().rows.map(row => row.original);
         onSelectionChange(selectedItems);
     }, [rowSelection, table, onSelectionChange]);
 
-
-    // Handle Pagination
     const handlePageChange = (newPageIdx: number) => {
         if (onPageChange) {
             onPageChange(newPageIdx + 1);
@@ -309,115 +257,101 @@ export function DataTable<T extends { id: number | string }>({
     };
 
     return (
-        <div className="space-y-4">
-            {/* Header Area */}
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6 px-1">
-                <div className="flex flex-col gap-1.5">
-                    <div className="text-xl font-black tracking-tight text-foreground">{title}</div>
+        <div className="flex flex-col gap-4">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 px-1">
+                <div className="flex flex-col gap-1">
+                    <div className="text-lg font-black tracking-tight text-foreground uppercase">{title}</div>
                 </div>
 
-                <div className="flex items-center gap-2 w-full sm:w-auto">
-                    {Object.keys(rowSelection).length > 0 && (
-                        <div className="mr-2 px-3 py-1.5 rounded-none bg-primary/5 text-[10px] font-black uppercase tracking-widest text-primary flex items-center gap-2">
-                            <div className="w-1 h-1 rounded-none bg-primary" />
-                            <span>{Object.keys(rowSelection).length} Selected</span>
-                        </div>
-                    )}
-
+                <div className="flex items-center gap-2">
                     {onRefresh && (
                         <Button
                             variant="outline"
                             size="icon"
                             onClick={onRefresh}
-                            className="h-9 w-9"
-                            title="Refresh"
+                            className="h-8 w-8 bg-zinc-900 border-border hover:bg-zinc-800"
                             disabled={loading}
                         >
-                            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+                            <RefreshCw className={cn("w-3.5 h-3.5", loading && "animate-spin")} />
                         </Button>
                     )}
                     {onCreate && (
-                        <Button
-                            onClick={onCreate}
-                            className="h-9"
-                        >
-                            <Plus className="w-4 h-4" />
-                            <span>Add New</span>
+                        <Button onClick={onCreate} className="h-8 text-xs font-bold uppercase tracking-widest px-4">
+                            <Plus className="w-3.5 h-3.5 mr-2" />
+                            Add Asset
                         </Button>
                     )}
                 </div>
             </div>
 
-            {/* Search & Filters */}
             {(enableSearch || searchComponent) && (
                 <div className="flex flex-col sm:flex-row gap-4 items-center">
                     {enableSearch && (
                         <div className="relative flex-1 w-full sm:max-w-md group">
-                            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/50 group-focus-within:text-primary transition-colors" />
+                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground-muted/80 group-focus-within:text-primary transition-colors" />
                             <Input
                                 value={globalFilter ?? ''}
                                 onChange={(e) => setGlobalFilter(e.target.value)}
                                 placeholder={searchPlaceholder}
-                                className="pl-11 bg-surface-2 focus:bg-surface-highlight transition-all h-10 text-sm font-medium rounded-none border-none"
+                                className="pl-10 bg-zinc-900 border-border focus:bg-zinc-800 transition-all h-9 text-xs font-bold uppercase tracking-widest rounded-none"
                             />
                         </div>
                     )}
-                    {searchComponent && <div className="flex-1 w-full">{searchComponent}</div>}
+                    {searchComponent && <div className="flex-1">{searchComponent}</div>}
                 </div>
             )}
 
-            {/* Table Container */}
-            <div className="rounded-none bg-surface-1 overflow-hidden flex flex-col min-h-100 shadow-none">
-                <div className="overflow-x-auto custom-scrollbar flex-1 relative bg-surface-1">
-                    <table className="w-full text-sm text-left border-collapse bg-surface-1">
-                        <thead className={`text-[10px] uppercase font-bold tracking-[0.25em] text-foreground-secondary bg-surface-highlight border-b border-border-strong ${stickyHeader ? 'sticky top-0 z-10' : ''}`}>
+            <div className="rounded-none bg-zinc-950 border border-border overflow-hidden flex flex-col shadow-none">
+                <div className="overflow-x-auto custom-scrollbar relative">
+                    <table className="w-full text-sm text-left border-collapse">
+                        <thead className={cn(
+                            "text-[10px] uppercase font-black tracking-[0.2em] text-zinc-400 bg-zinc-900 border-b border-border",
+                            stickyHeader && "sticky top-0 z-10"
+                        )}>
                             {table.getHeaderGroups().map(headerGroup => (
                                 <tr key={headerGroup.id}>
-                                    {headerGroup.headers.map(header => (
-                                        <th
-                                            key={header.id}
-                                            className={`${header.id === 'select' ? 'px-4' : 'px-6'} py-4 whitespace-nowrap text-left align-middle`}
-                                            style={{ width: header.getSize() !== 150 ? header.getSize() : undefined }}
-                                        >
-                                            {header.isPlaceholder
-                                                ? null
-                                                : flexRender(
-                                                    header.column.columnDef.header,
-                                                    header.getContext()
+                                    {headerGroup.headers.map(header => {
+                                        const meta = header.column.columnDef.meta as { className?: string };
+                                        return (
+                                            <th
+                                                key={header.id}
+                                                className={cn(
+                                                    header.id === 'select' ? 'px-4' : 'px-6',
+                                                    density === 'compact' ? 'py-2' : density === 'relaxed' ? 'py-6' : 'py-4',
+                                                    'whitespace-nowrap align-middle',
+                                                    meta?.className
                                                 )}
-                                        </th>
-                                    ))}
+                                                style={{ width: header.getSize() !== 150 ? header.getSize() : undefined }}
+                                            >
+                                                {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
+                                            </th>
+                                        );
+                                    })}
                                 </tr>
                             ))}
                         </thead>
-                        <tbody className="divide-y divide-border/30">
+                        <tbody className="divide-y divide-border/40">
                             {loading ? (
-                                // Premium Skeleton Loading Rows
-                                Array.from({ length: 5 }).map((_, rowIdx) => (
-                                    <tr key={`skeleton-${rowIdx}`} className="border-b border-border/60">
-                                        {tableColumns.map((_, colIdx) => (
-                                            <td key={`skeleton-${rowIdx}-${colIdx}`} className="px-4 py-3">
-                                                <div
-                                                    className="h-4 rounded-none bg-linear-to-r from-white/5 via-white/10 to-white/5 animate-shimmer"
-                                                    style={{
-                                                        width: colIdx === 0 ? '70%' : colIdx === tableColumns.length - 1 ? '50%' : '85%',
-                                                        animationDelay: `${rowIdx * 100}ms`
-                                                    }}
-                                                />
+                                Array.from({ length: 5 }).map((_, i) => (
+                                    <tr key={i} className="border-b border-border/20">
+                                        {tableColumns.map((_, j) => (
+                                            <td key={j} className={cn(
+                                                "px-6",
+                                                density === 'compact' ? 'py-2' : density === 'relaxed' ? 'py-6' : 'py-4'
+                                            )}>
+                                                <div className="h-4 bg-zinc-900 animate-pulse w-full rounded-none" />
                                             </td>
                                         ))}
                                     </tr>
                                 ))
                             ) : table.getRowModel().rows.length === 0 ? (
                                 <tr>
-                                    <td colSpan={tableColumns.length} className="px-6 py-24 text-center">
-                                        <div className="flex flex-col items-center gap-3 opacity-70">
-                                            <div className="p-4 rounded-none bg-surface-2/80 text-muted-foreground">
-                                                {emptyIcon || <FileX2 className="w-8 h-8" />}
-                                            </div>
-                                            <div>
-                                                <p className="font-medium text-foreground">{emptyTitle}</p>
-                                                <p className="text-sm text-muted-foreground">{emptyDescription}</p>
+                                    <td colSpan={tableColumns.length} className="px-6 py-20 text-center">
+                                        <div className="flex flex-col items-center gap-3 opacity-40">
+                                            {emptyIcon || <FileX2 className="w-8 h-8" />}
+                                            <div className="flex flex-col gap-1">
+                                                <div className="text-[10px] font-black uppercase tracking-widest text-foreground">{emptyTitle}</div>
+                                                <div className="text-[9px] font-bold uppercase tracking-widest text-foreground-muted">{emptyDescription}</div>
                                             </div>
                                         </div>
                                     </td>
@@ -427,26 +361,29 @@ export function DataTable<T extends { id: number | string }>({
                                     <tr
                                         key={row.id}
                                         className={cn(
-                                            "group transition-colors border-b border-border last:border-0",
-                                            row.getIsSelected() 
-                                                ? "bg-surface-highlight/30" 
-                                                : "hover:bg-surface-highlight/10"
+                                            "group transition-colors border-b border-border/20 last:border-0",
+                                            row.getIsSelected() ? "bg-primary/5" : "hover:bg-zinc-900/50"
                                         )}
                                     >
-                                        {row.getVisibleCells().map((cell, cellIdx) => (
-                                            <td key={cell.id} className={cn(
-                                                density === 'compact' && 'px-4 py-3 text-xs',
-                                                density === 'normal' && `${cell.column.id === 'select' ? 'px-4' : 'px-6'} py-4 text-sm`,
-                                                density === 'relaxed' && 'px-6 py-4 text-base',
-                                                "text-foreground/80 group-hover:text-foreground transition-colors overflow-hidden text-ellipsis relative"
-                                            )}>
-                                                {/* Selection Indicator Accent - Placed in the first cell */}
-                                                {cellIdx === 0 && row.getIsSelected() && (
-                                                    <div className="absolute left-0 top-0 bottom-0 w-1 bg-primary z-10" />
-                                                )}
-                                                {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                                            </td>
-                                        ))}
+                                        {row.getVisibleCells().map((cell, i) => {
+                                            const meta = cell.column.columnDef.meta as { className?: string };
+                                            return (
+                                                <td
+                                                    key={cell.id}
+                                                    className={cn(
+                                                        cell.column.id === 'select' ? 'px-4' : 'px-6',
+                                                        density === 'compact' ? 'py-2' : density === 'relaxed' ? 'py-6' : 'py-4',
+                                                        'align-middle relative transition-colors',
+                                                        meta?.className
+                                                    )}
+                                                >
+                                                    {i === 0 && row.getIsSelected() && (
+                                                        <div className="absolute left-0 top-0 bottom-0 w-1 bg-primary" />
+                                                    )}
+                                                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                                                </td>
+                                            );
+                                        })}
                                     </tr>
                                 ))
                             )}
@@ -454,35 +391,28 @@ export function DataTable<T extends { id: number | string }>({
                     </table>
                 </div>
 
-                {/* Pagination Footer */}
-                <div className="p-4 border-t border-border flex items-center justify-between text-xs text-foreground-muted bg-surface-1">
-                    <div className="flex items-center gap-4">
-                        <span>
-                            Page {table.getState().pagination.pageIndex + 1} of {table.getPageCount() === -1 ? 1 : table.getPageCount()}
-                        </span>
-                        {Object.keys(rowSelection).length > 0 && (
-                            <span className="text-primary/90 font-bold tracking-tight">{Object.keys(rowSelection).length} SELECTED</span>
-                        )}
+                <div className="p-4 border-t border-border flex items-center justify-between text-[10px] font-black uppercase tracking-widest text-foreground-muted/90 bg-zinc-900/50">
+                    <div>
+                        Page {table.getState().pagination.pageIndex + 1} of {Math.max(1, table.getPageCount())}
                     </div>
-
-                    <div className="flex gap-2">
+                    <div className="flex gap-1">
                         <Button
                             variant="outline"
                             size="icon"
                             onClick={() => handlePageChange(table.getState().pagination.pageIndex - 1)}
                             disabled={!table.getCanPreviousPage()}
-                            className="h-8 w-8"
+                            className="h-7 w-7 bg-zinc-900 border-border"
                         >
-                            <ChevronLeft className="w-4 h-4" />
+                            <ChevronLeft className="w-3.5 h-3.5" />
                         </Button>
                         <Button
                             variant="outline"
                             size="icon"
                             onClick={() => handlePageChange(table.getState().pagination.pageIndex + 1)}
                             disabled={!table.getCanNextPage()}
-                            className="h-8 w-8"
+                            className="h-7 w-7 bg-zinc-900 border-border"
                         >
-                            <ChevronRight className="w-4 h-4" />
+                            <ChevronRight className="w-3.5 h-3.5" />
                         </Button>
                     </div>
                 </div>
@@ -490,3 +420,5 @@ export function DataTable<T extends { id: number | string }>({
         </div>
     );
 }
+
+
