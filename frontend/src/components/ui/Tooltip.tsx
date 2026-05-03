@@ -13,6 +13,8 @@ import { cn } from "@/lib/utils";
 const TooltipProvider = TooltipPrimitive.Provider;
 const Tooltip = TooltipPrimitive.Root;
 const TooltipTrigger = TooltipPrimitive.Trigger;
+const TooltipPortal = TooltipPrimitive.Portal;
+const TooltipArrow = TooltipPrimitive.Arrow;
 
 const TooltipContent = React.forwardRef<
     React.ElementRef<typeof TooltipPrimitive.Content>,
@@ -61,6 +63,8 @@ export {
     TooltipTrigger,
     TooltipContent,
     TooltipProvider,
+    TooltipPortal,
+    TooltipArrow,
     InfoTooltip,
     // Aliases for backwards compatibility  
     Tooltip as TooltipRoot,

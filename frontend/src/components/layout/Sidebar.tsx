@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
 import { NAVIGATION_CONFIG } from "@/config/navigation";
 import { motion, AnimatePresence, LayoutGroup } from "framer-motion";
+import { TooltipProvider } from "@/components/ui/Tooltip";
 
 export default function Sidebar() {
   const { logout, user } = useAuth();
@@ -88,40 +89,42 @@ export default function Sidebar() {
 
         {/* === NAVIGATION SCROLL AREA === */}
         {/* [2026-05-01] FINAL POLISH: py-2 and space-y-4 for optimal enterprise vertical rhythm. */}
-        <nav className="flex-1 overflow-y-auto overflow-x-hidden custom-scrollbar px-3 py-3 space-y-3">
-          <LayoutGroup id="sidebar-nav">
-            {NAVIGATION_CONFIG.map((section, sectionIndex) => (
-              <div key={sectionIndex}>
+        <TooltipProvider delayDuration={0}>
+          <nav className="flex-1 overflow-y-auto overflow-x-hidden custom-scrollbar px-3 py-3 space-y-3">
+            <LayoutGroup id="sidebar-nav">
+              {NAVIGATION_CONFIG.map((section, sectionIndex) => (
+                <div key={sectionIndex}>
 
-                {/* Section Title */}
-                {/* [2026-05-01] CHANGE: Reduced tracking + font-semibold (not black). Splunk uses restrained small caps, not heavy labels */}
-                {section.title && (!isSidebarCollapsed || isMobile) && (
-                  <div className="px-1 mb-1 flex items-center gap-2">
-                    <h3 className="text-[10px] font-semibold uppercase tracking-[0.12em] text-zinc-600 select-none">
-                      {section.title}
-                    </h3>
+                  {/* Section Title */}
+                  {/* [2026-05-01] CHANGE: Reduced tracking + font-semibold (not black). Splunk uses restrained small caps, not heavy labels */}
+                  {section.title && (!isSidebarCollapsed || isMobile) && (
+                    <div className="px-1 mb-1 flex items-center gap-2">
+                      <h3 className="text-[10px] font-semibold uppercase tracking-[0.12em] text-zinc-600 select-none">
+                        {section.title}
+                      </h3>
+                    </div>
+                  )}
+
+                  {/* Separator for Collapsed Mode */}
+                  {section.title && isSidebarCollapsed && !isMobile && (
+                    <div className="h-px bg-[#1f2230] mx-3 my-3" />
+                  )}
+
+                  {/* Items List */}
+                  <div className="space-y-0">
+                    {section.items.filter(item => hasAccess(item.allowedRoles) && hasFeature(item.featureFlag)).map((item) => (
+                      <SidebarItem
+                        key={item.path}
+                        item={item}
+                        collapsed={isSidebarCollapsed && !isMobile}
+                      />
+                    ))}
                   </div>
-                )}
-
-                {/* Separator for Collapsed Mode */}
-                {section.title && isSidebarCollapsed && !isMobile && (
-                  <div className="h-px bg-[#1f2230] mx-3 my-3" />
-                )}
-
-                {/* Items List */}
-                <div className="space-y-0">
-                  {section.items.filter(item => hasAccess(item.allowedRoles) && hasFeature(item.featureFlag)).map((item) => (
-                    <SidebarItem
-                      key={item.path}
-                      item={item}
-                      collapsed={isSidebarCollapsed && !isMobile}
-                    />
-                  ))}
                 </div>
-              </div>
-            ))}
-          </LayoutGroup>
-        </nav>
+              ))}
+            </LayoutGroup>
+          </nav>
+        </TooltipProvider>
 
         {/* === FOOTER / PROFILE === */}
         <div className="px-3 pb-4 pt-3 border-t border-[#1f2230] shrink-0 bg-[#111318]">

@@ -8,6 +8,13 @@ import { useLayout } from "@/context/LayoutContext";
 import { cn } from "@/lib/utils";
 import type { NavItem } from "@/config/navigation";
 import { motion, AnimatePresence } from "framer-motion";
+import { 
+    TooltipRoot,
+    TooltipTrigger,
+    TooltipContent,
+    TooltipPortal,
+    TooltipArrow
+} from "@/components/ui/Tooltip";
 
 interface SidebarItemProps {
     item: NavItem;
@@ -85,84 +92,85 @@ export function SidebarItem({ item, collapsed = false, depth = 0 }: SidebarItemP
 
     return (
         <div className="select-none relative">
-            <Link
-                href={hasChildren ? "#" : item.path}
-                onClick={handleClick}
-                target={item.isExternal ? "_blank" : undefined}
-                rel={item.isExternal ? "noopener noreferrer" : undefined}
-                title={collapsed ? item.name : ""}
-                aria-expanded={hasChildren ? isOpen : undefined}
-                role={hasChildren ? "button" : undefined}
-                className={cn(
-                // [2026-05-01] engineer@sistem.id
-                // CHANGE  : Optimized density (py-1.5, px-2, mx-1) and medium weight.
-                // REASON  : Higher information density for management plane operations.
-                // IMPACT  : Sidebar vertical and horizontal scanability.
-                "group flex items-center gap-2.5 px-2 py-1.5 text-[12.5px] font-medium transition-colors duration-150 relative rounded-md mx-1",
-
-                    // Layout adjustments for depth and collapse
-                    collapsed ? "justify-center px-0 py-2.5 mx-0 rounded-none w-full" : "",
-
-                    // Active States
-                    // [2026-05-01] CHANGE: Subtle fill only. No borders. Cisco/Splunk pattern: item highlight = bg shift, nothing more.
-                    isExactActive && !hasChildren
-                        ? "text-zinc-100 bg-white/[0.07]"
-                        : "text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.04]",
- 
-                    // Active Parent State
-                    isActive && hasChildren && "text-zinc-100"
-                )}
-                // [2026-05-01] CHANGE: no mx offset needed; nav px-3 handles alignment.
-                style={collapsed ? undefined : { marginLeft: depth > 0 ? `${depth * 10}px` : "0px" }}
-            >
-                {/* Active Indicator — 2px precise bar, no glow. Linear/Grafana reference. */}
-                {isExactActive && !hasChildren && !collapsed && (
-                    <motion.div
-                        layoutId="activeTab"
-                        layout
-                        initial={false}
-                        transition={{ 
-                            type: "spring", 
-                            stiffness: 400, 
-                            damping: 38,
-                            mass: 1
-                        }}
-                        className="absolute left-[-4px] top-[22%] h-[56%] w-[2px] bg-blue-500 rounded-r-sm z-10"
-                    />
-                )}
-
-                {/* Icon — 16px, consistent weight (Splunk/Cisco standard icon size) */}
-                <item.icon
-                    className={cn(
-                        "shrink-0 transition-colors duration-150",
-                        collapsed ? "w-[18px] h-[18px]" : "w-4 h-4",
-                        isExactActive
-                            ? "text-blue-400"
-                            : "text-zinc-500 group-hover:text-zinc-300"
-                    )}
-                />
-
-                {!collapsed && (
-                    <div className="flex-1 flex items-center justify-between overflow-hidden">
-                        {/* [2026-05-01] CHANGE: Single font-weight. Active = brighter text, not bolder. */}
-                        <span className={cn(
-                            "truncate",
-                            isActive ? "text-zinc-100" : "text-zinc-400 group-hover:text-zinc-200"
-                        )}>
-                            {item.name}
-                        </span>
-                        {hasChildren && (
-                            <ChevronDown
-                                size={13}
-                                className={cn(
-                                    "transition-transform duration-200 text-zinc-600",
-                                    isOpen && "rotate-180"
-                                )}
+            <TooltipRoot delayDuration={0}>
+                <TooltipTrigger asChild>
+                    <Link
+                        href={hasChildren ? "#" : item.path}
+                        onClick={handleClick}
+                        target={item.isExternal ? "_blank" : undefined}
+                        rel={item.isExternal ? "noopener noreferrer" : undefined}
+                        aria-expanded={hasChildren ? isOpen : undefined}
+                        role={hasChildren ? "button" : undefined}
+                        className={cn(
+                        "group flex items-center gap-2.5 px-2 py-1.5 text-[12.5px] font-medium transition-colors duration-150 relative rounded-md mx-1",
+                            collapsed ? "justify-center px-0 py-2.5 mx-0 rounded-none w-full" : "",
+                            isExactActive && !hasChildren
+                                ? "text-zinc-100 bg-white/[0.07]"
+                                : "text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.04]",
+                            isActive && hasChildren && "text-zinc-100"
+                        )}
+                        style={collapsed ? undefined : { marginLeft: depth > 0 ? `${depth * 10}px` : "0px" }}
+                    >
+                        {isExactActive && !hasChildren && !collapsed && (
+                            <motion.div
+                                layoutId="activeTab"
+                                layout
+                                initial={false}
+                                transition={{ 
+                                    type: "spring", 
+                                    stiffness: 400, 
+                                    damping: 38,
+                                    mass: 1
+                                }}
+                                className="absolute left-[-4px] top-[22%] h-[56%] w-[2px] bg-blue-500 rounded-r-sm z-10"
                             />
                         )}
-                    </div>
+
+                        <item.icon
+                            className={cn(
+                                "shrink-0 transition-colors duration-150",
+                                collapsed ? "w-[18px] h-[18px]" : "w-4 h-4",
+                                isExactActive
+                                    ? "text-blue-400"
+                                    : "text-zinc-500 group-hover:text-zinc-300"
+                            )}
+                        />
+
+                        {!collapsed && (
+                            <div className="flex-1 flex items-center justify-between overflow-hidden">
+                                <span className={cn(
+                                    "truncate",
+                                    isActive ? "text-zinc-100" : "text-zinc-400 group-hover:text-zinc-200"
+                                )}>
+                                    {item.name}
+                                </span>
+                                {hasChildren && (
+                                    <ChevronDown
+                                        size={13}
+                                        className={cn(
+                                            "transition-transform duration-200 text-zinc-600",
+                                            isOpen && "rotate-180"
+                                        )}
+                                    />
+                                )}
+                            </div>
+                        )}
+                    </Link>
+                </TooltipTrigger>
+                
+                {collapsed && (
+                    <TooltipPortal>
+                        <TooltipContent 
+                            side="right" 
+                            sideOffset={12} 
+                            className="bg-zinc-900 border border-zinc-800 text-zinc-100 text-[10px] font-bold uppercase tracking-widest px-3 py-1.5 rounded-none shadow-2xl z-[9999]"
+                        >
+                            {item.name}
+                            <TooltipArrow className="fill-zinc-800" />
+                        </TooltipContent>
+                    </TooltipPortal>
                 )}
-            </Link>
+            </TooltipRoot>
 
             {/* Submenu with Smooth Animation */}
             <AnimatePresence>

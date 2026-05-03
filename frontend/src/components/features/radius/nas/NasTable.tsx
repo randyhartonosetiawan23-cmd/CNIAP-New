@@ -124,7 +124,7 @@ export function NasTable({
             sortable: true,
             cell: (n) => (
                 <div className="flex min-w-[120px] justify-start">
-                    <div className="px-3 py-1.5 rounded-none bg-zinc-900 border border-zinc-800 text-[10px] font-bold uppercase tracking-[0.2em] text-zinc-100">
+                    <div className="px-3 py-1.5 rounded-none bg-surface-2 border border-border-strong text-[10px] font-bold uppercase tracking-[0.2em] text-foreground transition-colors group-hover:border-primary/30">
                         {n.type}
                     </div>
                 </div>
@@ -156,28 +156,28 @@ export function NasTable({
             cell: (n) => {
                 const health = healthMap[n.id];
                 if (!n.is_monitored) return (
-                    <div className="min-w-[140px] border-l border-zinc-800 pl-6 flex items-center h-full">
-                        <span className="text-[10px] font-bold text-zinc-600 uppercase tracking-[0.2em] opacity-50 italic">Unmanaged</span>
+                    <div className="min-w-[140px] border-l border-border pl-6 flex items-center h-full">
+                        <span className="text-[10px] font-bold text-foreground-muted uppercase tracking-[0.2em] opacity-40 italic">Unmanaged</span>
                     </div>
                 );
-
+ 
                 if (!health) return (
-                    <div className="flex items-center gap-4 text-zinc-400 animate-pulse min-w-[140px] border-l border-zinc-800 pl-6">
+                    <div className="flex items-center gap-4 text-foreground-muted animate-pulse min-w-[140px] border-l border-border pl-6">
                         <Activity className="w-3.5 h-3.5" />
-                        <span className="text-[10px] font-bold uppercase tracking-[0.2em]">Synchronizing...</span>
+                        <span className="text-[10px] font-bold uppercase tracking-[0.2em]">Acquiring...</span>
                     </div>
                 );
-
+ 
                 const isOnline = health.status === 'online';
                 return (
-                    <div className="flex flex-col gap-3 min-w-[160px] border-l border-zinc-800 pl-6 group/health">
+                    <div className="flex flex-col gap-3 min-w-[160px] border-l border-border pl-6 group/health">
                         <div className={cn(
-                            "inline-flex items-center gap-2 px-3 py-1 rounded-none border w-fit transition-all duration-300",
+                            "inline-flex items-center gap-2 px-3 py-1 rounded-none border w-fit transition-all duration-300 shadow-none",
                             isOnline
-                                ? "bg-emerald-500/5 border-emerald-500/20 text-emerald-500"
-                                : "bg-rose-500/5 border-rose-500/20 text-rose-500 animate-pulse"
+                                ? "bg-success/5 border-success/20 text-success"
+                                : "bg-destructive/5 border-destructive/20 text-destructive animate-pulse"
                         )} title={health.error || undefined}>
-                            <div className={cn("h-1.5 w-1.5 rounded-none", isOnline ? "bg-emerald-500" : "bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.4)]")} />
+                            <div className={cn("h-1.5 w-1.5 rounded-none", isOnline ? "bg-success" : "bg-destructive")} />
                             <span className="text-[10px] font-black uppercase tracking-[0.15em] leading-none">
                                 {isOnline ? 'Operational' : 'Critical Fault'}
                             </span>
@@ -186,17 +186,17 @@ export function NasTable({
                             <div className="flex items-center gap-2 px-1">
                                 <span className={cn(
                                     "text-[10px] font-mono font-bold uppercase tracking-widest tabular-nums leading-none",
-                                    health.latency_ms > 100 ? "text-amber-500" : "text-zinc-500"
+                                    health.latency_ms > 100 ? "text-warning" : "text-foreground-secondary"
                                 )}>
                                     {health.latency_ms < 1
                                         ? `${health.latency_ms.toFixed(2)}ms`
                                         : `${health.latency_ms.toFixed(0)}ms`}
-                                    <span className="text-[8px] opacity-60 ml-2 font-black tracking-[0.2em]">RTT</span>
+                                    <span className="text-[8px] opacity-40 ml-2 font-black tracking-[0.2em]">RTT</span>
                                 </span>
                             </div>
                         )}
                         {health.error && !isOnline && (
-                            <div className="text-[8px] font-bold text-rose-400/60 uppercase tracking-widest leading-tight line-clamp-1 max-w-[140px]">
+                            <div className="text-[8px] font-bold text-destructive/60 uppercase tracking-widest leading-tight line-clamp-1 max-w-[140px]">
                                 {health.error}
                             </div>
                         )}
@@ -312,29 +312,29 @@ export function NasTable({
     ];
 
     return (
-        <div className="rounded-none border border-zinc-800 bg-zinc-950 overflow-hidden shadow-sm">
+        <div className="rounded-none border border-border bg-surface-1 overflow-hidden shadow-none">
             <div className="p-8">
                 <DataTable<NasRow>
                     title={(
                         <div className="flex flex-col gap-6 mb-4">
                             <div className="flex items-center justify-between">
                                 <div className="flex items-center gap-6">
-                                    <div className="p-3.5 rounded-none bg-zinc-900 border border-zinc-800 shadow-[inset_0_1px_1px_rgba(255,255,255,0.05)]">
-                                        <ShieldCheck className="w-6 h-6 text-zinc-100" />
+                                    <div className="p-3.5 rounded-none bg-surface-2 border border-border-strong shadow-none">
+                                        <ShieldCheck className="w-6 h-6 text-foreground" />
                                     </div>
                                     <div className="flex flex-col">
-                                        <h2 className="text-xl font-black tracking-[0.4em] uppercase text-zinc-50 leading-none">
+                                        <h2 className="text-xl font-black tracking-[0.4em] uppercase text-foreground leading-none">
                                             Asset Registry
                                         </h2>
                                         <div className="flex items-center gap-4 mt-2">
                                             <div className="flex items-center gap-2">
-                                                <div className="h-1.5 w-1.5 rounded-none bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.4)]" />
-                                                <span className="text-[10px] text-zinc-400 tracking-[0.2em] font-black uppercase">
+                                                <div className="h-1.5 w-1.5 rounded-none bg-success shadow-none" />
+                                                <span className="text-[10px] text-foreground-secondary tracking-[0.2em] font-black uppercase">
                                                     {operationalCount} / {data.length} Nodes Online
                                                 </span>
                                             </div>
-                                            <div className="w-px h-3 bg-zinc-800" />
-                                            <span className="text-[9px] text-zinc-500 tracking-[0.1em] font-bold uppercase italic opacity-60">
+                                            <div className="w-px h-3 bg-border" />
+                                            <span className="text-[9px] text-foreground-muted tracking-[0.1em] font-bold uppercase italic opacity-60">
                                                 Registry synchronized with core plane
                                             </span>
                                         </div>

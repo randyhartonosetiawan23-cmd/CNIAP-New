@@ -41,11 +41,11 @@
   --background: 240 5.9% 3.9%; /* Zinc 950 #09090b */
   --foreground: 240 5% 96%;   /* Zinc 100 #f4f4f5 */
  
-  /* Surfaces - Industrial Structural Planes */
-  --surface-0: 240 5.9% 3.9%; /* Canvas: Zinc 950 */
-  --surface-1: 240 5.9% 6%;   /* Panel: #0f0f12 */
-  --surface-2: 240 5.9% 10%;  /* Card/Surface: Zinc 900 #18181b */
-  --surface-highlight: 240 5.9% 15%; /* Active: Zinc 800 #27272a */
+  /* Surfaces - Industrial Structural Planes with clearly defined depth */
+  --surface-0: 240 10% 2%;    /* Deepest Black for underlying canvas */
+  --surface-1: 240 5.9% 4.9%; /* Primary Surface: Zinc 950 slightly raised */
+  --surface-2: 240 5.9% 8%;   /* Secondary/Card: Zinc 900 variant */
+  --surface-highlight: 240 5.9% 12%; /* Active/Hover: Zinc 850 variant */
  
   --card: 240 5.9% 6%;
   --card-foreground: 240 5% 96%;
@@ -53,18 +53,18 @@
   --popover: 240 5.9% 3.9%;
   --popover-foreground: 240 5% 96%;
  
-  /* Brand Accents - Professional Enterprise Blue (WCAG AA Compliant) */
-  --primary: 213.3 93.9% 67.8%; /* Blue 400 #60a5fa (7.4:1 contrast on Zinc 950) */
+  /* Brand Accents - Enterprise Blue (WCAG AA Compliant 4.5:1+) */
+  --primary: 213.3 93.9% 67.8%; /* Blue 400 #60a5fa */
   --primary-foreground: 240 5.9% 3.9%;
  
   --secondary: 240 5.9% 10%; /* Zinc 900 */
   --secondary-foreground: 240 5% 96%;
  
-  /* Typography Hierarchy */
+  /* Typography Hierarchy - Calibrated for high-uptime readability */
   --muted: 240 5.9% 10%;
   --muted-foreground: 240 5% 64.9%; /* Zinc 400 #a1a1aa */
-  --foreground-secondary: 240 5% 64.9%; /* Zinc 400 */
-  --foreground-muted: 240 3.7% 43.9%;   /* Zinc 500 #71717a */
+  --foreground-secondary: 240 5% 75%; /* Zinc 300 - High Contrast for Metadata */
+  --foreground-muted: 240 3.7% 50%;   /* Zinc 500 - Clear Labels */
  
   --accent: 240 5.9% 15%; /* Zinc 800 */
   --accent-foreground: 240 5% 96%;
@@ -72,7 +72,7 @@
   --destructive: 346.8 87.2% 59.8%; /* Rose 500 */
   --destructive-foreground: 240 5% 96%;
  
-  /* Semantic Status - NOC Standards */
+  /* Semantic Status - Solid NOC Standards (No-Glow Policy) */
   --success: 158.1 64.4% 51.6%; /* Emerald 400 */
   --success-foreground: 240 5.9% 3.9%;
  
@@ -82,16 +82,16 @@
   --info: 199.1 88.7% 48.4%; /* Sky 500 */
   --info-foreground: 240 5.9% 3.9%;
  
-  --border: 240 5.9% 15%; /* Zinc 800 #27272a */
-  --border-strong: 240 5.9% 25%; /* Zinc 700 #3f3f46 */
-  --input: 240 5.9% 10%;
+  --border: 240 5.9% 12%; /* Zinc 850 #1e1e22 */
+  --border-strong: 240 5.9% 20%; /* Zinc 800 #27272a */
+  --input: 240 5.9% 8%;
   --ring: 213.3 93.9% 67.8%; /* Blue 400 */
  
   --radius: 0rem; /* Strictly Sharp Industrial Edge */
  
-  /* Removed Glow Policies - Focus on Solid Structural Integrity */
+  /* No-Glow Policy - Force clarity through contrast */
   --accent-glow: 0 0% 100% / 0;
-  --primary-glow: 213.3 93.9% 67.8% / 0.05;
+  --primary-glow: 213.3 93.9% 67.8% / 0;
 }
 
 /* 
@@ -280,8 +280,8 @@
   }
 
   .surface-interactive:hover {
-    background-color: rgba(15, 23, 42, 0.8);
-    border-color: rgba(6, 182, 212, 0.3);
+    background-color: var(--surface-highlight);
+    border-color: var(--border-strong);
   }
 
   .focus-ring-enterprise {
@@ -320,10 +320,10 @@
   }
 
   .glass-card-interactive:hover {
-    background-color: rgba(15, 23, 42, 0.6);
-    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
-    border-color: rgba(6, 182, 212, 0.2);
-    transform: translateY(-2px);
+    background-color: var(--surface-highlight);
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3);
+    border-color: var(--border-strong);
+    transform: translateY(-1px);
   }
 
   .glass-panel {
