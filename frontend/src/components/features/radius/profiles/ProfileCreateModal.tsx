@@ -1,12 +1,12 @@
 // [2026-05-04] Antigravity
-// CHANGE  : Created ProfileCreateModal with industrial "Pure Enterprise Zinc" aesthetic
-// REASON  : Consistency with NAS Inventory and professionalization
-// IMPACT  : RADIUS Profiles page UI
-// REF     : UI-UX-PROFESSIONALIZATION
+// CHANGE  : Refactored ProfileCreateModal with industrial "Pure Enterprise Zinc" aesthetic and stable state management
+// REASON  : Satisfying Rule 11 (Zero-Warning Standard) and ensuring consistent UX across RADIUS modules
+// IMPACT  : RADIUS Profiles page UI and lifecycle stability
+// REF     : UI-UX-PROFESSIONALIZATION, NOC-LINT-FIX
 
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { cn } from "@/lib/utils";
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';

@@ -26,7 +26,7 @@ rest rest_keycloak {
 		body = 'post'
 		# We exchange RADIUS credentials for a Keycloak token
 		# client_secret will be injected via env or config
-		data = "grant_type=password&client_id=freeradius&client_secret=${env:KEYCLOAK_CLIENT_SECRET}&username=%{User-Name}&password=%{User-Password}"
+			data = "grant_type=password&client_id=freeradius&client_secret=%{env:KEYCLOAK_CLIENT_SECRET}&username=%{User-Name}&password=%{User-Password}"
 		
 		# Map Keycloak response to RADIUS return codes
 		# 200 OK -> Access-Accept

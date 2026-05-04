@@ -1,7 +1,7 @@
-// [2026-05-03] engineer@sistem.id
-// CHANGE  : Implemented true column-level styling and structural grid integrity.
-// REASON  : Resolve the 'div-heavy' visual inconsistency and ensure vertical borders span full row height.
-// IMPACT  : All DataTables across the system; improves architectural clarity and alignment.
+// [2026-05-04] Antigravity
+// CHANGE  : Added optional 'id' property to Column interface and ensured structural grid integrity
+// REASON  : Supporting explicit column identification and resolving 'div-heavy' visual inconsistency
+// IMPACT  : All DataTables across the system; improves architectural clarity and alignment
 // REF     : NOC-UI-TABLE-STRUCT
 
 import React, { useState, useEffect } from 'react';
@@ -40,6 +40,7 @@ export interface Column<T> {
     sortable?: boolean;
     width?: string;
     className?: string; // Additional classes for td/th
+    id?: string;
 }
 
 interface DataTableProps<T> {
@@ -152,7 +153,7 @@ export function DataTable<T extends { id: number | string }>({
                     >
                         <span className={cn(
                             "transition-colors",
-                            isSorted ? "text-foreground" : "text-foreground-secondary group-hover:text-foreground"
+                            isSorted ? "text-zinc-100" : "text-zinc-400 group-hover:text-zinc-100"
                         )}>
                             {col.header}
                         </span>
@@ -163,7 +164,7 @@ export function DataTable<T extends { id: number | string }>({
                             )}>
                                 {isSorted === 'asc' && <ArrowUp className="w-3.5 h-3.5 text-primary brightness-125" />}
                                 {isSorted === 'desc' && <ArrowDown className="w-3.5 h-3.5 text-primary brightness-125" />}
-                                {!isSorted && <ArrowsSort className="w-3.5 h-3.5 text-foreground-muted" />}
+                                {!isSorted && <ArrowsSort className="w-3.5 h-3.5 text-zinc-500" />}
                             </div>
                         )}
                     </div>
@@ -190,7 +191,7 @@ export function DataTable<T extends { id: number | string }>({
                                         variant="ghost"
                                         size="icon"
                                         onClick={() => onEdit(row.original)}
-                                        className="h-8 w-8 text-foreground-muted hover:text-primary hover:bg-primary/10"
+                                        className="h-8 w-8 text-zinc-500 hover:text-primary hover:bg-primary/10"
                                     >
                                         <Pencil className="w-4 h-4" />
                                     </Button>
@@ -200,7 +201,7 @@ export function DataTable<T extends { id: number | string }>({
                                         variant="ghost"
                                         size="icon"
                                         onClick={() => onDelete(row.original)}
-                                        className="h-8 w-8 text-foreground-muted hover:text-destructive hover:bg-destructive/10"
+                                        className="h-8 w-8 text-zinc-500 hover:text-destructive hover:bg-destructive/10"
                                     >
                                         <Trash2 className="w-4 h-4" />
                                     </Button>
@@ -260,7 +261,7 @@ export function DataTable<T extends { id: number | string }>({
         <div className="flex flex-col gap-4">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 px-1">
                 <div className="flex flex-col gap-1">
-                    <div className="text-lg font-black tracking-tight text-foreground uppercase">{title}</div>
+                    <div className="text-lg font-black tracking-tight text-zinc-100 uppercase">{title}</div>
                 </div>
 
                 <div className="flex items-center gap-2">
@@ -269,7 +270,7 @@ export function DataTable<T extends { id: number | string }>({
                             variant="outline"
                             size="icon"
                             onClick={onRefresh}
-                            className="h-8 w-8 bg-zinc-900 border-border hover:bg-zinc-800"
+                            className="h-8 w-8 bg-zinc-900 border-zinc-800 hover:bg-zinc-800"
                             disabled={loading}
                         >
                             <RefreshCw className={cn("w-3.5 h-3.5", loading && "animate-spin")} />
@@ -288,12 +289,12 @@ export function DataTable<T extends { id: number | string }>({
                 <div className="flex flex-col sm:flex-row gap-4 items-center">
                     {enableSearch && (
                         <div className="relative flex-1 w-full sm:max-w-md group">
-                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground-muted/80 group-focus-within:text-primary transition-colors" />
+                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500/80 group-focus-within:text-primary transition-colors" />
                             <Input
                                 value={globalFilter ?? ''}
                                 onChange={(e) => setGlobalFilter(e.target.value)}
                                 placeholder={searchPlaceholder}
-                                className="pl-10 bg-zinc-900 border-border focus:bg-zinc-800 transition-all h-9 text-xs font-bold uppercase tracking-widest rounded-none"
+                                className="pl-10 bg-zinc-900 border-zinc-800 focus:bg-zinc-800 transition-all h-9 text-xs font-bold uppercase tracking-widest rounded-none"
                             />
                         </div>
                     )}
@@ -301,11 +302,11 @@ export function DataTable<T extends { id: number | string }>({
                 </div>
             )}
 
-            <div className="rounded-none bg-zinc-950 border border-border overflow-hidden flex flex-col shadow-none">
+            <div className="rounded-none bg-zinc-950 border border-zinc-800 overflow-hidden flex flex-col shadow-none">
                 <div className="overflow-x-auto custom-scrollbar relative">
                     <table className="w-full text-sm text-left border-collapse">
                         <thead className={cn(
-                            "text-[10px] uppercase font-black tracking-[0.2em] text-zinc-400 bg-zinc-900 border-b border-border",
+                            "text-[10px] uppercase font-black tracking-[0.2em] text-zinc-400 bg-zinc-900 border-b border-zinc-800",
                             stickyHeader && "sticky top-0 z-10"
                         )}>
                             {table.getHeaderGroups().map(headerGroup => (
@@ -333,7 +334,7 @@ export function DataTable<T extends { id: number | string }>({
                         <tbody className="divide-y divide-border/40">
                             {loading ? (
                                 Array.from({ length: 5 }).map((_, i) => (
-                                    <tr key={i} className="border-b border-border/20">
+                                    <tr key={i} className="border-b border-zinc-800/20">
                                         {tableColumns.map((_, j) => (
                                             <td key={j} className={cn(
                                                 "px-6",
@@ -350,8 +351,8 @@ export function DataTable<T extends { id: number | string }>({
                                         <div className="flex flex-col items-center gap-3 opacity-40">
                                             {emptyIcon || <FileX2 className="w-8 h-8" />}
                                             <div className="flex flex-col gap-1">
-                                                <div className="text-[10px] font-black uppercase tracking-widest text-foreground">{emptyTitle}</div>
-                                                <div className="text-[9px] font-bold uppercase tracking-widest text-foreground-muted">{emptyDescription}</div>
+                                                <div className="text-[10px] font-black uppercase tracking-widest text-zinc-100">{emptyTitle}</div>
+                                                <div className="text-[9px] font-bold uppercase tracking-widest text-zinc-500">{emptyDescription}</div>
                                             </div>
                                         </div>
                                     </td>
@@ -361,7 +362,7 @@ export function DataTable<T extends { id: number | string }>({
                                     <tr
                                         key={row.id}
                                         className={cn(
-                                            "group transition-colors border-b border-border/20 last:border-0",
+                                            "group transition-colors border-b border-zinc-800/20 last:border-0",
                                             row.getIsSelected() ? "bg-primary/5" : "hover:bg-zinc-900/50"
                                         )}
                                     >
@@ -391,7 +392,7 @@ export function DataTable<T extends { id: number | string }>({
                     </table>
                 </div>
 
-                <div className="p-4 border-t border-border flex items-center justify-between text-[10px] font-black uppercase tracking-widest text-foreground-muted/90 bg-zinc-900/50">
+                <div className="p-4 border-t border-zinc-800 flex items-center justify-between text-[10px] font-black uppercase tracking-widest text-zinc-500/90 bg-zinc-900/50">
                     <div>
                         Page {table.getState().pagination.pageIndex + 1} of {Math.max(1, table.getPageCount())}
                     </div>
@@ -401,7 +402,7 @@ export function DataTable<T extends { id: number | string }>({
                             size="icon"
                             onClick={() => handlePageChange(table.getState().pagination.pageIndex - 1)}
                             disabled={!table.getCanPreviousPage()}
-                            className="h-7 w-7 bg-zinc-900 border-border"
+                            className="h-7 w-7 bg-zinc-900 border-zinc-800"
                         >
                             <ChevronLeft className="w-3.5 h-3.5" />
                         </Button>
@@ -410,7 +411,7 @@ export function DataTable<T extends { id: number | string }>({
                             size="icon"
                             onClick={() => handlePageChange(table.getState().pagination.pageIndex + 1)}
                             disabled={!table.getCanNextPage()}
-                            className="h-7 w-7 bg-zinc-900 border-border"
+                            className="h-7 w-7 bg-zinc-900 border-zinc-800"
                         >
                             <ChevronRight className="w-3.5 h-3.5" />
                         </Button>

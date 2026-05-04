@@ -37,16 +37,19 @@ export default function ProfilesPage() {
     // Form State
     const [formData, setFormData] = useState<BandwidthProfileCreate>({
         name: '',
-        upload_limit_kbps: 1024,
-        download_limit_kbps: 1024,
-        allow_burst: false,
+        upload_limit: 1024000,
+        download_limit: 1024000,
         priority: 8,
         description: '',
-        burst_upload_kbps: null,
-        burst_download_kbps: null,
-        burst_threshold_upload_kbps: null,
-        burst_threshold_download_kbps: null,
-        burst_time_seconds: null
+        upload_burst_limit: null,
+        download_burst_limit: null,
+        upload_burst_threshold: null,
+        download_burst_threshold: null,
+        upload_burst_time: null,
+        download_burst_time: null,
+        upload_min_limit: null,
+        download_min_limit: null,
+        max_data_mb: null
     });
 
     const fetchProfiles = async () => {
@@ -115,16 +118,19 @@ export default function ProfilesPage() {
         setEditingProfile(profile);
         setFormData({
             name: profile.name,
-            upload_limit_kbps: profile.upload_limit_kbps,
-            download_limit_kbps: profile.download_limit_kbps,
-            allow_burst: profile.allow_burst,
+            upload_limit: profile.upload_limit,
+            download_limit: profile.download_limit,
             priority: profile.priority,
             description: profile.description,
-            burst_upload_kbps: profile.burst_upload_kbps,
-            burst_download_kbps: profile.burst_download_kbps,
-            burst_threshold_upload_kbps: profile.burst_threshold_upload_kbps,
-            burst_threshold_download_kbps: profile.burst_threshold_download_kbps,
-            burst_time_seconds: profile.burst_time_seconds
+            upload_burst_limit: profile.upload_burst_limit,
+            download_burst_limit: profile.download_burst_limit,
+            upload_burst_threshold: profile.upload_burst_threshold,
+            download_burst_threshold: profile.download_burst_threshold,
+            upload_burst_time: profile.upload_burst_time,
+            download_burst_time: profile.download_burst_time,
+            upload_min_limit: profile.upload_min_limit,
+            download_min_limit: profile.download_min_limit,
+            max_data_mb: profile.max_data_mb
         });
         setIsModalOpen(true);
     };
@@ -132,16 +138,19 @@ export default function ProfilesPage() {
     const resetForm = () => {
         setFormData({
             name: '',
-            upload_limit_kbps: 1024,
-            download_limit_kbps: 1024,
-            allow_burst: false,
+            upload_limit: 1024000,
+            download_limit: 1024000,
             priority: 8,
             description: '',
-            burst_upload_kbps: null,
-            burst_download_kbps: null,
-            burst_threshold_upload_kbps: null,
-            burst_threshold_download_kbps: null,
-            burst_time_seconds: null
+            upload_burst_limit: null,
+            download_burst_limit: null,
+            upload_burst_threshold: null,
+            download_burst_threshold: null,
+            upload_burst_time: null,
+            download_burst_time: null,
+            upload_min_limit: null,
+            download_min_limit: null,
+            max_data_mb: null
         });
     };
 
@@ -149,18 +158,18 @@ export default function ProfilesPage() {
         { header: 'Name', accessorKey: 'name' as keyof BandwidthProfile },
         {
             header: 'Download',
-            cell: (p: BandwidthProfile) => `${p.download_limit_kbps} kbps`
+            cell: (p: BandwidthProfile) => `${Math.round(p.download_limit / 1000)} kbps`
         },
         {
             header: 'Upload',
-            cell: (p: BandwidthProfile) => `${p.upload_limit_kbps} kbps`
+            cell: (p: BandwidthProfile) => `${Math.round(p.upload_limit / 1000)} kbps`
         },
         { header: 'Priority', accessorKey: 'priority' as keyof BandwidthProfile },
         {
             header: 'Burst',
             cell: (p: BandwidthProfile) => (
-                <span className={`px-2 py-1 rounded-full text-xs font-medium ${p.allow_burst ? 'bg-purple-500/10 text-purple-500' : 'bg-[rgba(107,114,128,0.1)] text-gray-500'}`}>
-                    {p.allow_burst ? 'Yes' : 'No'}
+                <span className={`px-2 py-1 rounded-full text-xs font-medium ${p.upload_burst_limit ? 'bg-purple-500/10 text-purple-500' : 'bg-[rgba(107,114,128,0.1)] text-gray-500'}`}>
+                    {p.upload_burst_limit ? 'Yes' : 'No'}
                 </span>
             )
         },
@@ -214,8 +223,8 @@ export default function ProfilesPage() {
                                 type="number"
                                 required
                                 className="w-full px-4 py-3 bg-[rgba(0,0,0,0.2)] border border-[rgba(255,255,255,0.1)] rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/50 text-white placeholder-gray-600 transition-all"
-                                value={formData.upload_limit_kbps}
-                                onChange={e => setFormData({ ...formData, upload_limit_kbps: parseInt(e.target.value) })}
+                                value={formData.upload_limit ? formData.upload_limit / 1000 : ''}
+                                onChange={e => setFormData({ ...formData, upload_limit: parseInt(e.target.value) * 1000 })}
                             />
                         </div>
                         <div className="space-y-1.5">
@@ -224,8 +233,8 @@ export default function ProfilesPage() {
                                 type="number"
                                 required
                                 className="w-full px-4 py-3 bg-[rgba(0,0,0,0.2)] border border-[rgba(255,255,255,0.1)] rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/50 text-white placeholder-gray-600 transition-all"
-                                value={formData.download_limit_kbps}
-                                onChange={e => setFormData({ ...formData, download_limit_kbps: parseInt(e.target.value) })}
+                                value={formData.download_limit ? formData.download_limit / 1000 : ''}
+                                onChange={e => setFormData({ ...formData, download_limit: parseInt(e.target.value) * 1000 })}
                             />
                         </div>
                     </div>
@@ -258,8 +267,14 @@ export default function ProfilesPage() {
                         <input
                             type="checkbox"
                             id="allow_burst"
-                            checked={formData.allow_burst}
-                            onChange={e => setFormData({ ...formData, allow_burst: e.target.checked })}
+                            checked={!!formData.upload_burst_limit}
+                            onChange={e => {
+                                if (e.target.checked) {
+                                    setFormData({ ...formData, upload_burst_limit: (formData.upload_limit || 1024000) * 2, download_burst_limit: (formData.download_limit || 1024000) * 2 });
+                                } else {
+                                    setFormData({ ...formData, upload_burst_limit: null, download_burst_limit: null });
+                                }
+                            }}
                             className="w-5 h-5 rounded border-gray-600 bg-[rgba(0,0,0,0.2)] text-blue-500 focus:ring-blue-500"
                         />
                         <label htmlFor="allow_burst" className="text-sm font-medium text-white cursor-pointer flex items-center gap-2">

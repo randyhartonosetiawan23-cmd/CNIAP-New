@@ -1,0 +1,27 @@
+
+> cniap-frontend@0.9.0 lint /home/ict-sysadmin/cniap-project/frontend
+> eslint
+
+
+/home/ict-sysadmin/cniap-project/frontend/scratch/test-postcss.mjs
+  10:3  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+
+/home/ict-sysadmin/cniap-project/frontend/src/app/auth/force-password-change/page.tsx
+  133:29  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+/home/ict-sysadmin/cniap-project/frontend/src/components/ui/DataTable.tsx
+  221:19  warning  Compilation Skipped: Use of incompatible library
+
+This API returns functions which cannot be memoized without leading to stale UI. To prevent this, by default React Compiler will skip memoizing this component/hook. However, you may see issues if values from this API are passed to other components/hooks that are memoized.
+
+/home/ict-sysadmin/cniap-project/frontend/src/components/ui/DataTable.tsx:221:19
+  219 |     const isClientSide = clientSidePagination || (!onPageChange && !totalCount);
+  220 |
+> 221 |     const table = useReactTable({
+      |                   ^^^^^^^^^^^^^ TanStack Table's `useReactTable()` API returns functions that cannot be memoized safely
+  222 |         data,
+  223 |         columns: tableColumns,
+  224 |         state: {  react-hooks/incompatible-library
+
+✖ 3 problems (0 errors, 3 warnings)
+

@@ -95,14 +95,14 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
             onOpenChange={(open) => !open && onClose()}
             title={
                 <div className="flex items-center gap-4">
-                    <div className="p-3 rounded-none bg-zinc-800 border border-border">
-                        <FileImport className="w-5 h-5 text-foreground" />
+                    <div className="p-3 rounded-none bg-zinc-800 border border-zinc-800">
+                        <FileImport className="w-5 h-5 text-zinc-100" />
                     </div>
                     <div className="flex flex-col">
-                        <span className="font-bold uppercase tracking-tight text-xl text-foreground">
+                        <span className="font-bold uppercase tracking-tight text-xl text-zinc-100">
                             Bulk Infrastructure Provisioning
                         </span>
-                        <span className="text-[10px] text-foreground-muted/90 uppercase font-bold tracking-widest mt-1">
+                        <span className="text-[10px] text-zinc-500/90 uppercase font-bold tracking-widest mt-1">
                             Ingest network assets via standardized manifest
                         </span>
                     </div>
@@ -119,7 +119,7 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
                                     onClick={() => fileInputRef.current?.click()}
                                     className={cn(
                                         "border-2 border-dashed rounded-none h-80 flex flex-col items-center justify-center gap-4 transition-all cursor-pointer group",
-                                        file ? "border-primary bg-primary/5" : "border-border bg-zinc-950 hover:border-primary/50 hover:bg-zinc-900/20"
+                                        file ? "border-primary bg-primary/5" : "border-zinc-800 bg-zinc-950 hover:border-primary/50 hover:bg-zinc-900/20"
                                     )}
                                 >
                                         <input 
@@ -131,31 +131,31 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
                                         />
                                         <div className={cn(
                                             "w-12 h-12 rounded-none flex items-center justify-center transition-all border",
-                                            file ? "bg-primary border-primary text-primary-foreground" : "bg-zinc-800 border-border text-foreground-muted group-hover:text-foreground"
+                                            file ? "bg-primary border-primary text-primary-foreground" : "bg-zinc-800 border-zinc-800 text-zinc-500 group-hover:text-zinc-100"
                                         )}>
                                             {file ? (
                                                 file.name.endsWith('.xlsx') ? <IconFileSpreadsheet className="w-6 h-6" /> : <Check className="w-6 h-6" />
                                             ) : <Upload className="w-6 h-6" />}
                                         </div>
                                         <div className="text-center px-4">
-                                            <p className="text-[13px] font-bold text-foreground truncate max-w-[280px]">
+                                            <p className="text-[13px] font-bold text-zinc-400 truncate max-w-[280px]">
                                                 {file ? file.name : "Select Infrastructure Manifest"}
                                             </p>
-                                            <p className="text-[10px] text-foreground-muted/90 uppercase font-black tracking-widest mt-1.5">
+                                            <p className="text-[10px] text-zinc-500/90 uppercase font-black tracking-widest mt-1.5">
                                                 XLSX / CSV (UTF-8)
                                             </p>
                                         </div>
                                     </div>
     
-                                    <div className="flex items-center justify-between p-4 rounded-none bg-zinc-900 border border-border shadow-sm">
+                                    <div className="flex items-center justify-between p-4 rounded-none bg-zinc-900 border border-zinc-800 shadow-sm">
                                         <div className="flex items-center gap-3">
                                             <Checkbox 
                                                 id="skip-duplicates" 
                                                 checked={skipDuplicates} 
                                                 onCheckedChange={(val) => setSkipDuplicates(!!val)}
-                                                className="border-border-strong data-[state=checked]:bg-success data-[state=checked]:border-success"
+                                                className="border-zinc-800-strong data-[state=checked]:bg-success data-[state=checked]:border-success"
                                             />
-                                            <Label htmlFor="skip-duplicates" className="text-[10px] font-bold uppercase tracking-widest text-foreground-muted cursor-pointer hover:text-foreground transition-colors">
+                                            <Label htmlFor="skip-duplicates" className="text-[10px] font-bold uppercase tracking-widest text-zinc-500 cursor-pointer hover:text-zinc-100 transition-colors">
                                                 Skip Duplicates
                                             </Label>
                                         </div>
@@ -164,7 +164,7 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
                                                 variant="ghost" 
                                                 size="sm" 
                                                 onClick={() => handleDownloadTemplate('xlsx')}
-                                                className="h-8 text-[9px] font-bold uppercase tracking-widest text-foreground-muted/90 hover:text-foreground px-3 hover:bg-zinc-800 flex items-center gap-2"
+                                                className="h-8 text-[9px] font-bold uppercase tracking-widest text-zinc-500/90 hover:text-zinc-100 px-3 hover:bg-zinc-800 flex items-center gap-2"
                                             >
                                                 <Download className="w-3.5 h-3.5" />
                                                 <span>Template</span>
@@ -174,13 +174,13 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
 
                                     {/* Manifest spec moved under the upload controls for clearer flow */}
                                     <div className="space-y-4">
-                                        <div className="p-6 bg-zinc-900 border border-border rounded-none shadow-sm">
+                                        <div className="p-6 bg-zinc-900 border border-zinc-800 rounded-none shadow-sm">
                                             <div className="flex items-center justify-between gap-3 mb-6">
                                                 <div className="flex items-center gap-3">
-                                                    <div className="p-2 bg-zinc-800 border border-border">
-                                                        <IconListDetails className="w-4 h-4 text-foreground" />
+                                                    <div className="p-2 bg-zinc-800 border border-zinc-800">
+                                                        <IconListDetails className="w-4 h-4 text-zinc-100" />
                                                     </div>
-                                                    <span className="text-[11px] font-bold uppercase tracking-widest text-foreground">Manifest Specification</span>
+                                                    <span className="text-[11px] font-bold uppercase tracking-widest text-zinc-100">Manifest Specification</span>
                                                 </div>
                                                 <div className="px-2 py-1 text-[9px] font-black text-warning bg-warning/10 border border-warning/30 uppercase tracking-widest rounded">REQUIRED</div>
                                             </div>
@@ -196,14 +196,14 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
                                                     <div key={i} className="flex flex-col gap-1 relative pl-4 group/item">
                                                         <div className="absolute left-0 top-0 bottom-0 w-[1px] bg-border group-hover/item:bg-primary/50 transition-colors" />
                                                         <div className="flex items-center justify-between">
-                                                            <span className="text-[10px] font-mono font-bold text-foreground/90 group-hover/item:text-foreground transition-colors">{item.h}</span>
+                                                            <span className="text-[10px] font-mono font-bold text-zinc-100/90 group-hover/item:text-zinc-100 transition-colors">{item.h}</span>
                                                             {item.req && <span className="text-[8px] font-black text-warning uppercase tracking-widest px-1.5 py-0.5 bg-warning/10 border border-warning/30 rounded">Req</span>}
                                                         </div>
-                                                        <span className="text-[10px] text-foreground-muted uppercase tracking-wide font-medium">{item.d}</span>
+                                                        <span className="text-[10px] text-zinc-500 uppercase tracking-wide font-medium">{item.d}</span>
                                                     </div>
                                                 ))}
                                             </div>
-                                            <div className="mt-6 pt-4 border-t border-border flex items-start gap-3 p-4 bg-info/5 border-l-2 border-l-info/40">
+                                            <div className="mt-6 pt-4 border-t border-zinc-800 flex items-start gap-3 p-4 bg-info/5 border-l-2 border-l-info/40">
                                                 <IconBulb className="w-4 h-4 text-info shrink-0" />
                                                 <p className="text-[10px] text-info/90 leading-relaxed font-bold uppercase tracking-tight">
                                                     Automatic mapping: `site_code`, `room`, and `rack` are mapped to existing topology entries.
@@ -216,9 +216,9 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
                     ) : (
                         <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4">
                             <div className="grid grid-cols-4 gap-3">
-                                <div className="p-4 rounded-none bg-zinc-950 border border-border text-center shadow-sm">
-                                    <p className="text-[10px] font-bold text-foreground-muted/90 uppercase tracking-widest">Total Rows</p>
-                                    <p className="text-2xl font-bold mt-1 text-foreground">{result.total_rows}</p>
+                                <div className="p-4 rounded-none bg-zinc-950 border border-zinc-800 text-center shadow-sm">
+                                    <p className="text-[10px] font-bold text-zinc-500/90 uppercase tracking-widest">Total Rows</p>
+                                    <p className="text-2xl font-bold mt-1 text-zinc-100">{result.total_rows}</p>
                                 </div>
                                 <div className="p-4 rounded-none bg-success/5 border border-success/20 text-center shadow-sm">
                                     <p className="text-[10px] font-bold text-success uppercase tracking-widest">Provisioned</p>
@@ -263,7 +263,7 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
                         <Button 
                             variant="ghost" 
                             onClick={onClose} 
-                            className="h-11 px-8 rounded-none text-[11px] font-bold uppercase tracking-widest text-foreground-muted/90 hover:text-foreground hover:bg-zinc-800 transition-all"
+                            className="h-11 px-8 rounded-none text-[11px] font-bold uppercase tracking-widest text-zinc-500/90 hover:text-zinc-100 hover:bg-zinc-800 transition-all"
                         >
                             Cancel
                         </Button>
@@ -285,7 +285,7 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
                             setFile(null);
                             onClose();
                         }} 
-                        className="h-11 px-10 rounded-none bg-zinc-800 hover:bg-zinc-700 text-foreground text-[11px] font-bold uppercase tracking-widest transition-all"
+                        className="h-11 px-10 rounded-none bg-zinc-800 hover:bg-zinc-700 text-zinc-100 text-[11px] font-bold uppercase tracking-widest transition-all"
                     >
                         Close & Sync Registry
                     </Button>

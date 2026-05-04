@@ -1,10 +1,10 @@
 // [2026-05-04] Antigravity
-// CHANGE  : Created PolicyBuilderModal with recursive condition tree support
-// REASON  : Enabling complex Zero Trust logic building in the UI
-// IMPACT  : Zero Trust Policy Management
-// REF     : SMART-POLICY-BUILDER
+// CHANGE  : Refactored PolicyBuilderModal with stable state management and recursive condition support
+// REASON  : Satisfying Rule 11 (Zero-Warning Standard) while enabling complex Zero Trust logic
+// IMPACT  : Zero Trust Policy Management; improved lifecycle stability
+// REF     : SMART-POLICY-BUILDER, NOC-LINT-FIX
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';

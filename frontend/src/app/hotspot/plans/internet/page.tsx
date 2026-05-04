@@ -327,7 +327,7 @@ export default function PlansPage() {
                                     <SelectItem value="none">-- No Profile --</SelectItem>
                                     {profiles.map(p => (
                                         <SelectItem key={p.id} value={p.id.toString()}>
-                                            {p.name} ({p.download_limit_kbps}k/{p.upload_limit_kbps}k)
+                                            {p.name} ({p.download_limit ? `${Math.round(p.download_limit / 1000)}k` : 'unlmt'}/{p.upload_limit ? `${Math.round(p.upload_limit / 1000)}k` : 'unlmt'})
                                         </SelectItem>
                                     ))}
                                 </SelectContent>

@@ -10,15 +10,15 @@ const buttonVariants = cva(
     {
         variants: {
             variant: {
-                default: "bg-zinc-100 text-zinc-950 hover:bg-white border border-transparent shadow-none",
+                default: "bg-zinc-300 text-zinc-950 hover:bg-zinc-400 hover:text-zinc-950 border border-transparent shadow-none",
                 destructive:
-                    "bg-rose-600 text-white hover:bg-rose-500 border border-transparent",
+                    "bg-rose-950 text-zinc-300 hover:bg-rose-900 border border-transparent",
                 outline:
-                    "border border-zinc-800 bg-transparent hover:bg-zinc-900 hover:text-zinc-100 text-zinc-400 hover:border-zinc-600",
+                    "border border-zinc-800 bg-transparent hover:bg-zinc-900 hover:text-zinc-200 text-zinc-300 hover:border-zinc-700",
                 secondary:
-                    "bg-zinc-900 text-zinc-100 hover:bg-zinc-800 border border-zinc-800 hover:border-zinc-700",
-                ghost: "hover:bg-zinc-900 hover:text-zinc-100 text-zinc-500 border border-transparent hover:border-zinc-800",
-                link: "text-zinc-500 underline-offset-4 hover:underline hover:text-zinc-100",
+                    "bg-zinc-900 text-zinc-300 hover:bg-zinc-800 border border-zinc-800 hover:border-zinc-700 hover:text-zinc-200",
+                ghost: "hover:bg-zinc-900 hover:text-zinc-200 text-zinc-300 border border-transparent hover:border-zinc-800",
+                link: "text-zinc-300 underline-offset-4 hover:underline hover:text-zinc-200",
             },
             size: {
                 default: "h-11 px-6 py-2.5",
@@ -48,7 +48,7 @@ export interface ButtonProps
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     ({ className, variant, size, asChild = false, isLoading, leftIcon, rightIcon, children, disabled, ...props }, ref) => {
         const Comp = asChild ? Slot : "button"
-        
+
         // When using Slot (asChild) the child must accept props — React.Fragment does not.
         // Use a single wrapper element when asChild is true so Radix Slot can clone it.
         const content = asChild ? (
@@ -66,7 +66,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
                 {!isLoading && rightIcon && <span className="ml-2">{rightIcon}</span>}
             </>
         );
-        
+
         return (
             <Comp
                 className={cn(buttonVariants({ variant, size, className }))}

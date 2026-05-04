@@ -33,19 +33,19 @@ export interface MetricCardProps {
 const HealthTimeline = ({ data, color }: { data: number[]; color: string }) => {
     if (data.length < 2) return null;
     return (
-        <div className="flex gap-[0.5px] h-full items-end pb-1.5 px-2 relative group/timeline">
+        <div className="flex gap-[0.25px] h-full items-end pb-1.5 px-2 relative group/timeline">
             {/* Subtle background track */}
-            <div className="absolute inset-x-2 bottom-1.5 h-1/2 bg-zinc-800/20 rounded-sm -z-0" />
+            <div className="absolute inset-x-2 bottom-1.5 h-1/2 bg-zinc-800/10 rounded-sm -z-0" />
             
             {data.map((v, i) => (
                 <div
                     key={i}
-                    className="flex-1 rounded-[0.5px] transition-all duration-700 ease-out z-10"
+                    className="flex-1 rounded-[0px] transition-all duration-700 ease-out z-10"
                     style={{
-                        height: `${Math.max(v * 100, 8)}%`,
+                        height: `${Math.max(v * 100, 4)}%`,
                         backgroundColor: color,
-                        opacity: Math.max(v * 0.9, 0.05),
-                        boxShadow: v > 0.8 ? `0 0 4px ${color}20` : 'none',
+                        opacity: Math.max(v * 0.9, 0.03),
+                        boxShadow: v > 0.85 ? `0 0 6px ${color}15` : 'none',
                     }}
                 />
             ))}
@@ -74,13 +74,13 @@ export const MetricCard: React.FC<MetricCardProps> = ({
     } : trend;
 
     const colorStyles = {
-        primary: "text-cyan-400 bg-cyan-400/10 border-cyan-400/20",
-        success: "text-emerald-400 bg-emerald-400/10 border-emerald-400/20",
-        warning: "text-amber-400 bg-amber-400/10 border-amber-400/20",
-        danger: "text-rose-400 bg-rose-400/10 border-rose-400/20",
-        info: "text-blue-400 bg-blue-400/10 border-blue-400/20",
-        neutral: "text-zinc-300 bg-zinc-800 border-zinc-700",
-        secondary: "text-zinc-400 bg-zinc-800/50 border-zinc-700",
+        primary: "text-cyan-500",
+        success: "text-emerald-500",
+        warning: "text-amber-500",
+        danger: "text-rose-500",
+        info: "text-blue-500",
+        neutral: "text-zinc-500",
+        secondary: "text-zinc-600",
     };
 
     const hexColors = {
@@ -108,31 +108,31 @@ export const MetricCard: React.FC<MetricCardProps> = ({
     if (variant === "compact") {
         return (
             <Card className={cn(
-                "relative overflow-hidden transition-all group flex flex-col justify-between h-28 p-4 border-border bg-zinc-900",
+                "relative overflow-hidden transition-all group flex flex-col justify-between h-28 p-4 border-zinc-800 bg-zinc-900",
                 onClick && "cursor-pointer hover:bg-zinc-800 active:scale-[0.98]",
                 className
             )} onClick={onClick}>
                 <div className="flex items-center gap-3 z-10">
-                    {icon && <div className={cn("p-1.5 rounded-none border", colorStyles[color])}>
-                        {React.isValidElement(icon) ? React.cloneElement(icon as React.ReactElement<{ className?: string }>, { className: "w-3.5 h-3.5" }) : icon}
+                    {icon && <div className={cn("opacity-80", colorStyles[color])}>
+                        {React.isValidElement(icon) ? React.cloneElement(icon as React.ReactElement<{ className?: string }>, { className: "w-4 h-4" }) : icon}
                     </div>}
-                    <span className="text-[10px] uppercase tracking-widest text-foreground-muted/90 font-bold">{title}</span>
+                    <span className="text-[10px] uppercase tracking-widest text-zinc-500 font-bold">{title}</span>
                 </div>
 
                 <div className="flex flex-col gap-1.5 z-10 pt-1">
                     <div className="flex items-baseline gap-2">
-                        <div className="text-2xl font-bold tracking-tight text-foreground font-mono tabular-nums">{value}</div>
+                        <div className="text-2xl font-black tracking-tight text-zinc-50 font-mono tabular-nums">{value}</div>
                         {trendObj && (
                             <div className={cn(
                                 "flex items-center gap-0.5 text-[10px] font-bold",
-                                trendObj.isPositive ? "text-emerald-400" : "text-rose-400"
+                                trendObj.isPositive ? "text-emerald-500" : "text-rose-500"
                             )}>
                                 {trendObj.isPositive ? <ArrowUpRight className="h-2.5 w-2.5" /> : <ArrowDownRight className="h-2.5 w-2.5" />}
                                 <span>{trendObj.value}%</span>
                             </div>
                         )}
                     </div>
-                    {subValue && <div className="text-[10px] text-foreground-muted/90 font-bold uppercase tracking-wider mt-0.5">{subValue}</div>}
+                    {subValue && <div className="text-[10px] text-zinc-500 font-bold uppercase tracking-[0.1em] mt-0.5">{subValue}</div>}
                 </div>
 
                 {sparklineData && (
@@ -148,50 +148,52 @@ export const MetricCard: React.FC<MetricCardProps> = ({
         <Card 
             onClick={onClick}
             className={cn(
-                "p-5 flex flex-col justify-between h-full min-h-[140px] relative group overflow-hidden border-border bg-zinc-900", 
-                onClick && "cursor-pointer hover:border-border-strong active:scale-[0.98] transition-all",
+                "p-5 flex flex-col justify-between h-full min-h-[140px] relative group overflow-hidden border-zinc-800 bg-zinc-900", 
+                onClick && "cursor-pointer hover:border-zinc-700 active:scale-[0.98] transition-all",
                 className
             )}
         >
-            <div className="flex justify-between items-start z-10">
-                <div className="space-y-3.5">
-                    <p className="text-[10px] font-bold text-foreground-muted/90 uppercase tracking-widest">
+            <div className="flex justify-between items-start gap-4 z-10">
+                <div className="flex flex-col gap-2 min-w-0">
+                    <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-[0.15em] whitespace-nowrap">
                         {title}
                     </p>
-                    <div className="flex items-baseline gap-3">
-                        <h3 className="text-[28px] font-bold text-foreground tracking-tight tabular-nums">
+                    <div className="flex items-baseline gap-2 flex-wrap">
+                        <h3 className="text-[30px] font-black text-zinc-200 font-mono tracking-tighter tabular-nums leading-none whitespace-nowrap">
                             {value}
                         </h3>
-                        {subValue && <span className="text-[10px] text-foreground-muted/90 font-bold uppercase tracking-widest pb-0.5">{subValue}</span>}
+                        {subValue && <span className="text-[10px] text-zinc-400 font-bold uppercase tracking-[0.1em] whitespace-nowrap">{subValue}</span>}
                     </div>
                 </div>
                 {icon && (
-                    <div className={cn("p-1.5 rounded-none border mt-0.5", colorStyles[color])}>
-                        {React.isValidElement(icon) ? React.cloneElement(icon as React.ReactElement<{ className?: string }>, { className: "w-[18px] h-[18px]" }) : icon}
+                    <div className={cn("opacity-90", colorStyles[color])}>
+                        {React.isValidElement(icon) ? React.cloneElement(icon as React.ReactElement<{ className?: string }>, { className: "w-5 h-5" }) : icon}
                     </div>
                 )}
             </div>
 
-            <div className="mt-4 flex items-end justify-between z-10">
-                {trendObj ? (
-                    <div className={cn(
-                        "flex items-center text-[11px] font-bold px-2 py-0.5 rounded-none",
-                        trendObj.isPositive ? "text-emerald-400 bg-emerald-400/10" : "text-rose-400 bg-rose-400/10"
-                    )}>
-                        {trendObj.isPositive ? <ArrowUpRight className="h-3 w-3 mr-1" /> : <ArrowDownRight className="h-3 w-3 mr-1" />}
-                        <span>{trendObj.value}%</span>
-                    </div>
-                ) : <div />}
+            {(trendObj || sparklineData) && (
+                <div className="mt-4 flex items-end justify-between z-10">
+                    {trendObj ? (
+                        <div className={cn(
+                            "flex items-center text-[11px] font-bold px-2 py-0.5 rounded-none",
+                            trendObj.isPositive ? "text-emerald-400 bg-emerald-400/10" : "text-rose-400 bg-rose-400/10"
+                        )}>
+                            {trendObj.isPositive ? <ArrowUpRight className="h-3 w-3 mr-1" /> : <ArrowDownRight className="h-3 w-3 mr-1" />}
+                            <span>{trendObj.value}%</span>
+                        </div>
+                    ) : <div />}
 
-                {sparklineData && (
-                    <div className="h-10 w-full opacity-60">
-                        <HealthTimeline data={sparklineData} color={hexColors[color]} />
-                    </div>
-                )}
-            </div>
+                    {sparklineData && (
+                        <div className="h-10 w-full opacity-60">
+                            <HealthTimeline data={sparklineData} color={hexColors[color]} />
+                        </div>
+                    )}
+                </div>
+            )}
 
             {action && (
-                <div className="mt-4 pt-3 border-t border-border z-20">
+                <div className="mt-4 pt-3 border-t border-zinc-800 z-20">
                     {action}
                 </div>
             )}

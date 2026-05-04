@@ -7,13 +7,7 @@
 server admin {
 	# Listen on separate port for clear boundary separation
 	listen {
-		type = auth
-		ipaddr = *
-		port = 11812
-	}
-
-	listen {
-		type = acct
+		type = auth+acct
 		ipaddr = *
 		port = 11812
 	}
@@ -52,11 +46,9 @@ server admin {
 	post-auth {
 		# Example: Map Keycloak roles to Mikrotik groups
 		# This can be more dynamic via rest_keycloak return attributes
-		if (rest_keycloak) {
-			update reply {
-				Mikrotik-Group := "full"
-				Service-Type := Login-User
-			}
+		update reply {
+			Mikrotik-Group := "full"
+			Service-Type := Login-User
 		}
 		
 		# Log success/failure

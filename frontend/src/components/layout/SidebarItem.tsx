@@ -8,7 +8,7 @@ import { useLayout } from "@/context/LayoutContext";
 import { cn } from "@/lib/utils";
 import type { NavItem } from "@/config/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { 
+import {
     TooltipRoot,
     TooltipTrigger,
     TooltipContent,
@@ -28,7 +28,7 @@ function pathMatchesNav(navPath: string, pathname: string, searchParams: ReturnT
     const [rawBase, query] = navPath.split("?");
     const base = normalizePath(rawBase);
     const normalizedPathname = normalizePath(pathname);
-    
+
     // Exact match for root-level modules to avoid highlighting parent on all children
     const roots = ["/radius", "/dashboard", "/hotspot", "/infrastructure", "/monitoring", "/analytics", "/settings", "/profile"];
     if (roots.includes(base)) {
@@ -53,7 +53,7 @@ export function SidebarItem({ item, collapsed = false, depth = 0 }: SidebarItemP
     const [isOpen, setIsOpen] = useState(false);
     const [prevPath, setPrevPath] = useState(pathname);
 
-    const isActive = useMemo(() => 
+    const isActive = useMemo(() =>
         pathMatchesNav(item.path, pathname, searchParams) ||
         (item.children && item.children.some((child) => pathMatchesNav(child.path, pathname, searchParams))),
         [item, pathname, searchParams]);
@@ -102,7 +102,7 @@ export function SidebarItem({ item, collapsed = false, depth = 0 }: SidebarItemP
                         aria-expanded={hasChildren ? isOpen : undefined}
                         role={hasChildren ? "button" : undefined}
                         className={cn(
-                        "group flex items-center gap-2.5 px-2 py-1.5 text-[12.5px] font-medium transition-colors duration-150 relative rounded-md mx-1",
+                            "group flex items-center gap-2.5 px-2 py-1.5 text-[12.5px] font-medium transition-colors duration-150 relative rounded-md mx-1",
                             collapsed ? "justify-center px-0 py-2.5 mx-0 rounded-none w-full" : "",
                             isExactActive && !hasChildren
                                 ? "text-zinc-100 bg-white/[0.07]"
@@ -116,9 +116,9 @@ export function SidebarItem({ item, collapsed = false, depth = 0 }: SidebarItemP
                                 layoutId="activeTab"
                                 layout
                                 initial={false}
-                                transition={{ 
-                                    type: "spring", 
-                                    stiffness: 400, 
+                                transition={{
+                                    type: "spring",
+                                    stiffness: 400,
                                     damping: 38,
                                     mass: 1
                                 }}
@@ -157,12 +157,12 @@ export function SidebarItem({ item, collapsed = false, depth = 0 }: SidebarItemP
                         )}
                     </Link>
                 </TooltipTrigger>
-                
+
                 {collapsed && (
                     <TooltipPortal>
-                        <TooltipContent 
-                            side="right" 
-                            sideOffset={12} 
+                        <TooltipContent
+                            side="right"
+                            sideOffset={12}
                             className="bg-zinc-900 border border-zinc-800 text-zinc-100 text-[10px] font-bold uppercase tracking-widest px-3 py-1.5 rounded-none shadow-2xl z-[9999]"
                         >
                             {item.name}

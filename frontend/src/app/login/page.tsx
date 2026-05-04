@@ -194,13 +194,11 @@ export default function LoginPage() {
     if (user && !loading) return null;
 
     return (
-        <div className="min-h-screen bg-[#020202] flex items-center justify-center font-sans text-zinc-300 selection:bg-blue-500/30 relative overflow-hidden">
+        <div className="min-h-screen bg-zinc-950 flex items-center justify-center font-sans text-zinc-300 selection:bg-zinc-500/30 relative overflow-hidden">
             
-            {/* Minimal Depth Gradient */}
-            <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_-20%,_#0a0a0a,_#020202)]" />
+            {/* Pure Solid NOC Background */}
             <div className="absolute inset-0 opacity-[0.02] pointer-events-none"
                 style={{ backgroundImage: 'radial-gradient(#ffffff 1px, transparent 1px)', backgroundSize: '64px 64px' }} />
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[1000px] h-[1000px] bg-blue-500/5 rounded-full blur-[120px] pointer-events-none opacity-40" />
 
             {/* ─── CENTERED CONSOLE — Authentication Module ─── */}
             <motion.div 
@@ -210,20 +208,19 @@ export default function LoginPage() {
                 className="w-full max-w-[400px] z-10 px-6"
             >
                 <div className="flex flex-col items-center mb-10">
-                    <div className="flex items-center justify-center w-14 h-14 bg-zinc-900 border border-zinc-800 shadow-lg mb-5 rounded-2xl">
+                    <div className="flex items-center justify-center w-14 h-14 bg-zinc-900 border border-zinc-800 shadow-lg mb-5 rounded-none">
                         <Image src="/logo-cniap-icon.svg" alt="CNIAP" width={32} height={32} />
                     </div>
                     <h1 className="text-3xl font-black text-zinc-100 tracking-tighter leading-none mb-2.5">CNIAP</h1>
                     <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-[0.25em] opacity-80">Unified Core Management Plane</p>
                 </div>
 
-                <div className="bg-[#0a0a0a] border border-zinc-800 rounded-2xl p-8 shadow-[0_10px_14px_-10px_rgba(0,0,0,0.8)] relative overflow-hidden">
-                    {/* Architectural top edge highlight */}
-                    <div className="absolute inset-x-0 top-0 h-[2px] bg-white/10" />
+                <div className="bg-[#0a0a0a] border border-zinc-800 rounded-none p-8 shadow-[0_10px_14px_-10px_rgba(0,0,0,0.8)] relative overflow-hidden">
+                    {/* [2026-05-04] Antigravity — CHANGE: Removed top-edge glow; REASON: No-Glow Policy / NOC consistency */}
 
                     {/* Form header */}
                     <div className="mb-6">
-                        <h2 className="text-lg font-semibold text-zinc-100 tracking-tight">
+                        <h2 className="text-lg font-bold text-zinc-100 tracking-tight">
                             {step === 'mfa' ? "Verify identity" : "Authenticate to continue"}
                         </h2>
                     </div>
@@ -260,7 +257,7 @@ export default function LoginPage() {
                                                 window.location.href = "/api/v1/auth/saml/login";
                                             }
                                         }}
-                                        className={`block w-full h-[44px] bg-[#050505] border ${error ? 'border-red-500/40 focus:border-red-500' : 'border-zinc-800 focus:border-blue-500'} text-zinc-100 ${error ? 'caret-red-500' : 'caret-blue-500'} rounded-lg px-4 focus:outline-none focus:ring-1 ${error ? 'focus:ring-red-500/10' : 'focus:ring-blue-500/20'} transition-all placeholder:text-zinc-700 text-sm font-mono`}
+                                        className={`block w-full h-[44px] bg-[#050505] border ${error ? 'border-red-500/40 focus:border-red-500' : 'border-zinc-800 focus:border-zinc-500'} text-zinc-100 ${error ? 'caret-red-500' : 'caret-zinc-300'} rounded-none px-4 focus:outline-none focus:ring-0 transition-all placeholder:text-zinc-500 text-sm font-mono`}
                                         placeholder="user@organization.id"
                                         disabled={isSubmitting}
                                     />
@@ -281,7 +278,7 @@ export default function LoginPage() {
                                                 setPassword(e.target.value);
                                                 if (error) setError(null);
                                             }}
-                                            className={`block w-full h-[44px] bg-[#050505] border ${error ? 'border-red-500/40 focus:border-red-500' : 'border-zinc-700 focus:border-blue-500'} text-zinc-100 ${error ? 'caret-red-400' : 'caret-blue-500'} rounded-lg px-4 focus:outline-none focus:ring-1 ${error ? 'focus:ring-red-400/10' : 'focus:ring-blue-500/20'} transition-all placeholder:text-zinc-700 text-sm font-mono`}
+                                            className={`block w-full h-[44px] bg-[#050505] border ${error ? 'border-red-500/40 focus:border-red-500' : 'border-zinc-700 focus:border-zinc-500'} text-zinc-100 ${error ? 'caret-red-400' : 'caret-zinc-300'} rounded-none px-4 focus:outline-none focus:ring-0 transition-all placeholder:text-zinc-500 text-sm font-mono`}
                                             placeholder="••••••••••••"
                                             disabled={isSubmitting}
                                         />
@@ -310,9 +307,9 @@ export default function LoginPage() {
                                             transition={{ duration: 0.4 }}
                                             role="alert"
                                             aria-live="assertive"
-                                            className="mb-4 p-4 bg-red-950/20 border border-red-500/30 rounded-xl flex gap-3 shadow-[0_4px_20px_-4px_rgba(239,68,68,0.2)]"
+                                            className="mb-4 p-4 bg-red-950/20 border border-red-500/30 rounded-none flex gap-3"
                                         >
-                                            <div className="p-1.5 bg-red-500/20 rounded-lg shrink-0 h-fit">
+                                            <div className="p-1.5 bg-red-500/10 rounded-none shrink-0 h-fit">
                                                 <AlertCircle className="w-4 h-4 text-red-400" strokeWidth={2.5} />
                                             </div>
                                             <div className="space-y-1">
@@ -325,10 +322,11 @@ export default function LoginPage() {
 
                                 <Button
                                     type="submit"
+                                    variant="default"
                                     disabled={isSubmitting || !identifier || !password}
-                                    className="w-full h-[46px] bg-blue-600 hover:bg-blue-500 text-white rounded-xl font-bold text-sm transition-all shadow-lg active:scale-[0.98] disabled:opacity-40"
+                                    className="w-full h-[46px] rounded-none font-black text-[11px] uppercase tracking-[0.2em] transition-all active:scale-[0.98] disabled:opacity-40"
                                 >
-                                    {isSubmitting ? "Signing in..." : "Sign in"}
+                                    {isSubmitting ? "Signing in..." : "Sign In"}
                                 </Button>
 
                                 <div className="pt-6 flex flex-col items-center gap-4">
@@ -344,7 +342,7 @@ export default function LoginPage() {
                                             setIsSubmitting(true);
                                             window.location.href = "/api/v1/auth/saml/login";
                                         }}
-                                        className="w-full h-11 bg-zinc-950/40 border border-zinc-800 hover:border-zinc-600 text-zinc-300 hover:text-white rounded-xl font-semibold text-sm transition-all flex items-center justify-center gap-2 hover:bg-zinc-800/50"
+                                        className="w-full h-11 bg-zinc-950 border border-zinc-800 hover:border-zinc-600 text-zinc-400 hover:text-zinc-100 rounded-none font-bold text-[11px] uppercase tracking-widest transition-all flex items-center justify-center gap-2 hover:bg-zinc-800/50"
                                     >
                                         <Server size={14} className="text-zinc-500" />
                                         Continue with SSO
@@ -353,7 +351,7 @@ export default function LoginPage() {
                                     <button
                                         type="button"
                                         onClick={() => setShowForgotModal(true)}
-                                        className="text-[11px] font-medium text-zinc-500 hover:text-zinc-300 transition-colors mt-1"
+                                        className="text-[10px] font-bold text-zinc-600 hover:text-zinc-400 transition-colors mt-1 uppercase tracking-widest"
                                     >
                                         Forgot password?
                                     </button>
@@ -379,7 +377,7 @@ export default function LoginPage() {
                                                 id={`otp-${idx}`}
                                                 type="text"
                                                 maxLength={1}
-                                                className="w-10 h-12 text-center text-lg font-bold font-mono bg-zinc-900 border border-zinc-700 rounded-lg focus:border-zinc-300 outline-none transition-all text-zinc-100"
+                                                className="w-10 h-12 text-center text-lg font-bold font-mono bg-zinc-900 border border-zinc-700 rounded-none focus:border-zinc-400 outline-none transition-all text-zinc-100"
                                                 value={digit}
                                                 onChange={(e) => {
                                                     const val = e.target.value.replace(/\D/g, '').slice(-1);
@@ -402,8 +400,9 @@ export default function LoginPage() {
 
                                 <Button
                                     type="submit"
+                                    variant="default"
                                     disabled={isSubmitting || otpValues.some(v => !v)}
-                                    className="w-full h-[44px] bg-blue-600 hover:bg-blue-500 text-white rounded-lg font-semibold text-sm transition-all shadow-[0_0_20px_rgba(37,99,235,0.2)] disabled:opacity-50"
+                                    className="w-full h-[44px] rounded-none font-black text-[11px] uppercase tracking-[0.2em] transition-all disabled:opacity-50"
                                 >
                                     {isSubmitting ? "Verifying..." : "Complete verification"}
                                 </Button>
@@ -418,7 +417,7 @@ export default function LoginPage() {
                 <div className="mt-8 flex flex-col items-center gap-5">
                     <div className="flex items-center gap-3">
                         <div className="h-px w-8 bg-zinc-800" />
-                        <span className="text-[10px] font-semibold text-zinc-300 tracking-wide">CNIAP Core Infrastructure</span>
+                        <span className="text-[9px] font-black text-zinc-600 uppercase tracking-[0.3em]">CNIAP Core Infrastructure</span>
                         <div className="h-px w-8 bg-zinc-800" />
                     </div>
                     <div className="flex items-center gap-8">
@@ -434,7 +433,7 @@ export default function LoginPage() {
             <div className="absolute bottom-8 left-8 z-20 flex flex-col gap-2">
                 <div className="flex items-center gap-4 font-mono text-[10px] tabular-nums">
                     <span className="flex items-center gap-2">
-                        <span className={`h-1.5 w-1.5 rounded-full shadow-[0_0_8px_rgba(16,185,129,0.4)] ${apiStatus === 'ONLINE' ? 'bg-emerald-500 animate-pulse' : 'bg-red-500'}`} />
+                        <span className={`h-1.5 w-1.5 rounded-none ${apiStatus === 'ONLINE' ? 'bg-emerald-500' : 'bg-red-500'}`} />
                         <span className="text-zinc-300 uppercase font-bold tracking-widest">API:{apiStatus}</span>
                         <span className="text-zinc-500">/ {telemetry.latency}ms</span>
                     </span>
@@ -465,17 +464,17 @@ export default function LoginPage() {
                             initial={{ opacity: 0, scale: 0.98, y: 8 }}
                             animate={{ opacity: 1, scale: 1, y: 0 }}
                             exit={{ opacity: 0, scale: 0.98, y: 8 }}
-                            className="relative w-full max-w-[400px] bg-[#111113] border border-zinc-800 rounded-xl shadow-2xl overflow-hidden p-8"
+                            className="relative w-full max-w-[400px] bg-[#111113] border border-zinc-800 rounded-none shadow-2xl overflow-hidden p-8"
                         >
                             <div className="flex items-center gap-3 mb-6">
-                                <div className="p-2 bg-zinc-900 rounded-lg border border-zinc-800">
+                                <div className="p-2 bg-zinc-900 rounded-none border border-zinc-800">
                                     <UserCog className="w-5 h-5 text-zinc-400" />
                                 </div>
                                 <h3 className="text-lg font-semibold text-zinc-100 tracking-tight">Credential Recovery</h3>
                             </div>
                             
                             <div className="space-y-4">
-                                <div className="p-4 bg-zinc-900 border border-zinc-800 rounded-lg">
+                                <div className="p-4 bg-zinc-900 border border-zinc-800 rounded-none">
                                     <h4 className="text-[11px] font-bold text-zinc-300 uppercase tracking-widest mb-2">Standard Protocol</h4>
                                     <p className="text-sm text-zinc-300 leading-relaxed">
                                         Automated recovery is restricted. Please contact the <span className="text-zinc-100">Network Operations Center</span> or your immediate supervisor to initiate a manual identity verification.
@@ -483,7 +482,7 @@ export default function LoginPage() {
                                 </div>
                                 <Button
                                     onClick={() => setShowForgotModal(false)}
-                                    className="w-full h-11 bg-zinc-800 hover:bg-zinc-700 text-zinc-100 rounded-lg font-bold text-[11px] uppercase tracking-widest"
+                                    className="w-full h-11 bg-zinc-800 hover:bg-zinc-700 text-zinc-100 rounded-none font-black text-[11px] uppercase tracking-widest"
                                 >
                                     Return to Console
                                 </Button>
@@ -508,7 +507,7 @@ export default function LoginPage() {
                             initial={{ opacity: 0, scale: 0.98, y: 8 }}
                             animate={{ opacity: 1, scale: 1, y: 0 }}
                             exit={{ opacity: 0, scale: 0.98, y: 8 }}
-                            className="relative w-full max-w-[500px] bg-[#111113] border border-zinc-800 rounded-xl shadow-2xl overflow-hidden p-10"
+                            className="relative w-full max-w-[500px] bg-[#111113] border border-zinc-800 rounded-none shadow-2xl overflow-hidden p-10"
                         >
                             <h3 className="text-lg font-bold text-zinc-100 uppercase tracking-widest mb-6">
                                 {infoModal.type === 'legal' ? "Legal Framework" : infoModal.type === 'privacy' ? "Privacy Protocol" : "NOC Support"}
@@ -545,7 +544,7 @@ export default function LoginPage() {
                             
                             <Button
                                 onClick={() => setInfoModal(prev => ({ ...prev, open: false }))}
-                                className="w-full h-11 bg-zinc-800 hover:bg-zinc-700 text-zinc-100 rounded-lg font-bold text-[11px] uppercase tracking-widest mt-8"
+                                className="w-full h-11 bg-zinc-800 hover:bg-zinc-700 text-zinc-100 rounded-none font-black text-[11px] uppercase tracking-widest mt-8"
                             >
                                 Acknowledge
                             </Button>

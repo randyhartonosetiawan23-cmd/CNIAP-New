@@ -67,7 +67,7 @@ export function PageHeader({
       )}
 
       {/* Main Header Row */}
-      <div className="bg-zinc-900 border border-zinc-800 rounded-xl relative overflow-hidden flex flex-col md:flex-row md:items-center justify-between gap-4 px-6 py-5">
+      <div className="bg-zinc-900 border border-zinc-800 rounded-none relative overflow-hidden flex flex-col md:flex-row md:items-center justify-between gap-4 px-6 py-4">
         <div className="flex items-start md:items-center gap-5">
           {Icon && (
             <div className="p-2.5 rounded-lg bg-zinc-800 border border-zinc-700 text-zinc-100 shadow-sm shrink-0">
