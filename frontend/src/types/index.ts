@@ -148,22 +148,25 @@ export enum PlanType {
 export interface BandwidthProfile {
     id: number;
     name: string;
-    upload_limit_kbps: number;
-    download_limit_kbps: number;
-    allow_burst: boolean;
-    burst_upload_kbps: number | null;
-    burst_download_kbps: number | null;
-    burst_threshold_upload_kbps: number | null;
-    burst_threshold_download_kbps: number | null;
-    burst_time_seconds: number | null;
-    priority: number;
     description: string | null;
-    version: number;
+    upload_limit: number;      // bps
+    download_limit: number;    // bps
+    upload_burst_limit: number | null;
+    download_burst_limit: number | null;
+    upload_burst_threshold: number | null;
+    download_burst_threshold: number | null;
+    upload_burst_time: number | null;
+    download_burst_time: number | null;
+    priority: number;
+    upload_min_limit: number | null;
+    download_min_limit: number | null;
+    max_data_mb: number | null;
     created_at: string;
     updated_at: string | null;
+    created_by: string | null;
 }
 
-export type BandwidthProfileCreate = Omit<BandwidthProfile, 'id' | 'version' | 'created_at' | 'updated_at'>;
+export type BandwidthProfileCreate = Omit<BandwidthProfile, 'id' | 'created_at' | 'updated_at' | 'created_by'>;
 export type BandwidthProfileUpdate = Partial<BandwidthProfileCreate>;
 
 export interface InternetPlan {

@@ -310,5 +310,78 @@ class RadiusCoAService:
 
         return count
 
+    async def propagate_profile_change(
+        self,
+        session: Any,
+        profile_name: str,
+        max_down_kbps: int | None = None,
+        max_up_kbps: int | None = None,
+        force_disconnect: bool = False,
+    ) -> int:
+        """[BULK] Propagate profile changes to all active sessions in the group.
+        Used when a RadiusProfile (group) is updated.
+
+        Logic:
+        1. Find all active sessions where user belongs to this group.
+        2. If force_disconnect: send Disconnect-Request.
+        3. If bandwidth changed: send CoA-Request with new limits.
+        """
+        from sqlmodel import select
+
+        from app.domains.radius.models import Nas, RadAcct, RadUserGroup
+
+        # 1. Find users in this group
+        # [PERF] Join RadAcct with RadUserGroup to find sessions needing update
+        stmt = (
+            select(RadAcct, Nas.secret, Nas.type_)
+            .join(RadUserGroup, RadAcct.username == RadUserGroup.username)
+            .join(Nas, RadAcct.nasipaddress == Nas.nasname)
+            .where(
+                RadUserGroup.groupname == profile_name,
+                RadAcct.acctstoptime.is_(None),
+            )
+        )
+        
+        res = await session.execute(stmt)
+        active_entries = res.all() # Returns tuples of (RadAcct, secret, nas_type)
+
+        count = 0
+        for acct, secret, nas_type in active_entries:
+            if not secret:
+                continue
+
+            ok = False
+            if force_disconnect:
+                ok = await self.send_disconnect_request(
+                    nas_ip=acct.nasipaddress,
+                    secret=SecretStr(secret),
+                    username=acct.username,
+                    session_id=acct.acctsessionid,
+                    session=session,
+                )
+            elif max_down_kbps is not None and max_up_kbps is not None:
+                ok = await self.change_bandwidth(
+                    nas_ip=acct.nasipaddress,
+                    secret=SecretStr(secret),
+                    username=acct.username or "unknown",
+                    max_down_kbps=max_down_kbps,
+                    max_up_kbps=max_up_kbps,
+                    vendor=nas_type.value if hasattr(nas_type, "value") else str(nas_type),
+                    session=session,
+                )
+
+            if ok:
+                count += 1
+
+        if count > 0:
+            logger.info(
+                "radius.profile.propagate_success",
+                profile=profile_name,
+                sessions_updated=count,
+                force_disconnect=force_disconnect
+            )
+            
+        return count
+
 
 radius_coa_service = RadiusCoAService()

@@ -17,8 +17,7 @@ import {
     IconSettings as Settings,
     IconTrash as Trash,
     IconInfoCircle as Info,
-    IconCpu as Cpu,
-    IconDotsVertical
+    IconCpu as Cpu
 } from '@tabler/icons-react';
 import { cn } from '@/lib/utils';
 import type { RadiusProfileRow } from './profile-management.types';
@@ -88,7 +87,7 @@ export function ProfileTable({
                                 <div className="flex items-center gap-4">
                                     <div className="w-3.5 h-3.5" />
                                     <span className="text-[10px] text-foreground-muted/60 font-mono tracking-widest tabular-nums uppercase">
-                                        {bw.download_limit_kbps}K ↓ / {bw.upload_limit_kbps}K ↑
+                                        <span>{bw.download_limit / 1024}K / {bw.upload_limit / 1024}K</span>
                                     </span>
                                 </div>
                             </>

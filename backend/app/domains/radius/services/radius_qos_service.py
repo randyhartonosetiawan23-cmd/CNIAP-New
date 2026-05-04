@@ -1,8 +1,12 @@
 from typing import TYPE_CHECKING
-
 from structlog import get_logger
 
 from app.domains.radius.models.radius_qos import RadiusBandwidthProfile
+from app.domains.radius.schemas.radius_qos import (
+    RadiusBandwidthProfileCreate,
+    RadiusBandwidthProfileUpdate,
+)
+from app.services.base import CRUDBase
 
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
@@ -10,13 +14,23 @@ if TYPE_CHECKING:
 logger = get_logger("service.radius.qos")
 
 
-class RadiusQoSService:
+class RadiusQoSService(
+    CRUDBase[
+        RadiusBandwidthProfile,
+        RadiusBandwidthProfileCreate,
+        RadiusBandwidthProfileUpdate,
+    ],
+):
     """[QoS] Logic for resolving Bandwidth Profiles into RADIUS Attributes.
+    Provides full CRUD for templates + resolution logic.
     """
+
+    def __init__(self) -> None:
+        super().__init__(RadiusBandwidthProfile)
 
     async def resolve_bandwidth_profile(
         self,
-        session: AsyncSession,
+        session: "AsyncSession",
         profile_id: int,
     ) -> list[tuple[str, str, str]]:
         """Convert a BandwidthProfile ID into a LIST of (Attribute, Op, Value) tuples.

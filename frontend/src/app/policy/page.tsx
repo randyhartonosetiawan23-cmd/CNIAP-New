@@ -30,7 +30,7 @@ import {
     Shield,
     Zap,
 } from "lucide-react";
-// import { useRouter } from "next/navigation"; // Removed unused
+import { PolicyBuilderModal } from "@/components/features/policy/PolicyBuilderModal";
 
 export default function PolicyPage() {
     const { showSuccess, showError } = useToast();
@@ -46,6 +46,9 @@ export default function PolicyPage() {
     });
     const [isLoading, setIsLoading] = useState(true);
     const [showDeployModal, setShowDeployModal] = useState(false);
+    const [isBuilderOpen, setIsBuilderOpen] = useState(false);
+    const [editingRule, setEditingRule] = useState<PolicyRule | null>(null);
+    const [isSubmitting, setIsSubmitting] = useState(false);
     const [deployPreview, setDeployPreview] = useState<{
         added: string[];
         modified: string[];
@@ -75,6 +78,26 @@ export default function PolicyPage() {
         }, 0);
         return () => clearTimeout(initialTimer);
     }, [fetchData]);
+
+    const handleBuilderSubmit = async (data: Partial<PolicyRule>) => {
+        setIsSubmitting(true);
+        try {
+            if (editingRule) {
+                await policyApi.updateRule(editingRule.id, data);
+                showSuccess("Policy Updated", "Rule changes saved to draft registry.");
+            } else {
+                await policyApi.createRule(data);
+                showSuccess("Policy Created", "New security rule added to draft registry.");
+            }
+            setIsBuilderOpen(false);
+            void fetchData();
+        } catch (error: unknown) {
+            const message = error instanceof Error ? error.message : "Could not save policy rule.";
+            showError("Submission Failed", message);
+        } finally {
+            setIsSubmitting(false);
+        }
+    };
 
     // Convert API types to PolicyChip types
     const mapStatus = (isActive: boolean, abTest: boolean): PolicyStatus => {
@@ -191,9 +214,16 @@ export default function PolicyPage() {
         },
         {
             header: "Actions",
-            cell: (_p: PolicyRule) => (
+            cell: (p: PolicyRule) => (
                 <div className="flex justify-end">
-                    <button className="p-1 hover:bg-surface-highlight rounded transition-opacity" aria-label="View Policy Details">
+                    <button 
+                        onClick={() => {
+                            setEditingRule(p);
+                            setIsBuilderOpen(true);
+                        }}
+                        className="p-1 hover:bg-surface-highlight rounded transition-opacity" 
+                        aria-label="Edit Policy"
+                    >
                         <ChevronRight className="h-4 w-4 text-muted-foreground" />
                     </button>
                 </div>
@@ -253,7 +283,14 @@ export default function PolicyPage() {
                             <AlertTriangle className="h-4 w-4 mr-2" /> Preview &amp; Deploy
                         </Button>
 
-                        <Button variant="default" size="sm">
+                        <Button 
+                            variant="default" 
+                            size="sm"
+                            onClick={() => {
+                                setEditingRule(null);
+                                setIsBuilderOpen(true);
+                            }}
+                        >
                             <Plus className="h-4 w-4 mr-2" /> Create Policy
                         </Button>
                     </div>
@@ -337,6 +374,15 @@ export default function PolicyPage() {
                     </p>
                 </Card>
             </div>
+
+            {/* Builder Modal */}
+            <PolicyBuilderModal 
+                isOpen={isBuilderOpen}
+                onClose={() => setIsBuilderOpen(false)}
+                onSubmit={handleBuilderSubmit}
+                initialData={editingRule}
+                isSubmitting={isSubmitting}
+            />
 
             {/* Deploy Confirmation Modal */}
             <ConfirmActionModal

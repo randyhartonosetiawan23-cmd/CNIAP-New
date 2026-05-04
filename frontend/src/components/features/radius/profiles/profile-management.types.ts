@@ -2,7 +2,7 @@ import type { RadiusProfile } from '@/types';
 
 export type ProfileStatus = 'active' | 'disabled' | 'scheduled' | 'legacy';
 
-export interface RadiusProfileRow extends RadiusProfile {}
+export type RadiusProfileRow = RadiusProfile;
 
 export interface ProfileStats {
     total: number;

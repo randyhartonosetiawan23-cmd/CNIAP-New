@@ -21,7 +21,10 @@ import type {
     NasHealthResult,
     RadiusProfile,
     RadiusProfileCreate,
-    RadiusProfileUpdate
+    RadiusProfileUpdate,
+    BandwidthProfile,
+    BandwidthProfileCreate,
+    BandwidthProfileUpdate
 } from "@/types";
 
 // ─── Re-exports ─────────────────────────────────────────────────────────────
@@ -598,4 +601,37 @@ export async function exportNasXlsx() {
         window.URL.revokeObjectURL(url);
         document.body.removeChild(a);
     }, 100);
+}
+// ─── Bandwidth Profiles (QoS Templates) ──────────────────────────────────────
+export type { BandwidthProfile, BandwidthProfileCreate, BandwidthProfileUpdate };
+
+export async function getBandwidthProfiles(params?: { skip?: number; limit?: number }) {
+    const sp = new URLSearchParams();
+    if (params?.skip) sp.set("skip", params.skip.toString());
+    if (params?.limit) sp.set("limit", params.limit.toString());
+    return apiFetch<BandwidthProfile[]>(`/radius/bandwidth-profiles?${sp}`);
+}
+
+export async function getBandwidthProfile(id: number) {
+    return apiFetch<BandwidthProfile>(`/radius/bandwidth-profiles/${id}`);
+}
+
+export async function createBandwidthProfile(data: BandwidthProfileCreate) {
+    return apiFetch<BandwidthProfile>("/radius/bandwidth-profiles", {
+        method: "POST",
+        body: JSON.stringify(data),
+    });
+}
+
+export async function updateBandwidthProfile(id: number, data: BandwidthProfileUpdate) {
+    return apiFetch<BandwidthProfile>(`/radius/bandwidth-profiles/${id}`, {
+        method: "PATCH",
+        body: JSON.stringify(data),
+    });
+}
+
+export async function deleteBandwidthProfile(id: number) {
+    return apiFetch<{ status: string; message: string }>(`/radius/bandwidth-profiles/${id}`, {
+        method: "DELETE",
+    });
 }

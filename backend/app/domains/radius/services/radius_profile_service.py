@@ -303,6 +303,40 @@ class RadiusProfileService:
         await self._sync_profile_to_radius(session, db_obj, old_name=old_name)
         await session.commit()
 
+        # [PROPAGATION] Trigger CoA for active sessions if critical attributes changed
+        # We trigger if: 1. Bandwidth changed, 2. Profile disabled (force disconnect)
+        if payload.bandwidth_profile_id is not None or payload.is_active is False:
+            from app.domains.radius.services.radius_coa_service import radius_coa_service
+            
+            max_down = None
+            max_up = None
+            
+            if db_obj.bandwidth_profile_id:
+                # Resolve current bandwidth limits
+                qos_attrs = await qos_service.resolve_bandwidth_profile(
+                    session,
+                    db_obj.bandwidth_profile_id,
+                )
+                # Parse limits from attributes (Strategy-specific)
+                # For MikroTik: "max_up/max_down"
+                for attr_name, op, val in qos_attrs:
+                    if attr_name == "Mikrotik-Rate-Limit":
+                        try:
+                            up, down = val.split("/")
+                            # Remove 'k' or 'M' suffixes if present (assuming k for now)
+                            max_up = int(up.rstrip('kM'))
+                            max_down = int(down.rstrip('kM'))
+                        except Exception:
+                            pass
+
+            await radius_coa_service.propagate_profile_change(
+                session=session,
+                profile_name=db_obj.name,
+                max_down_kbps=max_down,
+                max_up_kbps=max_up,
+                force_disconnect=(db_obj.is_active is False)
+            )
+
         return db_obj
 
     async def delete_profile(
@@ -332,6 +366,15 @@ class RadiusProfileService:
 
         # 2. Delete from NMS table (Cascades to radius_profile_attributes)
         await session.delete(db_obj)
+        await session.commit()
+
+        # 3. Propagate force disconnect to active sessions
+        from app.domains.radius.services.radius_coa_service import radius_coa_service
+        await radius_coa_service.propagate_profile_change(
+            session=session,
+            profile_name=profile_name,
+            force_disconnect=True
+        )
 
         logger.info("radius.profile.delete.success", profile=profile_name)
         return True

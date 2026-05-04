@@ -23,7 +23,6 @@ import {
 import { useToast } from '@/context/ToastContext';
 import { useConfirmAction } from '@/hooks/useConfirmAction';
 import { 
-    IconLayersIntersect as Layers, 
     IconPlus as Plus,
     IconShieldLock as Shield
 } from '@tabler/icons-react';
@@ -39,7 +38,7 @@ export default function RadiusProfilesPage() {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editingProfile, setEditingProfile] = useState<RadiusProfile | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
-    const [searchQuery, setSearchQuery] = useState('');
+    const [searchQuery] = useState('');
 
     const { showSuccess, showError } = useToast();
     const { confirmDelete } = useConfirmAction();
@@ -55,14 +54,14 @@ export default function RadiusProfilesPage() {
             ]);
             
             // Defensive handling for profile list
-            const pItems = Array.isArray(pList) ? pList : ((pList as any)?.items || []);
-            setProfiles(pItems);
+            const pItems = Array.isArray(pList) ? pList : ((pList as Record<string, unknown>)?.items || []);
+            setProfiles(pItems as RadiusProfile[]);
 
             // Defensive handling for bandwidth profiles
             const bwData = bList && typeof bList === 'object' && 'data' in bList ? bList.data : bList;
             setBwProfiles(Array.isArray(bwData) ? bwData : []);
 
-        } catch (error) {
+        } catch {
             showError("Fetch Failed", "Could not synchronize with core services.");
         } finally {
             setLoading(false);
@@ -70,7 +69,8 @@ export default function RadiusProfilesPage() {
     }, [showError]);
 
     useEffect(() => {
-        fetchData();
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        void fetchData();
     }, [fetchData]);
 
     const handleSubmit = async (formData: RadiusProfileCreate) => {
@@ -84,9 +84,10 @@ export default function RadiusProfilesPage() {
                 showSuccess("Profile Created", `${formData.name} has been added to RADIUS.`);
             }
             setIsModalOpen(false);
-            fetchData();
-        } catch (error: any) {
-            showError("Transaction Failed", error.message);
+            void fetchData();
+        } catch (error: unknown) {
+            const message = error instanceof Error ? error.message : "An unexpected error occurred";
+            showError("Transaction Failed", message);
             throw error;
         } finally {
             setIsSubmitting(false);
@@ -101,8 +102,9 @@ export default function RadiusProfilesPage() {
                     await deleteRadiusProfile(profile.id);
                     showSuccess('Profile Removed', 'The group has been purged from radius tables.');
                     void fetchData();
-                } catch (error: any) {
-                    showError('Purge Failed', error.message);
+                } catch (error: unknown) {
+                    const message = error instanceof Error ? error.message : "An unexpected error occurred";
+                    showError('Purge Failed', message);
                 }
             },
             'This action will affect all assigned users and cannot be undone.'

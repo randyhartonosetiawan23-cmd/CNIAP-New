@@ -12,8 +12,7 @@ import {
     IconLayersIntersect as Layers, 
     IconActivity as Activity, 
     IconBolt as Zap,
-    IconShieldCheck as ShieldCheck,
-    IconUsers as Users
+    IconShieldCheck as ShieldCheck
 } from '@tabler/icons-react';
 import { motion } from 'framer-motion';
 import type { ProfileStats as ProfileStatsType } from './profile-management.types';

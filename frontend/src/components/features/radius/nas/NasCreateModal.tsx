@@ -97,6 +97,9 @@ interface NasCreateModalProps {
     isSubmitting: boolean;
 }
 
+// Standard vendor keys for UI detection
+const STANDARD_VENDORS = ['mikrotik', 'cisco', 'ruijie', 'ubiquiti', 'huawei', 'aruba', 'juniper', 'hp', 'fortinet', 'other'];
+
 export function NasCreateModal({
     isOpen,
     onClose,
@@ -111,20 +114,26 @@ export function NasCreateModal({
     const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
     const [isCustomType, setIsCustomType] = useState(false);
 
-    // Standard vendor keys for UI detection
-    const STANDARD_VENDORS = ['mikrotik', 'cisco', 'ruijie', 'ubiquiti', 'huawei', 'aruba', 'juniper', 'hp', 'fortinet', 'other'];
 
-    useEffect(() => {
-        if (isOpen) {
-            setFormData(initialData);
-            setFieldErrors({});
-            
-            // Detect if current type is custom/manual
-            const currentType = initialData.type || 'mikrotik';
-            const isManual = !STANDARD_VENDORS.includes(currentType);
-            setIsCustomType(isManual);
-        }
-    }, [isOpen, initialData]);
+    const [prevInitialData, setPrevInitialData] = useState(initialData);
+    const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
+
+    if (isOpen && (initialData !== prevInitialData || isOpen !== prevIsOpen)) {
+        setPrevInitialData(initialData);
+        setPrevIsOpen(isOpen);
+        setFormData(initialData);
+        setFieldErrors({});
+        setFormError('');
+        
+        // Detect if current type is custom/manual
+        const currentType = initialData.type || 'mikrotik';
+        const isManual = !STANDARD_VENDORS.includes(currentType);
+        setIsCustomType(isManual);
+    }
+    
+    if (!isOpen && prevIsOpen) {
+        setPrevIsOpen(false);
+    }
 
     const validateField = (key: string, value: string | number | boolean | null) => {
         let error = "";

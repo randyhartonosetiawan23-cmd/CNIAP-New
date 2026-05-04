@@ -31,7 +31,6 @@ import {
 import {
     deriveStandardStatus,
     matchQuery,
-    extractExtraData,
     extractSnmpMetric,
     extractRadiusMetric,
     deriveHealthBucket,

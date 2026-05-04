@@ -653,6 +653,157 @@ async def delete_radius_profile(
     return StandardJSONResponse(message=f"Profile {profile_id} deleted")
 
 
+# =============================================================================
+# BANDWIDTH PROFILES (QoS Templates)
+# =============================================================================
+
+from app.domains.radius.schemas.radius_qos import (
+    RadiusBandwidthProfileCreate,
+    RadiusBandwidthProfileRead,
+    RadiusBandwidthProfileUpdate,
+)
+from app.domains.radius.services.radius_qos_service import qos_service
+
+
+@router.get(
+    "/bandwidth-profiles",
+    summary="List Bandwidth Profiles",
+    dependencies=[Depends(deps.PermissionChecker(Permission.RADIUS_READ))],
+)
+async def list_bandwidth_profiles(
+    session: deps.SessionDep,
+    skip: int = 0,
+    limit: int = 100,
+) -> list[RadiusBandwidthProfileRead]:
+    """List all Bandwidth QoS Templates."""
+    profiles = await qos_service.get_multi(session, skip=skip, limit=limit)
+    return [RadiusBandwidthProfileRead.model_validate(p) for p in profiles]
+
+
+@router.post(
+    "/bandwidth-profiles",
+    summary="Create Bandwidth Profile",
+    dependencies=[Depends(deps.PermissionChecker(Permission.RADIUS_WRITE))],
+    status_code=status.HTTP_201_CREATED,
+)
+async def create_bandwidth_profile(
+    *,
+    session: deps.SessionDep,
+    profile_in: RadiusBandwidthProfileCreate,
+    current_user: deps.CurrentUserDep,
+    request_context: deps.RequestContextDep,
+) -> RadiusBandwidthProfileRead:
+    """Create new Bandwidth QoS Template."""
+    profile = await qos_service.create(
+        session,
+        obj_in=profile_in,
+        created_by=current_user.username,
+    )
+
+    # Audit
+    await audit_service.log_action(
+        session,
+        action="bandwidth_profile.create",
+        user_id=current_user.id,
+        username=current_user.username,
+        entity_type="RadiusBandwidthProfile",
+        entity_id=str(profile.id),
+        ip_address=request_context.get("client_ip"),
+        details={"name": profile.name},
+    )
+
+    return RadiusBandwidthProfileRead.model_validate(profile)
+
+
+@router.get(
+    "/bandwidth-profiles/{profile_id}",
+    summary="Get Bandwidth Profile Details",
+    dependencies=[Depends(deps.PermissionChecker(Permission.RADIUS_READ))],
+)
+async def get_bandwidth_profile(
+    profile_id: int,
+    session: deps.SessionDep,
+) -> RadiusBandwidthProfileRead:
+    """Get details of a specific Bandwidth Profile."""
+    profile = await qos_service.get(session, id=profile_id)
+    if not profile:
+        raise HTTPException(status_code=404, detail="Bandwidth Profile not found")
+    return RadiusBandwidthProfileRead.model_validate(profile)
+
+
+@router.patch(
+    "/bandwidth-profiles/{profile_id}",
+    summary="Update Bandwidth Profile",
+    dependencies=[Depends(deps.PermissionChecker(Permission.RADIUS_WRITE))],
+)
+async def update_bandwidth_profile(
+    *,
+    session: deps.SessionDep,
+    profile_id: int,
+    profile_in: RadiusBandwidthProfileUpdate,
+    current_user: deps.CurrentUserDep,
+    request_context: deps.RequestContextDep,
+) -> RadiusBandwidthProfileRead:
+    """Update Bandwidth QoS Template."""
+    db_obj = await qos_service.get(session, id=profile_id)
+    if not db_obj:
+        raise HTTPException(status_code=404, detail="Bandwidth Profile not found")
+
+    profile = await qos_service.update(
+        session,
+        db_obj=db_obj,
+        obj_in=profile_in,
+        updated_by=current_user.username,
+    )
+
+    # Audit
+    await audit_service.log_action(
+        session,
+        action="bandwidth_profile.update",
+        user_id=current_user.id,
+        username=current_user.username,
+        entity_type="RadiusBandwidthProfile",
+        entity_id=str(profile_id),
+        ip_address=request_context.get("client_ip"),
+    )
+
+    return RadiusBandwidthProfileRead.model_validate(profile)
+
+
+@router.delete(
+    "/bandwidth-profiles/{profile_id}",
+    summary="Delete Bandwidth Profile",
+    dependencies=[Depends(deps.PermissionChecker(Permission.RADIUS_WRITE))],
+)
+async def delete_bandwidth_profile(
+    *,
+    session: deps.SessionDep,
+    profile_id: int,
+    current_user: deps.CurrentUserDep,
+    request_context: deps.RequestContextDep,
+) -> dict:
+    """Delete Bandwidth QoS Template."""
+    db_obj = await qos_service.get(session, id=profile_id)
+    if not db_obj:
+        raise HTTPException(status_code=404, detail="Bandwidth Profile not found")
+
+    # Audit
+    await audit_service.log_action(
+        session,
+        action="bandwidth_profile.delete",
+        user_id=current_user.id,
+        username=current_user.username,
+        entity_type="RadiusBandwidthProfile",
+        entity_id=str(profile_id),
+        ip_address=request_context.get("client_ip"),
+        details={"name": db_obj.name},
+        severity="warning",
+    )
+
+    await qos_service.remove(session, id=profile_id, hard_delete=True)
+    return StandardJSONResponse(message=f"Bandwidth Profile {profile_id} deleted")
+
+
 # Keep Legacy /groups for backward compatibility if needed, but point to Profiles
 @router.get(
     "/groups",

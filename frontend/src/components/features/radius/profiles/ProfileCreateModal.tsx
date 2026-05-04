@@ -11,23 +11,17 @@ import { cn } from "@/lib/utils";
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
-import { Textarea } from '@/components/ui/Textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/Select";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Label } from "@/components/ui/Label";
 import {
-    IconShieldLock as Shield,
     IconBolt as Zap,
-    IconClock as Clock,
-    IconLayersIntersect as Layers,
     IconCpu as Cpu,
     IconAlertCircle as AlertCircle,
     IconFingerprint as Fingerprint,
-    IconSettings as Settings,
     IconPlus as Plus,
     IconEdit as Edit2,
     IconCalendar as Calendar,
-    IconHourglass as Hourglass
 } from '@tabler/icons-react';
 import type { RadiusProfileCreate, BandwidthProfile } from '@/types';
 
@@ -101,15 +95,22 @@ export function ProfileCreateModal({
     const [formError, setFormError] = useState('');
     const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
-    useEffect(() => {
-        if (isOpen) {
-            setFormData(initialData);
-            setFieldErrors({});
-            setFormError('');
-        }
-    }, [isOpen, initialData]);
+    const [prevInitialData, setPrevInitialData] = useState(initialData);
+    const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
 
-    const handleChange = (key: keyof RadiusProfileCreate, value: any) => {
+    if (isOpen && (initialData !== prevInitialData || isOpen !== prevIsOpen)) {
+        setPrevInitialData(initialData);
+        setPrevIsOpen(isOpen);
+        setFormData(initialData);
+        setFieldErrors({});
+        setFormError('');
+    }
+    
+    if (!isOpen && prevIsOpen) {
+        setPrevIsOpen(false);
+    }
+
+    const handleChange = (key: keyof RadiusProfileCreate, value: unknown) => {
         setFormData(prev => ({ ...prev, [key]: value }));
     };
 
@@ -132,8 +133,9 @@ export function ProfileCreateModal({
 
         try {
             await onSubmit(formData);
-        } catch (err: any) {
-            setFormError(err.message || 'Operation failed');
+        } catch (err: unknown) {
+            const message = err instanceof Error ? err.message : 'Operation failed';
+            setFormError(message);
         }
     };
 

@@ -93,6 +93,18 @@ export const NAVIGATION_CONFIG: NavSection[] = [
                 allowedRoles: ["admin", "engineer"],
             },
             {
+                name: "Bandwidth Templates",
+                icon: Zap,
+                path: "/radius/bandwidth-profiles",
+                allowedRoles: ["admin", "engineer"],
+            },
+            {
+                name: "Smart Policy Engine",
+                icon: Workflow,
+                path: "/policy",
+                allowedRoles: ["admin", "engineer"],
+            },
+            {
                 name: "Active Sessions",
                 icon: Signal,
                 path: "/radius/sessions",
@@ -267,12 +279,6 @@ export const NAVIGATION_CONFIG: NavSection[] = [
                 name: "Security Ops",
                 icon: ShieldAlert,
                 path: "/security",
-                allowedRoles: ["admin", "engineer"],
-            },
-            {
-                name: "Policy Framework",
-                icon: ShieldCheck,
-                path: "/policy",
                 allowedRoles: ["admin", "engineer"],
             },
         ]
