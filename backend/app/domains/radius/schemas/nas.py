@@ -2,7 +2,14 @@ import re
 from datetime import datetime
 from typing import TYPE_CHECKING, Any, ClassVar
 
-from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    SecretStr,
+    field_validator,
+    model_validator,
+)
 
 from app.domains.radius.models import NasType, SnmpVersion
 
@@ -41,9 +48,9 @@ class NasBase(BaseModel):
         max_length=32,
         description="Alias pendek (mis. 'CORE-GW', 'AP-LAB-01').",
     )
-    type_: NasType = Field(
+    type_: str = Field(
         default=NasType.MIKROTIK,
-        description="Vendor / jenis perangkat NAS.",
+        description="Vendor / jenis perangkat NAS (bisa pilih dari daftar atau input kustom).",
         alias="type",
         serialization_alias="type",
     )
@@ -427,34 +434,17 @@ class NasRead(NasBase):
         populate_by_name=True,  # penting agar alias 'secret' bekerja
     )
 
-    @field_validator("secret", mode="before")
-    @classmethod
-    def mask_secret(cls, _v: object) -> str:
-        """Apapun nilai `secret` dari ORM, selalu kembalikan '********'.
-        Ini mencegah kebocoran shared secret via API.
-        """
-        return "********"
+    @model_validator(mode="after")
+    def compute_security_metadata(self) -> "NasRead":
+        """Compute security audit flags and mask sensitive data after model initialization."""
+        # [SECURITY] 1. Set has_secret based on original data presence
+        # At this point, self.secret contains the real value from DB/ORM
+        self.has_secret = bool(self.secret)
 
-    @model_validator(mode="before")
-    @classmethod
-    def set_has_secret(cls, data: Any) -> Any:
-        """Derive has_secret based on original ORM object if available."""
-        # Jika data adalah model SQLModel (Nas), kita bisa cek secret-nya
-        if hasattr(data, "secret"):
-            # Jika menggunakan mode="before", data mungkin dict atau object
-            # Kami berasumsi data adalah object ORM saat fetch via SQLModel
-            val = getattr(data, "secret", None)
-            if isinstance(data, dict):
-                val = data.get("secret")
-            
-            # Jika has_secret sudah ada di dict, jangan overwrite jika sudah True
-            if isinstance(data, dict):
-                data["has_secret"] = bool(val)
-            else:
-                # Untuk object, Pydantic v2 model_validator(mode="before") 
-                # lebih baik mengembalikan dict atau membiarkannya
-                pass
-        return data
+        # [SECURITY] 2. Mask the secret to prevent leakage
+        self.secret = "********"
+        
+        return self
 
 # [FIX] Force Pydantic to rebuild the model to ensure all types (like datetime) are resolved
 NasRead.model_rebuild()

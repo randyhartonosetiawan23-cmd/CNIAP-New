@@ -119,7 +119,7 @@ export const MetricCard: React.FC<MetricCardProps> = ({
                     <span className="text-[10px] uppercase tracking-widest text-foreground-muted/90 font-bold">{title}</span>
                 </div>
 
-                <div className="flex flex-col gap-0.5 z-10">
+                <div className="flex flex-col gap-1.5 z-10 pt-1">
                     <div className="flex items-baseline gap-2">
                         <div className="text-2xl font-bold tracking-tight text-foreground font-mono tabular-nums">{value}</div>
                         {trendObj && (

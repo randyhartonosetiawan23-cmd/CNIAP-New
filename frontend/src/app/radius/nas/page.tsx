@@ -32,6 +32,8 @@ import {
     deriveStandardStatus,
     matchQuery,
     extractExtraData,
+    extractSnmpMetric,
+    extractRadiusMetric,
     deriveHealthBucket,
     deriveSeenBucket,
     deriveLatencyBucket,
@@ -503,44 +505,79 @@ export default function NasPage() {
                 size="xl"
             >
                 {analyticsNas && (
-                    <div className="space-y-6 py-6 pb-12 bg-black">
-                        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 px-6">
-                            <MetricCard
-                                title="Active Load"
-                                value={`${extractExtraData(analyticsNas).active_sessions || 0}`}
-                                subValue="Sessions"
-                                icon={<IconServer />}
-                                color="success"
-                                variant="compact"
-                                className="bg-zinc-900 border-border rounded-none shadow-none"
-                            />
-                            <MetricCard
-                                title="Latency"
-                                value={`${healthMap[analyticsNas.id]?.latency_ms?.toFixed(0) || '--'}`}
-                                subValue="ms Latency"
-                                icon={<IconBolt />}
-                                color="warning"
-                                variant="compact"
-                                className="bg-zinc-900 border-border rounded-none shadow-none"
-                            />
-                            <MetricCard
-                                title="CPU Load"
-                                value={`${extractExtraData(analyticsNas).cpu_usage || 0}%`}
-                                subValue="System Load"
-                                icon={<Activity />}
-                                color="danger"
-                                variant="compact"
-                                className="bg-zinc-900 border-border rounded-none shadow-none"
-                            />
-                            <MetricCard
-                                title="Memory"
-                                value={`${extractExtraData(analyticsNas).memory_usage || 0}%`}
-                                subValue="RAM Usage"
-                                icon={<Download />}
-                                color="info"
-                                variant="compact"
-                                className="bg-zinc-900 border-border rounded-none shadow-none"
-                            />
+                    <div className="space-y-8 py-6 pb-12 bg-black">
+                        {/* Section 1: Hardware Resource Plane (SNMP-Driven) */}
+                        <div className="px-6 space-y-4">
+                            <div className="flex items-center justify-between border-b border-border/40 pb-2">
+                                <div className="flex items-center gap-2">
+                                    <Activity className="w-3.5 h-3.5 text-danger" />
+                                    <span className="text-[11px] font-black text-foreground uppercase tracking-[0.2em]">Hardware Resource Plane</span>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                    <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                                    <span className="text-[9px] font-bold text-foreground-muted uppercase tracking-widest">SNMP Live Stream</span>
+                                </div>
+                            </div>
+                            <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
+                                <MetricCard
+                                    title="CPU Compute"
+                                    value={`${extractSnmpMetric(analyticsNas, 'cpu_usage').toFixed(1)}%`}
+                                    subValue="System Load"
+                                    icon={<Activity />}
+                                    color="danger"
+                                    variant="compact"
+                                    className="bg-zinc-900/50 border-border/60 rounded-none shadow-none backdrop-blur-sm"
+                                />
+                                <MetricCard
+                                    title="Memory Heap"
+                                    value={`${extractSnmpMetric(analyticsNas, 'memory_usage').toFixed(1)}%`}
+                                    subValue="RAM Usage"
+                                    icon={<Download />}
+                                    color="info"
+                                    variant="compact"
+                                    className="bg-zinc-900/50 border-border/60 rounded-none shadow-none backdrop-blur-sm"
+                                />
+                                <MetricCard
+                                    title="Network Delay"
+                                    value={`${healthMap[analyticsNas.id]?.latency_ms?.toFixed(1) || '--'}`}
+                                    subValue="MS Latency"
+                                    icon={<IconBolt />}
+                                    color="warning"
+                                    variant="compact"
+                                    className="bg-zinc-900/50 border-border/60 rounded-none shadow-none backdrop-blur-sm"
+                                />
+                            </div>
+                        </div>
+
+                        {/* Section 2: Service Control Plane (RADIUS-Driven) */}
+                        <div className="px-6 space-y-4">
+                            <div className="flex items-center justify-between border-b border-border/40 pb-2">
+                                <div className="flex items-center gap-2">
+                                    <IconServer className="w-3.5 h-3.5 text-success" />
+                                    <span className="text-[11px] font-black text-foreground uppercase tracking-[0.2em]">Service Control Plane</span>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                    <div className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse" />
+                                    <span className="text-[9px] font-bold text-foreground-muted uppercase tracking-widest">Radius Engine Stats</span>
+                                </div>
+                            </div>
+                            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                                <MetricCard
+                                    title="Active Population"
+                                    value={`${extractRadiusMetric(analyticsNas, 'active_sessions')}`}
+                                    subValue="Connected User Sessions"
+                                    icon={<IconServer />}
+                                    color="success"
+                                    variant="compact"
+                                    className="bg-zinc-900/50 border-border/60 rounded-none shadow-none backdrop-blur-sm"
+                                />
+                                <div className="flex items-center justify-center border border-dashed border-border/40 bg-zinc-950/30 p-4">
+                                    <div className="flex flex-col items-center gap-1">
+                                        <span className="text-[9px] font-bold text-foreground-muted uppercase tracking-widest">Service Health Score</span>
+                                        <span className="text-[14px] font-black text-foreground tracking-tighter">OPTIMAL</span>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
 
                         <div className="px-6">

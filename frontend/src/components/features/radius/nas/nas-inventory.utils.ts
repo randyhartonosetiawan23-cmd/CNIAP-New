@@ -31,6 +31,38 @@ export function extractExtraData(nas: NasRow): Record<string, unknown> {
     return (nas.extra_data as Record<string, unknown>) || {};
 }
 
+/**
+ * [2026-05-04] antigravity: Extract categorized SNMP metric
+ */
+export function extractSnmpMetric(nas: NasRow, key: string, fallback: number = 0): number {
+    const extra = extractExtraData(nas);
+    const snmp = extra.snmp as Record<string, unknown> | undefined;
+    if (snmp && (typeof snmp[key] === 'number' || typeof snmp[key] === 'string')) {
+        return Number(snmp[key]);
+    }
+    // Fallback to top-level if legacy keys exist
+    if (typeof extra[key] === 'number' || typeof extra[key] === 'string') {
+        return Number(extra[key]);
+    }
+    return fallback;
+}
+
+/**
+ * [2026-05-04] antigravity: Extract categorized RADIUS metric
+ */
+export function extractRadiusMetric(nas: NasRow, key: string, fallback: number = 0): number {
+    const extra = extractExtraData(nas);
+    const radius = extra.radius as Record<string, unknown> | undefined;
+    if (radius && (typeof radius[key] === 'number' || typeof radius[key] === 'string')) {
+        return Number(radius[key]);
+    }
+    // Fallback to top-level if legacy keys exist
+    if (typeof extra[key] === 'number' || typeof extra[key] === 'string') {
+        return Number(extra[key]);
+    }
+    return fallback;
+}
+
 export function deriveStandardStatus(nas: NasRow, health?: NasHealthResult): NasInventoryStatus {
     if (nas.is_enabled === false) return 'maintenance';
     if (!nas.is_monitored) return 'unmanaged';

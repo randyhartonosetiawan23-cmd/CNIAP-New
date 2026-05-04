@@ -109,15 +109,20 @@ export function NasCreateModal({
     const [formData, setFormData] = useState<NasCreate>(initialData);
     const [formError, setFormError] = useState('');
     const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+    const [isCustomType, setIsCustomType] = useState(false);
+
+    // Standard vendor keys for UI detection
+    const STANDARD_VENDORS = ['mikrotik', 'cisco', 'ruijie', 'ubiquiti', 'huawei', 'aruba', 'juniper', 'hp', 'fortinet', 'other'];
 
     useEffect(() => {
         if (isOpen) {
-            // [REASON] Reset form state when modal opens to ensure clean state
-            // and prevent data leakage between sessions.
-            // Multiple setState calls are intentional for atomic form state reset.
-            // eslint-disable-next-line react-hooks/set-state-in-effect
             setFormData(initialData);
             setFieldErrors({});
+            
+            // Detect if current type is custom/manual
+            const currentType = initialData.type || 'mikrotik';
+            const isManual = !STANDARD_VENDORS.includes(currentType);
+            setIsCustomType(isManual);
         }
     }, [isOpen, initialData]);
 
@@ -153,9 +158,19 @@ export function NasCreateModal({
     };
 
     const handleChange = (key: keyof NasCreate, value: string | number | boolean | null) => {
+        // [CUSTOM VENDOR LOGIC] Toggle manual entry mode if 'custom' is selected
+        if (key === 'type') {
+            if (value === 'custom') {
+                setIsCustomType(true);
+                // Don't update the actual value to 'custom' yet, keep it empty for the user to type
+                setFormData(prev => ({ ...prev, type: '' }));
+                return;
+            } else {
+                setIsCustomType(false);
+            }
+        }
+        
         setFormData(prev => ({ ...prev, [key]: value }));
-
-        // [REAL-TIME VALIDATION] Provide authoritative feedback as the user types
         validateField(key, value);
     };
 
@@ -277,7 +292,7 @@ export function NasCreateModal({
                                             onChange={(e) => handleChange('nasname', e.target.value)}
                                             required
                                             className={cn(
-                                                "h-10 bg-zinc-800 border-border px-10 focus:border-primary transition-all rounded-none font-bold text-[13px] text-foreground placeholder:text-foreground-muted/30 outline-none focus:ring-0",
+                                                "h-10 bg-zinc-800 border-border px-10 focus:border-primary transition-all rounded-none font-bold text-[13px] text-foreground placeholder:text-foreground-muted/50 outline-none focus:ring-0",
                                                 fieldErrors.nasname && "border-destructive bg-destructive/10 focus:border-destructive"
                                             )}
                                         />
@@ -298,7 +313,7 @@ export function NasCreateModal({
                                             value={formData.shortname || ''}
                                             onChange={(e) => handleChange('shortname', e.target.value)}
                                             className={cn(
-                                                "h-10 bg-zinc-800 border-border px-10 focus:border-primary transition-all rounded-none font-bold text-[13px] text-foreground placeholder:text-foreground-muted/30 outline-none focus:ring-0",
+                                                "h-10 bg-zinc-800 border-border px-10 focus:border-primary transition-all rounded-none font-bold text-[13px] text-foreground placeholder:text-foreground-muted/50 outline-none focus:ring-0",
                                                 fieldErrors.shortname && "border-destructive bg-destructive/10 focus:border-destructive"
                                             )}
                                         />
@@ -324,24 +339,44 @@ export function NasCreateModal({
 
                             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                                 <IndustrialField label="Vendor Profile" error={fieldErrors.type}>
-                                    <div className="relative">
-                                        <Select
-                                            value={formData.type || 'mikrotik'}
-                                            onValueChange={(val) => handleChange('type', val)}
-                                        >
-                                            <SelectTrigger className={cn(
-                                                "h-10 bg-zinc-800 border-border rounded-none px-3.5 flex items-center hover:bg-zinc-700/50 focus:border-primary transition-colors text-foreground font-bold text-[11px] uppercase tracking-wide outline-none",
-                                                fieldErrors.type && "border-destructive bg-destructive/10 focus:border-destructive"
-                                            )}>
-                                                <SelectValue placeholder="Select Profile" />
-                                            </SelectTrigger>
-                                            <SelectContent className="bg-zinc-800 border-border">
-                                                <SelectItem value="mikrotik" className="text-foreground font-bold uppercase tracking-tight text-[10px]">MikroTik RouterOS</SelectItem>
-                                                <SelectItem value="cisco" className="text-foreground font-bold uppercase tracking-tight text-[10px]">Cisco IOS</SelectItem>
-                                                <SelectItem value="ubiquiti" className="text-foreground font-bold uppercase tracking-tight text-[10px]">Ubiquiti UniFi</SelectItem>
-                                                <SelectItem value="other" className="text-foreground font-bold uppercase tracking-tight text-[10px]">Other / Generic</SelectItem>
-                                            </SelectContent>
-                                        </Select>
+                                    <div className="space-y-2">
+                                        <div className="relative">
+                                            <Select
+                                                value={isCustomType ? 'custom' : (formData.type || 'mikrotik')}
+                                                onValueChange={(val) => handleChange('type', val)}
+                                            >
+                                                <SelectTrigger className={cn(
+                                                    "h-10 bg-zinc-800 border-border rounded-none px-3.5 flex items-center hover:bg-zinc-700/50 focus:border-primary transition-colors text-foreground font-bold text-[11px] uppercase tracking-wide outline-none",
+                                                    fieldErrors.type && "border-destructive bg-destructive/10 focus:border-destructive"
+                                                )}>
+                                                    <SelectValue placeholder="Select Profile" />
+                                                </SelectTrigger>
+                                                <SelectContent className="bg-zinc-800 border-border">
+                                                    <SelectItem value="mikrotik" className="text-foreground font-bold uppercase tracking-tight text-[10px]">MikroTik RouterOS</SelectItem>
+                                                    <SelectItem value="cisco" className="text-foreground font-bold uppercase tracking-tight text-[10px]">Cisco IOS</SelectItem>
+                                                    <SelectItem value="ruijie" className="text-foreground font-bold uppercase tracking-tight text-[10px]">Ruijie Networks</SelectItem>
+                                                    <SelectItem value="ubiquiti" className="text-foreground font-bold uppercase tracking-tight text-[10px]">Ubiquiti UniFi</SelectItem>
+                                                    <SelectItem value="huawei" className="text-foreground font-bold uppercase tracking-tight text-[10px]">Huawei VRP</SelectItem>
+                                                    <SelectItem value="aruba" className="text-foreground font-bold uppercase tracking-tight text-[10px]">ArubaOS</SelectItem>
+                                                    <SelectItem value="juniper" className="text-foreground font-bold uppercase tracking-tight text-[10px]">Juniper Junos</SelectItem>
+                                                    <SelectItem value="hp" className="text-foreground font-bold uppercase tracking-tight text-[10px]">HP/H3C Comware</SelectItem>
+                                                    <SelectItem value="fortinet" className="text-foreground font-bold uppercase tracking-tight text-[10px]">Fortinet FortiOS</SelectItem>
+                                                    <SelectItem value="other" className="text-foreground font-bold uppercase tracking-tight text-[10px]">Other / Generic</SelectItem>
+                                                    <SelectItem value="custom" className="text-foreground font-bold uppercase tracking-tight text-[10px] border-t border-border/40 mt-1 pt-1">Custom / Manual Entry</SelectItem>
+                                                </SelectContent>
+                                            </Select>
+                                        </div>
+
+                                        {isCustomType && (
+                                            <div className="animate-in fade-in slide-in-from-top-1 duration-200">
+                                                <Input
+                                                    placeholder="Enter custom vendor name..."
+                                                    value={formData.type}
+                                                    onChange={(e) => setFormData(prev => ({ ...prev, type: e.target.value }))}
+                                                    className="h-9 bg-zinc-900 border-border focus:border-primary rounded-none font-bold text-[11px] text-foreground placeholder:text-foreground-muted/40 uppercase tracking-widest"
+                                                />
+                                            </div>
+                                        )}
                                     </div>
                                 </IndustrialField>
 
@@ -353,7 +388,7 @@ export function NasCreateModal({
                                             value={formData.ports || ''}
                                             onChange={(e) => handleChange('ports', e.target.value ? Number(e.target.value) : null)}
                                             className={cn(
-                                                "h-10 bg-zinc-800 border-border px-10 focus:border-primary transition-all rounded-none font-bold text-[13px] text-foreground placeholder:text-foreground-muted/30 outline-none focus:ring-0",
+                                                "h-10 bg-zinc-800 border-border px-10 focus:border-primary transition-all rounded-none font-bold text-[13px] text-foreground placeholder:text-foreground-muted/50 outline-none focus:ring-0",
                                                 fieldErrors.ports && "border-destructive bg-destructive/10 focus:border-destructive"
                                             )}
                                         />
@@ -376,7 +411,7 @@ export function NasCreateModal({
                                             value={formData.secret || ''}
                                             onChange={(e) => handleChange('secret', e.target.value)}
                                             className={cn(
-                                                "h-10 bg-zinc-800 border-border px-10 focus:border-primary transition-all rounded-none font-bold text-[13px] text-foreground placeholder:text-foreground-muted/30 outline-none focus:ring-0",
+                                                "h-10 bg-zinc-800 border-border px-10 focus:border-primary transition-all rounded-none font-bold text-[13px] text-foreground placeholder:text-foreground-muted/50 outline-none focus:ring-0",
                                                 fieldErrors.secret && "border-destructive bg-destructive/10 focus:border-destructive"
                                             )}
                                         />
@@ -452,7 +487,7 @@ export function NasCreateModal({
                                             value={formData.snmp_port || ''}
                                             onChange={(e) => handleChange('snmp_port', e.target.value ? Number(e.target.value) : null)}
                                             className={cn(
-                                                "h-10 bg-zinc-800 border-border pl-10 pr-10 focus:border-primary transition-all rounded-none font-bold text-[13px] text-foreground placeholder:text-foreground-muted/30 outline-none focus:ring-0",
+                                                "h-10 bg-zinc-800 border-border pl-10 pr-10 focus:border-primary transition-all rounded-none font-bold text-[13px] text-foreground placeholder:text-foreground-muted/50 outline-none focus:ring-0",
                                                 fieldErrors.snmp_port && "border-destructive bg-destructive/10 focus:border-destructive"
                                             )}
                                         />
@@ -469,7 +504,7 @@ export function NasCreateModal({
                                             value={formData.community || ''}
                                             onChange={(e) => handleChange('community', e.target.value)}
                                             className={cn(
-                                                "h-10 bg-zinc-800 border-border pl-10 pr-10 focus:border-primary transition-all rounded-none font-bold text-[13px] text-foreground placeholder:text-foreground-muted/30 outline-none focus:ring-0",
+                                                "h-10 bg-zinc-800 border-border pl-10 pr-10 focus:border-primary transition-all rounded-none font-bold text-[13px] text-foreground placeholder:text-foreground-muted/50 outline-none focus:ring-0",
                                                 fieldErrors.community && "border-destructive bg-destructive/10 focus:border-destructive"
                                             )}
                                         />
@@ -532,7 +567,7 @@ export function NasCreateModal({
                                         value={formData.description || ''}
                                         onChange={(e) => handleChange('description', e.target.value)}
                                         className={cn(
-                                            "w-full min-h-[100px] bg-zinc-900 border border-border p-4 focus:border-primary transition-all rounded-none font-bold text-sm text-foreground-foreground placeholder:text-foreground-muted/30 custom-scrollbar outline-none focus:ring-0",
+                                            "w-full min-h-[100px] bg-zinc-900 border border-border p-4 focus:border-primary transition-all rounded-none font-bold text-sm text-foreground-foreground placeholder:text-foreground-muted/50 custom-scrollbar outline-none focus:ring-0",
                                             fieldErrors.description && "border-destructive/40 bg-destructive/10 focus:border-destructive"
                                         )}
                                     />

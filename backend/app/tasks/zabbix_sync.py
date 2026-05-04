@@ -3,6 +3,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import Any
 
+from sqlalchemy import func
 from sqlmodel import select
 from structlog import get_logger
 
@@ -13,7 +14,7 @@ from app.domains.observability.models.monitoring_model import (
     DeviceStatus,
 )
 from app.domains.observability.services.zabbix_service import ZabbixClient
-from app.domains.radius.models import Nas
+from app.domains.radius.models import Nas, RadAcct
 
 logger = get_logger("tasks.zabbix")
 
@@ -31,17 +32,39 @@ ZABBIX_METRIC_KEYS: list[str] = [
     # CPU Load (standar Zabbix Template Linux / Network Device)
     "system.cpu.load[percpu,avg1]",
     "system.cpu.util",  # Alternatif pada beberapa template
+    "system.cpu.util[hrProcessorLoad.1]",  # MikroTik core 1
     # Memory Utilization
     "vm.memory.utilization",  # Template Linux: (total-available)/total
     "vm.memory.used.percentage",  # Alternatif
+    "vm.memory.util[memoryUsedPercentage.Memory]",  # MikroTik
     # Uptime (penting untuk deteksi reboot anomali)
     "system.uptime",
+    "system.net.uptime[sysUpTime.0]",  # SNMP Standard / MikroTik
+    # CPU Load (MicroTik individual cores - up to 16)
+    "system.cpu.util[hrProcessorLoad.1]",
+    "system.cpu.util[hrProcessorLoad.2]",
+    "system.cpu.util[hrProcessorLoad.3]",
+    "system.cpu.util[hrProcessorLoad.4]",
+    "system.cpu.util[hrProcessorLoad.5]",
+    "system.cpu.util[hrProcessorLoad.6]",
+    "system.cpu.util[hrProcessorLoad.7]",
+    "system.cpu.util[hrProcessorLoad.8]",
+    "system.cpu.util[hrProcessorLoad.9]",
+    "system.cpu.util[hrProcessorLoad.10]",
+    "system.cpu.util[hrProcessorLoad.11]",
+    "system.cpu.util[hrProcessorLoad.12]",
+    "system.cpu.util[hrProcessorLoad.13]",
+    "system.cpu.util[hrProcessorLoad.14]",
+    "system.cpu.util[hrProcessorLoad.15]",
+    "system.cpu.util[hrProcessorLoad.16]",
     # Traffic Interface — berbagai naming convention
     # Zabbix akan mengembalikan hanya yang match pada device tsb
-    "net.if.in[ether0]",  # MikroTik / generic Linux (eth0/ether0)
-    "net.if.out[ether0]",
     "net.if.in[ether1]",  # MikroTik primary WAN
     "net.if.out[ether1]",
+    "net.if.in[ifHCInOctets.1]",  # MikroTik / SNMP High Capacity
+    "net.if.out[ifHCOutOctets.1]",
+    "net.if.in[ether0]",  # MikroTik / generic Linux (eth0/ether0)
+    "net.if.out[ether0]",
     "net.if.in[eth0]",  # Standar Linux
     "net.if.out[eth0]",
     "net.if.in[eth1]",
@@ -60,8 +83,8 @@ def _extract_interface_bytes(
     This handles the variance in interface naming across MikroTik, Cisco,
     Ruijie, and generic Linux templates.
     """
-    # Priority order: prefer ether1 (WAN) > ether0 > eth0 > eth1
-    interface_candidates = ["ether1", "ether0", "eth0", "eth1", "bond0"]
+    # Priority order: prefer ether1 (WAN) > ifHCInOctets > ether0 > eth0 > eth1
+    interface_candidates = ["ether1", "ifHCInOctets.1", "ether0", "eth0", "eth1", "bond0"]
     for iface in interface_candidates:
         key = f"net.if.{direction}[{iface}]"
         val = host_metrics.get(key, 0)
@@ -73,11 +96,27 @@ def _extract_interface_bytes(
 def _extract_cpu_percent(
     host_metrics: dict[str, float],
 ) -> float | None:
-    """Extract CPU percent, trying multiple possible Zabbix item keys."""
-    for key in ("system.cpu.load[percpu,avg1]", "system.cpu.util"):
+    """Extract CPU percent, trying multiple possible Zabbix item keys.
+
+    If no aggregate key is found, attempts to average individual processor loads
+    (common for MikroTik/SNMP templates).
+    """
+    # 1. Try known aggregate keys
+    for key in ("system.cpu.util", "system.cpu.load[percpu,avg1]"):
         val = host_metrics.get(key)
         if val is not None:
             return float(val)
+
+    # 2. Try to average individual cores (hrProcessorLoad.X)
+    core_loads = [v for k, v in host_metrics.items() if "hrProcessorLoad" in k]
+    if core_loads:
+        return sum(core_loads) / len(core_loads)
+
+    # 3. Fallback to core 1 specifically if search failed
+    val = host_metrics.get("system.cpu.util[hrProcessorLoad.1]")
+    if val is not None:
+        return float(val)
+
     return None
 
 
@@ -85,7 +124,7 @@ def _extract_memory_percent(
     host_metrics: dict[str, float],
 ) -> float | None:
     """Extract memory utilization percent, trying multiple possible Zabbix item keys."""
-    for key in ("vm.memory.utilization", "vm.memory.used.percentage"):
+    for key in ("vm.memory.utilization", "vm.memory.used.percentage", "vm.memory.util[memoryUsedPercentage.Memory]"):
         val = host_metrics.get(key)
         if val is not None:
             return float(val)
@@ -237,7 +276,7 @@ async def sync_zabbix_status_task() -> dict[str, Any]:
     task_name="observability.sync_zabbix_metrics",
     schedule=[
         {
-            "cron": "*/5 * * * *",  # Every 5 minutes, aligned with DeviceMetrics granularity
+            "cron": "*/1 * * * *",  # Every minute for near real-time operational analysis
             "labels": {"description": "Collect Zabbix Device Metrics for ML Pipeline"},
         },
     ],
@@ -309,7 +348,14 @@ async def sync_zabbix_metrics_task() -> dict[str, Any]:
                     memory_percent = _extract_memory_percent(host_metrics)
                     bytes_in = _extract_interface_bytes(host_metrics, "in")
                     bytes_out = _extract_interface_bytes(host_metrics, "out")
-                    uptime_seconds = int(host_metrics.get("system.uptime", 0))
+                    
+                    # Extract uptime, trying multiple keys
+                    uptime_seconds = 0
+                    for u_key in ("system.uptime", "system.net.uptime[sysUpTime.0]"):
+                        u_val = host_metrics.get(u_key)
+                        if u_val is not None:
+                            uptime_seconds = int(u_val)
+                            break
 
                     record = DeviceMetrics(
                         time=datetime.now(UTC),
@@ -333,6 +379,58 @@ async def sync_zabbix_metrics_task() -> dict[str, Any]:
                     )
                     session.add(record)
                     stats["persisted"] += 1
+
+                    # [RADIUS] Fetch active session count for this NAS
+                    # [2026-05-04] antigravity: Added direct accounting query for comparison
+                    session_stmt = select(func.count()).select_from(RadAcct).where(
+                        RadAcct.nasipaddress == nas.nasname,
+                        RadAcct.acctstoptime.is_(None)
+                    )
+                    active_sessions = (await session.execute(session_stmt)).scalar() or 0
+
+                    # [UI INTEGRATION] Update Nas extra_data for frontend cards
+                    # [CATEGORIZATION] Separate SNMP and RADIUS as requested by user
+                    current_extra = dict(nas.extra_data) if nas.extra_data else {}
+                    current_extra.update({
+                        "snmp": {
+                            "cpu_usage": round(float(cpu_percent), 2),
+                            "memory_usage": round(float(memory_percent), 2),
+                            "uptime_seconds": uptime_seconds,
+                        },
+                        "radius": {
+                            "active_sessions": int(active_sessions),
+                            "last_accounting_sync": datetime.now(UTC).isoformat(),
+                        },
+                        "last_sync": datetime.now(UTC).isoformat(),
+                        # Legacy keys preserved for backward compatibility during transition
+                        "cpu_usage": round(float(cpu_percent), 2),
+                        "memory_usage": round(float(memory_percent), 2),
+                        "active_sessions": int(active_sessions),
+                    })
+                    nas.extra_data = current_extra
+                    session.add(nas)
+
+                    # [STATUS CACHE] Update DeviceStatus for quick health ribbon access
+                    d_status = (
+                        (
+                            await session.execute(
+                                select(DeviceStatus).where(
+                                    DeviceStatus.nas_id == nas.id,
+                                ),
+                            )
+                        )
+                        .scalars()
+                        .first()
+                    )
+                    if not d_status:
+                        d_status = DeviceStatus(nas_id=nas.id)
+                    
+                    d_status.cpu_percent = cpu_percent
+                    d_status.memory_percent = memory_percent
+                    d_status.uptime_seconds = uptime_seconds
+                    d_status.last_seen = datetime.now(UTC)
+                    d_status.is_online = True  # If we got metrics, it's online
+                    session.add(d_status)
 
                 except Exception as e:
                     stats["errors"] += 1

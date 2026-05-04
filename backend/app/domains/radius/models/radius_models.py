@@ -33,7 +33,7 @@ from sqlalchemy import (
 from sqlalchemy import (
     Enum as SaEnum,
 )
-from sqlalchemy.dialects.postgresql import ARRAY, JSONB, INET
+from sqlalchemy.dialects.postgresql import ARRAY, INET, JSONB
 from sqlmodel import Field, Relationship, SQLModel
 
 from app.core.models.base import VersionedModelMixin
@@ -67,6 +67,7 @@ class NasType(StrEnum):
     TPLINK = "tplink"
     DLINK = "dlink"
     FORTINET = "fortinet"
+    CUSTOM = "custom"
     OTHER = "other"
 
 

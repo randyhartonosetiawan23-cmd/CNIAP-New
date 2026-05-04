@@ -1,0 +1,389 @@
+// [2026-05-04] Antigravity
+// CHANGE  : Created ProfileCreateModal with industrial "Pure Enterprise Zinc" aesthetic
+// REASON  : Consistency with NAS Inventory and professionalization
+// IMPACT  : RADIUS Profiles page UI
+// REF     : UI-UX-PROFESSIONALIZATION
+
+"use client";
+
+import React, { useState, useEffect } from 'react';
+import { cn } from "@/lib/utils";
+import { Modal } from '@/components/ui/Modal';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { Textarea } from '@/components/ui/Textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/Select";
+import { Checkbox } from "@/components/ui/Checkbox";
+import { Label } from "@/components/ui/Label";
+import {
+    IconShieldLock as Shield,
+    IconBolt as Zap,
+    IconClock as Clock,
+    IconLayersIntersect as Layers,
+    IconCpu as Cpu,
+    IconAlertCircle as AlertCircle,
+    IconFingerprint as Fingerprint,
+    IconSettings as Settings,
+    IconPlus as Plus,
+    IconEdit as Edit2,
+    IconCalendar as Calendar,
+    IconHourglass as Hourglass
+} from '@tabler/icons-react';
+import type { RadiusProfileCreate, BandwidthProfile } from '@/types';
+
+interface IndustrialFieldProps {
+    label: string;
+    hint?: string;
+    error?: string;
+    children: React.ReactNode;
+    className?: string;
+}
+
+const IndustrialField = ({ label, hint, error, children, className }: IndustrialFieldProps) => {
+    return (
+        <div className={cn("flex flex-col gap-1.5 group/field relative min-w-0", className)}>
+            <div className="flex items-baseline justify-between min-h-[14px] px-0.5 mb-1 gap-4">
+                <label className="text-[10px] font-bold text-foreground/95 uppercase tracking-widest leading-none truncate pr-4">
+                    {label}
+                </label>
+                {hint && !error && (
+                    <span className="text-[8px] font-bold text-foreground-muted/90 uppercase tracking-tighter leading-none whitespace-nowrap">
+                        {hint}
+                    </span>
+                )}
+            </div>
+            <div className="relative">
+                <div className={cn(
+                    "absolute left-0 top-0 bottom-0 w-[2px] z-20 transition-colors",
+                    error ? "bg-destructive" : "bg-border group-focus-within/field:bg-primary"
+                )} />
+                <div className="relative overflow-visible">
+                    {children}
+                </div>
+                {error && (
+                    <div className="absolute top-full left-0 right-0 z-50 pt-1 animate-in slide-in-from-top-1 duration-150">
+                        <div className="bg-zinc-800 border border-destructive/30 flex items-stretch shadow-2xl">
+                            <div className="w-1 bg-destructive shrink-0" />
+                            <div className="flex items-center gap-2.5 px-3 py-2">
+                                <AlertCircle className="w-3.5 h-3.5 text-destructive shrink-0" />
+                                <span className="text-[9px] font-bold text-destructive-foreground uppercase tracking-[0.15em] leading-tight">
+                                    {error}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                )}
+            </div>
+        </div>
+    );
+};
+
+interface ProfileCreateModalProps {
+    isOpen: boolean;
+    onClose: () => void;
+    onSubmit: (data: RadiusProfileCreate) => Promise<void>;
+    initialData: RadiusProfileCreate;
+    isEditing: boolean;
+    bwProfiles: BandwidthProfile[];
+    isSubmitting: boolean;
+}
+
+export function ProfileCreateModal({
+    isOpen,
+    onClose,
+    onSubmit,
+    initialData,
+    isEditing,
+    bwProfiles,
+    isSubmitting
+}: ProfileCreateModalProps) {
+    const [formData, setFormData] = useState<RadiusProfileCreate>(initialData);
+    const [formError, setFormError] = useState('');
+    const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+
+    useEffect(() => {
+        if (isOpen) {
+            setFormData(initialData);
+            setFieldErrors({});
+            setFormError('');
+        }
+    }, [isOpen, initialData]);
+
+    const handleChange = (key: keyof RadiusProfileCreate, value: any) => {
+        setFormData(prev => ({ ...prev, [key]: value }));
+    };
+
+    const toggleDay = (day: string) => {
+        const days = formData.schedule_days || [];
+        const nextDays = days.includes(day)
+            ? days.filter(d => d !== day)
+            : [...days, day];
+        handleChange('schedule_days', nextDays);
+    };
+
+    const handleSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        setFormError('');
+        
+        if (!formData.name) {
+            setFieldErrors({ name: 'Profile identity is required' });
+            return;
+        }
+
+        try {
+            await onSubmit(formData);
+        } catch (err: any) {
+            setFormError(err.message || 'Operation failed');
+        }
+    };
+
+    const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+    return (
+        <Modal
+            open={isOpen}
+            onOpenChange={(open) => !open && onClose()}
+            title={
+                <div className="flex items-center gap-4">
+                    <div className="p-3 rounded-none bg-zinc-800 border border-border">
+                        {isEditing ? <Edit2 className="w-6 h-6 text-foreground" /> : <Plus className="w-6 h-6 text-foreground" />}
+                    </div>
+                    <div className="flex flex-col">
+                        <span className="font-bold uppercase tracking-tight text-xl text-foreground">
+                            {isEditing ? 'Policy Modification' : 'Policy Initiation'}
+                        </span>
+                        <span className="text-[10px] text-foreground-muted uppercase font-bold tracking-widest mt-1">
+                            {isEditing
+                                ? `Updating group rules for ${formData.name}`
+                                : 'Define new group-based RADIUS access rules'
+                            }
+                        </span>
+                    </div>
+                </div>
+            }
+            size="xl"
+        >
+            <form onSubmit={handleSubmit} className="flex flex-col h-full">
+                <Modal.Body className="space-y-5 bg-black">
+                    {formError && (
+                        <div className="p-4 bg-destructive/10 border border-destructive/20 flex items-center gap-3">
+                            <AlertCircle className="w-4 h-4 text-destructive" />
+                            <p className="text-[10px] font-bold text-destructive uppercase tracking-widest">{formError}</p>
+                        </div>
+                    )}
+
+                    <div className="space-y-5">
+                        {/* Section 1: Identity */}
+                        <div className="p-6 rounded-none bg-zinc-950 border border-border space-y-5 group/card hover:border-border-strong transition-colors">
+                            <div className="flex items-center gap-4">
+                                <div className="flex-none w-10 h-10 bg-zinc-800 border border-border flex items-center justify-center text-foreground">
+                                    <Fingerprint className="w-6 h-6" />
+                                </div>
+                                <div className="flex flex-col">
+                                    <h4 className="text-[10px] font-bold uppercase tracking-widest text-foreground leading-tight">Identity Registry</h4>
+                                    <p className="text-[9px] font-bold text-foreground-muted uppercase tracking-widest leading-none mt-1 opacity-80">Core group nomenclature and scope</p>
+                                </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <IndustrialField label="Profile Name" hint="RADIUS-Group" error={fieldErrors.name}>
+                                    <Input
+                                        placeholder="e.g. VIP_USERS"
+                                        value={formData.name}
+                                        onChange={(e) => handleChange('name', e.target.value)}
+                                        disabled={isEditing}
+                                        className="h-10 bg-zinc-800 border-border px-4 focus:border-primary transition-all rounded-none font-bold text-[13px] text-foreground uppercase tracking-widest outline-none focus:ring-0"
+                                    />
+                                </IndustrialField>
+
+                                <IndustrialField label="Description" hint="Optional Meta">
+                                    <Input
+                                        placeholder="Group purpose..."
+                                        value={formData.description || ''}
+                                        onChange={(e) => handleChange('description', e.target.value)}
+                                        className="h-10 bg-zinc-800 border-border px-4 focus:border-primary transition-all rounded-none font-bold text-[13px] text-foreground outline-none focus:ring-0"
+                                    />
+                                </IndustrialField>
+                            </div>
+                        </div>
+
+                        {/* Section 2: QoS & Limits */}
+                        <div className="p-6 rounded-none bg-zinc-950 border border-border space-y-5 group/card hover:border-border-strong transition-colors">
+                            <div className="flex items-center gap-4">
+                                <div className="flex-none w-10 h-10 bg-zinc-800 border border-border flex items-center justify-center text-foreground">
+                                    <Zap className="w-6 h-6" />
+                                </div>
+                                <div className="flex flex-col">
+                                    <h4 className="text-[10px] font-bold uppercase tracking-widest text-foreground leading-tight">QoS & Control Plane</h4>
+                                    <p className="text-[9px] font-bold text-foreground-muted uppercase tracking-widest leading-none mt-1 opacity-80">Bandwidth shaping and session limits</p>
+                                </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <IndustrialField label="Bandwidth Profile">
+                                    <Select 
+                                        value={formData.bandwidth_profile_id?.toString() || 'none'} 
+                                        onValueChange={v => handleChange('bandwidth_profile_id', v === 'none' ? null : parseInt(v))}
+                                    >
+                                        <SelectTrigger className="h-10 bg-zinc-800 border-border rounded-none px-4 text-foreground font-bold text-[11px] uppercase tracking-wide">
+                                            <SelectValue placeholder="Select Template" />
+                                        </SelectTrigger>
+                                        <SelectContent className="bg-zinc-800 border-border">
+                                            <SelectItem value="none" className="text-foreground font-bold uppercase text-[10px]">Best Effort</SelectItem>
+                                            {bwProfiles.map(bw => (
+                                                <SelectItem key={bw.id} value={bw.id.toString()} className="text-foreground font-bold uppercase text-[10px]">
+                                                    {bw.name}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                </IndustrialField>
+
+                                <div className="grid grid-cols-2 gap-4">
+                                    <IndustrialField label="Device Limit" hint="Sim-Use">
+                                        <Input
+                                            type="number"
+                                            placeholder="1"
+                                            value={formData.simultaneous_use || ''}
+                                            onChange={(e) => handleChange('simultaneous_use', e.target.value ? parseInt(e.target.value) : null)}
+                                            className="h-10 bg-zinc-800 border-border px-4 focus:border-primary transition-all rounded-none font-bold text-[13px] text-foreground text-center"
+                                        />
+                                    </IndustrialField>
+                                    <IndustrialField label="Timeout" hint="Seconds">
+                                        <Input
+                                            type="number"
+                                            placeholder="∞"
+                                            value={formData.session_timeout || ''}
+                                            onChange={(e) => handleChange('session_timeout', e.target.value ? parseInt(e.target.value) : null)}
+                                            className="h-10 bg-zinc-800 border-border px-4 focus:border-primary transition-all rounded-none font-bold text-[13px] text-foreground text-center"
+                                        />
+                                    </IndustrialField>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Section 3: Schedule */}
+                        <div className="p-6 rounded-none bg-zinc-950 border border-border space-y-5 group/card hover:border-border-strong transition-colors">
+                            <div className="flex items-center gap-4">
+                                <div className="flex-none w-10 h-10 bg-zinc-800 border border-border flex items-center justify-center text-foreground">
+                                    <Calendar className="w-6 h-6" />
+                                </div>
+                                <div className="flex flex-col">
+                                    <h4 className="text-[10px] font-bold uppercase tracking-widest text-foreground leading-tight">Temporal Policy</h4>
+                                    <p className="text-[9px] font-bold text-foreground-muted uppercase tracking-widest leading-none mt-1 opacity-80">Access window and operational days</p>
+                                </div>
+                            </div>
+
+                            <div className="space-y-4">
+                                <IndustrialField label="Operational Window">
+                                    <div className="grid grid-cols-7 gap-2">
+                                        {DAYS.map(day => (
+                                            <button
+                                                key={day}
+                                                type="button"
+                                                onClick={() => toggleDay(day)}
+                                                className={cn(
+                                                    "h-10 border text-[10px] font-black uppercase tracking-widest transition-all",
+                                                    formData.schedule_days?.includes(day)
+                                                        ? "bg-primary border-primary text-zinc-950"
+                                                        : "bg-zinc-800 border-border text-foreground-muted hover:border-zinc-600"
+                                                )}
+                                            >
+                                                {day.substring(0, 1)}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </IndustrialField>
+
+                                <div className="grid grid-cols-2 gap-6">
+                                    <IndustrialField label="Start Time">
+                                        <Input
+                                            type="time"
+                                            value={formData.schedule_start_time || '00:00'}
+                                            onChange={(e) => handleChange('schedule_start_time', e.target.value)}
+                                            className="h-10 bg-zinc-800 border-border px-4 focus:border-primary transition-all rounded-none font-bold text-[13px] text-foreground text-center"
+                                        />
+                                    </IndustrialField>
+                                    <IndustrialField label="End Time">
+                                        <Input
+                                            type="time"
+                                            value={formData.schedule_end_time || '23:59'}
+                                            onChange={(e) => handleChange('schedule_end_time', e.target.value)}
+                                            className="h-10 bg-zinc-800 border-border px-4 focus:border-primary transition-all rounded-none font-bold text-[13px] text-foreground text-center"
+                                        />
+                                    </IndustrialField>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Section 4: Vendor Extensions */}
+                        <div className="p-6 rounded-none bg-zinc-950 border border-border space-y-5 group/card hover:border-border-strong transition-colors">
+                            <div className="flex items-center gap-4">
+                                <div className="flex-none w-10 h-10 bg-zinc-800 border border-border flex items-center justify-center text-foreground">
+                                    <Cpu className="w-6 h-6" />
+                                </div>
+                                <div className="flex flex-col">
+                                    <h4 className="text-[10px] font-bold uppercase tracking-widest text-foreground leading-tight">Infrastructure Plane</h4>
+                                    <p className="text-[9px] font-bold text-foreground-muted uppercase tracking-widest leading-none mt-1 opacity-80">Vendor-specific attributes and tagging</p>
+                                </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <IndustrialField label="Address List" hint="MikroTik">
+                                    <Input
+                                        placeholder="e.g. ALLOWED_LIST"
+                                        value={formData.mikrotik_address_list || ''}
+                                        onChange={(e) => handleChange('mikrotik_address_list', e.target.value || null)}
+                                        className="h-10 bg-zinc-800 border-border px-4 focus:border-primary rounded-none font-mono text-[12px] text-foreground uppercase tracking-wider"
+                                    />
+                                </IndustrialField>
+                                <IndustrialField label="User Group" hint="MikroTik">
+                                    <Input
+                                        placeholder="e.g. STAFF_GRP"
+                                        value={formData.mikrotik_group || ''}
+                                        onChange={(e) => handleChange('mikrotik_group', e.target.value || null)}
+                                        className="h-10 bg-zinc-800 border-border px-4 focus:border-primary rounded-none font-mono text-[12px] text-foreground uppercase tracking-wider"
+                                    />
+                                </IndustrialField>
+                            </div>
+                        </div>
+                    </div>
+                </Modal.Body>
+
+                <Modal.Footer>
+                    <div className="flex items-center justify-between w-full">
+                        <div className="flex items-center gap-3">
+                            <Checkbox 
+                                id="is_active" 
+                                checked={formData.is_active} 
+                                onCheckedChange={(v) => handleChange('is_active', !!v)}
+                                className="border-zinc-800 data-[state=checked]:bg-success data-[state=checked]:border-success rounded-none"
+                            />
+                            <Label htmlFor="is_active" className="text-[10px] font-bold uppercase tracking-widest text-foreground-muted cursor-pointer hover:text-foreground">
+                                Activate Policy Immediately
+                            </Label>
+                        </div>
+                        <div className="flex items-center gap-3">
+                            <Button
+                                variant="ghost"
+                                type="button"
+                                onClick={onClose}
+                                disabled={isSubmitting}
+                                className="h-11 rounded-none px-8 font-bold uppercase tracking-widest text-[10px] text-zinc-400 hover:text-foreground hover:bg-zinc-800"
+                            >
+                                Discard
+                            </Button>
+                            <Button
+                                type="submit"
+                                isLoading={isSubmitting}
+                                className="h-11 bg-foreground hover:bg-foreground/90 text-zinc-950 rounded-none px-12 font-bold uppercase tracking-widest text-[10px] shadow-sm active:scale-[0.98] transition-all"
+                            >
+                                {isEditing ? "Update Policy" : "Initiate Policy"}
+                            </Button>
+                        </div>
+                    </div>
+                </Modal.Footer>
+            </form>
+        </Modal>
+    );
+}
