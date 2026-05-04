@@ -200,7 +200,7 @@ export default function RadiusDashboardPage() {
                 <motion.div variants={itemVariants}>
                     <MonitoringFilter 
                         granularity={granularity}
-                        onGranularityChange={setGranularity}
+                        onGranularityChange={(v) => setGranularity(v as MonitoringGranularity)}
                         onRefresh={handleRefresh}
                         isRefreshing={statsLoading}
                         searchValue={searchQuery}
@@ -281,7 +281,7 @@ export default function RadiusDashboardPage() {
                             title="Global Traffic Velocity"
                             height={400} 
                             granularity={granularity}
-                            onGranularityChange={setGranularity}
+                            onGranularityChange={(v) => setGranularity(v as MonitoringGranularity)}
                         />
                     </motion.div>
                     <motion.div variants={itemVariants} className="lg:col-span-4">

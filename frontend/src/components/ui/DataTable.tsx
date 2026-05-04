@@ -65,7 +65,7 @@ interface DataTableProps<T> {
     stickyHeader?: boolean;
     enableRowSelection?: boolean;
     onSelectionChange?: (selectedItems: T[]) => void;
-    selectedRows?: T[];
+    _selectedRows?: T[];
     density?: 'compact' | 'normal' | 'relaxed';
     actions?: (item: T) => React.ReactNode;
 }
@@ -93,7 +93,7 @@ export function DataTable<T extends { id: number | string }>({
     stickyHeader = true,
     enableRowSelection = false,
     onSelectionChange,
-    selectedRows = [],
+    _selectedRows = [],
     density = 'normal',
     actions,
 }: DataTableProps<T>) {

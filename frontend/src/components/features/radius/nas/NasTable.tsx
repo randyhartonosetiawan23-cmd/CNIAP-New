@@ -380,7 +380,7 @@ export function NasTable({
                         </div>
                     )}
                     enableRowSelection
-                    selectedRows={selectedNas}
+                    _selectedRows={selectedNas}
                     onSelectionChange={onSelectionChange}
                     density="compact"
                 />

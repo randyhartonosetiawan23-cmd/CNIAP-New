@@ -114,15 +114,14 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
                 <div className="space-y-6 p-6">
                     {!result ? (
                         <>
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                <div className="space-y-4">
-                                    <div 
-                                        onClick={() => fileInputRef.current?.click()}
-                                        className={cn(
-                                            "border-2 border-dashed rounded-none h-52 flex flex-col items-center justify-center gap-4 transition-all cursor-pointer group",
-                                            file ? "border-primary bg-primary/5" : "border-border bg-zinc-950 hover:border-primary/50 hover:bg-zinc-900/20"
-                                        )}
-                                    >
+                            <div className="space-y-4">
+                                <div 
+                                    onClick={() => fileInputRef.current?.click()}
+                                    className={cn(
+                                        "border-2 border-dashed rounded-none h-80 flex flex-col items-center justify-center gap-4 transition-all cursor-pointer group",
+                                        file ? "border-primary bg-primary/5" : "border-border bg-zinc-950 hover:border-primary/50 hover:bg-zinc-900/20"
+                                    )}
+                                >
                                         <input 
                                             type="file" 
                                             ref={fileInputRef} 
@@ -139,24 +138,24 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
                                             ) : <Upload className="w-6 h-6" />}
                                         </div>
                                         <div className="text-center px-4">
-                                            <p className="text-[11px] font-bold text-foreground truncate max-w-[200px]">
+                                            <p className="text-[13px] font-bold text-foreground truncate max-w-[280px]">
                                                 {file ? file.name : "Select Infrastructure Manifest"}
                                             </p>
-                                            <p className="text-[9px] text-foreground-muted/90 uppercase font-black tracking-widest mt-1.5">
+                                            <p className="text-[10px] text-foreground-muted/90 uppercase font-black tracking-widest mt-1.5">
                                                 XLSX / CSV (UTF-8)
                                             </p>
                                         </div>
                                     </div>
     
-                                    <div className="flex items-center justify-between p-4 rounded-none bg-zinc-950 border border-border shadow-sm">
+                                    <div className="flex items-center justify-between p-4 rounded-none bg-zinc-900 border border-border shadow-sm">
                                         <div className="flex items-center gap-3">
                                             <Checkbox 
                                                 id="skip-duplicates" 
                                                 checked={skipDuplicates} 
                                                 onCheckedChange={(val) => setSkipDuplicates(!!val)}
-                                                className="border-border-strong data-[state=checked]:bg-primary data-[state=checked]:border-primary"
+                                                className="border-border-strong data-[state=checked]:bg-success data-[state=checked]:border-success"
                                             />
-                                            <Label htmlFor="skip-duplicates" className="text-[10px] font-bold uppercase tracking-widest text-zinc-400 cursor-pointer hover:text-foreground transition-colors">
+                                            <Label htmlFor="skip-duplicates" className="text-[10px] font-bold uppercase tracking-widest text-foreground-muted cursor-pointer hover:text-foreground transition-colors">
                                                 Skip Duplicates
                                             </Label>
                                         </div>
@@ -165,49 +164,53 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
                                                 variant="ghost" 
                                                 size="sm" 
                                                 onClick={() => handleDownloadTemplate('xlsx')}
-                                                className="h-8 text-[9px] font-bold uppercase tracking-widest text-foreground-muted/90 hover:text-foreground px-3 hover:bg-zinc-800"
+                                                className="h-8 text-[9px] font-bold uppercase tracking-widest text-foreground-muted/90 hover:text-foreground px-3 hover:bg-zinc-800 flex items-center gap-2"
                                             >
-                                                <Download className="w-3.5 h-3.5 mr-2" /> Template
+                                                <Download className="w-3.5 h-3.5" />
+                                                <span>Template</span>
                                             </Button>
                                         </div>
                                     </div>
-                                </div>
-    
-                                <div className="space-y-4">
-                                    <div className="p-6 bg-zinc-950 border border-border rounded-none h-full shadow-sm">
-                                        <div className="flex items-center gap-3 mb-6">
-                                            <div className="p-2 bg-zinc-800 border border-border">
-                                                <IconListDetails className="w-4 h-4 text-primary" />
-                                            </div>
-                                            <span className="text-[11px] font-bold uppercase tracking-widest text-foreground">Manifest Specification</span>
-                                        </div>
-                                        <div className="space-y-4">
-                                            {[
-                                                { h: 'nasname', d: 'IPv4 Address or FQDN', req: true },
-                                                { h: 'shortname', d: 'Device Alias (e.g. CORE-GW)' },
-                                                { h: 'type', d: 'Vendor (mikrotik, cisco...)' },
-                                                { h: 'secret', d: 'Auto-generated if empty' },
-                                                { h: 'site_code', d: 'Smart mapping to Building' },
-                                                { h: 'tags', d: 'Comma separated labels' },
-                                            ].map((item, i) => (
-                                                <div key={i} className="flex flex-col gap-1 relative pl-4 group/item">
-                                                    <div className="absolute left-0 top-0 bottom-0 w-[1px] bg-border group-hover/item:bg-primary/50 transition-colors" />
-                                                    <div className="flex items-center justify-between">
-                                                        <span className="text-[10px] font-mono font-bold text-foreground/90 group-hover/item:text-primary transition-colors">{item.h}</span>
-                                                        {item.req && <span className="text-[9px] font-black text-primary uppercase tracking-widest">Required</span>}
+
+                                    {/* Manifest spec moved under the upload controls for clearer flow */}
+                                    <div className="space-y-4">
+                                        <div className="p-6 bg-zinc-900 border border-border rounded-none shadow-sm">
+                                            <div className="flex items-center justify-between gap-3 mb-6">
+                                                <div className="flex items-center gap-3">
+                                                    <div className="p-2 bg-zinc-800 border border-border">
+                                                        <IconListDetails className="w-4 h-4 text-foreground" />
                                                     </div>
-                                                    <span className="text-[9px] text-foreground-muted uppercase tracking-wide font-medium">{item.d}</span>
+                                                    <span className="text-[11px] font-bold uppercase tracking-widest text-foreground">Manifest Specification</span>
                                                 </div>
-                                            ))}
-                                        </div>
-                                        <div className="mt-8 pt-4 border-t border-border flex items-start gap-3 p-4 bg-info/5 border-l-2 border-l-info/40">
-                                            <IconBulb className="w-4 h-4 text-info shrink-0" />
-                                            <p className="text-[9px] text-info/90 leading-relaxed font-bold uppercase tracking-tight">
-                                                Smart Provisioning: site_code, room, and rack are automatically mapped to existing topology.
-                                            </p>
+                                                <div className="px-2 py-1 text-[9px] font-black text-warning bg-warning/10 border border-warning/30 uppercase tracking-widest rounded">REQUIRED</div>
+                                            </div>
+                                            <div className="space-y-4">
+                                                {[
+                                                    { h: 'nasname', d: 'IPv4 address or FQDN', req: true },
+                                                    { h: 'shortname', d: 'Device alias (e.g. CORE-GW)' },
+                                                    { h: 'type', d: 'Vendor (mikrotik, cisco...)' },
+                                                    { h: 'secret', d: 'Auto-generated if empty' },
+                                                    { h: 'site_code', d: 'Maps to building/site in topology' },
+                                                    { h: 'tags', d: 'Comma-separated labels' },
+                                                ].map((item, i) => (
+                                                    <div key={i} className="flex flex-col gap-1 relative pl-4 group/item">
+                                                        <div className="absolute left-0 top-0 bottom-0 w-[1px] bg-border group-hover/item:bg-primary/50 transition-colors" />
+                                                        <div className="flex items-center justify-between">
+                                                            <span className="text-[10px] font-mono font-bold text-foreground/90 group-hover/item:text-foreground transition-colors">{item.h}</span>
+                                                            {item.req && <span className="text-[8px] font-black text-warning uppercase tracking-widest px-1.5 py-0.5 bg-warning/10 border border-warning/30 rounded">Req</span>}
+                                                        </div>
+                                                        <span className="text-[10px] text-foreground-muted uppercase tracking-wide font-medium">{item.d}</span>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                            <div className="mt-6 pt-4 border-t border-border flex items-start gap-3 p-4 bg-info/5 border-l-2 border-l-info/40">
+                                                <IconBulb className="w-4 h-4 text-info shrink-0" />
+                                                <p className="text-[10px] text-info/90 leading-relaxed font-bold uppercase tracking-tight">
+                                                    Automatic mapping: `site_code`, `room`, and `rack` are mapped to existing topology entries.
+                                                </p>
+                                            </div>
                                         </div>
                                     </div>
-                                </div>
                             </div>
                         </>
                     ) : (
@@ -264,11 +267,13 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
                         >
                             Cancel
                         </Button>
-                        <Button 
-                            onClick={handleUpload} 
+                        <Button
+                            variant="default"
+                            size="sm"
+                            onClick={handleUpload}
                             disabled={!file || isUploading}
                             isLoading={isUploading}
-                            className="h-11 px-10 rounded-none bg-primary hover:bg-primary/90 text-primary-foreground text-[11px] font-bold uppercase tracking-widest shadow-lg shadow-primary/10 active:scale-[0.98] transition-all"
+                            className="h-11 px-6 font-bold tracking-wider uppercase text-[11px]"
                         >
                             Process Provisioning
                         </Button>

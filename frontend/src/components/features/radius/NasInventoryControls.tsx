@@ -95,7 +95,7 @@ export function NasInventoryControls({
             <div className="flex items-center justify-between px-1">
                 <div className="flex items-center gap-3">
                     <div className="flex items-center gap-2.5">
-                        <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-500">Registry Scope</span>
+                        <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-400">Registry Scope</span>
                         <div className="px-1.5 py-0.5 rounded-none bg-zinc-950 border border-zinc-800 text-zinc-100 text-[9px] font-bold tabular-nums">
                             {totalCount}
                         </div>
@@ -113,7 +113,7 @@ export function NasInventoryControls({
                     <button
                         onClick={onRefresh}
                         disabled={isRefreshing}
-                        className="flex items-center text-[9px] font-bold uppercase tracking-widest text-zinc-500 hover:text-zinc-200 transition-colors disabled:opacity-30"
+                        className="flex items-center text-[9px] font-bold uppercase tracking-widest text-zinc-400 hover:text-zinc-200 transition-colors disabled:opacity-30"
                     >
                         <IconRefresh className={cn("w-3 h-3 mr-1.5", isRefreshing && "animate-spin")} />
                         Refresh
@@ -121,7 +121,7 @@ export function NasInventoryControls({
                     <button
                         onClick={onClearFilters}
                         disabled={activeFiltersCount === 0 && !filters.query}
-                        className="flex items-center text-[9px] font-bold uppercase tracking-widest text-zinc-500 hover:text-zinc-200 transition-colors disabled:opacity-30"
+                        className="flex items-center text-[9px] font-bold uppercase tracking-widest text-zinc-400 hover:text-zinc-200 transition-colors disabled:opacity-30"
                     >
                         <IconX className="w-3 h-3 mr-1.5" />
                         Reset
@@ -195,11 +195,11 @@ export function NasInventoryControls({
                         exit={{ height: 0, opacity: 0 }}
                         className="overflow-hidden"
                     >
-                        <div className="p-6 bg-zinc-950 border border-zinc-800 rounded-none space-y-8 shadow-2xl">
+                        <div className="p-6 bg-zinc-900 border border-zinc-800 rounded-none space-y-8 shadow-2xl">
                             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
                                 {/* Architecture */}
                                 <div className="space-y-4">
-                                    <h4 className="text-[9px] font-bold uppercase tracking-[0.2em] text-zinc-500 border-l border-zinc-700 pl-2">Architecture</h4>
+                                    <h4 className="text-[9px] font-bold uppercase tracking-[0.2em] text-zinc-400 border-l border-zinc-700 pl-2">Architecture</h4>
                                     <div className="flex flex-wrap gap-2">
                                         {vendorOptions.map(v => (
                                             <FilterChip
@@ -214,7 +214,7 @@ export function NasInventoryControls({
 
                                 {/* Health Status */}
                                 <div className="space-y-4">
-                                    <h4 className="text-[9px] font-bold uppercase tracking-[0.2em] text-zinc-500 border-l border-zinc-700 pl-2">Health Status</h4>
+                                    <h4 className="text-[9px] font-bold uppercase tracking-[0.2em] text-zinc-400 border-l border-zinc-700 pl-2">Health Status</h4>
                                     <div className="flex flex-wrap gap-2">
                                         {(['operational', 'warning', 'critical', 'offline', 'maintenance', 'unmanaged'] as const).map((s) => (
                                             <FilterChip
@@ -229,7 +229,7 @@ export function NasInventoryControls({
 
                                 {/* Deployment Zone */}
                                 <div className="space-y-4">
-                                    <h4 className="text-[9px] font-bold uppercase tracking-[0.2em] text-zinc-500 border-l border-zinc-700 pl-2">Deployment Zone</h4>
+                                    <h4 className="text-[9px] font-bold uppercase tracking-[0.2em] text-zinc-400 border-l border-zinc-700 pl-2">Deployment Zone</h4>
                                     <div className="flex flex-wrap gap-2">
                                         {zoneOptions.map(z => (
                                             <FilterChip
@@ -248,7 +248,7 @@ export function NasInventoryControls({
                                 <div className="flex flex-wrap items-center gap-3">
                                     <span className="text-[9px] font-bold uppercase tracking-[0.2em] text-zinc-400">Active Presets</span>
                                     {savedFilters.length === 0 ? (
-                                        <span className="text-[9px] text-zinc-500 italic font-medium tracking-wide">No saved configurations</span>
+                                        <span className="text-[9px] text-zinc-400 italic font-medium tracking-wide">No saved configurations</span>
                                     ) : savedFilters.map(preset => (
                                         <button
                                             key={preset.id}
@@ -268,7 +268,7 @@ export function NasInventoryControls({
                                     />
                                     <button 
                                         onClick={handleSavePreset} 
-                                        className="text-zinc-500 hover:text-zinc-100 transition-colors p-1"
+                                        className="text-zinc-400 hover:text-zinc-100 transition-colors p-1"
                                         title="Store current filters"
                                     >
                                         <IconDeviceFloppy className="w-4 h-4" />
@@ -291,7 +291,7 @@ function FilterChip({ label, active, onClick }: { label: string; active: boolean
                 "px-3 py-1 rounded-none text-[9px] font-bold uppercase tracking-wider transition-all border",
                 active 
                     ? "bg-zinc-100 border-zinc-100 text-zinc-950" 
-                    : "bg-zinc-950 border-zinc-800 text-zinc-500 hover:border-zinc-600 hover:text-zinc-200"
+                    : "bg-zinc-950 border-zinc-800 text-zinc-400 hover:border-zinc-600 hover:text-zinc-200"
             )}
         >
             {label}

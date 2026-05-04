@@ -181,7 +181,7 @@ const nextConfig = {
   },
 };
 
-console.log('>>> LOADING NEXT CONFIG MJS (TURBOPACK READY) <<<');
+console.warn('>>> LOADING NEXT CONFIG MJS (TURBOPACK READY) <<<');
 
 
 export default withBundleAnalyzer(withPWA(nextConfig));

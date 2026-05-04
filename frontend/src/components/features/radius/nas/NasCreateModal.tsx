@@ -112,11 +112,12 @@ export function NasCreateModal({
 
     useEffect(() => {
         if (isOpen) {
-            // [REASON] Synchronous state reset is required here to ensure the form accurately reflects the current target 
-            // (new vs existing asset) upon modal transition, preventing data leakage between sessions.
+            // [REASON] Reset form state when modal opens to ensure clean state
+            // and prevent data leakage between sessions.
+            // Multiple setState calls are intentional for atomic form state reset.
+            // eslint-disable-next-line react-hooks/set-state-in-effect
             setFormData(initialData);
             setFieldErrors({});
-
         }
     }, [isOpen, initialData]);
 

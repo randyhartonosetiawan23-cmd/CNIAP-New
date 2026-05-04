@@ -36,7 +36,6 @@ export default function Sidebar() {
 
   // Dynamic widths
   const sidebarWidth = isSidebarCollapsed && !isMobile ? "w-[72px]" : "w-[240px]";
-  const mobileTranslate = isMobile && isSidebarCollapsed ? "-translate-x-full" : "translate-x-0";
 
   return (
     <>

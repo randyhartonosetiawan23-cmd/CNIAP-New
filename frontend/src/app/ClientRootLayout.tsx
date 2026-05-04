@@ -19,7 +19,7 @@ import React, { Suspense } from "react";
 
 // Layout Content Wrapper
 function AppContent({ children }: { children: React.ReactNode }) {
-    const { isMobile: _isMobile, isTheaterMode } = useLayout();
+    const { isSidebarCollapsed, isTheaterMode } = useLayout();
     const pathname = usePathname();
     const isPublicRoute = routeGovernance.publicRoutes.some(
         (route) => pathname === route || pathname.startsWith(`${route}/`)
@@ -38,7 +38,7 @@ function AppContent({ children }: { children: React.ReactNode }) {
                     {/* [2026-05-01] Spacer for Fixed Sidebar */}
                     <div className={cn(
                         "hidden lg:block shrink-0 transition-all duration-300 ease-[cubic-bezier(0.25,0.1,0.25,1)]",
-                        useLayout().isSidebarCollapsed ? "w-[72px]" : "w-[240px]"
+                        isSidebarCollapsed ? "w-[72px]" : "w-[240px]"
                     )} />
                 </Suspense>
             )}
