@@ -32,6 +32,8 @@ interface ProfileTableProps {
     onRefresh: () => void;
 }
 
+import { IndustrialRegistry, RegistryHeader } from '@/components/ui/IndustrialRegistry';
+
 export function ProfileTable({
     data,
     bwProfiles,
@@ -47,20 +49,20 @@ export function ProfileTable({
             accessorKey: 'name',
             cell: (p) => (
                 <div className="flex items-center gap-4 group/identity min-w-[240px] py-1.5">
-                    <div className="w-11 h-11 rounded-none bg-zinc-800 border border-border flex items-center justify-center transition-all duration-300 group-hover/identity:border-primary/40 shrink-0">
+                    <div className="w-11 h-11 rounded-none bg-zinc-800 border border-zinc-800 flex items-center justify-center transition-all duration-300 group-hover/identity:border-primary/40 shrink-0 shadow-none">
                         <Shield className="w-5 h-5 text-zinc-400 group-hover/identity:text-zinc-100 transition-colors" />
                     </div>
                     <div className="flex flex-col gap-1 overflow-hidden">
                         <div className="flex items-center gap-2">
                             <span className={cn(
                                 "text-[13px] font-black uppercase tracking-widest transition-colors leading-none truncate",
-                                p.is_active ? "text-foreground group-hover/identity:text-primary" : "text-destructive"
+                                p.is_active ? "text-zinc-100 group-hover/identity:text-primary" : "text-destructive"
                             )}>
                                 {p.name}
                             </span>
                         </div>
                         <div className="flex items-center gap-2">
-                            <span className="text-[10px] font-bold tracking-widest text-foreground-muted/85 uppercase leading-none truncate max-w-[200px]">
+                            <span className="text-[10px] font-bold tracking-widest text-zinc-500/85 uppercase leading-none truncate max-w-[200px]">
                                 {p.description || 'No system metadata'}
                             </span>
                         </div>
@@ -70,7 +72,7 @@ export function ProfileTable({
         },
         {
             header: 'QoS Strategy',
-            className: "border-l border-border/60 pl-8",
+            className: "border-l border-zinc-800/60 pl-8",
             cell: (p) => {
                 const bw = bwProfiles.find(b => b.id === p.bandwidth_profile_id);
                 return (
@@ -78,23 +80,23 @@ export function ProfileTable({
                         {bw ? (
                             <>
                                 <div className="flex items-center gap-4">
-                                    <Zap className="w-3.5 h-3.5 text-info" />
+                                    <Zap className="w-3.5 h-3.5 text-info/80" />
                                     <div className="flex flex-col">
-                                        <span className="text-[8px] font-black text-foreground-muted/90 uppercase tracking-widest leading-none">Template</span>
-                                        <span className="text-[11px] text-foreground font-black mt-1 uppercase tracking-tight">{bw.name}</span>
+                                        <span className="text-[8px] font-black text-zinc-600 uppercase tracking-widest leading-none">Template</span>
+                                        <span className="text-[11px] text-zinc-300 font-bold mt-1 uppercase tracking-tight">{bw.name}</span>
                                     </div>
                                 </div>
                                 <div className="flex items-center gap-4">
                                     <div className="w-3.5 h-3.5" />
-                                    <span className="text-[10px] text-foreground-muted/60 font-mono tracking-widest tabular-nums uppercase">
+                                    <span className="text-[10px] text-zinc-500 font-mono font-bold tracking-widest tabular-nums uppercase">
                                         <span>{bw.download_limit / 1024}K / {bw.upload_limit / 1024}K</span>
                                     </span>
                                 </div>
                             </>
                         ) : (
                             <div className="flex items-center gap-4 opacity-40">
-                                <Info className="w-3.5 h-3.5" />
-                                <span className="text-[10px] font-black uppercase tracking-widest">Best Effort</span>
+                                <Info className="w-3.5 h-3.5 text-zinc-600" />
+                                <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-600">Best Effort</span>
                             </div>
                         )}
                     </div>
@@ -103,22 +105,22 @@ export function ProfileTable({
         },
         {
             header: 'Access Policy',
-            className: "border-l border-border/60 pl-8",
+            className: "border-l border-zinc-800/60 pl-8",
             cell: (p) => (
                 <div className="flex flex-col gap-3 min-w-[160px]">
                     <div className="flex items-center gap-4">
-                        <Layers className="w-3.5 h-3.5 text-foreground-muted/80" />
+                        <Layers className="w-3.5 h-3.5 text-zinc-500/80" />
                         <div className="flex flex-col">
-                            <span className="text-[8px] font-black text-foreground-muted/90 uppercase tracking-widest leading-none">Concurrency</span>
-                            <span className="text-[11px] text-foreground tabular-nums font-black mt-1">{p.simultaneous_use || '∞'} Devices</span>
+                            <span className="text-[8px] font-black text-zinc-600 uppercase tracking-widest leading-none">Concurrency</span>
+                            <span className="text-[11px] text-zinc-300 tabular-nums font-bold mt-1">{p.simultaneous_use || '∞'} Devices</span>
                         </div>
                     </div>
                     {p.schedule_start_time && (
                         <div className="flex items-center gap-4">
-                            <Clock className="w-3.5 h-3.5 text-foreground-muted/80" />
+                            <Clock className="w-3.5 h-3.5 text-zinc-500/80" />
                             <div className="flex flex-col">
-                                <span className="text-[8px] font-black text-foreground-muted/90 uppercase tracking-widest leading-none">Window</span>
-                                <span className="text-[11px] text-foreground tabular-nums font-black mt-1 uppercase tracking-tight">{p.schedule_start_time} - {p.schedule_end_time}</span>
+                                <span className="text-[8px] font-black text-zinc-600 uppercase tracking-widest leading-none">Window</span>
+                                <span className="text-[11px] text-zinc-300 tabular-nums font-bold mt-1 uppercase tracking-tight">{p.schedule_start_time} - {p.schedule_end_time}</span>
                             </div>
                         </div>
                     )}
@@ -127,11 +129,11 @@ export function ProfileTable({
         },
         {
             header: 'Vendor Spec',
-            className: "border-l border-border/60 pl-8",
+            className: "border-l border-zinc-800/60 pl-8",
             cell: (p) => (
                 <div className="flex flex-col gap-3 min-w-[160px]">
                     <div className="flex items-center gap-4">
-                        <Cpu className="w-3.5 h-3.5 text-foreground-muted/80" />
+                        <Cpu className="w-3.5 h-3.5 text-zinc-500/80" />
                         <div className="flex flex-col gap-1.5">
                             {p.mikrotik_address_list && (
                                 <div className="px-2 py-0.5 rounded-none bg-amber-500/10 border border-amber-500/20 text-amber-500 text-[8px] font-black uppercase tracking-widest">
@@ -153,9 +155,9 @@ export function ProfileTable({
         },
         {
             header: 'Status',
-            className: "border-l border-border/60 pl-8",
+            className: "border-l border-zinc-800/60 pl-8",
             cell: (p) => (
-                <div className="flex items-center gap-3 min-w-[100px]">
+                <div className="flex items-center gap-3 min-w-[120px]">
                     <div className={cn(
                         "h-1.5 w-1.5 rounded-none",
                         p.is_active ? "bg-success" : "bg-destructive"
@@ -172,64 +174,46 @@ export function ProfileTable({
     ];
 
     return (
-        <div className="rounded-none bg-zinc-900 overflow-hidden border border-border/20 backdrop-blur-sm">
-            <div className="p-8">
-                <DataTable<RadiusProfileRow>
-                    title={(
-                        <div className="flex flex-col gap-6 mb-4">
-                            <div className="flex items-center justify-between">
-                                <div className="flex items-center gap-6">
-                                    <div className="p-3.5 rounded-none bg-zinc-950 flex items-center justify-center border border-border">
-                                        <Layers className="w-6 h-6 text-foreground" />
-                                    </div>
-                                    <div className="flex flex-col gap-1.5">
-                                        <h2 className="text-lg font-bold tracking-wider uppercase text-foreground leading-none">
-                                            Policy Vault
-                                        </h2>
-                                        <div className="flex items-center gap-4">
-                                            <div className="flex items-center gap-2">
-                                                <div className="h-1.5 w-1.5 rounded-none bg-success" />
-                                                <span className="text-[10px] text-success tracking-widest font-bold uppercase">
-                                                    {data.filter(p => p.is_active).length} / {data.length} Active Policies
-                                                </span>
-                                            </div>
-                                            <div className="w-px h-3 bg-zinc-800" />
-                                            <span className="text-[9px] text-foreground-muted tracking-widest font-semibold uppercase">
-                                                Synchronized with RADIUS Auth Engine
-                                            </span>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    )}
-                    data={data}
-                    columns={columns}
-                    loading={loading}
-                    onRefresh={onRefresh}
-                    actions={(p: RadiusProfileRow) => (
-                        <div className="flex items-center gap-2 px-2">
-                            <Button
-                                variant="ghost"
-                                size="icon"
-                                onClick={() => onEdit(p)}
-                                className="h-8 w-8 text-foreground-muted hover:text-foreground hover:bg-zinc-800 border border-transparent hover:border-border-strong rounded-none transition-all"
-                            >
-                                <Settings className="w-4 h-4" />
-                            </Button>
-                            <Button
-                                variant="ghost"
-                                size="icon"
-                                onClick={() => onDelete(p)}
-                                className="h-8 w-8 text-foreground-muted/60 hover:text-destructive hover:bg-destructive/10 border border-transparent hover:border-destructive/50 rounded-none transition-all"
-                            >
-                                <Trash className="w-4 h-4" />
-                            </Button>
-                        </div>
-                    )}
-                    density="compact"
-                />
-            </div>
-        </div>
+        <IndustrialRegistry>
+            <DataTable<RadiusProfileRow>
+                title={(
+                    <RegistryHeader 
+                        title="Policy Vault"
+                        description="Synchronized with RADIUS Auth Engine"
+                        statusLabel="Active Policies"
+                        statusCount={data.filter(p => p.is_active).length}
+                        totalCount={data.length}
+                        statusColor={data.filter(p => !p.is_active).length === 0 ? 'success' : 'warning'}
+                    />
+                )}
+                data={data}
+                columns={columns}
+                loading={loading}
+                onRefresh={onRefresh}
+                actions={(p: RadiusProfileRow) => (
+                    <div className="flex items-center gap-2 px-2">
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => onEdit(p)}
+                            className="h-8 w-8 text-zinc-500 hover:text-zinc-100 hover:bg-zinc-800 border border-transparent hover:border-zinc-700 rounded-none transition-all"
+                            title="Edit Policy"
+                        >
+                            <Settings className="w-4 h-4" />
+                        </Button>
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => onDelete(p)}
+                            className="h-8 w-8 text-zinc-500/60 hover:text-destructive hover:bg-destructive/10 border border-transparent hover:border-destructive/50 rounded-none transition-all"
+                            title="Delete Policy"
+                        >
+                            <Trash className="w-4 h-4" />
+                        </Button>
+                    </div>
+                )}
+                density="compact"
+            />
+        </IndustrialRegistry>
     );
 }

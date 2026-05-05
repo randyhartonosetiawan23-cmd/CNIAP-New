@@ -10,6 +10,7 @@ export interface ProfileStats {
     disabled: number;
     withQos: number;
     qosCoverage: number;
+    concurrencyTotal: number;
 }
 
 export const DEFAULT_PROFILE_FILTERS = {

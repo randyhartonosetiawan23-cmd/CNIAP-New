@@ -23,26 +23,14 @@ interface ProfileStatsProps {
 }
 
 export function ProfileStats({ stats, loading = false }: ProfileStatsProps) {
-    const getTimelineProfile = (type: 'capacity' | 'reliability' | 'security') => {
-        const segments = 48;
-        const profile = new Array(segments).fill(0);
-        
-        for (let i = 0; i < segments; i++) {
-            const ratio = (i / segments);
-            if (type === 'capacity') profile[i] = 0.8;
-            if (type === 'reliability') profile[i] = ratio <= (stats.active / (stats.total || 1)) ? 1.0 : 0.1;
-            if (type === 'security') profile[i] = 0.7;
-        }
-        return profile;
-    };
-
     return (
-        <div className="flex flex-wrap items-stretch justify-start gap-2">
+        <div className="flex flex-wrap items-stretch justify-start gap-4">
+            {/* Card 1: Directory Volume */}
             <motion.div
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.1 }}
-                className="flex-1 min-w-[200px] max-w-[260px]"
+                className="flex-1 min-w-[200px] max-w-[280px]"
             >
                 <MetricCard
                     title="Profile Directory"
@@ -50,16 +38,17 @@ export function ProfileStats({ stats, loading = false }: ProfileStatsProps) {
                     subValue="Defined RADIUS Groups"
                     color="neutral"
                     icon={<Layers className="w-5 h-5" />}
-                    sparklineData={getTimelineProfile('capacity')}
                     className="bg-zinc-900 border-zinc-800 rounded-none h-full"
                     loading={loading}
                 />
             </motion.div>
+
+            {/* Card 2: Strategic Active Count */}
             <motion.div
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.2 }}
-                className="flex-1 min-w-[200px] max-w-[260px]"
+                className="flex-1 min-w-[200px] max-w-[280px]"
             >
                 <MetricCard
                     title="Active Policies"
@@ -67,16 +56,17 @@ export function ProfileStats({ stats, loading = false }: ProfileStatsProps) {
                     subValue="In-Service Groups"
                     color="success"
                     icon={<Activity className="w-5 h-5" />}
-                    sparklineData={getTimelineProfile('reliability')}
                     className="bg-zinc-900 border-zinc-800 rounded-none h-full"
                     loading={loading}
                 />
             </motion.div>
+
+            {/* Card 3: QoS Integration Plane */}
             <motion.div
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.3 }}
-                className="flex-1 min-w-[200px] max-w-[260px]"
+                className="flex-1 min-w-[200px] max-w-[280px]"
             >
                 <MetricCard
                     title="QoS Integration"
@@ -84,24 +74,42 @@ export function ProfileStats({ stats, loading = false }: ProfileStatsProps) {
                     subValue="Bandwidth Linked"
                     color="warning"
                     icon={<Zap className="w-5 h-5" />}
-                    sparklineData={getTimelineProfile('capacity')}
                     className="bg-zinc-900 border-zinc-800 rounded-none h-full"
                     loading={loading}
                 />
             </motion.div>
+
+            {/* Card 4: Concurrency Hardening */}
             <motion.div
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.4 }}
-                className="flex-1 min-w-[200px] max-w-[260px]"
+                className="flex-1 min-w-[200px] max-w-[280px]"
+            >
+                <MetricCard
+                    title="Concurrency Limit"
+                    value={stats.concurrencyTotal}
+                    subValue="Total Allowed Flows"
+                    color="info"
+                    icon={<Layers className="w-5 h-5" />}
+                    className="bg-zinc-900 border-zinc-800 rounded-none h-full"
+                    loading={loading}
+                />
+            </motion.div>
+
+            {/* Card 5: Security Plane */}
+            <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.5 }}
+                className="flex-1 min-w-[200px] max-w-[280px]"
             >
                 <MetricCard
                     title="Security Vault"
                     value={stats.total}
                     subValue="Protected Profiles"
-                    color="info"
+                    color="neutral"
                     icon={<ShieldCheck className="w-5 h-5" />}
-                    sparklineData={getTimelineProfile('security')}
                     className="bg-zinc-900 border-zinc-800 rounded-none h-full"
                     loading={loading}
                 />

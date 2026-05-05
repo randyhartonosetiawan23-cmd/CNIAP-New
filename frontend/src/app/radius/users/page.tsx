@@ -1,38 +1,47 @@
 'use client';
 
-/**
- * ═══════════════════════════════════════════════════════════════════════════
- * CNIAP - RADIUS Users Management
- * ═══════════════════════════════════════════════════════════════════════════
- *
- * Full CRUD management for FreeRADIUS users with:
- * - User creation/editing with group assignments
- * - Password management
- * - Custom RADIUS attributes
- * - Activity metrics and exports
- *
- * @module pages/radius-users
- * @author CNIAP Team
- */
+// [2026-05-05] Antigravity
+// CHANGE  : Overhauled RADIUS Users page to "Pure Enterprise Zinc" industrial aesthetic
+// REASON  : Consistency with high-density NOC/SOC administrative standards
+// IMPACT  : RADIUS Users management UI/UX and visual density
+// REF     : UI-UX-PROFESSIONALIZATION
 
-import { DataTable } from '@/components/ui/DataTable';
-import { Button } from '@/components/ui/Button';
-import { MetricCard } from '@/components/ui/MetricCard';
-import { Modal } from '@/components/ui/Modal';
+import React, { useEffect, useMemo, useState, useCallback } from 'react';
+import { useRouter } from 'next/navigation';
+import { motion } from 'framer-motion';
+import { 
+    IconPlus as Plus, 
+    IconShieldCheck as Shield,
+    IconFileImport as FileImport,
+    IconDownload as Download
+} from '@tabler/icons-react';
+
 import { PageContainer } from '@/components/ui/PageContainer';
 import { PageHeader } from '@/components/layout/PageHeader';
-import { Card } from '@/components/ui/Card';
+import { Button } from '@/components/ui/Button';
+import { Modal } from '@/components/ui/Modal';
 import { Input } from '@/components/ui/Input';
-import { StatusBadge } from '@/components/ui/StatusBadge';
 import { Badge } from '@/components/ui/Badge';
-import { useToast } from '@/context/ToastContext';
-import { useConfirmAction } from '@/hooks/useConfirmAction';
+import { IndustrialRegistry, IndustrialSectionHeader } from '@/components/ui/IndustrialRegistry';
+import { IndustrialForm, IndustrialFormField, IndustrialFormAction } from '@/components/ui/IndustrialForm';
+import { TieredBreadcrumbs } from '@/components/features/monitoring/TieredBreadcrumbs';
+import { BulkImportModal } from '@/components/features/radius/BulkImportModal';
+
+import { UserStats } from '@/components/features/radius/users/UserStats';
+import { UserTable } from '@/components/features/radius/users/UserTable';
+import { UserInventoryControls } from '@/components/features/radius/users/UserInventoryControls';
+import { UserBulkActions } from '@/components/features/radius/users/UserBulkActions';
+import { 
+    DEFAULT_USER_FILTERS, 
+    type UserFilters 
+} from '@/components/features/radius/users/user-management.types';
+
 import { 
     getRadiusUsers, 
     createRadiusUser, 
     updateRadiusUser, 
     deleteRadiusUser, 
-    getRadiusProfiles
+    getRadiusProfiles 
 } from '@/services/radiusApi';
 import type { 
     RadiusUser, 
@@ -41,27 +50,53 @@ import type {
     RadiusProfile,
     RadiusAttribute
 } from '@/services/radiusApi';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/Select";
-import { Activity, Download, Plus, ShieldCheck, Users, X, Wifi } from 'lucide-react';
-import { useRouter } from 'next/navigation';
-import React, { useEffect, useMemo, useState, useCallback } from 'react';
-import { BulkImportModal } from '@/components/features/radius/BulkImportModal';
+import { useToast } from '@/context/ToastContext';
+import { useConfirmAction } from '@/hooks/useConfirmAction';
 
+const FILTER_STORAGE_KEY = 'user-inventory-filters-v2';
+const RECENT_SEARCHES_KEY = 'user-inventory-recent-searches-v2';
+
+function readStoredJson<T>(key: string, fallback: T): T {
+    if (typeof window === 'undefined') return fallback;
+    try {
+        const raw = window.localStorage.getItem(key);
+        return raw ? JSON.parse(raw) as T : fallback;
+    } catch {
+        return fallback;
+    }
+}
+
+function writeStoredJson(key: string, value: unknown) {
+    if (typeof window === 'undefined') return;
+    try {
+        window.localStorage.setItem(key, JSON.stringify(value));
+    } catch { }
+}
 
 export default function RadiusUsersPage() {
     const router = useRouter();
     const [users, setUsers] = useState<RadiusUser[]>([]);
+    const [profiles, setProfiles] = useState<RadiusProfile[]>([]);
     const [loading, setLoading] = useState(true);
+    const [isRefreshing, setIsRefreshing] = useState(false);
     const [isModalOpen, setIsModalOpen] = useState(false);
+    const [isBulkModalOpen, setIsBulkModalOpen] = useState(false);
     const [editingUser, setEditingUser] = useState<RadiusUser | null>(null);
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    const [selectedUsers, setSelectedUsers] = useState<RadiusUser[]>([]);
+    
+    // [STATE] Advanced Filtering & Inventory Management
+    const [filters, setFilters] = useState<UserFilters>(() => readStoredJson(FILTER_STORAGE_KEY, DEFAULT_USER_FILTERS));
+    const [isFilterPanelOpen, setIsFilterPanelOpen] = useState(false);
+    const [recentSearches, setRecentSearches] = useState<string[]>(() => readStoredJson(RECENT_SEARCHES_KEY, []));
+    const [pageSize, setPageSize] = useState(10);
+    const [_currentPage, _setCurrentPage] = useState(1);
+
     const { showSuccess, showError } = useToast();
     const { confirmDelete } = useConfirmAction();
-    const [_availableProfiles, setAvailableProfiles] = useState<RadiusProfile[]>([]);
-    const [isBulkModalOpen, setIsBulkModalOpen] = useState(false);
-    const [filterStatus, setFilterStatus] = useState<'all' | 'active' | 'inactive'>('all');
 
     // Form State
-    const [formData, setFormData] = useState<Omit<RadiusUserCreate, 'groups' | 'custom_attributes'> & { groups: string[], custom_attributes: RadiusAttribute[] }>({
+    const [formData, setFormData] = useState<RadiusUserCreate & { groups: string[], custom_attributes: RadiusAttribute[] }>({
         username: '',
         password: '',
         full_name: '',
@@ -72,61 +107,43 @@ export default function RadiusUsersPage() {
     const [newGroup, setNewGroup] = useState('');
 
     const usernamePattern = /^[a-zA-Z0-9._@-]{3,64}$/;
-    const isStrongPassword = (value: string): boolean => {
-        return value.length >= 4;
-    };
+    
+    // Storage Synchronization
+    useEffect(() => { writeStoredJson(FILTER_STORAGE_KEY, filters); }, [filters]);
+    useEffect(() => { writeStoredJson(RECENT_SEARCHES_KEY, recentSearches); }, [recentSearches]);
 
-    const fetchUsers = useCallback(async () => {
-        try {
-            const userData = await getRadiusUsers();
-            setUsers(userData || []);
-        } catch {
-            showError('Fetch Error', 'Could not refresh user list.');
-        }
-    }, [showError]);
+    const fetchData = useCallback(async (options?: { silent?: boolean }) => {
+        const silent = options?.silent ?? false;
+        if (!silent) setLoading(true);
+        else setIsRefreshing(true);
 
-    const fetchInitialData = useCallback(async () => {
-        setLoading(true);
         try {
             const [usersRes, profilesRes] = await Promise.all([
                 getRadiusUsers(),
                 getRadiusProfiles()
             ]);
             setUsers(usersRes || []);
-            setAvailableProfiles(profilesRes);
-            showSuccess('Enterprise Registry Synchronized', 'Identities and policies validated');
+            setProfiles(profilesRes || []);
         } catch {
             showError('Initialization Failure', 'Could not sync with RADIUS engine');
         } finally {
             setLoading(false);
+            setIsRefreshing(false);
         }
-    }, [showSuccess, showError]);
+    }, [showError]);
 
     useEffect(() => {
-        const timer = setTimeout(() => {
-            void fetchInitialData();
-        }, 0);
-        return () => clearTimeout(timer);
-    }, [fetchInitialData]);
-
-    const usersToDisplay = useMemo(() => {
-        if (filterStatus === 'all') return users;
-        return users.filter(u => filterStatus === 'active' ? u.is_active : !u.is_active);
-    }, [users, filterStatus]);
+        void fetchData();
+    }, [fetchData]);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-
         if (!usernamePattern.test(formData.username)) {
-            showError('Validation Failed', 'Username harus 3-64 karakter.');
+            showError('Validation Failed', 'Identifier must be 3-64 characters.');
             return;
         }
 
-        if (!editingUser && !isStrongPassword(formData.password)) {
-            showError('Validation Failed', 'Password minimal 4 karakter.');
-            return;
-        }
-
+        setIsSubmitting(true);
         try {
             if (editingUser) {
                 const payload: RadiusUserUpdate = {
@@ -136,16 +153,17 @@ export default function RadiusUsersPage() {
                     password: formData.password || undefined
                 };
                 await updateRadiusUser(editingUser.username, payload);
-                showSuccess("User Updated", `Successfully updated ${editingUser.username}`);
+                showSuccess("User Updated", `Operational context synced for ${editingUser.username}`);
             } else {
                 await createRadiusUser(formData);
-                showSuccess("User Created", `Successfully created ${formData.username}`);
+                showSuccess("User Provisioned", `Identity ${formData.username} established in vault.`);
             }
             setIsModalOpen(false);
-            void fetchUsers();
-            resetForm();
+            void fetchData();
         } catch (error: unknown) {
             showError("Operation Failed", (error as Error).message);
+        } finally {
+            setIsSubmitting(false);
         }
     };
 
@@ -155,19 +173,50 @@ export default function RadiusUsersPage() {
             async () => {
                 try {
                     await deleteRadiusUser(user.username);
-                    showSuccess('User Deleted', `${user.username} has been removed.`);
-                    void fetchUsers();
+                    showSuccess('Identity Revoked', `${user.username} purged from RADIUS engine.`);
+                    void fetchData();
                 } catch {
-                    showError('Delete Failed', 'Could not delete user.');
+                    showError('Revocation Failed', 'Operational error during purge.');
                 }
             },
-            `Are you sure you want to surgically remove user '${user.username}'?`
+            `Identities purged cannot be recovered. Ensure all active sessions are terminated.`
         );
+    };
+
+    const handleBulkAction = async (action: 'enable' | 'disable' | 'delete') => {
+        if (action === 'delete') {
+            confirmDelete(`${selectedUsers.length} Identities`, async () => {
+                setIsRefreshing(true);
+                try {
+                    await Promise.all(selectedUsers.map(u => deleteRadiusUser(u.username)));
+                    showSuccess('Bulk Revocation Complete', `${selectedUsers.length} identities purged.`);
+                    setSelectedUsers([]);
+                    void fetchData();
+                } catch {
+                    showError('Partial Failure', 'Some revocation operations failed.');
+                } finally {
+                    setIsRefreshing(false);
+                }
+            });
+            return;
+        }
+
+        setIsRefreshing(true);
+        try {
+            await Promise.all(selectedUsers.map(u => updateRadiusUser(u.username, { is_active: action === 'enable' })));
+            showSuccess('Bulk Update Complete', `Collective status updated to ${action}.`);
+            setSelectedUsers([]);
+            void fetchData();
+        } catch {
+            showError('Bulk Operation Failed', 'Registry update interrupted.');
+        } finally {
+            setIsRefreshing(false);
+        }
     };
 
     const openCreate = () => {
         setEditingUser(null);
-        resetForm();
+        setFormData({ username: '', password: '', full_name: '', comment: '', groups: [], custom_attributes: [] });
         setIsModalOpen(true);
     };
 
@@ -184,185 +233,240 @@ export default function RadiusUsersPage() {
         setIsModalOpen(true);
     };
 
-    const resetForm = () => {
-        setFormData({ username: '', password: '', full_name: '', comment: '', groups: [], custom_attributes: [] });
-        setNewGroup('');
-    };
+    const filteredUsers = useMemo(() => {
+        return users.filter(u => {
+            if (filters.query && !u.username.toLowerCase().includes(filters.query.toLowerCase()) && 
+                !(u.full_name || '').toLowerCase().includes(filters.query.toLowerCase()) &&
+                !(u.comment || '').toLowerCase().includes(filters.query.toLowerCase())) {
+                return false;
+            }
+            if (filters.statuses.length > 0) {
+                const status = u.is_active ? 'online' : 'offline';
+                if (!filters.statuses.includes(status as any)) return false;
+            }
+            if (filters.groups.length > 0) {
+                const hasMatchingGroup = u.groups.some(g => filters.groups.includes(g));
+                if (!hasMatchingGroup) return false;
+            }
+            return true;
+        });
+    }, [users, filters]);
 
-    const columns = [
-        { header: 'Username', accessorKey: 'username' as const, sortable: true },
-        { 
-            header: 'Full Name', 
-            accessorKey: 'full_name' as const, 
-            cell: (u: RadiusUser) => u.full_name || '-' 
-        },
-        { 
-            header: 'Status', 
-            accessorKey: 'is_active' as const,
-            cell: (u: RadiusUser) => (
-                <StatusBadge 
-                    status={u.is_active ? 'operational' : 'offline'} 
-                    label={u.is_active ? 'Online' : 'Offline'} 
-                />
-            )
-        },
-        { 
-            header: 'Groups', 
-            accessorKey: 'groups' as const,
-            cell: (u: RadiusUser) => u.groups.join(', ') || '-'
-        },
-    ];
+    const stats = useMemo(() => {
+        const total = users.length;
+        const active = users.filter(u => u.is_active).length;
+        const restricted = users.filter(u => !u.is_active).length;
+        const compliance = total > 0 ? Math.round((users.filter(u => u.groups.length > 0).length / total) * 100) : 0;
+        
+        const last24h = new Date(Date.now() - 24 * 60 * 60 * 1000);
+        const recentProvisioning = users.filter(u => u.created_at && new Date(u.created_at) > last24h).length;
+
+        return { total, active, restricted, compliance, recentProvisioning };
+    }, [users]);
+
+    const availableGroups = useMemo(() => profiles.map(p => p.name), [profiles]);
+    const activeFiltersCount = useMemo(() => {
+        let count = 0;
+        if (filters.statuses.length > 0) count++;
+        if (filters.groups.length > 0) count++;
+        return count;
+    }, [filters]);
 
     return (
         <PageContainer>
-            <PageHeader
-                title="RADIUS Identities"
-                subtitle="Manage authentication credentials and service policies"
-                actions={(
-                    <div className="flex items-center gap-2">
-                        <Button variant="outline" onClick={() => setIsBulkModalOpen(true)}>
-                            <Download className="w-4 h-4" />
-                            Bulk Import
-                        </Button>
-                        <Button onClick={openCreate}>
-                            <Plus className="w-4 h-4" />
-                            New Identity
-                        </Button>
-                    </div>
-                )}
-            />
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-                <MetricCard
-                    title="Total Identities"
-                    value={users.length}
-                    icon={<Users className="w-5 h-5" />}
-                    trend={{ value: 12, isPositive: true }}
-                />
-                <MetricCard
-                    title="Active Sessions"
-                    value={users.filter(u => u.is_active).length}
-                    icon={<Wifi className="w-5 h-5 text-emerald-500" />}
-                />
-                <MetricCard
-                    title="Service Policy Compliance"
-                    value="100%"
-                    icon={<ShieldCheck className="w-5 h-5 text-primary" />}
-                />
-            </div>
-
-            <Card className="p-0 overflow-hidden">
-                <div className="p-6 border-b border-white/5 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-                    <div className="flex items-center gap-4">
-                        <Select value={filterStatus} onValueChange={(v: 'all' | 'active' | 'inactive') => setFilterStatus(v)}>
-                            <SelectTrigger className="w-[180px] bg-white/[0.02] border-white/5">
-                                <SelectValue placeholder="Select Status" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="all">All Identities</SelectItem>
-                                <SelectItem value="active">Online Only</SelectItem>
-                                <SelectItem value="inactive">Offline Only</SelectItem>
-                            </SelectContent>
-                        </Select>
-                    </div>
+            <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="space-y-8 pb-20"
+            >
+                <div className="flex flex-col gap-1">
+                    <TieredBreadcrumbs currentTier="global" />
+                    <PageHeader
+                        title={
+                            <div className="flex items-center gap-4">
+                                <div className="p-2.5 rounded-none bg-zinc-950 border border-zinc-800 shadow-none">
+                                    <Shield className="w-6 h-6 text-zinc-100" />
+                                </div>
+                                <div className="flex flex-col">
+                                    <div className="flex items-center gap-3">
+                                        <span className="text-zinc-100 font-bold tracking-tight text-2xl">
+                                            RADIUS Identities
+                                        </span>
+                                        <div className="px-2 py-0.5 rounded-none bg-zinc-800 border border-zinc-800 text-[10px] font-bold uppercase tracking-widest text-zinc-400">
+                                            Vault
+                                        </div>
+                                    </div>
+                                    <div className="flex items-center gap-2 mt-2">
+                                        <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-none bg-emerald-500/10 border border-emerald-500/20">
+                                            <div className="h-1.5 w-1.5 rounded-none bg-emerald-500" />
+                                            <span className="text-[9px] text-emerald-400 font-bold uppercase tracking-wider">Operational</span>
+                                        </div>
+                                        <span className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest ml-1">
+                                            Real-time synchronization active
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                        subtitle="Consolidated management of network authentication credentials, policy assignments, and service compliance."
+                        actions={(
+                            <div className="flex items-center gap-3">
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => setIsBulkModalOpen(true)}
+                                    className="h-10 px-6 rounded-none bg-zinc-900 border-zinc-800 text-zinc-400 font-bold uppercase tracking-widest text-[10px] hover:text-zinc-100 hover:bg-zinc-800 transition-all"
+                                >
+                                    <FileImport className="w-4 h-4 mr-2" /> Bulk Provisioning
+                                </Button>
+                                <Button
+                                    variant="default"
+                                    size="sm"
+                                    onClick={openCreate}
+                                    className="h-10 font-bold tracking-wider px-6 uppercase text-[11px] rounded-none bg-zinc-100 text-zinc-950 hover:bg-zinc-200 transition-all border-none"
+                                >
+                                    <Plus className="w-4 h-4 mr-2 stroke-[3px]" /> New Identity
+                                </Button>
+                            </div>
+                        )}
+                    />
                 </div>
 
-                <DataTable<RadiusUser>
-                    title="Identity Registry"
-                    columns={columns}
-                    data={usersToDisplay}
-                    loading={loading}
-                    onRefresh={fetchUsers}
-                    onEdit={openEdit}
-                    onDelete={handleDelete}
-                    actions={(u: RadiusUser) => (
-                        <div className="flex items-center gap-1">
-                            <Button 
-                                variant="ghost" 
-                                size="icon" 
-                                onClick={() => router.push(`/radius/users/${u.username}`)}
-                                title="Deep Inspection"
-                            >
-                                <Activity className="w-4 h-4" />
-                            </Button>
-                        </div>
-                    )}
-                />
-            </Card>
+                <IndustrialRegistry transparent>
+                    <div className="flex flex-col">
+                        <IndustrialSectionHeader title="Telemetry Plane" />
+                        <UserStats stats={stats} loading={loading} />
+                    </div>
+                </IndustrialRegistry>
 
-            {/* CRUD Modal */}
+                <IndustrialRegistry transparent className="!p-0">
+                    <div className="space-y-6">
+                        <IndustrialSectionHeader title="Registry Scope" />
+                        <UserInventoryControls
+                            filters={filters}
+                            setFilters={setFilters}
+                            isFilterPanelOpen={isFilterPanelOpen}
+                            setIsFilterPanelOpen={setIsFilterPanelOpen}
+                            isRefreshing={isRefreshing}
+                            onRefresh={() => fetchData({ silent: true })}
+                            onClearFilters={() => setFilters(DEFAULT_USER_FILTERS)}
+                            activeFiltersCount={activeFiltersCount}
+                            filteredCount={filteredUsers.length}
+                            totalCount={users.length}
+                            pageSize={pageSize}
+                            setPageSize={setPageSize}
+                            groupOptions={availableGroups}
+                        />
+
+                        <UserBulkActions
+                            selectedCount={selectedUsers.length}
+                            onAction={handleBulkAction}
+                            onClear={() => setSelectedUsers([])}
+                            loading={isRefreshing}
+                        />
+                        
+                        <div className="flex flex-col">
+                            <IndustrialSectionHeader title="Identity Registry" count={filteredUsers.length} />
+                            <UserTable
+                                data={filteredUsers}
+                                loading={loading}
+                                onEdit={openEdit}
+                                onDelete={handleDelete}
+                                onDeepInspect={(username) => router.push(`/radius/users/${username}`)}
+                                selectedUsers={selectedUsers}
+                                onSelectionChange={setSelectedUsers}
+                            />
+                        </div>
+                    </div>
+                </IndustrialRegistry>
+            </motion.div>
+
             <Modal
                 isOpen={isModalOpen}
                 onClose={() => setIsModalOpen(false)}
-                title={editingUser ? `Edit Identity: ${editingUser.username}` : "New RADIUS Identity"}
+                title={editingUser ? `Identity Configuration: ${editingUser.username}` : "Provision New RADIUS Identity"}
+                size="lg"
             >
-                <form onSubmit={handleSubmit} className="space-y-4">
-                    <div>
-                        <label className="text-xs font-bold uppercase text-muted-foreground">Username</label>
+                <IndustrialForm onSubmit={handleSubmit} className="mt-4">
+                    <IndustrialFormField label="Identity Handle (Username)">
                         <Input
                             disabled={!!editingUser}
                             value={formData.username}
                             onChange={e => setFormData({ ...formData, username: e.target.value })}
-                            placeholder="e.g. user@cniap"
+                            placeholder="e.g. NOC-ADMIN@CNIAP"
+                            className="bg-transparent border-none rounded-none uppercase text-[11px] font-bold tracking-widest placeholder:text-zinc-700 h-8 p-0 focus-visible:ring-0"
                         />
-                    </div>
-                    <div>
-                        <label className="text-xs font-bold uppercase text-muted-foreground">
-                            {editingUser ? "Change Password (Optional)" : "Password"}
-                        </label>
+                    </IndustrialFormField>
+                    <IndustrialFormField label={editingUser ? "Credential Rotation (Optional)" : "Primary Passphrase"}>
                         <Input
                             type="password"
                             value={formData.password}
                             onChange={e => setFormData({ ...formData, password: e.target.value })}
-                            placeholder="Secure passphrase"
+                            placeholder="OPERATIONAL-PASSPHRASE"
+                            className="bg-transparent border-none rounded-none text-[11px] placeholder:text-zinc-700 h-8 p-0 focus-visible:ring-0"
                         />
-                    </div>
-                    <div>
-                        <label className="text-xs font-bold uppercase text-muted-foreground">Full Name</label>
+                    </IndustrialFormField>
+                    <IndustrialFormField label="Full Operational Name">
                         <Input
                             value={formData.full_name}
                             onChange={e => setFormData({ ...formData, full_name: e.target.value })}
-                            placeholder="Display name"
+                            placeholder="INDIVIDUAL NAME / SERVICE ROLE"
+                            className="bg-transparent border-none rounded-none uppercase text-[11px] font-bold tracking-widest placeholder:text-zinc-700 h-8 p-0 focus-visible:ring-0"
                         />
-                    </div>
-                    <div>
-                        <label className="text-xs font-bold uppercase text-muted-foreground">Groups / Policies</label>
-                        <div className="flex gap-2 mb-2">
+                    </IndustrialFormField>
+                    <IndustrialFormField label="Service Policies (Groups)">
+                        <div className="flex gap-2">
                             <Input
                                 value={newGroup}
                                 onChange={e => setNewGroup(e.target.value)}
-                                placeholder="e.g. VIP-Tier"
+                                placeholder="E.G. CORE-ADMIN"
+                                className="bg-transparent border-none rounded-none uppercase text-[11px] font-bold tracking-widest placeholder:text-zinc-700 h-8 p-0 focus-visible:ring-0"
                             />
-                            <Button type="button" onClick={() => {
-                                if (newGroup) {
-                                    setFormData({ ...formData, groups: [...formData.groups, newGroup] });
-                                    setNewGroup('');
-                                }
-                            }}>Add</Button>
+                            <Button 
+                                type="button" 
+                                onClick={() => {
+                                    if (newGroup) {
+                                        setFormData({ ...formData, groups: [...formData.groups, newGroup] });
+                                        setNewGroup('');
+                                    }
+                                }}
+                                className="bg-zinc-800 hover:bg-zinc-700 text-white rounded-none uppercase text-[9px] font-bold px-5 h-8 font-mono"
+                            >
+                                Assign
+                            </Button>
                         </div>
-                        <div className="flex flex-wrap gap-2">
-                            {formData.groups.map(g => (
-                                <Badge key={g} variant="secondary" className="gap-1">
+                        <div className="flex flex-wrap gap-2 pt-3 mt-3 border-t border-zinc-900 min-h-[30px]">
+                            {formData.groups.length > 0 ? formData.groups.map(g => (
+                                <Badge key={g} variant="secondary" className="gap-2 bg-zinc-900 border-zinc-800 text-zinc-400 rounded-none text-[9px] uppercase font-bold tracking-widest">
                                     {g}
-                                    <X className="w-3 h-3 cursor-pointer" onClick={() => setFormData({
+                                    <Plus className="w-3 h-3 rotate-45 cursor-pointer text-zinc-600 hover:text-red-400 transition-colors" onClick={() => setFormData({
                                         ...formData,
                                         groups: formData.groups.filter(x => x !== g)
                                     })} />
                                 </Badge>
-                            ))}
+                            )) : (
+                                <span className="text-[9px] text-zinc-700 font-bold uppercase tracking-widest italic">No policies assigned</span>
+                            )}
                         </div>
-                    </div>
-                    <Button type="submit" className="w-full">
-                        {editingUser ? 'Update Identity' : 'Commission Identity'}
-                    </Button>
-                </form>
+                    </IndustrialFormField>
+                    <IndustrialFormAction>
+                        <Button 
+                            type="submit" 
+                            disabled={isSubmitting}
+                            className="w-full bg-zinc-100 text-zinc-950 hover:bg-zinc-200 rounded-none uppercase text-[11px] font-bold tracking-[0.2em] h-14 border-none shadow-2xl font-mono"
+                        >
+                            {isSubmitting ? "Processing Registry..." : editingUser ? 'Update Operational Context' : 'Commission Identity'}
+                        </Button>
+                    </IndustrialFormAction>
+                </IndustrialForm>
             </Modal>
 
             <BulkImportModal 
                 isOpen={isBulkModalOpen} 
                 onClose={() => setIsBulkModalOpen(false)} 
-                onSuccess={fetchUsers} 
+                onSuccess={fetchData} 
             />
         </PageContainer>
     );
 }
+

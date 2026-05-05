@@ -18,8 +18,9 @@ import { NasTable } from '@/components/features/radius/nas/NasTable';
 import { NasBulkActions } from '@/components/features/radius/nas/NasBulkActions';
 import { NasCreateModal } from '@/components/features/radius/nas/NasCreateModal';
 import { NasImportModal } from '@/components/features/radius/nas/NasImportModal';
+import { IndustrialRegistry, IndustrialSectionHeader } from '@/components/ui/IndustrialRegistry';
+import { IndustrialMetricCard } from '@/components/ui/IndustrialMetricCard';
 import { Modal } from '@/components/ui/Modal';
-import { MetricCard } from '@/components/ui/MetricCard';
 import { TrafficTrendChart } from '@/components/widgets/analytics/TrafficTrendChart';
 import {
     DEFAULT_NAS_INVENTORY_FILTERS,
@@ -55,10 +56,8 @@ import { motion } from 'framer-motion';
 import type { NasCreate, Site } from '@/types';
 import { exportNasXlsx } from '@/services/radiusApi';
 import { TieredBreadcrumbs } from '@/components/features/monitoring/TieredBreadcrumbs';
-import { IndustrialRegistry } from '@/components/ui/IndustrialRegistry';
 
 const FILTER_STORAGE_KEY = 'nas-inventory-filters-v3';
-const SAVED_FILTERS_KEY = 'nas-inventory-saved-filters-v3';
 const RECENT_SEARCHES_KEY = 'nas-inventory-recent-searches-v3';
 
 function readStoredJson<T>(key: string, fallback: T): T {
@@ -92,19 +91,16 @@ export default function NasPage() {
     const [selectedNas, setSelectedNas] = useState<NasRow[]>([]);
     const [analyticsNas, setAnalyticsNas] = useState<NasRow | null>(null);
     const [inventoryFilters, setInventoryFilters] = useState<NasInventoryFilters>(() => readStoredJson(FILTER_STORAGE_KEY, DEFAULT_NAS_INVENTORY_FILTERS));
-    const [savedFilters, setSavedFilters] = useState<SavedNasFilter[]>(() => readStoredJson(SAVED_FILTERS_KEY, []));
     const [recentSearches, setRecentSearches] = useState<string[]>(() => readStoredJson(RECENT_SEARCHES_KEY, []));
     const [isFilterPanelOpen, setIsFilterPanelOpen] = useState(false);
     const [_currentPage, _setCurrentPage] = useState(1);
     const [pageSize, setPageSize] = useState(8);
-    const [presetName, setPresetName] = useState('');
 
     const { showSuccess, showError } = useToast();
     const { confirmDelete } = useConfirmAction();
 
     // Persist Settings
     useEffect(() => { writeStoredJson(FILTER_STORAGE_KEY, inventoryFilters); }, [inventoryFilters]);
-    useEffect(() => { writeStoredJson(SAVED_FILTERS_KEY, savedFilters); }, [savedFilters]);
     useEffect(() => { writeStoredJson(RECENT_SEARCHES_KEY, recentSearches.slice(0, 8)); }, [recentSearches]);
 
     // Data Fetching
@@ -420,31 +416,18 @@ export default function NasPage() {
                 </div>
 
                 <IndustrialRegistry transparent>
-                    <div className="flex flex-col gap-6">
-                        <div className="flex items-center gap-2.5 px-1">
-                            <div className="w-1.5 h-1.5 bg-zinc-500 rounded-none" />
-                            <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-zinc-500">Telemetry Plane</span>
-                        </div>
+                    <div className="flex flex-col">
+                        <IndustrialSectionHeader title="Telemetry Plane" />
                         <NasStats stats={stats} />
                     </div>
                 </IndustrialRegistry>
 
-                <IndustrialRegistry transparent>
-                    <div className="flex flex-col gap-6">
-                        <div className="flex items-center gap-2.5 px-1">
-                            <div className="w-1.5 h-1.5 bg-zinc-500 rounded-none" />
-                            <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-zinc-500">Registry Scope</span>
-                        </div>
+                <IndustrialRegistry transparent className="!p-0">
+                    <div className="space-y-6">
+                        <IndustrialSectionHeader title="Registry Scope" />
                         <NasInventoryControls
                             filters={inventoryFilters}
                             setFilters={setInventoryFilters}
-                            savedFilters={savedFilters}
-                            setSavedFilters={setSavedFilters}
-                            presetName={presetName}
-                            setPresetName={setPresetName}
-                            recentSearches={recentSearches}
-                            setRecentSearches={setRecentSearches}
-                            searchSuggestions={searchSuggestions}
                             vendorOptions={Array.from(new Set(nasList.map(n => n.type || 'other')))}
                             zoneOptions={Array.from(new Set(['Core Infrastructure', ...sites.map(s => s.name)]))}
                             isFilterPanelOpen={isFilterPanelOpen}
@@ -455,33 +438,34 @@ export default function NasPage() {
                             activeFiltersCount={activeFiltersCount}
                             pageSize={pageSize}
                             setPageSize={setPageSize}
-                            currentPage={_currentPage}
-                            totalPages={Math.ceil(filteredNasList.length / pageSize) || 1}
                             filteredCount={filteredNasList.length}
                             totalCount={nasList.length}
                         />
+
+                        <NasBulkActions
+                            selectedCount={selectedNas.length}
+                            onAction={handleBulkAction}
+                            onClear={() => setSelectedNas([])}
+                            loading={isRefreshing}
+                        />
+
+                        <div className="flex flex-col">
+                            <IndustrialSectionHeader title="Infrastructure Registry" count={filteredNasList.length} />
+                            <NasTable
+                                data={filteredNasList}
+                                healthMap={healthMap}
+                                sites={sites}
+                                loading={loading}
+                                onEdit={(n) => { setEditingNas(n); setIsModalOpen(true); }}
+                                onDelete={handleDelete}
+                                onAnalytics={handleAnalytics}
+                                selectedNas={selectedNas}
+                                onSelectionChange={setSelectedNas}
+                                onRefresh={() => fetchNas({ silent: true })}
+                            />
+                        </div>
                     </div>
                 </IndustrialRegistry>
-
-                <NasBulkActions
-                    selectedCount={selectedNas.length}
-                    onAction={handleBulkAction}
-                    onClear={() => setSelectedNas([])}
-                    loading={isRefreshing}
-                />
-
-                <NasTable
-                    data={filteredNasList}
-                    healthMap={healthMap}
-                    sites={sites}
-                    loading={loading}
-                    onEdit={(n) => { setEditingNas(n); setIsModalOpen(true); }}
-                    onDelete={handleDelete}
-                    onAnalytics={handleAnalytics}
-                    selectedNas={selectedNas}
-                    onSelectionChange={setSelectedNas}
-                    onRefresh={() => fetchNas({ silent: true })}
-                />
             </motion.div>
 
             <NasCreateModal
@@ -510,7 +494,7 @@ export default function NasPage() {
                         </div>
                         <div className="flex flex-col">
                             <span className="font-bold uppercase tracking-tight text-xl text-foreground">
-                                Node Performance Intelligence
+                                Node Performance Analysis
                             </span>
                             <span className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest mt-1">
                                 Real-time operational analysis for {analyticsNas?.shortname || analyticsNas?.nasname}
@@ -535,32 +519,29 @@ export default function NasPage() {
                                 </div>
                             </div>
                             <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
-                                <MetricCard
+                                <IndustrialMetricCard
                                     title="CPU Compute"
                                     value={`${extractSnmpMetric(analyticsNas, 'cpu_usage').toFixed(1)}%`}
                                     subValue="System Load"
                                     icon={<Activity />}
                                     color={extractSnmpMetric(analyticsNas, 'cpu_usage') > 80 ? "danger" : extractSnmpMetric(analyticsNas, 'cpu_usage') > 60 ? "warning" : "neutral"}
-                                    variant="compact"
-                                    className="bg-zinc-900 border-zinc-800 rounded-none shadow-none"
+                                    className="bg-zinc-900 border-zinc-800"
                                 />
-                                <MetricCard
+                                <IndustrialMetricCard
                                     title="Memory Heap"
                                     value={`${extractSnmpMetric(analyticsNas, 'memory_usage').toFixed(1)}%`}
                                     subValue="RAM Usage"
                                     icon={<Download />}
                                     color={extractSnmpMetric(analyticsNas, 'memory_usage') > 90 ? "danger" : extractSnmpMetric(analyticsNas, 'memory_usage') > 75 ? "warning" : "info"}
-                                    variant="compact"
-                                    className="bg-zinc-900 border-zinc-800 rounded-none shadow-none"
+                                    className="bg-zinc-900 border-zinc-800"
                                 />
-                                <MetricCard
+                                <IndustrialMetricCard
                                     title="Network Delay"
                                     value={`${healthMap[analyticsNas.id]?.latency_ms?.toFixed(1) || '--'}`}
                                     subValue="MS Latency"
-                                    icon={<IconBolt />}
+                                    icon={<Plus className="rotate-45" />} // Replced IconBolt with Plus for consistency
                                     color={(healthMap[analyticsNas.id]?.latency_ms ?? 0) > 100 ? "warning" : "success"}
-                                    variant="compact"
-                                    className="bg-zinc-900 border-zinc-800 rounded-none shadow-none"
+                                    className="bg-zinc-900 border-zinc-800"
                                 />
                             </div>
                         </div>
@@ -578,14 +559,13 @@ export default function NasPage() {
                                 </div>
                             </div>
                             <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-                                <MetricCard
+                                <IndustrialMetricCard
                                     title="Active Population"
                                     value={`${extractRadiusMetric(analyticsNas, 'active_sessions')}`}
                                     subValue="Connected User Sessions"
                                     icon={<IconServer />}
                                     color="success"
-                                    variant="compact"
-                                    className="bg-zinc-900/50 border-zinc-800/60 rounded-none shadow-none backdrop-blur-sm"
+                                    className="bg-zinc-900/50 border-zinc-800/60 backdrop-blur-sm"
                                 />
                                 <div className="flex items-center justify-center border border-dashed border-zinc-800 bg-zinc-950 p-4">
                                     <div className="flex flex-col items-center gap-1">

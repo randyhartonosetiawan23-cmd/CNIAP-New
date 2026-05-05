@@ -45,7 +45,7 @@ export const RegistryHeader: React.FC<RegistryHeaderProps> = ({
         <div className="flex flex-col gap-6 mb-4">
             <div className="flex items-center justify-between">
                 <div className="flex items-center gap-6">
-                    <div className="p-3.5 rounded-none bg-zinc-950 flex items-center justify-center border border-zinc-800">
+                    <div className="p-3.5 rounded-none bg-zinc-900 flex items-center justify-center border border-zinc-800 shadow-lg">
                         {icon}
                     </div>
                     <div className="flex flex-col gap-1.5">
@@ -60,7 +60,7 @@ export const RegistryHeader: React.FC<RegistryHeaderProps> = ({
                                 </span>
                             </div>
                             <div className="w-px h-3 bg-zinc-700" />
-                            <span className="text-[9px] text-zinc-500 tracking-widest font-semibold uppercase">
+                            <span className="text-[9px] text-zinc-200 tracking-widest font-semibold uppercase">
                                 {description}
                             </span>
                         </div>
@@ -77,6 +77,28 @@ interface IndustrialRegistryProps {
     transparent?: boolean;
 }
 
+export const IndustrialSectionHeader: React.FC<{ title: string; count?: number | string; className?: string }> = ({ 
+    title, 
+    count,
+    className 
+}) => {
+    return (
+        <div className={cn("flex items-center justify-between mb-6", className)}>
+            <div className="flex items-center gap-3">
+                <div className="w-2 h-2 bg-zinc-500 rounded-none shrink-0" />
+                <span className="text-[10px] font-bold uppercase tracking-[0.3em] text-zinc-100">
+                    {title}
+                </span>
+                {count !== undefined && (
+                    <div className="px-1.5 py-0.5 bg-zinc-800 border border-zinc-700 text-[9px] font-bold tabular-nums text-zinc-200">
+                        {count}
+                    </div>
+                )}
+            </div>
+        </div>
+    );
+};
+
 export const IndustrialRegistry: React.FC<IndustrialRegistryProps> = ({ 
     children, 
     className,
@@ -84,8 +106,8 @@ export const IndustrialRegistry: React.FC<IndustrialRegistryProps> = ({
 }) => {
     return (
         <div className={cn(
-            "rounded-none overflow-hidden border border-zinc-800/20 backdrop-blur-sm transition-all",
-            transparent ? "bg-transparent border-transparent" : "bg-zinc-900",
+            "rounded-none overflow-hidden border border-zinc-800/10 backdrop-blur-sm transition-all",
+            transparent ? "bg-transparent border-transparent" : "bg-zinc-950",
             className
         )}>
             <div className={cn("p-8", transparent && "px-0")}>
