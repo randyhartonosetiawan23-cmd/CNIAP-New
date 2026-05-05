@@ -124,8 +124,6 @@ export function BandwidthInventoryControls({
                     <Input
                         value={filters.query}
                         onChange={(e) => updateFilter('query', e.target.value)}
-                        onFocus={() => setIsSearchFocused(true)}
-                        onBlur={() => setTimeout(() => setIsSearchFocused(false), 200)}
                         placeholder="Search bandwidth templates (Name, Priority, Description)..."
                         className="pl-10 h-10 bg-zinc-950 border-zinc-800 focus:bg-zinc-900 focus:border-zinc-700 focus:ring-0 focus:outline-none outline-none transition-all rounded-none text-xs font-medium placeholder:text-zinc-700 text-zinc-100"
                     />
