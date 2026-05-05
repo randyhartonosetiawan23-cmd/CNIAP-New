@@ -591,9 +591,9 @@ export default function NasPage() {
                             </div>
                         </div>
 
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 px-6 pb-6">
+                        <div className="grid grid-cols-2 md:grid-cols-2 gap-4 px-6 pb-6">
                             {/* Infrastructure Context Card */}
-                            <div className="bg-zinc-950 border border-zinc-800 p-6 shadow-sm">
+                            <div className="bg-zinc-950 border border-zinc-800 p-6 shadow-sm col-span-2">
                                 <div className="flex items-center gap-3 mb-6">
                                     <div className="p-2 bg-zinc-800 border border-zinc-800">
                                         <BoxModel className="w-4 h-4 text-zinc-500" />
@@ -625,42 +625,6 @@ export default function NasPage() {
                                 </div>
                             </div>
 
-                            {/* Security Validation Card */}
-                            <div className={cn(
-                                "border p-6",
-                                analyticsNas.has_secret
-                                    ? "bg-emerald-500/5 border-emerald-500/20"
-                                    : "bg-amber-500/5 border-amber-500/20"
-                            )}>
-                                <div className="flex items-center gap-3 mb-6">
-                                    <div className={cn(
-                                        "p-2 border",
-                                        analyticsNas.has_secret ? "bg-zinc-800 border-success/30" : "bg-zinc-800 border-warning/30"
-                                    )}>
-                                        <ShieldCheck className={cn("w-4 h-4", analyticsNas.has_secret ? "text-success" : "text-warning")} />
-                                    </div>
-                                    <span className="text-[11px] font-bold text-foreground uppercase tracking-widest">Security Validation</span>
-                                </div>
-                                <div className="space-y-4">
-                                    <div className="flex items-center gap-3">
-                                        <div className={cn("h-2 w-2", analyticsNas.has_secret ? "bg-success" : "bg-warning")} />
-                                        <span className={cn(
-                                            "text-[10px] font-black uppercase tracking-widest",
-                                            analyticsNas.has_secret ? "text-success" : "text-warning"
-                                        )}>
-                                            {analyticsNas.has_secret ? 'Compliant / Secure' : 'Critical / Unsecured'}
-                                        </span>
-                                    </div>
-                                    <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest leading-relaxed">
-                                        {analyticsNas.has_secret
-                                            ? 'The RADIUS shared secret is securely stored in the encrypted registry vault. Zero-trust compliance validated.'
-                                            : 'Operating with unencrypted credentials. This violates the security perimeter. Immediate secret rotation is mandatory.'}
-                                    </p>
-                                </div>
-                            </div>
-
-
-
                             {/* System Verification (Full Width) */}
                             <div className="md:col-span-2 bg-zinc-950 border border-zinc-800 p-4 flex items-center justify-between shadow-sm">
                                 <div className="flex items-center gap-4">
@@ -670,14 +634,10 @@ export default function NasPage() {
                                     <div className="space-y-2">
                                         <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-[0.2em]">Operational Verification</p>
                                         <p className="text-[9px] text-zinc-500 font-bold uppercase tracking-widest leading-relaxed">
-                                            Telemetry synchronized via <span className="text-foreground">CNIAP Core Cluster</span> every 60s.
+                                            Telemetry synchronized via <span className="text-foreground"> Zabbix </span> every 60s.
                                         </p>
                                     </div>
 
-                                </div>
-                                <div className="flex items-center gap-2 px-3 py-1 bg-success/10 border border-success/20 shadow-none">
-                                    <div className="w-1.5 h-1.5 bg-success animate-pulse" />
-                                    <span className="text-[9px] font-bold text-success uppercase tracking-widest">Verified</span>
                                 </div>
                             </div>
                         </div>

@@ -8,11 +8,11 @@ import { WidgetStates } from "@/components/widgets/states/WidgetStates";
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
 import { DateRangePicker, type DateRange } from "@/components/ui/DateRangePicker";
-import { 
-    format, 
-    differenceInDays, 
-    subDays, 
-    eachHourOfInterval, 
+import {
+    format,
+    differenceInDays,
+    subDays,
+    eachHourOfInterval,
     eachDayOfInterval,
     eachWeekOfInterval,
     eachMonthOfInterval,
@@ -21,11 +21,11 @@ import {
     endOfDay,
     startOfWeek
 } from "date-fns";
-import { 
-    Calendar as CalendarIcon, 
-    RefreshCcw, 
-    ArrowDown, 
-    ArrowUp 
+import {
+    Calendar as CalendarIcon,
+    RefreshCcw,
+    ArrowDown,
+    ArrowUp
 } from "lucide-react";
 
 export interface TrafficTrendChartProps {
@@ -55,8 +55,8 @@ function formatBytes(bytes: number): string {
     return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + (sizes[i] || 'B');
 }
 
-export function TrafficTrendChart({ 
-    nasIp, 
+export function TrafficTrendChart({
+    nasIp,
     groupName,
     height = 350,
     granularity: controlledGranularity,
@@ -68,13 +68,13 @@ export function TrafficTrendChart({
     const [internalInterval, setInternalInterval] = useState<"hour" | "day" | "week" | "month" | "year" | "custom">(controlledGranularity ?? "day");
     const [chartType, setChartType] = useState<"line" | "bar">("line");
     const [customRange, setCustomRange] = useState<DateRange | undefined>();
-    
+
     const intervalSelection = controlledGranularity ?? internalInterval;
-    
+
     // Auto-determine granularity for custom range
     const effectiveInterval = useMemo(() => {
         if (intervalSelection !== "custom" || !customRange?.from || !customRange?.to) return intervalSelection;
-        
+
         try {
             const days = differenceInDays(customRange.to, customRange.from);
             if (days <= 1) return "hour";
@@ -87,7 +87,7 @@ export function TrafficTrendChart({
     }, [intervalSelection, customRange?.from, customRange?.to]);
 
     const [isExpanded, setIsExpanded] = useState(false);
-    
+
     const handleGranularityChange = (value: "hour" | "day" | "week" | "month" | "year" | "custom") => {
         onGranularityChange?.(value);
         if (controlledGranularity === undefined) {
@@ -109,14 +109,14 @@ export function TrafficTrendChart({
         // Generate continuous timeline to fill gaps with 0
         const start = customRange?.from || (effectiveInterval === "hour" ? startOfDay(new Date()) : subDays(new Date(), 30));
         const end = customRange?.to || (effectiveInterval === "hour" ? endOfDay(new Date()) : new Date());
-        
+
         let fullTimeline: Date[] = [];
         try {
-            const intervalObj = { 
-                start: effectiveInterval === "hour" ? startOfDay(start) : start, 
-                end: effectiveInterval === "hour" ? (customRange?.to ? end : endOfDay(start)) : end 
+            const intervalObj = {
+                start: effectiveInterval === "hour" ? startOfDay(start) : start,
+                end: effectiveInterval === "hour" ? (customRange?.to ? end : endOfDay(start)) : end
             };
-            
+
             if (effectiveInterval === "hour") fullTimeline = eachHourOfInterval(intervalObj);
             else if (effectiveInterval === "day") fullTimeline = eachDayOfInterval(intervalObj);
             else if (effectiveInterval === "week") fullTimeline = eachWeekOfInterval(intervalObj);
@@ -139,7 +139,7 @@ export function TrafficTrendChart({
                 const sw = startOfWeek(dTime);
                 key = `${sw.getFullYear()}-${sw.getMonth()}-${sw.getDate()}`;
             } else key = dTime.toISOString().substring(0, 10); // YYYY-MM-DD
-            
+
             dataMap.set(key, d);
         });
 
@@ -152,17 +152,17 @@ export function TrafficTrendChart({
                 const sw = startOfWeek(time);
                 key = `${sw.getFullYear()}-${sw.getMonth()}-${sw.getDate()}`;
             } else key = time.toISOString().substring(0, 10);
-            
+
             const match = dataMap.get(key);
             return match || { time: time.toISOString(), download: 0, upload: 0 };
         });
 
         const downloadData = filledData.map(d => d.download);
         const uploadData = filledData.map(d => d.upload);
-        
+
         const td = downloadData.reduce((acc, val) => acc + val, 0);
         const tu = uploadData.reduce((acc, val) => acc + val, 0);
-        
+
         const timestamps = filledData.map(d => {
             const date = new Date(d.time);
             if (effectiveInterval === "hour") return format(date, "HH:mm");
@@ -229,13 +229,13 @@ export function TrafficTrendChart({
         <div className="flex flex-col h-full bg-zinc-950 relative group">
             <div className="flex flex-col lg:flex-row items-start justify-between gap-6 mb-10 pb-6 border-b border-zinc-800/50">
                 <div className="flex gap-4">
-                    <div className="w-1.5 h-12 bg-primary shrink-0" />
+                    <div className="w-1 h-12 bg-primary shrink-0" />
                     <div className="space-y-1">
-                        <h3 className="text-[16px] font-black uppercase tracking-[0.3em] text-zinc-100 leading-tight">
-                            Network Analytics Engine
+                        <h3 className="text-[16px] font-bold uppercase tracking-[0.15em] text-zinc-200 leading-tight">
+                            Network Analytics
                         </h3>
-                        <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-[0.2em] max-w-sm leading-relaxed">
-                            Autonomous Infrastructure Monitoring & Telemetry
+                        <p className="text-[10px] font-medium text-zinc-500 uppercase tracking-[0.1em] max-w-sm leading-relaxed">
+                            Infrastructure Performance Monitoring
                         </p>
                     </div>
                 </div>
@@ -278,15 +278,15 @@ export function TrafficTrendChart({
                             </button>
                         ))}
                     </div>
-                    
+
                     {/* ACTIONS */}
                     <div className="flex items-center gap-2">
                         <button
                             onClick={() => handleGranularityChange("custom")}
                             className={cn(
                                 "flex items-center gap-2 px-3 h-8 text-[9px] font-black uppercase tracking-widest border transition-all",
-                                intervalSelection === "custom" 
-                                    ? "bg-zinc-100 text-zinc-950 border-zinc-100" 
+                                intervalSelection === "custom"
+                                    ? "bg-zinc-100 text-zinc-950 border-zinc-100"
                                     : "bg-zinc-900 text-zinc-500 border-zinc-800 hover:border-zinc-700 hover:text-zinc-200"
                             )}
                         >
@@ -307,7 +307,7 @@ export function TrafficTrendChart({
 
             <AnimatePresence>
                 {intervalSelection === "custom" && (
-                    <motion.div 
+                    <motion.div
                         initial={{ height: 0, opacity: 0 }}
                         animate={{ height: "auto", opacity: 1 }}
                         exit={{ height: 0, opacity: 0 }}
@@ -320,8 +320,8 @@ export function TrafficTrendChart({
                                 <div className="w-1.5 h-1.5 bg-primary" />
                                 <span className="text-[10px] font-black uppercase tracking-widest text-zinc-400">Select custom observation period</span>
                             </div>
-                            <DateRangePicker 
-                                value={customRange} 
+                            <DateRangePicker
+                                value={customRange}
                                 onChange={(range) => setCustomRange(range)}
                                 className="w-full sm:w-auto"
                             />
@@ -329,7 +329,7 @@ export function TrafficTrendChart({
                     </motion.div>
                 )}
             </AnimatePresence>
-            
+
             <div className="flex-1 flex flex-col relative z-10">
                 {isError ? (
                     <div className="flex-1 flex flex-col items-center justify-center min-h-[400px] bg-zinc-900/20 border border-zinc-800/50">
@@ -340,7 +340,7 @@ export function TrafficTrendChart({
                         <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest max-w-xs text-center mb-8">
                             {error instanceof Error ? error.message : "The connection to the analytics stream was interrupted."}
                         </p>
-                        <button 
+                        <button
                             onClick={() => refetch()}
                             className="px-6 py-2 bg-zinc-100 text-zinc-950 text-[10px] font-black uppercase tracking-widest hover:bg-white transition-colors"
                         >
@@ -352,7 +352,7 @@ export function TrafficTrendChart({
                         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
                             <div className="lg:col-span-1 h-32 bg-zinc-900 border border-zinc-800" />
                             <div className="lg:col-span-2 grid grid-cols-4 gap-3">
-                                {[1,2,3,4,5,6,7,8].map(i => <div key={i} className="h-16 bg-zinc-900/40 border border-zinc-800/60" />)}
+                                {[1, 2, 3, 4, 5, 6, 7, 8].map(i => <div key={i} className="h-16 bg-zinc-900/40 border border-zinc-800/60" />)}
                             </div>
                         </div>
                         <div className="h-80 bg-zinc-900/20 border border-zinc-800/40" />
@@ -470,9 +470,9 @@ export function TrafficTrendChart({
                     </div>
                 ) : (
                     <div className="flex-1 flex items-center justify-center min-h-[300px]">
-                        <WidgetStates.Empty 
-                            title="No Traffic Found" 
-                            message="We couldn't find any network activity for this selected period." 
+                        <WidgetStates.Empty
+                            title="No Traffic Found"
+                            message="We couldn't find any network activity for this selected period."
                         />
                     </div>
                 )}
