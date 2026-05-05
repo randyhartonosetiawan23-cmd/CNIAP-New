@@ -16,6 +16,7 @@ import {
     Info,
     Loader2,
     RotateCcw,
+    Trash2,
     Zap,
 } from "lucide-react";
 import React, { useCallback, useMemo, useState } from "react";
@@ -138,10 +139,10 @@ const severityConfig: Record<ActionSeverity, {
         variant: "default",
     },
     critical: {
-        icon: Ban,
-        color: "text-red-400",
+        icon: Trash2,
+        color: "text-red-500",
         bgColor: "bg-red-500/10",
-        borderColor: "border-red-500/30",
+        borderColor: "border-red-500/20",
         variant: "destructive",
     },
 };
@@ -311,15 +312,15 @@ export const ConfirmActionModal: React.FC<ConfirmActionModalProps> = ({
 
     return (
         <Dialog open={isOpen} onOpenChange={handleOpenChange}>
-            <DialogContent className={cn("sm:max-w-xl p-0 overflow-hidden border-white/5 bg-surface-subtle/95 backdrop-blur-2xl shadow-2xl")}>
-                <DialogHeader className={cn("p-6 pb-4 border-b border-white/5", severityConf.bgColor)}>
-                    <div className="flex items-center gap-4">
-                        <div className={cn("p-3 rounded-2xl shadow-lg ring-1 ring-white/10", severityConf.bgColor)}>
+            <DialogContent className={cn("sm:max-w-[425px] p-0 overflow-hidden border-zinc-800 bg-[#09090b] shadow-2xl rounded-2xl")}>
+                <DialogHeader className="p-6 pb-0">
+                    <div className="flex items-start gap-4">
+                        <div className={cn("flex flex-shrink-0 items-center justify-center w-12 h-12 rounded-[14px]", severityConf.bgColor)}>
                             <Icon className={cn("w-6 h-6", severityConf.color)} />
                         </div>
-                        <div className="space-y-1">
-                            <DialogTitle className="text-2xl font-black tracking-tight text-white uppercase">{resolvedConfig.title}</DialogTitle>
-                            <DialogDescription className="text-xs text-muted-foreground font-bold uppercase tracking-widest">{resolvedConfig.subtitle}</DialogDescription>
+                        <div className="flex flex-col gap-1.5 pt-1">
+                            <DialogTitle className="text-xl font-bold text-zinc-100">{resolvedConfig.title}</DialogTitle>
+                            <DialogDescription className="text-sm text-zinc-400 font-normal leading-relaxed pr-2">{resolvedConfig.subtitle}</DialogDescription>
                         </div>
                     </div>
                 </DialogHeader>
@@ -399,11 +400,11 @@ export const ConfirmActionModal: React.FC<ConfirmActionModalProps> = ({
                 </div>
 
                 {step !== "complete" && step !== "executing" && (
-                    <DialogFooter className="p-6 pt-0 sm:justify-between border-t border-white/5 mt-4 bg-white/[0.01]">
+                    <DialogFooter className="p-6 pt-2 sm:justify-end gap-3 mt-2 border-none">
                         <Button
-                            variant="ghost"
+                            variant="outline"
                             onClick={onClose}
-                            className="h-11 rounded-xl text-xs font-black uppercase tracking-widest"
+                            className="h-10 px-6 rounded-xl text-sm font-medium bg-zinc-900 border-zinc-800 text-zinc-100 hover:bg-zinc-800 transition-colors"
                         >
                             {resolvedConfig.cancelButtonText || "Cancel"}
                         </Button>
@@ -411,21 +412,19 @@ export const ConfirmActionModal: React.FC<ConfirmActionModalProps> = ({
                         {step === "preview" ? (
                             <Button
                                 onClick={() => setStep("confirm")}
-                                className={cn("h-11 px-8 rounded-xl text-xs font-black uppercase tracking-widest shadow-xl transition-all hover:scale-105 active:scale-95")}
+                                className={cn("h-10 px-6 rounded-xl text-sm font-medium transition-all", severityConf.variant === "destructive" ? "bg-red-600 hover:bg-red-700 text-white border-transparent" : "")}
                                 variant={severityConf.variant}
                             >
-                                Continue to Verification
-                                <ArrowRight className="w-4 h-4 ml-2" />
+                                Continue
                             </Button>
                         ) : (
                             <Button
                                 onClick={handleConfirm}
                                 disabled={!isConfirmationValid}
-                                className={cn("h-11 px-8 rounded-xl text-xs font-black uppercase tracking-widest shadow-xl transition-all hover:scale-105 active:scale-95 shadow-primary/20")}
+                                className={cn("h-10 px-6 rounded-xl text-sm font-medium transition-all", severityConf.variant === "destructive" ? "bg-red-600 hover:bg-red-700 text-white border-transparent" : "")}
                                 variant={severityConf.variant}
                             >
-                                <Zap className="w-4 h-4 mr-2 fill-current" />
-                                {resolvedConfig.confirmButtonText || "Execute Command"}
+                                {resolvedConfig.confirmButtonText || "Confirm"}
                             </Button>
                         )}
                     </DialogFooter>

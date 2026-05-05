@@ -74,8 +74,8 @@ export default function Header() {
                         onClick={toggleTheaterMode}
                         className={cn(
                             "h-8 w-8 flex items-center justify-center rounded-md transition-all duration-200",
-                            isTheaterMode 
-                                ? "bg-blue-600 text-white shadow-[0_0_15px_rgba(37,99,235,0.3)]" 
+                            isTheaterMode
+                                ? "bg-blue-600 text-white shadow-[0_0_15px_rgba(37,99,235,0.3)]"
                                 : "text-zinc-500 hover:text-blue-400 hover:bg-blue-500/10"
                         )}
                         title={isTheaterMode ? "Exit Theater Mode" : "Enter Theater Mode"}

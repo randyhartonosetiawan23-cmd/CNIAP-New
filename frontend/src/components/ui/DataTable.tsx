@@ -15,11 +15,11 @@ import {
     type SortingState,
     type ColumnDef,
 } from '@tanstack/react-table';
-import { 
-    ChevronLeft, 
-    ChevronRight, 
-    Search, 
-    Plus, 
+import {
+    ChevronLeft,
+    ChevronRight,
+    Search,
+    Plus,
     RefreshCw,
     ArrowUp,
     ArrowDown,
