@@ -77,7 +77,7 @@ class Settings(BaseSettings):
     SECURE_HSTS_SECONDS: int = 31536000  # 1 Year
     SECURE_HSTS_INCLUDE_SUBDOMAINS: bool = True
     SECURE_HSTS_PRELOAD: bool = True
-    
+
     # [ENTERPRISE] Centralized IdP Configuration (Keycloak)
     KEYCLOAK_URL: str | None = None
     KEYCLOAK_REALM: str = "cniap-admin"

@@ -341,7 +341,7 @@ class RadiusCoAService:
                 RadAcct.acctstoptime.is_(None),
             )
         )
-        
+
         res = await session.execute(stmt)
         active_entries = res.all() # Returns tuples of (RadAcct, secret, nas_type)
 
@@ -378,9 +378,9 @@ class RadiusCoAService:
                 "radius.profile.propagate_success",
                 profile=profile_name,
                 sessions_updated=count,
-                force_disconnect=force_disconnect
+                force_disconnect=force_disconnect,
             )
-            
+
         return count
 
 

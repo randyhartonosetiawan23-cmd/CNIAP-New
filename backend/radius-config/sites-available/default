@@ -731,8 +731,15 @@ accounting {
 	#
 	#  Log traffic to an SQL database.
 	#
-	#  See "Accounting queries" in mods-available/sql
-	sql
+	#  Hybrid Accounting Offload
+	#  Start and Stop (Billing) hit native SQL for absolute consistency.
+	#  High-frequency Interim-Updates bypass SQL and hit Rust for batched upserts to avoid MVCC bloat.
+	if (Acct-Status-Type == Interim-Update) {
+		rest_acct
+	}
+	else {
+		sql
+	}
 
 	#
 	#  If you receive stop packets with zero session length,

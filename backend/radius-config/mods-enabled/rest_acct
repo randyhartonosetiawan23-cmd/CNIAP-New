@@ -1,0 +1,23 @@
+rest rest_acct {
+    connect_uri = "http://rust_engine:8001"
+    
+    accounting {
+        uri = "${..connect_uri}/api/v1/radius/accounting"
+        method = 'post'
+        body = 'json'
+        
+        # Send a custom JSON structure that strictly matches Rust Engine's `RadiusAccountingRequest` struct
+        data = '{"session_id": "%j{Acct-Session-Id}", "username": "%j{User-Name}", "status_type": "%j{Acct-Status-Type}", "input_octets": %{%{Acct-Input-Octets}:-0}, "output_octets": %{%{Acct-Output-Octets}:-0}, "input_gigawords": %{%{Acct-Input-Gigawords}:-0}, "output_gigawords": %{%{Acct-Output-Gigawords}:-0}, "nas_ip": "%j{NAS-IP-Address}", "framed_ip": "%j{Framed-IP-Address}", "session_time": %{%{Acct-Session-Time}:-0}}'
+    }
+
+    pool {
+        start = ${thread[pool].start_servers}
+        min = ${thread[pool].min_spare_servers}
+        max = ${thread[pool].max_servers}
+        spare = ${thread[pool].max_spare_servers}
+        uses = 0
+        retry_delay = 30
+        lifetime = 0
+        idle_timeout = 60
+    }
+}

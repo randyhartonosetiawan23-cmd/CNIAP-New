@@ -348,7 +348,7 @@ async def sync_zabbix_metrics_task() -> dict[str, Any]:
                     memory_percent = _extract_memory_percent(host_metrics)
                     bytes_in = _extract_interface_bytes(host_metrics, "in")
                     bytes_out = _extract_interface_bytes(host_metrics, "out")
-                    
+
                     # Extract uptime, trying multiple keys
                     uptime_seconds = 0
                     for u_key in ("system.uptime", "system.net.uptime[sysUpTime.0]"):
@@ -384,7 +384,7 @@ async def sync_zabbix_metrics_task() -> dict[str, Any]:
                     # [2026-05-04] antigravity: Added direct accounting query for comparison
                     session_stmt = select(func.count()).select_from(RadAcct).where(
                         RadAcct.nasipaddress == nas.nasname,
-                        RadAcct.acctstoptime.is_(None)
+                        RadAcct.acctstoptime.is_(None),
                     )
                     active_sessions = (await session.execute(session_stmt)).scalar() or 0
 
@@ -424,7 +424,7 @@ async def sync_zabbix_metrics_task() -> dict[str, Any]:
                     )
                     if not d_status:
                         d_status = DeviceStatus(nas_id=nas.id)
-                    
+
                     d_status.cpu_percent = cpu_percent
                     d_status.memory_percent = memory_percent
                     d_status.uptime_seconds = uptime_seconds

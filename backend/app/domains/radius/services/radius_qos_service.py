@@ -1,4 +1,5 @@
 from typing import TYPE_CHECKING
+
 from structlog import get_logger
 
 from app.domains.radius.models.radius_qos import RadiusBandwidthProfile
@@ -30,7 +31,7 @@ class RadiusQoSService(
 
     async def resolve_bandwidth_profile(
         self,
-        session: "AsyncSession",
+        session: AsyncSession,
         profile_id: int,
     ) -> list[tuple[str, str, str]]:
         """Convert a BandwidthProfile ID into a LIST of (Attribute, Op, Value) tuples.
@@ -78,8 +79,8 @@ class RadiusQoSService(
             attributes.append(("Mikrotik-Total-Limit", ":=", str(limit_bytes)))
 
         # 6. Global Observability: Interim Interval
-        # Default to 120s (2 min) for a better "real-time" dashboard feel.
-        attributes.append(("Acct-Interim-Interval", ":=", "120"))
+        # Default to 60s (1 min) for a rigid real-time NOC dashboard feel.
+        attributes.append(("Acct-Interim-Interval", ":=", "60"))
 
         return attributes
 

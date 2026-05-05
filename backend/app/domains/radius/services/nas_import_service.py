@@ -375,7 +375,7 @@ class NasImportService:
                         nas.comment or "",
                     ])
                 except Exception as e:
-                    logger.error("nas_export.row_error", nasname=nas.nasname, error=str(e))
+                    logger.exception("nas_export.row_error", nasname=nas.nasname)
                     # Still append a row with error info to prevent sheet corruption
                     ws.append([nas.nasname, "EXPORT_ERROR", str(e)])
 
@@ -386,8 +386,8 @@ class NasImportService:
                 if lengths:
                     max_len = max(lengths)
                     ws.column_dimensions[column[0].column_letter].width = min(max_len + 4, 50)
-        except Exception as e:
-            logger.error("nas_export.resize_error", error=str(e))
+        except Exception:
+            logger.exception("nas_export.resize_error")
 
         output = io.BytesIO()
         wb.save(output)
@@ -429,7 +429,7 @@ class NasImportService:
             "site_code": "BLDG-A",
             "room": "LAB-101",
             "rack": "RACK-01",
-            "tags": "wireless,lab"
+            "tags": "wireless,lab",
         })
         return output.getvalue().encode("utf-8")
 

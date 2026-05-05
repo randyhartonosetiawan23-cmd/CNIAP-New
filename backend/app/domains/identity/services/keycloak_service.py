@@ -8,8 +8,6 @@ from __future__ import annotations
 
 import httpx
 import structlog
-from typing import Any, Optional
-from pydantic import SecretStr
 
 from app.core.config import settings
 from app.domains.identity.models.user_model import AdminUser
@@ -26,7 +24,7 @@ class KeycloakService:
         self.realm = settings.KEYCLOAK_REALM
         self.client_id = settings.KEYCLOAK_CLIENT_ID
         self.client_secret = settings.KEYCLOAK_CLIENT_SECRET
-        self._admin_token: Optional[str] = None
+        self._admin_token: str | None = None
 
     async def _get_admin_token(self) -> str:
         """Obtain admin access token via password flow for master realm."""
@@ -53,7 +51,7 @@ class KeycloakService:
     async def sync_user(self, user: AdminUser) -> bool:
         """Sync a local AdminUser to Keycloak."""
         logger.info("Syncing user to Keycloak", username=user.username, realm=self.realm)
-        
+
         token = await self._get_admin_token()
         headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
 
@@ -65,8 +63,8 @@ class KeycloakService:
             "lastName": " ".join(user.full_name.split()[1:]) if user.full_name and len(user.full_name.split()) > 1 else "",
             "attributes": {
                 "cniap_user_id": [str(user.id)],
-                "noc_role": ["admin" if user.is_superuser else "viewer"]
-            }
+                "noc_role": ["admin" if user.is_superuser else "viewer"],
+            },
         }
 
         async with httpx.AsyncClient() as client:
@@ -94,7 +92,7 @@ class KeycloakService:
                     json=user_data,
                     headers=headers,
                 )
-            
+
             if resp.status_code not in (201, 204):
                 logger.error("Failed to sync user to Keycloak", status=resp.status_code, body=resp.text)
                 return False

@@ -61,6 +61,7 @@ static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
 mod aggregator;
 mod analytics;
 mod anomaly;
+mod accounting;
 mod cache;
 mod utils;
 // ╔══════════════════════════════════════════════════════════════════════════════╗
@@ -729,6 +730,25 @@ async fn main() -> std::io::Result<()> {
         websocket_hub: websocket_hub.clone(),
     });
 
+    // ==================================================================
+    // INITIALIZE ACCOUNTING RECEIVER & WRITER
+    // ==================================================================
+    let accounting_state = Arc::new(accounting::AccountingState::new());
+    let accounting_data = web::Data::new(accounting_state.clone());
+    
+    let db_url_for_accounting = config.database_url.clone();
+    tokio::spawn(async move {
+        if let Ok(pool) = sqlx::PgPool::connect(&db_url_for_accounting).await {
+            accounting::batch_writer::start_batch_writer(
+                accounting_state,
+                pool,
+                5 // 5 seconds interval
+            ).await;
+        } else {
+            log::warn!("Could not connect to DB for Accounting Batch Writer!");
+        }
+    });
+
     // Share WebSocket hub for broadcasting
     let ws_hub_data = web::Data::new(websocket_hub);
     // Share QueueClient for VPN logger endpoint
@@ -812,6 +832,7 @@ async fn main() -> std::io::Result<()> {
             .app_data(app_state.clone())
             .app_data(ws_hub_data.clone())
             .app_data(vpn_queue_data.clone())
+            .app_data(accounting_data.clone())
             .service(health_check)
             .service(index)
             .service(prometheus_metrics)
@@ -822,6 +843,7 @@ async fn main() -> std::io::Result<()> {
             .service(traffic_predictions)
             .service(detect_device_anomaly)
             .service(services::vpn_logger::ingest_vpn_logs)
+            .service(accounting::accounting_api)
             // WebSocket endpoints
             .route("/ws/events", web::get().to(ws_handler))
             .route("/ws/stats", web::get().to(ws_stats))

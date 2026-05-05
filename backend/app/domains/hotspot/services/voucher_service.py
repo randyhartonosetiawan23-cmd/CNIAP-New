@@ -245,7 +245,7 @@ class VoucherService:
                         username=code,
                         attribute="Acct-Interim-Interval",
                         op="=",
-                        value="600",
+                        value="60",
                     ),
                 )
 

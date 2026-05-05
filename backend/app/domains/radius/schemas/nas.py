@@ -413,7 +413,7 @@ class NasRead(NasBase):
     # [SECURITY] Secret di-masking di response.
     # Field alias='secret' menangkap value dari ORM, lalu validator menimpanya.
     secret: str = Field(
-        default="********",
+        default="********",  # nosec S105
         alias="secret",
         description="Masked. Nilai asli tidak pernah dikirim ke client.",
     )
@@ -435,15 +435,15 @@ class NasRead(NasBase):
     )
 
     @model_validator(mode="after")
-    def compute_security_metadata(self) -> "NasRead":
+    def compute_security_metadata(self) -> NasRead:
         """Compute security audit flags and mask sensitive data after model initialization."""
         # [SECURITY] 1. Set has_secret based on original data presence
         # At this point, self.secret contains the real value from DB/ORM
         self.has_secret = bool(self.secret)
 
         # [SECURITY] 2. Mask the secret to prevent leakage
-        self.secret = "********"
-        
+        self.secret = "********"  # noqa: S105
+
         return self
 
 # [FIX] Force Pydantic to rebuild the model to ensure all types (like datetime) are resolved

@@ -22,6 +22,7 @@ from app.api import deps
 from app.core.responses import StandardJSONResponse
 from app.domains.identity.models.auth_types_model import Permission
 from app.domains.observability.services.audit_service import audit_service
+
 # [2026-05-03] Antigravity
 # CHANGE  : Restored missing 'from app.domains.radius.models import (' line
 # REASON  : Import was lost causing IndentationError crash on backend startup
@@ -43,6 +44,11 @@ from app.domains.radius.schemas.radius_profile import (
     RadiusProfileRead,
     RadiusProfileUpdate,
 )
+from app.domains.radius.schemas.radius_qos import (
+    RadiusBandwidthProfileCreate,
+    RadiusBandwidthProfileRead,
+    RadiusBandwidthProfileUpdate,
+)
 from app.domains.radius.schemas.radius_user import (
     RadiusUserBulkCreate,
     RadiusUserCreate,
@@ -54,6 +60,7 @@ from app.domains.radius.services.nas_import_service import NasImportResult
 from app.domains.radius.services.nas_service import nas_service
 from app.domains.radius.services.radius_coa_service import radius_coa_service
 from app.domains.radius.services.radius_profile_service import profile_service
+from app.domains.radius.services.radius_qos_service import qos_service
 from app.domains.radius.services.radius_service import UsageGranularity, radius_service
 
 logger = structlog.get_logger(__name__)
@@ -240,7 +247,7 @@ async def export_nas_xlsx(
 
     try:
         # 1. Fetch data with explicit relation loading to avoid MissingGreenlet in async
-        stmt = select(Nas).options(selectinload(Nas.site)).where(Nas.is_deleted == False)  # noqa: E712
+        stmt = select(Nas).options(selectinload(Nas.site)).where(Nas.is_deleted == False)
         result = await session.execute(stmt)
         devices = list(result.scalars().all())
 
@@ -275,7 +282,7 @@ async def export_nas_xlsx(
         logger.exception("nas.export.failed", error=str(e))
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Infrastructure export failed: {str(e)}",
+            detail=f"Infrastructure export failed: {e!s}",
         ) from e
 
 
@@ -656,13 +663,6 @@ async def delete_radius_profile(
 # =============================================================================
 # BANDWIDTH PROFILES (QoS Templates)
 # =============================================================================
-
-from app.domains.radius.schemas.radius_qos import (
-    RadiusBandwidthProfileCreate,
-    RadiusBandwidthProfileRead,
-    RadiusBandwidthProfileUpdate,
-)
-from app.domains.radius.services.radius_qos_service import qos_service
 
 
 @router.get(
