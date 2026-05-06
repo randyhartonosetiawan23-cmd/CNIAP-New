@@ -67,7 +67,7 @@ export default function RadiusProfilesPage() {
     // [STATE] Advanced Filtering & Inventory Management
     const [filters, setFilters] = useState<ProfileFilters>(() => readStoredJson(FILTER_STORAGE_KEY, DEFAULT_PROFILE_FILTERS));
     const [isFilterPanelOpen, setIsFilterPanelOpen] = useState(false);
-    const [savedPresets, setSavedPresets] = useState<any[]>(() => readStoredJson(PRESETS_STORAGE_KEY, []));
+    const [savedPresets, setSavedPresets] = useState<{ id: string; name: string; filters: ProfileFilters }[]>(() => readStoredJson(PRESETS_STORAGE_KEY, []));
     const [presetName, setPresetName] = useState('');
 
     const { showSuccess, showError } = useToast();
@@ -107,7 +107,10 @@ export default function RadiusProfilesPage() {
     }, [showError]);
 
     useEffect(() => {
-        void fetchData();
+        const load = async () => {
+            await fetchData();
+        };
+        void load();
     }, [fetchData]);
 
     const handleSubmit = async (formData: RadiusProfileCreate) => {
@@ -155,7 +158,7 @@ export default function RadiusProfilesPage() {
                 return false;
             }
             if (filters.statuses.length > 0) {
-                const status = (p.is_active ? 'active' : 'disabled') as any;
+                const status = (p.is_active ? 'active' : 'disabled') as 'active' | 'disabled';
                 if (!filters.statuses.includes(status)) return false;
             }
             if (filters.withQos !== null) {

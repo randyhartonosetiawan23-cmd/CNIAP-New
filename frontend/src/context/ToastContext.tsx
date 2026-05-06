@@ -2,7 +2,7 @@
 
 import { AlertCircle, CheckCircle2, Info, X, XCircle } from "lucide-react";
 import type { ReactNode } from "react";
-import { createContext, useCallback, useContext, useState } from "react";
+import React, { createContext, useCallback, useContext, useState } from "react";
 
 // ==============================================================================
 // TYPES
@@ -105,18 +105,21 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         [showToast]
     );
 
+    const value = React.useMemo(
+        () => ({
+            toasts,
+            showToast,
+            showSuccess,
+            showError,
+            showWarning,
+            showInfo,
+            dismissToast,
+        }),
+        [toasts, showToast, showSuccess, showError, showWarning, showInfo, dismissToast]
+    );
+
     return (
-        <ToastContext.Provider
-            value={{
-                toasts,
-                showToast,
-                showSuccess,
-                showError,
-                showWarning,
-                showInfo,
-                dismissToast,
-            }}
-        >
+        <ToastContext.Provider value={value}>
             {children}
             <ToastContainer toasts={toasts} onDismiss={dismissToast} />
         </ToastContext.Provider>

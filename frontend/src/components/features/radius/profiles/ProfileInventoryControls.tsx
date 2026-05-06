@@ -6,7 +6,7 @@
 
 "use client";
 
-import React, { useState, useCallback } from 'react';
+import React, { useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/Input';
@@ -52,7 +52,6 @@ export function ProfileInventoryControls({
     filteredCount,
     totalCount
 }: ProfileInventoryControlsProps) {
-    const [isSearchFocused, setIsSearchFocused] = useState(false);
 
     const updateFilter = useCallback(<K extends keyof ProfileFilters>(key: K, value: ProfileFilters[K]) => {
         setFilters({ ...filters, [key]: value });
@@ -121,8 +120,6 @@ export function ProfileInventoryControls({
                     <Input
                         value={filters.query}
                         onChange={(e) => updateFilter('query', e.target.value)}
-                        onFocus={() => setIsSearchFocused(true)}
-                        onBlur={() => setTimeout(() => setIsSearchFocused(false), 200)}
                         placeholder="Search policy vault (Name, Description, Attributes)..."
                         className="pl-10 h-10 bg-zinc-950 border-zinc-800 focus:bg-zinc-900 focus:border-zinc-700 focus:ring-0 focus:outline-none outline-none transition-all rounded-none text-xs font-medium placeholder:text-zinc-700 text-zinc-100"
                     />

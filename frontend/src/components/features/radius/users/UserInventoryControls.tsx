@@ -45,7 +45,7 @@ export function UserInventoryControls({
 }: UserInventoryControlsProps) {
     const toggleFilter = <K extends keyof UserFilters>(key: K, value: string) => {
         const current = filters[key] as string[];
-        const next = current.includes(value as any)
+        const next = current.includes(value)
             ? current.filter(v => v !== value)
             : [...current, value];
         setFilters({ ...filters, [key]: next });
@@ -72,7 +72,7 @@ export function UserInventoryControls({
                         <IndustrialFilterChip
                             key={s}
                             label={s}
-                            active={filters.statuses.includes(s as any)}
+                            active={filters.statuses.includes(s as 'online' | 'offline')}
                             onClick={() => toggleFilter('statuses', s)}
                         />
                     ))}

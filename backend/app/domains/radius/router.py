@@ -1289,6 +1289,7 @@ async def disconnect_session(
     )
 
     if success:
+        await session.commit()
         return StandardJSONResponse(message="Disconnect request sent")
 
     raise HTTPException(
@@ -1335,7 +1336,7 @@ async def disconnect_user_sessions(
     # Find active sessions
     result = await session.execute(
         sa_text("""
-            SELECT acctsessionid, nasipaddress
+            SELECT acctsessionid, nasipaddress, framedipaddress
             FROM radacct
             WHERE username = :username AND acctstoptime IS NULL
             LIMIT 20
@@ -1352,18 +1353,32 @@ async def disconnect_user_sessions(
         }
 
     disconnected = 0
-    for acct_session_id, nas_ip in active_sessions:
-        nas = await nas_service.get_by_ip(session, ip=nas_ip)
+    for acct_session_id, nas_ip, framed_ip in active_sessions:
+        # [2026-05-05] Antigravity
+        # CHANGE  : Cast nas_ip to str before NAS lookup and CoA dispatch
+        # REASON  : Raw asyncpg SQL returns INET columns as IPv4Address objects.
+        #           Passing IPv4Address to VARCHAR-bound queries raises DataError.
+        #           str() is the canonical safe conversion.
+        # IMPACT  : disconnect_user_sessions endpoint CoA path
+        # REF     : none
+        nas_ip_str = str(nas_ip)
+        nas = await nas_service.get_by_ip(session, ip=nas_ip_str)
         if not nas or not nas.secret:
             continue
         ok = await radius_coa_service.send_disconnect_request(
-            nas_ip=nas_ip,
+            nas_ip=nas_ip_str,
             secret=SecretStr(nas.secret),
             username=username,
             session_id=acct_session_id,
+            session=session,
+            framed_ip=str(framed_ip) if framed_ip else None,
         )
         if ok:
             disconnected += 1
+
+    if disconnected > 0:
+        await session.commit()
+
 
     return StandardJSONResponse(
         content={
@@ -1449,10 +1464,13 @@ async def get_coa_logs(
     """Retrieve audit history of CoA requests (Disconnect/Change Bandwidth)."""
     stmt = select(CoAAudit).order_by(CoAAudit.created_at.desc()).limit(limit)
     if username:
-        stmt = stmt.where(CoAAudit.username == username)
+        stmt = stmt.where(func.lower(CoAAudit.username) == func.lower(username))
 
     logs = (await session.execute(stmt)).scalars().all()
-    return StandardJSONResponse(content=[log.model_dump() for log in logs])
+    # [FIX] Enhanced logging for forensic visibility
+    log_content = [log.model_dump() for log in logs]
+    logger.info("radius.coa.get_logs", username=username, count=len(logs), first_id=log_content[0].get("id") if logs else None)
+    return StandardJSONResponse(content=log_content)
 
 
 @router.get(

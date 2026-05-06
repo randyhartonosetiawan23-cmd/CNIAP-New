@@ -2,7 +2,7 @@
 
 import { motion, AnimatePresence } from 'framer-motion';
 import { AlertTriangle, Info, Trash2, X } from 'lucide-react';
-import React, { createContext, useContext, useState } from 'react';
+import React, { createContext, useCallback, useContext, useState } from 'react';
 
 // =============================================================================
 // CONFIRMATION DIALOG TYPES
@@ -44,10 +44,10 @@ export function ConfirmationProvider({ children }: { children: React.ReactNode }
     const [options, setOptions] = useState<ConfirmationOptions | null>(null);
     const [isLoading, setIsLoading] = useState(false);
 
-    const confirm = (opts: ConfirmationOptions) => {
+    const confirm = useCallback((opts: ConfirmationOptions) => {
         setOptions(opts);
         setIsOpen(true);
-    };
+    }, []);
 
     const handleConfirm = async () => {
         if (!options) return;
@@ -92,8 +92,10 @@ export function ConfirmationProvider({ children }: { children: React.ReactNode }
     const config = options ? typeConfig[options.type || 'danger'] : typeConfig.danger;
     const IconComponent = config.icon;
 
+    const value = React.useMemo(() => ({ confirm, isOpen }), [confirm, isOpen]);
+
     return (
-        <ConfirmationContext.Provider value={{ confirm, isOpen }}>
+        <ConfirmationContext.Provider value={value}>
             {children}
 
             <AnimatePresence>

@@ -250,6 +250,7 @@ async def disconnect_user(
         username=request.username,
         acct_session_id=acct_session_id,
         secret=secret_val,
+        framed_ip=str(active_session.framedipaddress) if active_session and active_session.framedipaddress else None,
     )
 
     await send_to_go_engine(queue="go.coa.requests", message=message)

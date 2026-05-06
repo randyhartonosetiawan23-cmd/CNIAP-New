@@ -8,8 +8,6 @@
 import { cn } from "@/lib/utils";
 import {
     AlertTriangle,
-    ArrowRight,
-    Ban,
     CheckCircle2,
     ChevronRight,
     History,

@@ -12,7 +12,7 @@ import {
     IconShieldLock as Shield,
     IconCalendarTime as Calendar,
     IconUserCircle as UserCircle,
-    IconNetwork as Network
+    IconBolt as Zap
 } from '@tabler/icons-react';
 import { Button } from '@/components/ui/Button';
 import { StatusBadge } from '@/components/ui/StatusBadge';
@@ -30,6 +30,7 @@ interface UserTableProps {
     onDeepInspect: (username: string) => void;
     selectedUsers: RadiusUser[];
     onSelectionChange: (users: RadiusUser[]) => void;
+    onDisconnect?: (username: string) => void;
 }
 
 export function UserTable({
@@ -39,7 +40,8 @@ export function UserTable({
     onDelete,
     onDeepInspect,
     selectedUsers,
-    onSelectionChange
+    onSelectionChange,
+    onDisconnect
 }: UserTableProps) {
 
     const isAllSelected = data.length > 0 && selectedUsers.length === data.length;
@@ -198,6 +200,16 @@ export function UserTable({
                                     </td>
                                     <td className="px-6 py-4">
                                         <div className="flex items-center justify-center gap-1">
+                                            <Button
+                                                variant="ghost"
+                                                size="icon"
+                                                className="w-8 h-8 rounded-none hover:bg-blue-950/20 text-zinc-500 hover:text-blue-400 transition-all"
+                                                onClick={() => onDisconnect?.(user.username)}
+                                                disabled={!user.is_active}
+                                                title="Quick Disconnect (CoA)"
+                                            >
+                                                <Zap className={cn("w-3.5 h-3.5", !user.is_active && "opacity-20")} />
+                                            </Button>
                                             <Button
                                                 variant="ghost"
                                                 size="icon"

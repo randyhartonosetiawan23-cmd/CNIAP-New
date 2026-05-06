@@ -165,6 +165,16 @@ export function IndustrialControlBar({
                             </div>
                         )}
                     </button>
+
+                    {activeFiltersCount > 0 && (
+                        <button
+                            onClick={onReset}
+                            className="h-10 px-4 bg-red-950/20 hover:bg-red-900/30 text-red-400 hover:text-red-300 transition-all border-none"
+                            title="CLEAR ALL FILTERS"
+                        >
+                            <IconX className="w-3.5 h-3.5" />
+                        </button>
+                    )}
                 </div>
             </div>
 

@@ -19,6 +19,7 @@
  *   confirmDelete('Router A', async () => { await deleteRouter(id); });
  */
 
+import React from 'react';
 import { useConfirmation } from '@/context/ConfirmationContext';
 
 interface ConfirmActionOptions {
@@ -33,42 +34,44 @@ interface ConfirmActionOptions {
 
 export function useConfirmAction() {
     const { confirm } = useConfirmation();
+    
+    return React.useMemo(() => {
+        const confirmAction = (options: ConfirmActionOptions) => {
+            confirm({
+                type: 'danger',
+                ...options,
+            });
+        };
 
-    const confirmAction = (options: ConfirmActionOptions) => {
-        confirm({
-            type: 'danger',
-            ...options,
-        });
-    };
+        const confirmDelete = (
+            itemName: string,
+            onConfirm: () => void | Promise<void>,
+            extraMessage?: string
+        ) => {
+            confirm({
+                title: `Delete ${itemName}?`,
+                message: extraMessage ?? `This action cannot be undone. ${itemName} will be permanently removed.`,
+                confirmLabel: 'Delete',
+                type: 'danger',
+                onConfirm,
+            });
+        };
 
-    const confirmDelete = (
-        itemName: string,
-        onConfirm: () => void | Promise<void>,
-        extraMessage?: string
-    ) => {
-        confirm({
-            title: `Delete ${itemName}?`,
-            message: extraMessage ?? `This action cannot be undone. ${itemName} will be permanently removed.`,
-            confirmLabel: 'Delete',
-            type: 'danger',
-            onConfirm,
-        });
-    };
+        const confirmWarning = (
+            title: string,
+            message: string,
+            onConfirm: () => void | Promise<void>,
+            confirmLabel = 'Confirm'
+        ) => {
+            confirm({
+                title,
+                message,
+                confirmLabel,
+                type: 'warning',
+                onConfirm,
+            });
+        };
 
-    const confirmWarning = (
-        title: string,
-        message: string,
-        onConfirm: () => void | Promise<void>,
-        confirmLabel = 'Confirm'
-    ) => {
-        confirm({
-            title,
-            message,
-            confirmLabel,
-            type: 'warning',
-            onConfirm,
-        });
-    };
-
-    return { confirmAction, confirmDelete, confirmWarning };
+        return { confirmAction, confirmDelete, confirmWarning };
+    }, [confirm]);
 }

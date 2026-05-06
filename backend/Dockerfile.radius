@@ -30,8 +30,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
     tini \
     postgresql-client \
+    freeradius-postgresql \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
+
 
 # [Security] Ensure permission directories exist
 RUN mkdir -p /var/log/radius /var/run/radiusd \

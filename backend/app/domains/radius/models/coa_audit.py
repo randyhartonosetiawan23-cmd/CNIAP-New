@@ -1,5 +1,6 @@
+from datetime import datetime
 from enum import StrEnum
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from sqlalchemy import Column, DateTime, Text, text
 from sqlalchemy.dialects.postgresql import JSONB
@@ -7,8 +8,7 @@ from sqlmodel import Field, SQLModel
 
 from app.domains.radius.models.radius_utils import utcnow
 
-if TYPE_CHECKING:
-    from datetime import datetime
+
 
 
 class CoAStatus(StrEnum):
@@ -57,3 +57,12 @@ class CoAAudit(SQLModel, table=True):
         sa_column=Column(DateTime(timezone=True), onupdate=text("now()")),
     )
     created_by: str | None = Field(default=None, max_length=64)
+
+
+# [2026-05-05] Antigravity
+# CHANGE  : Rebuild Pydantic model at runtime
+# REASON  : Resolve forward references for datetime and JSONB fields that were causing
+#           "class not fully defined" errors during API startup.
+# IMPACT  : Radius CoA Audit feature and general API availability
+# REF     : none
+CoAAudit.model_rebuild()

@@ -101,6 +101,18 @@ class BackgroundServiceManager:
                 error=str(e),
             )
 
+        # 6. Start CoA Result Consumer (go.coa.results queue)
+        try:
+            from app.domains.radius.services.coa_consumer import coa_result_consumer
+
+            await coa_result_consumer.start()
+            logger.info("background_services.coa_result_consumer.started")
+        except Exception as e:
+            logger.exception(
+                "background_services.coa_result_consumer.failed",
+                error=str(e),
+            )
+
     async def stop_all(self) -> None:
         """Stop all background services."""
         if broker.is_worker_process or settings.is_test:
@@ -165,6 +177,18 @@ class BackgroundServiceManager:
         except Exception as e:
             logger.warning(
                 "background_services.radius_monitor.stop_error",
+                error=str(e),
+            )
+
+        # 6. Stop CoA Result Consumer
+        try:
+            from app.domains.radius.services.coa_consumer import coa_result_consumer
+
+            await coa_result_consumer.stop()
+            logger.info("background_services.coa_result_consumer.stopped")
+        except Exception as e:
+            logger.warning(
+                "background_services.coa_result_consumer.stop_error",
                 error=str(e),
             )
 

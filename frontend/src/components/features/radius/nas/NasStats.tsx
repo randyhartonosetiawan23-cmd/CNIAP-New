@@ -12,8 +12,7 @@ import {
     IconServer as Server, 
     IconActivity as Activity, 
     IconAlertTriangle as Alert, 
-    IconRadar as Radar,
-    IconShieldCheck as ShieldCheck
+    IconRadar as Radar
 } from '@tabler/icons-react';
 import { motion } from 'framer-motion';
 
@@ -43,28 +42,28 @@ export function NasStats({ stats }: NasStatsProps) {
             value: `${stats.online}\u00a0/\u00a0${stats.total}`,
             subValue: "Nodes Online",
             icon: <Server />,
-            color: (stats.online === stats.total && stats.total > 0 ? "success" : stats.online > 0 ? "warning" : "neutral") as any
+            color: (stats.online === stats.total && stats.total > 0 ? "success" : stats.online > 0 ? "warning" : "neutral") as "success" | "warning" | "neutral"
         },
         {
             title: "Service Reliability",
             value: `${stats.reliability}%`,
             subValue: `${stats.monitored} Monitored`,
             icon: <Activity />,
-            color: (stats.reliability >= 99 ? "success" : stats.reliability >= 80 ? "warning" : "danger") as any
+            color: (stats.reliability >= 99 ? "success" : stats.reliability >= 80 ? "warning" : "danger") as "success" | "warning" | "danger"
         },
         {
             title: "Active Faults",
             value: faultCount,
             subValue: faultCount === 0 ? "All Clear" : `${stats.offline} Down · ${stats.degraded} Degraded`,
             icon: <Alert />,
-            color: faultColor as any
+            color: faultColor as "success" | "warning" | "danger"
         },
         {
             title: "Monitoring Coverage",
             value: `${stats.coverage}%`,
             subValue: stats.unmanaged > 0 ? `${stats.unmanaged} Unmanaged` : "Full Coverage",
             icon: <Radar />,
-            color: (stats.coverage === 100 ? "success" : stats.coverage >= 80 ? "warning" : "danger") as any
+            color: (stats.coverage === 100 ? "success" : stats.coverage >= 80 ? "warning" : "danger") as "success" | "warning" | "danger"
         },
     ];
 

@@ -25,7 +25,6 @@ import { TrafficTrendChart } from '@/components/widgets/analytics/TrafficTrendCh
 import {
     DEFAULT_NAS_INVENTORY_FILTERS,
     type NasInventoryFilters,
-    type SavedNasFilter,
     type NasRow,
     type NasHealthResult
 } from '@/components/features/radius/nas-inventory.types';
@@ -46,9 +45,7 @@ import {
     IconActivity as Activity,
     IconFileImport as FileImport,
     IconServer,
-    IconBolt,
-    IconBoxModel as BoxModel,
-    IconShieldCheck as ShieldCheck
+    IconBoxModel as BoxModel
 } from '@tabler/icons-react';
 import { useToast } from '@/context/ToastContext';
 import { useConfirmAction } from '@/hooks/useConfirmAction';
@@ -91,7 +88,7 @@ export default function NasPage() {
     const [selectedNas, setSelectedNas] = useState<NasRow[]>([]);
     const [analyticsNas, setAnalyticsNas] = useState<NasRow | null>(null);
     const [inventoryFilters, setInventoryFilters] = useState<NasInventoryFilters>(() => readStoredJson(FILTER_STORAGE_KEY, DEFAULT_NAS_INVENTORY_FILTERS));
-    const [recentSearches, setRecentSearches] = useState<string[]>(() => readStoredJson(RECENT_SEARCHES_KEY, []));
+    const [recentSearches] = useState<string[]>(() => readStoredJson(RECENT_SEARCHES_KEY, []));
     const [isFilterPanelOpen, setIsFilterPanelOpen] = useState(false);
     const [_currentPage, _setCurrentPage] = useState(1);
     const [pageSize, setPageSize] = useState(8);
@@ -205,15 +202,6 @@ export default function NasPage() {
         return groups.reduce((count, group) => count + (group?.length || 0), 0);
     }, [inventoryFilters]);
 
-    const searchSuggestions = useMemo(() => {
-        const suggestions = new Set<string>();
-        nasList.forEach(n => {
-            if (n.shortname) suggestions.add(n.shortname);
-            suggestions.add(n.nasname);
-            if (n.type) suggestions.add(n.type);
-        });
-        return Array.from(suggestions).slice(0, 10);
-    }, [nasList]);
 
     const modalInitialData = useMemo(() => {
         if (editingNas) {

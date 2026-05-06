@@ -10,8 +10,8 @@ rest rest_keycloak {
 
 	# [SECURITY] Connection Pooling
 	pool {
-		start = 5
-		min = 2
+		start = 0
+		min = 0
 		max = 10
 		spare = 2
 		uses = 0

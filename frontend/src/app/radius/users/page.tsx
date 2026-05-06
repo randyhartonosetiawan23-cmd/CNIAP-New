@@ -12,8 +12,7 @@ import { motion } from 'framer-motion';
 import { 
     IconPlus as Plus, 
     IconShieldCheck as Shield,
-    IconFileImport as FileImport,
-    IconDownload as Download
+    IconFileImport as FileImport
 } from '@tabler/icons-react';
 
 import { PageContainer } from '@/components/ui/PageContainer';
@@ -41,7 +40,8 @@ import {
     createRadiusUser, 
     updateRadiusUser, 
     deleteRadiusUser, 
-    getRadiusProfiles 
+    getRadiusProfiles,
+    disconnectUserSessions
 } from '@/services/radiusApi';
 import type { 
     RadiusUser, 
@@ -88,9 +88,9 @@ export default function RadiusUsersPage() {
     // [STATE] Advanced Filtering & Inventory Management
     const [filters, setFilters] = useState<UserFilters>(() => readStoredJson(FILTER_STORAGE_KEY, DEFAULT_USER_FILTERS));
     const [isFilterPanelOpen, setIsFilterPanelOpen] = useState(false);
-    const [recentSearches, setRecentSearches] = useState<string[]>(() => readStoredJson(RECENT_SEARCHES_KEY, []));
+    const [recentSearches] = useState<string[]>(() => readStoredJson(RECENT_SEARCHES_KEY, []));
     const [pageSize, setPageSize] = useState(10);
-    const [_currentPage, _setCurrentPage] = useState(1);
+    const [statsTimestamp, setStatsTimestamp] = useState(() => Date.now());
 
     const { showSuccess, showError } = useToast();
     const { confirmDelete } = useConfirmAction();
@@ -133,7 +133,11 @@ export default function RadiusUsersPage() {
     }, [showError]);
 
     useEffect(() => {
-        void fetchData();
+        const load = async () => {
+            await fetchData();
+            setStatsTimestamp(Date.now());
+        };
+        void load();
     }, [fetchData]);
 
     const handleSubmit = async (e: React.FormEvent) => {
@@ -181,6 +185,18 @@ export default function RadiusUsersPage() {
             },
             `Identities purged cannot be recovered. Ensure all active sessions are terminated.`
         );
+    };
+    
+    const handleQuickDisconnect = async (username: string) => {
+        setIsRefreshing(true);
+        try {
+            const res = await disconnectUserSessions(username);
+            showSuccess("Disconnect Sent", `Signaled ${res.disconnected} sessions to terminate for ${username}.`);
+        } catch (error) {
+            showError("Command Failed", (error as Error).message);
+        } finally {
+            setIsRefreshing(false);
+        }
     };
 
     const handleBulkAction = async (action: 'enable' | 'disable' | 'delete') => {
@@ -242,7 +258,7 @@ export default function RadiusUsersPage() {
             }
             if (filters.statuses.length > 0) {
                 const status = u.is_active ? 'online' : 'offline';
-                if (!filters.statuses.includes(status as any)) return false;
+                if (!filters.statuses.includes(status)) return false;
             }
             if (filters.groups.length > 0) {
                 const hasMatchingGroup = u.groups.some(g => filters.groups.includes(g));
@@ -258,11 +274,11 @@ export default function RadiusUsersPage() {
         const restricted = users.filter(u => !u.is_active).length;
         const compliance = total > 0 ? Math.round((users.filter(u => u.groups.length > 0).length / total) * 100) : 0;
         
-        const last24h = new Date(Date.now() - 24 * 60 * 60 * 1000);
+        const last24h = new Date(statsTimestamp - 24 * 60 * 60 * 1000);
         const recentProvisioning = users.filter(u => u.created_at && new Date(u.created_at) > last24h).length;
 
         return { total, active, restricted, compliance, recentProvisioning };
-    }, [users]);
+    }, [users, statsTimestamp]);
 
     const availableGroups = useMemo(() => profiles.map(p => p.name), [profiles]);
     const activeFiltersCount = useMemo(() => {
@@ -373,6 +389,7 @@ export default function RadiusUsersPage() {
                                 onEdit={openEdit}
                                 onDelete={handleDelete}
                                 onDeepInspect={(username) => router.push(`/radius/users/${username}`)}
+                                onDisconnect={handleQuickDisconnect}
                                 selectedUsers={selectedUsers}
                                 onSelectionChange={setSelectedUsers}
                             />

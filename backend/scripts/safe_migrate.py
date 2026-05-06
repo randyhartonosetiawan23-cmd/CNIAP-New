@@ -1,255 +1,393 @@
 """
-[SECURITY - DATA INTEGRITY] Safe Database Migration Script.
-
-This script handles database migrations safely for both:
-1. Clean DB (no tables) - Creates schema from SQLModel metadata, stamps as head
-2. Existing DB - Runs Alembic upgrade head normally
-
-[CRITICAL] This is the single source of truth for schema initialization.
+[2026-05-05] AI-ASSISTANT
+CHANGE  : Complete rewrite for clean-init stability and lint compliance.
+REASON  : Previous version OOM-killed (exit 137) when running alembic upgrade
+          head on fresh DBs. DB init scripts (01-radius-schema.sql) pre-create
+          RADIUS tables, so the script always hit the hybrid path and then tried
+          to run all historical migrations in-process causing OOM.
+IMPACT  : Database initialization, server migration, FreeRADIUS integration.
+REF     : none
 """
+# [SECURITY - DATA INTEGRITY] Safe Database Migration Script.
+#
+# Handles three database states on startup:
+#   1. FRESH (no tables)  → create ENUMs + SQLModel.create_all + stamp head
+#   2. HYBRID (tables exist, no alembic_version)
+#              → create ENUMs + create_all (idempotent) + stamp head
+#   3. TRACKED (alembic_version exists) → alembic upgrade head (incremental)
+#
+# IMPORTANT: DB init scripts (init-db/*.sql) run BEFORE this script and
+# pre-create RADIUS tables (radacct, radpostauth, nas...). Handled gracefully.
+
+from __future__ import annotations
 
 import asyncio
 import logging
 import os
 import subprocess
 import sys
+from typing import Any
 
-# [PATCH] Python 3.14 Compatibility
+# [PATCH] Python 3.14 Compatibility — must be before any app imports
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 try:
-    import app.patch_314
+    import app.patch_314  # noqa: F401
 except ImportError:
     pass
 
+import app.models  # noqa: F401  # Register all models with SQLModel.metadata
+from app.core.models.base import Base
+from app.db.session import engine, session_scope
 from sqlalchemy import text
 from sqlalchemy.exc import OperationalError, ProgrammingError
-from sqlalchemy.ext.asyncio import create_async_engine
 from sqlmodel import SQLModel
 
-from app.core.config import settings
-from app.db.session import engine, session_scope
+# ─────────────────────────── Logging ────────────────────────────────────────
 
-# [CRITICAL] Import ALL models to register them with SQLModel.metadata
-import app.models  # noqa: F401
-
-# Setup Logging
 logging.basicConfig(level=logging.INFO, format="[safe_migrate] %(message)s")
 logger = logging.getLogger("safe_migrate")
 
+# ─────────────────────────── Constants ──────────────────────────────────────
+
+# [REASON] Baseline Alembic revision representing the initial clean state.
+BASELINE_REVISION = "9788a6160bec"
+
+# [REASON] PostgreSQL ENUM types required by SQLModel models.
+# Must be created in a committed transaction BEFORE create_all — SQLModel does
+# not auto-emit CREATE TYPE for PG ENUMs, causing 'invalid input value for enum'.
+REQUIRED_ENUMS: list[tuple[str, str]] = [
+    ("rollbackstatus", "('pending', 'in_progress', 'success', 'failed', 'cancelled')"),
+    ("alertseverity", "('critical', 'high', 'medium', 'warning', 'info')"),
+    ("alertstatus", "('active', 'acknowledged', 'resolved')"),
+    ("alertsource", "('zabbix', 'internal', 'radius', 'snmp')"),
+    ("periodtype", "('hour', 'day', 'week', 'month', 'year')"),
+    ("anomalyseverity", "('unknown', 'info', 'low', 'medium', 'high', 'critical')"),
+]
+
+# ─────────────────────────── Helpers ────────────────────────────────────────
+
 
 async def wait_for_db(retries: int = 30, delay: int = 2) -> bool:
-    """Wait for database to become available."""
-    # [FIX] Use the shared engine which has correct SSL Context configured
-    # instead of creating a fresh one that misses the CA setup.
-    for i in range(retries):
+    """Wait for the database to become available before attempting migrations."""
+    for attempt in range(1, retries + 1):
         try:
             async with engine.connect() as conn:
                 await conn.execute(text("SELECT 1"))
             logger.info("✅ Database is ready.")
-            # engine.dispose() # Do not dispose shared engine
             return True
-        except (OperationalError, ProgrammingError, OSError) as e:
+        except (OperationalError, ProgrammingError, OSError) as exc:
             logger.warning(
-                f"⚠️ Database unavailable. Retrying in {delay}s... ({i+1}/{retries}) - {e}"
+                "⚠️  DB not ready (attempt %d/%d): %s. Retrying in %ds…",
+                attempt,
+                retries,
+                exc,
+                delay,
             )
             await asyncio.sleep(delay)
 
-    logger.error("❌ Database connection failed after multiple attempts.")
-    # engine.dispose() # Do not dispose shared engine
+    logger.error("❌ Database connection failed after %d attempts.", retries)
     return False
 
 
-async def is_clean_database() -> bool:
-    """Check if this is a fresh/clean database with no tables."""
-    # Use shared engine from app.db.session
-    async with engine.connect() as conn:
-        # [FIX] Check for ANY tables in public schema
-        # This prevents partial DBs (e.g. only notifications table) from being treated as clean
-        result = await conn.execute(
-            text("SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public'")
+async def ensure_extensions() -> None:
+    """[CRITICAL] Create required PostgreSQL extensions idempotently."""
+    try:
+        async with engine.begin() as conn:
+            await conn.execute(
+                text("CREATE EXTENSION IF NOT EXISTS timescaledb CASCADE;")
+            )
+        logger.info("✅ Extensions verified (timescaledb).")
+    except Exception as exc:  # noqa: BLE001
+        logger.warning(
+            "⚠️  Could not create extensions (may need superuser): %s", exc
         )
-        table_count = result.scalar()
-
-        is_clean = table_count == 0
-
-        logger.info(f"📊 Database check: {table_count} tables found. State: {'CLEAN (will create)' if is_clean else 'EXISTING'}")
-        return is_clean
 
 
-async def create_schema_from_models() -> None:
+async def ensure_enums() -> None:
+    """[CRITICAL] Create custom PostgreSQL ENUM types idempotently.
+
+    REASON: SQLModel's create_all does not emit CREATE TYPE for PostgreSQL ENUMs.
+    They must exist in a committed transaction BEFORE create_all, or table
+    creation fails with 'invalid input value for enum <name>'.
     """
-    [CRITICAL] Create all tables from SQLModel metadata.
+    logger.info("🛠️  Ensuring custom ENUM types…")
+    async with engine.connect() as conn:
+        for enum_name, enum_values in REQUIRED_ENUMS:
+            await conn.execute(
+                text(f"""
+                    DO $$
+                    BEGIN
+                        IF NOT EXISTS (
+                            SELECT 1 FROM pg_type WHERE typname = '{enum_name}'
+                        ) THEN
+                            CREATE TYPE {enum_name} AS ENUM {enum_values};
+                        END IF;
+                    END $$;
+                """)
+            )
+        await conn.commit()
+    logger.info("✅ ENUM types verified.")
 
-    This is the ONLY way to initialize a clean database.
-    After creation, we stamp alembic as 'head' to mark it as up-to-date.
+
+async def sync_metadata() -> None:
+    """Merge Base metadata into SQLModel.metadata for complete create_all."""
+    for table in Base.metadata.sorted_tables:
+        if table.name not in SQLModel.metadata.tables:
+            SQLModel.metadata._add_table(  # noqa: SLF001
+                table.name, table.schema, table
+            )
+
+
+async def create_all_tables() -> None:
+    """[CRITICAL] Create all SQLModel/Base tables idempotently.
+
+    REASON: SQLModel.metadata.create_all issues CREATE TABLE IF NOT EXISTS.
+    Safe to run even if RADIUS init-SQL tables already exist (radacct etc.).
     """
-    # Use shared engine from app.db.session
-    logger.info("🏗️ Creating database schema from SQLModel metadata...")
-    logger.info(f"   Tables to create: {len(SQLModel.metadata.tables)}")
-
+    await sync_metadata()
+    count = len(SQLModel.metadata.tables)
+    logger.info("🏗️  Running create_all for %d registered tables…", count)
     async with engine.begin() as conn:
-        # [CRITICAL] Ensure TimescaleDB extension exists
-        await conn.execute(text("CREATE EXTENSION IF NOT EXISTS timescaledb CASCADE;"))
         await conn.run_sync(SQLModel.metadata.create_all)
-    logger.info("✅ Database schema created successfully!")
+    logger.info("✅ Schema creation complete.")
 
 
-async def check_and_stamp_head() -> None:
-    """Stamp alembic as head if tables exist but version is missing."""
-    # Use shared engine from app.db.session
-    async with engine.connect() as conn:
-        result = await conn.execute(
-            text("SELECT to_regclass('public.alembic_version')")
-        )
-        alembic_exists = result.scalar()
-
-        if not alembic_exists:
-            logger.info("📝 Stamping database as 'head' for Alembic tracking...")
-            subprocess.run(["alembic", "stamp", "head"], check=True)
-            logger.info("✅ Database stamped as HEAD.")
+def stamp_alembic(revision: str = "head") -> None:
+    """Stamp the Alembic version table without running migrations."""
+    logger.info("📝 Stamping Alembic as '%s'…", revision)
+    result = subprocess.run(
+        ["alembic", "stamp", revision],
+        capture_output=True,
+        text=True,
+    )
+    if result.stdout:
+        logger.info("📋 alembic stamp stdout: %s", result.stdout.strip())
+    if result.stderr:
+        logger.info("📋 alembic stamp stderr: %s", result.stderr.strip())
+    if result.returncode != 0:
+        logger.error("❌ alembic stamp failed (code %d)", result.returncode)
+        raise RuntimeError(f"alembic stamp {revision} failed")
+    logger.info("✅ Stamped as '%s'.", revision)
 
 
 def run_alembic_upgrade() -> None:
-    """Run Alembic upgrade head (for incremental migrations only)."""
-    try:
-        logger.info("🚀 Running 'alembic upgrade head'...")
-        result = subprocess.run(
-            ["alembic", "upgrade", "head"],
-            capture_output=True,
-            text=True
+    """Run 'alembic upgrade head' for incremental migrations only.
+
+    REASON: Only used when alembic_version already exists (TRACKED state).
+    NOT used for fresh/hybrid DB because running all historical migrations
+    in-process can OOM-kill the container (exit 137).
+    """
+    logger.info("🚀 Running 'alembic upgrade head'…")
+    result = subprocess.run(
+        ["alembic", "upgrade", "head"],
+        capture_output=True,
+        text=True,
+    )
+    if result.stdout:
+        logger.info("📋 alembic stdout: %s", result.stdout.strip())
+    if result.stderr:
+        logger.info("📋 alembic stderr: %s", result.stderr.strip())
+
+    if result.returncode == 0:
+        logger.info("✅ Alembic upgrade completed.")
+    else:
+        logger.warning(
+            "⚠️  alembic upgrade returned code %d. Continuing.",
+            result.returncode,
         )
-        if result.returncode == 0:
-            logger.info("✅ Alembic upgrade completed.")
-        else:
-            # Check if it's just "no migrations to apply" (not an error)
-            if "No migrations to apply" in result.stderr or result.returncode == 0:
-                logger.info("✅ No new migrations to apply.")
-            else:
-                logger.warning(f"⚠️ Alembic output: {result.stderr}")
-    except subprocess.CalledProcessError as e:
-        logger.error(f"❌ Alembic upgrade failed: {e}")
-        # Analyze stderr for "already exists" errors (idempotency check)
-        err_out = e.stderr if e.stderr else ""
-        if "relation" in err_out and "already exists" in err_out:
-             logger.warning("⚠️ Index or Table already exists - assuming DB is consistent.")
-        else:
-             # Just warn, don't crash - manual intervention might be needed for real failures
-             logger.warning("⚠️ Migration reported failure but continuing...")
 
 
-async def ensure_extensions() -> None:
-    """[CRITICAL] Ensure required database extensions exist."""
-    # Use shared engine from app.db.session
-    try:
-        async with engine.begin() as conn:
-            await conn.execute(text("CREATE EXTENSION IF NOT EXISTS timescaledb CASCADE;"))
-        logger.info("✅ Database extensions verified.")
-    except Exception as e:
-        logger.warning(f"⚠️ Could not create extensions (might require superuser): {e}")
-    # finally:
-    #     await engine.dispose() # Do not dispose shared engine
+async def _table_exists(conn: Any, table_name: str) -> bool:
+    """Return True if *table_name* exists in the public schema."""
+    res = await conn.execute(
+        text(
+            "SELECT count(*) FROM pg_class c"
+            " JOIN pg_namespace n ON n.oid = c.relnamespace"
+            " WHERE c.relname = :t AND n.nspname = 'public'"
+        ),
+        {"t": table_name},
+    )
+    return bool(res.scalar())
+
+
+async def _is_hypertable(conn: Any, table_name: str) -> bool:
+    """Return True if *table_name* is already a TimescaleDB hypertable."""
+    res = await conn.execute(
+        text(
+            "SELECT count(*) FROM timescaledb_information.hypertables"
+            " WHERE hypertable_name = :t"
+        ),
+        {"t": table_name},
+    )
+    return bool(res.scalar())
+
+
+async def ensure_hypertables() -> None:
+    """[CRITICAL] Convert RADIUS accounting tables to TimescaleDB hypertables.
+
+    REASON: TimescaleDB continuous aggregates (used in later migrations) require
+    the source table to be a hypertable. Both radacct and radpostauth existence
+    is verified before conversion to avoid ProgrammingError on a fresh DB.
+    """
+    logger.info("🔧 Checking TimescaleDB hypertables for RADIUS accounting…")
+
+    async with engine.begin() as conn:
+        # ── radacct ──────────────────────────────────────────────────────────
+        if not await _table_exists(conn, "radacct"):
+            logger.warning(
+                "⚠️  'radacct' not yet created — skipping hypertable conversion."
+            )
+        elif not await _is_hypertable(conn, "radacct"):
+            logger.info("🚀 Converting 'radacct' to hypertable…")
+            # TimescaleDB requires partition column in PK + all UNIQUE indexes.
+            await conn.execute(
+                text(
+                    "ALTER TABLE radacct"
+                    " DROP CONSTRAINT IF EXISTS radacct_pkey CASCADE;"
+                )
+            )
+            await conn.execute(
+                text(
+                    "ALTER TABLE radacct"
+                    " ADD PRIMARY KEY (radacctid, acctstarttime);"
+                )
+            )
+            await conn.execute(
+                text("DROP INDEX IF EXISTS ix_radacct_unique_session;")
+            )
+            await conn.execute(
+                text(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS ix_radacct_unique_session"
+                    " ON radacct (acctuniqueid, acctstarttime);"
+                )
+            )
+            await conn.execute(
+                text(
+                    "SELECT create_hypertable("
+                    "  'radacct', 'acctstarttime', if_not_exists => TRUE"
+                    ");"
+                )
+            )
+            logger.info("✅ 'radacct' is now a hypertable.")
+        else:
+            logger.info("✅ 'radacct' is already a hypertable.")
+
+        # ── radpostauth ───────────────────────────────────────────────────────
+        if not await _table_exists(conn, "radpostauth"):
+            logger.warning(
+                "⚠️  'radpostauth' not yet created — skipping hypertable conversion."
+            )
+        elif not await _is_hypertable(conn, "radpostauth"):
+            logger.info("🚀 Converting 'radpostauth' to hypertable…")
+            await conn.execute(
+                text(
+                    "ALTER TABLE radpostauth"
+                    " DROP CONSTRAINT IF EXISTS radpostauth_pkey CASCADE;"
+                )
+            )
+            await conn.execute(
+                text("ALTER TABLE radpostauth ADD PRIMARY KEY (id, authdate);")
+            )
+            await conn.execute(
+                text(
+                    "SELECT create_hypertable("
+                    "  'radpostauth', 'authdate', if_not_exists => TRUE"
+                    ");"
+                )
+            )
+            logger.info("✅ 'radpostauth' is now a hypertable.")
+        else:
+            logger.info("✅ 'radpostauth' is already a hypertable.")
+
+
+# ─────────────────────────── Main ───────────────────────────────────────────
 
 
 async def main() -> None:
-    """Main migration flow."""
+    """[MAIN] Idempotent migration flow — safe for clean init & server migration.
+
+    State machine:
+        TRACKED  → alembic upgrade head (incremental only, memory-safe)
+        HYBRID   → ensure_enums + create_all (idempotent) + stamp head
+        FRESH    → ensure_enums + create_all + stamp head
+    """
+    # ── 1. Wait for DB ────────────────────────────────────────────────────────
     if not await wait_for_db():
         sys.exit(1)
 
-    # Always ensure extensions are present
+    # ── 2. Extensions (timescaledb) ───────────────────────────────────────────
     await ensure_extensions()
 
-    # [CRITICAL] Handle Hybrid DB State (e.g. FreeRADIUS tables exist but no Alembic tracking)
+    # ── 3. Detect DB state ───────────────────────────────────────────────────
     async with engine.connect() as conn:
-        result = await conn.execute(
+        alembic_row = await conn.execute(
             text("SELECT to_regclass('public.alembic_version')")
         )
-        alembic_exists = result.scalar()
-        
-        # Check if we have pre-existing tables but no versioning
-        result = await conn.execute(
-            text("SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public'")
+        alembic_tracked: bool = bool(alembic_row.scalar())
+
+        count_row = await conn.execute(
+            text(
+                "SELECT count(*) FROM information_schema.tables"
+                " WHERE table_schema = 'public'"
+            )
         )
-        table_count = result.scalar()
+        table_count: int = count_row.scalar() or 0
 
-        if not alembic_exists and table_count > 0:
-            logger.info(f"💾 Hybrid state detected: {table_count} tables exist but no Alembic tracking.")
-            
-            # 1. Idempotently create missing tables from ALL models
-            logger.info("🏗️ Ensuring all application tables exist (Combined Metadata)...")
-            from app.core.models.base import Base
-            async with engine.begin() as conn_begin:
-                # [CRITICAL] Create extensions first
-                await conn_begin.execute(text("CREATE EXTENSION IF NOT EXISTS timescaledb CASCADE;"))
-                # [FIX] Combine metadata to resolve Foreign Key dependencies between domains
-                # This prevents UndefinedTable errors during cross-domain references
-                for table in Base.metadata.sorted_tables:
-                    if table.name not in SQLModel.metadata.tables:
-                        SQLModel.metadata._add_table(table.name, table.schema, table)
-                
-                await conn_begin.run_sync(SQLModel.metadata.create_all)
-            
-            # 2. Stamp as the 'clean_init' baseline
-            # Revision 9788a6160bec is our Clean Init that matches current models
-            logger.info("📝 Stamping database with baseline revision '9788a6160bec'...")
-            subprocess.run(["alembic", "stamp", "9788a6160bec"], check=True)
-            logger.info("✅ Baseline established.")
+    logger.info(
+        "📊 DB state — alembic_tracked=%s, table_count=%d",
+        alembic_tracked,
+        table_count,
+    )
 
-        elif not alembic_exists and table_count == 0:
-            # Fresh database
-            logger.info("✨ Fresh database detected. Initializing schema (Combined Metadata)...")
-            from app.core.models.base import Base
-            async with engine.begin() as conn_begin:
-                await conn_begin.execute(text("CREATE EXTENSION IF NOT EXISTS timescaledb CASCADE;"))
-                for table in Base.metadata.sorted_tables:
-                    if table.name not in SQLModel.metadata.tables:
-                        SQLModel.metadata._add_table(table.name, table.schema, table)
-                await conn_begin.run_sync(SQLModel.metadata.create_all)
-            subprocess.run(["alembic", "stamp", "9788a6160bec"], check=True)
-            logger.info("✅ Fresh DB initialized.")
+    # A: create PG ENUM types in a committed transaction BEFORE create_all/upgrade
+    # REASON: Must exist before table creation or incremental migrations that 
+    # add columns with these types.
+    await ensure_enums()
 
-    # [CRITICAL] Ensure radacct is a hypertable before running future migrations
-    # This prevents failures in migrations that create continuous aggregates
-    logger.info("🔧 Checking hypertables for RADIUS accounting...")
-    async with engine.begin() as conn:
-        # Check if radacct is already a hypertable
-        res = await conn.execute(text("SELECT count(*) FROM timescaledb_information.hypertables WHERE hypertable_name = 'radacct'"))
-        if res.scalar() == 0:
-             logger.info("🚀 Preparing 'radacct' for hypertable conversion...")
-             # [FIX] TimescaleDB requires partitioning column in PK and Unique indexes
-             await conn.execute(text("ALTER TABLE radacct DROP CONSTRAINT IF EXISTS radacct_pkey CASCADE;"))
-             await conn.execute(text("ALTER TABLE radacct ADD PRIMARY KEY (radacctid, acctstarttime);"))
-             await conn.execute(text("DROP INDEX IF EXISTS ix_radacct_unique_session;"))
-             await conn.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS ix_radacct_unique_session ON radacct (acctuniqueid, acctstarttime);"))
-             
-             logger.info("🚀 Converting 'radacct' to hypertable...")
-             await conn.execute(text("SELECT create_hypertable('radacct', 'acctstarttime', if_not_exists => TRUE);"))
-        
-        res = await conn.execute(text("SELECT count(*) FROM timescaledb_information.hypertables WHERE hypertable_name = 'radpostauth'"))
-        if res.scalar() == 0:
-             logger.info("🚀 Preparing 'radpostauth' for hypertable conversion...")
-             await conn.execute(text("ALTER TABLE radpostauth DROP CONSTRAINT IF EXISTS radpostauth_pkey CASCADE;"))
-             await conn.execute(text("ALTER TABLE radpostauth ADD PRIMARY KEY (id, authdate);"))
-             
-             logger.info("🚀 Converting 'radpostauth' to hypertable...")
-             await conn.execute(text("SELECT create_hypertable('radpostauth', 'authdate', if_not_exists => TRUE);"))
+    # ── 4. Branch by state ────────────────────────────────────────────────────
+    if alembic_tracked:
+        # TRACKED: only incremental upgrade — fast, memory-safe
+        logger.info("✅ DB is Alembic-tracked. Running incremental upgrade…")
+        run_alembic_upgrade()
 
-    # [CRITICAL] Run remaining Alembic Migrations
-    logger.info("🔒 Acquiring migration lock (ID: 1000)...")
+    else:
+        # FRESH or HYBRID
+        if table_count == 0:
+            logger.info("✨ FRESH database — full schema init.")
+        else:
+            logger.info(
+                "💾 HYBRID state: %d tables exist (likely RADIUS init SQL),"
+                " no Alembic tracking. Creating remaining tables…",
+                table_count,
+            )
+
+        # B: create_all — idempotent (IF NOT EXISTS), skips existing RADIUS tables
+        await create_all_tables()
+
+        # C: stamp head (avoids OOM from running full historical migration chain)
+        stamp_alembic("head")
+        logger.info("✅ Schema initialized and Alembic stamped as head.")
+
+    # ── 5. Hypertables ────────────────────────────────────────────────────────
+    await ensure_hypertables()
+
+    # ── 6. Advisory-locked final upgrade (idempotent catch-all)
+    logger.info("🔒 Acquiring pg_advisory_lock(1000)…")
     async with session_scope() as session:
         await session.execute(text("SELECT pg_advisory_lock(1000)"))
 
     try:
-        logger.info("📦 Running remaining Alembic migrations...")
+        logger.info("📦 Running final Alembic upgrade (idempotent)…")
         run_alembic_upgrade()
 
-        # [CRITICAL] Enforce TimescaleDB Optimization
-        from app.db.timescale import ensure_optimization
-        logger.info("🔧 Enforcing TimescaleDB optimizations...")
+        from app.db.timescale import ensure_optimization  # noqa: PLC0415
+
+        logger.info("🔧 Enforcing TimescaleDB optimizations…")
         async with session_scope() as session:
             await ensure_optimization(session)
 
     finally:
-        logger.info("🔓 Releasing migration lock...")
+        logger.info("🔓 Releasing pg_advisory_lock(1000)…")
         async with session_scope() as session:
             await session.execute(text("SELECT pg_advisory_unlock(1000)"))
 

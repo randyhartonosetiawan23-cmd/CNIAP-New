@@ -43,6 +43,8 @@ class CoARequest(BaseModel):
     username: str = Field(..., description="User login name")
     acct_session_id: str = Field(..., description="RADIUS accounting session ID")
     secret: str = Field(..., description="RADIUS Shared Secret")
+    nas_port: int = Field(default=3799, description="NAS CoA/Disconnect port (RFC 5176)")
+    framed_ip: str | None = Field(default=None, description="User IP address (Framed-IP-Address)")
 
     @field_validator("nas_ip")
     @classmethod
@@ -62,6 +64,7 @@ class CoAGenericRequest(BaseModel):
     task_id: str = Field(..., description="UUID")
     nas_ip: str = Field(..., description="NAS IP")
     secret: str = Field(..., description="RADIUS Secret")
+    nas_port: int = Field(default=3799, description="NAS CoA port")
     attributes: dict[str, Any] | list[dict[str, Any]] = Field(
         ...,
         description="RADIUS Attributes",

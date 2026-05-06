@@ -36,9 +36,9 @@ class RadiusCoAService:
         attributes: list[dict[str, Any]] | dict[str, Any] | None = None,
         username: str | None = None,
         session: AsyncSession | None = None,
-        request_type: str = "generic",
-        action: CoAAction | None = None,
         acct_session_id: str | None = None,
+        nas_port: int = 3799,
+        framed_ip: str | None = None,
     ) -> bool:
         """Send CoA request to Go engine through the unified messaging system."""
 
@@ -52,6 +52,8 @@ class RadiusCoAService:
                 username=username or "unknown",
                 acct_session_id=acct_session_id or "",
                 secret=secret.get_secret_value(),
+                nas_port=nas_port,
+                framed_ip=framed_ip,
             )
             queue = "go.coa.requests"
         else:
@@ -60,6 +62,7 @@ class RadiusCoAService:
                 nas_ip=nas_ip,
                 secret=secret.get_secret_value(),
                 attributes=attributes or [],
+                nas_port=nas_port,
             )
             queue = "go.coa.generic"
 
@@ -159,6 +162,7 @@ class RadiusCoAService:
         max_up_kbps: int,
         vendor: str = "mikrotik",  # mikrotik, unifi, etc
         session: AsyncSession | None = None,
+        nas_port: int = 3799,
     ) -> bool:
         """High-Level API to change bandwidth.
         IMPLEMENTS THE "HARDCODED" LOGIC requested by User for stability.
@@ -208,6 +212,7 @@ class RadiusCoAService:
             username=username,
             session=session,
             request_type="change_bandwidth",
+            nas_port=nas_port,
         )
 
     async def send_disconnect_request(
@@ -217,7 +222,12 @@ class RadiusCoAService:
         username: str | None = None,
         session_id: str | None = None,
         session: AsyncSession | None = None,
+        nas_port: int = 3799,
+        framed_ip: str | None = None,
     ) -> bool:
+        """[MODERNIZED] Send PoD (Packet of Disconnect) to Go engine.
+        [RFC 5176] Standardized disconnect request.
+        """
         task_id = str(uuid.uuid4())
 
         raw_attrs: list[dict[str, Any]] = []
@@ -226,19 +236,12 @@ class RadiusCoAService:
         if session_id:
             raw_attrs.append({"id": 44, "value": session_id, "data_type": "string"})
 
-        {
-            "task_id": task_id,
-            "nas_ip": nas_ip,
-            "secret": secret.get_secret_value(),
-            "packet_type": "disconnect",
-            "attributes": raw_attrs,
-        }
-
         logger.info(
             "radius.disconnect.publish",
             nas_ip=nas_ip,
             username=username,
             session_id=session_id,
+            task_id=task_id,
         )
 
         return await self.send_coa_request_async(
@@ -246,11 +249,12 @@ class RadiusCoAService:
             secret=secret,
             task_id=task_id,
             attributes=raw_attrs,
-            username=username,
             session=session,
             request_type="disconnect",
             action=CoAAction.DISCONNECT,
             acct_session_id=session_id,
+            nas_port=nas_port,
+            framed_ip=framed_ip,
         )
 
     async def disconnect_user(self, session: Any, username: str) -> int:
@@ -278,17 +282,31 @@ class RadiusCoAService:
                 continue
 
             # Fetch NAS secret
-            nas_stmt = select(Nas).where(Nas.nasname == acct.nasipaddress)
+            # [2026-05-05]
+            # CHANGE  : Cast acct.nasipaddress to str before binding to SQL parameter
+            # REASON  : acct.nasipaddress is typed as IPv4Address; asyncpg rejects it when bound
+            #           to a VARCHAR column, raising DataError. str() coerces it safely.
+            # IMPACT  : disconnect_user_sessions CoA path
+            # REF     : none
+            nas_stmt = select(Nas).where(Nas.nasname == str(acct.nasipaddress))
+
             nas_res = await session.execute(nas_stmt)
             nas = nas_res.scalars().first()
 
             if nas and nas.secret:
+                # [2026-05-05]
+                # CHANGE  : Cast acct.nasipaddress to str before passing to send_disconnect_request
+                # REASON  : nas_ip: str parameter rejects IPv4Address; asyncpg raises DataError
+                #           when SQLAlchemy later re-binds the value to a VARCHAR-typed column.
+                # IMPACT  : disconnect_user CoA path
+                # REF     : none
                 ok = await self.send_disconnect_request(
-                    nas_ip=acct.nasipaddress,
+                    nas_ip=str(acct.nasipaddress),
                     secret=SecretStr(nas.secret),
                     username=username,
                     session_id=acct.acctsessionid,
                     session=session,
+                    framed_ip=str(acct.framedipaddress) if acct.framedipaddress else None,
                 )
                 if ok:
                     count += 1
@@ -351,9 +369,16 @@ class RadiusCoAService:
                 continue
 
             ok = False
+            # [2026-05-05] Antigravity
+            # CHANGE  : Cast acct.nasipaddress to str at every call site in propagate_profile_change
+            # REASON  : IPv4Address objects are rejected by asyncpg when bound to VARCHAR parameters.
+            #           str() is the safe, idiomatic coercion.
+            # IMPACT  : All bulk profile-change CoA operations
+            # REF     : none
+            nas_ip_str = str(acct.nasipaddress)
             if force_disconnect:
                 ok = await self.send_disconnect_request(
-                    nas_ip=acct.nasipaddress,
+                    nas_ip=nas_ip_str,
                     secret=SecretStr(secret),
                     username=acct.username,
                     session_id=acct.acctsessionid,
@@ -361,7 +386,7 @@ class RadiusCoAService:
                 )
             elif max_down_kbps is not None and max_up_kbps is not None:
                 ok = await self.change_bandwidth(
-                    nas_ip=acct.nasipaddress,
+                    nas_ip=nas_ip_str,
                     secret=SecretStr(secret),
                     username=acct.username or "unknown",
                     max_down_kbps=max_down_kbps,

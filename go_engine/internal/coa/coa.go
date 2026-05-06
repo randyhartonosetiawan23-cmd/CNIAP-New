@@ -32,6 +32,7 @@ type DisconnectRequest struct {
 	NASIP         string `json:"nas_ip"`
 	NASPort       int    `json:"nas_port,omitempty"` // Default: 3799
 	Secret        string `json:"secret"`
+	FramedIP      string `json:"framed_ip,omitempty"`
 }
 
 // RawAttribute represents a distinct RADIUS attribute or VSA (Vendor Specific Attribute).
@@ -129,13 +130,15 @@ func (c *Client) Disconnect(ctx context.Context, req *DisconnectRequest) (*Disco
 	}
 	_ = rfc2865.NASIPAddress_Set(packet, nasIP)
 
-	// Add Message-Authenticator (BlastRADIUS mitigation)
-	// This must be calculated over the packet
-	if err := c.AddMessageAuthenticator(packet, []byte(req.Secret)); err != nil {
-		return nil, fmt.Errorf("failed to add message authenticator: %w", err)
+	// Framed-IP-Address (User IP)
+	if req.FramedIP != "" {
+		userIP := net.ParseIP(req.FramedIP)
+		if userIP != nil {
+			_ = rfc2865.FramedIPAddress_Set(packet, userIP)
+		}
 	}
 
-	// Send with retries
+	// Send with retries (Finalization happens inside sendPacket)
 	var lastErr error
 	for attempt := 0; attempt < c.retries; attempt++ {
 		resp, err := c.sendPacket(ctx, packet, req.NASIP, nasPort)
@@ -255,12 +258,7 @@ func (c *Client) SendGenericCoA(ctx context.Context, req *GenericCoARequest) (*D
 		}
 	}
 
-	// Add Message-Authenticator
-	if err := c.AddMessageAuthenticator(packet, []byte(req.Secret)); err != nil {
-		return nil, fmt.Errorf("failed to add message authenticator: %w", err)
-	}
-
-	// Send
+	// Send (Finalization happens inside sendPacket)
 	nasPort := req.NASPort
 	if nasPort == 0 {
 		nasPort = 3799
@@ -314,11 +312,13 @@ func (c *Client) sendPacket(ctx context.Context, packet *radius.Packet, nasIP st
 	}
 	_ = conn.SetDeadline(deadline)
 
-	// Encode and send
-	encoded, err := packet.Encode()
+	// 3. Finalize and Encode packet with signatures
+	encoded, err := c.FinalizeAndEncode(packet, packet.Secret)
 	if err != nil {
-		return nil, fmt.Errorf("failed to encode packet: %w", err)
+		return nil, fmt.Errorf("failed to finalize packet: %w", err)
 	}
+	
+	fmt.Printf("[DEBUG] SENDING PACKET HEX: %x\n", encoded)
 
 	_, err = conn.Write(encoded)
 	if err != nil {

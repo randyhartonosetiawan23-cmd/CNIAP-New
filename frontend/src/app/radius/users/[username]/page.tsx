@@ -24,6 +24,10 @@ import { TrafficTrendChart } from "@/components/widgets/analytics/TrafficTrendCh
 import { useRadiusUser, useActiveSessions, useUserUsage } from "@/hooks/useRadiusData";
 import { format } from "date-fns";
 import { CoAAuditLog } from "@/components/features/radius/CoAAuditLog";
+import { cn } from "@/lib/utils";
+import { disconnectSession, disconnectUserSessions } from "@/services/radiusApi";
+import { useToast } from "@/context/ToastContext";
+import { useConfirmAction } from "@/hooks/useConfirmAction";
 
 export default function UserForensicPage() {
     const params = useParams();
@@ -33,6 +37,40 @@ export default function UserForensicPage() {
     const { data: user, isLoading: userLoading } = useRadiusUser(username);
     const { data: sessions, isLoading: sessionsLoading } = useActiveSessions({ username });
     const { data: usage, isLoading: usageLoading } = useUserUsage(username);
+    const [actionLoading, setActionLoading] = React.useState<string | null>(null);
+    const { showSuccess, showError } = useToast();
+    const { confirmAction } = useConfirmAction();
+
+    const handleForceDisconnect = async (nasIp: string, sessionId: string) => {
+        setActionLoading(sessionId);
+        try {
+            await disconnectSession({ nas_ip: nasIp, username, session_id: sessionId });
+            showSuccess("Disconnect Sent", "RADIUS PoD signal dispatched to NAS.");
+        } catch (error) {
+            showError("Command Failed", (error as Error).message);
+        } finally {
+            setActionLoading(null);
+        }
+    };
+
+    const handleRevokeAll = () => {
+        confirmAction({
+            title: "Emergency Revocation",
+            message: `Terminate all ${sessions?.length || 0} active sessions for ${username}?`,
+            onConfirm: async () => {
+                setActionLoading('revoke_all');
+                try {
+                    const res = await disconnectUserSessions(username);
+                    showSuccess("Revocation Triggered", `Signaled ${res.disconnected} sessions to terminate.`);
+                } catch (error) {
+                    showError("Revocation Failed", (error as Error).message);
+                } finally {
+                    setActionLoading(null);
+                }
+            },
+            type: "danger"
+        });
+    };
 
     if (userLoading || !user) {
         return (
@@ -77,10 +115,12 @@ export default function UserForensicPage() {
                                 </Button>
                                 <Button 
                                     variant="outline" 
+                                    disabled={actionLoading === 'revoke_all'}
                                     className="border-destructive/10 bg-destructive/[0.02] text-destructive hover:bg-destructive/10 h-10 rounded-xl font-bold uppercase tracking-widest text-[10px]"
+                                    onClick={handleRevokeAll}
                                 >
-                                    <Ban className="w-3.5 h-3.5 mr-2" />
-                                    Revoke Access
+                                    <Ban className={cn("w-3.5 h-3.5 mr-2", actionLoading === 'revoke_all' && "animate-spin")} />
+                                    {actionLoading === 'revoke_all' ? "Revoking..." : "Revoke Access"}
                                 </Button>
                             </div>
                         }
@@ -215,8 +255,17 @@ export default function UserForensicPage() {
                                                     <p className="text-xs font-black">{session.acct_start_time ? format(new Date(session.acct_start_time), "HH:mm") : "N/A"}</p>
                                                 </div>
                                             </div>
-                                            <Button size="sm" className="w-full h-8 bg-white/5 hover:bg-destructive/10 hover:text-destructive border border-white/5 transition-all text-[10px] font-black uppercase">
-                                                Force Disconnect
+                                            <Button 
+                                                size="sm" 
+                                                disabled={actionLoading === session.acct_session_id || !session.nas_ip_address || !session.acct_session_id}
+                                                className="w-full h-8 bg-white/5 hover:bg-destructive/10 hover:text-destructive border border-white/5 transition-all text-[10px] font-black uppercase"
+                                                onClick={() => {
+                                                    if (session.nas_ip_address && session.acct_session_id) {
+                                                        handleForceDisconnect(session.nas_ip_address, session.acct_session_id);
+                                                    }
+                                                }}
+                                            >
+                                                {actionLoading === session.acct_session_id ? "Signaling..." : "Force Disconnect"}
                                             </Button>
                                         </div>
                                     ))}
