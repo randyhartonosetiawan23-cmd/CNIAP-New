@@ -48,7 +48,7 @@ class NasBase(BaseModel):
         max_length=32,
         description="Alias pendek (mis. 'CORE-GW', 'AP-LAB-01').",
     )
-    type_: str = Field(
+    type_: NasType = Field(
         default=NasType.MIKROTIK,
         description="Vendor / jenis perangkat NAS (bisa pilih dari daftar atau input kustom).",
         alias="type",
@@ -445,6 +445,7 @@ class NasRead(NasBase):
         self.secret = "********"  # noqa: S105
 
         return self
+
 
 # [FIX] Force Pydantic to rebuild the model to ensure all types (like datetime) are resolved
 NasRead.model_rebuild()

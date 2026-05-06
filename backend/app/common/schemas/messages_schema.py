@@ -45,6 +45,7 @@ class CoARequest(BaseModel):
     secret: str = Field(..., description="RADIUS Shared Secret")
     nas_port: int = Field(default=3799, description="NAS CoA/Disconnect port (RFC 5176)")
     framed_ip: str | None = Field(default=None, description="User IP address (Framed-IP-Address)")
+    calling_station_id: str | None = Field(default=None, description="User MAC address (Calling-Station-Id)")
 
     @field_validator("nas_ip")
     @classmethod

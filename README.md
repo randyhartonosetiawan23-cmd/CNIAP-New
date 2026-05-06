@@ -12,7 +12,7 @@
 [![Security](https://img.shields.io/badge/Security-ASVS%20L2%20%7C%20Zero%20Trust-red.svg?style=for-the-badge)](./SECURITY.md)
 [![License](https://img.shields.io/badge/License-MIT-green.svg?style=for-the-badge)](./LICENSE)
 
-[![Python](https://img.shields.io/badge/Python-3.13.11-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
+[![Python](https://img.shields.io/badge/Python-3.14.4-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
 [![Rust](https://img.shields.io/badge/Rust-1.92.0_(2024_Edition)-000000?style=flat-square&logo=rust)](https://www.rust-lang.org/)
 [![Go](https://img.shields.io/badge/Go-1.26-00ADD8?style=flat-square&logo=go&logoColor=white)](https://go.dev/)
 [![Next.js](https://img.shields.io/badge/Next.js-16.1.6-000000?style=flat-square&logo=next.js)](https://nextjs.org/)
@@ -79,7 +79,7 @@ dan **Zero Trust Security** dalam satu solusi enterprise yang komprehensif.
 | **Mass Automation** | Go 1.25.5 Concurrent Goroutines | Full site polling (1,000+ devices) in **<10 seconds** |
 | **Storage Optimizer** | TimescaleDB Hypertable + Compression | **Up to 94% storage reduction** for long-term telemetry |
 | **Real-time UX** | React 19 + Server-Sent Events (SSE) | Near-instant dashboard updates without browser refreshes |
-| **Async Processing** | Python 3.13 + asyncio | Non-blocking I/O untuk semua operasi |
+| **Async Processing** | Python 3.14 + asyncio | Non-blocking I/O untuk semua operasi |
 
 ### 🤖 Total Network Automation (NetDevOps)
 
@@ -121,7 +121,7 @@ dan **Zero Trust Security** dalam satu solusi enterprise yang komprehensif.
 |--------|----------|---------|---------|
 | **Analytics Engine** | Rust | 1.92.0 (2024 Edition) | High-speed NetFlow/IPFIX processing (100K+ FPS) |
 | **Automation Engine** | Go | **1.26** (Green Tea GC) | SNMP Polling, CoA, and XDP-based eBPF Shield |
-| **Intelligent Ops** | Python | 3.13.11 | Adaptive AI (Holt-Winters), Anomaly Detection |
+| **Intelligent Ops** | Python | 3.14.4 | Adaptive AI (Holt-Winters), Anomaly Detection |
 
 ### Frontend
 
@@ -260,7 +260,7 @@ flowchart TD
 
 1.  **FastAPI Backend (Orchestrator)**
     *   **Role**: Central Brain & API Gateway.
-    *   **Tech**: Python 3.13, Asyncio, Pydantic v2.
+    *   **Tech**: Python 3.14, Asyncio, Pydantic v2.
     *   **Key Tasks**: Identity management, RBAC, domain-driven logic, AI model serving, and Zabbix sync.
 
 2.  **Go Engine (The Shield)**
@@ -467,7 +467,7 @@ docker run --rm -v "${PWD}:/src" semgrep/semgrep \
 ### Prerequisites for Local Development
 
 ```bash
-# Backend (Python 3.13+)
+# Backend (Python 3.14+)
 curl -LsSf https://astral.sh/uv/install.sh | sh
 cd backend && uv sync --all-extras
 

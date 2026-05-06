@@ -331,7 +331,7 @@ class DashboardService:
             w.id: {
                 "id": w.id,
                 "title": w.title,
-                "type": w.type.value,  # Convert enum to string
+                "type": getattr(w.type, "value", w.type),  # Convert enum to string safely
                 "description": f"{w.title} Widget",
                 "defaults": {"w": w.visual_config.grid_w, "h": w.visual_config.grid_h},
             }

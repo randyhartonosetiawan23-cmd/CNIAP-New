@@ -15,12 +15,14 @@ package coa
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"net"
 	"time"
 
 	"layeh.com/radius"
 	"layeh.com/radius/rfc2865"
 	"layeh.com/radius/rfc2866"
+	"layeh.com/radius/rfc2869"
 )
 
 // DisconnectRequest represents a request to disconnect a user session.
@@ -31,8 +33,9 @@ type DisconnectRequest struct {
 	AcctSessionID string `json:"acct_session_id"`
 	NASIP         string `json:"nas_ip"`
 	NASPort       int    `json:"nas_port,omitempty"` // Default: 3799
-	Secret        string `json:"secret"`
-	FramedIP      string `json:"framed_ip,omitempty"`
+	Secret            string `json:"secret"`
+	FramedIP          string `json:"framed_ip,omitempty"`
+	CallingStationID  string `json:"calling_station_id,omitempty"`
 }
 
 // RawAttribute represents a distinct RADIUS attribute or VSA (Vendor Specific Attribute).
@@ -116,12 +119,15 @@ func (c *Client) Disconnect(ctx context.Context, req *DisconnectRequest) (*Disco
 	packet := radius.New(radius.CodeDisconnectRequest, []byte(req.Secret))
 
 	// Add required attributes
-	if req.Username != "" {
+	if req.Username != "" && req.Username != "unknown" {
 		_ = rfc2865.UserName_SetString(packet, req.Username)
 	}
 	if req.AcctSessionID != "" {
 		_ = rfc2866.AcctSessionID_SetString(packet, req.AcctSessionID)
 	}
+
+	// [RFC 2865/3576] Event-Timestamp - Required by many NAS for replay protection
+	_ = rfc2869.EventTimestamp_Set(packet, time.Now())
 
 	// NAS-IP-Address
 	nasIP := net.ParseIP(req.NASIP)
@@ -135,7 +141,16 @@ func (c *Client) Disconnect(ctx context.Context, req *DisconnectRequest) (*Disco
 		userIP := net.ParseIP(req.FramedIP)
 		if userIP != nil {
 			_ = rfc2865.FramedIPAddress_Set(packet, userIP)
+			slog.Debug("[coa] Added Framed-IP-Address", "ip", req.FramedIP)
+		} else {
+			slog.Warn("[coa] Invalid FramedIP received", "ip", req.FramedIP)
 		}
+	}
+
+	// Calling-Station-Id (User MAC)
+	if req.CallingStationID != "" {
+		_ = rfc2865.CallingStationID_SetString(packet, req.CallingStationID)
+		slog.Debug("[coa] Added Calling-Station-Id", "mac", req.CallingStationID)
 	}
 
 	// Send with retries (Finalization happens inside sendPacket)

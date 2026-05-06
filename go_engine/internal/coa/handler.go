@@ -47,13 +47,17 @@ func (h *Handler) HandleDisconnect(ctx context.Context, body []byte) error {
 		return fmt.Errorf("failed to parse request: %w", err)
 	}
 
-	log.Printf("[coa] Disconnecting user=%s session=%s nas=%s",
-		req.Username, req.AcctSessionID, req.NASIP)
+	slog.Info("[coa] Disconnecting session",
+		"user", req.Username,
+		"session", req.AcctSessionID,
+		"nas", req.NASIP,
+		"framed_ip", req.FramedIP,
+		"mac", req.CallingStationID)
 
 	// Execute disconnect
 	result, err := h.client.Disconnect(ctx, &req)
 	if err != nil {
-		log.Printf("[coa] Disconnect failed: %v", err)
+		slog.Error("[coa] Disconnect failed", "error", err, "task_id", req.TaskID)
 		// Still publish result with error
 		result = &DisconnectResult{
 			TaskID:  req.TaskID,
@@ -64,19 +68,21 @@ func (h *Handler) HandleDisconnect(ctx context.Context, body []byte) error {
 
 	// Publish result to response queue
 	if err := h.publishResult(ctx, result); err != nil {
-		log.Printf("[coa] Failed to publish result: %v", err)
+		slog.Error("[coa] Failed to publish result", "error", err)
 		return err
 	}
 
 	// Cache result for FastAPI polling
 	if h.cache != nil && req.TaskID != "" {
 		if err := h.cache.SetResult(req.TaskID, result); err != nil {
-			log.Printf("[coa] Warning: failed to cache result: %v", err)
+			slog.Warn("[coa] Failed to cache result", "error", err)
 		}
 	}
 
-	log.Printf("[coa] Disconnect complete: success=%v latency=%.2fms",
-		result.Success, result.LatencyMs)
+	slog.Info("[coa] Disconnect complete",
+		"success", result.Success,
+		"latency_ms", result.LatencyMs,
+		"task_id", result.TaskID)
 
 	return nil
 }

@@ -51,3 +51,11 @@ func (c *Client) FinalizeAndEncode(packet *radius.Packet, secret []byte) ([]byte
 	// inherently utilizing the finalized Message-Authenticator within the attributes.
 	return packet.Encode()
 }
+
+// CalculateMessageAuthenticator calculates HMAC-MD5 over a byte slice.
+// [INTERNAL] Used for testing and manual validation.
+func CalculateMessageAuthenticator(packet []byte, secret []byte) []byte {
+	mac := hmac.New(md5.New, secret)
+	mac.Write(packet)
+	return mac.Sum(nil)
+}

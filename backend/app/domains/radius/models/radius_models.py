@@ -326,6 +326,18 @@ class RadiusProfile(SQLModel, VersionedModelMixin, table=True):
 
     is_active: bool = Field(default=True)
 
+    # [FEATURE] Auto-Disconnect Oldest Session
+    auto_disconnect_oldest: bool = Field(
+        default=False,
+        description="Automatically disconnect oldest session when simultaneous-use limit is reached",
+    )
+
+    # [FEATURE] Dynamic Bandwidth Splitting
+    dynamic_bandwidth_split: bool = Field(
+        default=False,
+        description="Automatically divide bandwidth among active sessions via CoA",
+    )
+
     # [ACCESS CONTROL] Device Limits & Time-Based Access
     # First-class fields to avoid manual attribute parsing.
 

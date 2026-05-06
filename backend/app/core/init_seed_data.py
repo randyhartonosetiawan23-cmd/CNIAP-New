@@ -779,6 +779,83 @@ async def seed_internet_plans(session: AsyncSession) -> dict[str, int]:
 
 
 # =============================================================================
+# 6. DEFAULT POLICIES
+# =============================================================================
+
+async def seed_default_policies(session: AsyncSession) -> dict[str, int]:
+    from app.domains.policy.models.policy import PolicyRule, PolicyScope, PolicyEffect
+    from sqlalchemy import select
+
+    DEFAULT_POLICIES = [
+        {
+            "name": "System: Auto-Disconnect Oldest Session",
+            "slug": "system-auto-disconnect-oldest",
+            "description": "Automatically disconnects the oldest session when the simultaneous-use limit is exceeded, if enabled on the profile.",
+            "scope": PolicyScope.ACCOUNTING,
+            "effect": PolicyEffect.PERMIT,
+            "priority": 10,
+            "is_active": True,
+            "conditions": {
+                "operator": "AND",
+                "rules": [
+                    {"field": "Profile-Auto-Disconnect-Oldest", "op": "eq", "value": "true"},
+                    {"field": "Session-Count", "op": "gt", "value": "{{Profile-Simultaneous-Use}}"},
+                ]
+            },
+            "actions": [
+                {
+                    "type": "radius_coa_disconnect_oldest",
+                    "limit": "{{Profile-Simultaneous-Use}}"
+                }
+            ],
+            "tags": ["system", "qos", "auto-disconnect"],
+        },
+        {
+            "name": "System: Dynamic Bandwidth Splitting",
+            "slug": "system-dynamic-bandwidth-split",
+            "description": "Dynamically divides bandwidth among all active sessions if enabled on the profile.",
+            "scope": PolicyScope.ACCOUNTING,
+            "effect": PolicyEffect.PERMIT,
+            "priority": 20,
+            "is_active": True,
+            "conditions": {
+                "operator": "AND",
+                "rules": [
+                    {"field": "Profile-Dynamic-Bandwidth-Split", "op": "eq", "value": "true"},
+                    {"field": "Session-Count", "op": "gt", "value": "0"},
+                ]
+            },
+            "actions": [
+                {
+                    "type": "bandwidth_limit_dynamic",
+                    "profile_id": "{{Profile-Bandwidth-ID}}"
+                }
+            ],
+            "tags": ["system", "qos", "bandwidth-split"],
+        }
+    ]
+
+    created = 0
+    skipped = 0
+
+    for policy_data in DEFAULT_POLICIES:
+        stmt = select(PolicyRule).where(PolicyRule.slug == policy_data["slug"])
+        result = await session.execute(stmt)
+        if result.scalars().first():
+            skipped += 1
+            continue
+
+        policy = PolicyRule(**policy_data)
+        session.add(policy)
+        created += 1
+
+    if created:
+        await session.flush()
+
+    return {"created": created, "skipped": skipped}
+
+
+# =============================================================================
 # MAIN SEED RUNNER
 # =============================================================================
 
@@ -810,6 +887,10 @@ async def run_all_seeds() -> dict:
             # 5. Internet Plans + Bandwidth Profiles
             results["internet_plans"] = await seed_internet_plans(session)
             logger.info("seed.internet_plans.done", **results["internet_plans"])
+
+            # 6. Default Policies
+            results["default_policies"] = await seed_default_policies(session)
+            logger.info("seed.default_policies.done", **results["default_policies"])
 
             # Commit all at once
             await session.commit()

@@ -10,7 +10,7 @@
 
 | Metrik | Nilai |
 |--------|-------|
-| Backend LoC | 94,624 (Python 3.14) |
+| Backend LoC | 94,624 (Python 3.14.4) |
 | Frontend LoC | 61,009 (Next.js 16 / React 19) |
 | Go Engine LoC | 9,006 (Go 1.26) |
 | Rust Engine LoC | 6,342 (Rust 1.93) |

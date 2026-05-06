@@ -1759,15 +1759,15 @@ class ZabbixIntegrationService:
             if existing:
                 await self.client.update_host(
                     host_id=existing["hostid"],
-                    name=nas.name or nas.nasname,
+                    name=getattr(nas, "shortname", None) or nas.nasname,
                 )
                 return True
             result = await self.client.create_host(
                 host=nas.nasname,
-                name=nas.name or nas.nasname,
+                name=getattr(nas, "shortname", None) or nas.nasname,
                 ip_address=nas.nasname,
                 group_ids=[group_id],
-                snmp_community=nas.secret if nas.type.value == "mikrotik" else None,
+                snmp_community=nas.secret if getattr(getattr(nas, "type_", None), "value", getattr(nas, "type_", None)) == "mikrotik" else None,
             )
             return bool(result)
         except Exception as e:

@@ -310,21 +310,42 @@ async def inject_radius_user_context(
 
     # DB-dependent extractions
     if session:
-        context["User-Group"] = await radius_context_service.get_user_group(
+        user_group = await radius_context_service.get_user_group(
             session,
             username,
         )
-        context[
-            "Session-Count"
-        ] = await radius_context_service.get_active_session_count(session, username)
+        context["User-Group"] = user_group
+        context["Session-Count"] = await radius_context_service.get_active_session_count(session, username)
         context["Account-Status"] = await radius_context_service.get_user_status(
             session,
             username,
         )
+        
+        # Inject Profile settings
+        from app.domains.radius.models.radius_models import RadiusProfile
+        from sqlmodel import select
+        
+        stmt = select(RadiusProfile).where(RadiusProfile.name == user_group)
+        res = await session.execute(stmt)
+        profile = res.scalars().first()
+        if profile:
+            context["Profile-Auto-Disconnect-Oldest"] = str(profile.auto_disconnect_oldest).lower()
+            context["Profile-Dynamic-Bandwidth-Split"] = str(profile.dynamic_bandwidth_split).lower()
+            context["Profile-Simultaneous-Use"] = str(profile.simultaneous_use or 999)
+            if profile.bandwidth_profile_id:
+                context["Profile-Bandwidth-ID"] = str(profile.bandwidth_profile_id)
+        else:
+            context["Profile-Auto-Disconnect-Oldest"] = "false"
+            context["Profile-Dynamic-Bandwidth-Split"] = "false"
+            context["Profile-Simultaneous-Use"] = "999"
+            
     else:
         context["User-Group"] = "default"
         context["Session-Count"] = 0
         context["Account-Status"] = "unknown"
+        context["Profile-Auto-Disconnect-Oldest"] = "false"
+        context["Profile-Dynamic-Bandwidth-Split"] = "false"
+        context["Profile-Simultaneous-Use"] = "999"
 
     logger.debug(
         "radius.context.injected",

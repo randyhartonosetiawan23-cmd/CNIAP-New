@@ -9,8 +9,6 @@ from sqlmodel import Field, SQLModel
 from app.domains.radius.models.radius_utils import utcnow
 
 
-
-
 class CoAStatus(StrEnum):
     PENDING = "pending"
     SENT = "sent"

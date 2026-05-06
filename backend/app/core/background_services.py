@@ -29,6 +29,7 @@ class BackgroundServiceManager:
 
     def __init__(self) -> None:
         self.ztp_task: asyncio.Task[Any] | None = None
+        self.accounting_consumer_started = False
 
     async def start_all(self) -> None:
         """Start all background services."""
@@ -113,6 +114,26 @@ class BackgroundServiceManager:
                 error=str(e),
             )
 
+        # 7. Start RADIUS Accounting Consumer (go.radius.accounting exchange)
+        # [2026-05-06] AI-ASSISTANT
+        # CHANGE  : Register new RadiusAccountingConsumer for real-time policy enforcement
+        # REASON  : Enables sub-2s Auto-Disconnect and Dynamic Bandwidth Split upon login
+        # IMPACT  : policy_service (ACCOUNTING scope), quota_service, radius_coa_service
+        # REF     : implementation_plan.md Phase 4
+        try:
+            from app.domains.radius.services.radius_accounting_consumer import (
+                radius_accounting_consumer,
+            )
+
+            await radius_accounting_consumer.start()
+            self.accounting_consumer_started = True
+            logger.info("background_services.radius_accounting_consumer.started")
+        except Exception as e:
+            logger.exception(
+                "background_services.radius_accounting_consumer.failed",
+                error=str(e),
+            )
+
     async def stop_all(self) -> None:
         """Stop all background services."""
         if broker.is_worker_process or settings.is_test:
@@ -191,6 +212,21 @@ class BackgroundServiceManager:
                 "background_services.coa_result_consumer.stop_error",
                 error=str(e),
             )
+
+        # 7. Stop RADIUS Accounting Consumer
+        if self.accounting_consumer_started:
+            try:
+                from app.domains.radius.services.radius_accounting_consumer import (
+                    radius_accounting_consumer,
+                )
+
+                await radius_accounting_consumer.stop()
+                logger.info("background_services.radius_accounting_consumer.stopped")
+            except Exception as e:
+                logger.warning(
+                    "background_services.radius_accounting_consumer.stop_error",
+                    error=str(e),
+                )
 
 
 background_services = BackgroundServiceManager()

@@ -99,10 +99,12 @@ class ActionType(StrEnum):
     RADIUS_REPLY = "radius_reply"  # Inject atribut Access-Accept
     RADIUS_CHECK = "radius_check"  # Inject atribut check internal
     RADIUS_COA = "radius_coa"  # Kirim paket Disconnect
+    RADIUS_COA_DISCONNECT_OLDEST = "radius_coa_disconnect_oldest"  # Disconnect sesi terlama
     LOG_AUDIT = "log_audit"  # Catat ke tabel audit khusus
     EXEC_WEBHOOK = "exec_webhook"  # Panggil API eksternal
     # [ENHANCEMENT] New action types
     BANDWIDTH_LIMIT = "bandwidth_limit"  # Set bandwidth limit via RADIUS attributes
+    BANDWIDTH_LIMIT_DYNAMIC = "bandwidth_limit_dynamic"  # Dynamic split limit
     VLAN_CHANGE = "vlan_change"  # Assign VLAN via RADIUS attributes
     NOTIFY_ADMIN = "notify_admin"  # Send notification to admin
 

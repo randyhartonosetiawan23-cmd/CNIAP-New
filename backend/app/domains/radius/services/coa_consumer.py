@@ -11,7 +11,6 @@ Routing Key: go.coa.results
 import asyncio
 import contextlib
 import json
-from datetime import UTC, datetime
 
 import aio_pika
 from structlog import get_logger
@@ -122,7 +121,7 @@ class CoAResultConsumer:
             envelope = json.loads(body)
             # [SECURITY] Go Engine wraps results in an envelope with 'payload' field
             payload = envelope.get("payload", envelope)
-            
+
             task_id = payload.get("task_id")
             if not task_id:
                 logger.warning("coa_result_consumer.missing_task_id", envelope=envelope)

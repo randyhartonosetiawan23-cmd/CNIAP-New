@@ -261,16 +261,111 @@ class QuotaService:
         """Execute actions returned by Policy Engine.
         Supported:
         - disconnect: Send CoA disconnect
+        - radius_coa_disconnect_oldest: Send CoA to oldest session exceeding limit
+        - bandwidth_limit_dynamic: Apply split bandwidth
         - log: Log message
         """
         for action in actions:
             act_type = action.get("type", "log")
 
             if act_type == "disconnect":
-                # Need NAS IP? If not in context, we might need to find active session
-                # Find active session for this user
-                # We can mass disconnect all sessions for this user
                 await radius_coa_service.disconnect_user(session, username)
+
+            elif act_type == "radius_coa_disconnect_oldest":
+                # Find active sessions sorted by start time (oldest first)
+                from sqlmodel import select
+                from app.domains.radius.models import RadAcct, Nas
+                
+                stmt = (
+                    select(RadAcct)
+                    .where(
+                        RadAcct.username == username,
+                        RadAcct.acctstoptime.is_(None),
+                    )
+                    .order_by(RadAcct.acctstarttime.asc())
+                )
+                res = await session.execute(stmt)
+                active_sessions = res.scalars().all()
+                
+                limit = int(action.get("limit", 1))
+                # If we have more sessions than the limit, disconnect the oldest (first in list)
+                if len(active_sessions) > limit:
+                    # Determine how many to kick
+                    to_kick_count = len(active_sessions) - limit
+                    for i in range(to_kick_count):
+                        acct = active_sessions[i]
+                        if not acct.nasipaddress:
+                            continue
+                        
+                        # Fetch NAS Secret
+                        nas_stmt = select(Nas).where(Nas.nasname == str(acct.nasipaddress))
+                        nas_res = await session.execute(nas_stmt)
+                        nas = nas_res.scalars().first()
+                        
+                        if nas and nas.secret:
+                            from pydantic import SecretStr
+                            await radius_coa_service.send_disconnect_request(
+                                nas_ip=str(acct.nasipaddress),
+                                secret=SecretStr(nas.secret),
+                                username=username,
+                                session_id=acct.acctsessionid,
+                                session=session,
+                                framed_ip=str(acct.framedipaddress) if acct.framedipaddress else None,
+                                calling_station_id=acct.callingstationid,
+                            )
+                            logger.info("quota.auto_disconnect.oldest", username=username, kicked_ip=acct.framedipaddress)
+
+            elif act_type == "bandwidth_limit_dynamic":
+                from sqlmodel import select
+                from app.domains.radius.models import RadAcct, Nas
+                from app.domains.radius.models.radius_qos import RadiusBandwidthProfile
+                
+                profile_id = action.get("profile_id")
+                if not profile_id:
+                    continue
+                
+                # Find active sessions
+                stmt = select(RadAcct).where(
+                    RadAcct.username == username,
+                    RadAcct.acctstoptime.is_(None),
+                )
+                res = await session.execute(stmt)
+                active_sessions = res.scalars().all()
+                
+                n_sessions = len(active_sessions)
+                if n_sessions == 0:
+                    continue
+                    
+                # Fetch base bandwidth
+                bp_stmt = select(RadiusBandwidthProfile).where(RadiusBandwidthProfile.id == profile_id)
+                bp_res = await session.execute(bp_stmt)
+                bp = bp_res.scalars().first()
+                
+                if bp:
+                    # Calculate split (ensure at least 1kbps if very low)
+                    new_down = max(bp.download_limit // n_sessions, 1024)
+                    new_up = max(bp.upload_limit // n_sessions, 1024)
+                    
+                    for acct in active_sessions:
+                        if not acct.nasipaddress:
+                            continue
+                        
+                        # Fetch NAS Secret
+                        nas_stmt = select(Nas).where(Nas.nasname == str(acct.nasipaddress))
+                        nas_res = await session.execute(nas_stmt)
+                        nas = nas_res.scalars().first()
+                        
+                        if nas and nas.secret:
+                            from pydantic import SecretStr
+                            await radius_coa_service.change_bandwidth(
+                                nas_ip=str(acct.nasipaddress),
+                                secret=SecretStr(nas.secret),
+                                username=username,
+                                max_down_kbps=new_down // 1000, # Assuming change_bandwidth takes kbps
+                                max_up_kbps=new_up // 1000,
+                                session=session,
+                            )
+                    logger.info("quota.dynamic_split.applied", username=username, n_sessions=n_sessions, new_down=new_down)
 
             elif act_type == "log":
                 msg = action.get("message", "Quota Policy Triggered")
@@ -281,7 +376,6 @@ class QuotaService:
                 if new_groups:
                     from app.domains.radius.schemas.radius_user import RadiusUserUpdate
 
-                    # Need updated_by. Use 'system'
                     update_data = RadiusUserUpdate(groups=new_groups)
                     await radius_service.update_user(
                         session,
@@ -289,9 +383,6 @@ class QuotaService:
                         user_in=update_data,
                         updated_by="system-quota",
                     )
-                    # Also need to disconnect so they reconnect with new profile?
-                    # Or CoA (CoA can't easily change group without re-auth, unless we send new attributes live)
-                    # For now, disconnect to force re-auth
                     await radius_coa_service.disconnect_user(session, username)
 
     async def reconcile_stale_sessions(

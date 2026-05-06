@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import uuid
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
@@ -39,6 +41,9 @@ class RadiusCoAService:
         acct_session_id: str | None = None,
         nas_port: int = 3799,
         framed_ip: str | None = None,
+        calling_station_id: str | None = None,
+        request_type: str = "generic",
+        action: CoAAction | None = None,
     ) -> bool:
         """Send CoA request to Go engine through the unified messaging system."""
 
@@ -54,6 +59,7 @@ class RadiusCoAService:
                 secret=secret.get_secret_value(),
                 nas_port=nas_port,
                 framed_ip=framed_ip,
+                calling_station_id=calling_station_id,
             )
             queue = "go.coa.requests"
         else:
@@ -224,23 +230,32 @@ class RadiusCoAService:
         session: AsyncSession | None = None,
         nas_port: int = 3799,
         framed_ip: str | None = None,
+        calling_station_id: str | None = None,
     ) -> bool:
         """[MODERNIZED] Send PoD (Packet of Disconnect) to Go engine.
         [RFC 5176] Standardized disconnect request.
         """
         task_id = str(uuid.uuid4())
 
+        # [CLEANUP] Ensure framed_ip is just the IP address (strip CIDR if any)
+        if framed_ip and "/" in framed_ip:
+            framed_ip = framed_ip.split("/")[0]
+
         raw_attrs: list[dict[str, Any]] = []
         if username:
             raw_attrs.append({"id": 1, "value": username, "data_type": "string"})
         if session_id:
             raw_attrs.append({"id": 44, "value": session_id, "data_type": "string"})
+        if calling_station_id:
+            raw_attrs.append({"id": 31, "value": calling_station_id, "data_type": "string"})
 
         logger.info(
             "radius.disconnect.publish",
             nas_ip=nas_ip,
             username=username,
             session_id=session_id,
+            framed_ip=framed_ip,
+            calling_station_id=calling_station_id,
             task_id=task_id,
         )
 
@@ -248,6 +263,7 @@ class RadiusCoAService:
             nas_ip=nas_ip,
             secret=secret,
             task_id=task_id,
+            username=username,
             attributes=raw_attrs,
             session=session,
             request_type="disconnect",
@@ -255,6 +271,7 @@ class RadiusCoAService:
             acct_session_id=session_id,
             nas_port=nas_port,
             framed_ip=framed_ip,
+            calling_station_id=calling_station_id,
         )
 
     async def disconnect_user(self, session: Any, username: str) -> int:
@@ -307,6 +324,7 @@ class RadiusCoAService:
                     session_id=acct.acctsessionid,
                     session=session,
                     framed_ip=str(acct.framedipaddress) if acct.framedipaddress else None,
+                    calling_station_id=acct.callingstationid,
                 )
                 if ok:
                     count += 1
@@ -383,6 +401,8 @@ class RadiusCoAService:
                     username=acct.username,
                     session_id=acct.acctsessionid,
                     session=session,
+                    framed_ip=str(acct.framedipaddress) if acct.framedipaddress else None,
+                    calling_station_id=acct.callingstationid,
                 )
             elif max_down_kbps is not None and max_up_kbps is not None:
                 ok = await self.change_bandwidth(

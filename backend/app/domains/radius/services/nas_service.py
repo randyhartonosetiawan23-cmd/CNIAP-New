@@ -59,8 +59,7 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
         session: AsyncSession,
         ip: str,
     ) -> Nas | None:
-        """Alias for get_by_nasname since we use IP as nasname key.
-        """
+        """Alias for get_by_nasname since we use IP as nasname key."""
         return await self.get_by_nasname(session, nasname=ip)
 
     async def list_by_site(
@@ -80,8 +79,7 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
         session: AsyncSession,
         rack_id: int,
     ) -> list[Nas]:
-        """Get all NAS in a specific rack.
-        """
+        """Get all NAS in a specific rack."""
         stmt = select(Nas).where(Nas.rack_id == rack_id).order_by(Nas.nasname)
         result = await session.execute(stmt)
         return list(result.scalars().all())
@@ -153,7 +151,7 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
         logger.info(
             "nas.create.request",
             nasname=nasname,
-            type=obj_in.type_.value,
+            type=getattr(obj_in.type_, "value", obj_in.type_),
             site_id=obj_in.site_id,
             rack_id=obj_in.rack_id,
             created_by=created_by,
@@ -182,7 +180,7 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
             "nas.create.success",
             id=nas.id,
             nasname=nas.nasname,
-            type=nas.type_.value,
+            type=getattr(nas.type_, "value", nas.type_),
         )
 
         # [REDIS SYNC] Sync secret to Redis for Go Engine
@@ -223,7 +221,10 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
         new_secret = payload.get("secret", None)
 
         # [UX] If secret is an empty string in an update, it means "no change"
-        if new_secret == "" or (hasattr(new_secret, "get_secret_value") and not new_secret.get_secret_value()):
+        if new_secret == "" or (
+            hasattr(new_secret, "get_secret_value")
+            and not new_secret.get_secret_value()
+        ):
             if "secret" in payload:
                 del payload["secret"]
             new_secret = None

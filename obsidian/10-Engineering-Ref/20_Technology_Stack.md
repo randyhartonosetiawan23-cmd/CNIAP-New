@@ -3,7 +3,7 @@
 ## Core Technologies
 
 ### Backend
-- **Language**: Python 3.12+
+- **Language**: Python 3.14+
 - **Framework**: FastAPI (High-performance web framework)
 - **Database ORM**: SQLModel (Pydantic + SQLAlchemy)
 - **Migrations**: Alembic

@@ -1279,13 +1279,43 @@ async def disconnect_session(
             )
         nas_secret = SecretStr(nas.secret)
 
+    # [2026-05-06] Antigravity
+    # CHANGE  : Resolve full session context (IP/MAC) before disconnect
+    # REASON  : MikroTik requires Framed-IP-Address for reliable session matching.
+    # IMPACT  : Individual session disconnect endpoint
+    stmt = select(RadAcct).where(
+        RadAcct.acctsessionid == request.session_id,
+        RadAcct.acctstoptime.is_(None)
+    )
+    if request.username and request.username != "unknown":
+        stmt = stmt.where(RadAcct.username == request.username)
+    
+    res = await session.execute(stmt)
+    acct = res.scalars().first()
+    
+    target_username = request.username
+    if (not target_username or target_username == "unknown") and acct:
+        target_username = acct.username
+
+    logger.info(
+        "radius.coa.disconnect.debug",
+        request_username=request.username,
+        resolved_username=target_username,
+        nas_ip=request.nas_ip,
+        session_id=request.session_id,
+        framed_ip=str(acct.framedipaddress) if acct and acct.framedipaddress else None,
+        calling_station_id=acct.callingstationid if acct else None,
+    )
+    
     # Send CoA
     success = await radius_coa_service.send_disconnect_request(
         nas_ip=request.nas_ip,
         secret=nas_secret,
-        username=request.username,
+        username=target_username,
         session_id=request.session_id,
         session=session,
+        framed_ip=str(acct.framedipaddress) if acct and acct.framedipaddress else None,
+        calling_station_id=acct.callingstationid if acct else None,
     )
 
     if success:
@@ -1336,7 +1366,7 @@ async def disconnect_user_sessions(
     # Find active sessions
     result = await session.execute(
         sa_text("""
-            SELECT acctsessionid, nasipaddress, framedipaddress
+            SELECT acctsessionid, nasipaddress, framedipaddress, callingstationid
             FROM radacct
             WHERE username = :username AND acctstoptime IS NULL
             LIMIT 20
@@ -1353,7 +1383,7 @@ async def disconnect_user_sessions(
         }
 
     disconnected = 0
-    for acct_session_id, nas_ip, framed_ip in active_sessions:
+    for acct_session_id, nas_ip, framed_ip, calling_station_id in active_sessions:
         # [2026-05-05] Antigravity
         # CHANGE  : Cast nas_ip to str before NAS lookup and CoA dispatch
         # REASON  : Raw asyncpg SQL returns INET columns as IPv4Address objects.
@@ -1365,6 +1395,14 @@ async def disconnect_user_sessions(
         nas = await nas_service.get_by_ip(session, ip=nas_ip_str)
         if not nas or not nas.secret:
             continue
+        logger.info(
+            "radius.coa.debug_before_send",
+            nas_ip=nas_ip_str,
+            username=username,
+            session_id=acct_session_id,
+            framed_ip=str(framed_ip) if framed_ip else None,
+            calling_station_id=calling_station_id,
+        )
         ok = await radius_coa_service.send_disconnect_request(
             nas_ip=nas_ip_str,
             secret=SecretStr(nas.secret),
@@ -1372,6 +1410,7 @@ async def disconnect_user_sessions(
             session_id=acct_session_id,
             session=session,
             framed_ip=str(framed_ip) if framed_ip else None,
+            calling_station_id=calling_station_id,
         )
         if ok:
             disconnected += 1
@@ -1594,7 +1633,7 @@ async def get_user_usage(
     )
 
     # Fetch metadata for full name
-    meta = await radius_service.get_user_metadata(session, username)
+    meta = await radius_service.get_user_details(session, username)
 
     return UsageSummary(
         username=username,

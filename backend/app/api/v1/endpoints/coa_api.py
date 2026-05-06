@@ -205,16 +205,7 @@ async def disconnect_user(
     )
 
     # Use standard CoARequest for Disconnect (legacy support)
-    # Need session_id and acct_session_id.
-    # Logic in _resolve_nas_context might need to return acct_session_id too
-    # if we want to be strict.
-    # But GenericCoA can also do disconnect if attributes are right?
-    # No, Disconnect-Request is Code 40. GenericCoA is Code 43.
-    # So we MUST use the correct method.
-    # Go Engine: HandleDisconnect uses DisconnectRequest struct.
-    # Python schema: CoARequest.
-
-    # We need to fetch Acct-Session-Id to fill the struct properly for Go.
+    # We need to fetch Acct-Session-Id and MAC to fill the struct properly for Go.
     stmt = (
         select(RadAcct)
         .where(RadAcct.username == request.username)
@@ -224,33 +215,38 @@ async def disconnect_user(
     result = await session.execute(stmt)
     active_session = result.scalars().first()
 
-    acct_session_id = active_session.acctsessionid if active_session else "unknown"
-    session_db_id = active_session.radacctid if active_session else 0
+    if not active_session:
+        raise HTTPException(
+            status_code=404,
+            detail=f"No active session found for user '{request.username}'. Cannot disconnect.",
+        )
+
+    acct_session_id = active_session.acctsessionid
+    session_db_id = active_session.radacctid or 0
 
     task_id = str(uuid.uuid4())
 
-    # Python CoARequest schema matches Go DisconnectRequest roughly.
-    # But Go DisconnectRequest has Secret, Python CoARequest previously
-    # had NO Secret field in schema. Check messages_schema.py again.
-    # I did NOT add secret to CoARequest, only to CoAGenericRequest.
-    # If standard disconnect needs secret, and CoARequest lacks it,
-    # Go will fail (empty secret).
-
-    # Strategy: Use CoAGenericRequest with secret, but how to tell Go
-    # to send Disconnect (40)? Go SendGenericCoA only sends CoA-Request (43).
-
-    # FIX: Update CoARequest schema to include Secret as well,
-    # OR use Generic request? I'll update CoARequest schema NOW.
+    import structlog
+    coa_logger = structlog.get_logger("coa.api")
+    coa_logger.info(
+        "coa.api.debug_before_send",
+        username=request.username,
+        nas_ip=nas_ip,
+        session_id=acct_session_id,
+        framed_ip=str(active_session.framedipaddress) if active_session.framedipaddress else None,
+        calling_station_id=active_session.callingstationid,
+    )
 
     message = CoARequest(
         task_id=task_id,
         action=CoAAction.DISCONNECT,
-        session_id=session_db_id,  # type: ignore
+        session_id=session_db_id,
         nas_ip=nas_ip,
         username=request.username,
         acct_session_id=acct_session_id,
         secret=secret_val,
-        framed_ip=str(active_session.framedipaddress) if active_session and active_session.framedipaddress else None,
+        framed_ip=str(active_session.framedipaddress) if active_session.framedipaddress else None,
+        calling_station_id=active_session.callingstationid,
     )
 
     await send_to_go_engine(queue="go.coa.requests", message=message)
