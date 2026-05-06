@@ -1,12 +1,13 @@
+import uuid
+from datetime import date
 from typing import TYPE_CHECKING
 
 from pydantic import BaseModel, ConfigDict
 
-if TYPE_CHECKING:
-    import uuid
-    from datetime import date
+from app.domains.academic.models.calendar_event import EventType
 
-    from app.domains.academic.models.calendar_event import EventType
+if TYPE_CHECKING:
+    pass
 
 
 class AcademicCalendarEventBase(BaseModel):

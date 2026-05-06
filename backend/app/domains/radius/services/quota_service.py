@@ -1,5 +1,5 @@
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import text
 from sqlmodel import select
@@ -256,7 +256,8 @@ class QuotaService:
         self,
         session: AsyncSession,
         username: str,
-        actions: list[dict],
+        actions: list[dict[str, Any]],
+        context: dict[str, Any] | None = None,
     ) -> None:
         """Execute actions returned by Policy Engine.
         Supported:
@@ -274,8 +275,9 @@ class QuotaService:
             elif act_type == "radius_coa_disconnect_oldest":
                 # Find active sessions sorted by start time (oldest first)
                 from sqlmodel import select
-                from app.domains.radius.models import RadAcct, Nas
-                
+
+                from app.domains.radius.models import Nas, RadAcct
+
                 stmt = (
                     select(RadAcct)
                     .where(
@@ -286,22 +288,30 @@ class QuotaService:
                 )
                 res = await session.execute(stmt)
                 active_sessions = res.scalars().all()
-                
-                limit = int(action.get("limit", 1))
+
+                # Robustly get limit
+                try:
+                    limit_raw = action.get("limit", 1)
+                    if isinstance(limit_raw, str):
+                        limit = int(limit_raw) if limit_raw.isdigit() else 1
+                    else:
+                        limit = int(limit_raw)
+                except (ValueError, TypeError):
+                    limit = 1
+
                 # If we have more sessions than the limit, disconnect the oldest (first in list)
                 if len(active_sessions) > limit:
-                    # Determine how many to kick
                     to_kick_count = len(active_sessions) - limit
                     for i in range(to_kick_count):
                         acct = active_sessions[i]
                         if not acct.nasipaddress:
                             continue
-                        
+
                         # Fetch NAS Secret
                         nas_stmt = select(Nas).where(Nas.nasname == str(acct.nasipaddress))
                         nas_res = await session.execute(nas_stmt)
                         nas = nas_res.scalars().first()
-                        
+
                         if nas and nas.secret:
                             from pydantic import SecretStr
                             await radius_coa_service.send_disconnect_request(
@@ -317,55 +327,85 @@ class QuotaService:
 
             elif act_type == "bandwidth_limit_dynamic":
                 from sqlmodel import select
-                from app.domains.radius.models import RadAcct, Nas
+
+                from app.domains.radius.models import Nas, RadAcct
                 from app.domains.radius.models.radius_qos import RadiusBandwidthProfile
-                
-                profile_id = action.get("profile_id")
-                if not profile_id:
+
+                profile_id_raw = action.get("profile_id")
+                if not profile_id_raw:
                     continue
-                
+
+                # Safely convert to int if possible
+                try:
+                    if isinstance(profile_id_raw, str):
+                        profile_id = int(profile_id_raw) if profile_id_raw.isdigit() else None
+                    else:
+                        profile_id = int(profile_id_raw)
+                except (ValueError, TypeError):
+                    profile_id = None
+
+                if profile_id is None:
+                    continue
+
+                # [2026-05-06] Antigravity
+                # CHANGE  : Exclude stopping session from active list
+                # REASON  : If accounting.stop triggered this, the DB may still have it as active.
+                # IMPACT  : Real-time logout bandwidth recovery
+                stopping_session_id = None
+                if context and context.get("Routing-Key") == "accounting.stop":
+                    stopping_session_id = context.get("Acct-Session-Id")
+
                 # Find active sessions
                 stmt = select(RadAcct).where(
                     RadAcct.username == username,
                     RadAcct.acctstoptime.is_(None),
                 )
+                if stopping_session_id:
+                    stmt = stmt.where(RadAcct.acctsessionid != stopping_session_id)
+
                 res = await session.execute(stmt)
                 active_sessions = res.scalars().all()
-                
+
                 n_sessions = len(active_sessions)
                 if n_sessions == 0:
                     continue
-                    
+
                 # Fetch base bandwidth
                 bp_stmt = select(RadiusBandwidthProfile).where(RadiusBandwidthProfile.id == profile_id)
                 bp_res = await session.execute(bp_stmt)
                 bp = bp_res.scalars().first()
-                
+
                 if bp:
                     # Calculate split (ensure at least 1kbps if very low)
-                    new_down = max(bp.download_limit // n_sessions, 1024)
-                    new_up = max(bp.upload_limit // n_sessions, 1024)
-                    
+                    # Convert bps to kbps (MikroTik uses 1000/1024 depending on literal, coa service uses 1024)
+                    new_down_kbps = max(bp.download_limit // (1024 * n_sessions), 1)
+                    new_up_kbps = max(bp.upload_limit // (1024 * n_sessions), 1)
+
                     for acct in active_sessions:
                         if not acct.nasipaddress:
                             continue
-                        
+
                         # Fetch NAS Secret
                         nas_stmt = select(Nas).where(Nas.nasname == str(acct.nasipaddress))
                         nas_res = await session.execute(nas_stmt)
                         nas = nas_res.scalars().first()
-                        
+
                         if nas and nas.secret:
                             from pydantic import SecretStr
-                            await radius_coa_service.change_bandwidth(
-                                nas_ip=str(acct.nasipaddress),
-                                secret=SecretStr(nas.secret),
-                                username=username,
-                                max_down_kbps=new_down // 1000, # Assuming change_bandwidth takes kbps
-                                max_up_kbps=new_up // 1000,
-                                session=session,
-                            )
-                    logger.info("quota.dynamic_split.applied", username=username, n_sessions=n_sessions, new_down=new_down)
+                            try:
+                                await radius_coa_service.change_bandwidth(
+                                    nas_ip=str(acct.nasipaddress),
+                                    secret=SecretStr(nas.secret),
+                                    username=username,
+                                    max_down_kbps=new_down_kbps,
+                                    max_up_kbps=new_up_kbps,
+                                    session=session,
+                                )
+                            except Exception:
+                                logger.exception("quota.dynamic_split.coa_failed", username=username, nas=acct.nasipaddress)
+                                continue
+
+                    logger.info("quota.dynamic_split.applied", username=username, n_sessions=n_sessions, down_kbps=new_down_kbps, up_kbps=new_up_kbps)
 
             elif act_type == "log":
                 msg = action.get("message", "Quota Policy Triggered")

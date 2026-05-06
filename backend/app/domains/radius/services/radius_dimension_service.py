@@ -1,7 +1,7 @@
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import Select, func, select
+from sqlalchemy import Select, String, cast, func, select
 from sqlalchemy.exc import SQLAlchemyError as SAError
 from structlog import get_logger
 
@@ -337,7 +337,7 @@ class RadiusDimensionUsageService:
                 func.count(func.distinct(RadAcct.username)).label("unique_users"),  # type: ignore
             )
             .select_from(RadAcct)
-            .join(Nas, Nas.nasname == RadAcct.nasipaddress, isouter=True)  # type: ignore
+            .join(Nas, Nas.nasname == cast(RadAcct.nasipaddress, String), isouter=True)  # type: ignore
             .where(*filters)  # type: ignore
             .group_by(
                 bucket_expr,
@@ -377,7 +377,7 @@ class RadiusDimensionUsageService:
                 func.count(func.distinct(RadAcct.username)).label("unique_users"),  # type: ignore
             )
             .select_from(RadAcct)
-            .join(Nas, Nas.nasname == RadAcct.nasipaddress, isouter=True)  # type: ignore
+            .join(Nas, Nas.nasname == cast(RadAcct.nasipaddress, String), isouter=True)  # type: ignore
             .join(Site, Site.id == Nas.site_id, isouter=True)  # type: ignore
             .where(*filters)  # type: ignore
             .group_by(
@@ -419,7 +419,7 @@ class RadiusDimensionUsageService:
                 func.count(func.distinct(RadAcct.username)).label("unique_users"),  # type: ignore
             )
             .select_from(RadAcct)
-            .join(Nas, Nas.nasname == RadAcct.nasipaddress, isouter=True)  # type: ignore
+            .join(Nas, Nas.nasname == cast(RadAcct.nasipaddress, String), isouter=True)  # type: ignore
             .join(Rack, Rack.id == Nas.rack_id, isouter=True)  # type: ignore
             .join(Room, Room.id == Rack.room_id, isouter=True)  # type: ignore
             .where(*filters)  # type: ignore

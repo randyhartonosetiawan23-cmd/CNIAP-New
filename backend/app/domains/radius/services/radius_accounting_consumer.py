@@ -50,8 +50,8 @@ class RadiusAccountingConsumer:
         self._consume_task: asyncio.Task | None = None
         self.queue_name = "py.radius.accounting.policy"
         self.exchange_name = "go.radius.accounting"
-        # Bind to both start and stop events
-        self.routing_keys = ["accounting.start", "accounting.stop"]
+        # Bind to start, stop, and interim events
+        self.routing_keys = ["accounting.start", "accounting.stop", "accounting.interim"]
 
     async def start(self) -> None:
         """Start the background consumer."""
@@ -146,11 +146,11 @@ class RadiusAccountingConsumer:
             username=username,
         )
 
-        # Evaluate Policy Engine on Acct-Start and Acct-Stop
-        if routing_key in ("accounting.start", "accounting.stop"):
-            await self._evaluate_smart_policies(username)
+        # Evaluate Policy Engine on Acct-Start, Acct-Stop, and Acct-Interim
+        if routing_key in ("accounting.start", "accounting.stop", "accounting.interim"):
+            await self._evaluate_smart_policies(username, routing_key, payload)
 
-    async def _evaluate_smart_policies(self, username: str) -> None:
+    async def _evaluate_smart_policies(self, username: str, routing_key: str, payload: dict[str, Any]) -> None:
         """Call Policy Engine (ACCOUNTING scope) for the user.
 
         This triggers:
@@ -162,7 +162,16 @@ class RadiusAccountingConsumer:
             from app.domains.policy.services.policy_service import policy_service
             from app.domains.radius.services.quota_service import quota_service
 
-            context = {"User-Name": username}
+            # [2026-05-06] Antigravity
+            # CHANGE  : Include Acct-Session-Id and Routing-Key in context
+            # REASON  : Allows Policy Action (bandwidth_limit_dynamic) to distinguish between
+            #           Start (new session) and Stop (session cleanup) events.
+            # IMPACT  : Real-time dynamic bandwidth accuracy
+            context = {
+                "User-Name": username,
+                "Acct-Session-Id": payload.get("acct_session_id", ""),
+                "Routing-Key": routing_key,
+            }
 
             async with get_async_session() as session:
                 decision = await policy_service.evaluate_context(
@@ -178,7 +187,7 @@ class RadiusAccountingConsumer:
                         rule=decision.get("matched_rule", {}).get("name"),
                         actions=decision["actions"],
                     )
-                    await quota_service._execute_actions(session, username, decision["actions"])
+                    await quota_service._execute_actions(session, username, decision["actions"], context=context)
                     await session.commit()
                 else:
                     logger.debug(

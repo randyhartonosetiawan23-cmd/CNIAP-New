@@ -302,13 +302,16 @@ class PolicyService(CRUDBase[PolicyRule, PolicyRuleCreate, PolicyRuleUpdate]):
             }
 
         # Evaluate rules in priority order
+        final_decision = "permit"
+        aggregated_actions = []
+        matched_rule_info = None
+
         for rule in rules:
             # Check time validity
             if not rule.is_currently_valid():
                 continue
 
             # [SHADOW MODE] Skip disabled rules entirely
-
             if hasattr(rule, "mode") and rule.mode == PolicyMode.DISABLED:
                 continue
 
@@ -332,39 +335,74 @@ class PolicyService(CRUDBase[PolicyRule, PolicyRuleCreate, PolicyRuleUpdate]):
                         shadow_mode=True,
                         message="Rule matched but NOT enforced (Shadow Mode)",
                     )
-                else:
-                    logger.info(
-                        "policy.rule.matched",
-                        rule_id=rule.id,
-                        rule_name=rule.name,
-                        effect=rule.effect.value,
-                    )
-
-                # Commit hit count update
-                await session.commit()
-
-                # [SHADOW MODE] For shadow rules, log but don't apply effect
-                if is_shadow:
                     # Continue to next rule - shadow rules don't stop evaluation
                     continue
 
+                # Normal match
+                logger.info(
+                    "policy.rule.matched",
+                    rule_id=rule.id,
+                    rule_name=rule.name,
+                    effect=rule.effect.value,
+                )
+
                 # Prepare actions
                 actions = self._prepare_actions(rule.actions, context)
+                aggregated_actions.extend(actions)
 
-                return {
-                    "decision": rule.effect.value,
-                    "matched_rule": {
+                # Update decision and matched rule info
+                if matched_rule_info is None:
+                    matched_rule_info = {
                         "id": rule.id,
                         "name": rule.name,
                         "slug": rule.slug,
                         "priority": rule.priority,
-                    },
-                    "actions": actions,
-                    "reason": f"Matched rule: {rule.name}",
-                }
+                    }
+
+                # If rule is DENY, we stop immediately (standard security practice)
+                if rule.effect.value == "deny":
+                    final_decision = "deny"
+                    break
+
+                # [2026-05-06] Antigravity
+                # CHANGE  : Multi-Match support for ACCOUNTING scope
+                # REASON  : Allows multiple system actions (Auto-Disconnect AND Dynamic BW)
+                #           to trigger from separate rules in the same event.
+                # IMPACT  : Real-time policy enforcement
+                if scope != PolicyScope.ACCOUNTING:
+                    # For other scopes (Authorization, etc.), stick to First-Match-Wins
+                    break
+
+        # Commit hit count updates
+        await session.commit()
+
+        # Prepare final result
+        result = {
+            "decision": final_decision,
+            "matched_rule": matched_rule_info,
+            "actions": aggregated_actions,
+            "reason": f"Matched rule: {matched_rule_info['name']}" if matched_rule_info else "No matching rules, default permit",
+        }
+
+        logger.info(
+            "policy.evaluate.summary",
+            scope=scope.value,
+            username=context.get("User-Name"),
+            decision=result["decision"],
+            rule_id=result["matched_rule"]["id"] if result["matched_rule"] else None,
+            rule_count=len(aggregated_actions),
+        )
+        return result
 
         # No rule matched - default permit
-        logger.info("policy.evaluate.no_match", scope=scope.value)
+        logger.info(
+            "policy.evaluate.summary", 
+            scope=scope.value, 
+            username=context.get("User-Name"),
+            decision="permit",
+            rule_id=None,
+            rule_name="default_permit"
+        )
         return {
             "decision": "permit",
             "matched_rule": None,
@@ -425,8 +463,13 @@ class PolicyService(CRUDBase[PolicyRule, PolicyRuleCreate, PolicyRuleUpdate]):
         {"field": "User-Name", "op": "eq", "value": "admin"}
         """
         field = condition.get("field")
-        op = condition.get("op", "eq")
-        expected = condition.get("value")
+        # [2026-05-06] AI-ASSISTANT
+        # CHANGE  : Support both 'operator' and 'op' (alias used in some seeds/frontend)
+        # REASON  : Prevent evaluation failures when 'operator' field is missing from JSONB
+        # IMPACT  : Policy Engine
+        # REF     : none
+        operator = condition.get("operator") or condition.get("op") or "eq"
+        expected_template = condition.get("value")
 
         if not field:
             return False
@@ -437,21 +480,28 @@ class PolicyService(CRUDBase[PolicyRule, PolicyRuleCreate, PolicyRuleUpdate]):
         # Handle missing field
         if actual is None:
             # 'neq' and 'not_in' should return True if field missing
-            return op in (
+            return operator in (
                 ComparisonOp.NEQ.value,
                 ComparisonOp.NOT_IN.value,
                 "neq",
                 "not_in",
             )
 
+        # [2026-05-06] AI-ASSISTANT
+        # CHANGE  : Substitute variables in expected values before comparison
+        # REASON  : Enables rules to compare against dynamic context variables like {{Profile-Simultaneous-Use}}
+        # IMPACT  : Policy Engine (All scopes)
+        # REF     : none
+        expected = self._substitute_variables(str(expected_template), context) if expected_template is not None else None
+
         # Perform comparison
         try:
-            return self._compare(op, actual, expected)
+            return self._compare(operator, actual, expected)
         except Exception as e:
             logger.warning(
                 "policy.condition.error",
                 field=field,
-                op=op,
+                op=operator,
                 error=str(e),
             )
             return False

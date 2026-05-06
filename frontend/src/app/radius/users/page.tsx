@@ -86,9 +86,9 @@ export default function RadiusUsersPage() {
     const [selectedUsers, setSelectedUsers] = useState<RadiusUser[]>([]);
     
     // [STATE] Advanced Filtering & Inventory Management
-    const [filters, setFilters] = useState<UserFilters>(() => readStoredJson(FILTER_STORAGE_KEY, DEFAULT_USER_FILTERS));
+    const [filters, setFilters] = useState<UserFilters>(DEFAULT_USER_FILTERS);
     const [isFilterPanelOpen, setIsFilterPanelOpen] = useState(false);
-    const [recentSearches] = useState<string[]>(() => readStoredJson(RECENT_SEARCHES_KEY, []));
+    const [recentSearches] = useState<string[]>([]);
     const [pageSize, setPageSize] = useState(10);
     const [statsTimestamp, setStatsTimestamp] = useState(() => Date.now());
 
@@ -433,12 +433,16 @@ export default function RadiusUsersPage() {
                     </IndustrialFormField>
                     <IndustrialFormField label="Service Policies (Groups)">
                         <div className="flex gap-2">
-                            <Input
+                            <select
                                 value={newGroup}
                                 onChange={e => setNewGroup(e.target.value)}
-                                placeholder="E.G. CORE-ADMIN"
-                                className="bg-transparent border-none rounded-none uppercase text-[11px] font-bold tracking-widest placeholder:text-zinc-700 h-8 p-0 focus-visible:ring-0"
-                            />
+                                className="flex h-8 w-full rounded-none border border-zinc-900 bg-zinc-950 px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-zinc-100 placeholder:text-zinc-700 shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-zinc-800 disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                                <option value="" disabled className="text-zinc-600 font-normal">-- SELECT PROFILE --</option>
+                                {availableGroups.filter(g => !formData.groups.includes(g)).map(g => (
+                                    <option key={g} value={g}>{g}</option>
+                                ))}
+                            </select>
                             <Button 
                                 type="button" 
                                 onClick={() => {

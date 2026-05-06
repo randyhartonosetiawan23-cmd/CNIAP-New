@@ -22,6 +22,7 @@ import {
     IconPlus as Plus,
     IconEdit as Edit2,
     IconCalendar as Calendar,
+    IconSettings as Settings,
 } from '@tabler/icons-react';
 import type { RadiusProfileCreate, BandwidthProfile } from '@/types';
 
@@ -80,6 +81,7 @@ interface ProfileCreateModalProps {
     isEditing: boolean;
     bwProfiles: BandwidthProfile[];
     isSubmitting: boolean;
+    onManageTemplates?: () => void;
 }
 
 export function ProfileCreateModal({
@@ -89,7 +91,8 @@ export function ProfileCreateModal({
     initialData,
     isEditing,
     bwProfiles,
-    isSubmitting
+    isSubmitting,
+    onManageTemplates
 }: ProfileCreateModalProps) {
     const [formData, setFormData] = useState<RadiusProfileCreate>(initialData);
     const [formError, setFormError] = useState('');
@@ -105,7 +108,7 @@ export function ProfileCreateModal({
         setFieldErrors({});
         setFormError('');
     }
-    
+
     if (!isOpen && prevIsOpen) {
         setPrevIsOpen(false);
     }
@@ -125,7 +128,7 @@ export function ProfileCreateModal({
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setFormError('');
-        
+
         if (!formData.name) {
             setFieldErrors({ name: 'Profile identity is required' });
             return;
@@ -133,8 +136,31 @@ export function ProfileCreateModal({
 
         try {
             await onSubmit(formData);
-        } catch (err: unknown) {
-            const message = err instanceof Error ? err.message : 'Operation failed';
+        } catch (err: any) {
+            console.error("[PROFILE_SAVE_ERROR]", err);
+
+            // [2026-05-06]
+            // CHANGE  : Improved error parsing for 422 Validation Errors
+            // REASON  : Backend returns structured detail array for 422. 
+            //           Previously it might show [object Object] or just "Operation failed".
+            let message = 'Operation failed';
+
+            if (err.detail) {
+                if (typeof err.detail === 'string') {
+                    message = err.detail;
+                } else if (Array.isArray(err.detail)) {
+                    // Format: "Field: message, Field2: message2"
+                    message = err.detail.map((d: any) => {
+                        const loc = d.loc?.join('.') || 'unknown';
+                        return `${loc}: ${d.msg}`;
+                    }).join(' | ');
+                } else if (typeof err.detail === 'object') {
+                    message = JSON.stringify(err.detail);
+                }
+            } else if (err.message) {
+                message = err.message;
+            }
+
             setFormError(message);
         }
     };
@@ -222,23 +248,45 @@ export function ProfileCreateModal({
                             </div>
 
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                <IndustrialField label="Bandwidth Profile">
-                                    <Select 
-                                        value={formData.bandwidth_profile_id?.toString() || 'none'} 
-                                        onValueChange={v => handleChange('bandwidth_profile_id', v === 'none' ? null : parseInt(v))}
-                                    >
-                                        <SelectTrigger className="h-10 bg-zinc-800 border-border rounded-none px-4 text-foreground font-bold text-[11px] uppercase tracking-wide">
-                                            <SelectValue placeholder="Select Template" />
-                                        </SelectTrigger>
-                                        <SelectContent className="bg-zinc-800 border-border">
-                                            <SelectItem value="none" className="text-foreground font-bold uppercase text-[10px]">Best Effort</SelectItem>
-                                            {bwProfiles.map(bw => (
-                                                <SelectItem key={bw.id} value={bw.id.toString()} className="text-foreground font-bold uppercase text-[10px]">
-                                                    {bw.name}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
+                                <IndustrialField
+                                    label="Bandwidth Profile"
+                                    hint={onManageTemplates ? "Click label to manage" : "Optional"}
+                                >
+                                    <div className="flex items-center gap-2">
+                                        <div className="flex-1">
+                                            <Select
+                                                value={formData.bandwidth_profile_id?.toString() || 'none'}
+                                                onValueChange={v => handleChange('bandwidth_profile_id', v === 'none' ? null : parseInt(v))}
+                                            >
+                                                <SelectTrigger className="h-10 bg-zinc-800 border-border rounded-none px-4 text-foreground font-bold text-[11px] uppercase tracking-wide">
+                                                    <SelectValue placeholder="Select Template" />
+                                                </SelectTrigger>
+                                                <SelectContent className="bg-zinc-800 border-border">
+                                                    <SelectItem value="none" className="text-foreground font-bold uppercase text-[10px]">Best Effort</SelectItem>
+                                                    {bwProfiles.map(bw => (
+                                                        <SelectItem key={bw.id} value={bw.id.toString()} className="text-foreground font-bold uppercase text-[10px]">
+                                                            {bw.name}
+                                                        </SelectItem>
+                                                    ))}
+                                                </SelectContent>
+                                            </Select>
+                                        </div>
+                                        {onManageTemplates && (
+                                            <Button
+                                                type="button"
+                                                variant="ghost"
+                                                size="icon"
+                                                onClick={() => {
+                                                    onClose();
+                                                    onManageTemplates();
+                                                }}
+                                                className="h-10 w-10 bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 hover:border-zinc-700 transition-all rounded-none shrink-0"
+                                                title="Manage QoS Templates"
+                                            >
+                                                <Settings size={14} className="text-zinc-500" />
+                                            </Button>
+                                        )}
+                                    </div>
                                 </IndustrialField>
 
                                 <div className="grid grid-cols-2 gap-4">
@@ -260,6 +308,43 @@ export function ProfileCreateModal({
                                             className="h-10 bg-zinc-800 border-border px-4 focus:border-primary transition-all rounded-none font-bold text-[13px] text-foreground text-center"
                                         />
                                     </IndustrialField>
+                                </div>
+                            </div>
+
+                            {/* [NEW] Policy Engine Extensions */}
+                            <div className="pt-4 border-t border-border/50 grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div className="flex items-center justify-between p-3 bg-zinc-900/50 border border-border/40 group/toggle transition-colors hover:border-border/80">
+                                    <div className="flex flex-col gap-0.5">
+                                        <Label htmlFor="auto_disconnect" className="text-[10px] font-bold uppercase tracking-widest text-foreground cursor-pointer">
+                                            Auto-Disconnect Oldest
+                                        </Label>
+                                        <span className="text-[8px] font-medium text-foreground-muted uppercase tracking-tighter">
+                                            LIFO Session Enforcement via CoA
+                                        </span>
+                                    </div>
+                                    <Checkbox
+                                        id="auto_disconnect"
+                                        checked={formData.auto_disconnect_oldest}
+                                        onCheckedChange={(v) => handleChange('auto_disconnect_oldest', !!v)}
+                                        className="border-zinc-800 data-[state=checked]:bg-primary data-[state=checked]:border-primary rounded-none"
+                                    />
+                                </div>
+
+                                <div className="flex items-center justify-between p-3 bg-zinc-900/50 border border-border/40 group/toggle transition-colors hover:border-border/80">
+                                    <div className="flex flex-col gap-0.5">
+                                        <Label htmlFor="dynamic_bandwidth" className="text-[10px] font-bold uppercase tracking-widest text-foreground cursor-pointer">
+                                            Dynamic Bandwidth Split
+                                        </Label>
+                                        <span className="text-[8px] font-medium text-foreground-muted uppercase tracking-tighter">
+                                            Proportional Fairness Enforcement
+                                        </span>
+                                    </div>
+                                    <Checkbox
+                                        id="dynamic_bandwidth"
+                                        checked={formData.dynamic_bandwidth_split}
+                                        onCheckedChange={(v) => handleChange('dynamic_bandwidth_split', !!v)}
+                                        className="border-zinc-800 data-[state=checked]:bg-primary data-[state=checked]:border-primary rounded-none"
+                                    />
                                 </div>
                             </div>
                         </div>
@@ -355,9 +440,9 @@ export function ProfileCreateModal({
                 <Modal.Footer>
                     <div className="flex items-center justify-between w-full">
                         <div className="flex items-center gap-3">
-                            <Checkbox 
-                                id="is_active" 
-                                checked={formData.is_active} 
+                            <Checkbox
+                                id="is_active"
+                                checked={formData.is_active}
                                 onCheckedChange={(v) => handleChange('is_active', !!v)}
                                 className="border-zinc-800 data-[state=checked]:bg-success data-[state=checked]:border-success rounded-none"
                             />

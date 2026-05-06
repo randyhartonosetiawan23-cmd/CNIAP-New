@@ -147,36 +147,49 @@ class Cache:
         key: str,
         value: Any,
         ttl: int = 300,
+        db_index: int | None = None,
     ) -> None:
         """[PERF] Set value in cache with JSON serialization.
-
-        Args:
-            key: Cache key.
-            value: Value to store (JSON-serializable).
-            ttl: Time-to-live in seconds (default: 300s/5min).
-
+        Supports routing to specific Redis DB for engine sync.
         """
-        if not self.redis:
+        target_redis = self.redis
+        if db_index is not None and self.redis:
+            # Re-bind to specific DB if needed (ad-hoc client)
+            target_redis = self.redis.from_url(
+                str(settings.redis_uri).rsplit("/", 1)[0] + f"/{db_index}",
+                decode_responses=True,
+            )
+
+        if not target_redis:
             return
         try:
             val_str = json.dumps(value, default=str)
-            await self.redis.set(key, val_str, ex=ttl)
+            await target_redis.set(key, val_str, ex=ttl)
         except (RedisError, TypeError) as e:
-            logger.exception("cache.set.failed", key=key, error=str(e))
+            logger.exception("cache.set.failed", key=key, db=db_index, error=str(e))
+        finally:
+            # If we created a temporary client, close it
+            if db_index is not None and target_redis is not self.redis:
+                await target_redis.close()
 
-    async def delete(self, key: str) -> None:
-        """[AUDIT] Delete key from cache.
+    async def delete(self, key: str, db_index: int | None = None) -> None:
+        """[AUDIT] Delete key from cache with optional DB routing."""
+        target_redis = self.redis
+        if db_index is not None and self.redis:
+            target_redis = self.redis.from_url(
+                str(settings.redis_uri).rsplit("/", 1)[0] + f"/{db_index}",
+                decode_responses=True,
+            )
 
-        Args:
-            key: Cache key to delete.
-
-        """
-        if not self.redis:
+        if not target_redis:
             return
         try:
-            await self.redis.delete(key)
+            await target_redis.delete(key)
         except RedisError as e:
-            logger.exception("cache.delete.failed", key=key, error=str(e))
+            logger.exception("cache.delete.failed", key=key, db=db_index, error=str(e))
+        finally:
+            if db_index is not None and target_redis is not self.redis:
+                await target_redis.close()
 
     async def exists(self, key: str) -> bool:
         """[PERF] Check if key exists in cache.

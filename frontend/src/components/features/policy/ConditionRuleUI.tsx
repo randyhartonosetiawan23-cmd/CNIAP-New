@@ -57,8 +57,8 @@ export const ConditionRuleUI: React.FC<ConditionRuleUIProps> = ({
             {/* Operator */}
             <div>
                 <select
-                    value={rule.op}
-                    onChange={(e) => onChange({ ...rule, op: e.target.value })}
+                    value={rule.operator}
+                    onChange={(e) => onChange({ ...rule, operator: e.target.value })}
                     className="w-full bg-black/40 border border-zinc-700 rounded-md py-1.5 px-2 text-xs text-zinc-400 font-mono focus:outline-none focus:border-cyan-500/50"
                 >
                     {OPERATORS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
@@ -69,8 +69,8 @@ export const ConditionRuleUI: React.FC<ConditionRuleUIProps> = ({
             <div>
                 <input
                     type="text"
-                    value={String(rule.val)}
-                    onChange={(e) => onChange({ ...rule, val: e.target.value })}
+                    value={String(rule.value)}
+                    onChange={(e) => onChange({ ...rule, value: e.target.value })}
                     placeholder="Enter value..."
                     className="w-full bg-black/40 border border-zinc-700 rounded-md py-1.5 px-3 text-xs text-zinc-200 placeholder:text-zinc-600 focus:outline-none focus:border-cyan-500/50"
                 />

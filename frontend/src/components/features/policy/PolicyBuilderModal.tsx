@@ -42,7 +42,7 @@ export const PolicyBuilderModal: React.FC<PolicyBuilderModalProps> = ({
         priority: 100,
         is_active: true,
         conditions: {
-            op: 'AND',
+            operator: 'AND',
             rules: []
         },
         actions: []
@@ -62,7 +62,7 @@ export const PolicyBuilderModal: React.FC<PolicyBuilderModalProps> = ({
             priority: 100,
             is_active: true,
             conditions: {
-                op: 'AND',
+                operator: 'AND',
                 rules: []
             },
             actions: []
@@ -166,7 +166,7 @@ export const PolicyBuilderModal: React.FC<PolicyBuilderModalProps> = ({
                     
                     <div className="mt-4">
                         <ConditionGroupUI 
-                            group={formData.conditions || { op: 'AND', rules: [] }}
+                            group={formData.conditions || { operator: 'AND', rules: [] }}
                             onChange={updateConditions}
                             isRoot={true}
                         />

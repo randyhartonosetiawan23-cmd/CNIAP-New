@@ -65,10 +65,15 @@ class TimeEngine:
         # Determine Day Type
         if active_event_model:
             active_event = AcademicCalendarEventRead.model_validate(active_event_model)
-            if active_event_model.event_type.value == "holiday":
+            # [FIX] Robust Enum access: handle both StrEnum object and raw string
+            event_type = str(active_event_model.event_type)
+            if hasattr(active_event_model.event_type, "value"):
+                event_type = active_event_model.event_type.value
+
+            if event_type == "holiday":
                 day_type = "Holiday"
                 is_working_hours = False  # Override
-            elif active_event_model.event_type.value == "exam":
+            elif event_type == "exam":
                 day_type = "Exam Day"
             else:
                 day_type = active_event_model.name

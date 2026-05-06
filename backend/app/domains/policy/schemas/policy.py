@@ -1,4 +1,5 @@
 import re
+from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
 from pydantic import (
@@ -18,8 +19,6 @@ from app.domains.policy.models.policy import (
     PolicyScope,
 )
 
-if TYPE_CHECKING:
-    from datetime import datetime
 
 # ==============================================================================
 # POLICY LOGIC STRUCTURES (Recursive & Strict)
@@ -40,8 +39,8 @@ class PolicyConditionRule(BaseModel):
         pattern=r"^[A-Za-z0-9_:.-]+$",  # Whitelist karakter aman untuk nama field
         description="Field context (mis. 'radius:User-Name', 'time:hour').",
     )
-    op: ComparisonOp = Field(..., description="Operator perbandingan.")
-    val: Any = Field(
+    operator: ComparisonOp = Field(..., description="Operator perbandingan.")
+    value: Any = Field(
         ...,
         description="Nilai pembanding (String, Int, List, atau Regex).",
     )
@@ -53,7 +52,7 @@ class PolicyConditionGroup(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    op: LogicOperator = Field(
+    operator: LogicOperator = Field(
         default=LogicOperator.AND,
         description="Logika penggabung (AND/OR).",
     )
@@ -68,7 +67,7 @@ class PolicyAction(BaseModel):
     """Action definition when policy matches.
     """
 
-    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    model_config = ConfigDict(extra="allow", str_strip_whitespace=True)
 
     type: ActionType = Field(..., description="Action type (Reply, Log, Webhook).")
 
@@ -78,7 +77,7 @@ class PolicyAction(BaseModel):
         pattern=r"^[A-Za-z0-9_.-]+$",  # Radius attribute naming convention
         description="RADIUS attribute name (only if type=RADIUS_REPLY/CHECK).",
     )
-    val: Any | None = Field(default=None, description="Attribute value.")
+    value: Any | None = Field(default=None, description="Attribute value.")
 
     # Additional parameters (e.g., URL for Webhook, Message for Log)
     params: dict[str, Any] = Field(
@@ -92,9 +91,9 @@ class PolicyAction(BaseModel):
         """
         # If action is RADIUS reply/check, attribute and value are required
         if self.type in (ActionType.RADIUS_REPLY, ActionType.RADIUS_CHECK) and (
-            not self.attr or self.val is None
+            not self.attr or self.value is None
         ):
-            msg = f"Action type {self.type.name} requires 'attr' and 'val' fields."
+            msg = f"Action type {self.type.name} requires 'attr' and 'value' fields."
             raise ValueError(msg)
 
         # If action is Webhook, URL parameter is required
@@ -138,7 +137,7 @@ class PolicyRuleBase(BaseModel):
 
     # Logic Engine (Structured Validation)
     conditions: PolicyConditionGroup = Field(
-        default_factory=lambda: PolicyConditionGroup(op=LogicOperator.AND, rules=[]),
+        default_factory=lambda: PolicyConditionGroup(operator=LogicOperator.AND, rules=[]),
         description="Struktur logika kondisi (Tree).",
     )
 
@@ -267,3 +266,10 @@ class PolicyObjectRead(PolicyObjectBase):
     updated_at: datetime | None
 
     model_config = ConfigDict(from_attributes=True)
+
+
+# Handle self-referencing and dependent models
+PolicyConditionGroup.model_rebuild()
+PolicyRuleBase.model_rebuild()
+PolicyRulePublic.model_rebuild()
+PolicyObjectRead.model_rebuild()

@@ -11,19 +11,19 @@ import { apiFetch } from "@/lib/api-client";
 
 export interface PolicyConditionRule {
     field: string;
-    op: string;
-    val: unknown;
+    operator: string;
+    value: unknown;
 }
 
 export interface PolicyConditionGroup {
-    op: "AND" | "OR";
+    operator: "AND" | "OR";
     rules: (PolicyConditionRule | PolicyConditionGroup)[];
 }
 
 export interface PolicyAction {
     type: string;
     attr?: string;
-    val?: unknown;
+    value?: unknown;
     params?: Record<string, unknown>;
 }
 

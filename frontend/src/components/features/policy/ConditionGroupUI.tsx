@@ -27,22 +27,22 @@ export const ConditionGroupUI: React.FC<ConditionGroupUIProps> = ({
     onChange,
     isRoot = false
 }) => {
-    const handleOpChange = (op: 'AND' | 'OR') => {
-        onChange({ ...group, op });
+    const handleOpChange = (operator: 'AND' | 'OR') => {
+        onChange({ ...group, operator });
     };
 
     const addRule = () => {
         const newRule: PolicyConditionRule = {
             field: 'User-Name',
-            op: '==',
-            val: ''
+            operator: '==',
+            value: ''
         };
         onChange({ ...group, rules: [...group.rules, newRule] });
     };
 
     const addSubGroup = () => {
         const newGroup: PolicyConditionGroup = {
-            op: 'AND',
+            operator: 'AND',
             rules: []
         };
         onChange({ ...group, rules: [...group.rules, newGroup] });
@@ -71,7 +71,7 @@ export const ConditionGroupUI: React.FC<ConditionGroupUIProps> = ({
                             type="button"
                             onClick={() => handleOpChange('AND')}
                             className={`px-3 py-1 text-[10px] font-bold rounded-sm transition-all ${
-                                group.op === 'AND' ? 'bg-cyan-600 text-white shadow-sm' : 'text-zinc-500 hover:text-zinc-300'
+                                group.operator === 'AND' ? 'bg-cyan-600 text-white shadow-sm' : 'text-zinc-500 hover:text-zinc-300'
                             }`}
                         >
                             AND
@@ -80,14 +80,14 @@ export const ConditionGroupUI: React.FC<ConditionGroupUIProps> = ({
                             type="button"
                             onClick={() => handleOpChange('OR')}
                             className={`px-3 py-1 text-[10px] font-bold rounded-sm transition-all ${
-                                group.op === 'OR' ? 'bg-purple-600 text-white shadow-sm' : 'text-zinc-500 hover:text-zinc-300'
+                                group.operator === 'OR' ? 'bg-purple-600 text-white shadow-sm' : 'text-zinc-500 hover:text-zinc-300'
                             }`}
                         >
                             OR
                         </button>
                     </div>
                     <span className="text-[10px] text-zinc-500 font-mono italic">
-                        {group.op === 'AND' ? 'All conditions must match' : 'At least one condition must match'}
+                        {group.operator === 'AND' ? 'All conditions must match' : 'At least one condition must match'}
                     </span>
                 </div>
 

@@ -115,12 +115,6 @@ export const NAVIGATION_CONFIG: NavSection[] = [
                 allowedRoles: ["admin", "engineer"],
             },
             {
-                name: "Bandwidth Templates",
-                icon: Zap,
-                path: "/radius/bandwidth-profiles",
-                allowedRoles: ["admin", "engineer"],
-            },
-            {
                 name: "Smart Policy Engine",
                 icon: Cpu,
                 path: "/policy",

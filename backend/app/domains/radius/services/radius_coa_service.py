@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
 from pydantic import SecretStr
-from sqlalchemy import select
+from sqlalchemy import cast, select, String
 from structlog import get_logger
 
 from app.common.schemas.messages_schema import CoAAction, CoAGenericRequest, CoARequest
@@ -371,7 +371,7 @@ class RadiusCoAService:
         stmt = (
             select(RadAcct, Nas.secret, Nas.type_)
             .join(RadUserGroup, RadAcct.username == RadUserGroup.username)
-            .join(Nas, RadAcct.nasipaddress == Nas.nasname)
+            .join(Nas, cast(RadAcct.nasipaddress, String) == Nas.nasname)
             .where(
                 RadUserGroup.groupname == profile_name,
                 RadAcct.acctstoptime.is_(None),

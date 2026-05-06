@@ -1,43 +1,79 @@
 // [2026-05-04] Antigravity
-// CHANGE  : Overhauled RADIUS Profiles page to "Pure Enterprise Zinc" industrial aesthetic
-// REASON  : Consistency with NAS Inventory and enterprise-grade professionalization
-// IMPACT  : RADIUS Profiles page UI/UX
-// REF     : UI-UX-PROFESSIONALIZATION
+// CHANGE  : Consolidated RADIUS Profiles and Bandwidth Templates into a unified tabbed interface
+// REASON  : Simplifies management plane and aligns with user request for non-separate templates
+// IMPACT  : RADIUS Management UI
+// REF     : UI-CONSOLIDATION-2026
 
 'use client';
 
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
-import { apiFetch } from '@/lib/api-client';
 import { PageContainer } from '@/components/ui/PageContainer';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Button } from '@/components/ui/Button';
+import { Tabs, TabPanel } from '@/components/ui/Tabs';
+import { useToast } from '@/context/ToastContext';
+import { useConfirmAction } from '@/hooks/useConfirmAction';
+import { motion, AnimatePresence } from 'framer-motion';
+import {
+    IconPlus as Plus,
+    IconShieldLock as Shield,
+    IconBolt as Bolt,
+    IconSettings as Settings,
+    IconTrash as Trash,
+    IconInfoCircle,
+    IconFileImport,
+    IconDownload
+} from '@tabler/icons-react';
+
+// Radius Profile Components
 import { ProfileStats } from '@/components/features/radius/profiles/ProfileStats';
 import { ProfileTable } from '@/components/features/radius/profiles/ProfileTable';
 import { ProfileInventoryControls } from '@/components/features/radius/profiles/ProfileInventoryControls';
 import { ProfileCreateModal } from '@/components/features/radius/profiles/ProfileCreateModal';
-import { 
-    getRadiusProfiles, 
-    createRadiusProfile, 
-    updateRadiusProfile, 
-    deleteRadiusProfile 
+import {
+    getRadiusProfiles,
+    createRadiusProfile,
+    updateRadiusProfile,
+    deleteRadiusProfile
 } from '@/services/radiusApi';
-import { useToast } from '@/context/ToastContext';
-import { useConfirmAction } from '@/hooks/useConfirmAction';
-import { 
-    IconPlus as Plus,
-    IconShieldLock as Shield
-} from '@tabler/icons-react';
-import { motion } from 'framer-motion';
-import type { RadiusProfile, RadiusProfileCreate, RadiusProfileUpdate, BandwidthProfile } from '@/types';
-import { TieredBreadcrumbs } from '@/components/features/monitoring/TieredBreadcrumbs';
-import { IndustrialRegistry } from '@/components/ui/IndustrialRegistry';
-import { 
-    DEFAULT_PROFILE_FILTERS, 
-    type ProfileFilters 
+import {
+    DEFAULT_PROFILE_FILTERS,
+    type ProfileFilters
 } from '@/components/features/radius/profiles/profile-management.types';
 
-const FILTER_STORAGE_KEY = 'profile-inventory-filters-v1';
-const PRESETS_STORAGE_KEY = 'profile-inventory-presets-v1';
+// QoS Components
+import { BandwidthProfileTable } from '@/components/features/radius/qos/BandwidthProfileTable';
+import { BandwidthProfileModal } from '@/components/features/radius/qos/BandwidthProfileModal';
+import { BandwidthStats } from '@/components/features/radius/qos/BandwidthStats';
+import { BandwidthInventoryControls } from '@/components/features/radius/qos/BandwidthInventoryControls';
+import {
+    getBandwidthProfiles,
+    createBandwidthProfile,
+    updateBandwidthProfile,
+    deleteBandwidthProfile
+} from '@/services/radiusApi';
+import {
+    DEFAULT_BANDWIDTH_FILTERS,
+    type BandwidthFilters,
+    type SavedBandwidthFilter
+} from '@/components/features/radius/qos/bandwidth-inventory.types';
+
+import { TieredBreadcrumbs } from '@/components/features/monitoring/TieredBreadcrumbs';
+import { IndustrialRegistry } from '@/components/ui/IndustrialRegistry';
+import type {
+    RadiusProfile,
+    RadiusProfileCreate,
+    RadiusProfileUpdate,
+    BandwidthProfile,
+    BandwidthProfileCreate,
+    BandwidthProfileUpdate
+} from '@/types';
+
+// Storage Keys
+const PROFILE_FILTER_KEY = 'profile-inventory-filters-v1';
+const PROFILE_PRESET_KEY = 'profile-inventory-presets-v1';
+const BW_FILTER_KEY = 'bandwidth-inventory-filters-v1';
+const BW_SAVED_KEY = 'bandwidth-inventory-saved-filters-v1';
 
 function readStoredJson<T>(key: string, fallback: T): T {
     if (typeof window === 'undefined') return fallback;
@@ -57,48 +93,54 @@ function writeStoredJson(key: string, value: unknown) {
 }
 
 export default function RadiusProfilesPage() {
-    const [profiles, setProfiles] = useState<RadiusProfile[]>([]);
-    const [bwProfiles, setBwProfiles] = useState<BandwidthProfile[]>([]);
+    // Shared State
+    const [activeTab, setActiveTab] = useState('groups');
     const [loading, setLoading] = useState(true);
-    const [isModalOpen, setIsModalOpen] = useState(false);
-    const [editingProfile, setEditingProfile] = useState<RadiusProfile | null>(null);
-    const [isSubmitting, setIsSubmitting] = useState(false);
-    
-    // [STATE] Advanced Filtering & Inventory Management
-    const [filters, setFilters] = useState<ProfileFilters>(() => readStoredJson(FILTER_STORAGE_KEY, DEFAULT_PROFILE_FILTERS));
-    const [isFilterPanelOpen, setIsFilterPanelOpen] = useState(false);
-    const [savedPresets, setSavedPresets] = useState<{ id: string; name: string; filters: ProfileFilters }[]>(() => readStoredJson(PRESETS_STORAGE_KEY, []));
-    const [presetName, setPresetName] = useState('');
-
     const { showSuccess, showError } = useToast();
     const { confirmDelete } = useConfirmAction();
 
-    // Effect to sync filters to storage
-    useEffect(() => {
-        writeStoredJson(FILTER_STORAGE_KEY, filters);
-    }, [filters]);
+    // === GROUP STATE ===
+    const [profiles, setProfiles] = useState<RadiusProfile[]>([]);
+    const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
+    const [editingProfile, setEditingProfile] = useState<RadiusProfile | null>(null);
+    const [isSubmittingProfile, setIsSubmittingProfile] = useState(false);
 
-    // Effect to sync presets to storage
-    useEffect(() => {
-        writeStoredJson(PRESETS_STORAGE_KEY, savedPresets);
-    }, [savedPresets]);
+    const [profileFilters, setProfileFilters] = useState<ProfileFilters>(() => readStoredJson(PROFILE_FILTER_KEY, DEFAULT_PROFILE_FILTERS));
+    const [isProfileFilterOpen, setIsProfileFilterOpen] = useState(false);
+    const [profilePresets, setProfilePresets] = useState<{ id: string; name: string; filters: ProfileFilters }[]>(() => readStoredJson(PROFILE_PRESET_KEY, []));
+    const [profilePresetName, setProfilePresetName] = useState('');
 
+    // === QOS STATE ===
+    const [bwProfiles, setBwProfiles] = useState<BandwidthProfile[]>([]);
+    const [isBwModalOpen, setIsBwModalOpen] = useState(false);
+    const [editingBwProfile, setEditingBwProfile] = useState<BandwidthProfile | null>(null);
+    const [isSubmittingBw, setIsSubmittingBw] = useState(false);
+
+    const [bwFilters, setBwFilters] = useState<BandwidthFilters>(() => readStoredJson(BW_FILTER_KEY, DEFAULT_BANDWIDTH_FILTERS));
+    const [bwSavedFilters, setBwSavedFilters] = useState<SavedBandwidthFilter[]>(() => readStoredJson(BW_SAVED_KEY, []));
+    const [isBwFilterOpen, setIsBwFilterOpen] = useState(false);
+    const [bwPresetName, setBwPresetName] = useState('');
+
+    // Effects for storage
+    useEffect(() => { writeStoredJson(PROFILE_FILTER_KEY, profileFilters); }, [profileFilters]);
+    useEffect(() => { writeStoredJson(PROFILE_PRESET_KEY, profilePresets); }, [profilePresets]);
+    useEffect(() => { writeStoredJson(BW_FILTER_KEY, bwFilters); }, [bwFilters]);
+    useEffect(() => { writeStoredJson(BW_SAVED_KEY, bwSavedFilters); }, [bwSavedFilters]);
+
+    // Combined Fetch Data
     const fetchData = useCallback(async () => {
         setLoading(true);
         try {
             const [pList, bList] = await Promise.all([
                 getRadiusProfiles(),
-                apiFetch<BandwidthProfile[] | { data: BandwidthProfile[] } | { items: BandwidthProfile[] }>(
-                    '/billing/bandwidth-profiles'
-                )
+                getBandwidthProfiles()
             ]);
-            
-            const pItems = Array.isArray(pList) ? pList : ((pList as Record<string, unknown>)?.items || []);
+
+            const pItems = Array.isArray(pList) ? pList : ((pList as any)?.items || []);
             setProfiles(pItems as RadiusProfile[]);
 
-            const bwData = bList && typeof bList === 'object' && 'data' in bList ? bList.data : bList;
-            setBwProfiles(Array.isArray(bwData) ? bwData : []);
-
+            const bwItems = Array.isArray(bList) ? bList : ((bList as any)?.data || (bList as any)?.items || []);
+            setBwProfiles(bwItems);
         } catch {
             showError("Fetch Failed", "Could not synchronize with core services.");
         } finally {
@@ -107,69 +149,118 @@ export default function RadiusProfilesPage() {
     }, [showError]);
 
     useEffect(() => {
-        const load = async () => {
-            await fetchData();
-        };
-        void load();
+        void fetchData();
     }, [fetchData]);
 
-    const handleSubmit = async (formData: RadiusProfileCreate) => {
-        setIsSubmitting(true);
+    // === GROUP HANDLERS ===
+    const handleProfileSubmit = async (formData: RadiusProfileCreate) => {
+        setIsSubmittingProfile(true);
         try {
             if (editingProfile) {
                 await updateRadiusProfile(editingProfile.id, formData as RadiusProfileUpdate);
-                showSuccess("Profile Updated", `${formData.name} is now synchronized.`);
+                showSuccess("Profile Updated", `${formData.name} synchronised.`);
             } else {
                 await createRadiusProfile(formData);
-                showSuccess("Profile Created", `${formData.name} has been added to RADIUS.`);
+                showSuccess("Profile Created", `${formData.name} added to RADIUS.`);
             }
-            setIsModalOpen(false);
+            setIsProfileModalOpen(false);
             void fetchData();
         } catch (error: unknown) {
-            const message = error instanceof Error ? error.message : "An unexpected error occurred";
+            const message = error instanceof Error ? error.message : "Operational failure.";
             showError("Transaction Failed", message);
             throw error;
         } finally {
-            setIsSubmitting(false);
+            setIsSubmittingProfile(false);
         }
     };
 
-    const handleDelete = (profile: RadiusProfile) => {
+    const handleProfileDelete = (profile: RadiusProfile) => {
         confirmDelete(
             profile.name,
             async () => {
                 try {
                     await deleteRadiusProfile(profile.id);
-                    showSuccess('Profile Removed', 'The group has been purged from radius tables.');
+                    showSuccess('Profile Removed', 'The group has been purged.');
                     void fetchData();
                 } catch (error: unknown) {
-                    const message = error instanceof Error ? error.message : "An unexpected error occurred";
-                    showError('Purge Failed', message);
+                    showError('Purge Failed', error instanceof Error ? error.message : "Failure.");
                 }
             },
-            'This action will affect all assigned users and cannot be undone.'
+            'This action will affect all assigned users.'
         );
     };
 
+    // === QOS HANDLERS ===
+    const handleBwSubmit = async (formData: BandwidthProfileCreate) => {
+        setIsSubmittingBw(true);
+        try {
+            if (editingBwProfile) {
+                await updateBandwidthProfile(editingBwProfile.id, formData as BandwidthProfileUpdate);
+                showSuccess("Template Synchronized", `${formData.name} updated.`);
+            } else {
+                await createBandwidthProfile(formData);
+                showSuccess("Template Computed", `${formData.name} added.`);
+            }
+            setIsBwModalOpen(false);
+            void fetchData();
+        } catch (error: unknown) {
+            showError("Transaction Fault", error instanceof Error ? error.message : "Failure.");
+            throw error;
+        } finally {
+            setIsSubmittingBw(false);
+        }
+    };
+
+    const handleBwDelete = (profile: BandwidthProfile) => {
+        confirmDelete(
+            profile.name,
+            async () => {
+                try {
+                    await deleteBandwidthProfile(profile.id);
+                    showSuccess("Purged", "Template permanently removed.");
+                    void fetchData();
+                } catch {
+                    showError("Access Denied", "Template is still referenced.");
+                }
+            }
+        );
+    };
+
+    // === DERIVED DATA ===
     const filteredProfiles = useMemo(() => {
         return profiles.filter(p => {
-            if (filters.query && !p.name.toLowerCase().includes(filters.query.toLowerCase()) && 
-                !(p.description || '').toLowerCase().includes(filters.query.toLowerCase())) {
-                return false;
-            }
-            if (filters.statuses.length > 0) {
+            if (profileFilters.query && !p.name.toLowerCase().includes(profileFilters.query.toLowerCase()) &&
+                !(p.description || '').toLowerCase().includes(profileFilters.query.toLowerCase())) return false;
+            if (profileFilters.statuses.length > 0) {
                 const status = (p.is_active ? 'active' : 'disabled') as 'active' | 'disabled';
-                if (!filters.statuses.includes(status)) return false;
+                if (!profileFilters.statuses.includes(status)) return false;
             }
-            if (filters.withQos !== null) {
+            if (profileFilters.withQos !== null) {
                 const hasQos = !!p.bandwidth_profile_id;
-                if (hasQos !== filters.withQos) return false;
+                if (hasQos !== profileFilters.withQos) return false;
             }
             return true;
         });
-    }, [profiles, filters]);
+    }, [profiles, profileFilters]);
 
-    const stats = useMemo(() => ({
+    const filteredBwProfiles = useMemo(() => {
+        return bwProfiles.filter(p => {
+            const matchesQuery = !bwFilters.query ||
+                p.name.toLowerCase().includes(bwFilters.query.toLowerCase()) ||
+                p.description?.toLowerCase().includes(bwFilters.query.toLowerCase());
+
+            const matchesPriority = bwFilters.priorities.length === 0 ||
+                bwFilters.priorities.includes(p.priority);
+
+            const matchesBurst = bwFilters.hasBurst === null ||
+                (bwFilters.hasBurst === true && !!(p.download_burst_limit || p.upload_burst_limit)) ||
+                (bwFilters.hasBurst === false && !(p.download_burst_limit || p.upload_burst_limit));
+
+            return matchesQuery && matchesPriority && matchesBurst;
+        });
+    }, [bwProfiles, bwFilters]);
+
+    const groupStats = useMemo(() => ({
         total: profiles.length,
         active: profiles.filter(p => p.is_active).length,
         disabled: profiles.filter(p => !p.is_active).length,
@@ -179,12 +270,44 @@ export default function RadiusProfilesPage() {
     }), [profiles]);
 
     const modalInitialData = useMemo(() => {
-        if (editingProfile) return { ...editingProfile } as RadiusProfileCreate;
+        if (editingProfile) {
+            // [2026-05-06]
+            // CHANGE  : Deeply sanitize profile and nested attributes
+            // REASON  : Backend has extra="forbid" on all schemas. 
+            //           Spreading { ...editingProfile } includes internal fields like id, version, etc.
+            // IMPACT  : Reliability of Profile Modification
+            return {
+                name: editingProfile.name,
+                description: editingProfile.description,
+                tracking_mode: editingProfile.tracking_mode,
+                is_active: editingProfile.is_active,
+                auto_disconnect_oldest: editingProfile.auto_disconnect_oldest,
+                dynamic_bandwidth_split: editingProfile.dynamic_bandwidth_split,
+                simultaneous_use: editingProfile.simultaneous_use,
+                session_timeout: editingProfile.session_timeout,
+                schedule_days: editingProfile.schedule_days,
+                schedule_start_time: editingProfile.schedule_start_time,
+                schedule_end_time: editingProfile.schedule_end_time,
+                mikrotik_address_list: editingProfile.mikrotik_address_list,
+                mikrotik_group: editingProfile.mikrotik_group,
+                bandwidth_profile_id: editingProfile.bandwidth_profile_id,
+                // Sanitise attributes too
+                attributes: (editingProfile.attributes || []).map(attr => ({
+                    kind: attr.kind,
+                    attribute: attr.attribute,
+                    op: attr.op,
+                    value: attr.value,
+                    is_sensitive: attr.is_sensitive
+                }))
+            } as RadiusProfileCreate;
+        }
         return {
             name: '',
             description: '',
             tracking_mode: 'coarse',
             is_active: true,
+            auto_disconnect_oldest: false,
+            dynamic_bandwidth_split: false,
             simultaneous_use: 1,
             session_timeout: null,
             schedule_days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
@@ -197,13 +320,6 @@ export default function RadiusProfilesPage() {
         } as RadiusProfileCreate;
     }, [editingProfile]);
 
-    const activeFiltersCount = useMemo(() => {
-        let count = 0;
-        if (filters.statuses.length > 0) count++;
-        if (filters.withQos !== null) count++;
-        return count;
-    }, [filters]);
-
     return (
         <PageContainer>
             <motion.div
@@ -213,93 +329,185 @@ export default function RadiusProfilesPage() {
             >
                 <div className="flex flex-col gap-1">
                     <TieredBreadcrumbs currentTier="global" />
-                    <PageHeader
-                        title={
-                            <div className="flex items-center gap-4">
-                                <div className="p-2.5 rounded-none bg-zinc-950 border border-zinc-800 shadow-none">
-                                    <Shield className="w-6 h-6 text-zinc-100" />
-                                </div>
-                                <div className="flex flex-col">
-                                    <div className="flex items-center gap-3">
-                                        <span className="text-zinc-100 font-bold tracking-tight text-2xl">
-                                            RADIUS Profiles
-                                        </span>
-                                        <div className="px-2 py-0.5 rounded-none bg-zinc-800 border border-zinc-800 text-[10px] font-bold uppercase tracking-widest text-zinc-400">
-                                            Vault
+                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 pb-2 border-b border-zinc-900">
+                        <PageHeader
+                            title={
+                                <div className="flex items-center gap-4">
+                                    <div className="p-2.5 rounded-none bg-zinc-950 border border-zinc-800 shadow-none">
+                                        <Shield className="w-6 h-6 text-zinc-100" />
+                                    </div>
+                                    <div className="flex flex-col">
+                                        <div className="flex items-center gap-3">
+                                            <span className="text-zinc-100 font-bold tracking-tight text-2xl">
+                                                Registry Management
+                                            </span>
+                                            <div className="px-2 py-0.5 rounded-none bg-zinc-800 border border-zinc-700 text-[10px] font-bold uppercase tracking-widest text-zinc-400">
+                                                Unified Policy
+                                            </div>
+                                        </div>
+                                        <div className="flex items-center gap-2 mt-1">
+                                            <span className="text-[10px] text-zinc-500 font-medium tracking-tight uppercase letter-spacing-widest">
+                                                Authoritative RADIUS Profiles & QoS Templates
+                                            </span>
                                         </div>
                                     </div>
-                                    <div className="flex items-center gap-2 mt-1">
-                                        <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-none bg-success/10 border border-success/20">
-                                            <div className="h-1.5 w-1.5 rounded-none bg-success" />
-                                            <span className="text-[9px] text-success font-bold uppercase tracking-wider">Synchronized</span>
-                                        </div>
-                                        <span className="text-[10px] text-zinc-500 font-medium tracking-tight ml-1 uppercase letter-spacing-widest">
-                                            Auth Policy Plane
-                                        </span>
-                                    </div>
                                 </div>
-                            </div>
-                        }
-                        subtitle="Operational registry of user groups, integrated QoS strategies, and vendor-specific attributes."
-                        actions={(
-                            <div className="flex items-center gap-3">
-                                <Button
-                                    variant="default"
-                                    size="sm"
-                                    onClick={() => { setEditingProfile(null); setIsModalOpen(true); }}
-                                    className="h-10 font-bold tracking-wider px-6 uppercase text-[11px] rounded-none bg-zinc-100 text-zinc-950 hover:bg-zinc-200 transition-all border-none"
-                                >
-                                    <Plus className="w-4 h-4 mr-2 stroke-[3px]" /> New Profile
-                                </Button>
-                            </div>
-                        )}
-                    />
+                            }
+                            subtitle="Consolidated registry of user groups, bandwidth strategies, and industrial QoS priorities."
+                            actions={(
+                                <div className="flex items-center gap-3">
+                                    {activeTab === 'groups' ? (
+                                        <Button
+                                            variant="default"
+                                            size="sm"
+                                            onClick={() => { setEditingProfile(null); setIsProfileModalOpen(true); }}
+                                            className="h-10 font-bold tracking-wider px-6 uppercase text-[11px] rounded-none bg-zinc-100 text-zinc-950 hover:bg-zinc-200 transition-all border-none"
+                                        >
+                                            <Plus className="w-4 h-4 mr-2 stroke-[3px]" /> New Profile
+                                        </Button>
+                                    ) : (
+                                        <Button
+                                            variant="default"
+                                            size="sm"
+                                            onClick={() => { setEditingBwProfile(null); setIsBwModalOpen(true); }}
+                                            className="h-10 font-bold tracking-wider px-6 uppercase text-[11px] rounded-none bg-zinc-100 text-zinc-950 hover:bg-zinc-200 transition-all border-none"
+                                        >
+                                            <Plus className="w-4 h-4 mr-2 stroke-[3px]" /> Commit Template
+                                        </Button>
+                                    )}
+                                </div>
+                            )}
+                        />
+
+                        <div className="flex items-center self-end md:self-auto mb-1">
+                            <Tabs
+                                tabs={[
+                                    { id: 'groups', label: 'Service Policies (Groups)', icon: <Shield size={14} /> },
+                                    { id: 'qos', label: 'QoS Templates', icon: <Bolt size={14} /> }
+                                ]}
+                                defaultTab={activeTab}
+                                onChange={setActiveTab}
+                                className="bg-zinc-950 border border-zinc-800 p-1 rounded-none shadow-none"
+                            />
+                        </div>
+                    </div>
                 </div>
 
-                <IndustrialRegistry transparent>
-                    <ProfileStats stats={stats} loading={loading} />
-                </IndustrialRegistry>
+                <TabPanel value="groups" activeTab={activeTab}>
+                    <div className="space-y-8">
+                        <IndustrialRegistry transparent>
+                            <ProfileStats stats={groupStats} loading={loading} />
+                        </IndustrialRegistry>
 
-                <IndustrialRegistry transparent className="!p-0">
-                    <div className="space-y-6">
-                        <ProfileInventoryControls
-                            filters={filters}
-                            setFilters={setFilters}
-                            savedPresets={savedPresets}
-                            setSavedPresets={setSavedPresets}
-                            presetName={presetName}
-                            setPresetName={setPresetName}
-                            isFilterPanelOpen={isFilterPanelOpen}
-                            setIsFilterPanelOpen={setIsFilterPanelOpen}
-                            isRefreshing={loading}
-                            onRefresh={fetchData}
-                            onClearFilters={() => setFilters(DEFAULT_PROFILE_FILTERS)}
-                            activeFiltersCount={activeFiltersCount}
-                            filteredCount={filteredProfiles.length}
-                            totalCount={profiles.length}
-                        />
-                        
-                        <ProfileTable
-                            data={filteredProfiles}
-                            bwProfiles={bwProfiles}
-                            loading={loading}
-                            onEdit={(p) => { setEditingProfile(p); setIsModalOpen(true); }}
-                            onDelete={handleDelete}
-                            onRefresh={fetchData}
-                        />
+                        <IndustrialRegistry transparent className="!p-0">
+                            <div className="space-y-6">
+                                <ProfileInventoryControls
+                                    filters={profileFilters}
+                                    setFilters={setProfileFilters}
+                                    savedPresets={profilePresets}
+                                    setSavedPresets={setProfilePresets}
+                                    presetName={profilePresetName}
+                                    setPresetName={setProfilePresetName}
+                                    isFilterPanelOpen={isProfileFilterOpen}
+                                    setIsFilterPanelOpen={setIsProfileFilterOpen}
+                                    isRefreshing={loading}
+                                    onRefresh={fetchData}
+                                    onClearFilters={() => setProfileFilters(DEFAULT_PROFILE_FILTERS)}
+                                    activeFiltersCount={0} // Logic needed if multi-select
+                                    filteredCount={filteredProfiles.length}
+                                    totalCount={profiles.length}
+                                />
+
+                                <ProfileTable
+                                    data={filteredProfiles}
+                                    bwProfiles={bwProfiles}
+                                    loading={loading}
+                                    onEdit={(p) => { setEditingProfile(p); setIsProfileModalOpen(true); }}
+                                    onDelete={handleProfileDelete}
+                                    onRefresh={fetchData}
+                                />
+                            </div>
+                        </IndustrialRegistry>
                     </div>
-                </IndustrialRegistry>
+                </TabPanel>
+
+                <TabPanel value="qos" activeTab={activeTab}>
+                    <div className="space-y-8">
+                        <IndustrialRegistry transparent>
+                            <div className="flex flex-col gap-6">
+                                <div className="flex items-center gap-2.5 px-1">
+                                    <div className="w-1.5 h-1.5 bg-zinc-500 rounded-none" />
+                                    <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-zinc-500">Telemetry Plane</span>
+                                </div>
+                                <BandwidthStats profiles={bwProfiles} />
+                            </div>
+                        </IndustrialRegistry>
+
+                        <IndustrialRegistry transparent>
+                            <div className="flex flex-col gap-6">
+                                <div className="flex items-center gap-2.5 px-1">
+                                    <div className="w-1.5 h-1.5 bg-zinc-500 rounded-none" />
+                                    <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-zinc-500">Registry Scope</span>
+                                </div>
+                                <BandwidthInventoryControls
+                                    filters={bwFilters}
+                                    setFilters={setBwFilters}
+                                    savedFilters={bwSavedFilters}
+                                    setSavedFilters={setBwSavedFilters}
+                                    presetName={bwPresetName}
+                                    setPresetName={setBwPresetName}
+                                    isFilterPanelOpen={isBwFilterOpen}
+                                    setIsFilterPanelOpen={setIsBwFilterOpen}
+                                    isRefreshing={loading}
+                                    onRefresh={fetchData}
+                                    onClearFilters={() => setBwFilters(DEFAULT_BANDWIDTH_FILTERS)}
+                                    activeFiltersCount={0}
+                                    filteredCount={filteredBwProfiles.length}
+                                    totalCount={bwProfiles.length}
+                                />
+                            </div>
+                        </IndustrialRegistry>
+
+                        <div className="relative">
+                            <BandwidthProfileTable
+                                data={filteredBwProfiles}
+                                loading={loading}
+                                onEdit={(p) => {
+                                    setEditingBwProfile(p);
+                                    setIsBwModalOpen(true);
+                                }}
+                                onDelete={handleBwDelete}
+                                onRefresh={fetchData}
+                                totalCount={bwProfiles.length}
+                            />
+                        </div>
+                    </div>
+                </TabPanel>
             </motion.div>
 
+            {/* Modals */}
             <ProfileCreateModal
-                isOpen={isModalOpen}
-                onClose={() => setIsModalOpen(false)}
-                onSubmit={handleSubmit}
+                isOpen={isProfileModalOpen}
+                onClose={() => setIsProfileModalOpen(false)}
+                onSubmit={handleProfileSubmit}
                 initialData={modalInitialData}
                 isEditing={!!editingProfile}
                 bwProfiles={bwProfiles}
-                isSubmitting={isSubmitting}
+                isSubmitting={isSubmittingProfile}
+                onManageTemplates={() => setActiveTab('qos')}
             />
+
+            <AnimatePresence>
+                {isBwModalOpen && (
+                    <BandwidthProfileModal
+                        isOpen={isBwModalOpen}
+                        onClose={() => setIsBwModalOpen(false)}
+                        onSubmit={handleBwSubmit}
+                        initialData={editingBwProfile}
+                        isSubmitting={isSubmittingBw}
+                    />
+                )}
+            </AnimatePresence>
         </PageContainer>
     );
 }

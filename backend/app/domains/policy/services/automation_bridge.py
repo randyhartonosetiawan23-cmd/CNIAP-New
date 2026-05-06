@@ -390,7 +390,7 @@ class PolicyAutomationBridge:
                 result.append(
                     {
                         "field": rule.get("field"),
-                        "op": rule.get("op"),
+                        "operator": rule.get("operator"),
                         "value": str(rule.get("value", "")),
                     },
                 )

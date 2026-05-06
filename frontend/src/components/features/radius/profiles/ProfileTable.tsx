@@ -115,6 +115,22 @@ export function ProfileTable({
                             <span className="text-[11px] text-zinc-300 tabular-nums font-bold mt-1">{p.simultaneous_use || '∞'} Devices</span>
                         </div>
                     </div>
+                    {(p.auto_disconnect_oldest || p.dynamic_bandwidth_split) && (
+                        <div className="flex flex-wrap gap-1.5 mt-0.5 ml-[30px]">
+                            {p.auto_disconnect_oldest && (
+                                <div className="px-1.5 py-0.5 bg-primary/10 border border-primary/20 flex items-center gap-1">
+                                    <div className="w-1 h-1 bg-primary rounded-none shrink-0" />
+                                    <span className="text-[7.5px] font-black text-primary uppercase tracking-tighter">LIFO-Active</span>
+                                </div>
+                            )}
+                            {p.dynamic_bandwidth_split && (
+                                <div className="px-1.5 py-0.5 bg-info/10 border border-info/20 flex items-center gap-1">
+                                    <div className="w-1 h-1 bg-info rounded-none shrink-0" />
+                                    <span className="text-[7.5px] font-black text-info uppercase tracking-tighter">Bw-Split</span>
+                                </div>
+                            )}
+                        </div>
+                    )}
                     {p.schedule_start_time && (
                         <div className="flex items-center gap-4">
                             <Clock className="w-3.5 h-3.5 text-zinc-500/80" />

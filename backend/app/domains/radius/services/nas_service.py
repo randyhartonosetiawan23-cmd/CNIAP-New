@@ -183,9 +183,15 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
             type=getattr(nas.type_, "value", nas.type_),
         )
 
-        # [REDIS SYNC] Sync secret to Redis for Go Engine
+        # [REDIS SYNC] Sync secret to Redis for Go Engine (DB 1)
         if nas.secret:
-            await cache.set(f"nas:secret:{nas.nasname}", nas.secret, ttl=None)
+            from app.core.config import settings
+            await cache.set(
+                f"nas:secret:{nas.nasname}",
+                nas.secret.get_secret_value(),
+                ttl=None,
+                db_index=settings.REDIS_DB_GO,
+            )
 
         return nas
 
@@ -266,12 +272,21 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                 updated_by=updated_by,
             )
 
-        # [REDIS SYNC] Update secret in Redis if changed or renamed
+        # [REDIS SYNC] Update secret in Redis if changed or renamed (Go Engine DB)
         if secret_rotated or nas.nasname != nasname_before:
+            from app.core.config import settings
             if nasname_before != nas.nasname:
-                await cache.delete(f"nas:secret:{nasname_before}")
+                await cache.delete(
+                    f"nas:secret:{nasname_before}",
+                    db_index=settings.REDIS_DB_GO,
+                )
             if nas.secret:
-                await cache.set(f"nas:secret:{nas.nasname}", nas.secret, ttl=None)
+                await cache.set(
+                    f"nas:secret:{nas.nasname}",
+                    nas.secret.get_secret_value(),
+                    ttl=None,
+                    db_index=settings.REDIS_DB_GO,
+                )
 
         return nas
 
@@ -290,8 +305,9 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                 # Ideally via background job, but here inline for simplicity.
                 await zabbix_service.delete_host_if_exists(obj)
 
-            # [REDIS SYNC] Cleanup secret from Redis
-            await cache.delete(f"nas:secret:{obj.nasname}")
+            # [REDIS SYNC] Cleanup secret from Redis (Go Engine DB)
+            from app.core.config import settings
+            await cache.delete(f"nas:secret:{obj.nasname}", db_index=settings.REDIS_DB_GO)
 
         return await super().remove(session, id=id, hard_delete=hard_delete)
 

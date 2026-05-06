@@ -734,6 +734,15 @@ accounting {
 	#  Hybrid Accounting Offload
 	#  Start and Stop (Billing) hit native SQL for absolute consistency.
 	#  High-frequency Interim-Updates bypass SQL and hit Rust for batched upserts to avoid MVCC bloat.
+	
+	# [2026-05-06] AI-ASSISTANT
+	# CHANGE  : Added packet replication to Go Engine
+	# REASON  : Enables real-time policy enforcement triggers
+	update control {
+		Replicate-To-Realm := "go-engine-realm"
+	}
+	replicate
+
 	if (Acct-Status-Type == Interim-Update) {
 		rest_acct
 	}

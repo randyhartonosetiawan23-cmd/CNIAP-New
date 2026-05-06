@@ -82,6 +82,12 @@ func (h *Handler) HandleRecord(record *AccountingRecord) {
 		routingKey = "accounting.nas_off"
 	}
 
+	// [2026-05-06] Antigravity
+	// CHANGE  : Update session cache in Redis BEFORE publishing to RabbitMQ
+	// REASON  : Ensure Python backend sees the updated session count in Redis when it receives the event.
+	// IMPACT  : Real-time policy accuracy (Dynamic Bandwidth Split)
+	h.updateSessionCache(ctx, record)
+
 	// Publish to RabbitMQ
 	err = h.publisher.PublishRaw(ctx, "go.radius.accounting", routingKey, payload)
 	if err != nil {
@@ -91,9 +97,6 @@ func (h *Handler) HandleRecord(record *AccountingRecord) {
 			"session_id", record.AcctSessionID)
 		return
 	}
-
-	// Update session cache in Redis
-	h.updateSessionCache(ctx, record)
 
 	h.logger.Info("Accounting record published",
 		"type", record.StatusTypeStr,

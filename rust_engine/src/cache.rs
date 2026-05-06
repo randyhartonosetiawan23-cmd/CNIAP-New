@@ -127,7 +127,11 @@ impl CacheClient {
                     tls_params: None, // Use default for now, then refine if needed
                 },
                 redis: ::redis::RedisConnectionInfo {
-                    db: 0,
+                    db: url
+                        .rsplit('/')
+                        .next()
+                        .and_then(|s| s.parse().ok())
+                        .unwrap_or(2), // Default to DB 2 for Rust
                     username: None,
                     password: None,
                     protocol: Default::default(),

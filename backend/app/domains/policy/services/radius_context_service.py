@@ -155,27 +155,58 @@ class RadiusContextService:
     ) -> int:
         """Count active RADIUS sessions for a user.
 
-        Used to detect session sharing/abuse.
+        Used to detect session sharing/abuse and for dynamic bandwidth splitting.
+        [PERF] Priority: Redis DB 1 (Real-time Go Engine Cache) -> Fallback SQL
         """
+        # [2026-05-06] Antigravity
+        # CHANGE  : Use Redis DB 1 for session counting
+        # REASON  : Go Engine updates Redis immediately, whereas SQL (FreeRADIUS) may have lag.
+        # IMPACT  : Real-time accuracy for bandwidth splitting logout transitions.
         try:
-            from app.domains.radius.models.accounting import RadAcct
+            import redis.asyncio as redis
+
+            from app.core.config import settings
+
+            # Go Engine uses DB 1 for session cache
+            redis_url = str(settings.redis_uri).rsplit("/", 1)[0] + "/1"
+            r = await redis.from_url(redis_url, decode_responses=True)
+
+            async with r:
+                # Go stores user sessions in a SET: radius:user_sessions:<username>
+                user_session_key = f"radius:user_sessions:{username}"
+                count = await r.scard(user_session_key)
+
+                if count > 0:
+                    logger.debug(
+                        "radius.session_count.redis_hit",
+                        username=username,
+                        count=count,
+                    )
+                    return count
+
+        except Exception as e:
+            logger.warning("radius.session_count.redis_failed", error=str(e))
+
+        # Fallback to SQL if Redis is empty or fails
+        try:
+            from app.domains.radius.models.radius_models import RadAcct
 
             stmt = select(func.count(RadAcct.radacctid)).where(
                 RadAcct.username == username,
-                RadAcct.acctstoptime.is_(None),  # Active sessions have no stop time
+                RadAcct.acctstoptime.is_(None),
             )
             result = await session.execute(stmt)
             count = result.scalar() or 0
 
             logger.debug(
-                "radius.session_count",
+                "radius.session_count.sql_fallback",
                 username=username,
                 active_sessions=count,
             )
             return count
 
         except Exception as e:
-            logger.warning("radius.session_count.error", error=str(e))
+            logger.warning("radius.session_count.sql_failed", error=str(e))
             return 0
 
     async def get_user_status(
@@ -188,7 +219,7 @@ class RadiusContextService:
         Returns: 'active', 'suspended', 'expired', 'unknown'
         """
         try:
-            from app.domains.radius.models.check import RadCheck
+            from app.domains.radius.models.radius_models import RadCheck
 
             # Check for Auth-Type := Reject (suspended)
             stmt = select(RadCheck).where(
@@ -255,7 +286,7 @@ class RadiusContextService:
                 if cached:
                     return cached.decode() if isinstance(cached, bytes) else cached
 
-            from app.domains.radius.models.group import RadUserGroup
+            from app.domains.radius.models.radius_models import RadUserGroup
 
             stmt = (
                 select(RadUserGroup.groupname)
@@ -310,38 +341,52 @@ async def inject_radius_user_context(
 
     # DB-dependent extractions
     if session:
-        user_group = await radius_context_service.get_user_group(
-            session,
-            username,
-        )
-        context["User-Group"] = user_group
-        context["Session-Count"] = await radius_context_service.get_active_session_count(session, username)
-        context["Account-Status"] = await radius_context_service.get_user_status(
-            session,
-            username,
-        )
-        
-        # Inject Profile settings
-        from app.domains.radius.models.radius_models import RadiusProfile
-        from sqlmodel import select
-        
-        stmt = select(RadiusProfile).where(RadiusProfile.name == user_group)
-        res = await session.execute(stmt)
-        profile = res.scalars().first()
-        if profile:
-            context["Profile-Auto-Disconnect-Oldest"] = str(profile.auto_disconnect_oldest).lower()
-            context["Profile-Dynamic-Bandwidth-Split"] = str(profile.dynamic_bandwidth_split).lower()
-            context["Profile-Simultaneous-Use"] = str(profile.simultaneous_use or 999)
-            if profile.bandwidth_profile_id:
-                context["Profile-Bandwidth-ID"] = str(profile.bandwidth_profile_id)
-        else:
+        try:
+            user_group = await radius_context_service.get_user_group(
+                session,
+                username,
+            )
+            context["User-Group"] = user_group
+            context["Session-Count"] = str(await radius_context_service.get_active_session_count(session, username))
+            context["Account-Status"] = await radius_context_service.get_user_status(
+                session,
+                username,
+            )
+
+            # Inject Profile settings (Safe Lookup)
+            from sqlmodel import select
+
+            from app.domains.radius.models.radius_models import RadiusProfile
+
+            stmt = select(RadiusProfile).where(RadiusProfile.name == user_group)
+            res = await session.execute(stmt)
+            profile = res.scalars().first()
+            if profile:
+                context["Profile-Auto-Disconnect-Oldest"] = str(profile.auto_disconnect_oldest).lower()
+                context["Profile-Dynamic-Bandwidth-Split"] = str(profile.dynamic_bandwidth_split).lower()
+                context["Profile-Simultaneous-Use"] = str(profile.simultaneous_use or 999)
+                if profile.bandwidth_profile_id:
+                    context["Profile-Bandwidth-ID"] = str(profile.bandwidth_profile_id)
+            else:
+                # Default values for missing profile
+                context["Profile-Auto-Disconnect-Oldest"] = "false"
+                context["Profile-Dynamic-Bandwidth-Split"] = "false"
+                context["Profile-Simultaneous-Use"] = "999"
+
+        except Exception as e:
+            logger.exception("radius.context.db_lookup_failed", username=username, error=str(e))
+            # Safe defaults on DB failure
+            context["User-Group"] = "default"
+            context["Session-Count"] = "0"
+            context["Account-Status"] = "unknown"
             context["Profile-Auto-Disconnect-Oldest"] = "false"
             context["Profile-Dynamic-Bandwidth-Split"] = "false"
             context["Profile-Simultaneous-Use"] = "999"
-            
+
     else:
+        # Defaults when no session is available
         context["User-Group"] = "default"
-        context["Session-Count"] = 0
+        context["Session-Count"] = "0"
         context["Account-Status"] = "unknown"
         context["Profile-Auto-Disconnect-Oldest"] = "false"
         context["Profile-Dynamic-Bandwidth-Split"] = "false"

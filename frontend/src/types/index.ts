@@ -77,6 +77,8 @@ export interface RadiusProfile {
     description: string | null;
     tracking_mode: 'off' | 'coarse' | 'full';
     is_active: boolean;
+    auto_disconnect_oldest: boolean;
+    dynamic_bandwidth_split: boolean;
     simultaneous_use: number | null;
     session_timeout: number | null;
     schedule_days: string[] | null;

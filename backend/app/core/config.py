@@ -231,6 +231,8 @@ class Settings(BaseSettings):
     REDIS_HOST: str
     REDIS_PORT: int = 6379
     REDIS_DB: int = 0
+    REDIS_DB_GO: int = 1
+    REDIS_DB_RUST: int = 2
     REDIS_PASSWORD: SecretStr | None = None
     REDIS_SSL: bool = False
     REDIS_CERT_DIR: str = "/app/certs/redis"

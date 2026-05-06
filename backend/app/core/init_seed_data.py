@@ -783,9 +783,13 @@ async def seed_internet_plans(session: AsyncSession) -> dict[str, int]:
 # =============================================================================
 
 async def seed_default_policies(session: AsyncSession) -> dict[str, int]:
-    from app.domains.policy.models.policy import PolicyRule, PolicyScope, PolicyEffect
     from sqlalchemy import select
 
+    from app.domains.policy.models.policy import (
+        PolicyEffect,
+        PolicyRule,
+        PolicyScope,
+    )
     DEFAULT_POLICIES = [
         {
             "name": "System: Auto-Disconnect Oldest Session",
@@ -798,8 +802,8 @@ async def seed_default_policies(session: AsyncSession) -> dict[str, int]:
             "conditions": {
                 "operator": "AND",
                 "rules": [
-                    {"field": "Profile-Auto-Disconnect-Oldest", "op": "eq", "value": "true"},
-                    {"field": "Session-Count", "op": "gt", "value": "{{Profile-Simultaneous-Use}}"},
+                    {"field": "Profile-Auto-Disconnect-Oldest", "operator": "eq", "value": "true"},
+                    {"field": "Session-Count", "operator": "gt", "value": "{{Profile-Simultaneous-Use}}"},
                 ]
             },
             "actions": [
@@ -821,18 +825,18 @@ async def seed_default_policies(session: AsyncSession) -> dict[str, int]:
             "conditions": {
                 "operator": "AND",
                 "rules": [
-                    {"field": "Profile-Dynamic-Bandwidth-Split", "op": "eq", "value": "true"},
-                    {"field": "Session-Count", "op": "gt", "value": "0"},
+                    {"field": "Profile-Dynamic-Bandwidth-Split", "operator": "eq", "value": "true"},
+                    {"field": "Session-Count", "operator": "gt", "value": "0"},
                 ]
             },
             "actions": [
                 {
                     "type": "bandwidth_limit_dynamic",
-                    "profile_id": "{{Profile-Bandwidth-ID}}"
-                }
+                    "profile_id": "{{Profile-Bandwidth-ID}}",
+                },
             ],
             "tags": ["system", "qos", "bandwidth-split"],
-        }
+        },
     ]
 
     created = 0

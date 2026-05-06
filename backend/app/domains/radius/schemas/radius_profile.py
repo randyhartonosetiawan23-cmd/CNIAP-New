@@ -72,6 +72,16 @@ class RadiusProfileBase(BaseModel):
     mikrotik_address_list: str | None = Field(default=None, max_length=64)
     mikrotik_group: str | None = Field(default=None, max_length=64)
 
+    # [FEATURE FLAGS]
+    auto_disconnect_oldest: bool = Field(
+        default=False,
+        description="Automatically disconnect oldest session when limit is reached.",
+    )
+    dynamic_bandwidth_split: bool = Field(
+        default=False,
+        description="Automatically split bandwidth among active sessions.",
+    )
+
     @field_validator("name")
     @classmethod
     def validate_name(cls, v: str) -> str:
@@ -115,6 +125,9 @@ class RadiusProfileUpdate(BaseModel):
 
     mikrotik_address_list: str | None = None
     mikrotik_group: str | None = None
+
+    auto_disconnect_oldest: bool | None = None
+    dynamic_bandwidth_split: bool | None = None
 
 
 class RadiusProfileRead(RadiusProfileBase):

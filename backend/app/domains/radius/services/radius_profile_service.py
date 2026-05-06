@@ -98,12 +98,22 @@ class RadiusProfileService:
         # 4. Sync Access Control (Device Limits & Schedule)
         # 4a. Simultaneous-Use (Check Attribute)
         if profile.simultaneous_use:
+            # [2026-05-06] AI-ASSISTANT
+            # CHANGE  : Relax Simultaneous-Use if Auto-Disconnect is enabled
+            # REASON  : If we keep the hard limit in RADIUS, the 3rd session (LIFO trigger)
+            #           will be rejected by FreeRADIUS before the Python Policy Engine 
+            #           can trigger the CoA-Disconnect for the oldest session.
+            #           Setting to 99 (arbitrary high) allows the 'Accounting-Start' trigger.
+            # IMPACT  : Radius Profiles (Group Limit)
+            # REF     : none
+            effective_limit = 99 if profile.auto_disconnect_oldest else profile.simultaneous_use
+
             sess_limit = RadGroupCheck(
                 groupname=profile.name,
                 attribute="Simultaneous-Use",
                 op=":=",
-                value=str(profile.simultaneous_use),
-                comment="NMS Device Limit",
+                value=str(effective_limit),
+                comment="NMS Device Limit (Relaxed for Auto-Disconnect)" if profile.auto_disconnect_oldest else "NMS Device Limit",
             )
             session.add(sess_limit)
 
@@ -192,6 +202,8 @@ class RadiusProfileService:
             schedule_end_time=payload.schedule_end_time,
             mikrotik_address_list=payload.mikrotik_address_list,
             mikrotik_group=payload.mikrotik_group,
+            auto_disconnect_oldest=payload.auto_disconnect_oldest,
+            dynamic_bandwidth_split=payload.dynamic_bandwidth_split,
             created_by=created_by,
         )
         session.add(db_obj)
@@ -241,27 +253,28 @@ class RadiusProfileService:
             db_obj.tracking_mode = payload.tracking_mode
         if payload.is_active is not None:
             db_obj.is_active = payload.is_active
-        if payload.bandwidth_profile_id is not None:
-            # allow clearing by passing 0 or handle None differently?
-            # In Pydantic update, None usually means no change, but here Int | None field...
-            # We assume if payload.bandwidth_profile_id is passed, it updates.
+        if "bandwidth_profile_id" in payload.model_fields_set:
             db_obj.bandwidth_profile_id = payload.bandwidth_profile_id
 
         # Update Access Control Fields
-        if payload.simultaneous_use is not None:
+        if "simultaneous_use" in payload.model_fields_set:
             db_obj.simultaneous_use = payload.simultaneous_use
-        if payload.session_timeout is not None:
+        if "session_timeout" in payload.model_fields_set:
             db_obj.session_timeout = payload.session_timeout
-        if payload.schedule_days is not None:
+        if "schedule_days" in payload.model_fields_set:
             db_obj.schedule_days = payload.schedule_days
-        if payload.schedule_start_time is not None:
+        if "schedule_start_time" in payload.model_fields_set:
             db_obj.schedule_start_time = payload.schedule_start_time
-        if payload.schedule_end_time is not None:
+        if "schedule_end_time" in payload.model_fields_set:
             db_obj.schedule_end_time = payload.schedule_end_time
-        if payload.mikrotik_address_list is not None:
+        if "mikrotik_address_list" in payload.model_fields_set:
             db_obj.mikrotik_address_list = payload.mikrotik_address_list
-        if payload.mikrotik_group is not None:
+        if "mikrotik_group" in payload.model_fields_set:
             db_obj.mikrotik_group = payload.mikrotik_group
+        if "auto_disconnect_oldest" in payload.model_fields_set:
+            db_obj.auto_disconnect_oldest = payload.auto_disconnect_oldest
+        if "dynamic_bandwidth_split" in payload.model_fields_set:
+            db_obj.dynamic_bandwidth_split = payload.dynamic_bandwidth_split
 
         # Update attributes if provided (Full replacement for simplicity)
         if payload.attributes is not None:
