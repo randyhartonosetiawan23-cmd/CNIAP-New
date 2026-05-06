@@ -233,11 +233,12 @@ func main() {
 	go acctHandler.StartSecretRefresh(ctx, 5*time.Minute)
 
 	acctReceiver := accounting.NewReceiver(accounting.ReceiverConfig{
-		Port:          1813,
+		Port:           1813,
 		SecretProvider: acctHandler.GetSecret,
-		RecordHandler: acctHandler.HandleRecord,
-		RateLimit:     100, // Packets per second per NAS
-		Workers:       8,
+		DefaultSecret:  os.Getenv("RADIUS_SECRET"), // Fallback for replicated packets
+		RecordHandler:  acctHandler.HandleRecord,
+		RateLimit:      100, // Packets per second per NAS
+		Workers:        8,
 	})
 
 	go func() {

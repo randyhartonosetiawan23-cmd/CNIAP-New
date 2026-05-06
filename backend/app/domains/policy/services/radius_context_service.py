@@ -164,17 +164,41 @@ class RadiusContextService:
         # IMPACT  : Real-time accuracy for bandwidth splitting logout transitions.
         try:
             import redis.asyncio as redis
-
+            import ssl
             from app.core.config import settings
 
             # Go Engine uses DB 1 for session cache
             redis_url = str(settings.redis_uri).rsplit("/", 1)[0] + "/1"
-            r = await redis.from_url(redis_url, decode_responses=True)
+            
+            # [SECURITY] Use same SSL params as app.core.cache
+            ssl_params = {}
+            if settings.REDIS_SSL:
+                cert_dir = settings.REDIS_CERT_DIR
+                ssl_params = {
+                    "ssl_certfile": f"{cert_dir}/client.crt",
+                    "ssl_keyfile": f"{cert_dir}/client.key",
+                    "ssl_ca_certs": f"{cert_dir}/ca.crt",
+                    "ssl_cert_reqs": ssl.CERT_REQUIRED,
+                    "ssl_check_hostname": False,
+                }
+
+            r = await redis.from_url(
+                redis_url, 
+                decode_responses=True,
+                **ssl_params
+            )
 
             async with r:
-                # Go stores user sessions in a SET: radius:user_sessions:<username>
                 user_session_key = f"radius:user_sessions:{username}"
-                count = await r.scard(user_session_key)
+                
+                # [RESILIENCE] Retry up to 3 times with 100ms delay to handle race condition
+                # where Go Engine hasn't finished writing to Redis yet.
+                import asyncio
+                for attempt in range(3):
+                    count = await r.scard(user_session_key)
+                    if count > 0:
+                        break
+                    await asyncio.sleep(0.1)
 
                 if count > 0:
                     logger.debug(

@@ -1,5 +1,5 @@
 rest rest_acct {
-    connect_uri = "http://rust_engine:8001"
+    connect_uri = "http://rust_engine:8090"
     
     accounting {
         uri = "${..connect_uri}/api/v1/radius/accounting"

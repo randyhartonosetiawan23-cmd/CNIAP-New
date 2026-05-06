@@ -316,7 +316,8 @@ func (r *Receiver) processPacket(_ context.Context, pkt rawPacket) {
 		"type", record.StatusTypeStr,
 		"username", record.Username,
 		"session_id", record.AcctSessionID,
-		"nas_ip", nasIP)
+		"nas_ip", record.NASIP,
+		"source_ip", nasIP)
 
 	// Send response (Accounting-Response)
 	r.sendResponse(packet, pkt.addr, secret)
@@ -329,11 +330,19 @@ func (r *Receiver) processPacket(_ context.Context, pkt rawPacket) {
 	}
 }
 
-func (r *Receiver) parseAccountingPacket(packet *radius.Packet, nasIP string) *AccountingRecord {
+func (r *Receiver) parseAccountingPacket(packet *radius.Packet, sourceIP string) *AccountingRecord {
 	record := &AccountingRecord{
-		NASIP:            nasIP,
+		NASIP:            sourceIP,
 		EventTimestamp:   time.Now(),
 		PacketIdentifier: packet.Identifier,
+	}
+
+	// [2026-05-06] Antigravity
+	// CHANGE  : Prefer NAS-IP-Address attribute over UDP source IP
+	// REASON  : Handle deployments where FreeRADIUS replicates packets from a fixed gateway/proxy IP.
+	// IMPACT  : Correct session attribution in Redis/RabbitMQ.
+	if nasIPAttr := rfc2865.NASIPAddress_Get(packet); nasIPAttr != nil {
+		record.NASIP = nasIPAttr.String()
 	}
 
 	// Core attributes

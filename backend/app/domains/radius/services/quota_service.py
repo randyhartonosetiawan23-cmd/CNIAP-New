@@ -366,8 +366,64 @@ class QuotaService:
                 res = await session.execute(stmt)
                 active_sessions = res.scalars().all()
 
+                # [2026-05-06] Antigravity
+                # CHANGE  : Redis Fallback for session lookup
+                # REASON  : RadAcct may have lag. Go Engine's Redis is real-time.
+                #           Crucial for multi-device login scenarios.
+                if not active_sessions:
+                    try:
+                        import redis.asyncio as redis
+                        import ssl
+                        from app.core.config import settings
+                        from app.domains.radius.models.radius_models import RadAcct
+                        
+                        redis_url = str(settings.redis_uri).rsplit("/", 1)[0] + "/1"
+                        ssl_params = {}
+                        if settings.REDIS_SSL:
+                            cert_dir = settings.REDIS_CERT_DIR
+                            ssl_params = {
+                                "ssl_certfile": f"{cert_dir}/client.crt",
+                                "ssl_keyfile": f"{cert_dir}/client.key",
+                                "ssl_ca_certs": f"{cert_dir}/ca.crt",
+                                "ssl_cert_reqs": ssl.CERT_REQUIRED,
+                                "ssl_check_hostname": False,
+                            }
+                        
+                        r = await redis.from_url(redis_url, decode_responses=True, **ssl_params)
+                        async with r:
+                            user_session_key = f"radius:user_sessions:{username}"
+                            session_ids = await r.smembers(user_session_key)
+                            
+                            for sid in session_ids:
+                                if sid == stopping_session_id:
+                                    continue
+                                sdata = await r.get(f"radius:session:{sid}")
+                                if sdata:
+                                    import json
+                                    d = json.loads(sdata)
+                                    # Handle potential double-serialization
+                                    if isinstance(d, str):
+                                        d = json.loads(d)
+                                    
+                                    if isinstance(d, dict):
+                                        # Create a mock RadAcct object for compatibility
+                                        mock_acct = RadAcct(
+                                            username=username,
+                                            acctsessionid=sid,
+                                            nasipaddress=d.get("nas_ip"),
+                                            framedipaddress=d.get("framed_ip"),
+                                            callingstationid=d.get("calling_station_id")
+                                        )
+                                        active_sessions.append(mock_acct)
+                        
+                        if active_sessions:
+                            logger.info("quota.dynamic_split.redis_fallback_hit", username=username, count=len(active_sessions))
+                    except Exception as e:
+                        logger.warning("quota.dynamic_split.redis_fallback_failed", error=str(e))
+
                 n_sessions = len(active_sessions)
                 if n_sessions == 0:
+                    logger.debug("quota.dynamic_split.skip_no_sessions", username=username)
                     continue
 
                 # Fetch base bandwidth
