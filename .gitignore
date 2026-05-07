@@ -102,8 +102,13 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 
-# Next.js
+# Next.js (all build cache variants - these are auto-generated)
 .next/
+.next-local/
+.next-dev/
+.next-e2e/
+.next.root-owned/
+.next-docker/
 out/
 build/
 dist/
