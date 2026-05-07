@@ -164,12 +164,25 @@ playwright-report/
 test-results/
 frontend/.pnpm-store/
 
+# ==============================================================================
+# VALIDATION & TEMPORARY ARTIFACTS
+# ==============================================================================
+# Python validation environments
+.venv_validation/
+venv_validation/
+
+# Audit runtime temporary files (keep documentation)
+.audit/*_exec/
+.audit/runtime_update_*
+
+# Build and error logs
+build_error.log
+*.error.log
+
 # Global Cleanup
 *.bak
 *.tmp
 *.old
-
-
 
 # GeoIP Databases
 *.mmdb
