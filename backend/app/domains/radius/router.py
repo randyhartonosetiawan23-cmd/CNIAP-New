@@ -1271,7 +1271,7 @@ async def disconnect_session(
     nas_secret = request.nas_secret
     if not nas_secret:
         # Look up NAS
-        nas = await nas_service.get_by_ip(session, ip=request.nas_ip)
+        nas = await nas_service.get_by_any_ip(session, ip_or_hostname=request.nas_ip)
         if not nas or not nas.secret:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
@@ -1320,7 +1320,7 @@ async def disconnect_session(
 
     if success:
         await session.commit()
-        return StandardJSONResponse(message="Disconnect request sent")
+        return StandardJSONResponse(content={"engine": "go"}, message="Disconnect request sent")
 
     raise HTTPException(
         status_code=status.HTTP_502_BAD_GATEWAY,
@@ -1392,7 +1392,7 @@ async def disconnect_user_sessions(
         # IMPACT  : disconnect_user_sessions endpoint CoA path
         # REF     : none
         nas_ip_str = str(nas_ip)
-        nas = await nas_service.get_by_ip(session, ip=nas_ip_str)
+        nas = await nas_service.get_by_any_ip(session, ip_or_hostname=nas_ip_str)
         if not nas or not nas.secret:
             continue
         logger.info(
@@ -1463,7 +1463,7 @@ async def change_session_bandwidth(
     # Resolve Secret
     nas_secret = request.nas_secret
     if not nas_secret:
-        nas = await nas_service.get_by_ip(session, ip=request.nas_ip)
+        nas = await nas_service.get_by_any_ip(session, ip_or_hostname=request.nas_ip)
         if not nas or not nas.secret:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
@@ -1482,7 +1482,7 @@ async def change_session_bandwidth(
     )
 
     if success:
-        return StandardJSONResponse(message="Bandwidth update requested")
+        return StandardJSONResponse(content={"engine": "go"}, message="Bandwidth update requested")
 
     raise HTTPException(
         status_code=status.HTTP_502_BAD_GATEWAY,

@@ -1046,59 +1046,123 @@ class RadiusService:
         """Get network-wide or filtered usage trends for dashboard charts.
         Aggregates data from AnalyticsDailyUsage or AnalyticsHourlyUsage.
         """
-        if granularity == "hour":
-            model = AnalyticsHourlyUsage
-            bucket_col = AnalyticsHourlyUsage.bucket
-        else:
-            model = AnalyticsDailyUsage
-            bucket_col = AnalyticsDailyUsage.day_bucket
+        limit = max(1, min(limit, 2000))
 
-        # Determine grouping for week/month/year if using Daily model
-        if granularity == "week":
-            bucket_expr = func.date_trunc("week", bucket_col)
-        elif granularity == "month":
-            bucket_expr = func.date_trunc("month", bucket_col)
-        elif granularity == "year":
-            bucket_expr = func.date_trunc("year", bucket_col)
-        else:
-            bucket_expr = bucket_col
+        async def _query_usage(
+            model: type[AnalyticsDailyUsage] | type[AnalyticsHourlyUsage],
+            bucket_col: Any,
+        ) -> list[Any]:
+            if granularity == "week":
+                bucket_expr = func.date_trunc("week", bucket_col)
+            elif granularity == "month":
+                bucket_expr = func.date_trunc("month", bucket_col)
+            elif granularity == "year":
+                bucket_expr = func.date_trunc("year", bucket_col)
+            else:
+                bucket_expr = bucket_col
 
-        stmt = (
-            select(
-                bucket_expr.label("time"),
-                func.sum(model.total_upload).label("upload"),
-                func.sum(model.total_download).label("download"),
-                func.sum(
-                    model.session_count
-                    if granularity == "hour"
-                    else model.total_sessions,
-                ).label("sessions"),
+            stmt = (
+                select(
+                    bucket_expr.label("time"),
+                    func.sum(model.total_upload).label("upload"),
+                    func.sum(model.total_download).label("download"),
+                    func.sum(
+                        model.session_count
+                        if model is AnalyticsHourlyUsage
+                        else model.total_sessions,
+                    ).label("sessions"),
+                )
             )
-        )
 
-        # Filters
-        if start_date:
-            stmt = stmt.where(bucket_col >= start_date)
-        if end_date:
-            stmt = stmt.where(bucket_col <= end_date)
-        if nas_ip:
-            stmt = stmt.where(model.nas_ip == nas_ip)
-        if groupname:
-            # We need to join with RadUserGroup or use group column if it exists in analytics models
-            # Assuming analytics models have group column for efficiency.
-            # If not, we might need a more complex join.
-            # Let's check models.
-            if hasattr(model, "groupname"):
+            if start_date:
+                stmt = stmt.where(bucket_col >= start_date)
+            if end_date:
+                stmt = stmt.where(bucket_col < end_date)
+            if nas_ip:
+                stmt = stmt.where(model.nas_ip == nas_ip)
+            if groupname and hasattr(model, "groupname"):
                 stmt = stmt.where(model.groupname == groupname)
 
-        stmt = (
-            stmt.group_by(bucket_expr)
-            .order_by(bucket_expr.desc())
-            .limit(limit)
-        )
+            stmt = (
+                stmt.group_by(bucket_expr)
+                .order_by(bucket_expr.desc())
+                .limit(limit)
+            )
 
-        res = await session.execute(stmt)
-        rows = res.all()
+            res = await session.execute(stmt)
+            return res.all()
+
+        async def _query_from_radacct() -> list[Any]:
+            bucket_expr = func.date_trunc(
+                "hour" if granularity == "hour" else granularity,
+                RadAcct.acctstarttime,
+            )
+            stmt = (
+                select(
+                    bucket_expr.label("time"),
+                    func.coalesce(func.sum(RadAcct.acctoutputoctets), 0).label("upload"),
+                    func.coalesce(func.sum(RadAcct.acctinputoctets), 0).label("download"),
+                    func.count(RadAcct.acctsessionid).label("sessions"),
+                )
+            )
+
+            if groupname:
+                stmt = stmt.join(RadUserGroup, RadUserGroup.username == RadAcct.username)
+                stmt = stmt.where(RadUserGroup.groupname == groupname)
+            if start_date:
+                stmt = stmt.where(RadAcct.acctstarttime >= start_date)
+            
+            # [SAFETY] Apply 30s buffer to real-time queries to ensure accounting data stability
+            effective_end = end_date
+            if not effective_end:
+                effective_end = datetime.now(UTC) - timedelta(seconds=30)
+            
+            stmt = stmt.where(RadAcct.acctstarttime < effective_end)
+            if nas_ip:
+                stmt = stmt.where(RadAcct.nasipaddress == nas_ip)
+
+            stmt = (
+                stmt.group_by(bucket_expr)
+                .order_by(bucket_expr.desc())
+                .limit(limit)
+            )
+
+            res = await session.execute(stmt)
+            return res.all()
+
+        if granularity == "hour":
+            rows = await _query_usage(AnalyticsHourlyUsage, AnalyticsHourlyUsage.bucket)
+            if not rows:
+                logger.info(
+                    "radius.usage.trends.fallback_radacct",
+                    granularity=granularity,
+                    reason="hourly_empty",
+                    nas_ip=nas_ip,
+                    groupname=groupname,
+                )
+                rows = await _query_from_radacct()
+        else:
+            rows = await _query_usage(AnalyticsDailyUsage, AnalyticsDailyUsage.day_bucket)
+            if not rows:
+                # Fallback: derive higher-level buckets from hourly analytics.
+                # This keeps day/week/month/year charts populated even when daily
+                # rollup jobs are delayed or unavailable.
+                logger.info(
+                    "radius.usage.trends.fallback_hourly",
+                    granularity=granularity,
+                    nas_ip=nas_ip,
+                    groupname=groupname,
+                )
+                rows = await _query_usage(AnalyticsHourlyUsage, AnalyticsHourlyUsage.bucket)
+            if not rows:
+                logger.info(
+                    "radius.usage.trends.fallback_radacct",
+                    granularity=granularity,
+                    reason="daily_and_hourly_empty",
+                    nas_ip=nas_ip,
+                    groupname=groupname,
+                )
+                rows = await _query_from_radacct()
 
         return [
             {
@@ -1220,13 +1284,19 @@ class RadiusService:
         if not nas:
             return {}
 
-        # 2. Get stats
+        # 2. Get stats (including aliases)
+        from sqlalchemy import or_
         stats_stmt = select(
             func.count(distinct(RadAcct.username)).label("unique_users"),
             func.count(RadAcct.acctsessionid).label("total_sessions"),
             func.sum(RadAcct.acctinputoctets).label("upload"),
             func.sum(RadAcct.acctoutputoctets).label("download"),
-        ).where(RadAcct.nasipaddress == nas.nasname)
+        ).where(
+            or_(
+                RadAcct.nasipaddress == nas.nasname,
+                RadAcct.nasipaddress.in_(nas.aliases or [])
+            )
+        )
 
         res = await session.execute(stats_stmt)
         row = res.one()

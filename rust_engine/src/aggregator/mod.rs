@@ -115,16 +115,29 @@ pub enum WindowType {
 
 impl FlowAggregator {
     pub fn new(output_tx: mpsc::Sender<AggregationResult>) -> Self {
+        Self::with_windows(output_tx, 60, 300)
+    }
+
+    pub fn with_windows(
+        output_tx: mpsc::Sender<AggregationResult>,
+        short_window_secs: u64,
+        long_window_secs: u64,
+    ) -> Self {
+        let short = short_window_secs.clamp(15, 300);
+        let long = long_window_secs.max(short);
         Self {
-            bucket_1min: TimeBucket::new(30), // Target audit: minimal 10-60 detik (dijadikan 30s)
-            bucket_5min: TimeBucket::new(300),
+            bucket_1min: TimeBucket::new(short),
+            bucket_5min: TimeBucket::new(long),
             output_tx,
         }
     }
 
     /// Process incoming flows
     pub async fn run(&mut self, mut flow_rx: mpsc::Receiver<Vec<ParsedFlow>>) {
-        info!("Flow aggregator started wiht 30s and 300s windows");
+        info!(
+            "Flow aggregator started with {}s and {}s windows",
+            self.bucket_1min.window_secs, self.bucket_5min.window_secs
+        );
 
         // FIX: Menggunakan interval alih-alih membuat sleep future baru setiap iterasi loop
         let mut interval = tokio::time::interval(Duration::from_secs(1));

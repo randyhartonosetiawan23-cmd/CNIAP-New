@@ -55,6 +55,11 @@ export default function PolicyPage() {
         removed: string[];
     } | null>(null);
 
+    const openTemplate = (template: Partial<PolicyRule>) => {
+        setEditingRule(template as PolicyRule);
+        setIsBuilderOpen(true);
+    };
+
     const fetchData = React.useCallback(async () => {
         try {
             setIsLoading(true);
@@ -372,6 +377,71 @@ export default function PolicyPage() {
                     <p className="text-sm text-muted-foreground">
                         Behavioral anomaly detection: unusual hours, impossible travel, device hopping.
                     </p>
+                </Card>
+            </div>
+
+            <div className="grid gap-4 md:grid-cols-2">
+                <Card className="p-4 border-border/80">
+                    <div className="flex items-center justify-between gap-3">
+                        <div>
+                            <h4 className="font-semibold text-foreground">Quick Template: Auto-Disconnect Oldest</h4>
+                            <p className="text-sm text-muted-foreground">Saat sesi melebihi limit profile, putus sesi paling lama.</p>
+                        </div>
+                        <Button
+                            size="sm"
+                            onClick={() =>
+                                openTemplate({
+                                    name: "System: Auto-Disconnect Oldest Session",
+                                    description: "Disconnect oldest session when simultaneous-use exceeded.",
+                                    scope: "accounting",
+                                    effect: "permit",
+                                    priority: 10,
+                                    is_active: true,
+                                    conditions: {
+                                        operator: "AND",
+                                        rules: [
+                                            { field: "Profile-Auto-Disconnect-Oldest", operator: "eq", value: "true" },
+                                            { field: "Session-Count", operator: "gt", value: "{{Profile-Simultaneous-Use}}" },
+                                        ],
+                                    },
+                                    actions: [{ type: "radius_coa_disconnect_oldest", limit: "{{Profile-Simultaneous-Use}}" }],
+                                })
+                            }
+                        >
+                            Use Template
+                        </Button>
+                    </div>
+                </Card>
+                <Card className="p-4 border-border/80">
+                    <div className="flex items-center justify-between gap-3">
+                        <div>
+                            <h4 className="font-semibold text-foreground">Quick Template: Dynamic Bandwidth Split</h4>
+                            <p className="text-sm text-muted-foreground">Bagi bandwidth otomatis berdasarkan jumlah device aktif.</p>
+                        </div>
+                        <Button
+                            size="sm"
+                            onClick={() =>
+                                openTemplate({
+                                    name: "System: Dynamic Bandwidth Splitting",
+                                    description: "Dynamically split bandwidth among active sessions.",
+                                    scope: "accounting",
+                                    effect: "permit",
+                                    priority: 20,
+                                    is_active: true,
+                                    conditions: {
+                                        operator: "AND",
+                                        rules: [
+                                            { field: "Profile-Dynamic-Bandwidth-Split", operator: "eq", value: "true" },
+                                            { field: "Session-Count", operator: "gt", value: "0" },
+                                        ],
+                                    },
+                                    actions: [{ type: "bandwidth_limit_dynamic", profile_id: "{{Profile-Bandwidth-ID}}" }],
+                                })
+                            }
+                        >
+                            Use Template
+                        </Button>
+                    </div>
                 </Card>
             </div>
 

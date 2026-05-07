@@ -3,6 +3,7 @@ package coa
 import (
 	"crypto/hmac"
 	"crypto/md5"
+	"fmt"
 
 	"layeh.com/radius"
 	"layeh.com/radius/rfc2869"
@@ -11,6 +12,15 @@ import (
 // AddMessageAuthenticator adds the Message-Authenticator (Attr 80) and calculates HMAC
 // exactly according to RFC 5176 and RFC 3579.
 func (c *Client) AddMessageAuthenticator(packet *radius.Packet, secret []byte) error {
+	// Guardrails: Message-Authenticator here is intended only for RFC 5176
+	// request packets sent by this CoA client.
+	if packet == nil {
+		return fmt.Errorf("packet is nil")
+	}
+	if packet.Code != radius.CodeCoARequest && packet.Code != radius.CodeDisconnectRequest {
+		return fmt.Errorf("unsupported packet code for CoA authenticator: %d", packet.Code)
+	}
+
 	// 1. Add zeroed Message-Authenticator attribute (place holder)
 	zeroAuth := make([]byte, 16)
 	if err := rfc2869.MessageAuthenticator_Set(packet, zeroAuth); err != nil {

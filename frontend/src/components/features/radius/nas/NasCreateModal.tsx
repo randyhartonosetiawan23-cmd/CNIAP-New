@@ -135,7 +135,7 @@ export function NasCreateModal({
         setPrevIsOpen(false);
     }
 
-    const validateField = (key: string, value: string | number | boolean | null) => {
+    const validateField = (key: string, value: string | number | boolean | null | string[]) => {
         let error = "";
         switch (key) {
             case 'nasname':
@@ -166,7 +166,7 @@ export function NasCreateModal({
         return !error;
     };
 
-    const handleChange = (key: keyof NasCreate, value: string | number | boolean | null) => {
+    const handleChange = (key: keyof NasCreate, value: string | number | boolean | null | string[]) => {
         // [CUSTOM VENDOR LOGIC] Toggle manual entry mode if 'custom' is selected
         if (key === 'type') {
             if (value === 'custom') {
@@ -290,8 +290,8 @@ export function NasCreateModal({
 
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                 <IndustrialField
-                                    label="IP Address / FQDN"
-                                    hint="v4/FQDN"
+                                    label="Primary IP / FQDN"
+                                    hint="Core Address"
                                     error={fieldErrors.nasname}
                                 >
                                     <div className="relative group/input">
@@ -312,9 +312,35 @@ export function NasCreateModal({
                                 </IndustrialField>
 
                                 <IndustrialField
-                                    label="Short Name"
-                                    hint="Alphanumeric"
+                                    label="Network Aliases"
+                                    hint="Comma-separated IPs"
+                                    error={fieldErrors.aliases}
+                                >
+                                    <div className="relative group/input">
+                                        <Input
+                                            placeholder="e.g., 10.0.0.2, 172.16.0.5"
+                                            value={formData.aliases ? formData.aliases.join(', ') : ''}
+                                            onChange={(e) => {
+                                                const val = e.target.value;
+                                                const aliasList = val.split(',').map(s => s.trim()).filter(Boolean);
+                                                handleChange('aliases', aliasList);
+                                            }}
+                                            className={cn(
+                                                "h-10 bg-zinc-800 border-zinc-800 px-10 focus:border-primary transition-all rounded-none font-bold text-[13px] text-zinc-100 placeholder:text-zinc-500/50 outline-none focus:ring-0",
+                                                fieldErrors.aliases && "border-destructive bg-destructive/10 focus:border-destructive"
+                                            )}
+                                        />
+                                        <div className="absolute left-0 top-0 bottom-0 w-10 flex items-center justify-center">
+                                            <Network className="w-3.5 h-3.5 text-zinc-500 group-focus-within/input:text-zinc-100 transition-colors" />
+                                        </div>
+                                    </div>
+                                </IndustrialField>
+
+                                <IndustrialField
+                                    label="Registry Identity"
+                                    hint="Short Name"
                                     error={fieldErrors.shortname}
+                                    className="md:col-span-2"
                                 >
                                     <div className="relative group/input">
                                         <Input

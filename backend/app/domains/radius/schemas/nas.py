@@ -32,6 +32,25 @@ class NasBase(BaseModel):
     # Nilai rack_face yang dianggap valid (boleh ditambah kalau nanti perlu)
     ALLOWED_RACK_FACES: ClassVar[set[str]] = {"front", "rear"}
 
+    @staticmethod
+    def _validate_shared_secret(v: SecretStr | None) -> SecretStr | None:
+        """[SECURITY] Shared logic for RADIUS secret policy.
+        - Minimum 8 characters.
+        - Must contain at least one letter and one digit.
+        """
+        if v is None:
+            return None
+        val = v.get_secret_value()
+        if not val:
+            return v
+        if len(val) < 8:
+            raise ValueError("Shared secret must be at least 8 characters long.")
+        if len(val) > 64:
+            raise ValueError("Shared secret is too long (max 64).")
+        if not any(c.isalpha() for c in val) or not any(c.isdigit() for c in val):
+            raise ValueError("Shared secret must contain at least one letter and one digit.")
+        return v
+
     model_config = ConfigDict(
         extra="ignore",  # Discard extra fields (id, has_secret, etc.) to prevent validation errors
         str_strip_whitespace=True,  # Auto-strip spaces
@@ -117,6 +136,51 @@ class NasBase(BaseModel):
         default_factory=dict,
         description="Metadata tambahan: versi OS, lokasi detail, SNMP profile ID, dll.",
     )
+    aliases: list[str] = Field(
+        default_factory=list,
+        description="IP Address atau Hostname alternatif untuk NAS ini.",
+    )
+
+    # -------------------------------------------------------------------------
+    # [HARDENING] Failsafe Validators for DB Interoperability
+    # -------------------------------------------------------------------------
+
+    @field_validator("type_", mode="before")
+    @classmethod
+    def validate_type_case(cls, v: Any) -> Any:
+        """Handle uppercase vendor names from legacy DB (e.g. 'MIKROTIK' -> 'mikrotik')."""
+        if isinstance(v, str):
+            val = v.strip().lower()
+            # Verify if it exists in Enum values
+            if val in {e.value for e in NasType}:
+                return val
+        return v
+
+    @field_validator("snmp_version", mode="before")
+    @classmethod
+    def validate_snmp_case(cls, v: Any) -> Any:
+        """Handle case-insensitive SNMP version strings."""
+        if isinstance(v, str):
+            val = v.strip().lower()
+            if val in {e.value for e in SnmpVersion}:
+                return val
+        return v
+
+    @field_validator("tags", mode="before")
+    @classmethod
+    def validate_tags_robust(cls, v: Any) -> list[str]:
+        """Convert NULL or non-list values to empty list for UI safety."""
+        if not v or not isinstance(v, (list, tuple)):
+            return []
+        return list(v)
+
+    @field_validator("extra_data", mode="before")
+    @classmethod
+    def validate_extra_data_robust(cls, v: Any) -> dict[str, Any]:
+        """Convert NULL or non-dict values to empty dict for UI safety."""
+        if not v or not isinstance(v, dict):
+            return {}
+        return v
 
     site_id: int | None = Field(
         default=None,
@@ -151,68 +215,86 @@ class NasBase(BaseModel):
     @field_validator("nasname")
     @classmethod
     def validate_nasname(cls, v: str) -> str:
-        """Hardening input NAS Name:
-        - Whitelist karakter aman: a-z, 0-9, ., -
-        - Mencegah injeksi spasi atau karakter kontrol.
+        """[HARDENING] Strict validation for IP Address or Hostname.
+        - Whitelist: a-z, 0-9, ., -
+        - Max length 128 (RFC compliant)
+        - No leading/trailing dots
         """
-        v = v.strip()
-        if not re.match(r"^[a-zA-Z0-9.-]+$", v):
-            msg = "nasname mengandung karakter tidak valid."
+        val = v.strip()
+        if not val:
+            raise ValueError("nasname cannot be empty")
+
+        # RFC 1123 / RFC 1035 compatible regex for hostname/IP
+        if not re.match(r"^[a-zA-Z0-9][a-zA-Z0-9.-]*[a-zA-Z0-9]$|^[a-zA-Z0-9]$|^[0-9.]+$", val):
+            msg = "nasname must be a valid IP address or hostname (alphanumeric, dots, dashes)."
             raise ValueError(msg)
-        return v
+
+        if ".." in val:
+            raise ValueError("nasname cannot contain consecutive dots.")
+
+        return val
 
     @field_validator("shortname")
     @classmethod
     def validate_shortname(cls, v: str | None) -> str | None:
-        """Hardening shortname:
-        - Whitelist: a-z, 0-9, ., -, _, spasi
-        - Mencegah XSS (<, >)
-        """
+        """[SECURITY] Anti-XSS and Anti-Injection for shortname."""
         if v is None:
             return None
-        v = v.strip()
-        if not re.match(r"^[a-zA-Z0-9 _.-]+$", v):
-            msg = "shortname mengandung karakter tidak valid."
+        val = v.strip()
+        if not val:
+            return None
+
+        if not re.match(r"^[a-zA-Z0-9 _.-]+$", val):
+            msg = "shortname contains invalid characters. Use alphanumeric, spaces, dots, underscores, or dashes."
             raise ValueError(msg)
-        return v
+        return val
 
     @field_validator("tags")
     @classmethod
     def normalize_tags(cls, v: list[str]) -> list[str]:
-        """- Trim whitespace
-        - buang string kosong
-        - unique + sort untuk stabilitas.
-        """
-        cleaned: list[str] = []
+        """Normalize tags for consistent indexing and UI filtering."""
+        cleaned: set[str] = set()
         for tag in v:
-            tag_clean = tag.strip()
+            if not isinstance(tag, str):
+                continue
+            tag_clean = tag.strip().lower() # Enforce lowercase for tags for consistency
             if not tag_clean:
                 continue
             if len(tag_clean) > 32:
-                msg = "Tag terlalu panjang (maksimal 32 karakter)."
-                raise ValueError(msg)
-            # Validasi karakter tag sederhana
-            if not re.match(r"^[a-zA-Z0-9_-]+$", tag_clean):
-                msg = f"Tag '{tag_clean}' mengandung karakter tidak valid."
-                raise ValueError(msg)
-            cleaned.append(tag_clean)
+                raise ValueError(f"Tag '{tag_clean}' exceeds max length (32).")
+            if not re.match(r"^[a-z0-9_-]+$", tag_clean):
+                raise ValueError(f"Tag '{tag_clean}' contains invalid characters.")
+            cleaned.add(tag_clean)
 
-        # unique + sort
-        return sorted(set(cleaned))
+        return sorted(cleaned)
 
-    @field_validator("rack_face")
+    @field_validator("aliases")
     @classmethod
-    def normalize_rack_face(cls, v: str | None) -> str | None:
-        """Normalisasi rack_face:
-        - lower-case
-        - batasi ke nilai yang wajar (front/rear) untuk menghindari data liar.
-        """
+    def validate_aliases(cls, v: list[str]) -> list[str]:
+        """[HARDENING] Validate each alias follows nasname rules."""
+        cleaned: set[str] = set()
+        for alias in v:
+            if not isinstance(alias, str):
+                continue
+            val = alias.strip()
+            if not val:
+                continue
+            # Reuse nasname validation logic
+            cls.validate_nasname(val)
+            cleaned.add(val)
+        return sorted(cleaned)
+
+    @field_validator("rack_face", mode="before")
+    @classmethod
+    def normalize_rack_face(cls, v: Any) -> str | None:
+        """Strict normalization for Rack Face location."""
         if v is None:
-            return None
+            return "front"
+        if not isinstance(v, str):
+            return "front"
         face = v.strip().lower()
         if face not in cls.ALLOWED_RACK_FACES:
-            msg = f"rack_face tidak valid. Hanya {sorted(cls.ALLOWED_RACK_FACES)} yang diizinkan."
-            raise ValueError(msg)
+            return "front" # Failsafe default
         return face
 
 
@@ -239,29 +321,7 @@ class NasCreate(NasBase):
     @field_validator("secret")
     @classmethod
     def validate_secret(cls, v: SecretStr | None) -> SecretStr | None:
-        """[SECURITY] Basic policy untuk shared secret:
-        - minimal 8 karakter (dibatasi di Field)
-        - harus mengandung huruf dan angka
-        """
-        if v is None:
-            return None
-
-        val = v.get_secret_value()
-        if not val:
-            return v
-
-        # Policy: Min 8 chars, alpha + digit
-        if len(val) < 8:
-            raise ValueError("Shared secret must be at least 8 characters long.")
-        if len(val) > 60:
-            raise ValueError("Shared secret is too long (max 60).")
-
-        has_alpha = any(c.isalpha() for c in val)
-        has_digit = any(c.isdigit() for c in val)
-        if not has_alpha or not has_digit:
-            msg = "Shared secret harus mengandung minimal 1 huruf dan 1 angka."
-            raise ValueError(msg)
-        return v
+        return NasBase._validate_shared_secret(v)
 
 
 # ============================================================================
@@ -315,6 +375,7 @@ class NasUpdate(BaseModel):
 
     tags: list[str] | None = None
     extra_data: dict[str, Any] | None = None
+    aliases: list[str] | None = None
 
     site_id: int | None = None
     rack_id: int | None = None
@@ -322,78 +383,45 @@ class NasUpdate(BaseModel):
     rack_position: int | None = Field(default=None, ge=1, le=48)
     rack_face: str | None = Field(default=None, min_length=1, max_length=10)
 
+    @field_validator("secret")
+    @classmethod
+    def validate_secret(cls, v: SecretStr | None) -> SecretStr | None:
+        return NasBase._validate_shared_secret(v)
+
     @field_validator("nasname")
     @classmethod
     def validate_nasname(cls, v: str | None) -> str | None:
         if v is None:
             return None
-        v = v.strip()
-        if not re.match(r"^[a-zA-Z0-9.-]+$", v):
-            msg = "nasname mengandung karakter tidak valid."
-            raise ValueError(msg)
-        return v
+        # NasBase.validate_nasname handles strip and regex
+        return NasBase.validate_nasname(v)
 
     @field_validator("shortname")
     @classmethod
     def validate_shortname(cls, v: str | None) -> str | None:
-        """Hardening shortname:
-        - Whitelist: a-z, 0-9, ., -, _, spasi
-        - Mencegah XSS (<, >)
-        """
-        if v is None:
-            return None
-        v = v.strip()
-        if not re.match(r"^[a-zA-Z0-9 _.-]+$", v):
-            msg = "shortname mengandung karakter tidak valid."
-            raise ValueError(msg)
-        return v
+        return NasBase.validate_shortname(v)
 
-    @field_validator("secret")
+    @field_validator("type_", mode="before")
     @classmethod
-    def validate_secret(cls, v: SecretStr | None) -> SecretStr | None:
+    def validate_type_case(cls, v: Any) -> Any:
+        return NasBase.validate_type_case(v)
+
+    @field_validator("tags", mode="before")
+    @classmethod
+    def validate_tags_robust(cls, v: Any) -> list[str] | None:
         if v is None:
             return None
-        val = v.get_secret_value()
-        if not val:
-            return v
-
-        has_alpha = any(c.isalpha() for c in val)
-        has_digit = any(c.isdigit() for c in val)
-        if not has_alpha or not has_digit:
-            msg = "Shared secret harus mengandung minimal 1 huruf dan 1 angka."
-            raise ValueError(msg)
-        return v
+        return NasBase.validate_tags_robust(v)
 
     @field_validator("tags")
     @classmethod
     def normalize_tags(cls, v: list[str] | None) -> list[str] | None:
-        if v is None:
-            return None
-        cleaned: list[str] = []
-        for tag in v:
-            tag_clean = tag.strip()
-            if not tag_clean:
-                continue
-            if len(tag_clean) > 32:
-                msg = "Tag terlalu panjang (maksimal 32 karakter)."
-                raise ValueError(msg)
-            if not re.match(r"^[a-zA-Z0-9_-]+$", tag_clean):
-                msg = f"Tag '{tag_clean}' mengandung karakter tidak valid."
-                raise ValueError(msg)
-            cleaned.append(tag_clean)
-        return sorted(set(cleaned))
+        return NasBase.normalize_tags(v) if v is not None else None
 
     @field_validator("rack_face")
     @classmethod
     def normalize_rack_face(cls, v: str | None) -> str | None:
-        if v is None:
-            return None
-        face = v.strip().lower()
-        allowed = NasBase.ALLOWED_RACK_FACES
-        if face not in allowed:
-            msg = f"rack_face tidak valid. Hanya {sorted(allowed)} yang diizinkan."
-            raise ValueError(msg)
-        return face
+        return NasBase.normalize_rack_face(v)
 
 
 # ============================================================================
@@ -436,12 +464,15 @@ class NasRead(NasBase):
 
     @model_validator(mode="after")
     def compute_security_metadata(self) -> NasRead:
-        """Compute security audit flags and mask sensitive data after model initialization."""
-        # [SECURITY] 1. Set has_secret based on original data presence
-        # At this point, self.secret contains the real value from DB/ORM
-        self.has_secret = bool(self.secret)
+        """[SECURITY] Compute telemetry flags and mask sensitive credentials.
 
-        # [SECURITY] 2. Mask the secret to prevent leakage
+        This validator runs after the model is populated from the ORM object.
+        It allows us to check for the presence of a secret before masking it.
+        """
+        # 1. Determine if a secret is set in the database
+        self.has_secret = bool(self.secret and self.secret != "********")  # noqa: S105
+
+        # 2. Hard-mask the secret value before sending to client
         self.secret = "********"  # noqa: S105
 
         return self

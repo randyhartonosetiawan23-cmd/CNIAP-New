@@ -200,17 +200,17 @@ async def sync_zabbix_status_task() -> dict[str, Any]:
                     None,
                 )
 
-                # Match by IP (Second Best)
+                # Match by IP (Second Best) - Now supports Aliases
                 if not matched_nas and z_ip:
                     matched_nas = next(
-                        (n for n in local_nas_list if n.nasname == z_ip),
+                        (n for n in local_nas_list if n.nasname == z_ip or (n.aliases and z_ip in n.aliases)),
                         None,
                     )
 
                 # Match by Hostname (Fallback)
                 if not matched_nas:
                     matched_nas = next(
-                        (n for n in local_nas_list if n.nasname == z_name),
+                        (n for n in local_nas_list if n.nasname == z_name or (n.aliases and z_name in n.aliases)),
                         None,
                     )
 
@@ -380,10 +380,14 @@ async def sync_zabbix_metrics_task() -> dict[str, Any]:
                     session.add(record)
                     stats["persisted"] += 1
 
-                    # [RADIUS] Fetch active session count for this NAS
-                    # [2026-05-04] antigravity: Added direct accounting query for comparison
+                    # [RADIUS] Fetch active session count for this NAS (including aliases)
+                    # [2026-05-07] antigravity: Updated to include aliases in count
+                    from sqlalchemy import or_
                     session_stmt = select(func.count()).select_from(RadAcct).where(
-                        RadAcct.nasipaddress == nas.nasname,
+                        or_(
+                            RadAcct.nasipaddress == nas.nasname,
+                            RadAcct.nasipaddress.in_(nas.aliases or [])
+                        ),
                         RadAcct.acctstoptime.is_(None),
                     )
                     active_sessions = (await session.execute(session_stmt)).scalar() or 0

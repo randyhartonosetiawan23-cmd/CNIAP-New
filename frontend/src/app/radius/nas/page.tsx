@@ -245,6 +245,7 @@ export default function NasPage() {
             description: '',
             comment: '',
             tags: [],
+            aliases: [],
             extra_data: {},
             zabbix_host_id: null,
             rack_id: null,

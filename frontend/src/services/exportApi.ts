@@ -17,7 +17,7 @@ const BASE_URL = API_URL.endsWith("/api/v1")
     ? API_URL
     : API_URL ? `${API_URL}/api/v1` : "/api/v1";
 
-export type ExportFormat = "csv" | "xlsx";
+export type ExportFormat = "csv" | "xlsx" | "pdf";
 
 export interface ExportOptions {
     format?: ExportFormat;
@@ -121,6 +121,46 @@ export const exportService = {
         const filename = `nas_devices_${Date.now()}.${format}`;
         await downloadExport(`/export/devices?${params}`, filename);
     },
+
+    /**
+     * Generate Analytics PDF/CSV Report
+     */
+    generateAnalyticsReport: async (params: {
+        type: string;
+        format: ExportFormat;
+        start: Date;
+        end: Date;
+    }): Promise<void> => {
+        const token = getToken();
+        const response = await fetch(`${BASE_URL}/analytics/reports/generate`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                ...(token ? { Authorization: `Bearer ${token}` } : {}),
+            },
+            body: JSON.stringify({
+                report_type: params.type,
+                format: params.format,
+                start_date: params.start.toISOString(),
+                end_date: params.end.toISOString()
+            })
+        });
+
+        if (!response.ok) {
+            throw new Error(`Report generation failed: ${response.statusText}`);
+        }
+
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        const filename = `network_report_${params.type}_${Date.now()}.${params.format}`;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        window.URL.revokeObjectURL(url);
+    }
 };
 
 export default exportService;

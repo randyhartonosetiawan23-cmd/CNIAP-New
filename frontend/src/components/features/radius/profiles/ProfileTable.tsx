@@ -42,6 +42,8 @@ export function ProfileTable({
     onDelete,
     onRefresh
 }: ProfileTableProps) {
+    const formatMbps = (bps: number) => `${(bps / 1_000_000).toFixed(1)} Mbps`;
+
     const columns: Column<RadiusProfileRow>[] = [
         {
             header: 'Profile Identity',
@@ -89,7 +91,7 @@ export function ProfileTable({
                                 <div className="flex items-center gap-4">
                                     <div className="w-3.5 h-3.5" />
                                     <span className="text-[10px] text-zinc-500 font-mono font-bold tracking-widest tabular-nums uppercase">
-                                        <span>{bw.download_limit / 1024}K / {bw.upload_limit / 1024}K</span>
+                                        <span>{formatMbps(bw.download_limit)} / {formatMbps(bw.upload_limit)}</span>
                                     </span>
                                 </div>
                             </>

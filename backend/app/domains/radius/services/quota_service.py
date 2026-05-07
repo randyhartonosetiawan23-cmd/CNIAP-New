@@ -11,6 +11,7 @@ from app.domains.policy.services.policy_service import policy_service
 from app.domains.radius.models import RadAcct
 from app.domains.radius.models.radius_utils import utcnow
 from app.domains.radius.services.radius_coa_service import radius_coa_service
+from app.domains.radius.services.nas_service import nas_service
 from app.domains.radius.services.radius_service import radius_service
 
 if TYPE_CHECKING:
@@ -276,7 +277,7 @@ class QuotaService:
                 # Find active sessions sorted by start time (oldest first)
                 from sqlmodel import select
 
-                from app.domains.radius.models import Nas, RadAcct
+                from app.domains.radius.models import RadAcct
 
                 stmt = (
                     select(RadAcct)
@@ -307,28 +308,38 @@ class QuotaService:
                         if not acct.nasipaddress:
                             continue
 
-                        # Fetch NAS Secret
-                        nas_stmt = select(Nas).where(Nas.nasname == str(acct.nasipaddress))
-                        nas_res = await session.execute(nas_stmt)
-                        nas = nas_res.scalars().first()
+                        # Resolve NAS by primary IP or alias for robust CoA delivery
+                        nas = await nas_service.get_by_any_ip(session, str(acct.nasipaddress))
 
                         if nas and nas.secret:
                             from pydantic import SecretStr
-                            await radius_coa_service.send_disconnect_request(
+                            ok = await radius_coa_service.send_disconnect_request(
                                 nas_ip=str(acct.nasipaddress),
                                 secret=SecretStr(nas.secret),
-                                username=username,
+                                username=acct.username or username,
                                 session_id=acct.acctsessionid,
                                 session=session,
                                 framed_ip=str(acct.framedipaddress) if acct.framedipaddress else None,
                                 calling_station_id=acct.callingstationid,
                             )
-                            logger.info("quota.auto_disconnect.oldest", username=username, kicked_ip=acct.framedipaddress)
+                            if ok:
+                                logger.info(
+                                    "quota.auto_disconnect.oldest",
+                                    username=username,
+                                    session_id=acct.acctsessionid,
+                                    kicked_ip=acct.framedipaddress,
+                                )
+                            else:
+                                logger.warning(
+                                    "quota.auto_disconnect.failed",
+                                    username=username,
+                                    session_id=acct.acctsessionid,
+                                )
 
             elif act_type == "bandwidth_limit_dynamic":
                 from sqlmodel import select
 
-                from app.domains.radius.models import Nas, RadAcct
+                from app.domains.radius.models import RadAcct
                 from app.domains.radius.models.radius_qos import RadiusBandwidthProfile
 
                 profile_id_raw = action.get("profile_id")
@@ -441,10 +452,8 @@ class QuotaService:
                         if not acct.nasipaddress:
                             continue
 
-                        # Fetch NAS Secret
-                        nas_stmt = select(Nas).where(Nas.nasname == str(acct.nasipaddress))
-                        nas_res = await session.execute(nas_stmt)
-                        nas = nas_res.scalars().first()
+                        # Resolve NAS by primary IP or alias for robust CoA delivery
+                        nas = await nas_service.get_by_any_ip(session, str(acct.nasipaddress))
 
                         if nas and nas.secret:
                             from pydantic import SecretStr
@@ -455,6 +464,7 @@ class QuotaService:
                                     username=username,
                                     max_down_kbps=new_down_kbps,
                                     max_up_kbps=new_up_kbps,
+                                    vendor=nas.type_.value if hasattr(nas.type_, "value") else str(nas.type_),
                                     session=session,
                                 )
                             except Exception:
@@ -462,6 +472,12 @@ class QuotaService:
                                 continue
 
                     logger.info("quota.dynamic_split.applied", username=username, n_sessions=n_sessions, down_kbps=new_down_kbps, up_kbps=new_up_kbps)
+                else:
+                    logger.warning(
+                        "quota.dynamic_split.profile_not_found",
+                        username=username,
+                        profile_id=profile_id,
+                    )
 
             elif act_type == "log":
                 msg = action.get("message", "Quota Policy Triggered")

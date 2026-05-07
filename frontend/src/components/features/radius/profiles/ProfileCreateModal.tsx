@@ -166,6 +166,8 @@ export function ProfileCreateModal({
     };
 
     const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+    const hasDeviceLimit = typeof formData.simultaneous_use === "number" && formData.simultaneous_use > 0;
+    const hasBandwidthTemplate = typeof formData.bandwidth_profile_id === "number";
 
     return (
         <Modal
@@ -321,11 +323,17 @@ export function ProfileCreateModal({
                                         <span className="text-[8px] font-medium text-foreground-muted uppercase tracking-tighter">
                                             LIFO Session Enforcement via CoA
                                         </span>
+                                        {!hasDeviceLimit && (
+                                            <span className="text-[8px] font-medium text-amber-400 uppercase tracking-tighter">
+                                                Set device limit first
+                                            </span>
+                                        )}
                                     </div>
                                     <Checkbox
                                         id="auto_disconnect"
                                         checked={formData.auto_disconnect_oldest}
                                         onCheckedChange={(v) => handleChange('auto_disconnect_oldest', !!v)}
+                                        disabled={!hasDeviceLimit}
                                         className="border-zinc-800 data-[state=checked]:bg-primary data-[state=checked]:border-primary rounded-none"
                                     />
                                 </div>
@@ -338,11 +346,17 @@ export function ProfileCreateModal({
                                         <span className="text-[8px] font-medium text-foreground-muted uppercase tracking-tighter">
                                             Proportional Fairness Enforcement
                                         </span>
+                                        {!hasBandwidthTemplate && (
+                                            <span className="text-[8px] font-medium text-amber-400 uppercase tracking-tighter">
+                                                Select bandwidth profile first
+                                            </span>
+                                        )}
                                     </div>
                                     <Checkbox
                                         id="dynamic_bandwidth"
                                         checked={formData.dynamic_bandwidth_split}
                                         onCheckedChange={(v) => handleChange('dynamic_bandwidth_split', !!v)}
+                                        disabled={!hasBandwidthTemplate}
                                         className="border-zinc-800 data-[state=checked]:bg-primary data-[state=checked]:border-primary rounded-none"
                                     />
                                 </div>

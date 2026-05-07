@@ -36,6 +36,7 @@ pub struct NetflowService {
     anomaly_detector: Arc<FlowAnomalyDetector>,
     queue_client: Option<Arc<QueueClient>>,
     aggregator_tx: mpsc::Sender<AggregationResult>,
+    short_window_secs: u64,
 }
 
 impl NetflowService {
@@ -48,6 +49,7 @@ impl NetflowService {
             anomaly_detector: Arc::new(FlowAnomalyDetector::new()),
             queue_client: None,
             aggregator_tx: tx,
+            short_window_secs: 60,
         }
     }
 
@@ -57,6 +59,7 @@ impl NetflowService {
         port: u16,
         queue_client: Arc<QueueClient>,
         aggregator_tx: mpsc::Sender<AggregationResult>,
+        short_window_secs: u64,
     ) -> Self {
         Self {
             pool,
@@ -64,6 +67,7 @@ impl NetflowService {
             anomaly_detector: Arc::new(FlowAnomalyDetector::new()),
             queue_client: Some(queue_client),
             aggregator_tx,
+            short_window_secs,
         }
     }
 
@@ -105,8 +109,11 @@ impl NetflowService {
         let aggregator_tx = self.aggregator_tx.clone();
 
         // Spawn aggregator
+        let short_window_secs = self.short_window_secs;
+        let long_window_secs = short_window_secs.saturating_mul(5).min(900);
         tokio::spawn(async move {
-            let mut aggregator = FlowAggregator::new(aggregator_tx);
+            let mut aggregator =
+                FlowAggregator::with_windows(aggregator_tx, short_window_secs, long_window_secs);
             aggregator.run(flow_rx).await;
         });
 

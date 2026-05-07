@@ -736,6 +736,7 @@ class Nas(SQLModel, VersionedModelMixin, table=True):
         UniqueConstraint("nasname", name="uq_nas_nasname"),
         Index("ix_nas_is_deleted", "is_deleted"),
         Index("ix_nas_extra_data", "extra_data", postgresql_using="gin"),
+        Index("ix_nas_aliases", "aliases", postgresql_using="gin"),
     )
 
     id: int | None = Field(default=None, primary_key=True)
@@ -746,6 +747,13 @@ class Nas(SQLModel, VersionedModelMixin, table=True):
         max_length=128,
         nullable=False,
         description="IP Address or Hostname of NAS.",
+    )
+
+    # [NMS EXTENSION] Alias mapping for multi-homed NAS or IP changes
+    aliases: list[str] | None = Field(
+        default=None,
+        sa_column=Column(ARRAY(String), nullable=True),
+        description="Alternative IP addresses or hostnames for this NAS.",
     )
 
     shortname: str | None = Field(max_length=32, nullable=True)

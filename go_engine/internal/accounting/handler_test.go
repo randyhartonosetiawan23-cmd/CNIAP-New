@@ -269,7 +269,7 @@ func TestHandleRecord_EmptySessionID_StillPublishes(t *testing.T) {
 	assert.Empty(t, cache.sets)
 }
 
-func TestHandleRecord_PublishFailure_NoCache(t *testing.T) {
+func TestHandleRecord_PublishFailure_CacheStillUpdated(t *testing.T) {
 	pub := &stubPublisher{failNext: true}
 	cache := newStubCache()
 	h := newTestHandler(pub, cache)
@@ -277,9 +277,12 @@ func TestHandleRecord_PublishFailure_NoCache(t *testing.T) {
 	assert.NotPanics(t, func() {
 		h.HandleRecord(baseRecord(AccountingStart))
 	})
-	// Handler returns early on publish failure — cache must NOT be written
-	assert.Empty(t, cache.kv)
-	assert.Empty(t, cache.sets)
+	// Since cache update is intentionally done BEFORE publish for policy accuracy,
+	// cache should still be populated even when Rabbit publish fails.
+	assert.NotEmpty(t, cache.kv)
+	assert.NotEmpty(t, cache.sets)
+	assert.True(t, cache.setContains("radius:active_sessions", "sess-abc-123"))
+	assert.True(t, cache.setContains("radius:user_sessions:student01", "sess-abc-123"))
 }
 
 // ──────────────────────────────────────────────────────────────────────────────

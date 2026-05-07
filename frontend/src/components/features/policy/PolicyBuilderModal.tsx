@@ -75,8 +75,18 @@ export const PolicyBuilderModal: React.FC<PolicyBuilderModalProps> = ({
 
     const handleFormSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        if (!formData.name?.trim()) return;
         await onSubmit(formData);
     };
+
+    const scopeHint =
+        formData.scope === 'authorization'
+            ? 'Triggered before access is granted.'
+            : formData.scope === 'accounting'
+                ? 'Triggered on accounting events (start/stop/interim).'
+                : formData.scope === 'coa'
+                    ? 'Triggered during CoA/change events.'
+                    : 'Triggered after successful authentication.';
 
     const updateConditions = (newConditions: PolicyConditionGroup) => {
         setFormData({ ...formData, conditions: newConditions });
@@ -146,6 +156,7 @@ export const PolicyBuilderModal: React.FC<PolicyBuilderModalProps> = ({
                                 <option value="accounting">Accounting (Usage)</option>
                                 <option value="coa">CoA (Change Event)</option>
                             </select>
+                            <p className="mt-2 text-xs text-zinc-500">{scopeHint}</p>
                         </div>
                         <div className="space-y-1.5">
                             <label className="text-sm font-medium text-zinc-400">Description</label>

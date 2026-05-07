@@ -91,10 +91,19 @@ export function NasTable({
                                 <InfoCircle className="w-3.5 h-3.5 text-zinc-600 hover:text-zinc-300 transition-colors cursor-help shrink-0" title={n.description} />
                             )}
                         </div>
-                        <div className="flex items-center gap-2">
-                            <span className="text-[10px] font-mono tracking-widest text-zinc-500/85 font-bold tabular-nums">
+                        <div className="flex flex-col gap-0.5">
+                            <span className="text-[10px] font-mono tracking-widest text-zinc-500/85 font-bold tabular-nums leading-none">
                                 {n.nasname}
                             </span>
+                            {n.aliases && n.aliases.length > 0 && (
+                                <div className="flex flex-wrap gap-1 mt-1">
+                                    {n.aliases.map((alias, idx) => (
+                                        <span key={idx} className="text-[8px] font-mono text-zinc-600 bg-zinc-900 px-1 border border-zinc-800 rounded-none leading-tight">
+                                            {alias}
+                                        </span>
+                                    ))}
+                                </div>
+                            )}
                         </div>
                     </div>
                 </div>

@@ -62,6 +62,25 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
         """Alias for get_by_nasname since we use IP as nasname key."""
         return await self.get_by_nasname(session, nasname=ip)
 
+    async def get_by_any_ip(
+        self,
+        session: AsyncSession,
+        ip_or_hostname: str,
+    ) -> Nas | None:
+        """Get NAS by either primary nasname or one of its aliases.
+        [PERFORMANCE] Uses Postgres ARRAY contains operator (@>) via GIN index.
+        """
+        from sqlalchemy import or_, text
+        # Check primary nasname first
+        stmt = select(Nas).where(
+            or_(
+                Nas.nasname == ip_or_hostname,
+                text(":ip = ANY(aliases)").bindparams(ip=ip_or_hostname)
+            )
+        )
+        result = await session.execute(stmt)
+        return result.scalars().first()
+
     async def list_by_site(
         self,
         session: AsyncSession,

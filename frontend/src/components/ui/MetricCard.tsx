@@ -27,7 +27,6 @@ export interface MetricCardProps {
     loading?: boolean;
     action?: React.ReactNode;
     onClick?: () => void;
-    isPulsing?: boolean;
 }
 
 const HealthTimeline = ({ data, color }: { data: number[]; color: string }) => {
@@ -132,7 +131,7 @@ export const MetricCard: React.FC<MetricCardProps> = ({
                             </div>
                         )}
                     </div>
-                    {subValue && <div className="text-[10px] text-zinc-500 font-bold uppercase tracking-[0.1em] mt-0.5">{subValue}</div>}
+                    {subValue && <div className="text-[10px] text-zinc-500 font-bold uppercase tracking-wider mt-0.5">{subValue}</div>}
                 </div>
 
                 {sparklineData && (
@@ -155,7 +154,7 @@ export const MetricCard: React.FC<MetricCardProps> = ({
         >
             <div className="flex justify-between items-start gap-4 z-10">
                 <div className="flex flex-col gap-2 min-w-0">
-                    <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-[0.15em] whitespace-nowrap">
+                    <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-wider whitespace-nowrap">
                         {title}
                     </p>
                     <div className="flex items-baseline gap-2 flex-wrap">

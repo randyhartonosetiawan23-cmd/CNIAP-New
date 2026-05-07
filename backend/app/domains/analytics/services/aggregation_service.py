@@ -385,6 +385,69 @@ class AggregationService:
             for row in rows
         ]
 
+    async def get_period_summary(
+        self,
+        session: AsyncSession,
+        start: datetime,
+        end: datetime,
+        nas_ip: str | None = None,
+        username: str | None = None,
+    ) -> dict[str, object]:
+        """Get aggregate summary for an arbitrary time period.
+        
+        [2026-05-07]
+        CHANGE  : Added generic period summary for analytics reports.
+        REASON  : Support dashboard date range picker and report widget.
+        IMPACT  : Analytics aggregation layer.
+        """
+        # 1. Bandwidth
+        bw_stmt = select(
+            func.sum(RadAcct.acctinputoctets).label("upload"),
+            func.sum(RadAcct.acctoutputoctets).label("download"),
+        ).where(
+            and_(
+                RadAcct.acctstarttime >= start,
+                RadAcct.acctstarttime <= end,
+            )
+        )
+        
+        # 2. Sessions & Users
+        session_stmt = select(
+            func.count(RadAcct.radacctid).label("total_sessions"),
+            func.count(func.distinct(RadAcct.username)).label("unique_users"),
+        ).where(
+            and_(
+                RadAcct.acctstarttime >= start,
+                RadAcct.acctstarttime <= end,
+            )
+        )
+
+        if nas_ip:
+            bw_stmt = bw_stmt.where(RadAcct.nasipaddress == nas_ip)
+            session_stmt = session_stmt.where(RadAcct.nasipaddress == nas_ip)
+        if username:
+            bw_stmt = bw_stmt.where(RadAcct.username == username)
+            session_stmt = session_stmt.where(RadAcct.username == username)
+
+        bw_res = (await session.execute(bw_stmt)).first()
+        sess_res = (await session.execute(session_stmt)).first()
+
+        upload = bw_res[0] or 0 if bw_res else 0
+        download = bw_res[1] or 0 if bw_res else 0
+        total_sessions = sess_res[0] or 0 if sess_res else 0
+        unique_users = sess_res[1] or 0 if sess_res else 0
+
+        return {
+            "start": start.isoformat(),
+            "end": end.isoformat(),
+            "total_upload_bytes": upload,
+            "total_download_bytes": download,
+            "total_traffic_bytes": upload + download,
+            "total_sessions": total_sessions,
+            "unique_users": unique_users,
+            "avg_bandwidth_per_user": (upload + download) // unique_users if unique_users > 0 else 0,
+        }
+
 
 # Singleton instance
 aggregation_service = AggregationService()

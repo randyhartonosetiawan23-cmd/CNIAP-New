@@ -34,7 +34,7 @@ export const ConditionGroupUI: React.FC<ConditionGroupUIProps> = ({
     const addRule = () => {
         const newRule: PolicyConditionRule = {
             field: 'User-Name',
-            operator: '==',
+            operator: 'eq',
             value: ''
         };
         onChange({ ...group, rules: [...group.rules, newRule] });

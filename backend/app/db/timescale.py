@@ -316,25 +316,51 @@ async def _ensure_continuous_aggregates(session: AsyncSession) -> None:
                 WITH NO DATA;
             """),
         )
-        await session.execute(
-            text("""
-                SELECT add_continuous_aggregate_policy('analytics_hourly_usage',
-                    start_offset => INTERVAL '3 days',
-                    end_offset => INTERVAL '2 minutes',
-                    schedule_interval => INTERVAL '5 minutes');
-            """),
-        )
-        await session.execute(
-            text(
-                "ALTER MATERIALIZED VIEW analytics_hourly_usage "
-                "SET (timescaledb.compress = true)",
-            ),
-        )
-        await session.execute(
-            text(
-                "SELECT add_compression_policy('analytics_hourly_usage', INTERVAL '7 days')",
-            ),
-        )
+    # Ensure real-time queries include the latest raw chunks that may not be materialized yet.
+    await session.execute(
+        text(
+            "ALTER MATERIALIZED VIEW analytics_hourly_usage "
+            "SET (timescaledb.materialized_only = false)",
+        ),
+    )
+    await session.execute(
+        text(
+            "CREATE INDEX IF NOT EXISTS ix_analytics_hourly_usage_bucket_nas_user "
+            "ON analytics_hourly_usage (bucket DESC, nas_ip, username)",
+        ),
+    )
+    await session.execute(
+        text(
+            "CREATE INDEX IF NOT EXISTS ix_analytics_hourly_usage_nas_bucket "
+            "ON analytics_hourly_usage (nas_ip, bucket DESC)",
+        ),
+    )
+    await session.execute(
+        text(
+            "CREATE INDEX IF NOT EXISTS ix_analytics_hourly_usage_user_bucket "
+            "ON analytics_hourly_usage (username, bucket DESC)",
+        ),
+    )
+    await session.execute(
+        text("""
+            SELECT add_continuous_aggregate_policy('analytics_hourly_usage',
+                start_offset => INTERVAL '3 days',
+                end_offset => INTERVAL '2 minutes',
+                schedule_interval => INTERVAL '5 minutes',
+                if_not_exists => TRUE);
+        """),
+    )
+    await session.execute(
+        text(
+            "ALTER MATERIALIZED VIEW analytics_hourly_usage "
+            "SET (timescaledb.compress = true)",
+        ),
+    )
+    await session.execute(
+        text(
+            "SELECT add_compression_policy('analytics_hourly_usage', INTERVAL '7 days', if_not_exists => TRUE)",
+        ),
+    )
 
     # --- DAILY VIEW ---
     cagg_check = await session.execute(
@@ -373,25 +399,50 @@ async def _ensure_continuous_aggregates(session: AsyncSession) -> None:
                 WITH NO DATA;
             """),
         )
-        await session.execute(
-            text("""
-                SELECT add_continuous_aggregate_policy('analytics_daily_usage',
-                    start_offset => INTERVAL '1 month',
-                    end_offset => INTERVAL '1 hour',
-                    schedule_interval => INTERVAL '1 hour');
-            """),
-        )
-        await session.execute(
-            text(
-                "ALTER MATERIALIZED VIEW analytics_daily_usage "
-                "SET (timescaledb.compress = true)",
-            ),
-        )
-        await session.execute(
-            text(
-                "SELECT add_compression_policy('analytics_daily_usage', INTERVAL '1 month')",
-            ),
-        )
+    await session.execute(
+        text(
+            "ALTER MATERIALIZED VIEW analytics_daily_usage "
+            "SET (timescaledb.materialized_only = false)",
+        ),
+    )
+    await session.execute(
+        text(
+            "CREATE INDEX IF NOT EXISTS ix_analytics_daily_usage_day_nas_user "
+            "ON analytics_daily_usage (day_bucket DESC, nas_ip, username)",
+        ),
+    )
+    await session.execute(
+        text(
+            "CREATE INDEX IF NOT EXISTS ix_analytics_daily_usage_nas_day "
+            "ON analytics_daily_usage (nas_ip, day_bucket DESC)",
+        ),
+    )
+    await session.execute(
+        text(
+            "CREATE INDEX IF NOT EXISTS ix_analytics_daily_usage_user_day "
+            "ON analytics_daily_usage (username, day_bucket DESC)",
+        ),
+    )
+    await session.execute(
+        text("""
+            SELECT add_continuous_aggregate_policy('analytics_daily_usage',
+                start_offset => INTERVAL '1 month',
+                end_offset => INTERVAL '1 hour',
+                schedule_interval => INTERVAL '1 hour',
+                if_not_exists => TRUE);
+        """),
+    )
+    await session.execute(
+        text(
+            "ALTER MATERIALIZED VIEW analytics_daily_usage "
+            "SET (timescaledb.compress = true)",
+        ),
+    )
+    await session.execute(
+        text(
+            "SELECT add_compression_policy('analytics_daily_usage', INTERVAL '1 month', if_not_exists => TRUE)",
+        ),
+    )
 
     # Retention policies for continuous aggregates
     for view_name, interval in [

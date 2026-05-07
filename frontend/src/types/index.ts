@@ -113,6 +113,7 @@ export interface Nas {
     description: string | null;
     comment: string | null;
     tags: string[];
+    aliases: string[];
     extra_data: Record<string, unknown>;
     site_id: number | null;
     rack_id: number | null;

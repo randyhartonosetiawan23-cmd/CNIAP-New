@@ -245,3 +245,39 @@ async def get_traffic_trend(
         username=username,
     )
     return StandardJSONResponse(content=trend_data)
+
+
+@router.get("/summary")
+async def get_period_summary(
+    session: deps.SessionDep,
+    current_user: deps.CurrentUserDep,
+    start_time: Annotated[str, Query(description="Start time in ISO format")],
+    end_time: Annotated[str, Query(description="End time in ISO format")],
+    nas_ip: Annotated[str | None, Query(description="Filter by NAS IP")] = None,
+    username: Annotated[str | None, Query(description="Filter by username")] = None,
+) -> StandardJSONResponse:
+    """Get aggregated summary for a specific time period.
+
+    [2026-05-07] Antigravity
+    CHANGE  : New summary endpoint for reporting.
+    REASON  : Support AnalyticsReportWidget in dashboard.
+    """
+    aggregation_service = AggregationService()
+
+    try:
+        start_dt = datetime.fromisoformat(start_time.replace("Z", "+00:00"))
+        end_dt = datetime.fromisoformat(end_time.replace("Z", "+00:00"))
+    except ValueError:
+        raise HTTPException(
+            status_code=422,
+            detail="Invalid timestamp format. Use ISO 8601 (e.g. 2026-03-04T00:00:00Z)",
+        ) from None
+
+    summary = await aggregation_service.get_period_summary(
+        session,
+        start=start_dt,
+        end=end_dt,
+        nas_ip=nas_ip,
+        username=username,
+    )
+    return StandardJSONResponse(content=summary)

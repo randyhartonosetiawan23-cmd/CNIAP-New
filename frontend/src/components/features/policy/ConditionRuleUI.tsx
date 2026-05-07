@@ -26,12 +26,10 @@ const FIELDS = [
 ];
 
 const OPERATORS = [
-    { value: '==', label: 'Equals' },
-    { value: '!=', label: 'Not Equals' },
-    { value: '>', label: 'Greater Than' },
-    { value: '<', label: 'Less Than' },
-    { value: '>=', label: 'Greater or Equal' },
-    { value: '<=', label: 'Less or Equal' },
+    { value: 'eq', label: 'Equals' },
+    { value: 'neq', label: 'Not Equals' },
+    { value: 'gt', label: 'Greater Than' },
+    { value: 'lt', label: 'Less Than' },
     { value: 'regex', label: 'Matches Regex' },
     { value: 'in', label: 'Is In List' },
     { value: 'not_in', label: 'Not In List' }

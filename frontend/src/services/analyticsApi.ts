@@ -45,6 +45,7 @@ export interface HourlyStat {
     top_talkers: TopTalker[];
 }
 
+
 export interface TopTalker {
     rank: number;
     username: string;
@@ -121,10 +122,16 @@ export const analyticsApi = {
     // === Analytics Aggregation ===
 
     /**
-     * Get hourly statistics for the last N hours
+     * Get hourly statistics for the last N hours or a specific range.
      */
-    getHourlyStats: async (hours: number = 24): Promise<HourlyStat[]> => {
-        return apiFetch<HourlyStat[]>(`/analytics/aggregation/hourly?hours=${hours}`);
+    getHourlyStats: async (hours: number = 24, start_time?: string, end_time?: string): Promise<HourlyStat[]> => {
+        const queryParams = new URLSearchParams();
+        if (start_time) queryParams.set('start_time', start_time);
+        if (end_time) queryParams.set('end_time', end_time);
+        if (!start_time) queryParams.set('hours', String(hours));
+        
+        const query = queryParams.toString();
+        return apiFetch<HourlyStat[]>(`/analytics/aggregation/hourly${query ? `?${query}` : ''}`);
     },
 
     /**

@@ -21,7 +21,7 @@ from typing import TYPE_CHECKING, Any
 from sqlalchemy import select
 from structlog import get_logger
 
-from app.core.taskiq_broker import broker
+from app.core.rabbitmq import rabbitmq_publisher
 from app.domains.radius.models import Nas as NAS
 
 if TYPE_CHECKING:
@@ -93,9 +93,9 @@ class DiscoveryService:
 
         # Send to Go Engine via RabbitMQ
         try:
-            # [INTEGRATION] Publish to go.snmp.requests queue
-            await broker.publish(
-                json.dumps(snmp_request).encode(),
+            # [INTEGRATION] Publish to go.snmp.requests queue via direct RabbitMQ publisher
+            await rabbitmq_publisher.publish(
+                snmp_request,
                 routing_key="go.snmp.requests",
             )
 
@@ -186,9 +186,9 @@ class DiscoveryService:
             target_ip = target_result.get("target")
             snmp_data = self._parse_snmp_results(target_result.get("results", []))
 
-            # Check if device exists in NAS table
-            stmt = select(NAS).where(NAS.nasname == target_ip)
-            existing_nas = (await session.execute(stmt)).scalar_one_or_none()
+            # Check if device exists in NAS table (including aliases)
+            from app.domains.radius.services.nas_service import nas_service
+            existing_nas = await nas_service.get_by_any_ip(session, ip_or_hostname=target_ip)
 
             if existing_nas:
                 # Update existing device
@@ -313,9 +313,9 @@ class DiscoveryService:
             ValueError: If device already exists as NAS
 
         """
-        # Check if NAS already exists
-        existing = await session.execute(select(NAS).where(NAS.nasname == ip))
-        if existing.scalar_one_or_none():
+        # Check if NAS already exists (including aliases)
+        from app.domains.radius.services.nas_service import nas_service
+        if await nas_service.get_by_any_ip(session, ip_or_hostname=ip):
             msg = f"NAS with IP {ip} already exists"
             raise ValueError(msg)
 

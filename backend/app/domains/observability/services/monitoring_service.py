@@ -430,13 +430,12 @@ class MonitoringService:
         """[HARDWARE] Validasi kesehatan perangkat NAS (MikroTik/Radius) secara real-time.
         Mengecek REST API (v7+) dan SNMP connectivity.
         """
-        from app.domains.radius.models import Nas
+        from app.domains.radius.services.nas_service import nas_service
         from app.domains.topology.services.discovery_service import discovery_service
         from app.integrations.mikrotik.mikrotik_api import MikrotikClient
 
-        # 1. Fetch NAS info
-        stmt = select(Nas).where(Nas.nasname == ip)
-        nas = (await session.execute(stmt)).scalar_one_or_none()
+        # 1. Fetch NAS info (including aliases)
+        nas = await nas_service.get_by_any_ip(session, ip_or_hostname=ip)
 
         if not nas:
             return {
@@ -448,15 +447,15 @@ class MonitoringService:
         result = {
             "nas_ip": ip,
             "shortname": nas.shortname,
-            "type": nas.type,
+            "type": nas.type_,
             "connected": False,
             "api_status": "skipped",
             "snmp_status": "skipped",
             "timestamp": utcnow().isoformat(),
         }
 
-        # 2. Check REST API (specifically for MikroTik v7)
-        if nas.type == "mikrotik":
+        # 2. Check API (Vendor Specific)
+        if nas.type_ == "mikrotik":
             try:
                 # Use default credentials from system or NAS-specific if available
                 # For now, we assume standard integration credentials

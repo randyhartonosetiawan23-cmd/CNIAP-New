@@ -634,6 +634,7 @@ async fn main() -> std::io::Result<()> {
                 netflow_port,
                 Arc::new(queue_client.clone()),
                 agg_tx,
+                config.aggregation_window_secs,
             ),
         );
         let detector_ref = netflow_service.get_anomaly_detector();

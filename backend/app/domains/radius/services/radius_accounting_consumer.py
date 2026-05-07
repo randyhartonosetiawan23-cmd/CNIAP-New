@@ -171,7 +171,14 @@ class RadiusAccountingConsumer:
                 "User-Name": username,
                 "Acct-Session-Id": payload.get("acct_session_id", ""),
                 "Routing-Key": routing_key,
+                # Explicit trigger marker for observability and policy conditions
+                "Trigger-Phase": "accounting",
             }
+
+            # Prefer real-time session count from publisher when available
+            payload_session_count = payload.get("session_count")
+            if isinstance(payload_session_count, int):
+                context["Session-Count"] = str(payload_session_count)
 
             async with get_async_session() as session:
                 decision = await policy_service.evaluate_context(

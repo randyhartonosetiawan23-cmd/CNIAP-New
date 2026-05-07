@@ -13,10 +13,9 @@ from app.core.responses import StandardJSONResponse
 from app.domains.analytics.services.report_service import report_service
 from fastapi import APIRouter, HTTPException, Response
 
-if TYPE_CHECKING:
-    from app.domains.analytics.schemas.report_schema import ReportRequest
-router = APIRouter(tags=["Reporting"])
+from app.domains.analytics.schemas.report_schema import ReportRequest
 
+router = APIRouter(tags=["Reporting"])
 
 @router.post("/generate")
 async def generate_report(

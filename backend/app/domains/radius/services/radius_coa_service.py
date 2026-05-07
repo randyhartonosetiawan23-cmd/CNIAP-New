@@ -298,17 +298,9 @@ class RadiusCoAService:
             if not acct.nasipaddress:
                 continue
 
-            # Fetch NAS secret
-            # [2026-05-05]
-            # CHANGE  : Cast acct.nasipaddress to str before binding to SQL parameter
-            # REASON  : acct.nasipaddress is typed as IPv4Address; asyncpg rejects it when bound
-            #           to a VARCHAR column, raising DataError. str() coerces it safely.
-            # IMPACT  : disconnect_user_sessions CoA path
-            # REF     : none
-            nas_stmt = select(Nas).where(Nas.nasname == str(acct.nasipaddress))
-
-            nas_res = await session.execute(nas_stmt)
-            nas = nas_res.scalars().first()
+            # Fetch NAS secret (including aliases)
+            from app.domains.radius.services.nas_service import nas_service
+            nas = await nas_service.get_by_any_ip(session, str(acct.nasipaddress))
 
             if nas and nas.secret:
                 # [2026-05-05]
@@ -368,10 +360,18 @@ class RadiusCoAService:
 
         # 1. Find users in this group
         # [PERF] Join RadAcct with RadUserGroup to find sessions needing update
+        # [ALIASED] We join on nasname OR check if nasipaddress is in aliases
+        from sqlalchemy import or_, text
         stmt = (
             select(RadAcct, Nas.secret, Nas.type_)
             .join(RadUserGroup, RadAcct.username == RadUserGroup.username)
-            .join(Nas, cast(RadAcct.nasipaddress, String) == Nas.nasname)
+            .join(
+                Nas,
+                or_(
+                    cast(RadAcct.nasipaddress, String) == Nas.nasname,
+                    text("cast(radacct.nasipaddress as text) = ANY(nas.aliases)")
+                )
+            )
             .where(
                 RadUserGroup.groupname == profile_name,
                 RadAcct.acctstoptime.is_(None),

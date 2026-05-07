@@ -7,9 +7,11 @@ import { Activity } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { WidgetTheme } from "@/styles/widget-themes";
 
-interface HourlyBandwidthChartProps {
+export interface HourlyBandwidthChartProps {
     hours?: number;
     chromeless?: boolean;
+    start_time?: string;
+    end_time?: string;
 }
 
 function HourlyBandwidthHeader({ hours }: { hours: number }) {
@@ -22,7 +24,12 @@ function HourlyBandwidthHeader({ hours }: { hours: number }) {
     );
 }
 
-export function HourlyBandwidthChart({ hours = 24, chromeless }: HourlyBandwidthChartProps) {
+export function HourlyBandwidthChart({ 
+    hours = 24, 
+    chromeless, 
+    start_time, 
+    end_time 
+}: HourlyBandwidthChartProps) {
     const chartRef = useRef<HTMLDivElement>(null);
     const chartInstanceRef = useRef<echarts.ECharts | null>(null);
     const [loading, setLoading] = useState(true);
@@ -33,7 +40,11 @@ export function HourlyBandwidthChart({ hours = 24, chromeless }: HourlyBandwidth
             try {
                 const bandwidthColor = WidgetTheme.colors.brand.primary[500];
                 const sessionsColor = WidgetTheme.colors.brand.accent[500];
-                const data = await analyticsApi.getHourlyStats(hours);
+                
+                // Use props if provided, fallback to legacy hours logic
+                const data = start_time && end_time 
+                    ? await analyticsApi.getHourlyStats(24, start_time, end_time)
+                    : await analyticsApi.getHourlyStats(hours);
 
                 if (!chartRef.current) return;
 
@@ -228,7 +239,7 @@ export function HourlyBandwidthChart({ hours = 24, chromeless }: HourlyBandwidth
             chartInstanceRef.current?.dispose();
             chartInstanceRef.current = null;
         };
-    }, [hours]);
+    }, [hours, start_time, end_time]);
 
     if (loading) {
         if (chromeless) {
