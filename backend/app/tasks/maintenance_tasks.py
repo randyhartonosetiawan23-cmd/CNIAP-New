@@ -375,13 +375,10 @@ async def nas_health_check_task() -> dict[str, Any]:
                         returncode = await proc.wait()
                         if returncode == 0:
                             nas.last_seen_at = datetime.now(UTC)
-                            nas.status = "online"
                             online += 1
                         else:
-                            nas.status = "offline"
                             offline += 1
                     except Exception:
-                        nas.status = "offline"
                         offline += 1
 
                 await session.commit()

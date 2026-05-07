@@ -25,6 +25,9 @@ export interface PolicyAction {
     attr?: string;
     value?: unknown;
     params?: Record<string, unknown>;
+    limit?: string | number;
+    profile_id?: string | number;
+    [key: string]: unknown;
 }
 
 export interface PolicyRule {

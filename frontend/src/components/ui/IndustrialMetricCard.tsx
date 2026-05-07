@@ -48,32 +48,17 @@ export function IndustrialMetricCard({
 
     return (
         <div className={cn(
-            "bg-zinc-900 px-5 py-5 flex flex-col justify-between group hover:bg-zinc-800/80 transition-all duration-300 relative overflow-hidden border border-zinc-800 min-h-[148px]",
+            "bg-surface-1 px-7 py-7 flex flex-col justify-between group hover:bg-surface-highlight/10 transition-all duration-300 relative overflow-hidden border border-border/10 min-h-[160px]",
             className
         )}>
             {/* Header: title top-left */}
-            <span className="text-[11px] font-bold uppercase tracking-[0.22em] text-zinc-300 group-hover:text-zinc-100 transition-colors">
-                {title}
-            </span>
-
-            {/* Body: value + subValue bottom-left, icon bottom-right */}
-            <div className="flex items-end justify-between mt-auto pt-4">
-                <div className="flex flex-col gap-0.5">
-                    <span className="text-[2.1rem] font-black tracking-tighter tabular-nums text-zinc-200 leading-none">
-                        {loading ? '—' : value}
-                    </span>
-                    {subValue && (
-                        <span className="text-[9px] text-zinc-500 mt-1 font-bold uppercase tracking-[0.14em]">
-                            {subValue}
-                        </span>
-                    )}
-                </div>
-
-                {/* Icon box — color encodes status */}
+            <div className="flex items-start justify-between">
+                <span className="text-[12px] font-semibold text-zinc-400 group-hover:text-zinc-100 transition-colors">
+                    {title}
+                </span>
                 <div className={cn(
-                    "p-2 bg-zinc-950 border transition-all flex items-center justify-center shrink-0",
-                    iconColorMap[color],
-                    iconHoverMap[color]
+                    "p-1.5 opacity-20 group-hover:opacity-100 transition-all duration-500",
+                    iconColorMap[color]
                 )}>
                     {React.isValidElement(icon)
                         ? React.cloneElement(icon as React.ReactElement<{ className?: string }>, { className: "w-4 h-4 stroke-[1.5px]" })
@@ -81,8 +66,17 @@ export function IndustrialMetricCard({
                 </div>
             </div>
 
-            {/* Scanline — very subtle, avoids AI Slop feel */}
-            <div className="absolute inset-0 pointer-events-none opacity-[0.02] bg-[linear-gradient(rgba(18,16,16,0)_50%,rgba(0,0,0,0.25)_50%),linear-gradient(90deg,rgba(255,0,0,0.03),rgba(0,255,0,0.01),rgba(0,0,255,0.03))] bg-[length:100%_2px,3px_100%]" />
+            {/* Body: value + subValue bottom-left */}
+            <div className="flex flex-col gap-1 mt-auto">
+                <span className="text-[2.4rem] font-bold tracking-tighter tabular-nums text-zinc-100 leading-none">
+                    {loading ? '—' : value}
+                </span>
+                {subValue && (
+                    <span className="text-[10px] text-zinc-500 font-medium tracking-wide">
+                        {subValue}
+                    </span>
+                )}
+            </div>
         </div>
     );
 }

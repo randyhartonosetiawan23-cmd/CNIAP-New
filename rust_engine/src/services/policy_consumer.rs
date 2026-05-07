@@ -20,7 +20,10 @@ use async_rs::Runtime;
 use futures_util::StreamExt;
 use lapin::{
     Connection, ConnectionProperties,
-    options::{BasicAckOptions, BasicConsumeOptions, QueueDeclareOptions},
+    options::{
+        BasicAckOptions, BasicConsumeOptions, BasicPublishOptions, BasicQosOptions,
+        ExchangeDeclareOptions, QueueBindOptions, QueueDeclareOptions,
+    },
     types::FieldTable,
 };
 use tokio::sync::RwLock;
@@ -69,6 +72,17 @@ impl PolicyConsumer {
             )
             .await?;
 
+        // Bind the queue to the cniap.direct exchange
+        channel
+            .queue_bind(
+                queue_name.into(),
+                "cniap.direct".into(),
+                queue_name.into(),
+                QueueBindOptions::default(),
+                FieldTable::default(),
+            )
+            .await?;
+
         info!("[policy_consumer] Subscribed to queue: {}", queue_name);
 
         // Start consuming
@@ -107,15 +121,17 @@ impl PolicyConsumer {
     }
 
     /// Process a single policy update message
-    async fn process_message(
-        &self,
-        data: &[u8],
-    ) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
-        // Parse the message
-        let update: PolicyUpdateMessage = serde_json::from_slice(data)?;
+    async fn process_message(&self, data: &[u8]) -> Result<(), String> {
+        use std::io::Write;
+        println!("[DEBUG_RUST] process_message entry: data_len={}", data.len());
+        std::io::stdout().flush().unwrap();
+        // [ZERO TRUST] Validate envelope and extract payload
+        let (message_id, update) = crate::security::validate_envelope::<PolicyUpdateMessage>(data)
+            .map_err(|e| format!("Envelope validation failed: {:?}", e))?;
 
         info!(
-            "[policy_consumer] Received policy update: version={}, rules={}",
+            "[policy_consumer] Received policy update {}: version={}, rules={}",
+            message_id,
             update.policy_version,
             update.rules.len()
         );

@@ -40,7 +40,15 @@ class NasBase(BaseModel):
         """
         if v is None:
             return None
-        val = v.get_secret_value()
+
+        # Handle both SecretStr and plain string values
+        if isinstance(v, str):
+            val = v
+        elif hasattr(v, 'get_secret_value'):
+            val = v.get_secret_value()
+        else:
+            val = str(v)
+
         if not val:
             return v
         if len(val) < 8:
@@ -268,6 +276,16 @@ class NasBase(BaseModel):
 
         return sorted(cleaned)
 
+    @field_validator("aliases", mode="before")
+    @classmethod
+    def validate_aliases_before(cls, v: Any) -> list[str]:
+        """Convert NULL/None from database to empty list."""
+        if v is None or not v:
+            return []
+        if not isinstance(v, (list, tuple)):
+            return []
+        return list(v)
+
     @field_validator("aliases")
     @classmethod
     def validate_aliases(cls, v: list[str]) -> list[str]:
@@ -317,6 +335,16 @@ class NasCreate(NasBase):
         default=None,
         description="RADIUS Shared Secret. Leave empty for auto-generate (recommended).",
     )
+
+    @field_validator("secret", mode="before")
+    @classmethod
+    def coerce_secret_before(cls, v: Any) -> SecretStr | None:
+        """Convert string values to SecretStr before validation."""
+        if v is None:
+            return None
+        if isinstance(v, str):
+            return SecretStr(v)
+        return v
 
     @field_validator("secret")
     @classmethod
@@ -382,6 +410,16 @@ class NasUpdate(BaseModel):
     room_id: int | None = None
     rack_position: int | None = Field(default=None, ge=1, le=48)
     rack_face: str | None = Field(default=None, min_length=1, max_length=10)
+
+    @field_validator("secret", mode="before")
+    @classmethod
+    def coerce_secret_before(cls, v: Any) -> SecretStr | None:
+        """Convert string values to SecretStr before validation."""
+        if v is None:
+            return None
+        if isinstance(v, str):
+            return SecretStr(v)
+        return v
 
     @field_validator("secret")
     @classmethod

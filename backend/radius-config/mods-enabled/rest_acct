@@ -1,13 +1,35 @@
 rest rest_acct {
     connect_uri = "http://rust_engine:8090"
-    
+
+    # [2026-05-07] AI-ASSISTANT
+    # CHANGE  : Force HTTP/1.1 for all REST accounting calls
+    # REASON  : libcurl in FreeRADIUS 3.2.8 is built with nghttp2 support and attempts
+    #           HTTP/2 upgrade. Actix-web (Rust Engine) accepts the upgrade, causing
+    #           rlm_rest to lose the response and throw "Server returned no data".
+    #           Forcing HTTP/1.1 eliminates the upgrade negotiation entirely.
+    # IMPACT  : rest_acct module, accounting pipeline to Rust Engine
+    # REF     : none
+    http_negotiation = '1.1'
+
     accounting {
         uri = "${..connect_uri}/api/v1/radius/accounting"
         method = 'post'
-        body = 'json'
-        
-        # Send a custom JSON structure that strictly matches Rust Engine's `RadiusAccountingRequest` struct
-        data = '{"session_id": "%j{Acct-Session-Id}", "username": "%j{User-Name}", "status_type": "%j{Acct-Status-Type}", "input_octets": %{%{Acct-Input-Octets}:-0}, "output_octets": %{%{Acct-Output-Octets}:-0}, "input_gigawords": %{%{Acct-Input-Gigawords}:-0}, "output_gigawords": %{%{Acct-Output-Gigawords}:-0}, "nas_ip": "%j{NAS-IP-Address}", "framed_ip": "%j{Framed-IP-Address}", "session_time": %{%{Acct-Session-Time}:-0}}'
+
+        # [2026-05-07]
+        # CHANGE  : body='none' + data + force_to='plain' is the correct rlm_rest pattern
+        #           for sending a custom JSON payload without FreeRADIUS RADIUS-JSON encoding.
+        # REASON  : body='json' causes FreeRADIUS to expect the response in strict RADIUS
+        #           JSON format ({attr:{type,value}}). Our Rust Engine returns a plain JSON
+        #           object which fails this parser, producing "Server returned no data".
+        #           body='none' disables the automatic encoder/decoder, 'data' sends raw
+        #           content, and force_to='plain' stores the raw response in REST-HTTP-Body
+        #           without trying to map fields to RADIUS attributes. 2xx => ok/updated.
+        # IMPACT  : FreeRADIUS accounting section, Rust Engine accounting receiver
+        # REF     : https://networkradius.com/doc/current/raddb/mods-available/rest.html
+        body = 'none'
+        # Ensure required fields exist by providing defaults where attributes are missing.
+        data = '{"session_id": "%{%{Acct-Session-Id}:-%{User-Name}}", "username": "%{%{User-Name}:-unknown}", "status_type": "%{%{Acct-Status-Type}:-Unknown}", "input_octets": %{%{Acct-Input-Octets}:-0}, "output_octets": %{%{Acct-Output-Octets}:-0}, "input_gigawords": %{%{Acct-Input-Gigawords}:-0}, "output_gigawords": %{%{Acct-Output-Gigawords}:-0}, "nas_ip": "%{%{NAS-IP-Address}:-}", "framed_ip": "%{%{Framed-IP-Address}:-}", "session_time": %{%{Acct-Session-Time}:-0}}'
+        force_to = 'plain'
     }
 
     pool {

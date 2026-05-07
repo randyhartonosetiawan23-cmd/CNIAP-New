@@ -147,17 +147,11 @@ async def _publish_message(
         correlation_id=correlation_id,
     )
 
-    # Get channel from broker (aio_pika)
+    # Get channel from rabbitmq_publisher (robust auto-reconnecting)
     try:
-        # [FIX] Lazy import to break circular dependency:
-        # messaging -> taskiq_broker -> tasks -> radius_coa_service -> messaging
-        from app.core.taskiq_broker import broker
+        from app.core.rabbitmq import rabbitmq_publisher
 
-        if not hasattr(broker, "write_conn") or broker.write_conn is None:  # type: ignore[attr-defined]
-            msg = "Broker connection not initialized"
-            raise RuntimeError(msg)
-
-        channel = await broker.write_conn.channel()  # type: ignore[attr-defined]
+        channel = await rabbitmq_publisher._get_channel()
 
         # Declare exchange if not exists
         exchange = await channel.declare_exchange(

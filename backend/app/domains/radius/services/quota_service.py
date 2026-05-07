@@ -466,6 +466,8 @@ class QuotaService:
                                     max_up_kbps=new_up_kbps,
                                     vendor=nas.type_.value if hasattr(nas.type_, "value") else str(nas.type_),
                                     session=session,
+                                    session_id=acct.acctsessionid,
+                                    framed_ip=str(acct.framedipaddress) if acct.framedipaddress else None,
                                 )
                             except Exception:
                                 logger.exception("quota.dynamic_split.coa_failed", username=username, nas=acct.nasipaddress)

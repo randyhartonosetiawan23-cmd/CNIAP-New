@@ -38,30 +38,30 @@ export function NasStats({ stats }: NasStatsProps) {
 
     const cards = [
         {
-            title: "Fleet Status",
+            title: "Fleet status",
             value: `${stats.online}\u00a0/\u00a0${stats.total}`,
-            subValue: "Nodes Online",
+            subValue: "Nodes online",
             icon: <Server />,
             color: (stats.online === stats.total && stats.total > 0 ? "success" : stats.online > 0 ? "warning" : "neutral") as "success" | "warning" | "neutral"
         },
         {
-            title: "Service Reliability",
+            title: "Service reliability",
             value: `${stats.reliability}%`,
-            subValue: `${stats.monitored} Monitored`,
+            subValue: `${stats.monitored} monitored nodes`,
             icon: <Activity />,
             color: (stats.reliability >= 99 ? "success" : stats.reliability >= 80 ? "warning" : "danger") as "success" | "warning" | "danger"
         },
         {
-            title: "Active Faults",
+            title: "Active faults",
             value: faultCount,
-            subValue: faultCount === 0 ? "All Clear" : `${stats.offline} Down · ${stats.degraded} Degraded`,
+            subValue: faultCount === 0 ? "All clear" : `${stats.offline} down · ${stats.degraded} degraded`,
             icon: <Alert />,
             color: faultColor as "success" | "warning" | "danger"
         },
         {
-            title: "Monitoring Coverage",
+            title: "Monitoring coverage",
             value: `${stats.coverage}%`,
-            subValue: stats.unmanaged > 0 ? `${stats.unmanaged} Unmanaged` : "Full Coverage",
+            subValue: stats.unmanaged > 0 ? `${stats.unmanaged} unmanaged` : "Full coverage",
             icon: <Radar />,
             color: (stats.coverage === 100 ? "success" : stats.coverage >= 80 ? "warning" : "danger") as "success" | "warning" | "danger"
         },

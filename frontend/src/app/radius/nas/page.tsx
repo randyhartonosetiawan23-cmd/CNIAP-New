@@ -356,16 +356,16 @@ export default function NasPage() {
                                         <span className="text-zinc-50 font-bold tracking-tight text-2xl">
                                             NAS Inventory
                                         </span>
-                                        <div className="px-2 py-0.5 rounded-none bg-zinc-800 border border-zinc-700 text-[9px] font-black uppercase tracking-[0.2em] text-zinc-400">
+                                        <div className="px-2 py-0.5 rounded-none bg-zinc-800/40 border border-zinc-700/30 text-[10px] font-bold tracking-tight text-zinc-400">
                                             Infrastructure
                                         </div>
                                     </div>
                                     <div className="flex items-center gap-3 mt-2">
-                                        <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-none bg-success/10 border border-success/20">
+                                        <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-none bg-success/5 border border-success/10">
                                             <div className="h-1.5 w-1.5 rounded-none bg-success" />
-                                            <span className="text-[9px] text-success font-black uppercase tracking-widest">Operational</span>
+                                            <span className="text-[10px] text-success font-bold tracking-tight">Operational</span>
                                         </div>
-                                        <span className="text-[10px] text-zinc-500 font-bold uppercase tracking-[0.1em]">
+                                        <span className="text-[11px] text-zinc-500 font-medium tracking-tight">
                                             Real-time synchronization active
                                         </span>
                                     </div>
@@ -379,15 +379,15 @@ export default function NasPage() {
                                     variant="outline"
                                     size="sm"
                                     onClick={() => setIsImportModalOpen(true)}
-                                    className="h-10 font-bold uppercase tracking-widest text-[10px] px-5 bg-zinc-950 border-zinc-800 text-zinc-400 hover:bg-zinc-800 hover:text-foreground transition-all"
+                                    className="h-10 font-bold tracking-tight text-[11px] px-5 bg-transparent border-zinc-800 text-zinc-400 hover:bg-zinc-800 hover:text-foreground transition-all"
                                 >
-                                    <FileImport className="w-4 h-4 mr-2" /> Bulk Import
+                                    <FileImport className="w-4 h-4 mr-2" /> Bulk import
                                 </Button>
                                 <Button
                                     variant="outline"
                                     size="sm"
                                     onClick={handleExport}
-                                    className="h-10 font-bold uppercase tracking-widest text-[10px] px-5 bg-zinc-950 border-zinc-800 text-zinc-400 hover:bg-zinc-800 hover:text-foreground transition-all"
+                                    className="h-10 font-bold tracking-tight text-[11px] px-5 bg-transparent border-zinc-800 text-zinc-400 hover:bg-zinc-800 hover:text-foreground transition-all"
                                 >
                                     <Download className="w-4 h-4 mr-2" /> Export
                                 </Button>
@@ -395,7 +395,7 @@ export default function NasPage() {
                                     variant="default"
                                     size="sm"
                                     onClick={() => { setEditingNas(null); setIsModalOpen(true); }}
-                                    className="h-10 font-black tracking-[0.1em] px-6 uppercase text-[11px] rounded-none shadow-sm"
+                                    className="h-10 font-bold tracking-tight px-6 text-[12px] rounded-none shadow-sm"
                                 >
                                     <Plus className="w-4 h-4 mr-2 stroke-[3px]" /> Register Asset
                                 </Button>
@@ -482,10 +482,10 @@ export default function NasPage() {
                             <Activity className="w-6 h-6 text-foreground" />
                         </div>
                         <div className="flex flex-col">
-                            <span className="font-bold uppercase tracking-tight text-xl text-foreground">
+                            <span className="font-bold tracking-tight text-xl text-foreground">
                                 Node Performance Analysis
                             </span>
-                            <span className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest mt-1">
+                            <span className="text-[11px] text-zinc-500 font-medium tracking-tight mt-1">
                                 Real-time operational analysis for {analyticsNas?.shortname || analyticsNas?.nasname}
                             </span>
                         </div>
@@ -494,17 +494,17 @@ export default function NasPage() {
                 size="xl"
             >
                 {analyticsNas && (
-                    <div className="space-y-8 py-6 pb-12 bg-black">
+                    <div className="space-y-8 py-6 pb-12 bg-surface-0">
                         {/* Section 1: Hardware Resource Plane (SNMP-Driven) */}
                         <div className="px-6 space-y-4">
                             <div className="flex items-center justify-between border-b border-zinc-800/40 pb-2">
                                 <div className="flex items-center gap-2">
                                     <Activity className="w-3.5 h-3.5 text-danger" />
-                                    <span className="text-[11px] font-black text-foreground uppercase tracking-[0.2em]">Hardware Resource Plane</span>
+                                    <span className="text-[12px] font-bold text-foreground tracking-tight">Hardware resource plane</span>
                                 </div>
                                 <div className="flex items-center gap-2">
                                     <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                                    <span className="text-[9px] font-bold text-zinc-500 uppercase tracking-widest">SNMP Live Stream</span>
+                                    <span className="text-[10px] font-medium text-zinc-500 tracking-tight">SNMP Live Stream</span>
                                 </div>
                             </div>
                             <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
@@ -540,11 +540,11 @@ export default function NasPage() {
                             <div className="flex items-center justify-between border-b border-zinc-800/40 pb-2">
                                 <div className="flex items-center gap-2">
                                     <IconServer className="w-3.5 h-3.5 text-success" />
-                                    <span className="text-[11px] font-black text-foreground uppercase tracking-[0.2em]">Service Control Plane</span>
+                                    <span className="text-[12px] font-bold text-foreground tracking-tight">Service control plane</span>
                                 </div>
                                 <div className="flex items-center gap-2">
                                     <div className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse" />
-                                    <span className="text-[9px] font-bold text-zinc-500 uppercase tracking-widest">Radius Engine Stats</span>
+                                    <span className="text-[10px] font-medium text-zinc-500 tracking-tight">Radius engine stats</span>
                                 </div>
                             </div>
                             <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
@@ -556,11 +556,11 @@ export default function NasPage() {
                                     color="success"
                                     className="bg-zinc-900/50 border-zinc-800/60 backdrop-blur-sm"
                                 />
-                                <div className="flex items-center justify-center border border-dashed border-zinc-800 bg-zinc-950 p-4">
+                                <div className="flex items-center justify-center border border-dashed border-zinc-800 bg-surface-0 p-4">
                                     <div className="flex flex-col items-center gap-1">
-                                        <span className="text-[9px] font-bold text-zinc-500 uppercase tracking-widest">Service Health Score</span>
+                                        <span className="text-[10px] font-medium text-zinc-500 tracking-tight">Service health score</span>
                                         <span className={cn(
-                                            "text-[14px] font-black tracking-tighter uppercase",
+                                            "text-[14px] font-bold tracking-tight",
                                             healthMap[analyticsNas.id]?.status === 'online' ? "text-success" : "text-destructive"
                                         )}>
                                             {healthMap[analyticsNas.id]?.status === 'online' ? 'Optimal' : 'Degraded'}
@@ -582,37 +582,37 @@ export default function NasPage() {
 
                         <div className="grid grid-cols-2 md:grid-cols-2 gap-4 px-6 pb-6">
                             {/* Infrastructure Context Card */}
-                            <div className="bg-zinc-950 border border-zinc-800 p-6 shadow-sm col-span-2">
-                                <div className="flex items-center gap-3 mb-6">
-                                    <div className="p-2 bg-zinc-800 border border-zinc-800">
-                                        <BoxModel className="w-4 h-4 text-zinc-500" />
-                                    </div>
-                                    <span className="text-[11px] font-bold text-foreground uppercase tracking-widest">Infrastructure Context</span>
-                                </div>
-
-                                <div className="grid grid-cols-2 gap-y-8">
-                                    <div className="flex flex-col gap-1.5">
-                                        <span className="text-[9px] font-bold text-zinc-500 uppercase tracking-widest">Site Identity</span>
-                                        <span className="text-[12px] font-bold text-zinc-300 uppercase tracking-wide">
-                                            {sites.find(s => s.id === analyticsNas.site_id)?.name || 'Unassigned Site'}
-                                        </span>
-                                    </div>
-                                    <div className="flex flex-col gap-1.5 text-right">
-                                        <span className="text-[9px] font-bold text-zinc-500 uppercase tracking-widest">Node Registry ID</span>
-                                        <span className="text-[12px] font-mono text-foreground font-bold tabular-nums">#{analyticsNas.id}</span>
-                                    </div>
-                                    <div className="flex flex-col gap-1.5 border-t border-zinc-800 pt-6">
-                                        <span className="text-[9px] font-bold text-zinc-500 uppercase tracking-widest">Architecture</span>
-                                        <span className="text-[12px] font-bold text-zinc-300 uppercase tracking-wide">
-                                            {analyticsNas.type?.toUpperCase() || 'GENERIC'}
-                                        </span>
-                                    </div>
-                                    <div className="flex flex-col gap-1.5 text-right border-t border-zinc-800 pt-6">
-                                        <span className="text-[9px] font-bold text-zinc-500 uppercase tracking-widest">Provisioning</span>
-                                        <span className="text-[11px] font-black text-success uppercase tracking-widest">Operational</span>
-                                    </div>
-                                </div>
-                            </div>
+                             <div className="bg-surface-0 border border-zinc-800/20 p-6 shadow-sm col-span-2">
+                                 <div className="flex items-center gap-3 mb-6">
+                                     <div className="p-2 bg-zinc-800/40 border border-zinc-800/40">
+                                         <BoxModel className="w-4 h-4 text-zinc-500" />
+                                     </div>
+                                     <span className="text-[12px] font-bold text-foreground tracking-tight">Infrastructure context</span>
+                                 </div>
+ 
+                                 <div className="grid grid-cols-2 gap-y-8">
+                                     <div className="flex flex-col gap-1.5">
+                                         <span className="text-[10px] font-medium text-zinc-500 tracking-tight">Site identity</span>
+                                         <span className="text-[13px] font-bold text-zinc-300">
+                                             {sites.find(s => s.id === analyticsNas.site_id)?.name || 'Unassigned Site'}
+                                         </span>
+                                     </div>
+                                     <div className="flex flex-col gap-1.5 text-right">
+                                         <span className="text-[10px] font-medium text-zinc-500 tracking-tight">Node registry ID</span>
+                                         <span className="text-[13px] font-mono text-foreground font-bold tabular-nums">#{analyticsNas.id}</span>
+                                     </div>
+                                     <div className="flex flex-col gap-1.5 border-t border-zinc-800/20 pt-6">
+                                         <span className="text-[10px] font-medium text-zinc-500 tracking-tight">Architecture</span>
+                                         <span className="text-[13px] font-bold text-zinc-300">
+                                             {analyticsNas.type || 'Generic'}
+                                         </span>
+                                     </div>
+                                     <div className="flex flex-col gap-1.5 text-right border-t border-zinc-800/20 pt-6">
+                                         <span className="text-[10px] font-medium text-zinc-500 tracking-tight">Provisioning</span>
+                                         <span className="text-[12px] font-bold text-success">Operational</span>
+                                     </div>
+                                 </div>
+                             </div>
 
                             {/* System Verification (Full Width) */}
                             <div className="md:col-span-2 bg-zinc-950 border border-zinc-800 p-4 flex items-center justify-between shadow-sm">

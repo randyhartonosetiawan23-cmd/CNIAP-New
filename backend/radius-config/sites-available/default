@@ -744,6 +744,10 @@ accounting {
 	replicate
 
 	if (Acct-Status-Type == Interim-Update) {
+		update control {
+			&REST-HTTP-Header := "X-API-Key: $ENV{INTERNAL_API_KEY}"
+			&REST-HTTP-Header += "Content-Type: application/json"
+		}
 		rest_acct
 	}
 	else {

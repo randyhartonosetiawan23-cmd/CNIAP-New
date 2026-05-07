@@ -34,18 +34,41 @@ impl AccountingState {
     }
 }
 
-/// High-throughput endpoint optimized for receiving FreeRADIUS JSON payload
+// [2026-05-07] AI-ASSISTANT
+// CHANGE  : Accept raw bytes instead of web::Json<T> to bypass Content-Type enforcement
+// REASON  : FreeRADIUS rlm_rest with body='none' sends raw JSON without a Content-Type
+//           header. Actix-web's web::Json extractor strictly requires Content-Type:
+//           application/json and rejects with 400 "Content type error" when absent.
+//           Using web::Bytes + manual serde_json::from_slice bypasses this restriction
+//           while maintaining full JSON deserialization and strict field validation.
+// IMPACT  : accounting/receiver.rs, FreeRADIUS -> Rust Engine accounting pipeline
+// REF     : https://actix.rs/docs/extractors/
+
+/// High-throughput endpoint optimized for receiving FreeRADIUS JSON payload.
+/// Accepts raw bytes to bypass Content-Type enforcement, since FreeRADIUS rlm_rest
+/// with body='none' does not set Content-Type: application/json.
 #[post("/api/v1/radius/accounting")]
 pub async fn accounting_api(
-    req: web::Json<RadiusAccountingRequest>,
+    body: web::Bytes,
     state: web::Data<Arc<AccountingState>>,
 ) -> impl Responder {
-    let payload = req.into_inner();
-    
+    let payload: RadiusAccountingRequest = match serde_json::from_slice(&body) {
+        Ok(p) => p,
+        Err(e) => {
+            log::warn!("[accounting] Failed to deserialize payload: {}", e);
+            return HttpResponse::BadRequest()
+                .content_type("application/json")
+                .body(format!("{{\"error\": \"Invalid JSON: {}\"}}", e));
+        }
+    };
+
     // Insert/Update into the lock-free buffer
     // The batch_writer will drain this periodically
     state.buffer.insert(payload.session_id.clone(), payload);
 
-    // Return 200 OK immediately so FreeRADIUS does not block
-    HttpResponse::Ok().json(serde_json::json!({"status": "received"}))
+    // Return 200 OK — FreeRADIUS rlm_rest with force_to='plain' will store the body
+    // in reply:REST-HTTP-Body and return 'ok/updated' for any 2xx response.
+    HttpResponse::Ok()
+        .content_type("application/json")
+        .body("{\"status\":\"received\"}")
 }

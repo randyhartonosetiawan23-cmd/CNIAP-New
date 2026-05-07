@@ -72,17 +72,20 @@ class PolicyDeploymentService:
         stmt = (
             select(PolicyRule)
             .where(
-                PolicyRule.is_active,
-                not PolicyRule.is_deleted,
+                PolicyRule.is_active == True,
+                PolicyRule.is_deleted == False,
             )
             .order_by(PolicyRule.priority)
         )
 
+        import sys
         result = await session.execute(stmt)
         policies = result.scalars().all()
+        sys.stderr.write(f"DEBUG: Raw policies from DB count: {len(policies)}\n")
 
         # Filter to effective policies (respecting time windows)
         effective_policies = [p for p in policies if p.is_effective()]
+        sys.stderr.write(f"DEBUG: Effective policies count: {len(effective_policies)}\n")
 
         # Filter out DISABLED mode policies
         deployable_policies = [
@@ -90,6 +93,7 @@ class PolicyDeploymentService:
             for p in effective_policies
             if not hasattr(p, "mode") or p.mode != PolicyMode.DISABLED
         ]
+        sys.stderr.write(f"DEBUG: Deployable policies count: {len(deployable_policies)}\n")
 
         # Increment version
         PolicyDeploymentService._policy_version += 1
@@ -216,19 +220,14 @@ class PolicyDeploymentService:
         )
 
     def _flatten_conditions(self, conditions: dict) -> list[dict]:
-        """Flatten nested conditions for Rust engine consumption."""
-        result = []
-        rules = conditions.get("rules", [])
-        for rule in rules:
-            if "field" in rule:
-                result.append(
-                    {
-                        "field": rule.get("field"),
-                        "operator": rule.get("operator"),
-                        "value": str(rule.get("value", "")),
-                    },
-                )
-        return result
+        """[2026-05-07] AI-ASSISTANT
+        CHANGE  : Preserve full condition tree
+        REASON  : Rust Engine Condition enum is recursive and can handle the full tree.
+                  Flattening was destructive and skipped nested groups.
+        """
+        if not conditions:
+            return []
+        return [conditions] if isinstance(conditions, dict) else conditions
 
     async def _publish_to_rust(self, payload: PolicyUpdateMessage) -> str:
         """Publish policy update to Rust engine via RabbitMQ."""

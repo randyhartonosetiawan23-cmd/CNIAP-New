@@ -49,18 +49,18 @@ export const RegistryHeader: React.FC<RegistryHeaderProps> = ({
                         {icon}
                     </div>
                     <div className="flex flex-col gap-1.5">
-                        <h2 className="text-lg font-bold tracking-wider uppercase text-zinc-100 leading-none">
+                        <h2 className="text-lg font-bold tracking-tight text-zinc-100 leading-none">
                             {title}
                         </h2>
                         <div className="flex items-center gap-4">
                             <div className="flex items-center gap-2">
                                 <div className={cn("h-1.5 w-1.5 rounded-none", colorMap[statusColor])} />
-                                <span className={cn("text-[10px] tracking-widest font-bold uppercase", textColorMap[statusColor])}>
+                                <span className={cn("text-[10px] tracking-widest font-bold", textColorMap[statusColor])}>
                                     {statusCount} / {totalCount} {statusLabel}
                                 </span>
                             </div>
-                            <div className="w-px h-3 bg-zinc-700" />
-                            <span className="text-[9px] text-zinc-200 tracking-widest font-semibold uppercase">
+                            <div className="w-px h-3 bg-zinc-800" />
+                            <span className="text-[9px] text-zinc-400 tracking-wider font-semibold">
                                 {description}
                             </span>
                         </div>
@@ -85,8 +85,8 @@ export const IndustrialSectionHeader: React.FC<{ title: string; count?: number |
     return (
         <div className={cn("flex items-center justify-between mb-6", className)}>
             <div className="flex items-center gap-3">
-                <div className="w-2 h-2 bg-zinc-500 rounded-none shrink-0" />
-                <span className="text-[10px] font-bold uppercase tracking-[0.3em] text-zinc-100">
+                <div className="w-2 h-2 bg-primary/40 rounded-none shrink-0" />
+                <span className="text-[11px] font-bold tracking-tight text-zinc-100">
                     {title}
                 </span>
                 {count !== undefined && (
@@ -106,8 +106,8 @@ export const IndustrialRegistry: React.FC<IndustrialRegistryProps> = ({
 }) => {
     return (
         <div className={cn(
-            "rounded-none overflow-hidden border border-zinc-800/10 backdrop-blur-sm transition-all",
-            transparent ? "bg-transparent border-transparent" : "bg-zinc-950",
+            "rounded-none overflow-hidden border border-zinc-800/5 transition-all",
+            transparent ? "bg-transparent border-transparent" : "bg-surface-0",
             className
         )}>
             <div className={cn("p-8", transparent && "px-0")}>

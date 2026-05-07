@@ -608,6 +608,58 @@ export function NasCreateModal({
                                     />
                                 </div>
                             </IndustrialField>
+
+                            <IndustrialField label="Admin Comment" hint="Internal Notes" error={fieldErrors.comment}>
+                                <div className="relative group/input">
+                                    <textarea
+                                        placeholder="PIC, contact info, maintenance notes, change history..."
+                                        value={formData.comment || ''}
+                                        onChange={(e) => handleChange('comment', e.target.value)}
+                                        className={cn(
+                                            "w-full min-h-[80px] bg-zinc-900 border border-zinc-800 p-4 focus:border-primary transition-all rounded-none font-bold text-sm text-zinc-100 placeholder:text-zinc-500/50 custom-scrollbar outline-none focus:ring-0",
+                                            fieldErrors.comment && "border-destructive/40 bg-destructive/10 focus:border-destructive"
+                                        )}
+                                    />
+                                </div>
+                            </IndustrialField>
+
+                            <IndustrialField label="Tags" hint="Comma-separated labels">
+                                <div className="relative group/input">
+                                    <Input
+                                        placeholder="e.g., core, lab, production"
+                                        value={formData.tags ? formData.tags.join(', ') : ''}
+                                        onChange={(e) => {
+                                            const val = e.target.value;
+                                            const tagList = val.split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+                                            handleChange('tags', tagList);
+                                        }}
+                                        className="h-10 bg-zinc-800 border-zinc-800 px-4 focus:border-primary transition-all rounded-none font-bold text-[13px] text-zinc-100 placeholder:text-zinc-500/50 outline-none focus:ring-0"
+                                    />
+                                </div>
+                            </IndustrialField>
+
+                            <div className="flex gap-6">
+                                <div className="flex items-center gap-3">
+                                    <Checkbox
+                                        id="is_monitored"
+                                        checked={formData.is_monitored !== false}
+                                        onCheckedChange={(checked) => handleChange('is_monitored', checked)}
+                                    />
+                                    <label htmlFor="is_monitored" className="text-[10px] font-bold text-zinc-100 uppercase tracking-widest cursor-pointer">
+                                        Enable Monitoring
+                                    </label>
+                                </div>
+                                <div className="flex items-center gap-3">
+                                    <Checkbox
+                                        id="is_enabled"
+                                        checked={formData.is_enabled !== false}
+                                        onCheckedChange={(checked) => handleChange('is_enabled', checked)}
+                                    />
+                                    <label htmlFor="is_enabled" className="text-[10px] font-bold text-zinc-100 uppercase tracking-widest cursor-pointer">
+                                        Enable for RADIUS
+                                    </label>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </Modal.Body>

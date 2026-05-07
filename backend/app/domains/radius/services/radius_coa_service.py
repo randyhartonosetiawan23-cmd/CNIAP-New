@@ -169,6 +169,8 @@ class RadiusCoAService:
         vendor: str = "mikrotik",  # mikrotik, unifi, etc
         session: AsyncSession | None = None,
         nas_port: int = 3799,
+        session_id: str | None = None,
+        framed_ip: str | None = None,
     ) -> bool:
         """High-Level API to change bandwidth.
         IMPLEMENTS THE "HARDCODED" LOGIC requested by User for stability.
@@ -177,7 +179,14 @@ class RadiusCoAService:
         raw_attrs: list[dict[str, Any]] = []
 
         # Identify target session/user first.
-        raw_attrs.append({"id": 1, "value": username, "data_type": "string"})
+        if username:
+            raw_attrs.append({"id": 1, "value": username, "data_type": "string"})
+        if session_id:
+            raw_attrs.append({"id": 44, "value": session_id, "data_type": "string"})
+        if framed_ip:
+            # Strip CIDR if present
+            f_ip = framed_ip.split("/")[0] if "/" in framed_ip else framed_ip
+            raw_attrs.append({"id": 8, "value": f_ip, "data_type": "ip"})
 
         if vendor.lower() in ["mikrotik", "mikrotik_v6", "mikrotik_v7"]:
             raw_attrs.append(
@@ -219,6 +228,8 @@ class RadiusCoAService:
             session=session,
             request_type="change_bandwidth",
             nas_port=nas_port,
+            acct_session_id=session_id,
+            framed_ip=framed_ip,
         )
 
     async def send_disconnect_request(
@@ -413,6 +424,8 @@ class RadiusCoAService:
                     max_up_kbps=max_up_kbps,
                     vendor=nas_type.value if hasattr(nas_type, "value") else str(nas_type),
                     session=session,
+                    session_id=acct.acctsessionid,
+                    framed_ip=str(acct.framedipaddress) if acct.framedipaddress else None,
                 )
 
             if ok:

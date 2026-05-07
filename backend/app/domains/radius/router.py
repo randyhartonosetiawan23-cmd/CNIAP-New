@@ -148,7 +148,7 @@ async def read_nas_list(
     session: deps.SessionDep,
     skip: int = 0,
     limit: int = 100,
-) -> list[NasRead]:
+) -> StandardJSONResponse:
     """Retrieve NAS devices."""
     devices, total = await nas_service.get_multi_with_total(
         session,
@@ -175,7 +175,10 @@ async def read_nas_list(
         total_reported=total,
     )
 
-    return [NasRead.model_validate(d) for d in filtered]
+    nas_list = [NasRead.model_validate(d) for d in filtered]
+    return StandardJSONResponse(
+        content=[n.model_dump(mode="json", by_alias=True) for n in nas_list],
+    )
 
 
 @router.post(
@@ -525,12 +528,13 @@ async def list_radius_profiles(
     session: deps.SessionDep,
     skip: int = 0,
     limit: int = 100,
-) -> list[RadiusProfileRead]:
+) -> StandardJSONResponse:
     """List all NMS RADIUS Profiles (Groups)."""
     stmt = select(RadiusProfile).offset(skip).limit(limit)
     result = await session.execute(stmt)
     profiles = result.scalars().all()
-    return [RadiusProfileRead.model_validate(p) for p in profiles]
+    profile_list = [RadiusProfileRead.model_validate(p) for p in profiles]
+    return StandardJSONResponse(content=[p.model_dump() for p in profile_list])
 
 
 @router.post(
@@ -674,10 +678,11 @@ async def list_bandwidth_profiles(
     session: deps.SessionDep,
     skip: int = 0,
     limit: int = 100,
-) -> list[RadiusBandwidthProfileRead]:
+) -> StandardJSONResponse:
     """List all Bandwidth QoS Templates."""
     profiles = await qos_service.get_multi(session, skip=skip, limit=limit)
-    return [RadiusBandwidthProfileRead.model_validate(p) for p in profiles]
+    profile_list = [RadiusBandwidthProfileRead.model_validate(p) for p in profiles]
+    return StandardJSONResponse(content=[p.model_dump() for p in profile_list])
 
 
 @router.post(
@@ -812,12 +817,13 @@ async def delete_bandwidth_profile(
 )
 async def list_radius_groups(
     session: deps.SessionDep,
-) -> list[RadiusProfileRead]:
+) -> StandardJSONResponse:
     """Legacy alias for listing profiles as groups."""
     stmt = select(RadiusProfile)
     result = await session.execute(stmt)
     profiles = result.scalars().all()
-    return [RadiusProfileRead.model_validate(p) for p in profiles]
+    profile_list = [RadiusProfileRead.model_validate(p) for p in profiles]
+    return StandardJSONResponse(content=[p.model_dump() for p in profile_list])
 
 
 # =============================================================================
@@ -858,7 +864,7 @@ async def read_radius_users(
     skip: int = 0,
     limit: int = 100,
     q: str | None = None,
-) -> list[RadiusUserRead]:
+) -> StandardJSONResponse:
     """List Radius Users.
     Note: Since Radius users are distributed across tables, we list distinct usernames from RadCheck.
     """
@@ -875,7 +881,8 @@ async def read_radius_users(
     usernames = result.scalars().all()
 
     # Optimized Bulk Fetch to prevent N+1 Queries
-    return await radius_service.get_users_details_bulk(session, usernames=usernames)  # type: ignore
+    users = await radius_service.get_users_details_bulk(session, usernames=usernames)  # type: ignore
+    return StandardJSONResponse(content=[u.model_dump() for u in users])
 
 
 @router.get(
@@ -1154,7 +1161,7 @@ async def get_active_sessions(
     limit: Annotated[int, Query(ge=1, le=500)] = 100,
     nas_ip: str | None = None,
     username: str | None = None,
-) -> list[dict[str, Any]]:
+) -> StandardJSONResponse:
     """Get currently active RADIUS sessions (sessions without acctstoptime).
 
     Zero Trust: Visibility into all active network sessions.
@@ -1207,7 +1214,7 @@ async def get_active_sessions(
             "duration_seconds": duration,
         })
 
-    return active_sessions
+    return StandardJSONResponse(content=active_sessions)
 
 
 @router.get(
@@ -1730,9 +1737,9 @@ async def get_network_usage_trends(
     groupname: str | None = None,
     start_date: datetime | None = None,
     end_date: datetime | None = None,
-) -> list[dict[str, Any]]:
+) -> StandardJSONResponse:
     """Get network-wide or filtered usage trends for charts."""
-    return await radius_service.get_network_usage_stats(
+    data = await radius_service.get_network_usage_stats(
         session,
         granularity=granularity,
         limit=limit,
@@ -1741,6 +1748,7 @@ async def get_network_usage_trends(
         start_date=start_date,
         end_date=end_date,
     )
+    return StandardJSONResponse(content=data)
 
 
 @router.get(
@@ -1753,14 +1761,15 @@ async def get_top_consumers(
     category: Literal["user", "nas", "group"] = "user",
     limit: int = 10,
     days: int = 7,
-) -> list[dict[str, Any]]:
+) -> StandardJSONResponse:
     """Get top bandwidth consumers (Users, NAS, or Groups)."""
-    return await radius_service.get_top_consumers(
+    data = await radius_service.get_top_consumers(
         session,
         category=category,
         limit=limit,
         days=days,
     )
+    return StandardJSONResponse(content=data)
 
 
 @router.get(
@@ -1816,9 +1825,10 @@ async def get_profile_analytics(
 async def get_recent_failed_logins(
     session: deps.SessionDep,
     limit: int = 50,
-) -> list[dict[str, Any]]:
+) -> StandardJSONResponse:
     """Get list of recent failed RADIUS login attempts."""
-    return await radius_service.get_failed_logins(session, limit=limit)
+    data = await radius_service.get_failed_logins(session, limit=limit)
+    return StandardJSONResponse(content=data)
 
 
 @router.get(

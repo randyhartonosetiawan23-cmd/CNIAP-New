@@ -272,9 +272,11 @@ use std::sync::Arc; // [PERF] parking_lot::RwLock doesn't poison and is faster
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "lowercase")]
 pub enum PolicyAction {
+    #[serde(alias = "permit")]
     Allow,
     Deny,
     Log,
+    #[serde(alias = "ratelimit")]
     RateLimit,
 }
 
@@ -286,17 +288,59 @@ pub enum ComparisonOp {
     Neq,
     In,
     NotIn,
+    Contains,
+    Regex,
     IpSubnet,
     Gt,
     Lt,
+    GeoCountry,
+    GeoAsn,
+    IsVpn,
+    DeviceType,
+    DeviceVendor,
 }
 
-/// A single condition within a policy rule
+/// Logic operator for condition groups
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "UPPERCASE")]
+pub enum LogicOperator {
+    And,
+    Or,
+}
+
+fn default_logic_operator() -> LogicOperator {
+    LogicOperator::And
+}
+
+/// A single condition or a group of conditions (Recursive)
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct PolicyCondition {
-    pub field: String, // "src_ip", "dst_ip", "dst_port", "protocol"
-    pub op: ComparisonOp,
-    pub value: String, // CIDR for IP, port number, etc.
+#[serde(untagged)]
+pub enum Condition {
+    Group {
+        #[serde(default = "default_logic_operator")]
+        operator: LogicOperator,
+        rules: Vec<Condition>,
+    },
+    Single {
+        field: String,
+        #[serde(alias = "operator")]
+        op: ComparisonOp,
+        #[serde(deserialize_with = "deserialize_to_string")]
+        value: String,
+    },
+}
+
+fn deserialize_to_string<'de, D>(deserializer: D) -> Result<String, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let v: serde_json::Value = serde::Deserialize::deserialize(deserializer)?;
+    match v {
+        serde_json::Value::String(s) => Ok(s),
+        serde_json::Value::Number(n) => Ok(n.to_string()),
+        serde_json::Value::Bool(b) => Ok(b.to_string()),
+        _ => Ok(v.to_string()),
+    }
 }
 
 /// A policy rule received from FastAPI
@@ -306,7 +350,8 @@ pub struct PolicyRule {
     pub name: String,
     pub priority: i32,
     pub action: PolicyAction,
-    pub conditions: Vec<PolicyCondition>,
+    pub mode: String,
+    pub conditions: Vec<Condition>,
 }
 
 /// Policy update message from FastAPI
@@ -423,29 +468,38 @@ impl PolicyMatcher {
         }
     }
 
-    /// Check if a flow matches all conditions of a rule
+    /// Check if a flow matches a rule (Recursive entry point)
     fn matches_rule(&self, flow: &FlowRecord, rule: &PolicyRule) -> bool {
-        // All conditions must match (AND logic)
-        for condition in &rule.conditions {
-            if !self.evaluate_condition(flow, condition) {
-                return false;
-            }
-        }
-        true
+        // Flattened conditions are implicitly ANDed
+        rule.conditions.iter().all(|c| self.evaluate_recursive(flow, c))
     }
 
-    /// Evaluate a single condition against a flow
-    fn evaluate_condition(&self, flow: &FlowRecord, condition: &PolicyCondition) -> bool {
-        match condition.field.as_str() {
-            "src_ip" => self.match_ip(flow.src_ip, &condition.op, &condition.value),
-            "dst_ip" => self.match_ip(flow.dst_ip, &condition.op, &condition.value),
-            "src_port" => self.match_port(flow.src_port, &condition.op, &condition.value),
-            "dst_port" => self.match_port(flow.dst_port, &condition.op, &condition.value),
-            "protocol" => self.match_protocol(flow.protocol, &condition.op, &condition.value),
-            _ => {
-                warn!("[policy_matcher] Unknown field: {}", condition.field);
-                false
+    /// Recursively evaluate condition tree
+    fn evaluate_recursive(&self, flow: &FlowRecord, condition: &Condition) -> bool {
+        match condition {
+            Condition::Group { operator, rules } => {
+                if rules.is_empty() {
+                    return true;
+                }
+                match operator {
+                    LogicOperator::And => rules.iter().all(|r| self.evaluate_recursive(flow, r)),
+                    LogicOperator::Or => rules.iter().any(|r| self.evaluate_recursive(flow, r)),
+                }
             },
+            Condition::Single { field, op, value } => {
+                match field.as_str() {
+                    "src_ip" => self.match_ip(flow.src_ip, op, value),
+                    "dst_ip" => self.match_ip(flow.dst_ip, op, value),
+                    "src_port" => self.match_port(flow.src_port, op, value),
+                    "dst_port" => self.match_port(flow.dst_port, op, value),
+                    "protocol" => self.match_protocol(flow.protocol, op, value),
+                    _ => {
+                        // Skip unknown fields (User-Name, etc. handled by Python)
+                        // In NetFlow context, we only care about L3/L4 attributes
+                        false
+                    }
+                }
+            }
         }
     }
 

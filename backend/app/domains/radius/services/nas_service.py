@@ -75,8 +75,8 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
         stmt = select(Nas).where(
             or_(
                 Nas.nasname == ip_or_hostname,
-                text(":ip = ANY(aliases)").bindparams(ip=ip_or_hostname)
-            )
+                text(":ip = ANY(aliases)").bindparams(ip=ip_or_hostname),
+            ),
         )
         result = await session.execute(stmt)
         return result.scalars().first()
@@ -136,7 +136,14 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
         obj_in = obj_in.model_copy(update={"nasname": nasname})
 
         # [SECURITY] Auto-generate secret if user does not provide one (None or empty string)
-        if not obj_in.secret or not obj_in.secret.get_secret_value():
+        secret_value = (
+            obj_in.secret.get_secret_value()
+            if hasattr(obj_in.secret, "get_secret_value")
+            else str(obj_in.secret)
+            if obj_in.secret is not None
+            else ""
+        )
+        if not secret_value:
             # Generate 32 chars alphanumeric (High Entropy)
             alphabet = string.ascii_letters + string.digits
             secret_val = "".join(secrets.choice(alphabet) for _ in range(32))
@@ -180,8 +187,12 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
         # jsonable_encoder used in CRUDBase.create will mask SecretStr.
         # We invoke model_dump and extract the value manually.
         create_data = obj_in.model_dump()
-        if obj_in.secret:
-            create_data["secret"] = obj_in.secret.get_secret_value()
+        if obj_in.secret is not None:
+            create_data["secret"] = (
+                obj_in.secret.get_secret_value()
+                if hasattr(obj_in.secret, "get_secret_value")
+                else str(obj_in.secret)
+            )
 
         try:
             # Pass dict to super().create (runtime compatible with CRUDBase)
@@ -205,9 +216,14 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
         # [REDIS SYNC] Sync secret to Redis for Go Engine (DB 1)
         if nas.secret:
             from app.core.config import settings
+            secret_value = (
+                nas.secret.get_secret_value()
+                if hasattr(nas.secret, "get_secret_value")
+                else str(nas.secret)
+            )
             await cache.set(
                 f"nas:secret:{nas.nasname}",
-                nas.secret.get_secret_value(),
+                secret_value,
                 ttl=None,
                 db_index=settings.REDIS_DB_GO,
             )
@@ -246,10 +262,14 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
         new_secret = payload.get("secret", None)
 
         # [UX] If secret is an empty string in an update, it means "no change"
-        if new_secret == "" or (
-            hasattr(new_secret, "get_secret_value")
-            and not new_secret.get_secret_value()
-        ):
+        new_secret_value = (
+            new_secret.get_secret_value()
+            if hasattr(new_secret, "get_secret_value")
+            else str(new_secret)
+            if new_secret is not None
+            else ""
+        )
+        if not new_secret_value:
             if "secret" in payload:
                 del payload["secret"]
             new_secret = None
@@ -300,9 +320,14 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                     db_index=settings.REDIS_DB_GO,
                 )
             if nas.secret:
+                secret_value = (
+                    nas.secret.get_secret_value()
+                    if hasattr(nas.secret, "get_secret_value")
+                    else str(nas.secret)
+                )
                 await cache.set(
                     f"nas:secret:{nas.nasname}",
-                    nas.secret.get_secret_value(),
+                    secret_value,
                     ttl=None,
                     db_index=settings.REDIS_DB_GO,
                 )

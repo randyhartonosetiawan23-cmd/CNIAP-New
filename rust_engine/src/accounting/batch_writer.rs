@@ -49,23 +49,28 @@ pub async fn start_batch_writer(state: Arc<AccountingState>, pool: PgPool, inter
                  FROM (VALUES "
             );
             
-            let mut separated = query.separated(", ");
+            let mut first = true;
             for record in chunk {
+                if !first {
+                    query.push(", ");
+                }
+                first = false;
+                
                 let total_input = (record.input_gigawords << 32) + record.input_octets;
                 let total_output = (record.output_gigawords << 32) + record.output_octets;
-
-                separated.push_unseparated("(");
-                separated.push_bind(&record.session_id);
-                separated.push_unseparated("::text, ");
-                separated.push_bind(total_input as i64);
-                separated.push_unseparated("::bigint, ");
-                separated.push_bind(total_output as i64);
-                separated.push_unseparated("::bigint, ");
-                separated.push_bind(record.session_time as i64);
-                separated.push_unseparated("::bigint)");
+                
+                query.push("(");
+                query.push_bind(record.session_id.clone());
+                query.push(", ");
+                query.push_bind(total_input as i64);
+                query.push(", ");
+                query.push_bind(total_output as i64);
+                query.push(", ");
+                query.push_bind(record.session_time as i64);
+                query.push(")");
             }
             query.push(") AS c(session_id, input_octets, output_octets, session_time) \
-                       WHERE r.acctsessionid = c.session_id");
+                       WHERE r.acctsessionid = c.session_id::text");
 
             match query.build().execute(&pool).await {
                 Ok(result) => {
